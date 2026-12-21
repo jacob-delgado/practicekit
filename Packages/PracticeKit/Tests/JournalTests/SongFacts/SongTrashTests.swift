@@ -74,6 +74,42 @@ struct SongTrashTests {
         #expect(try journal.songTitles()[song] == "Harbor Road")
     }
 
+    /// A read of the library lists the songs in the Trash whose folders
+    /// are still there, as it heals the records from the scan.
+    @Test func aReadListsTheSongsTheTrashStillHolds() async throws {
+        // Arrange
+        let folder = try Self.trashedFolder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let (journal, song) = try Self.journal(with: .inTrash, trashedAt: folder)
+
+        // Act
+        let listed = try await journal.songsListed(among: [], scanStartedAt: Self.noon + 60)
+
+        // Assert
+        #expect(listed.trashed.map(\.id) == [song])
+        #expect(listed.songs.listed.isEmpty)
+    }
+
+    /// A read given up as the Trash is looked at, the look finishing
+    /// still, throws: a reload began meanwhile, and the read given up
+    /// shows nothing it found.
+    @Test func aReadGivenUpAsTheTrashIsLookedAtThrows() async throws {
+        // Arrange
+        let folder = try Self.trashedFolder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let (journal, _) = try Self.journal(with: .inTrash, trashedAt: folder)
+        let read = Task {
+            try await journal.songsListed(among: [], scanStartedAt: Self.noon + 60) { songs in
+                // Given up past the look's last check, as it finishes.
+                withUnsafeCurrentTask { $0?.cancel() }
+                return songs
+            }
+        }
+
+        // Act & Assert
+        await #expect(throws: CancellationError.self) { try await read.value }
+    }
+
     /// A check of the Trash given up, as a window's list read again gives
     /// up the read before it, throws rather than say which folders are
     /// there, with songs in the Trash or none, so the read given up shows
