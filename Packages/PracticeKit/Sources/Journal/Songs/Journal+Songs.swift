@@ -136,7 +136,7 @@ extension Journal {
     /// retired ones too.
     public func tempoValuesMoved(bySong song: SongID) throws -> Int {
         let runs = try steps(playing: song).flatMap { $0.reps ?? [] }
-        return runs.count { $0.songSpeed != nil } + (try tempoGoals(on: song).count)
+        return runs.count { $0.songSpeed != nil } + (try tempoGoalCount(on: song))
     }
 
     /// The steps of anyone's sessions that played `song`: those on the
@@ -150,15 +150,22 @@ extension Journal {
         return sessions.flatMap(\.orderedSteps).filter(\.playsTheSessionsSong) + reviews
     }
 
-    /// Anyone's tempo goals kept as a speed on `song` or one of its parts.
-    private func tempoGoals(on song: SongID) throws -> [Goal] {
-        guard let recordID = try existingRecord(of: song)?.persistentModelID else { return [] }
-        return try context.fetch(
-            FetchDescriptor<Goal>(predicate: #Predicate { $0.targetSpeed != nil })
-        )
-        .filter {
-            ($0.itemSong ?? $0.itemSection?.song)?.persistentModelID == recordID
-        }
+    /// How many of anyone's tempo goals are kept as a speed on `song` or
+    /// one of its parts, retired parts included: counted through each
+    /// goal's own item links, so only the song's goals are read.
+    private func tempoGoalCount(on song: SongID) throws -> Int {
+        guard let recordID = try existingRecord(of: song)?.persistentModelID else { return 0 }
+        let sections = try context.fetchIdentifiers(
+            FetchDescriptor<SectionRecord>(
+                predicate: #Predicate { $0.song.persistentModelID == recordID }))
+        return try context.fetchCount(
+            FetchDescriptor<Goal>(
+                predicate: #Predicate {
+                    $0.targetSpeed != nil
+                        && ($0.itemSong?.persistentModelID == recordID
+                            || $0.itemSection.flatMap { sections.contains($0.persistentModelID) }
+                                == true)
+                }))
     }
 
     /// The sessions of anyone on `song`.

@@ -90,16 +90,19 @@ struct SongTempoBeforeCorrectionTests {
 
     @Test func aCorrectionChangesHowTheRunsWithASpeedAndTheTempoGoalsRead() throws {
         // Arrange: five runs with a tempo, a tempo goal on the song and one
-        // on its verse, a streak goal, and a tempo goal on another song
+        // on its verse, a streak goal, and tempo goals on another song and
+        // on its chorus
         let journal = try Journal.inMemory(knowing: harborRoad, morningLight, paperBoats)
         try Self.harborRoadRuns(journal)
         let verse = try journal.section("Verse", of: harborRoad)
+        let otherChorus = try journal.section("Chorus", of: morningLight)
         let lee = try journal.addPerson(named: "Lee", role: .student)
         for aim in [
             Goal.Aim.tempo(.speed(0.92), on: .song(harborRoad)),
             .tempo(.speed(0.8), on: .section(id: verse)),
             .streak(count: 8, on: .song(harborRoad)),
             .tempo(.speed(0.9), on: .song(morningLight)),
+            .tempo(.speed(0.7), on: .section(id: otherChorus)),
         ] {
             try journal.addGoal(aim, source: .person, for: lee, on: Self.day)
         }
