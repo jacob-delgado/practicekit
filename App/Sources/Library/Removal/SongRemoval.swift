@@ -7,17 +7,23 @@ import PracticeVocabulary
 import SwiftUI
 
 /// Where a song moved to the Trash, or put back, is noted: the journal,
-/// and the host, which says what a failed note left once the journal
-/// screen shows, as the window that would have said it closes with the
-/// journal.
+/// and the host, which says what a note that closed the journal left once
+/// the journal screen shows, as the window that would have said it closes
+/// with the journal.
 struct SongTrash {
     let noteTrashed: @MainActor (SongID, URL) throws -> Void
     let notePutBack: @MainActor (SongID) throws -> Void
     let sayAfterClose: @MainActor (String) -> Void
 
-    /// Notes in `journal`, the host saying what a failed note left.
+    /// Notes in `journal`, the host saying what a note that closed it
+    /// left.
     init(journal: Journal, host: JournalHost) {
-        noteTrashed = { try journal.moveToTrash($0, to: $1) }
+        noteTrashed = { song, folder in
+            #if DEBUG
+                try UITestJournal.refuseTrashNoteIfAsked()
+            #endif
+            try journal.moveToTrash(song, to: folder)
+        }
         notePutBack = { try journal.putBack($0) }
         sayAfterClose = { host.sayAfterClose($0) }
     }
@@ -67,10 +73,22 @@ final class SongRemoval {
 
     /// The song waiting for the person to confirm.
     var asked: Asked?
-    /// Why the last song confirmed, or put back, wasn't moved, to say so.
+    /// Why the last song confirmed, or put back, wasn't moved, to say so,
+    /// and what the person can do about it.
     struct Problem: Equatable {
         let title: String
         let sentence: String
+        var recovery: Recovery?
+    }
+
+    /// What the person can do about a song that wasn't moved.
+    enum Recovery: Equatable {
+        /// Ask about moving the song to the Trash again: its folder is back
+        /// in the library.
+        case askAgain(Song)
+        /// Show the song's folder, left in the Trash, in Finder, to drag it
+        /// back into the library.
+        case showInFinder(URL)
     }
 
     /// Why the last song confirmed, or put back, wasn't moved.
@@ -123,7 +141,9 @@ final class SongRemoval {
     /// Moves `asked`'s song to the Trash, every window showing it closing
     /// it first, notes it, then tells the windows the library changed;
     /// Edit › Undo in `undoManager`'s window puts it back. A note that
-    /// fails moves the folder back where it was.
+    /// fails moves the folder back where it was, and says so: here, or on
+    /// the journal screen when the failed save closed the journal and
+    /// this window with it.
     func confirm(_ asked: Asked, undoManager: UndoManager?) {
         let song = asked.song
         problem = nil
@@ -141,10 +161,15 @@ final class SongRemoval {
         }
         do {
             try trash.noteTrashed(song.id, trashed)
+        } catch Journal.Failure.closed {
+            trash.sayAfterClose(Self.moveBack(trashed, to: folder, of: song).sentence)
+            return
         } catch {
-            // The failed save closed the journal, and this window with it:
-            // the journal screen says what became of the folder.
-            trash.sayAfterClose(Self.moveBack(trashed, to: folder, of: song.name))
+            // The journal carries on. The song may have changed since its
+            // list was read, as when its folder was dragged back from the
+            // Trash, so the windows read the library again.
+            problem = Self.moveBack(trashed, to: folder, of: song)
+            NotificationCenter.default.post(name: .libraryChanged, object: nil)
             return
         }
         removed(song)
@@ -157,20 +182,29 @@ final class SongRemoval {
     }
 
     /// Moves `trashed` back to `folder`, after the journal couldn't note
-    /// its song `name` in the Trash, saying what happened.
-    private static func moveBack(_ trashed: URL, to folder: URL, of name: String) -> String {
+    /// `song` in the Trash, saying what happened and what to do.
+    private static func moveBack(_ trashed: URL, to folder: URL, of song: Song) -> Problem {
+        let title = "Couldn't Move to the Trash"
         do {
             try FileManager.default.moveItem(at: trashed, to: folder)
-            return "PracticeKit couldn't move \(name) to the Trash."
+            return Problem(
+                title: title, sentence: "PracticeKit couldn't move \(song.name) to the Trash.",
+                recovery: .askAgain(song))
         } catch {
-            return "PracticeKit couldn't move \(name) to the Trash, and couldn't bring its folder "
-                + "back: it's in the Trash, named “\(trashed.lastPathComponent)”. Drag it into "
-                + "the Songs folder in your library to bring the song back."
+            return Problem(
+                title: title,
+                sentence: "PracticeKit couldn't move \(song.name) to the Trash, and couldn't bring "
+                    + "its folder back: it's in the Trash, named “\(trashed.lastPathComponent)”. "
+                    + "Drag it into the Songs folder in your library to bring the song back.",
+                recovery: .showInFinder(trashed))
         }
     }
 
     /// Puts `song` back from the Trash into the library, notes it, then
-    /// tells the windows the library changed; says why when it can't.
+    /// tells the windows the library changed; says why when it can't. A
+    /// note that fails leaves the folder back: the scan as the library is
+    /// read again finds the song ready, and says so if it can't note that
+    /// either.
     func putBack(_ song: TrashedSong) {
         problem = nil
         do {
@@ -182,9 +216,15 @@ final class SongRemoval {
         }
         do {
             try trash.notePutBack(song.id)
+        } catch Journal.Failure.closed {
+            // This window closed with the journal; the scan as it opens
+            // again finds the song ready.
+            return
         } catch {
-            // The failed save closed the journal; the folder is back, and
-            // the scan as it opens again finds the song ready.
+            // The journal carries on: the scan as the windows read the
+            // library again finds the folder back, and notes the song
+            // ready.
+            NotificationCenter.default.post(name: .libraryChanged, object: nil)
             return
         }
         NotificationCenter.default.post(name: .libraryChanged, object: nil)
@@ -275,10 +315,23 @@ struct ConfirmsSongRemoval: ViewModifier {
             } message: { asked in
                 Text(SongRemoval.consequence(asked))
             }
-            .alert(removal.problem?.title ?? "", isPresented: hasProblem) {
-                Button("OK") {}
-            } message: {
-                Text(removal.problem?.sentence ?? "")
+            .alert(
+                removal.problem?.title ?? "", isPresented: hasProblem, presenting: removal.problem
+            ) { problem in
+                switch problem.recovery {
+                case .askAgain(let song):
+                    Button("Try Again") { removal.ask(about: song) }
+                    Button("Cancel", role: .cancel) {}
+                case .showInFinder(let folder):
+                    Button("Show in Finder") {
+                        NSWorkspace.shared.activateFileViewerSelecting([folder])
+                    }
+                    Button("OK", role: .cancel) {}
+                case nil:
+                    Button("OK") {}
+                }
+            } message: { problem in
+                Text(problem.sentence)
             }
     }
 

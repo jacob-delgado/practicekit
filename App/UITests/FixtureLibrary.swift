@@ -224,6 +224,9 @@ enum JournalSetUp: String {
     /// The launch's first save fails, as on a full disk, closing the
     /// journal until Try Again.
     case saveFails = "save-fails"
+    /// The first note of a song moved to the Trash is refused as invalid,
+    /// the journal carrying on.
+    case trashNoteRefused = "trash-note-refused"
     /// It was kept in an earlier version, which the launch sets aside.
     case earlierVersion = "earlier-version"
     /// The library keeps a journal of its own, as builds before kept it.

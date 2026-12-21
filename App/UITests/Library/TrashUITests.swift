@@ -5,8 +5,9 @@ import XCTest
 /// Trash row. Which songs the Trash lists, and that one emptied from it
 /// is listed nowhere, are pinned in the package (`SongTrashTests`), and
 /// Put Back's refusals (`SongStorageTests`); these check the app's glue:
-/// `SongRemoval.confirm` and `putBack`, the undo it registers, and the
-/// menu's swap of Move to Trash… for Put Back.
+/// `SongRemoval.confirm` and `putBack`, the undo it registers, a note
+/// the journal refuses, and the menu's swap of Move to Trash… for Put
+/// Back.
 final class TrashUITests: UITestCase {
     /// Moved to the Trash, a song is listed in the Trash section, which
     /// passes the audit; ⌘Z puts it back; moved again, ⌘⌫ on its Trash row
@@ -42,6 +43,40 @@ final class TrashUITests: UITestCase {
         // Assert: put back, and open
         XCTAssertTrue(putBack.disappears(within: 10), "File › Put Back puts it back")
         XCTAssertTrue(app.buttons["Play"].appears(within: 10), "the song opens")
+    }
+
+    /// A move to the Trash the journal refuses, leaving it open, is said
+    /// in the window at once, the folder back in the library, and Try
+    /// Again asks again; the journal notes the second.
+    @MainActor
+    func testAMoveToTheTrashTheJournalRefusesIsSaidAndTriedAgain() throws {
+        // Arrange
+        var library = FixtureLibrary(songs: ["Song A", "Song B"])
+        library.journal = .trashNoteRefused
+        let app = library.launch()
+        let songs = app.outlines["Songs"]
+        XCTAssertTrue(songs.staticTexts["Song B"].appears(within: 10), "Song B is listed")
+
+        // Act: Move to Trash…, refused
+        moveSongBToTheTrash(app)
+
+        // Assert: said, and still listed
+        let tryAgain = app.buttons["Try Again"]
+        XCTAssertTrue(tryAgain.appears(within: 10), "the window says the move failed")
+        XCTAssertTrue(
+            app.staticTexts["Couldn't Move to the Trash"].exists, "the alert names what failed")
+        try app.auditAccessibility()
+        XCTAssertTrue(songs.staticTexts["Song B"].exists, "Song B is still in the library")
+
+        // Act: Try Again, confirming
+        tryAgain.click()
+        let confirm = app.buttons["Move to Trash"]
+        XCTAssertTrue(confirm.appears(within: 5), "the move is asked again")
+        confirm.click()
+
+        // Assert: in the Trash
+        XCTAssertTrue(
+            songs.buttons["Put Back “Song B”"].appears(within: 10), "the Trash section lists it")
     }
 
     /// Moves Song B to the Trash from its row's menu, confirming.
