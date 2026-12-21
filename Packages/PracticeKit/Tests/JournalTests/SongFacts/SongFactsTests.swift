@@ -303,6 +303,39 @@ struct SongFactsTests {
                 == SongTuning(tuning: .dropD, recordedCapo: 2))
     }
 
+    /// The band's capo goes on any fret a capo goes on, the 12th the
+    /// highest, as the Tuning sheet offers and Key moves one; past it,
+    /// the song's face is broken.
+    @Test(arguments: GuitarSetup.capoFrets)
+    func aBandsCapoOnAnyFretACapoGoesOnHoldsTogether(fret: Int) throws {
+        // Arrange
+        let journal = try Journal(storage: .inMemory)
+        let song = SongID()
+        try journal.begin(Self.harborRoad(song))
+        try journal.finish(song)
+
+        // Act
+        try journal.setTuning(SongTuning(recordedCapo: fret), ofSong: song)
+
+        // Assert
+        #expect(try journal.invariantViolations() == [])
+    }
+
+    @Test(arguments: [GuitarSetup.capoFrets.lowerBound - 1, GuitarSetup.capoFrets.upperBound + 1])
+    func aBandsCapoOffTheFretsACapoGoesOnBreaksTheSongsFace(fret: Int) throws {
+        // Arrange
+        let journal = try Journal(storage: .inMemory)
+        let song = SongID()
+        try journal.begin(Self.harborRoad(song))
+        try journal.finish(song)
+
+        // Act
+        try journal.setTuning(SongTuning(recordedCapo: fret), ofSong: song)
+
+        // Assert
+        #expect(try journal.invariantViolations().map(\.rule) == ["face SongRecord.tuning"])
+    }
+
     @Test func aSongTheJournalDoesntHaveReadyTakesNoTuning() throws {
         // Arrange
         let journal = try Journal(storage: .inMemory)

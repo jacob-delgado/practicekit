@@ -86,6 +86,26 @@ final class TuningUITests: UITestCase {
     }
 
     @MainActor
+    func testTheBandsCapoGoesUpToTheTwelfthFret() throws {
+        // Arrange
+        let app = openTuning()
+        let change = app.sheets.buttons["Change how the song was recorded"]
+        XCTAssertTrue(change.appears(within: 5))
+        change.click()
+        let raise = app.sheets.buttons["Raise Band's capo"]
+        XCTAssertTrue(raise.appears(within: 5))
+
+        // Act
+        for _ in 0..<12 { raise.click() }
+
+        // Assert: on the 12th, as high as a capo goes, said as recorded
+        let twelfth = NSPredicate(
+            format: "label == %@ AND value == %@", "Band's capo", "Fret 12")
+        XCTAssertTrue(app.sheets.staticTexts.matching(twelfth).firstMatch.appears(within: 5))
+        XCTAssertFalse(raise.isEnabled)
+    }
+
+    @MainActor
     func testRetuningOpensTheTunerOnTheSongsTuning() throws {
         // Arrange
         let app = openTuning()

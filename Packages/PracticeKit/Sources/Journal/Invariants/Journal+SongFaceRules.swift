@@ -62,13 +62,15 @@ extension Journal {
         return [#Predicate { ($0.trashedPath == nil) == ($0.stateValue == inTrash) }]
     }
 
-    /// The tuning is one this build names, and the band's capo is on the
-    /// neck: none, or a fret up to the 12th.
+    /// The tuning is one this build names, and the band's capo is on a
+    /// fret a capo goes on (``GuitarSetup/capoFrets``): none, or a fret up
+    /// to the 12th.
     private static var tuningBroken: [Predicate<SongRecord>] {
         let tunings = GuitarTuning.allCases.map(\.rawValue)
+        let (lowest, highest) = (GuitarSetup.capoFrets.lowerBound, GuitarSetup.capoFrets.upperBound)
         return [
             #Predicate { !tunings.contains($0.guitarTuningValue) },
-            #Predicate { $0.recordedCapo < 0 || $0.recordedCapo > 12 },
+            #Predicate { $0.recordedCapo < lowest || $0.recordedCapo > highest },
         ]
     }
 

@@ -60,7 +60,7 @@ public struct SongTuning: Hashable, Sendable {
     /// song. No capo where it would sit below the nut or past fret 12:
     /// shapes of the person's own, then.
     public func guitar(playing shift: KeyShift) -> GuitarSetup {
-        let frets = 0...12
+        let frets = GuitarSetup.capoFrets
         if let standard = standardShift(), frets.contains(shift.semitones - standard.semitones) {
             return GuitarSetup(capo: shift.semitones - standard.semitones)
         }
