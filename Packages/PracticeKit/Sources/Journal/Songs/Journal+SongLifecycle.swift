@@ -81,6 +81,27 @@ extension Journal {
         return LibrarySongs(records, folders: folders)
     }
 
+    /// The library's songs as a read of it lists them, after a scan begun
+    /// at `scanStartedAt` found `folders` (``syncSongs(_:scanStartedAt:)``),
+    /// with those in the Trash whose folders it still holds, which
+    /// `stillHeld` looks for away from the journal's actor. Throws
+    /// `CancellationError` once its task is given up, at any point, the
+    /// look in the Trash included: a window's list read again gives up the
+    /// read before it, and the read given up must show nothing it found.
+    public func songsListed(
+        among folders: Set<SongID>, scanStartedAt: Date,
+        lookingInTheTrashBy stillHeld: @Sendable ([TrashedSong]) async throws -> [TrashedSong] =
+            TrashedSong.stillHeld
+    ) async throws -> (songs: LibrarySongs, trashed: [TrashedSong]) {
+        try Task.checkCancellation()
+        let songs = try syncSongs(folders, scanStartedAt: scanStartedAt)
+        let trashed = try await stillHeld(songs.inTrash)
+        // Back on the journal's actor, the caller's: given up after the
+        // look's last check, the read stops here.
+        try Task.checkCancellation()
+        return (songs, trashed)
+    }
+
     /// Adds the song `found` again: a folder in the library the journal
     /// has no record of, as after a fresh start, listed at once with what
     /// it still holds, and `tab`, the tab file found beside it, if one
