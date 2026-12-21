@@ -148,6 +148,11 @@ public struct HeldTempoLines: Equatable, Sendable {
             songs[song]?.max { $0.key < $1.key }?.value
         }
 
+        /// The latest day `song`'s whole was held; nil before it was.
+        func latestDayHeld(ofSong song: SongID) -> Date? {
+            songs[song]?.keys.max()
+        }
+
         var lines: HeldTempoLines {
             HeldTempoLines(
                 songs: songs.mapValues(Self.days),

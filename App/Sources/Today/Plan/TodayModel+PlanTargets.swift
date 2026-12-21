@@ -45,8 +45,8 @@ extension TodayModel {
         guard let song = songs.first(where: { $0.id == review.song }),
             let stems = song.stems
         else { return nil }
-        let leftOff = heldLines?.songs[review.song]?.last?.bpm ?? lastSongTempos[review.song]
-        let speed = review.kind.runSpeed(leftOffBPM: leftOff, fullSpeedBPM: song.tempo.fullSpeedBPM)
+        let speed = review.kind.runSpeed(
+            leftOffBPM: leftOffTempos[review.song], fullSpeedBPM: song.tempo.fullSpeedBPM)
         return ReviewRunSource(stem: stems.url(for: .drums), speed: speed)
     }
 
