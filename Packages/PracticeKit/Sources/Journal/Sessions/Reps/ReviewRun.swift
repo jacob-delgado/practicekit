@@ -65,6 +65,23 @@ final class RunThroughRecord {
     }
 }
 
+/// A part a run through was rated with, as the journal has it when the
+/// rating is kept.
+private enum RatedPart: Equatable {
+    /// None said: the whole song played, or no slip said.
+    case none
+    /// The part, by its record.
+    case kept(SectionRecord)
+    /// Removed since it was chosen, while nothing named it, so the
+    /// journal no longer has it.
+    case removed
+
+    /// The part's record; nil for none, or one removed.
+    var record: SectionRecord? {
+        if case .kept(let record) = self { record } else { nil }
+    }
+}
+
 /// A review's run through its song: its first run, as it went.
 public struct ReviewRun: Equatable, Sendable {
     /// What playing it once through was for.
@@ -170,7 +187,10 @@ extension Journal {
     /// question about it is answered. Throws
     /// ``ReviewRun/Failure/runNotSaved`` while that run isn't the step's
     /// first saved: its own save failed. A part not of the step's song is
-    /// refused (``Journal/Failure/sectionUnknown``).
+    /// refused (``Journal/Failure/sectionUnknown``). A part removed since,
+    /// in another window, while nothing named it, never fails the save: a
+    /// slip in one is kept without its part, and a run through one isn't
+    /// kept, as no part reads as the whole song; its run is still counted.
     public func keepRunThrough(
         _ rating: ReviewRun.Rating, ofRunAt playedAt: Date, in step: SessionStep
     ) throws {
@@ -178,9 +198,10 @@ extension Journal {
             guard let run = step.orderedReps.first, run.playedAt == playedAt else {
                 throw ReviewRun.Failure.runNotSaved
             }
+            let played = try part(rating.part, of: step)
+            if played == .removed { return }
             let parts = RunThroughRecord.Parts(
-                played: try part(rating.part, of: step),
-                slippedIn: try part(rating.slippedIn, of: step))
+                played: played.record, slippedIn: try part(rating.slippedIn, of: step).record)
             if let kept = run.runThrough {
                 kept.rate(rating, parts: parts)
             } else {
@@ -192,13 +213,13 @@ extension Journal {
         }
     }
 
-    /// The record of `part`, a part of `step`'s song; nil for none.
-    private func part(_ part: ReviewRun.Part?, of step: SessionStep) throws -> SectionRecord? {
-        guard let part else { return nil }
-        guard let record = try sectionRecord(part.id, of: step.playedSong) else {
-            throw Failure.sectionUnknown
-        }
-        return record
+    /// `part`, a part of `step`'s song, as the journal has it now. A part
+    /// of another song is refused (``Journal/Failure/sectionUnknown``).
+    private func part(_ part: ReviewRun.Part?, of step: SessionStep) throws -> RatedPart {
+        guard let part else { return .none }
+        if let record = try sectionRecord(part.id, of: step.playedSong) { return .kept(record) }
+        guard try sectionRecord(part.id) == nil else { throw Failure.sectionUnknown }
+        return .removed
     }
 
     /// Keeps `step`'s last rep as a run once more, as its run through was
