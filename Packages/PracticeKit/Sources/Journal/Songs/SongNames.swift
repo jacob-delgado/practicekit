@@ -27,7 +27,7 @@ extension Journal {
     /// ID: how a song is named where only its folder is at hand, and how
     /// history names a song gone from the library.
     public func songTitles() throws -> [SongID: String] {
-        let importing = SongRecord.State.importing.rawValue
+        let importing = SongRecord.State.Kind.importing.rawValue
         let records = try context.fetch(
             FetchDescriptor<SongRecord>(predicate: #Predicate { $0.stateValue != importing }))
         return Dictionary(

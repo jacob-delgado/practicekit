@@ -119,7 +119,7 @@ extension Journal {
     /// its import can be abandoned.
     private static var importingSongRule: InvariantRule {
         InvariantRule(name: "state SongRecord importing") { context in
-            let importing = SongRecord.State.importing.rawValue
+            let importing = SongRecord.State.Kind.importing.rawValue
             let songs = try context.fetchIdentifiers(
                 FetchDescriptor<SongRecord>(predicate: #Predicate { $0.stateValue == importing }))
             guard !songs.isEmpty else { return 0 }

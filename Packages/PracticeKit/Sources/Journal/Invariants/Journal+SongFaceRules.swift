@@ -58,7 +58,7 @@ extension Journal {
     /// A song in the Trash says where its folder went there, and no other
     /// does.
     private static var stateBroken: [Predicate<SongRecord>] {
-        let inTrash = SongRecord.State.inTrash.rawValue
+        let inTrash = SongRecord.State.Kind.inTrash.rawValue
         return [#Predicate { ($0.trashedPath == nil) == ($0.stateValue == inTrash) }]
     }
 
