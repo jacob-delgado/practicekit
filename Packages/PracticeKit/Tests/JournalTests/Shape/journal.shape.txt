@@ -1,4 +1,4 @@
-schema version 18
+schema version 19
 
 model CardAnswer
   -- owner: person's own
@@ -333,9 +333,11 @@ model SongRecord
   chosenKeyModeValue: String?
   confirmedTempoBPM: Double?
   foundTempoBPM: Double?
+  guitarTuningValue: String
   heardKeyHome: Int?
   heardKeyModeValue: String?
   id: UUID
+  recordedCapo: Int
   recordingSeconds: Double
   recordingTuningSemitones: Double?
   stateChangedAt: Date

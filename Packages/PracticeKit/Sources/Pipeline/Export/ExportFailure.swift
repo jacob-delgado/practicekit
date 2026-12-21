@@ -1,14 +1,8 @@
 import Foundation
-import Library
 
 /// Why a song wasn't exported, to say so with what to do. One song's
 /// failure doesn't stop the rest.
 public enum ExportFailure: Error, Equatable, Sendable {
-    /// Its tuning file was damaged, and set aside beside the song as
-    /// `setAside`.
-    case tuningDamaged(setAside: String)
-    /// Its tuning couldn't be read: its drive gone, or the file locked.
-    case tuningUnread
     /// Its mixes folder couldn't be read, so what is in it is unknown.
     case mixesNotRead
     /// Its folder is gone: moved to the Trash as the export ran, or on a
@@ -70,16 +64,6 @@ public enum ExportFailure: Error, Equatable, Sendable {
         -34: .diskFull, -54: .notAllowed, -61: .notAllowed, -46: .notAllowed,
     ]
 
-    /// Why a song whose tuning couldn't be read, throwing `error`, wasn't
-    /// exported.
-    init(tuningUnread error: any Error) {
-        if case SongFile.Failure.damaged(let name) = error {
-            self = .tuningDamaged(setAside: name)
-        } else {
-            self = .tuningUnread
-        }
-    }
-
     /// What happened to `song`, how far it got when `made` of its `total`
     /// mixes were made and kept before, then what to do.
     public func explanation(for song: String, made: Int = 0, of total: Int = 0) -> String {
@@ -90,8 +74,6 @@ public enum ExportFailure: Error, Equatable, Sendable {
     /// What happened to `song`, in a sentence.
     private func happened(to song: String) -> String {
         switch self {
-        case .tuningDamaged: "\(song)'s tuning was damaged, so it wasn't exported."
-        case .tuningUnread: "\(song)'s tuning couldn't be read, so it wasn't exported."
         case .mixesNotRead: "\(song)'s mixes folder couldn't be read, so it wasn't exported."
         case .songGone: "\(song) is no longer in your library, so it wasn't exported."
         case .songChanged:
@@ -107,10 +89,7 @@ public enum ExportFailure: Error, Equatable, Sendable {
     /// What to do about it.
     private var whatToDo: String {
         switch self {
-        case .tuningDamaged(let name):
-            "The damaged file is kept beside the song as \(name). Open the song to set its "
-                + "tuning, then export again."
-        case .tuningUnread, .mixesNotRead:
+        case .mixesNotRead:
             "Check that your library's drive is connected, then export again."
         case .songGone:
             "If it was moved to the Trash by mistake, put it back; if your library's drive "

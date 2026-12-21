@@ -44,6 +44,11 @@ final class SongRecord {
     /// The home and mode of the key a person chose; nil until one did.
     var chosenKeyHome: Int?
     var chosenKeyModeValue: String?
+    /// The band's guitar tuning, by its raw value, as a person said;
+    /// standard until one does.
+    var guitarTuningValue = GuitarTuning.standard.rawValue
+    /// The fret of the band's capo, as a person said; 0 for none.
+    var recordedCapo = 0
 
     /// Where a song's import is: begun, its folder not yet in the library,
     /// or done. Only a ready song is listed, and only one is named by
@@ -102,6 +107,21 @@ final class SongRecord {
         }
     }
 
+    /// How the song was recorded, as a person said: standard for a
+    /// tuning this build doesn't know, as the face rule never lets one
+    /// be written.
+    var tuning: SongTuning {
+        get {
+            SongTuning(
+                tuning: GuitarTuning(rawValue: guitarTuningValue) ?? .standard,
+                recordedCapo: recordedCapo)
+        }
+        set {
+            guitarTuningValue = newValue.tuning.rawValue
+            recordedCapo = newValue.recordedCapo
+        }
+    }
+
     /// The scale kept as `home` and `mode`; nil unless both are, as the
     /// journal writes them.
     private static func scale(home: Int?, mode: String?) -> ModalScale? {
@@ -119,7 +139,7 @@ final class SongRecord {
         SongFacts(
             title: title, artist: artist, album: album, recordingSeconds: recordingSeconds,
             recordingTuningSemitones: recordingTuningSemitones, stemsID: stemsID,
-            stemsGainDB: stemsGainDB, tempo: tempo, key: key)
+            stemsGainDB: stemsGainDB, tempo: tempo, key: key, tuning: tuning)
     }
 
     /// Moves the record to `next` at `date`; a state left as it was

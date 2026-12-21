@@ -12,7 +12,6 @@ struct DamagedSongFileTests {
         case sections = "sections.json"
         case chords = "chords.json"
         case foundChords = "chord-timeline.json"
-        case tuning = "tuning.json"
         case lyrics = "lyrics.lrc"
 
         func load(from song: URL) throws {
@@ -20,7 +19,6 @@ struct DamagedSongFileTests {
             case .sections: _ = try SongSections.load(from: song)
             case .chords: _ = try SongChords.load(from: song)
             case .foundChords: _ = try ChordTimeline.load(from: song)
-            case .tuning: _ = try SongTuning.load(from: song)
             case .lyrics: _ = try SongLyrics.load(from: song)
             }
         }

@@ -1,6 +1,7 @@
 import Audio
 import Foundation
 import Library
+import PracticeVocabulary
 
 /// What an export of one song or many came to: the mixes made, the songs
 /// that couldn't be exported, and whether the person stopped it. One song's
@@ -72,8 +73,8 @@ public struct ExportPlan: Equatable, Sendable {
     public private(set) var filesToMake = 0
     /// The mixes already made, which it keeps.
     public private(set) var filesKept = 0
-    /// The songs whose files couldn't be read to count them: their tuning
-    /// or their mixes folder. Their export says what to do.
+    /// The songs whose mixes folder couldn't be read to count them.
+    /// Their export says what to do.
     public private(set) var songsUncounted = 0
     /// Each song counted with mixes to make that are made again for a
     /// guitar in standard tuning without a capo, and why.

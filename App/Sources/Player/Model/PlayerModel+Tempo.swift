@@ -53,7 +53,7 @@ extension PlayerModel {
 
     /// Plays `song` with `tempo`, as saved.
     private func show(_ tempo: SongTempo, of song: Song) {
-        self.song = song.with(tempo)
+        self.song = song.setting(\.tempo, to: tempo)
     }
 }
 

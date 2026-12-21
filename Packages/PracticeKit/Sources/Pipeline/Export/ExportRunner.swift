@@ -131,12 +131,7 @@ public final class ExportRunner {
     private func export(
         _ song: Song, _ base: SongExporter.Options, number: Int
     ) async throws -> SongExporter.Made {
-        let options: SongExporter.Options
-        do {
-            options = try base.adapted(to: song)
-        } catch {
-            throw ExportFailure(tuningUnread: error)
-        }
+        let options = base.adapted(to: song)
         // The export's work holds the runner until it ends, so its
         // progress can too.
         return try await exportSong(song, options) { done, total in

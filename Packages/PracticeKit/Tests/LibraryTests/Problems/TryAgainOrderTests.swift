@@ -12,7 +12,7 @@ struct TryAgainOrderTests {
 
     private static let song = URL(filePath: "/Users/sam/Music/PracticeKit/Song A")
     private static let sections = song.appending(path: "sections.json")
-    private static let tuning = song.appending(path: "tuning.json")
+    private static let settings = song.appending(path: "practice.json")
 
     private let problems = LibraryProblems()
 
@@ -27,16 +27,16 @@ struct TryAgainOrderTests {
     /// when it fails again: older work that failed again doesn't.
     @Test func thePersonsSaveStillTakesTheNoticeFromOlderWorkFailingAgain() {
         // Arrange: older work couldn't be done, then the person's own
-        // tuning couldn't be saved
-        let reads = reads("Song A's tuning", file: Self.tuning)
+        // speed couldn't be saved
+        let reads = reads("Song A's settings", file: Self.settings)
         problems.attempt(.couldNot("remove the setlist")) { throw Failure() }
-        reads.save("tuning", ofSong: "Song A", file: Self.tuning) { throw Failure() }
+        reads.save("speed", ofSong: "Song A", file: Self.settings) { throw Failure() }
 
         // Act
         problems.tryAgain()
 
         // Assert
-        #expect(problems.message?.hasPrefix("Still couldn't save Song A's tuning.") == true)
+        #expect(problems.message?.hasPrefix("Still couldn't save Song A's speed.") == true)
     }
 
     /// The latest failure keeps the notice after Try Again, though work

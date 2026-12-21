@@ -172,17 +172,9 @@
             song.contains("Detuned") ? -0.22 : nil
         }
 
-        /// How `song` was set up, as its name asks: its tuning, its Key
-        /// or its speed.
+        /// How `song` was set up, as its name asks: its Key or its speed
+        /// (its tuning: ``keepTuning(of:id:in:)``).
         private static func writeSetup(of song: String, in folder: URL) {
-            // A name with "Dropped" in it was recorded in Drop D, and one
-            // with "Flat" in it in E♭ standard, a half step down.
-            if song.contains("Dropped") {
-                try? SongTuning(tuning: .dropD).save(to: songFolder(song, in: folder))
-            }
-            if song.contains("Flat") {
-                try? SongTuning(tuning: .halfStepDown).save(to: songFolder(song, in: folder))
-            }
             // A name with "Shifted" in it has its Key saved up 2 frets,
             // and one with "Slowed" in it its speed at 75%.
             if song.contains("Shifted") || song.contains("Slowed") {
@@ -270,6 +262,7 @@
                         foundTempoBPM: foundTempo(of: song)))
                 try journal.finish(id)
                 try keepKey(of: song, id: id, in: journal)
+                try keepTuning(of: song, id: id, in: journal)
             }
         }
 
@@ -283,6 +276,20 @@
                 }
             }
             try? ChordTimeline(changes: changes).save(to: song)
+        }
+
+        /// Keeps how `song` was recorded as its name asks, as a person
+        /// would have said in its Tuning sheet.
+        @MainActor
+        private static func keepTuning(of song: String, id: SongID, in journal: Journal) throws {
+            // A name with "Dropped" in it was recorded in Drop D, and one
+            // with "Flat" in it in E♭ standard, a half step down.
+            if song.contains("Dropped") {
+                try journal.setTuning(SongTuning(tuning: .dropD), ofSong: id)
+            }
+            if song.contains("Flat") {
+                try journal.setTuning(SongTuning(tuning: .halfStepDown), ofSong: id)
+            }
         }
 
         /// Keeps the key of `song` as its name asks, as the player and

@@ -168,6 +168,13 @@ no longer keeps:
   home from 0 (C) to 11 (B) and a mode, kept apart. A key heard again
   never replaces the one chosen, nor does Import Again, which finds no
   key. Theory, Cards and setlists list the songs by it.
+- `tuning` (`SongTuning`): how the band recorded the song, as a person
+  said in the player's Tuning sheet: the guitar's tuning
+  (`guitarTuningValue`, a `GuitarTuning`'s raw value) and the band's
+  capo (`recordedCapo`, 0 for none). Standard with no capo until someone
+  says otherwise; Import Again, which finds neither, leaves them. The
+  player shifts the song by it, export makes copies in standard tuning,
+  and a setlist says what to change between songs.
 
 ### `PlayTime`
 
@@ -456,6 +463,8 @@ combinations their face reads.
 - `face QuizDay.ending`: ended early only once it ended.
 - `face SongRecord.key`: each key, heard or chosen, is a home from 0 to
   11 with a mode, or neither.
+- `face SongRecord.tuning`: a tuning this build names, and the band's
+  capo none or a fret up to the 12th.
 - `face Goal.aim`: a goal in words with its words, no target and no item;
   a tempo, streak or time goal with its one target and no words; a tempo
   a share of full speed on a song or part, and a metronome's BPM on a

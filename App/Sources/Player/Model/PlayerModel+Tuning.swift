@@ -1,18 +1,22 @@
 import Foundation
+import Journal
 import Library
+import PracticeVocabulary
 import Theory
 
 /// The song's tuning and the person's capo: playing along in standard
 /// tuning, retuning, or the capo that gives the easiest shapes.
 extension PlayerModel {
-    /// Reads the tuning beside the song, writing nothing back, as opening
-    /// a song changes none of it; standard when none was saved.
-    func loadTuning() {
-        let (song, file) = (song, SongTuning.url(in: song.folder))
-        reads.read("\(song.name)'s tuning", file: file) { [weak self] in
-            let saved = try SongTuning.load(from: song.folder) ?? SongTuning()
-            guard let self, saved != songTuning else { return }
-            withoutSaving { songTuning = saved }
+    /// Keeps `tuning` as how the song was recorded, for everyone: the
+    /// player shows it at once, and the library, read again, gives every
+    /// window's player and setlist the same.
+    func keep(_ tuning: SongTuning) {
+        guard tuning != song.facts.tuning else { return }
+        song = song.setting(\.tuning, to: tuning)
+        let (journal, id) = (journal, song.id)
+        problems.attempt(.notSaved("\(song.name)'s tuning")) {
+            try journal.setTuning(tuning, ofSong: id)
+            NotificationCenter.default.post(name: .libraryChanged, object: nil)
         }
     }
 

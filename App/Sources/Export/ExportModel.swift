@@ -4,6 +4,7 @@ import Foundation
 import Library
 import Observation
 import Pipeline
+import PracticeVocabulary
 
 /// The window's side of exporting practice mixes for one song or the
 /// whole library: the person's choices, what they will make, and the

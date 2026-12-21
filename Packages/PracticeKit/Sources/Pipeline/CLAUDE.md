@@ -193,13 +193,13 @@ The rules at the top are import's; export writes into each song's
   is handed its Trash, never given one by default, so a test's export
   can't reach the Mac's.
 - **A failure names its cause.** `ExportFailure` says a full disk, a
-  folder that can't be written in, a song gone or a tuning that can't be
-  read apart, each with what to do, from whatever Core Audio or the file
-  system threw; one song's failure doesn't stop the rest. A song failing
-  partway throws `SongExporter.Interrupted`, saying how many of its
-  mixes were made and kept: the runner counts them, and takes its unmade
-  ones off the whole export's count (`ExportRun.settle`), so the bar
-  never goes back.
+  folder that can't be written in, a song gone or a mixes folder that
+  can't be read apart, each with what to do, from whatever Core Audio or
+  the file system threw; one song's failure doesn't stop the rest. A song
+  failing partway throws `SongExporter.Interrupted`, saying how many of
+  its mixes were made and kept: the runner counts them, and takes its
+  unmade ones off the whole export's count (`ExportRun.settle`), so the
+  bar never goes back.
 
 The machines:
 

@@ -328,14 +328,14 @@ struct ExportSheet: View {
         selected: nil, listing: .listed(PreviewLibrary.songs))
 }
 
-#Preview("Finished, a song with a damaged tuning left out") {
+#Preview("Finished, a song whose mixes folder couldn't be read left out") {
     ExportSheet(
         model: .preview(
             .finished(
                 .preview(
                     made: 16,
                     problems: [
-                        ExportFailure.tuningDamaged(setAside: "transpose.damaged.txt")
+                        ExportFailure.mixesNotRead
                             .explanation(for: PreviewLibrary.typicalSong.name)
                     ]), folder: PreviewLibrary.folder)),
         selected: nil, listing: .listed(PreviewLibrary.songs))

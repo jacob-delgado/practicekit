@@ -297,7 +297,7 @@ extension SongExporter {
         for song in songs.all {
             guard !Task.isCancelled else { break }
             do {
-                let tuning = try SongTuning.load(from: song.folder) ?? SongTuning()
+                let tuning = song.facts.tuning
                 let songOptions = options.adapted(to: tuning)
                 let every = ExportVariant.all(
                     transpose: songOptions.transpose, speeds: songOptions.slowerSpeeds)
@@ -332,11 +332,9 @@ extension SongExporter.Options {
     }
 
     /// These options for `song`: with copies in standard tuning too when
-    /// it was recorded down-tuned or with a capo, as the tuning saved
-    /// beside it says; none saved is standard. Throws when its tuning
-    /// can't be read.
-    public func adapted(to song: Song) throws -> Self {
-        adapted(to: try SongTuning.load(from: song.folder) ?? SongTuning())
+    /// it was recorded down-tuned or with a capo, as a person said.
+    public func adapted(to song: Song) -> Self {
+        adapted(to: song.facts.tuning)
     }
 
     /// These options for a song recorded as `tuning` says.

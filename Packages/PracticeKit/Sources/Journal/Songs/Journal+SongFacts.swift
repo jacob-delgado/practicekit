@@ -71,6 +71,12 @@ extension Journal {
         try write { try record(of: song).key.chosen = chosen }
     }
 
+    /// Keeps `tuning` as how `song` was recorded, as a person said, for
+    /// everyone. Throws ``Failure/songUnknown`` for a song not ready.
+    public func setTuning(_ tuning: SongTuning, ofSong song: SongID) throws {
+        try write { try record(of: song).tuning = tuning }
+    }
+
     /// Forgets `song` if its import never finished: one ended before its
     /// folder moved into the library, which no scan will ever find. A
     /// song ready, or one the journal has no record of, is left as it

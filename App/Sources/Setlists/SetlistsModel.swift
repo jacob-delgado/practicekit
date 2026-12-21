@@ -73,16 +73,17 @@ final class SetlistsModel {
         rows = Dictionary(read, uniquingKeysWith: { first, _ in first })
     }
 
-    /// The setup saved beside `song`, each part as recorded where none was
-    /// saved or it can't be read: only shown, so a damaged file is left
-    /// for the player to set aside.
+    /// The setup of `song`: its settings saved beside it, as recorded
+    /// where none were or they can't be read, which is only shown, so a
+    /// damaged file is left for the player to set aside; its likely key;
+    /// and how it was recorded.
     nonisolated static func savedSetup(_ song: Song) -> Setup? {
         let folder = song.folder
         return Setup(
             settings: SongFile.peek(SongSettings.self, from: SongSettings.url(in: folder))
                 ?? SongSettings(),
             key: SongKey.likely(of: song),
-            tuning: SongTuning.peek(for: song))
+            tuning: song.facts.tuning)
     }
 
     /// "Key: A (up 2 frets) · about 78 BPM (85%)", in the words of the

@@ -13,7 +13,8 @@ enum ExportFixtures {
     /// A song named `name` in `workspace`'s library, with `mixesMade` of
     /// its practice mixes already exported.
     static func song(
-        _ name: String, in workspace: Workspace, mixesMade: Int = 0, tuningOffset: Double? = nil
+        _ name: String, in workspace: Workspace, mixesMade: Int = 0, tuningOffset: Double? = nil,
+        tuning: SongTuning = SongTuning()
     ) throws -> Song {
         let id = SongID()
         let folder = SongFolder.folder(of: id, in: workspace.library)
@@ -25,7 +26,8 @@ enum ExportFixtures {
                 title: name, tempo: nil, fileExtension: AudioFileFormat.aac.fileExtension)
             try Data().write(to: mixes.appending(path: file))
         }
-        return Song.untracked(id, in: folder, titled: name, tuningOffset: tuningOffset)
+        return Song.untracked(
+            id, in: folder, titled: name, tuningOffset: tuningOffset, tuning: tuning)
     }
 }
 
@@ -166,8 +168,8 @@ struct ExportPlanTests {
         // Arrange: recorded a half step down
         let workspace = try Workspace()
         defer { workspace.remove() }
-        let song = try ExportFixtures.song("Harbor Road", in: workspace)
-        try SongTuning(tuning: .halfStepDown).save(to: song.folder)
+        let song = try ExportFixtures.song(
+            "Harbor Road", in: workspace, tuning: SongTuning(tuning: .halfStepDown))
 
         // Act
         let plan = await SongExporter.plan(
@@ -193,8 +195,8 @@ struct ExportPlanTests {
         // Arrange
         let workspace = try Workspace()
         defer { workspace.remove() }
-        let song = try ExportFixtures.song("Harbor Road", in: workspace)
-        try SongTuning(recordedCapo: 2).save(to: song.folder)
+        let song = try ExportFixtures.song(
+            "Harbor Road", in: workspace, tuning: SongTuning(recordedCapo: 2))
 
         // Act
         let plan = await SongExporter.plan(
@@ -217,10 +219,9 @@ struct ExportPlanTests {
         // Arrange: one of two songs played with a capo
         let workspace = try Workspace()
         defer { workspace.remove() }
-        let songs = try ["Harbor Road", "Morning Tone"].map {
-            try ExportFixtures.song($0, in: workspace)
+        let songs = try [("Harbor Road", 2), ("Morning Tone", 0)].map {
+            try ExportFixtures.song($0.0, in: workspace, tuning: SongTuning(recordedCapo: $0.1))
         }
-        try SongTuning(recordedCapo: 2).save(to: songs[0].folder)
 
         // Act
         let plan = await SongExporter.plan(
@@ -238,11 +239,9 @@ struct ExportPlanTests {
         // Arrange: two of three songs played with a capo
         let workspace = try Workspace()
         defer { workspace.remove() }
-        let songs = try ["Harbor Road", "Morning Tone", "Night Drive"].map {
-            try ExportFixtures.song($0, in: workspace)
+        let songs = try [("Harbor Road", 2), ("Morning Tone", 0), ("Night Drive", 3)].map {
+            try ExportFixtures.song($0.0, in: workspace, tuning: SongTuning(recordedCapo: $0.1))
         }
-        try SongTuning(recordedCapo: 2).save(to: songs[0].folder)
-        try SongTuning(recordedCapo: 3).save(to: songs[2].folder)
 
         // Act
         let plan = await SongExporter.plan(
@@ -323,8 +322,8 @@ struct ExportPlanTests {
         // Arrange: recorded a half step down
         let workspace = try Workspace()
         defer { workspace.remove() }
-        let song = try ExportFixtures.song("Harbor Road", in: workspace)
-        try SongTuning(tuning: .halfStepDown).save(to: song.folder)
+        let song = try ExportFixtures.song(
+            "Harbor Road", in: workspace, tuning: SongTuning(tuning: .halfStepDown))
 
         // Act
         let plan = await SongExporter.plan(

@@ -88,11 +88,12 @@ struct PreviewLibrary {
     /// A song whose stems were deleted, so it can't be played.
     static let stemsDeletedSong = song("Old Demo", tempoBPM: nil, artist: nil, isPlayable: false)
     /// The typical song with its tempo confirmed.
-    static let confirmedTempoSong = typicalSong.with(typicalSong.tempo.confirming())
+    static let confirmedTempoSong = typicalSong.setting(\.tempo, to: typicalSong.tempo.confirming())
     /// The typical song, found at 92 BPM and corrected to half.
-    static let halvedTempoSong = typicalSong.with(SongTempo(foundBPM: 92, confirmedBPM: 46))
+    static let halvedTempoSong = typicalSong.setting(
+        \.tempo, to: SongTempo(foundBPM: 92, confirmedBPM: 46))
     /// The typical song with no tempo found.
-    static let noTempoSong = typicalSong.with(SongTempo())
+    static let noTempoSong = typicalSong.setting(\.tempo, to: SongTempo())
 
     /// A typical library: playable songs, one with a long title, and one
     /// whose stems were deleted.

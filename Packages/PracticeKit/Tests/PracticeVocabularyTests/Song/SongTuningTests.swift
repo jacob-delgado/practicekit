@@ -1,5 +1,3 @@
-import Foundation
-import Library
 import PracticeVocabulary
 import Testing
 import Theory
@@ -172,32 +170,6 @@ struct SongTuningTests {
     @Test func dropAndOpenTuningsCanOnlyBeMatchedByRetuning() {
         // Act & Assert
         #expect(SongTuning(tuning: .dropD).standardShift() == nil)
-    }
-
-    /// For a list of songs, which only shows the tuning: a song with
-    /// none saved is in standard tuning, whatever else the library holds.
-    @Test func aSongWithNoTuningSavedIsPeekedAtAsStandard() throws {
-        // Arrange: a song in a folder of the library, and a file of rules
-        // an earlier version read
-        let library = try TemporaryFolder()
-        defer { library.remove() }
-        let id = SongID()
-        let folder = library.url.appending(path: "Songs/\(id.folderName)")
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        let song = Song(
-            id: id, folder: folder, stems: nil,
-            facts: SongFacts(
-                title: "Warning", artist: nil, album: nil, recordingSeconds: 180,
-                recordingTuningSemitones: nil, stemsID: UUID()))
-        try Data("+1 | Songs/\(id.folderName)\n".utf8).write(
-            to: library.url.appending(path: "transpose.txt"))
-
-        // Act
-        let peeked = SongTuning.peek(for: song)
-
-        // Assert: standard, and nothing saved beside the song
-        #expect(peeked == SongTuning())
-        #expect(!FileManager.default.fileExists(atPath: SongTuning.url(in: folder).path))
     }
 
     /// What the guitar needs to play the band's shapes along with the song

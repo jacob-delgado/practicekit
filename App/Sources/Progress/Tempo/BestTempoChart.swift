@@ -442,7 +442,7 @@ private func fullSpeedPreview(_ bpm: Double) -> some View {
     let reached = PreviewLibrary.songs.map { song in
         song.id != PreviewLibrary.lessFamiliarSong.id
             ? song
-            : song.with(SongTempo(foundBPM: bpm))
+            : song.setting(\.tempo, to: SongTempo(foundBPM: bpm))
     }
     return ProgressPreview(
         library,
