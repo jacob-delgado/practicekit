@@ -3616,7 +3616,9 @@ stays alive: of the songs the person can play (*Able to Play* or *Fully
 Learned*) other than today's, one that stopped in its last review first,
 then the one reviewed longest ago. With none, it is a *Play-through* of
 the song practiced most recently that isn't today's, which isn't learned
-yet, so isn't a review; with no other song, of today's song. Only a run
+yet, so isn't a review; with no other song, of today's song. Practiced
+recently means in the person's last 50 sessions, about two months of
+daily practice. Only a run
 through the whole of a learned song since it reached Able to Play or
 Mastered counts as its review, for which comes first and for fading:
 a play-through, a run over one part, and the reviews from before a
