@@ -238,6 +238,28 @@ struct ChordTimelineTests {
         #expect(!adding.isEmpty)
     }
 
+    /// An edit measures the chords before and after itself, so its Undo
+    /// takes out only what it brought: an Edit measured from chords not
+    /// yet read, none, brought every chord, and its Undo took them all.
+    @Test func anEditHoldsOnlyWhatItChanged() {
+        // Arrange: G D Em, as read
+        var timeline = ChordTimeline(
+            changes: [
+                .init(time: 0, chord: Self.chord("G")), .init(time: 4, chord: Self.chord("D")),
+                .init(time: 8, chord: Self.chord("Em")),
+            ], source: .corrected)
+        let read = timeline.changes
+
+        // Act
+        let adding = timeline.edit { $0.add(Self.chord("Am"), at: 6) }
+        timeline.undo(adding)
+
+        // Assert: only the Am went
+        #expect(adding.brought == [.init(time: 6, chord: Self.chord("Am"))])
+        #expect(adding.took.isEmpty)
+        #expect(timeline.changes == read)
+    }
+
     /// Intro 0–8, verse 8–24, chorus 24–40, verse 40–56.
     private static let sections = SongSections([
         SongSection(name: "Intro", start: 0, end: 8), SongSection(name: "Verse", start: 8, end: 24),
