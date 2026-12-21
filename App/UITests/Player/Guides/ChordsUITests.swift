@@ -181,18 +181,18 @@ final class ChordsUITests: UITestCase {
     /// from the old ones back into it.
     @MainActor
     func testFindingAgainLeavesNoRemovalToUndo() throws {
-        // Arrange: a chord added, then removed
+        // Arrange: a chord added by hand, then removed
         let app = openChords()
         app.typeKey("k", modifierFlags: [.command, .control])
         name("D", in: app)
         XCTAssertTrue(app.buttons["Remove D"].appears(within: 5))
         app.buttons["Remove D"].click()
 
-        // Act: find the chords again, then Edit › Undo
-        app.buttons["Find Chords Again…"].click()
-        let replace = app.staticTexts["Replace your corrected chords?"]
+        // Act: find the chords, replacing those added, then Edit › Undo
+        app.buttons["Find Chords…"].click()
+        let replace = app.staticTexts["Replace the chords you added?"]
         XCTAssertTrue(replace.appears(within: 5))
-        app.buttons["Find Chords Again"].firstMatch.click()
+        app.buttons["Replace Chords"].firstMatch.click()
         XCTAssertTrue(replace.disappears(within: 5))
         let draft = app.buttons["Find Chords Again"]
         XCTAssertTrue(draft.appears(within: 20), "a new draft, uncorrected")
@@ -205,10 +205,30 @@ final class ChordsUITests: UITestCase {
         XCTAssertFalse(app.buttons["Find Chords Again…"].exists, "nothing put back")
     }
 
+    /// Chords typed in by hand, never found: Find Chords names them as
+    /// added, not corrected.
+    @MainActor
+    func testFindingChordsAsksBeforeReplacingChordsAdded() throws {
+        // Arrange: a chord added by hand
+        let app = openChords()
+        app.typeKey("k", modifierFlags: [.command, .control])
+        name("D", in: app)
+        XCTAssertTrue(app.buttons["Find Chords…"].appears(within: 5))
+
+        // Act
+        app.buttons["Find Chords…"].click()
+
+        // Assert
+        XCTAssertTrue(app.staticTexts["Replace the chords you added?"].appears(within: 5))
+        XCTAssertTrue(app.buttons["Replace Chords"].exists)
+    }
+
     @MainActor
     func testFindingAgainAsksBeforeReplacingCorrections() throws {
-        // Arrange: a corrected timeline
+        // Arrange: a draft found, then a chord added to it
         let app = openChords()
+        app.buttons["Find Chords"].click()
+        XCTAssertTrue(app.buttons["Find Chords Again"].appears(within: 20))
         app.typeKey("k", modifierFlags: [.command, .control])
         name("D", in: app)
         XCTAssertTrue(app.buttons["Find Chords Again…"].appears(within: 5))

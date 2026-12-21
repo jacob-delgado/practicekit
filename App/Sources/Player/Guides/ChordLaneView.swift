@@ -37,12 +37,12 @@ struct ChordLaneView: View {
                 naming: naming, initial: initialSymbol(naming), shapes: shapesNote,
                 save: { save($0, naming) })
         }
-        .confirmationDialog("Replace your corrected chords?", isPresented: $isConfirmingDraft) {
-            Button("Find Chords Again", role: .destructive) {
+        .confirmationDialog(replacing.question, isPresented: $isConfirmingDraft) {
+            Button(replacing.answer, role: .destructive) {
                 Task { await model.findChordsReplacingChanges(undoManager: undoManager) }
             }
         } message: {
-            Text("A new draft from the sound replaces the chords you've corrected.")
+            Text(replacing.message)
         }
     }
 
@@ -116,16 +116,38 @@ struct ChordLaneView: View {
             if lane.isFinding {
                 ProgressView().controlSize(.small)
             } else {
-                // The ellipsis where it asks before replacing corrections.
-                Button(
-                    lane.timeline == nil
-                        ? "Find Chords"
-                        : lane.timeline?.isChangedByAPerson == true
-                            ? "Find Chords Again…" : "Find Chords Again",
-                    action: findDraft
-                )
-                .help("A first draft from the guitar and bass, to correct by ear")
+                Button(findTitle, action: findDraft)
+                    .help("A first draft from the guitar and bass, to correct by ear")
             }
+        }
+    }
+
+    /// Find Chords, by where the chords came from: "Again" once chords
+    /// were found, and the ellipsis where it asks before replacing a
+    /// person's.
+    private var findTitle: String {
+        switch lane.timeline?.source {
+        case nil: "Find Chords"
+        case .found: "Find Chords Again"
+        case .corrected: "Find Chords Again…"
+        case .added: "Find Chords…"
+        }
+    }
+
+    /// What Find Chords asks before a draft replaces a person's chords,
+    /// naming them as they came: added by hand, or found and corrected.
+    /// Finding them can't be undone, so it says so.
+    private var replacing: ReplaceQuestion {
+        if lane.timeline?.source == .added {
+            ReplaceQuestion(
+                question: "Replace the chords you added?", answer: "Replace Chords",
+                message: "A first draft from the sound replaces the chords you added by hand. "
+                    + "You can't undo this.")
+        } else {
+            ReplaceQuestion(
+                question: "Replace your corrected chords?", answer: "Find Chords Again",
+                message: "A new draft from the sound replaces the chords you've corrected. You "
+                    + "can't undo this.")
         }
     }
 
@@ -181,6 +203,14 @@ struct ChordLaneView: View {
         else { return "" }
         return model.shapesKey.name(of: timeline.changes[index].chord)
     }
+}
+
+/// What Find Chords asks before a draft replaces a person's chords: the
+/// question, the button that answers it, and what it does.
+private struct ReplaceQuestion {
+    let question: String
+    let answer: String
+    let message: String
 }
 
 /// What the chord name sheet is for: a new chord at a time, or renaming one.
@@ -330,6 +360,15 @@ struct ChordNameSheet: View {
         .frame(width: 720)
         .padding()
         .showingProblems(of: model)
+}
+
+#Preview("Chords added by hand, never found") {
+    let added = ChordTimeline(changes: PlayerModel.previewChords.changes, source: .added)
+    let model = PlayerModel.preview().keepingChords(added)
+    model.chordLane.beats = PlayerModel.previewBeats
+    return ChordLaneView(model: model)
+        .frame(width: 720)
+        .padding()
 }
 
 #Preview("Chords behind your capo at 2") {
