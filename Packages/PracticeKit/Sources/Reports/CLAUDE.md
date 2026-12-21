@@ -12,9 +12,9 @@ here, so a change to it starts from its type and its tests.
   and what was taken out since the reply was first sent
   (`PracticeReport.takenBack`). A reply sent again is taken in once,
   the latest send wins, and what it took out is removed, unless the
-  person already answered it (`ReplyImport`; the journal's side is
-  `Journal.receive` and `Journal.takeBack`, in
-  `Journal/Skills/ReportReplies.swift`). `ReplyDrafts` keeps each report's
+  person already answered it; all of it comes in, in one write, or none
+  does (`ReplyImport`; the journal's side is `Journal.receive(_:for:at:)`
+  of an `IncomingReply`, in `Journal/Replies/`). `ReplyDrafts` keeps each report's
   reply as sent in the library (`.practicekit/replies/`), and beside it
   the reply as written since (`<report>.written.json`), so a report
   opened again goes on from both (`goingOn(from:)`: a comment cleared

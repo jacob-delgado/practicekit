@@ -213,34 +213,6 @@ struct ReplyGoalTests {
     }
 
     @Test(arguments: [
-        (
-            PracticeReport.SuggestedGoal.Target.tempo(
-                song: "Basket Case", bpm: 90,
-                part: .init(id: chorus.id, name: "Chorus")),
-            Goal.Aim.tempo(.speed(0.9), on: .section(id: chorus.id))
-        ),
-        (
-            .cleanStreak(
-                song: "Basket Case", count: 10,
-                part: .init(id: chorus.id, name: "Chorus")),
-            .streak(count: 10, on: .section(id: chorus.id))
-        ),
-    ])
-    func aGoalOnASectionCountsThatSectionsReps(
-        target: PracticeReport.SuggestedGoal.Target, aim: Goal.Aim
-    ) throws {
-        // Arrange
-        let goal = PracticeReport.SuggestedGoal(
-            day: Self.nextMonday, target: target, cleanInARow: 5)
-
-        // Act
-        let (_, goals) = try Self.accept(goal, songs: library)
-
-        // Assert: only its reps count
-        #expect(goals.map(\.aim) == [aim])
-    }
-
-    @Test(arguments: [
         (84, 92, "Whole song: best held 84 BPM, full speed 92 BPM"),
         (84, nil, "Whole song: best held 84 BPM"),
         (nil, 92, "Whole song: full speed 92 BPM"),

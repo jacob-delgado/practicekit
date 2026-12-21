@@ -234,6 +234,27 @@ struct ReplyTests {
         #expect(try journal.invariantViolations() == [])
     }
 
+    /// A reply comes in whole or not at all: an item the journal refuses
+    /// leaves out what came before it too, so opening it again once the
+    /// cause is gone brings it all.
+    @Test func aReplyThatCantComeInWholeBringsNothing() throws {
+        // Arrange: a comment, then a mark on a song the journal has no
+        // record of
+        let (journal, sam) = try Self.journal()
+        var reply = try PracticeReport.make(from: journal, for: sam, in: Self.week).reply(
+            by: "Ms. Lee")
+        reply.comments = [.init(sessionID: nil, day: Self.monday, text: "Nice and even")]
+        reply.marks = [.init(song: "Song B", status: "ableToPlay")]
+
+        // Act
+        let taken = Result { try reply.takeIn(to: journal, songs: [(SongID(), "Song B")]) }
+
+        // Assert
+        #expect(throws: Journal.Failure.songUnknown) { try taken.get() }
+        #expect(try journal.comments(for: sam).isEmpty)
+        #expect(try journal.pendingSuggestions(for: sam).isEmpty)
+    }
+
     @Test func removingAPersonRemovesTheirRepliesAlone() async throws {
         // Arrange: a reply to Sam's week and one to Ana's, each with a
         // comment, a mark and a goal taken back

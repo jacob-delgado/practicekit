@@ -79,7 +79,7 @@ enum ReportFiles {
     }
 
     /// What taking in a reply from `reviewer` did, `taken`, said plainly.
-    private static func sentence(_ taken: PracticeReport.TakenIn, from reviewer: String) -> String {
+    private static func sentence(_ taken: IncomingReply.TakenIn, from reviewer: String) -> String {
         let brought =
             "comments are in your journal, and suggestions wait on Today for you to accept or decline"
         let tookBack = "what \(reviewer) took out since an earlier reply is gone"
