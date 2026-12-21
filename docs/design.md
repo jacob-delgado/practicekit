@@ -1835,7 +1835,9 @@ suggestion the user takes is recorded.
   separated tracks couldn't be read. Check that you can open its folder
   in Finder, then click Add Again."). A folder with no whole tracks is
   never listed. VoiceOver says the notice as it appears and as it
-  changes, once for all the windows.
+  changes, once for all the windows. It is blue, with a list of notes,
+  as an offer, never the problems' yellow, and a line parts it from the
+  banner of problems when both show.
 - **The window reads the songs after it opens**, away from the main
   thread, and shows no screen until that first read ends: not read yet
   isn't no songs, so a screen never offers to import some, or plans the
