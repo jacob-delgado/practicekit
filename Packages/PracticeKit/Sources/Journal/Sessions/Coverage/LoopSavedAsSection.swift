@@ -10,7 +10,7 @@ extension Journal {
     /// not of `song` is refused (``Failure/sectionUnknown``).
     public func markLoopRuns(
         over seconds: ClosedRange<Double>, ofSong song: SongID, for person: Person,
-        asSection sectionID: String
+        asSection sectionID: SectionID
     ) throws {
         try write {
             guard let section = try sectionRecord(sectionID, of: try record(of: song)) else {

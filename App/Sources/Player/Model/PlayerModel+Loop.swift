@@ -104,7 +104,7 @@ extension PlayerModel {
         let range = partLoop(over: part).seconds
         loopEndRefusal = nil
         loopMarker =
-            sections.all.first { $0.id.uuidString == part.id }
+            sections.all.first { $0.id == part.id }
             .map { .loopingPart(range, part: $0.id) } ?? .looping(range)
         applyLoop()
         seek(toSeconds: range.lowerBound)

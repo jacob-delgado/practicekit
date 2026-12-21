@@ -4,7 +4,7 @@ public enum PracticeItem: Hashable, Sendable {
     /// A whole song, by its ID.
     case song(SongID)
     /// A section of a song, by its identity.
-    case section(id: String)
+    case section(id: SectionID)
     /// A scale in a position, by its identity in the scale path.
     case scale(id: String)
     /// A chord change, by its identity.
@@ -15,7 +15,7 @@ public enum PracticeItem: Hashable, Sendable {
     public var key: String {
         switch self {
         case .song(let id): "song:\(id.folderName)"
-        case .section(let id): "section:\(id)"
+        case .section(let id): "section:\(id.text)"
         case .scale(let id): "scale:\(id)"
         case .change(let id): "change:\(id)"
         }
@@ -29,7 +29,9 @@ public enum PracticeItem: Hashable, Sendable {
         case "song":
             guard let id = SongID(folderName: value) else { return nil }
             self = .song(id)
-        case "section": self = .section(id: value)
+        case "section":
+            guard let id = SectionID(text: value) else { return nil }
+            self = .section(id: id)
         case "scale": self = .scale(id: value)
         case "change": self = .change(id: value)
         default: return nil

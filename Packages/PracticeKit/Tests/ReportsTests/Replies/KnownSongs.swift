@@ -47,7 +47,7 @@ extension Journal {
     /// Adds a section called `name` to `song`, ten seconds from the end of
     /// its last, and returns its identity, as history names it.
     @discardableResult
-    func section(_ name: String, of song: SongID) throws -> String {
+    func section(_ name: String, of song: SongID) throws -> SectionID {
         let start = try sections(of: song).all.last?.end ?? 0
         return try section(SongSection(name: name, start: start, end: start + 10), of: song)
     }
@@ -55,11 +55,11 @@ extension Journal {
     /// Adds `section` to `song`, and returns its identity, as history
     /// names it.
     @discardableResult
-    func section(_ section: SongSection, of song: SongID) throws -> String {
+    func section(_ section: SongSection, of song: SongID) throws -> SectionID {
         var sections = try sections(of: song)
         sections.add(section)
         try setSections(sections, of: song)
-        return section.id.uuidString
+        return section.id
     }
 
     private func know(_ songs: [SongID]) throws {

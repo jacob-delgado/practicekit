@@ -16,7 +16,7 @@ struct RepCoverageTests {
     private static let noon = Date(timeIntervalSince1970: 1_796_040_000)
     private static let day: TimeInterval = 86_400
     private static let chorus = RepCoverage.section(
-        id: chorusSection.id.uuidString, name: "Chorus")
+        id: chorusSection.id, name: "Chorus")
 
     /// A journal that knows Song A, with its verse and chorus.
     private static func journal() throws -> Journal {
@@ -119,7 +119,7 @@ struct RepCoverageTests {
         #expect(
             lines.sections[songA] == [
                 SectionTempos(
-                    id: chorusSection.id.uuidString, name: "Chorus",
+                    id: chorusSection.id, name: "Chorus",
                     days: [DayTempo(day: Self.onDay(0), bpm: 95)])
             ])
     }
@@ -180,7 +180,7 @@ struct RepCoverageTests {
         try Self.play(
             Array(repeating: 64, count: 5), covering: Array(repeating: .wholeSong, count: 5),
             step: .init(
-                step: .song, minutes: 10, item: .section(id: chorusSection.id.uuidString)),
+                step: .song, minutes: 10, item: .section(id: chorusSection.id)),
             by: sam, in: journal)
 
         // Act
@@ -199,7 +199,7 @@ struct RepCoverageTests {
         try Self.play(
             Array(repeating: 64, count: 5), covering: Array(repeating: .wholeSong, count: 5),
             step: .init(
-                step: .song, minutes: 10, item: .section(id: chorusSection.id.uuidString)),
+                step: .song, minutes: 10, item: .section(id: chorusSection.id)),
             by: sam, in: journal)
         let session = try #require(
             try journal.sessions(
@@ -222,7 +222,7 @@ struct RepCoverageTests {
         try Self.play(
             Array(repeating: 80, count: 5), covering: Array(repeating: .loop, count: 5),
             step: .init(
-                step: .song, minutes: 10, item: .section(id: chorusSection.id.uuidString)),
+                step: .song, minutes: 10, item: .section(id: chorusSection.id)),
             by: sam, in: journal)
 
         // Act
@@ -259,7 +259,7 @@ struct RepCoverageTests {
         // name Refrain
         let journal = try Self.journal()
         let sam = try journal.addPerson(named: "Sam", role: .student)
-        let refrain = RepCoverage.section(id: chorusSection.id.uuidString, name: "Refrain")
+        let refrain = RepCoverage.section(id: chorusSection.id, name: "Refrain")
         try Self.play(
             Array(repeating: 90, count: 5),
             covering: Array(repeating: Self.chorus, count: 3) + [refrain, refrain],

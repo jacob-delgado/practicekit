@@ -1,5 +1,6 @@
 import Coaching
 import Practice
+import PracticeVocabulary
 import SwiftUI
 
 /// What a long day's step on the part missed most works on, with the
@@ -52,24 +53,22 @@ struct ChoosePartSheet: View {
     /// The song's parts, in its order.
     let parts: [SongFocus.Part]
     /// Today's misses in each, by its identity.
-    let misses: [String: Int]
+    let misses: [SectionID: Int]
     /// Choose: the part chosen, or nil for the whole song.
     let chose: (SongFocus.Part?) -> Void
     let cancel: () -> Void
-    @State private var choice: String
-
-    /// The radio button that stands for the whole song.
-    private static let wholeSong = ""
+    /// The part chosen; nil for the whole song.
+    @State private var choice: SectionID?
 
     init(
-        parts: [SongFocus.Part], misses: [String: Int], current: SongFocus.Part?,
+        parts: [SongFocus.Part], misses: [SectionID: Int], current: SongFocus.Part?,
         chose: @escaping (SongFocus.Part?) -> Void, cancel: @escaping () -> Void
     ) {
         self.parts = parts
         self.misses = misses
         self.chose = chose
         self.cancel = cancel
-        _choice = State(initialValue: current?.id ?? Self.wholeSong)
+        _choice = State(initialValue: current?.id)
     }
 
     var body: some View {
@@ -78,8 +77,8 @@ struct ChoosePartSheet: View {
             Text("What would you like to work on for the rest of this step?")
                 .fixedSize(horizontal: false, vertical: true)
             Picker("Part", selection: $choice) {
-                Text("The whole song").tag(Self.wholeSong)
-                ForEach(parts, id: \.id) { Text(row(for: $0)).tag($0.id) }
+                Text("The whole song").tag(SectionID?.none)
+                ForEach(parts, id: \.id) { Text(row(for: $0)).tag(Optional($0.id)) }
             }
             .pickerStyle(.radioGroup)
             .labelsHidden()
@@ -111,11 +110,11 @@ struct ChoosePartSheet: View {
 #if DEBUG
     /// A song's parts, in place of a player's.
     @MainActor private let previewSongParts = PreviewStepPlayer(parts: [
-        SongFocus.Part(id: "intro", name: "Intro", seconds: 0...10),
-        SongFocus.Part(id: "verse", name: "Verse", seconds: 10...40),
-        SongFocus.Part(id: "chorus-1", name: "Chorus", seconds: 40...65),
-        SongFocus.Part(id: "bridge", name: "Bridge", seconds: 95...120),
-        SongFocus.Part(id: "chorus-2", name: "Chorus", seconds: 120...150),
+        SongFocus.Part(id: .intro, name: "Intro", seconds: 0...10),
+        SongFocus.Part(id: .verse, name: "Verse", seconds: 10...40),
+        SongFocus.Part(id: .chorus1, name: "Chorus", seconds: 40...65),
+        SongFocus.Part(id: .bridge, name: "Bridge", seconds: 95...120),
+        SongFocus.Part(id: .chorus2, name: "Chorus", seconds: 120...150),
     ])
 
     /// The coach on the middle step of 61 minutes, on the part missed
@@ -138,7 +137,7 @@ struct ChoosePartSheet: View {
     #Preview("The part missed most, found") {
         partMissedMostPreview { session in
             // As a day of misses in the bridge finds it.
-            let misses = ["bridge": 3, "verse": 1]
+            let misses: [SectionID: Int] = [.bridge: 3, .verse: 1]
             session.missesFound[session.index] = misses
             if let most = SongFocus.Part.missedMost(of: previewSongParts.songParts, misses: misses)
             {
@@ -156,7 +155,7 @@ struct ChoosePartSheet: View {
 
     #Preview("Choose a part") {
         ChoosePartSheet(
-            parts: previewSongParts.songParts, misses: ["bridge": 3, "verse": 1],
+            parts: previewSongParts.songParts, misses: [.bridge: 3, .verse: 1],
             current: previewSongParts.songParts[3], chose: { _ in }, cancel: {})
     }
 #endif

@@ -394,7 +394,7 @@ extension PlayerModel {
 #Preview("Loop a part") {
     LoopPart(
         player: PlayerModel.preview(),
-        part: SongFocus.Part(id: "bridge", name: "Bridge", seconds: 95...120), bpm: 82
+        part: SongFocus.Part(id: .bridge, name: "Bridge", seconds: 95...120), bpm: 82
     ) { $0.forgetPlayed() }
     .frame(width: 244, alignment: .leading)
     .padding()
@@ -403,7 +403,7 @@ extension PlayerModel {
 #Preview("Once more over a part") {
     SetUpOnceMore(
         player: PlayerModel.preview(),
-        part: SongFocus.Part(id: "bridge", name: "Bridge", seconds: 95...120), bpm: 82,
+        part: SongFocus.Part(id: .bridge, name: "Bridge", seconds: 95...120), bpm: 82,
         kind: .review, turnGuitarOff: PlayerModel.guitarOffAsAStep,
         forgetPlayed: { $0.forgetPlayed() }
     )

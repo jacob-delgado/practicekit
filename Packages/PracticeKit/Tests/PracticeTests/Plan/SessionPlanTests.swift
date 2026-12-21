@@ -200,7 +200,7 @@ struct SessionPlanTests {
     @Test func choosingAnotherSongDropsTheOldPart() {
         // Arrange
         var focus = PracticeFocus()
-        let chorus = SongFocus.Part(id: "c", name: "Chorus", seconds: 30...60)
+        let chorus = SongFocus.Part(id: .chorus, name: "Chorus", seconds: 30...60)
         focus.choose(.part(songA, chorus))
 
         // Act

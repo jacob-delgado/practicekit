@@ -39,7 +39,7 @@ struct SessionStepTests {
         // Arrange
         let plans: [SessionStep.Plan] = [
             .init(step: .warmUp, minutes: 3, exerciseID: "fingerOrder-2-1-3-4"),
-            .init(step: .coldRun, minutes: 2, item: .section(id: verse.id.uuidString)),
+            .init(step: .coldRun, minutes: 2, item: .section(id: verse.id)),
             .init(step: .scaleFromMemory, minutes: 4, item: .scale(id: "5-major-3")),
             .init(step: .chordChanges, minutes: 3, item: .change(id: "G→C")),
             .init(step: .review, minutes: 5, item: .song(songB)),
@@ -54,7 +54,7 @@ struct SessionStepTests {
         #expect(steps[1].part == verse)
         #expect(
             steps.map(\.item) == [
-                nil, .section(id: verse.id.uuidString), .scale(id: "5-major-3"), .change(id: "G→C"),
+                nil, .section(id: verse.id), .scale(id: "5-major-3"), .change(id: "G→C"),
                 .song(songB), .song(songA),
             ])
         #expect(steps.map(\.song) == [nil, songA, nil, nil, songB, songA])

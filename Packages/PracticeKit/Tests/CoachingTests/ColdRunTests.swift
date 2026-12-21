@@ -95,7 +95,7 @@ struct ColdRunTests {
         HowPlayed(tempoBPM: 100, fullSpeedBPM: 100),
         HowPlayed(
             tempoBPM: 100, fullSpeedBPM: 120,
-            covering: .section(id: "chorus", name: "Chorus", loop: 30...45)),
+            covering: .section(id: .chorus, name: "Chorus", loop: 30...45)),
         HowPlayed(tempoBPM: nil, fullSpeedBPM: nil),
     ])
     func aColdRunNotSlowerThanWhereTheSongWasLeftOffSaysNothingOfIt(_ played: HowPlayed) {

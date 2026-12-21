@@ -111,7 +111,7 @@ public struct HeldTempoLines: Equatable, Sendable {
     /// Collects the best tempo held each day, line by line.
     struct Builder {
         private var songs: [SongID: [Date: Int]] = [:]
-        private var sections: [SongID: [String: [Date: Int]]] = [:]
+        private var sections: [SongID: [SectionID: [Date: Int]]] = [:]
         private var names: [TempoLine: String] = [:]
         private var fastest: [TempoLine: [Date: Int]] = [:]
 
@@ -164,8 +164,8 @@ public struct HeldTempoLines: Equatable, Sendable {
                     days: Self.days(days))
             }
             .sorted {
-                ($0.days.first?.day ?? .distantPast, $0.id) < (
-                    $1.days.first?.day ?? .distantPast, $1.id
+                ($0.days.first?.day ?? .distantPast, $0.id.text) < (
+                    $1.days.first?.day ?? .distantPast, $1.id.text
                 )
             }
         }
@@ -195,10 +195,10 @@ public struct TempoLine: Hashable, Sendable {
     /// The song.
     public let song: SongID
     /// The section's identity; nil for the whole song.
-    public let sectionID: String?
+    public let sectionID: SectionID?
 
     /// The line of `sectionID` of `song`, or the whole song's when nil.
-    public init(song: SongID, sectionID: String?) {
+    public init(song: SongID, sectionID: SectionID?) {
         self.song = song
         self.sectionID = sectionID
     }
@@ -302,14 +302,14 @@ public struct SectionAhead: Equatable, Sendable {
 /// One section's tempo held for clean runs in a row of it, each day.
 public struct SectionTempos: Equatable, Sendable {
     /// The section's identity.
-    public let id: String
+    public let id: SectionID
     /// Its name, as it was when last held.
     public let name: String
     /// The tempo held each day, oldest first.
     public let days: [DayTempo]
 
     /// The section `id`, called `name`, held at `days`.
-    public init(id: String, name: String, days: [DayTempo]) {
+    public init(id: SectionID, name: String, days: [DayTempo]) {
         self.id = id
         self.name = name
         self.days = days

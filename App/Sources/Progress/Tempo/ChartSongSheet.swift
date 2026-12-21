@@ -123,7 +123,7 @@ struct ChartSongSheet: View {
         /// with `sections` named, starting where given.
         fileprivate static func preview(
             _ lines: [TempoLine], chosen: TempoLine?,
-            sections: [String: (name: String, start: String)] = [:]
+            sections: [SectionID: (name: String, start: String)] = [:]
         ) -> ChartSongSheet {
             ChartSongSheet(
                 choices: TempoLineChoice.choices(
@@ -131,8 +131,8 @@ struct ChartSongSheet: View {
                     songName: { song in
                         PreviewLibrary.names[song]
                     },
-                    sectionName: { sections[$0.sectionID ?? ""]?.name ?? "" },
-                    sectionStart: { sections[$0.sectionID ?? ""]?.start }),
+                    sectionName: { $0.sectionID.flatMap { sections[$0]?.name } ?? "" },
+                    sectionStart: { $0.sectionID.flatMap { sections[$0]?.start } }),
                 chosen: chosen,
                 coverArt: { song in
                     PreviewLibrary.songs.first { $0.id == song }?.coverArt
@@ -155,15 +155,15 @@ struct ChartSongSheet: View {
         ChartSongSheet.preview(
             [
                 TempoLine(song: first, sectionID: nil),
-                TempoLine(song: first, sectionID: "chorus"),
-                TempoLine(song: first, sectionID: "last-chorus"),
-                TempoLine(song: second, sectionID: "solo"),
-                TempoLine(song: second, sectionID: "bridge"),
+                TempoLine(song: first, sectionID: .chorus),
+                TempoLine(song: first, sectionID: .lastChorus),
+                TempoLine(song: second, sectionID: .solo),
+                TempoLine(song: second, sectionID: .bridge),
             ],
-            chosen: TempoLine(song: first, sectionID: "chorus"),
+            chosen: TempoLine(song: first, sectionID: .chorus),
             sections: [
-                "chorus": ("Chorus", "1:12"), "last-chorus": ("Chorus", "2:48"),
-                "solo": ("Guitar Solo", "2:05"), "bridge": ("Bridge", "2:40"),
+                .chorus: ("Chorus", "1:12"), .lastChorus: ("Chorus", "2:48"),
+                .solo: ("Guitar Solo", "2:05"), .bridge: ("Bridge", "2:40"),
             ])
     }
 #endif

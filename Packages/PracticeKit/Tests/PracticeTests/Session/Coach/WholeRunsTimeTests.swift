@@ -10,7 +10,7 @@ private let harborRoad = SongID()
 struct WholeRunsTimeTests {
     private static let wholeHarborRoad = SongFocus.whole(harborRoad)
     private static let chorus = SongFocus.part(
-        harborRoad, .init(id: "chorus-id", name: "Chorus", seconds: 2...4))
+        harborRoad, .init(id: .chorus, name: "Chorus", seconds: 2...4))
 
     @Test(arguments: [
         (

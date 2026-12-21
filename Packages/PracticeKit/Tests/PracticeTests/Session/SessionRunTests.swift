@@ -443,7 +443,7 @@ struct SessionRunCountTests {
 
         // Act: Clean over the chorus, by a pedal, refused; then resumed
         #expect(throws: SessionRun.Failure.notRunning) {
-            try run.record(.clean, over: .section(id: "chorus-id", name: "Chorus", loop: 2...4))
+            try run.record(.clean, over: .section(id: .chorus, name: "Chorus", loop: 2...4))
         }
         try run.resume(at: Self.start + 30)
 
@@ -460,7 +460,7 @@ struct SessionRunCountTests {
         for _ in 1...2 { try run.record(.clean, over: loop) }
 
         // Act
-        let riff = PlayedStretch.section(id: "riff-id", name: "Riff", loop: 4...8)
+        let riff = PlayedStretch.section(id: .riff, name: "Riff", loop: 4...8)
         let carried = run.carryRuns(from: loop, to: riff)
 
         // Assert

@@ -27,7 +27,7 @@ final class SectionRecord {
 
     /// `section`, a section of `song`.
     init(_ section: SongSection, of song: SongRecord) {
-        id = section.id
+        id = section.id.uuid
         self.song = song
         keep(section)
     }
@@ -41,9 +41,13 @@ final class SectionRecord {
         isConfirmed = section.isConfirmed
     }
 
+    /// The section's identity, as history names it.
+    var sectionID: SectionID { SectionID(id) }
+
     /// The section, as a value.
     var section: SongSection {
         SongSection(
-            id: id, name: name, start: startSeconds, end: endSeconds, isConfirmed: isConfirmed)
+            id: sectionID, name: name, start: startSeconds, end: endSeconds,
+            isConfirmed: isConfirmed)
     }
 }

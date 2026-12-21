@@ -15,7 +15,7 @@ private let chorusSection = SongSection(name: "Chorus", start: 30, end: 45)
 struct RepStretchesTests {
     private static let noon = Date(timeIntervalSince1970: 1_796_040_000)
     private static let chorus = RepCoverage.section(
-        id: chorusSection.id.uuidString, name: "Chorus")
+        id: chorusSection.id, name: "Chorus")
 
     /// A journal that knows Song A, with its verse and chorus.
     private static func journal() throws -> Journal {
@@ -110,12 +110,12 @@ struct RepStretchesTests {
         // Arrange: the verse looped in a step on the chorus
         let journal = try Self.journal()
         let sam = try journal.addPerson(named: "Sam", role: .student)
-        let verse = RepCoverage.section(id: verseSection.id.uuidString, name: "Verse")
+        let verse = RepCoverage.section(id: verseSection.id, name: "Verse")
         let session = try Self.session(
             [
                 (
                     .init(
-                        step: .song, minutes: 10, item: .section(id: chorusSection.id.uuidString)),
+                        step: .song, minutes: 10, item: .section(id: chorusSection.id)),
                     [(80, Self.chorus), (70, verse)]
                 )
             ], by: sam, in: journal)

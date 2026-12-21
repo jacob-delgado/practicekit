@@ -4,8 +4,8 @@ import Testing
 /// A review's run through its song: rated Clean or Miss, then for a miss
 /// whether it kept going, then where it slipped.
 struct RunThroughTests {
-    private static let verse = SongFocus.Part(id: "verse", name: "Verse", seconds: 0...20)
-    private static let bridge = SongFocus.Part(id: "bridge", name: "Bridge", seconds: 40...60)
+    private static let verse = SongFocus.Part(id: .verse, name: "Verse", seconds: 0...20)
+    private static let bridge = SongFocus.Part(id: .bridge, name: "Bridge", seconds: 40...60)
     private static let wholeSong = over(.song(parts: []))
 
     /// A run over `span`, at no known full speed.
@@ -151,7 +151,7 @@ struct RunThroughTests {
         var runThrough = RunThrough()
         try runThrough.mark(.miss, over: Self.over(.song(parts: [Self.verse, Self.bridge])))
         try runThrough.answer(.keptGoing)
-        let chorus = SongFocus.Part(id: "chorus", name: "Chorus", seconds: 20...40)
+        let chorus = SongFocus.Part(id: .chorus, name: "Chorus", seconds: 20...40)
 
         // Act & Assert
         #expect(throws: RunThrough.Failure.noSuchPart) { try runThrough.slipped(in: chorus) }

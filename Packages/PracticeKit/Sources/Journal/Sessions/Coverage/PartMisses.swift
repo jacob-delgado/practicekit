@@ -6,12 +6,12 @@ public struct PartsOfSong: Sendable {
     /// One part of the song: its section.
     public struct Section: Sendable {
         /// The section's identity.
-        public let id: String
+        public let id: SectionID
         /// Where it starts and ends in the song, in seconds.
         public let seconds: ClosedRange<Double>
 
         /// The section `id`, over `seconds` of the song.
-        public init(id: String, seconds: ClosedRange<Double>) {
+        public init(id: SectionID, seconds: ClosedRange<Double>) {
             self.id = id
             self.seconds = seconds
         }
@@ -45,7 +45,7 @@ extension Journal {
     public func missesByPart(
         _ song: PartsOfSong, for person: Person, onDayOf date: Date,
         alsoIn session: PracticeSession? = nil, calendar: Calendar = .current
-    ) throws -> [String: Int] {
+    ) throws -> [SectionID: Int] {
         guard let day = calendar.dateInterval(of: .day, for: date) else { return [:] }
         var played = try sessions(for: person, in: day)
         if let session, !played.contains(where: { $0.id == session.id }) { played.append(session) }
@@ -74,9 +74,9 @@ private struct PartRun {
     /// What of the song a run is over.
     enum Over: Equatable {
         /// The whole of the part with this identity.
-        case part(String)
+        case part(SectionID)
         /// A loop inside the part with this identity.
-        case inside(String)
+        case inside(SectionID)
         /// The whole song.
         case wholeSong
     }
@@ -115,8 +115,8 @@ extension PartsOfSong {
     /// song, in one stretch. A miss in a whole run says no part; a clean
     /// run of a loop inside a part isn't the whole part, so it passes
     /// nothing.
-    fileprivate func missesSinceEachPassed(_ runs: [PartRun]) -> [String: Int] {
-        var misses: [String: Int] = [:]
+    fileprivate func missesSinceEachPassed(_ runs: [PartRun]) -> [SectionID: Int] {
+        var misses: [SectionID: Int] = [:]
         var cleanInARow = 0
         var stretch: Int?
         for run in runs {

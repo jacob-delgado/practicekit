@@ -7,7 +7,7 @@ struct StepPlayingTests {
     /// How a song plays, as the app reads it off a player: a name will do.
     typealias Playing = String
 
-    private static let chorus = PlayedStretch.section(id: "chorus", name: "Chorus", loop: 60...80)
+    private static let chorus = PlayedStretch.section(id: .chorus, name: "Chorus", loop: 60...80)
     private static let runThrough = RunThrough.Played(.song(parts: []), atFullSpeed: 92)
 
     /// `seconds` played over `stretch` from `start`, at `bpm`.

@@ -10,8 +10,8 @@ private let songA = SongID()
 /// miss, clean reps in a row of the part looped where it slipped.
 struct ReviewCoachTests {
     private static let start = Date(timeIntervalSinceReferenceDate: 1_000)
-    private static let verse = SongFocus.Part(id: "verse", name: "Verse", seconds: 0...20)
-    private static let bridge = SongFocus.Part(id: "bridge", name: "Bridge", seconds: 40...60)
+    private static let verse = SongFocus.Part(id: .verse, name: "Verse", seconds: 0...20)
+    private static let bridge = SongFocus.Part(id: .bridge, name: "Bridge", seconds: 40...60)
     /// A run through the whole song, its parts not marked.
     private static let wholeSong = RunThrough.Played(.song(parts: []), atFullSpeed: nil)
 

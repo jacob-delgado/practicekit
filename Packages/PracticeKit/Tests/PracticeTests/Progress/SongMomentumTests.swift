@@ -19,13 +19,13 @@ struct SongMomentumTests {
     @Test func aSectionWhoseTempoHasntMovedIsNamed() {
         // Act
         let momentum = SongMomentum(
-            .notMoving(atBPM: 60, section: "chorus"), passedByDay: [],
-            sectionNames: ["chorus": "Chorus"], rules: Self.rules)
+            .notMoving(atBPM: 60, section: .chorus), passedByDay: [],
+            sectionNames: [.chorus: "Chorus"], rules: Self.rules)
 
         // Assert
         #expect(
             momentum.stuckTempo
-                == StuckTempo(bpm: 60, section: StuckTempo.Section(id: "chorus", name: "Chorus")))
+                == StuckTempo(bpm: 60, section: StuckTempo.Section(id: .chorus, name: "Chorus")))
     }
 
     @Test func aSongGettingFasterIsMoving() {

@@ -193,7 +193,7 @@ extension SessionStep {
     /// What it worked on, as a goal names it: its part, or its song, a
     /// scale or a chord change; nil for a step on no one item.
     public var item: PracticeItem? {
-        if let part = itemSection { return .section(id: part.id.uuidString) }
+        if let part = itemSection { return .section(id: part.sectionID) }
         switch kind {
         case .scale: return itemID.map { .scale(id: $0) }
         case .chordChanges: return itemID.map { .change(id: $0) }

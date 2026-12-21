@@ -5,7 +5,7 @@ import Foundation
 public struct SongSection: Equatable, Sendable, Identifiable {
     /// The identity, stable when the section is renamed or moved: what
     /// history names it by.
-    public var id: UUID
+    public var id: SectionID
     /// The name shown on the waveform.
     public var name: String
     /// Where it starts, in seconds.
@@ -19,7 +19,8 @@ public struct SongSection: Equatable, Sendable, Identifiable {
     /// A section called `name` from `start` to `end` seconds, a new one
     /// unless `id` names one kept.
     public init(
-        id: UUID = UUID(), name: String, start: Double, end: Double, isConfirmed: Bool = true
+        id: SectionID = SectionID(), name: String, start: Double, end: Double,
+        isConfirmed: Bool = true
     ) {
         self.id = id
         self.name = name

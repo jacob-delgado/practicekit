@@ -37,18 +37,18 @@ public struct SectionRigs: Equatable, Sendable, Codable {
 
     /// The rig `section` plays with; nil leaves the rig as it is.
     public func slot(of section: SongSection.ID) -> Int? {
-        slots[section]
+        slots[section.uuid]
     }
 
     /// Plays `section` with the rig in `slot`, or with whatever rig is on
     /// when nil.
     public mutating func setSlot(_ slot: Int?, of section: SongSection.ID) {
-        slots[section] = slot
+        slots[section.uuid] = slot
     }
 
     /// Whether any of `sections` has a rig of its own.
     public func anyRig(in sections: SongSections) -> Bool {
-        sections.all.contains { slots[$0.id] != nil }
+        sections.all.contains { slots[$0.id.uuid] != nil }
     }
 
     /// The next section of `sections` starting after `seconds` and within
@@ -59,8 +59,9 @@ public struct SectionRigs: Equatable, Sendable, Codable {
         from current: Int
     ) -> (section: SongSection, slot: Int)? {
         guard rigSwitching == .bySection,
-            let next = sections.all.first(where: { $0.start > seconds && slots[$0.id] != nil }),
-            let slot = slots[next.id], next.start <= seconds + window, slot != current
+            let next = sections.all.first(where: { $0.start > seconds && slots[$0.id.uuid] != nil }
+            ),
+            let slot = slots[next.id.uuid], next.start <= seconds + window, slot != current
         else { return nil }
         return (next, slot)
     }
@@ -71,7 +72,7 @@ public struct SectionRigs: Equatable, Sendable, Codable {
         guard rigSwitching == .bySection, let section = sections.section(at: seconds) else {
             return nil
         }
-        return slots[section.id]
+        return slots[section.id.uuid]
     }
 
     /// The file in a song's folder.

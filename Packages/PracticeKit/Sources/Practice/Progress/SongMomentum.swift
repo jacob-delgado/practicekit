@@ -1,3 +1,5 @@
+import PracticeVocabulary
+
 /// Whether the song chosen on Today has got better over its last practice
 /// days (docs/design.md, *Today*): Today says "Not moving yet" for a stuck
 /// one, with the way back up.
@@ -17,7 +19,7 @@ public enum SongMomentum: Equatable, Sendable {
     /// oldest first.
     public init(
         _ verdict: PracticeProgress.TempoVerdict, passedByDay: [Bool],
-        sectionNames: [String: String], rules: PracticeRules
+        sectionNames: [SectionID: String], rules: PracticeRules
     ) {
         switch verdict {
         case .notMoving(let bpm, let section):
@@ -49,12 +51,12 @@ public struct StuckTempo: Equatable, Sendable {
     /// A section of the song, by its id and its name.
     public struct Section: Equatable, Sendable {
         /// The section's identity.
-        public let id: String
+        public let id: SectionID
         /// Its name.
         public let name: String
 
         /// The section `id`, called `name`.
-        public init(id: String, name: String) {
+        public init(id: SectionID, name: String) {
             self.id = id
             self.name = name
         }

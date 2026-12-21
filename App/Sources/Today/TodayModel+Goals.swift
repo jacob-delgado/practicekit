@@ -152,7 +152,7 @@ extension TodayModel {
         let titles = Dictionary(
             songs.map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
         problems.attempt(.notRead("your goals' parts")) { [self] in
-            var parts: [String: GoalPart] = [:]
+            var parts: [SectionID: GoalPart] = [:]
             let kept = try journal.sections(withIDs: source.sections).values.map {
                 ($0.song, $0.section)
             }
@@ -161,7 +161,7 @@ extension TodayModel {
             }
             for (song, section) in kept + (chosen ?? []) {
                 guard let title = titles[song] else { continue }
-                parts[section.id.uuidString] = GoalPart(
+                parts[section.id] = GoalPart(
                     name: "\(title), \(section.name)", song: song)
             }
             goalParts = parts
@@ -334,5 +334,5 @@ struct GoalPart: Equatable {
 /// the song chosen, and the parts its goals and suggestions are on.
 struct GoalPartsSource: Equatable {
     let song: SongID?
-    let sections: Set<String>
+    let sections: Set<SectionID>
 }

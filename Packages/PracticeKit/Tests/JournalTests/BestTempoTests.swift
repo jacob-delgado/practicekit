@@ -12,7 +12,7 @@ private let chorus = SongSection(name: "Chorus", start: 30, end: 45)
 /// Song A's verse, as the journal keeps it.
 private let verse = SongSection(name: "Verse", start: 0, end: 30)
 /// Their identities, as history names them.
-private let (chorusID, verseID) = (chorus.id.uuidString, verse.id.uuidString)
+private let (chorusID, verseID) = (chorus.id, verse.id)
 
 /// A journal that knows Song A, with its verse and chorus, and Song B.
 @MainActor

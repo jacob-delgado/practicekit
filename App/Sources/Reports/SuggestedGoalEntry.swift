@@ -1,4 +1,5 @@
 import Journal
+import PracticeVocabulary
 import Reports
 import SwiftUI
 
@@ -211,7 +212,7 @@ private let previewSongs = [
     GoalSong(
         name: "Harbor Road",
         parts: ["Intro", "Verse", "Chorus", "Bridge"].map {
-            PracticeReport.Part(id: $0.lowercased(), name: $0)
+            PracticeReport.Part(id: SectionID(), name: $0)
         },
         basis: "Whole song: best held 84 BPM, full speed 92 BPM"),
     GoalSong(name: "Morning Light", parts: [], basis: nil),

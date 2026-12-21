@@ -10,9 +10,9 @@ private let songA = SongID()
 /// starts, or chosen in it, is what its runs pass on.
 struct SessionRunPartTests {
     private static let start = Date(timeIntervalSinceReferenceDate: 1_000)
-    private static let verse = SongFocus.Part(id: "verse-id", name: "Verse", seconds: 10...30)
+    private static let verse = SongFocus.Part(id: .verse, name: "Verse", seconds: 10...30)
     private static let overTheVerse = PlayedStretch.section(
-        id: "verse-id", name: "Verse", loop: 8...32)
+        id: .verse, name: "Verse", loop: 8...32)
 
     /// The song, its cold run played, then the middle step on the part
     /// missed most, on now.

@@ -1,4 +1,5 @@
 import Foundation
+import PracticeVocabulary
 import SwiftData
 
 /// What a rep covered of its song. Only the whole song's reps make its
@@ -11,7 +12,7 @@ public enum RepCoverage: Hashable, Sendable {
     /// The section with identity `id` (its song section's), called
     /// `name`. A rep keeps the section, never its name, so one read back
     /// is called as the section is now.
-    case section(id: String, name: String)
+    case section(id: SectionID, name: String)
     /// A loop over a stretch that isn't a section.
     case loop
     /// The click alone, the song's separated tracks gone: practice of its
@@ -58,7 +59,7 @@ extension RepCoverage {
         switch (kind, section) {
         case (.song, _): self = .wholeSong
         case (.section, let section?):
-            self = .section(id: section.id.uuidString, name: section.name)
+            self = .section(id: section.sectionID, name: section.name)
         case (.click, _): self = .clickAlone
         case (.section, nil), (.loop, _): self = .loop
         }
@@ -78,7 +79,7 @@ extension SessionStep {
     /// song.
     var ownCoverage: RepCoverage {
         guard let part = itemSection else { return .wholeSong }
-        return .section(id: part.id.uuidString, name: part.name)
+        return .section(id: part.sectionID, name: part.name)
     }
 
     /// Its reps in stretches played back to back over the same of the

@@ -155,7 +155,7 @@ struct RepTempoPlayedTests {
 
 /// A goal typed as a BPM, kept as the journal keeps it.
 struct TempoTargetAimedTests {
-    @Test(arguments: [PracticeItem.song(SongID(UUID())), .section(id: "chorus")])
+    @Test(arguments: [PracticeItem.song(SongID(UUID())), .section(id: SectionID())])
     func onASongOrItsPartItIsTheBPMsShareOfFullSpeed(item: PracticeItem) {
         // Act
         let target = TempoTarget.aimed(atBPM: 69, on: item, songTempo: SongTempo(foundBPM: 92))

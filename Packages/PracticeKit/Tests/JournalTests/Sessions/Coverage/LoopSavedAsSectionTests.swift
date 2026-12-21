@@ -50,7 +50,7 @@ struct LoopSavedAsSectionTests {
     @discardableResult
     private static func saveAsRiff(
         _ seconds: ClosedRange<Double>, for person: Person, in journal: Journal
-    ) throws -> String {
+    ) throws -> SectionID {
         let riff = try journal.section(
             SongSection(name: "Riff", start: seconds.lowerBound, end: seconds.upperBound),
             of: songA)

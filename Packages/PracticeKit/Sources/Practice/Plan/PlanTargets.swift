@@ -213,7 +213,9 @@ public struct ReviewPart: Equatable, Sendable {
     /// the one its last run slipped in, `lastSlippedID`; or else the one
     /// after the part it last played, `lastPlayedID`, and after the last,
     /// the first; or else the first. Nil for a song with no parts.
-    public init?(among parts: [SongFocus.Part], lastSlippedID: String?, lastPlayedID: String?) {
+    public init?(
+        among parts: [SongFocus.Part], lastSlippedID: SectionID?, lastPlayedID: SectionID?
+    ) {
         guard let first = parts.first else { return nil }
         if let slipped = parts.first(where: { $0.id == lastSlippedID }) {
             self.init(part: slipped, reason: .slippedLastTime)
@@ -236,17 +238,17 @@ public struct ReviewSong: Equatable, Sendable {
     /// The tempo it was left off at, when known.
     public let leftOffBPM: Int?
     /// The part its last review slipped in, by its identity.
-    public let lastSlippedPartID: String?
+    public let lastSlippedPartID: SectionID?
     /// The one part its last review played, by its identity; nil when it
     /// played the whole song.
-    public let lastPlayedPartID: String?
+    public let lastPlayedPartID: SectionID?
 
     /// A song lasting `seconds` at `fullSpeedBPM`, left off at
     /// `leftOffBPM`, whose last review slipped in the part
     /// `lastSlippedPartID` and played `lastPlayedPartID`.
     public init(
-        seconds: Double, fullSpeedBPM: Int?, leftOffBPM: Int?, lastSlippedPartID: String?,
-        lastPlayedPartID: String?
+        seconds: Double, fullSpeedBPM: Int?, leftOffBPM: Int?, lastSlippedPartID: SectionID?,
+        lastPlayedPartID: SectionID?
     ) {
         self.seconds = seconds
         self.fullSpeedBPM = fullSpeedBPM

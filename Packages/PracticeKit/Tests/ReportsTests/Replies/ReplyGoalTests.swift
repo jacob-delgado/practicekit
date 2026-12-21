@@ -196,8 +196,8 @@ struct ReplyGoalTests {
         // Arrange
         let (journal, sam) = try Self.journal()
         let parts = [
-            PracticeReport.Part(id: verse.id.uuidString, name: "Verse"),
-            PracticeReport.Part(id: chorus.id.uuidString, name: "Chorus"),
+            PracticeReport.Part(id: verse.id, name: "Verse"),
+            PracticeReport.Part(id: chorus.id, name: "Chorus"),
         ]
         let package = FileManager.default.temporaryDirectory.appending(
             path: "Sections-\(UUID().uuidString).practicekit")
@@ -216,14 +216,14 @@ struct ReplyGoalTests {
         (
             PracticeReport.SuggestedGoal.Target.tempo(
                 song: "Basket Case", bpm: 90,
-                part: .init(id: chorus.id.uuidString, name: "Chorus")),
-            Goal.Aim.tempo(.speed(0.9), on: .section(id: chorus.id.uuidString))
+                part: .init(id: chorus.id, name: "Chorus")),
+            Goal.Aim.tempo(.speed(0.9), on: .section(id: chorus.id))
         ),
         (
             .cleanStreak(
                 song: "Basket Case", count: 10,
-                part: .init(id: chorus.id.uuidString, name: "Chorus")),
-            .streak(count: 10, on: .section(id: chorus.id.uuidString))
+                part: .init(id: chorus.id, name: "Chorus")),
+            .streak(count: 10, on: .section(id: chorus.id))
         ),
     ])
     func aGoalOnASectionCountsThatSectionsReps(

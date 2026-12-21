@@ -18,7 +18,7 @@ struct SongPickerSheet: View {
     /// A row: a song, or one of its sections.
     private struct Choice: Hashable {
         let song: SongID
-        let sectionID: UUID?
+        let sectionID: SectionID?
     }
 
     var body: some View {

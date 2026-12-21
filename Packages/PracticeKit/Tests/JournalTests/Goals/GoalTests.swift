@@ -33,8 +33,8 @@ struct GoalTests {
     /// from its aim, so its words never disagree with its number.
     @Test(arguments: [
         Goal.Aim.words("Relax the shoulders"), .tempo(.speed(0.8), on: .song(songA)),
-        .tempo(.speed(0.75), on: .section(id: verse.id.uuidString)),
-        .streak(count: 5, on: .section(id: verse.id.uuidString)),
+        .tempo(.speed(0.75), on: .section(id: verse.id)),
+        .streak(count: 5, on: .section(id: verse.id)),
         .streak(count: 5, on: .scale(id: "a-minor-1")), .tempo(.bpm(90), on: .change(id: "g-d")),
         .tempo(.bpm(70), on: .scale(id: "a-minor-1")), .minutes(20),
     ])
@@ -63,7 +63,7 @@ struct GoalTests {
         (.tempo(.speed(0.8), on: .song(songA)), "Song A: 5 clean in a row at 80 BPM"),
         (.tempo(.bpm(90), on: .change(id: "g-d")), "G to D: 5 clean in a row at 90 BPM"),
         (
-            .streak(count: 8, on: .section(id: verse.id.uuidString)),
+            .streak(count: 8, on: .section(id: verse.id)),
             "Song A, Verse: 8 clean in a row"
         ),
         (.minutes(20), "20 minutes of practice"),
@@ -71,7 +71,7 @@ struct GoalTests {
     func aGoalIsSaidFromItsAim(aim: Goal.Aim, said: String) {
         // Arrange
         let names: [PracticeItem: String] = [
-            .song(songA): "Song A", .section(id: verse.id.uuidString): "Song A, Verse",
+            .song(songA): "Song A", .section(id: verse.id): "Song A, Verse",
             .change(id: "g-d"): "G to D",
         ]
 
@@ -101,7 +101,7 @@ struct GoalTests {
     /// scale's or change's a metronome's BPM: the other kind is refused.
     @Test(arguments: [
         Goal.Aim.tempo(.bpm(80), on: .song(songA)),
-        .tempo(.bpm(80), on: .section(id: verse.id.uuidString)),
+        .tempo(.bpm(80), on: .section(id: verse.id)),
         .tempo(.speed(0.8), on: .scale(id: "a-minor-1")),
         .tempo(.speed(0.8), on: .change(id: "g-d")),
     ])

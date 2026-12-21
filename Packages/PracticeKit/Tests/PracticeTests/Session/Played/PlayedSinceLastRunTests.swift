@@ -5,7 +5,7 @@ import Theory
 /// A run is credited with what was played since the last one was marked,
 /// not with the loop on as Clean or Miss is pressed.
 struct PlayedSinceLastRunTests {
-    private static let chorus = PlayedStretch.section(id: "chorus", name: "Chorus", loop: 60...80)
+    private static let chorus = PlayedStretch.section(id: .chorus, name: "Chorus", loop: 60...80)
 
     @Test func nothingPlayedLeavesTheRunToTheLoopOnNow() {
         // Arrange
@@ -68,7 +68,7 @@ struct PlayedSinceLastRunTests {
             sounding: Self.silent(80))
 
         // Act: saved as Riff, then played once
-        let riff = PlayedStretch.section(id: "riff", name: "Riff", loop: 60...66)
+        let riff = PlayedStretch.section(id: .riff, name: "Riff", loop: 60...66)
         played.played(from: 60, to: 66, over: riff, sounding: Self.silent(80))
 
         // Assert

@@ -11,8 +11,8 @@ private let songA = SongID()
 struct CoachStageTests {
     private static let start = Date(timeIntervalSinceReferenceDate: 1_000)
     private static let song = SongFocus.whole(songA)
-    private static let verse = SongFocus.Part(id: "verse", name: "Verse", seconds: 0...20)
-    private static let bridge = SongFocus.Part(id: "bridge", name: "Bridge", seconds: 40...60)
+    private static let verse = SongFocus.Part(id: .verse, name: "Verse", seconds: 0...20)
+    private static let bridge = SongFocus.Part(id: .bridge, name: "Bridge", seconds: 40...60)
 
     /// Each step's place in ``run()``.
     enum Step: Int, Sendable {

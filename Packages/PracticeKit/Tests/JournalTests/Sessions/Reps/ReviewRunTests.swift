@@ -26,8 +26,8 @@ struct ReviewRunTests {
         SongSection(name: "Verse", start: 0, end: 30),
         SongSection(name: "Bridge", start: 60, end: 75),
     ]
-    private static let verse = ReviewRun.Part(id: sections[0].id.uuidString, name: "Verse")
-    private static let bridge = ReviewRun.Part(id: sections[1].id.uuidString, name: "Bridge")
+    private static let verse = ReviewRun.Part(id: sections[0].id, name: "Verse")
+    private static let bridge = ReviewRun.Part(id: sections[1].id, name: "Bridge")
 
     /// A journal that knows the five songs, Song B with its verse and
     /// bridge.

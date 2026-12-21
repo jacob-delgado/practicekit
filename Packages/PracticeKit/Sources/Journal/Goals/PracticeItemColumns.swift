@@ -25,7 +25,7 @@ extension PracticeItemColumns {
     var keptItem: PracticeItem? {
         switch itemKindValue.flatMap(PracticeItemKind.init(rawValue:)) {
         case .song: itemSong.map { .song($0.songID) }
-        case .section: itemSection.map { .section(id: $0.id.uuidString) }
+        case .section: itemSection.map { .section(id: $0.sectionID) }
         case .scale: itemID.map { .scale(id: $0) }
         case .change: itemID.map { .change(id: $0) }
         case nil: nil
