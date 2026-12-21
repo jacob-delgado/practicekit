@@ -367,34 +367,58 @@ extension Journal {
         return tally.song
     }
 
-    /// How many run throughs a page of
-    /// ``wholeReviews(ofSongs:for:before:)`` reads.
+    /// How many sessions a page of ``wholeReviews(ofSongs:for:before:)``
+    /// reads: a few weeks of daily practice.
     private static let learnedReviewsPage = 25
 
     /// How `person`'s whole reviews of each of `songs` before `date` went
     /// lately, each since its date in `songs` (ever, when nil), as
-    /// ``reviews(ofSong:for:since:before:)`` says of one: one read of
-    /// their run throughs newest first, a page at a time, until each song
-    /// has its first whole review that didn't stop, or the read has passed
-    /// its date. A read as long as the review rotation, however many songs
-    /// there are.
+    /// ``reviews(ofSong:for:since:before:)`` says of one: one walk of the
+    /// person's sessions newest first, a page at a time, reading each
+    /// page's runs through, until each song has its first whole review
+    /// that didn't stop, or the walk has passed its date. A walk as long
+    /// as the review rotation, however many songs there are.
     public func wholeReviews(
         ofSongs songs: [SongID: Date?], for person: Person, before date: Date
     ) throws -> [SongID: WholeReviews] {
         var tallies = songs.mapValues(ReviewTally.init(since:))
-        let wanted = try runThroughs(
-            of: try records(of: Set(songs.keys)), for: person, from: .distantPast, to: date)
-        try readNewestFirst(
-            Self.learnedReviewsPage, at: \.rep.playedAt, fetch: wanted.newestFirst
-        ) { page in
-            for record in page {
-                guard let song = record.rep.step.reviewedSong?.songID else { continue }
-                tallies[song]?.take(record.run)
-            }
-            guard let oldest = page.last?.rep.playedAt else { return .done }
+        let personID = person.persistentModelID
+        try readNewestFirst(Self.learnedReviewsPage, at: \.startedAt) { cursor in
+            let (edge, readAtIt) = (cursor.edge, cursor.readAtIt)
+            // Begun, finished or not, as a single song's reviews are read.
+            return FetchDescriptor<PracticeSession>(
+                predicate: #Predicate {
+                    $0.person.persistentModelID == personID && $0.startedAt < date
+                        && $0.startedAt <= edge && !readAtIt.contains($0.persistentModelID)
+                },
+                sortBy: [SortDescriptor(\.startedAt, order: .reverse)])
+        } _: { sessions in
+            for (song, run) in try runsThrough(in: sessions) { tallies[song]?.take(run) }
+            guard let oldest = sessions.last?.startedAt else { return .done }
             return tallies.values.allSatisfy { $0.wholeIsSettled(past: oldest) } ? .done : .readOn
         }
         return tallies.mapValues(\.whole)
+    }
+
+    /// The runs through kept in `sessions`, each with its song, newest
+    /// first: their review steps with their reps, in one fetch.
+    private func runsThrough(in sessions: [PracticeSession]) throws -> [(SongID, ReviewRun)] {
+        let ids = sessions.map(\.persistentModelID)
+        let review = MethodStep.review.rawValue
+        var steps = FetchDescriptor<SessionStep>(
+            predicate: #Predicate {
+                ids.contains($0.session.persistentModelID) && $0.stepValue == review
+                    && $0.reviewedSong != nil
+            })
+        steps.relationshipKeyPathsForPrefetching = [\.reps]
+        return try context.fetch(steps)
+            .compactMap { step in
+                guard let song = step.reviewedSong?.songID, let kept = step.runThrough else {
+                    return nil
+                }
+                return (song, kept.run)
+            }
+            .sorted { $0.1.playedAt > $1.1.playedAt }
     }
 
     /// `person`'s runs through `song` played in `interval`, oldest first.
@@ -420,21 +444,6 @@ extension Journal {
             FetchDescriptor<SessionStep>(
                 predicate: #Predicate {
                     $0.reviewedSong?.persistentModelID == recordID
-                        && $0.session.person.persistentModelID == personID
-                }))
-        return RunThroughsWanted(steps: steps, start: start, end: end)
-    }
-
-    /// `person`'s runs through the songs of `records` played from `start`
-    /// until `end`, through the review steps that played them.
-    private func runThroughs(
-        of records: [PersistentIdentifier], for person: Person, from start: Date, to end: Date
-    ) throws -> RunThroughsWanted {
-        let personID = person.persistentModelID
-        let steps = try context.fetchIdentifiers(
-            FetchDescriptor<SessionStep>(
-                predicate: #Predicate {
-                    $0.reviewedSong.flatMap { records.contains($0.persistentModelID) } == true
                         && $0.session.person.persistentModelID == personID
                 }))
         return RunThroughsWanted(steps: steps, start: start, end: end)
