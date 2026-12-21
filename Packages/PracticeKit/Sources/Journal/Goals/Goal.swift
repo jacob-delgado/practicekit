@@ -9,7 +9,9 @@ import SwiftData
 /// never disagrees with what checks it off.
 @Model
 public final class Goal: PracticeItemColumns {
-    #Index<Goal>([\.person, \.dayValue])
+    // `goals(for:on:)` asks for a person's goals still open on a day: few
+    // end on or after it, where most of a person's history began before it.
+    #Index<Goal>([\.person, \.lastDayValue])
 
     /// What kind of goal it is.
     public enum Kind: String, CaseIterable, Sendable {
