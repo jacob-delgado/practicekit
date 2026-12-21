@@ -241,8 +241,7 @@ extension PlayerControls {
     /// "92 BPM", the tempo the speed plays the song at, "about" while the
     /// tempo is estimated; nil with no tempo.
     fileprivate var tempoAtSpeed: String? {
-        guard let fullSpeed = model.song.tempo.fullSpeedBPM else { return nil }
-        let playing = Int((Double(fullSpeed) * model.speed).rounded())
+        guard let playing = model.playingTempoBPM else { return nil }
         return model.tempoCertainty.said(playing)
     }
 

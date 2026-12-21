@@ -5,10 +5,9 @@ import Theory
 
 /// What the coach's help does to the song when the person takes it (#50).
 extension PlayerModel {
-    /// The song's tempo at the current speed, when its tempo is known.
-    var playingTempoBPM: Int? {
-        song.tempo.bpm.map { Int(($0 * speed).rounded()) }
-    }
+    /// The song's tempo at the current speed, as the player shows it and
+    /// a run keeps it, when its tempo is known.
+    var playingTempoBPM: Int? { song.tempo.bpm(atSpeed: speed) }
 
     /// Whether the guitar part alone is left out as the song plays: off for
     /// playing along, or left out in the mixer (muted, its fader down, or
@@ -78,9 +77,9 @@ extension PlayerModel {
     /// Plays the song at `bpm`, within the speeds the player offers;
     /// nothing while its tempo isn't known.
     func play(atBPM bpm: Int) {
-        guard let tempo = song.tempo.bpm, tempo > 0 else { return }
+        guard let speed = song.tempo.speed(ofBPM: Double(bpm)) else { return }
         let range = SongSettings.speedRange
-        speed = min(max(Double(bpm) / tempo, range.lowerBound), range.upperBound)
+        self.speed = min(max(speed, range.lowerBound), range.upperBound)
     }
 
     func apply(_ action: Suggestion.Action) {
@@ -88,7 +87,7 @@ extension PlayerModel {
         switch action {
         case .slowDown(let bpm):
             // A BPM is a share of the song's tempo; without one, a tenth.
-            changeSpeed(by: tempo > 0 ? -Double(bpm) / tempo : -0.1)
+            changeSpeed(by: -(song.tempo.speed(ofBPM: Double(bpm)) ?? 0.1))
         case .smallerLoop:
             setLoop(smallerLoop(barSeconds: tempo > 0 ? 60 / tempo * Double(beatsPerBar) : 2))
         }
