@@ -515,8 +515,11 @@ changes.
 
 `Journal.invariantViolations()`, of the `JournalInvariants` SPI, checks
 each rule below with fetches alone, in a context of its own, and returns
-each rule rows break, with how many. Tests run it, and so does every Debug
-launch. Each rule has a line here by the name the check gives it
+each rule rows break, with how many. Tests run it. Every Debug launch
+runs `openingInvariantViolations()`, the same less the rules that walk a
+history row by row in memory (the orders and positions, a section's
+song, a chord's spelling), which take seconds on a decade of practice.
+Each rule has a line here by the name the check gives it
 (`InvariantTests` checks).
 
 **Natural keys.** No two rows share one. A find-or-create is the only

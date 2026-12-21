@@ -31,7 +31,7 @@ extension Journal {
         _ link: String, _: Model.Type, _ naming: Predicate<Model>,
         _ pair: @escaping @MainActor (Model) -> (SectionRecord?, SongRecord?)
     ) -> InvariantRule {
-        InvariantRule(name: "song \(link)") { context in
+        InvariantRule(name: "song \(link)", walksRows: true) { context in
             try context.fetch(FetchDescriptor(predicate: naming)).count { row in
                 let (section, song) = pair(row)
                 return section?.song.persistentModelID != song?.persistentModelID

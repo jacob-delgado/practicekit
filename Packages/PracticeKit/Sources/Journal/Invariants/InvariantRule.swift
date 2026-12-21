@@ -13,6 +13,10 @@ struct InvariantRule {
     let name: String
     /// The natural keys it keeps, which the shape listing notes.
     var keys: [NaturalKey] = []
+    /// Whether it walks a history row by row in memory (an order, a
+    /// section's song, a chord's spelling): seconds on a decade of
+    /// practice, so a Debug launch leaves it to tests.
+    var walksRows = false
     let brokenRows: @MainActor (ModelContext) throws -> Int
 
     /// No two rows of `Model` share their `columns`, as `key` reads them.
@@ -34,7 +38,8 @@ struct InvariantRule {
         in parent: @escaping @MainActor (Model) -> PersistentIdentifier,
         at position: @escaping @MainActor (Model) -> Int
     ) -> InvariantRule {
-        InvariantRule(name: "order \(String(describing: Model.self)).\(column)") { context in
+        let name = "order \(String(describing: Model.self)).\(column)"
+        return InvariantRule(name: name, walksRows: true) { context in
             let rows = try context.fetch(FetchDescriptor<Model>())
             return Dictionary(grouping: rows, by: parent).values
                 .filter { $0.map(position).sorted() != Array(0..<$0.count) }
