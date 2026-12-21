@@ -105,14 +105,14 @@ struct SongChordsKeptTests {
         // Assert
         let kept = try #require(try journal.chordTimeline(of: harborRoad))
         #expect(try kept.changes == Self.changes("G", "Em", "C"))
-        #expect(kept.isCorrected)
+        #expect(kept.source == .corrected)
         #expect(try journal.invariantViolations() == [])
     }
 
-    @Test func chordsAddedToASongNeverFoundAreCorrected() throws {
+    @Test func chordsAddedToASongNeverFoundAreReadAsAdded() throws {
         // Arrange
         let journal = try Journal.inMemory(knowing: harborRoad)
-        var added = ChordTimeline()
+        var added = ChordTimeline(source: .added)
         added.add(try Self.chord("Am7"), at: 0)
 
         // Act
@@ -120,12 +120,14 @@ struct SongChordsKeptTests {
 
         // Assert
         #expect(try journal.chordTimeline(of: harborRoad) == added)
+        #expect(try journal.chordTimeline(of: harborRoad)?.source == .added)
+        #expect(try journal.invariantViolations() == [])
     }
 
     @Test func everyChordRemovedLeavesAnEmptyTimelineStillCorrected() throws {
         // Arrange: Am7 added by hand, then removed
         let journal = try Journal.inMemory(knowing: harborRoad)
-        var timeline = ChordTimeline()
+        var timeline = ChordTimeline(source: .added)
         timeline.add(try Self.chord("Am7"), at: 0)
         try journal.correctChords(timeline, of: harborRoad, at: Self.noon)
         timeline.remove(0)
@@ -136,7 +138,7 @@ struct SongChordsKeptTests {
         // Assert: the person's work, none, still asked about before a draft
         let kept = try #require(try journal.chordTimeline(of: harborRoad))
         #expect(kept.changes.isEmpty)
-        #expect(kept.isCorrected)
+        #expect(kept.source == .added)
     }
 
     @Test func findingAgainReplacesCorrectionsAndIsNoLongerCorrected() throws {

@@ -120,7 +120,7 @@ struct ChordLaneView: View {
                 Button(
                     lane.timeline == nil
                         ? "Find Chords"
-                        : lane.timeline?.isCorrected == true
+                        : lane.timeline?.isChangedByAPerson == true
                             ? "Find Chords Again…" : "Find Chords Again",
                     action: findDraft
                 )
@@ -165,7 +165,7 @@ struct ChordLaneView: View {
     }
 
     private func findDraft() {
-        if lane.timeline?.isCorrected == true {
+        if lane.timeline?.isChangedByAPerson == true {
             isConfirmingDraft = true
         } else {
             Task { await model.findChords(undoManager: undoManager) }

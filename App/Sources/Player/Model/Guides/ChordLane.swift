@@ -142,7 +142,7 @@ final class ChordLane {
         if !chords.isRead { read() }
         do {
             let corrected = try chords.change { timeline in
-                var corrected = timeline ?? ChordTimeline()
+                var corrected = timeline ?? ChordTimeline(source: .added)
                 edit(&corrected)
                 timeline = corrected
             }

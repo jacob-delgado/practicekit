@@ -23,7 +23,7 @@ struct ChordTimelineTests {
         // Assert: the second G was no change
         #expect(timeline.changes.map(\.chord.symbol) == ["G", "C"])
         #expect(Self.draft.changes.map(\.time) == [0, 4, 8])
-        #expect(!Self.draft.isCorrected)
+        #expect(Self.draft.source == .found)
     }
 
     @Test(arguments: [(0.0, 0), (3.99, 0), (4.0, 1), (100.0, 2)])
@@ -101,7 +101,23 @@ struct ChordTimelineTests {
 
         // Assert
         #expect(timeline.changes.map(\.chord.symbol) == ["G", "Cm", "D"])
-        #expect(timeline.isCorrected)
+        #expect(timeline.source == .corrected)
+    }
+
+    /// Chords a person added, never found, stay theirs as they change
+    /// them: a draft found later replaces only what they say may go.
+    @Test func chordsAddedStayAddedAsTheyChange() {
+        // Arrange: G added, none found
+        var timeline = ChordTimeline(source: .added)
+        timeline.add(Self.chord("G"), at: 0)
+
+        // Act
+        timeline.add(Self.chord("C"), at: 4)
+        timeline.rename(0, to: Self.chord("Em"))
+
+        // Assert
+        #expect(timeline.source == .added)
+        #expect(timeline.isChangedByAPerson)
     }
 
     @Test func removingAChangeLetsTheOneBeforeLastLonger() {

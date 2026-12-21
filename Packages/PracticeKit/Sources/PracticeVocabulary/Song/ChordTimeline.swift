@@ -18,16 +18,35 @@ public struct ChordTimeline: Equatable, Sendable {
         }
     }
 
+    /// Where the chords came from: what a new draft from the sound would
+    /// replace.
+    public enum Source: Equatable, Sendable {
+        /// Found in the sound, as found.
+        case found
+        /// Found in the sound, then changed by a person.
+        case corrected
+        /// Added by a person, never found.
+        case added
+
+        /// Where they come from once a person changes them: found ones are
+        /// corrected, and added ones still added.
+        var changed: Source { self == .found ? .corrected : self }
+    }
+
     /// The changes, by time.
     public private(set) var changes: [Change] = []
-    /// Whether the person has corrected it, so a new draft doesn't replace
-    /// their work without asking.
-    public private(set) var isCorrected = false
+    /// Where they came from, so a new draft doesn't replace a person's
+    /// work without asking.
+    public private(set) var source = Source.found
 
-    /// The changes given, by time; a draft unless `isCorrected`.
-    public init(changes: [Change] = [], isCorrected: Bool = false) {
+    /// Whether a person changed them, found or added: a new draft
+    /// replaces their work only once they say so.
+    public var isChangedByAPerson: Bool { source != .found }
+
+    /// The changes given, by time, from `source`.
+    public init(changes: [Change] = [], source: Source = .found) {
         self.changes = Self.tidy(changes)
-        self.isCorrected = isCorrected
+        self.source = source
     }
 
     /// The change sounding at `time`: the last to have started.
@@ -82,7 +101,7 @@ public struct ChordTimeline: Equatable, Sendable {
         guard changes.indices.contains(index) else { return }
         changes[index].chord = chord
         changes = Self.tidy(changes)
-        isCorrected = true
+        source = source.changed
     }
 
     /// Removes the change at `index`: the chord before it lasts longer.
@@ -94,7 +113,7 @@ public struct ChordTimeline: Equatable, Sendable {
         let before = changes
         changes.remove(at: index)
         changes = Self.tidy(changes)
-        isCorrected = true
+        source = source.changed
         return before.filter { !changes.contains($0) }
     }
 
@@ -102,7 +121,7 @@ public struct ChordTimeline: Equatable, Sendable {
     /// undoing a removal without undoing what came after it.
     public mutating func putBack(_ removed: [Change]) {
         changes = Self.tidy(changes + removed)
-        isCorrected = true
+        source = source.changed
     }
 
     /// Starts `chord` at `time`, splitting the chord sounding then; at the
@@ -114,7 +133,7 @@ public struct ChordTimeline: Equatable, Sendable {
             changes.append(Change(time: max(time, 0), chord: chord))
         }
         changes = Self.tidy(changes)
-        isCorrected = true
+        source = source.changed
     }
 
     /// By time, one at a time, the first given of those at one time, with

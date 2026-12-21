@@ -201,14 +201,17 @@ the player looks for them as the song opens only while it is nil, so a
 person who removed every section keeps none.
 
 Its chords are `SongChord`s, the progression, and `TimelineChord`s, its
-chords in time, which go with it. `chordsFoundAt` says when Find Chords
+chords in time, which go with it. Two dates say where the chords in time
+came from (`ChordTimeline.Source`). `chordsFoundAt` says when Find Chords
 last kept the chords found in its sound, none found included
 (`keepFoundChords(_:of:at:)`): while it is set, the lane's button reads
 *Find Chords Again*. `chordsCorrectedAt` says when a person last changed
 the chords in time, by adding, renaming or removing one
 (`correctChords(_:of:at:)`), and goes back to nil as chords found
-replace theirs: while it is set, finding the chords again asks first. A
-song with neither, and no chord in time, has no chords yet.
+replace theirs: while it is set, finding the chords again asks first.
+Found alone, they are a draft as found; both, found and then corrected;
+changed alone, added by a person and never found. A song with neither,
+and no chord in time, has no chords yet.
 
 Its lyrics are `LyricLine`s, which go with it. `lyricsRemovedAt` says
 when a person last removed them (`removeLyrics(of:at:)`): while it is
@@ -459,6 +462,10 @@ are allowed only in the combinations listed.
 - **A reply item** (`ReportComment`, `ReportSuggestion`,
   `TakenBackReplyItem`): for one person and one `replyItemID`, at most
   one row across the three.
+- **A song's chords in time** (`SongRecord`): where they came from, by
+  `chordsFoundAt` and `chordsCorrectedAt`: found; found and then
+  corrected; or added by a person, never found. With neither date it has
+  no chords in time.
 
 ## Kept facts: copies that are not copies
 
@@ -563,6 +570,8 @@ combinations their face reads.
 - `face SongChord.chord` and `face TimelineChord.chord`: a chord spelled
   as `Chord(symbol:)` spells it now, so one chord is one symbol.
 - `face SongRecord.lyrics`: lyrics marked removed have no lines.
+- `face SongRecord.chords`: a song with chords in time says where they
+  came from, by one of its two dates.
 - `face SongRecord.tab`: the tab's ID, where bar 1 starts and the beats to
   each quarter note, all three or none; bar 1 at or after the
   recording's start, and some beats to a quarter.
