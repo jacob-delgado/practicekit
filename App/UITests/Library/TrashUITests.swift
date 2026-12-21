@@ -15,7 +15,7 @@ final class TrashUITests: UITestCase {
     /// Moved to the Trash, a song is listed in the Trash section, which
     /// passes the audit; Edit › Undo puts it back; moved again, its Trash
     /// row shows when it went, and ⌘⌫ there puts it back and opens it in
-    /// the player.
+    /// the player; so does Edit › Undo with its Trash row chosen.
     @MainActor
     func testASongMovedToTheTrashIsPutBackByUndoAndByItsRow() throws {
         // Arrange
@@ -56,11 +56,23 @@ final class TrashUITests: UITestCase {
         // Assert: put back, and open: only the player has a song volume
         XCTAssertTrue(app.trashSection.disappears(within: 10), "File › Put Back puts it back")
         XCTAssertTrue(app.sliders["Song volume"].appears(within: 10), "the song opens")
+
+        // Act: moved once more, its Trash row chosen, then Edit › Undo
+        moveSongBToTheTrash(app)
+        XCTAssertTrue(app.listsInTheTrashOnly("Song B"), "the Trash section lists it again")
+        songs.staticTexts["Song B"].click()
+        XCTAssertTrue(app.sliders["Song volume"].disappears(within: 10), "its player closed")
+        clickEditItem("undo:", in: app)
+
+        // Assert: put back, and open, as Put Back on its screen does
+        XCTAssertTrue(app.trashSection.disappears(within: 10), "Undo puts it back")
+        XCTAssertTrue(app.sliders["Song volume"].appears(within: 10), "the song chosen opens")
     }
 
-    /// Put back from its row's menu, the song's Undo Move to Trash ends:
-    /// Edit › Undo is Undo Put Back, which moves it to the Trash again,
-    /// unasked, and leaves nothing more to undo; Redo puts it back.
+    /// Put back from the menu of a row not chosen, the window stays where
+    /// it was, and the song's Undo Move to Trash ends: Edit › Undo is Undo
+    /// Put Back, which moves it to the Trash again, unasked, and leaves
+    /// nothing more to undo; Redo puts it back.
     @MainActor
     func testAPutBackFromItsRowEndsTheMovesUndoAndOffersItsOwn() throws {
         // Arrange: in the Trash
@@ -76,8 +88,10 @@ final class TrashUITests: UITestCase {
         XCTAssertTrue(item.appears(within: 5), "the row's menu opens")
         item.click()
 
-        // Assert: back
+        // Assert: back, the window left where it was, as Finder's Put
+        // Back leaves it: its row wasn't chosen
         XCTAssertTrue(app.trashSection.disappears(within: 10), "the Trash section goes")
+        XCTAssertFalse(app.sliders["Song volume"].appears(within: 3), "the song doesn't open")
 
         // Act: Edit › Undo Put Back
         clickEditItem("undo:", in: app)
