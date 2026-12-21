@@ -6,7 +6,8 @@ import SwiftUI
 /// aren't listed, and offers Add Again, which lists them all, and Show in
 /// Finder, where a folder that isn't this Mac's can be moved to the
 /// Trash. Shown above the window's player bar, beside the library's
-/// problems; nothing when there are none.
+/// problems; nothing when there are none. Blue, as an offer: the
+/// problems' yellow says something failed.
 struct SongsWithoutDetailsNotice: View {
     /// The sentence last said aloud by any window's notice, as every open
     /// window finds the same songs.
@@ -39,7 +40,7 @@ struct SongsWithoutDetailsNotice: View {
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 10)
-            .background(.yellow.opacity(0.15))
+            .background(.blue.opacity(0.08))
             .accessibilityElement(children: .contain)
             .accessibilityLabel("Songs without details")
             // Said as it appears or changes: found by a read of the
@@ -54,8 +55,8 @@ struct SongsWithoutDetailsNotice: View {
     }
 
     private var symbol: some View {
-        Image(systemName: "folder.badge.questionmark")
-            .foregroundStyle(.yellow)
+        Image(systemName: "music.note.list")
+            .foregroundStyle(.blue)
             .accessibilityHidden(true)
     }
 
