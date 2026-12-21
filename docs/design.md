@@ -2001,8 +2001,11 @@ suggestion the user takes is recorded.
   them as they came: *Find Chords Again…*, "Replace your corrected
   chords?", for a draft found and corrected, and *Find Chords…*,
   "Replace the chords you added?", for chords typed in by hand and never
-  found; the ellipsis only then. It can't be undone, and says so. The
-  journal decides, as another window may have changed them since.
+  found; the ellipsis only then. It says *Edit › Undo* brings them back:
+  *Undo Find Chords*, after any find, puts back the chords it replaced,
+  as they came (found, corrected or added), and *Redo* the draft. The
+  journal decides, as another window may have changed them since; a
+  change made there since stays, and ends Undo and Redo here.
 - **Tab** (#36): *Show Tab* (⌃⌘T) shows a tab imported from Guitar Pro 7/8
   (`.gp`) or MusicXML (`.musicxml`, `.mxl`), kept beside the song as it came
   under a name of its own, `tab-<its ID>.<ext>`; the journal keeps which

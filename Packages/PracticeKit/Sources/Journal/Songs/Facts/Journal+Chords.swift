@@ -45,15 +45,17 @@ extension Journal {
     }
 
     /// Keeps `found`, the chords Find Chords found in `song`'s sound at
-    /// `date`, none included, in place of the chords found before. Throws
-    /// ``Failure/chordsChanged`` while it has chords a person changed,
-    /// found or added, which only ``replaceChords(withFound:of:at:)``
-    /// replaces, and ``Failure/songUnknown`` for a song not ready.
+    /// `date`, none included, in place of the chords found before,
+    /// returning what it replaced, for Edit › Undo
+    /// (``restoreChords(before:of:)``). Throws ``Failure/chordsChanged``
+    /// while it has chords a person changed, found or added, which only
+    /// ``replaceChords(withFound:of:at:)`` replaces, and
+    /// ``Failure/songUnknown`` for a song not ready.
+    @discardableResult
     public func keepFoundChords(
         _ found: [ChordTimeline.Change], of song: SongID, at date: Date = .now
-    ) throws {
-        try write {
-            let record = try record(of: song)
+    ) throws -> ChordsReplaced {
+        try replacing(song) { record in
             guard record.chordsCorrectedAt == nil else { throw Failure.chordsChanged }
             keepFound(found, in: record, at: date)
         }
@@ -62,15 +64,50 @@ extension Journal {
     /// Keeps `found`, the chords Find Chords found in `song`'s sound at
     /// `date`, none included, in place of the chords it has, a person's
     /// changes too, as they said the draft may replace them: found, and no
-    /// one's corrections. Throws ``Failure/songUnknown`` for a song not
-    /// ready.
+    /// one's corrections. Returns what it replaced, for Edit › Undo
+    /// (``restoreChords(before:of:)``). Throws ``Failure/songUnknown`` for
+    /// a song not ready.
+    @discardableResult
     public func replaceChords(
         withFound found: [ChordTimeline.Change], of song: SongID, at date: Date = .now
-    ) throws {
-        try write {
-            let record = try record(of: song)
-            keepFound(found, in: record, at: date)
+    ) throws -> ChordsReplaced {
+        try replacing(song) { keepFound(found, in: $0, at: date) }
+    }
+
+    /// Puts back the chords `replaced` replaced in `song`, with when they
+    /// were found and last corrected, as Edit › Undo of Find Chords does,
+    /// returning what it replaced in turn, which Redo puts back. Throws
+    /// ``Failure/chordsChanged`` unless the song still has the chords
+    /// that replaced them: a change made since, in another window, stays.
+    /// Throws ``Failure/songUnknown`` for a song not ready.
+    @discardableResult
+    public func restoreChords(
+        before replaced: ChordsReplaced, of song: SongID
+    ) throws -> ChordsReplaced {
+        try replacing(song) { record in
+            guard ChordsReplaced.Kept(record) == replaced.after else {
+                throw Failure.chordsChanged
+            }
+            keep(ChordTimeline(changes: replaced.before.changes), in: record)
+            record.chordsFoundAt = replaced.before.foundAt
+            record.chordsCorrectedAt = replaced.before.correctedAt
         }
+    }
+
+    /// Replaces `song`'s chords in time by `replacing` its record, saved,
+    /// returning those it kept before and after, as read from the record.
+    private func replacing(
+        _ song: SongID, by replacing: (SongRecord) throws -> Void
+    ) throws -> ChordsReplaced {
+        let (record, before) = try write {
+            let record = try record(of: song)
+            let before = ChordsReplaced.Kept(record)
+            try replacing(record)
+            return (record, before)
+        }
+        // Read once saved, as the chords it removed leave the record's
+        // timeline only then.
+        return ChordsReplaced(before: before, after: ChordsReplaced.Kept(record))
     }
 
     /// Keeps `timeline` as `song`'s chords in time, as a person changed
