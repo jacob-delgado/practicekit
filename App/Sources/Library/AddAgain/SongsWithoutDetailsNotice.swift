@@ -54,10 +54,16 @@ struct SongsWithoutDetailsNotice: View {
         }
     }
 
+    /// Bringing songs back, while it offers or adds; the library
+    /// problems' sign once Add Again couldn't add some, as that's a
+    /// failure, on the notice's own blue, so the two still read as two.
     private var symbol: some View {
-        Image(systemName: "music.note.list")
-            .foregroundStyle(.blue)
-            .accessibilityHidden(true)
+        let failed = notice.phase == .someNotAdded
+        return Image(
+            systemName: failed ? "exclamationmark.triangle.fill" : "arrow.uturn.backward.circle"
+        )
+        .foregroundStyle(failed ? .yellow : .blue)
+        .accessibilityHidden(true)
     }
 
     private var sentence: some View {
@@ -82,7 +88,7 @@ struct SongsWithoutDetailsNotice: View {
                 .frame(width: 120)
                 .accessibilityLabel("Adding songs again")
             Button("Stop", action: stop)
-                .help("Stop adding songs. Add Again lists those left later.")
+                .help("Stop adding songs. Click Add Again later to add the rest.")
         } else {
             Button("Add Again", action: addAgain)
                 .disabled(!notice.canAddAgain)
