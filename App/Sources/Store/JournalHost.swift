@@ -28,6 +28,11 @@ final class JournalHost {
     /// The notice that says the journal started afresh, while one is due
     /// and not yet dismissed (`StartedFreshNotices`).
     private(set) var notice: StartedFreshNotices.Notice?
+    /// What a write that closed the journal left for the journal screen to
+    /// say, as the window that would have said it closed with the
+    /// journal: a song's folder moved back from the Trash, or left there.
+    /// Gone once the journal opens again.
+    private(set) var afterClose: String?
     @ObservationIgnored private let notices = StartedFreshNotices(defaults: AppSettings.store)
     /// The app's own folder, where its journal and the journal's lock are
     /// kept; nil without one.
@@ -145,6 +150,12 @@ final class JournalHost {
 
     /// The journal of `opening` closed after a failed save; one closed
     /// since another opened changes nothing.
+    /// Keeps `sentence` for the journal screen to say once the journal,
+    /// closed by the write that failed, shows it.
+    func sayAfterClose(_ sentence: String) {
+        afterClose = sentence
+    }
+
     private func journalClosed(_ opening: Int) {
         guard opening == generation, let folder else { return }
         state = state.journalClosed(
@@ -182,6 +193,7 @@ final class JournalHost {
             return .failure(.notOpened(error))
         }
         let library = OpenLibrary.current()
+        afterClose = nil
         generation += 1
         let opening = generation
         journal.onClose = { [weak self] in self?.journalClosed(opening) }

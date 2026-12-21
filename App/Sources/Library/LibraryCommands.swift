@@ -17,7 +17,8 @@ extension FocusedValues {
 }
 
 /// File → New Setlist…, Import Songs…, Add Songs Again, Export Practice
-/// Mixes… and Move to Trash…, beside New (HIG: "The menu bar").
+/// Mixes… and Move to Trash… (Put Back for a song chosen in the Trash),
+/// beside New (HIG: "The menu bar").
 struct LibraryCommands: Commands {
     /// The open journal, which a reply is taken into; nil while it isn't
     /// open.
@@ -63,17 +64,30 @@ struct LibraryCommands: Commands {
             .keyboardShortcut("e", modifiers: .command)
             .disabled(exporter == nil || windowShowsASheet)
             Divider()
-            // The song the window shows; dimmed while a field types, as
-            // ⌘⌫ there deletes to the start of the line.
-            Button("Move to Trash…") {
-                SheetInFront.unlessShowing {
-                    if let song = library?.selectedSong { songRemoval?.ask(about: song) }
+            // The song the window shows, or Put Back for one chosen in the
+            // Trash, as Finder's File menu swaps them; dimmed while a field
+            // types, as ⌘⌫ there deletes to the start of the line.
+            if let trashed = library?.selectedTrashed {
+                Button("Put Back") {
+                    SheetInFront.unlessShowing {
+                        songRemoval?.putBack(trashed)
+                        if songRemoval?.problem == nil { library?.selection = .song(trashed.id) }
+                    }
                 }
+                .keyboardShortcut(.delete, modifiers: .command)
+                .disabled(
+                    songRemoval == nil || TextFieldTyping.shared.isTyping || windowShowsASheet)
+            } else {
+                Button("Move to Trash…") {
+                    SheetInFront.unlessShowing {
+                        if let song = library?.selectedSong { songRemoval?.ask(about: song) }
+                    }
+                }
+                .keyboardShortcut(.delete, modifiers: .command)
+                .disabled(
+                    library?.selectedSong == nil || songRemoval == nil
+                        || TextFieldTyping.shared.isTyping || windowShowsASheet)
             }
-            .keyboardShortcut(.delete, modifiers: .command)
-            .disabled(
-                library?.selectedSong == nil || songRemoval == nil
-                    || TextFieldTyping.shared.isTyping || windowShowsASheet)
             Divider()
             Button("Share Practice Report…") {
                 SheetInFront.unlessShowing { reportSharing?.open() }

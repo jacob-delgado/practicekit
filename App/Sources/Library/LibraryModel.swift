@@ -18,6 +18,7 @@ enum SidebarItem: Hashable {
     case quiz
     case setlists
     case song(Song.ID)
+    case trashed(Song.ID)
 }
 
 /// The songs in the user's library, as its folders and the journal's
@@ -42,6 +43,9 @@ final class LibraryModel {
     /// The song folders of the library the journal has no details for,
     /// and Add Again's way through them.
     private(set) var withoutDetails = SongsWithoutDetails()
+    /// The songs in the Trash that Put Back can bring back, read with the
+    /// songs.
+    private(set) var trashed: [TrashedSong] = []
 
     /// The screen showing; choosing one is a visit Back can return from.
     var selection: SidebarItem? {
@@ -95,6 +99,12 @@ final class LibraryModel {
         return songs.first { $0.id == id }
     }
 
+    /// The song in the Trash chosen in the sidebar, if one is.
+    var selectedTrashed: TrashedSong? {
+        guard case .trashed(let id) = selection else { return nil }
+        return trashed.first { $0.id == id }
+    }
+
     /// Reads the songs again, after an import or a deletion in Settings:
     /// the library's folders away from the main thread, each a folder to
     /// list, then what the journal keeps of them. A song whose import a
@@ -130,8 +140,10 @@ final class LibraryModel {
             let unknown = try journal.syncSongs(scan.ids, scanStartedAt: scanStartedAt)
             let known = try journal.songs(withIDs: scan.ids)
             let names = SongNames(try journal.songTitles())
+            let trashed = try journal.songsInTrash()
             listing = .listed(scan.songs(knowing: known))
             self.names = names
+            self.trashed = trashed
             guard scan.unopenedFolders.isEmpty else {
                 throw LibraryProblems.FoldersNotOpened(scan.unopenedFolders, in: location.folder)
             }

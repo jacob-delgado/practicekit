@@ -45,8 +45,8 @@ struct MainWindow: View {
     /// `separation` model, showing `start` first: Today, unless a preview
     /// shows another screen.
     init(
-        open: OpenLibrary, journal opened: OpenJournal, separation: SeparationModel,
-        showing start: SidebarItem? = .today
+        open: OpenLibrary, journal opened: OpenJournal, trash: SongTrash,
+        separation: SeparationModel, showing start: SidebarItem? = .today
     ) {
         _launchTuner = State(
             initialValue: LaunchTunerScreen(
@@ -61,7 +61,7 @@ struct MainWindow: View {
         _exports = State(initialValue: ExportModel(library: library.location))
         _removal = State(
             initialValue: SongRemoval(
-                location: library.location,
+                location: library.location, trash: trash,
                 people: { [people = opened.people] in people.takeOwners }
             )
         )
@@ -333,6 +333,7 @@ extension MainWindow {
                     }
                 }
             }
+            TrashSection(songs: library.trashed, putBack: putBack)
         }
         .accessibilityIdentifier("Songs")
         .accessibilityLabel("Songs")
@@ -400,6 +401,12 @@ extension MainWindow {
                 : "\(song.name) can't play: its separated tracks are missing. Choose Import Again… in its menu to play it."
         )
         .accessibilityValue(song.isPlayable ? "" : "Can't play")
+    }
+
+    /// Puts `song` back from the Trash and shows it, once it's back.
+    private func putBack(_ song: TrashedSong) {
+        removal.putBack(song)
+        if removal.problem == nil { library.selection = .song(song.id) }
     }
 
     /// A song row's menu: import it again if it can't play, add it to a
@@ -514,6 +521,8 @@ extension MainWindow {
                 } set: {
                     moveLaunchTuner(to: $0)
                 })
+        } else if case .listed = library.listing, let trashed = library.selectedTrashed {
+            trashedScreen(trashed)
         } else if case .listed = library.listing {
             screen(for: library.selection)
         } else {
@@ -569,9 +578,17 @@ extension MainWindow {
                 startSession: planSession)
         case .importSongs:
             ImportView(model: imports)
-        case .song, nil:
+        case .song, .trashed, nil:
             songScreen
         }
+    }
+
+    /// What a song chosen in the Trash shows: Put Back.
+    private func trashedScreen(_ song: TrashedSong) -> some View {
+        EmptyStateView(
+            title: "“\(song.title)” Is in the Trash", symbol: "trash",
+            message: "Put it back to practice with it again. Its practice history is kept.",
+            actions: [.init(title: "Put Back") { putBack(song) }])
     }
 
     /// What a song whose tracks are missing says. An import of the file it

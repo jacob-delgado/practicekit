@@ -54,7 +54,9 @@ struct PracticeKitApp: App {
             // journal kept in it. Who's practicing is the journal's, one
             // for every window.
             WhileJournalOpen(host: host, updates: updates) { opened in
-                MainWindow(open: .current(), journal: opened, separation: separation)
+                MainWindow(
+                    open: .current(), journal: opened,
+                    trash: SongTrash(journal: opened.journal, host: host), separation: separation)
             }
             .modifier(StartedFreshAlert(host: host))
             .environment(tuner)
@@ -104,7 +106,7 @@ struct PracticeKitApp: App {
                     storage: StorageModel(
                         location: open.location,
                         readSongs: StorageModel.songsOnDisk(knownBy: opened.journal)),
-                    people: opened.people,
+                    people: opened.people, trash: SongTrash(journal: opened.journal, host: host),
                     problems: open.problems, pedals: pedals, updates: updates)
             }
         }

@@ -30,7 +30,7 @@
         return Group {
             if let journal {
                 MainWindow(
-                    open: open, journal: journal,
+                    open: open, journal: journal, trash: .preview,
                     separation: SeparationModel(showing: .ready(PreviewLibrary.folder)),
                     showing: start)
             } else {
