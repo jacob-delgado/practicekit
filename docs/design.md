@@ -2085,7 +2085,10 @@ suggestion the user takes is recorded.
   guitar tuned down for an E♭-standard song, and says so ("Shapes for E♭
   standard (half step down)"); a tab names its chords by the shapes its
   own tuning fingers. The easiest capo for the
-  song's key is suggested with its shapes, and after a shift into a key
+  song's key is suggested with its shapes: the key Key shows, as chosen
+  or as its chords and sound suggest (a mode as the major or minor of
+  its home), so the advice never contradicts it; the sound's guess
+  alone only until that key is read. After a shift into a key
   whose easiest shapes need a capo, the Key row offers it too ("Or capo 1
   and play E shapes", *Use Capo 1*), under Key where the row doesn't fit
   beside a session's steps, never squeezed. When it does, the tab's note

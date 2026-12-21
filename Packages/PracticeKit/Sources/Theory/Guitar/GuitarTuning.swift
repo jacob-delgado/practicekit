@@ -144,6 +144,21 @@ public enum Capo {
     }
 }
 
+extension Capo {
+    /// The capo fret, and its open shapes named as a chord ("G", "Am"),
+    /// that make a song in `key`, moved by `shift`, easiest on a guitar
+    /// whose shapes sound `shapesOffset` semitones from standard's: a
+    /// guitar tuned down plays shapes that sound lower. A mode is played
+    /// as the major or minor of its home. Nil when no fret to 7 helps.
+    public static func easiest(
+        for key: ModalScale, movedBy shift: KeyShift, shapesOffset: Int = 0
+    ) -> (fret: Int, shapes: String)? {
+        let tonic = PitchClass(key.home.value + shift.semitones - shapesOffset)
+        guard let advice = easiest(tonic: tonic, isMinor: key.isMinor) else { return nil }
+        return (advice.fret, advice.shapes.name(flats: false) + (key.isMinor ? "m" : ""))
+    }
+}
+
 extension GuitarTuning {
     /// Where `midi` is played lowest on the neck of a guitar so tuned, with
     /// a capo at `capo`, in words a novice can find: "the low E string,

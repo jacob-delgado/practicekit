@@ -49,14 +49,14 @@ extension PlayerModel {
     }
 
     /// The capo fret and open shapes that make the song as heard now
-    /// easiest on the person's guitar as tuned, if its key is known: a
-    /// guitar tuned down plays shapes that sound lower.
+    /// easiest on the person's guitar as tuned, if its key is known: the
+    /// key Key shows, as chosen or else as its chords and sound suggest,
+    /// so the advice never contradicts it; the sound's guess alone only
+    /// until that key is read.
     var easiestCapo: (fret: Int, shapes: String)? {
-        guard let key = keyGuess else { return nil }
-        let tonic = PitchClass(key.tonic + keyShift.semitones - (yourTuning.shapesOffset ?? 0))
-        guard let advice = Capo.easiest(tonic: tonic, isMinor: key.isMinor) else { return nil }
-        let shapes = advice.shapes.name(flats: false) + (key.isMinor ? "m" : "")
-        return (advice.fret, shapes)
+        guard let key = likelyKey ?? keyGuess?.scale else { return nil }
+        return Capo.easiest(
+            for: key, movedBy: keyShift, shapesOffset: yourTuning.shapesOffset ?? 0)
     }
 
     /// The easiest capo beside the Key control, while the key is shifted
