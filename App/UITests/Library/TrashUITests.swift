@@ -1,17 +1,21 @@
 import XCTest
 
 /// A song moved to the Trash and put back: the sidebar's Trash section,
-/// Edit › Undo Move to Trash, and Put Back by File › Put Back's ⌘⌫ on a
-/// Trash row. Which songs the Trash lists, and that one emptied from it
-/// is listed nowhere, are pinned in the package (`SongTrashTests`), and
-/// Put Back's refusals (`SongStorageTests`); these check the app's glue:
-/// `SongRemoval.confirm` and `putBack`, the undo it registers, a note
-/// the journal refuses, and the menu's swap of Move to Trash… for Put
-/// Back.
+/// Edit › Undo and Redo of each, and Put Back by File › Put Back's ⌘⌫ on
+/// a Trash row and by the row's menu. Which songs the Trash lists, and
+/// that one emptied from it is listed nowhere, are pinned in the package
+/// (`SongTrashTests`), Put Back's refusals (`SongStorageTests`), and the
+/// Undo and Redo offered, by name, and ended (`TrashUndoTests`): the Edit
+/// menu's items keep "Undo" as their accessibility title whatever they
+/// show (`TempoUITests`), so these read them by action. They check the
+/// app's glue: `SongRemoval.confirm` and `putBack`, the undo manager it
+/// offers them on, a note the journal refuses, and the menu's swap of
+/// Move to Trash… for Put Back.
 final class TrashUITests: UITestCase {
     /// Moved to the Trash, a song is listed in the Trash section, which
-    /// passes the audit; ⌘Z puts it back; moved again, ⌘⌫ on its Trash row
-    /// puts it back and opens it.
+    /// passes the audit; Edit › Undo puts it back; moved again, its Trash
+    /// row shows when it went, and ⌘⌫ there puts it back and opens it in
+    /// the player.
     @MainActor
     func testASongMovedToTheTrashIsPutBackByUndoAndByItsRow() throws {
         // Arrange
@@ -27,21 +31,68 @@ final class TrashUITests: UITestCase {
         try app.auditAccessibility()
 
         // Act: Edit › Undo Move to Trash
-        app.typeKey("z", modifierFlags: .command)
+        clickEditItem("undo:", in: app)
 
         // Assert: back in the library
         XCTAssertTrue(app.trashSection.disappears(within: 10), "the Trash section goes")
         XCTAssertTrue(songs.staticTexts["Song B"].appears(within: 10), "Song B is listed again")
 
-        // Act: moved again, then ⌘⌫ on its Trash row
+        // Act: moved again, its Trash row chosen
         moveSongBToTheTrash(app)
         XCTAssertTrue(app.listsInTheTrashOnly("Song B"), "the Trash section lists it again")
         songs.staticTexts["Song B"].click()
+
+        // Assert: its screen says when it went, and passes the audit
+        let moved = app.staticTexts.matching(
+            NSPredicate(
+                format: "label BEGINSWITH %@ OR value BEGINSWITH %@", "Moved to the Trash",
+                "Moved to the Trash"))
+        XCTAssertTrue(moved.element(boundBy: 0).appears(within: 10), "it says when it went")
+        try app.auditAccessibility()
+
+        // Act: File › Put Back's ⌘⌫
         app.typeKey(.delete, modifierFlags: .command)
 
-        // Assert: put back, and open
+        // Assert: put back, and open: only the player has a song volume
         XCTAssertTrue(app.trashSection.disappears(within: 10), "File › Put Back puts it back")
-        XCTAssertTrue(app.buttons["Play"].appears(within: 10), "the song opens")
+        XCTAssertTrue(app.sliders["Song volume"].appears(within: 10), "the song opens")
+    }
+
+    /// Put back from its row's menu, the song's Undo Move to Trash ends:
+    /// Edit › Undo is Undo Put Back, which moves it to the Trash again,
+    /// unasked, and leaves nothing more to undo; Redo puts it back.
+    @MainActor
+    func testAPutBackFromItsRowEndsTheMovesUndoAndOffersItsOwn() throws {
+        // Arrange: in the Trash
+        let app = FixtureLibrary(songs: ["Song A", "Song B"]).launch()
+        let songs = app.outlines["Songs"]
+        XCTAssertTrue(songs.staticTexts["Song B"].appears(within: 10), "Song B is listed")
+        moveSongBToTheTrash(app)
+        XCTAssertTrue(app.listsInTheTrashOnly("Song B"), "the Trash section lists it")
+
+        // Act: Put Back, from its row's menu
+        songs.staticTexts["Song B"].rightClick()
+        let item = songs.menuItems["Put Back"]
+        XCTAssertTrue(item.appears(within: 5), "the row's menu opens")
+        item.click()
+
+        // Assert: back
+        XCTAssertTrue(app.trashSection.disappears(within: 10), "the Trash section goes")
+
+        // Act: Edit › Undo Put Back
+        clickEditItem("undo:", in: app)
+
+        // Assert: in the Trash again, unasked, with no Undo left: the
+        // move's ended as it was put back
+        XCTAssertTrue(app.listsInTheTrashOnly("Song B"), "Undo Put Back moves it again")
+        XCTAssertFalse(app.buttons["Move to Trash"].exists, "unasked")
+        XCTAssertFalse(isEditItemEnabled("undo:", in: app), "nothing more to undo")
+
+        // Act: Edit › Redo Put Back
+        clickEditItem("redo:", in: app)
+
+        // Assert: back again
+        XCTAssertTrue(app.trashSection.disappears(within: 10), "Redo puts it back")
     }
 
     /// A move to the Trash the journal refuses, leaving it open, is said
@@ -76,6 +127,31 @@ final class TrashUITests: UITestCase {
 
         // Assert: in the Trash
         XCTAssertTrue(app.listsInTheTrashOnly("Song B"), "the Trash section lists it")
+    }
+
+    /// Clicks the Edit menu's item for `action`: "undo:" or "redo:", by
+    /// action, as its accessibility title stays "Undo" or "Redo".
+    @MainActor
+    private func clickEditItem(
+        _ action: String, in app: XCUIApplication, file: StaticString = #filePath,
+        line: UInt = #line
+    ) {
+        app.menuBars.menuBarItems["Edit"].click()
+        let item = app.menuItems[action]
+        XCTAssertTrue(item.appears(within: 5), "Edit opens", file: file, line: line)
+        XCTAssertTrue(item.isEnabled, "\(action) is offered", file: file, line: line)
+        item.click()
+    }
+
+    /// Whether the Edit menu offers the item for `action`, read with the
+    /// menu open, as its items are checked as it opens.
+    @MainActor
+    private func isEditItemEnabled(_ action: String, in app: XCUIApplication) -> Bool {
+        app.menuBars.menuBarItems["Edit"].click()
+        let item = app.menuItems[action]
+        let isEnabled = item.appears(within: 5) && item.isEnabled
+        app.typeKey(.escape, modifierFlags: [])
+        return isEnabled
     }
 
     /// Moves Song B to the Trash from its row's menu, confirming.
