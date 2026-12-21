@@ -256,6 +256,8 @@ struct SessionRunTests {
         #expect(suggestions.allSatisfy { $0.action == nil })
     }
 
+    /// With no tempo known for the song, by a share of its full speed,
+    /// never a BPM guessed from a typical song.
     @Test func helpOnTheSongCanSlowItDown() {
         // Arrange
         var coach = RepCoach(for: .song)
@@ -268,7 +270,8 @@ struct SessionRunTests {
             Issue.record("no help offered")
             return
         }
-        #expect(suggestions.contains { $0.action == .slowDown(bpm: 10) })
+        #expect(suggestions.contains { $0.action == .slowDown(.shareOfFullSpeed(0.1)) })
+        #expect(suggestions.contains { $0.text == "Slow down 10%." })
     }
 
     @Test func helpSlowsASongDownByAShareOfItsFullSpeed() throws {
@@ -285,7 +288,7 @@ struct SessionRunTests {
             Issue.record("no help offered")
             return
         }
-        #expect(suggestions.contains(Suggestion(.slowDownBy, action: .slowDown(bpm: 18))))
+        #expect(suggestions.contains(Suggestion(.slowDownBy, action: .slowDown(.bpm(18)))))
     }
 
     @Test func aSuggestionIsTakenOnceAndOnlyWhenOffered() throws {

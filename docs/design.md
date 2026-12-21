@@ -1348,8 +1348,10 @@ the only step with a chord box to mark strings ×.
 The coach offers help when any of these happen:
 
 - **3 misses in a row:** slow down a tenth of the song's full speed
-  (*Tempo down* below: 9 BPM at 92, one click), make the loop smaller
-  (2 bars around the change), hear it first.
+  (*Tempo down* below: 9 BPM at 92, one click; "Slow down 10%." while
+  the song's tempo isn't known, never a BPM guessed from a typical
+  song), make the loop smaller (2 bars around the change), hear it
+  first.
 - ***I'm Stuck*:** the same, plus find the cause before the next try.
 - ***Feeling Tense*:** least pressure that rings, drop the shoulders and shake
   out, slow down; sharp pain, numbness or an aching wrist means stop for today.

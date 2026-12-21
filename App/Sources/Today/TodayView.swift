@@ -301,8 +301,8 @@ extension TodayView {
     /// clean at, heard first.
     private var rebuildSentence: String {
         guard let bpm = model.rebuildBPM(fullSpeed: fullSpeed) else {
-            let down = model.rules.tempoDown(forFullSpeed: fullSpeed)
-            return " Drop back and rebuild: slow down \(down) BPM, loop the hardest bars,"
+            let down = model.slowDown(fullSpeed: fullSpeed).words
+            return " Drop back and rebuild: slow down \(down), loop the hardest bars,"
                 + " and hear them first."
         }
         return " Drop back and rebuild: loop the hardest bars at \(bpm) BPM, and hear them first."
@@ -338,6 +338,14 @@ extension TodayView {
     practiceWithoutProgress(on: song, in: library)
     let model = TodayModel.preview(library, length: .preset(15), song: song)
     return todayPreview(model, library, songs: PreviewLibrary.songs)
+}
+
+#Preview("Not moving yet on a song with no tempo") {
+    let library = PreviewLibrary.empty()
+    let song = PreviewLibrary.noTempoSong
+    practiceWithoutProgress(on: song, in: library)
+    let model = TodayModel.preview(library, length: .preset(15), song: song)
+    return todayPreview(model, library, songs: [song])
 }
 
 #Preview("No songs yet") {

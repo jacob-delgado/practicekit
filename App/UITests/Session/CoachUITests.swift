@@ -18,7 +18,8 @@ final class CoachUITests: UITestCase {
         XCTAssertTrue(
             app.staticTexts["100%"].appears(within: 10), "the song at full speed")
         app.buttons["I'm Stuck"].click()
-        let slowDown = app.buttons["Try: Slow down 10 BPM."]
+        // Song A's tempo isn't known: a share of its full speed, not a BPM
+        let slowDown = app.buttons["Try: Slow down 10%."]
         XCTAssertTrue(slowDown.appears(within: 5))
 
         // Act: Slow Down

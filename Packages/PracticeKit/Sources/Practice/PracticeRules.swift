@@ -78,6 +78,12 @@ public struct PracticeRules: Equatable, Sendable, Codable {
         Self.step(tempoDown, forFullSpeed: fullSpeed)
     }
 
+    /// ``tempoDown`` as a share of a song's full speed (10% by default):
+    /// how far to slow down a song whose tempo isn't known.
+    public var tempoDownShare: Double {
+        Double(tempoDown) / Double(Self.typicalSongBPM)
+    }
+
     /// `bpm` at ``typicalSongBPM`` as the same share of `fullSpeed`,
     /// rounded and at least 1.
     private static func step(_ bpm: Int, forFullSpeed fullSpeed: Int?) -> Int {

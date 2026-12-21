@@ -347,6 +347,12 @@ private struct HelpCard: View {
     }
 }
 
+#Preview("Stuck on a song with no tempo: slow down by a share of full speed") {
+    coachPreview(on: .song, song: PreviewLibrary.noTempoSong) { session in
+        session.askForHelp(.stuck)
+    }
+}
+
 #Preview("Paused") {
     coachPreview(on: .warmUp) { session in
         session.record(.clean)

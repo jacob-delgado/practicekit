@@ -94,6 +94,25 @@ struct SessionHelpTests {
         #expect(try journal.help(in: session).flatMap(\.taken) == ["Slow down 5 BPM."])
     }
 
+    @Test func aSlowDownOnASongWithNoTempoSaysItsShareOfFullSpeed() throws {
+        // Arrange: a song no one has found or set a tempo for
+        let journal = try Journal(storage: .inMemory)
+        try journal.begin(
+            FoundSong(
+                id: theSong, title: "A song", recordingSeconds: 180, stemsID: UUID(),
+                foundTempoBPM: nil))
+        try journal.finish(theSong)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let session = try Self.session(journal, sam)
+        try journal.recordHelpShown(.missesInARow, in: session, at: Self.noon)
+
+        // Act
+        try journal.recordHelpTaken(.slowDownBy, slowDownShare: 0.1, in: session, at: Self.noon)
+
+        // Assert
+        #expect(try journal.help(in: session).flatMap(\.taken) == ["Slow down 10%."])
+    }
+
     @Test func aSlowDownWithNoShareKeptSaysSlowDownAlone() throws {
         // Arrange
         let journal = try Journal.inMemory(knowing: theSong)

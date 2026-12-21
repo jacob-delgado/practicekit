@@ -288,6 +288,14 @@ extension TodayModel {
         }
     }
 
+    /// How far "Not moving yet" says to slow down a song of `fullSpeed`
+    /// BPM: in BPM, or as a share of its full speed while its tempo isn't
+    /// known, never a BPM guessed from a typical song.
+    func slowDown(fullSpeed: Int?) -> SlowDown {
+        fullSpeed.map { .bpm(rules.tempoDown(forFullSpeed: $0)) }
+            ?? .shareOfFullSpeed(rules.tempoDownShare)
+    }
+
     /// The tempo "Not moving yet" suggests looping the hardest bars at, on
     /// a song of `fullSpeed` BPM: a share of it under the tempo stuck at.
     func rebuildBPM(fullSpeed: Int?) -> Int? {
@@ -302,8 +310,8 @@ extension TodayModel {
     func rebuildGoal(songTempo: SongTempo?) -> Goal.Aim {
         let fullSpeed = songTempo?.fullSpeedBPM
         guard let songID, let stuckTempo, let bpm = rebuildBPM(fullSpeed: fullSpeed) else {
-            let down = rules.tempoDown(forFullSpeed: fullSpeed)
-            return .words("Slow down \(down) BPM and loop the hardest bars")
+            return .words(
+                "Slow down \(slowDown(fullSpeed: fullSpeed).words) and loop the hardest bars")
         }
         let item = stuckTempo.section.map { PracticeItem.section(id: $0.id) } ?? .song(songID)
         guard let target = TempoTarget.aimed(atBPM: bpm, on: item, songTempo: songTempo) else {
