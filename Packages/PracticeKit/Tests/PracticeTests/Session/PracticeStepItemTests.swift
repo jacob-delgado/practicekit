@@ -10,7 +10,7 @@ private let songA = SongID()
 private let songB = SongID()
 
 struct PracticeStepItemTests {
-    private static let verse = SongFocus.Part(id: "verse-id", name: "Verse", seconds: 0...20)
+    private static let verse = SongFocus.Part(id: .verse, name: "Verse", seconds: 0...20)
     private static let fMajor = ScaleStep(Scale(key: PitchClass(5), type: .major), .number(3))
     private static let aMinor = ScaleStep(
         Scale(key: PitchClass(9), type: .minorPentatonic), .number(1))
@@ -21,12 +21,12 @@ struct PracticeStepItemTests {
             from: try #require(Chord(symbol: "G")), to: try #require(Chord(symbol: "C")))
         return [
             (.song(.whole(songA)), .song(songA)),
-            (.song(.part(songA, verse)), .section(id: "verse-id")),
-            (.partMissedMost(.part(songA, verse)), .section(id: "verse-id")),
+            (.song(.part(songA, verse)), .section(id: .verse)),
+            (.partMissedMost(.part(songA, verse)), .section(id: .verse)),
             (.partMissedMost(.whole(songA)), .song(songA)),
-            (.eyesClosed(.part(songA, verse)), .section(id: "verse-id")),
+            (.eyesClosed(.part(songA, verse)), .section(id: .verse)),
             (.coldRun(.whole(songA)), .song(songA)),
-            (.coldRun(.part(songA, verse)), .section(id: "verse-id")),
+            (.coldRun(.part(songA, verse)), .section(id: .verse)),
             (.drill(.scale(.chosen(fMajor))), .scale(id: fMajor.id)),
             (.drill(.scale(.nextOnPath)), .scale(id: aMinor.id)),
             (.scaleFromMemory(.chosen(fMajor)), .scale(id: fMajor.id)),

@@ -18,8 +18,8 @@ struct PartMissesTests {
         SongSection(name: "Verse", start: 10, end: 30),
         SongSection(name: "Chorus", start: 30, end: 50),
     ]
-    private static let verseID = sections[0].id.uuidString
-    private static let chorusID = sections[1].id.uuidString
+    private static let verseID = sections[0].id
+    private static let chorusID = sections[1].id
     private static let chorus = RepCoverage.section(id: chorusID, name: "Chorus")
     private static let verse = RepCoverage.section(id: verseID, name: "Verse")
     /// Song A's parts: the verse, then the chorus; five clean in a row

@@ -86,7 +86,7 @@ extension PlayerModel {
     var loopCovers: PlayedStretch {
         guard let loop else { return .wholeSong }
         return loopMarker.sectionLooped(in: sections, leeway: barSeconds).map {
-            .section(id: $0.id.uuidString, name: $0.name, loop: loop)
+            .section(id: $0.id, name: $0.name, loop: loop)
         } ?? .loop(LoopedPassage(seconds: loop, leeway: barSeconds))
     }
 
@@ -138,7 +138,7 @@ extension PlayerModel: StepPlayer {
     var songParts: [SongFocus.Part] {
         SongFocus.Part.numbered(
             sections.all.filter(\.isConfirmed).map {
-                SongFocus.Part(id: $0.id.uuidString, name: $0.name, seconds: $0.range)
+                SongFocus.Part(id: $0.id, name: $0.name, seconds: $0.range)
             })
     }
 }

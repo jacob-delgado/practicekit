@@ -38,7 +38,7 @@ final class SessionModel {
     var partsFound: [Int: PartFound] = [:]
     /// Today's misses in each of the song's parts, by the part's identity,
     /// as each such step read them.
-    var missesFound: [Int: [String: Int]] = [:]
+    var missesFound: [Int: [SectionID: Int]] = [:]
     /// Whether Choose Part is open over such a step.
     var isChoosingPart = false
     /// What each step has had set up once, as a player first showed its

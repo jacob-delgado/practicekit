@@ -1,17 +1,18 @@
 import Practice
+import PracticeVocabulary
 import Testing
 
 struct ReviewPartTests {
     private static let parts = [
-        SongFocus.Part(id: "verse", name: "Verse", seconds: 10...40),
-        SongFocus.Part(id: "chorus", name: "Chorus", seconds: 40...65),
-        SongFocus.Part(id: "bridge", name: "Bridge", seconds: 95...120),
+        SongFocus.Part(id: .verse, name: "Verse", seconds: 10...40),
+        SongFocus.Part(id: .chorus, name: "Chorus", seconds: 40...65),
+        SongFocus.Part(id: .bridge, name: "Bridge", seconds: 95...120),
     ]
 
     @Test func thePartTheLastRunSlippedInComesBack() throws {
         // Act
         let review = try #require(
-            ReviewPart(among: Self.parts, lastSlippedID: "bridge", lastPlayedID: "verse"))
+            ReviewPart(among: Self.parts, lastSlippedID: .bridge, lastPlayedID: .verse))
 
         // Assert
         #expect(review == ReviewPart(part: Self.parts[2], reason: .slippedLastTime))
@@ -20,7 +21,7 @@ struct ReviewPartTests {
     @Test func aPartPlayedWithoutASlipHandsOnToTheNext() throws {
         // Act
         let review = try #require(
-            ReviewPart(among: Self.parts, lastSlippedID: nil, lastPlayedID: "verse"))
+            ReviewPart(among: Self.parts, lastSlippedID: nil, lastPlayedID: .verse))
 
         // Assert
         #expect(review == ReviewPart(part: Self.parts[1], reason: .after(Self.parts[0])))
@@ -29,17 +30,17 @@ struct ReviewPartTests {
     @Test func afterTheLastPartComesTheFirstAgain() throws {
         // Act
         let review = try #require(
-            ReviewPart(among: Self.parts, lastSlippedID: nil, lastPlayedID: "bridge"))
+            ReviewPart(among: Self.parts, lastSlippedID: nil, lastPlayedID: .bridge))
 
         // Assert
         #expect(review == ReviewPart(part: Self.parts[0], reason: .after(Self.parts[2])))
     }
 
-    @Test(arguments: [nil, "outro"])
-    func withNoPartPlayedLastTimeItStartsAtTheFirst(lastPlayedID: String?) throws {
+    @Test(arguments: [nil, .outro] as [SectionID?])
+    func withNoPartPlayedLastTimeItStartsAtTheFirst(lastPlayedID: SectionID?) throws {
         // Act
         let review = try #require(
-            ReviewPart(among: Self.parts, lastSlippedID: "outro", lastPlayedID: lastPlayedID))
+            ReviewPart(among: Self.parts, lastSlippedID: .outro, lastPlayedID: lastPlayedID))
 
         // Assert
         #expect(review == ReviewPart(part: Self.parts[0], reason: .first))
@@ -56,7 +57,7 @@ struct ReviewPartTests {
     @Test func partsOfTheSameNameAreNumberedInTheSongsOrder() {
         // Arrange
         let parts =
-            Self.parts + [SongFocus.Part(id: "chorus-2", name: "Chorus", seconds: 120...145)]
+            Self.parts + [SongFocus.Part(id: .chorus2, name: "Chorus", seconds: 120...145)]
 
         // Act
         let numbered = SongFocus.Part.numbered(parts)
@@ -115,8 +116,8 @@ struct ReviewPartTests {
 
 /// A review plays one part only when its step can't hold the whole song.
 struct ReviewPartInTimeTests {
-    private static let verse = SongFocus.Part(id: "verse", name: "Verse", seconds: 0...30)
-    private static let chorus = SongFocus.Part(id: "chorus", name: "Chorus", seconds: 30...70)
+    private static let verse = SongFocus.Part(id: .verse, name: "Verse", seconds: 0...30)
+    private static let chorus = SongFocus.Part(id: .chorus, name: "Chorus", seconds: 30...70)
 
     /// A song 70 seconds long at its full speed of 120 BPM, left off at
     /// `leftOffBPM`, never reviewed.

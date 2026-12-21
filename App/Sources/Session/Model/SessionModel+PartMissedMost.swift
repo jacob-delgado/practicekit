@@ -77,7 +77,7 @@ extension SessionModel {
     /// can't be read, the library's notice says so, with Try Again.
     private func readMisses(
         in song: SongID, parts: [SongFocus.Part], forStep index: Int, by person: Person,
-        then read: @escaping ([String: Int]) -> Void
+        then read: @escaping ([SectionID: Int]) -> Void
     ) {
         // Each step's own, so a failed read on one doesn't replace another's.
         let what = "today's misses in \(songName ?? "the song"), for step \(index + 1)"
@@ -138,7 +138,7 @@ extension SessionModel {
 
     /// Today's misses in each part of the step's song, as last read, by
     /// the part's identity.
-    var missesInParts: [String: Int] { missesFound[run.index] ?? [:] }
+    var missesInParts: [SectionID: Int] { missesFound[run.index] ?? [:] }
 
     /// The part the step works on now, if one.
     var partWorkedOn: SongFocus.Part? {

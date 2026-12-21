@@ -106,7 +106,7 @@ struct HowPlayedTests {
         HowPlayed(tempoBPM: nil, fullSpeedBPM: nil, guitar: .silent),
         HowPlayed(
             tempoBPM: 120, fullSpeedBPM: 120, guitar: .silent,
-            covering: .section(id: "chorus", name: "Chorus", loop: 30...45)),
+            covering: .section(id: .chorus, name: "Chorus", loop: 30...45)),
         HowPlayed(tempoBPM: 120, fullSpeedBPM: 120, guitar: .silent, backing: .clickAlone),
     ])
     func aRunPlayedOtherwiseIsntADayOfPlayingTheSongAlone(_ played: HowPlayed) {

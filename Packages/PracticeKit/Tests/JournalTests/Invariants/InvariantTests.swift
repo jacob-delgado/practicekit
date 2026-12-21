@@ -175,7 +175,7 @@ struct InvariantTests {
     /// allows, and so is the goal accepting it makes.
     @Test(arguments: [
         Goal.Aim.words("Verse by heart"),
-        .tempo(.speed(0.9), on: .section(id: chorus.id.uuidString)),
+        .tempo(.speed(0.9), on: .section(id: chorus.id)),
         .streak(count: 5, on: .scale(id: "a-minor-1")), .minutes(20),
     ])
     func everyAimSuggestedKeepsItsFaces(aim: Goal.Aim) throws {

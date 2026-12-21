@@ -4,7 +4,7 @@ import Testing
 /// The loop over a part: a bar either side, within the song.
 struct PartLoopTests {
     private static func part(_ seconds: ClosedRange<Double>) -> SongFocus.Part {
-        SongFocus.Part(id: "chorus", name: "Chorus", seconds: seconds)
+        SongFocus.Part(id: .chorus, name: "Chorus", seconds: seconds)
     }
 
     @Test func aPartIsLoopedFromTheBarBeforeToTheBarAfter() {

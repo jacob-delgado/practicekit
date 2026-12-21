@@ -12,7 +12,7 @@ private let songParts = SongID()
 /// rating suggests for next time.
 struct TempoForNextTimeTests {
     private static let today = Date(timeIntervalSince1970: 1_800_000_000)
-    private static let chorus = TempoLine(song: songParts, sectionID: "chorus")
+    private static let chorus = TempoLine(song: songParts, sectionID: .chorus)
     private static let wholeSong = TempoLine(song: songParts, sectionID: nil)
 
     @Test func aPartsStepPassedOnTheWholeSongStepsFromTheWholeSongsLine() throws {
@@ -34,7 +34,7 @@ struct TempoForNextTimeTests {
             sections: [
                 songParts: [
                     SectionTempos(
-                        id: "chorus", name: "Chorus", days: [DayTempo(day: Self.today, bpm: 100)])
+                        id: .chorus, name: "Chorus", days: [DayTempo(day: Self.today, bpm: 100)])
                 ]
             ])
 

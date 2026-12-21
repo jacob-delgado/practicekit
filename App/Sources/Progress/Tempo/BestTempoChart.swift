@@ -320,7 +320,7 @@ struct BestTempoChart: View {
     // The song held at 80, then its chorus looped alone, climbing to 76
     let library = PreviewLibrary.empty()
     let song = PreviewLibrary.typicalSong
-    let chorus = RepCoverage.section(id: "chorus", name: "Chorus")
+    let chorus = RepCoverage.section(id: .chorus, name: "Chorus")
     library.practice(
         .song, minutes: 10, on: song, at: .now.addingTimeInterval(-4 * 86_400), cleanReps: 5,
         tempoBPM: 80)
@@ -330,7 +330,7 @@ struct BestTempoChart: View {
             cleanReps: 5, tempoBPM: 76 - daysAgo * 4, covering: chorus)
     }
     return ProgressPreview(
-        library, charting: TempoLine(song: song.id, sectionID: "chorus")
+        library, charting: TempoLine(song: song.id, sectionID: .chorus)
     ) { model in
         BestTempoChart(model: model, songs: PreviewLibrary.songs, names: PreviewLibrary.names) {
             model.refresh()
@@ -345,8 +345,8 @@ struct BestTempoChart: View {
     // climbing past it: the song's line stays still, and says why
     let library = PreviewLibrary.empty()
     let song = PreviewLibrary.typicalSong
-    let chorus = RepCoverage.section(id: "chorus", name: "Chorus")
-    let verse = RepCoverage.section(id: "verse", name: "Verse")
+    let chorus = RepCoverage.section(id: .chorus, name: "Chorus")
+    let verse = RepCoverage.section(id: .verse, name: "Verse")
     library.practice(
         .song, minutes: 10, on: song, at: .now.addingTimeInterval(-5 * 86_400), cleanReps: 5,
         tempoBPM: 70)
@@ -373,14 +373,14 @@ struct BestTempoChart: View {
     // The chorus looped alone up to the song's own 92
     let library = PreviewLibrary.empty()
     let song = PreviewLibrary.typicalSong
-    let chorus = RepCoverage.section(id: "chorus", name: "Chorus")
+    let chorus = RepCoverage.section(id: .chorus, name: "Chorus")
     for daysAgo in [3, 2, 1] {
         library.practice(
             .song, minutes: 10, on: song, at: .now.addingTimeInterval(Double(-daysAgo) * 86_400),
             cleanReps: 5, tempoBPM: 95 - daysAgo * 3, covering: chorus)
     }
     return ProgressPreview(
-        library, charting: TempoLine(song: song.id, sectionID: "chorus")
+        library, charting: TempoLine(song: song.id, sectionID: .chorus)
     ) { model in
         BestTempoChart(model: model, songs: PreviewLibrary.songs, names: PreviewLibrary.names) {
             model.refresh()

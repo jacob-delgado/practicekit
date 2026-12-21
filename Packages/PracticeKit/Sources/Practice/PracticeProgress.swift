@@ -29,7 +29,7 @@ public enum PracticeProgress {
         /// It hasn't for `rules.stuckDays` practice days or more: its best
         /// clean tempo is still `atBPM`, the whole song's or, by its id,
         /// a `section`'s.
-        case notMoving(atBPM: Int, section: String? = nil)
+        case notMoving(atBPM: Int, section: SectionID? = nil)
         /// No day has a tempo, so the pass rule decides instead.
         case unknown
     }
@@ -62,17 +62,17 @@ public enum PracticeProgress {
     /// whole song's best tempo, or with none, the slowest section's, by
     /// its id: the hardest part, and the same one every time.
     public static func tempo(
-        wholeSongByDay: [Int?], sectionsByDay: [String: [Int?]],
+        wholeSongByDay: [Int?], sectionsByDay: [SectionID: [Int?]],
         rules: PracticeRules = PracticeRules()
     ) -> TempoVerdict {
         let song = tempo(bestByDay: wholeSongByDay, rules: rules)
         let sections = sectionsByDay.mapValues { tempo(bestByDay: $0, rules: rules) }
         if song == .moving || sections.values.contains(.moving) { return .moving }
         if song != .unknown { return song }
-        let stuck = sections.compactMap { id, verdict -> (id: String, bpm: Int)? in
+        let stuck = sections.compactMap { id, verdict -> (id: SectionID, bpm: Int)? in
             if case .notMoving(let bpm, _) = verdict { (id, bpm) } else { nil }
         }
-        guard let hardest = stuck.min(by: { ($0.bpm, $0.id) < ($1.bpm, $1.id) }) else {
+        guard let hardest = stuck.min(by: { ($0.bpm, $0.id.text) < ($1.bpm, $1.id.text) }) else {
             return .unknown
         }
         return .notMoving(atBPM: hardest.bpm, section: hardest.id)

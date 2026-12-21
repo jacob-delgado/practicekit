@@ -319,7 +319,7 @@ private struct HelpCard: View {
         session.previewShows(
             HowPlayed(
                 tempoBPM: 92, fullSpeedBPM: 92,
-                covering: .section(id: "chorus", name: "Chorus", loop: 30...45)))
+                covering: .section(id: .chorus, name: "Chorus", loop: 30...45)))
     }
 }
 

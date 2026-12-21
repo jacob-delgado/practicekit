@@ -8,11 +8,11 @@ private let songA = SongID()
 /// What the coach's dots count, said above them: the step's own stretch,
 /// or what else the song plays.
 struct CountHeadingTests {
-    private static let chorus = SongFocus.Part(id: "chorus", name: "Chorus", seconds: 30...45)
+    private static let chorus = SongFocus.Part(id: .chorus, name: "Chorus", seconds: 30...45)
     private static let onTheChorus = SongFocus.part(songA, chorus)
     private static let wholeSong = SongFocus.whole(songA)
     private static let chorusLooped = PlayedStretch.section(
-        id: "chorus", name: "Chorus", loop: 30...45)
+        id: .chorus, name: "Chorus", loop: 30...45)
     private static let plainLoop = PlayedStretch.loop(LoopedPassage(seconds: 12...18, leeway: 2))
 
     @Test func aStepOnAPartPlayingTheWholeSongCountsForTheWholeSong() {

@@ -36,7 +36,7 @@ struct SongSectionsTests {
         let step = try #require(session.orderedSteps.first)
         try journal.recordRep(
             clean: true, coldRun: false, tempo: .song(speed: 0.8),
-            covering: .section(id: section.id.uuidString, name: section.name),
+            covering: .section(id: section.id, name: section.name),
             over: RepLoop(seconds: section.range, leeway: 2), in: step, at: noon + 1)
         return step
     }
@@ -73,9 +73,9 @@ struct SongSectionsTests {
         #expect(try journal.sections(of: harborRoad).all == [Self.verse, changed])
         #expect(
             step.orderedReps.map(\.coverage) == [
-                .section(id: Self.chorus.id.uuidString, name: "Last Chorus")
+                .section(id: Self.chorus.id, name: "Last Chorus")
             ])
-        let named = try journal.sections(withIDs: [Self.chorus.id.uuidString]).values
+        let named = try journal.sections(withIDs: [Self.chorus.id]).values
         #expect(named.map(\.section) == [changed])
         #expect(named.map(\.song) == [harborRoad])
     }
@@ -90,7 +90,7 @@ struct SongSectionsTests {
 
         // Assert
         #expect(try journal.sections(of: harborRoad).all == [Self.verse])
-        #expect(try journal.sections(withIDs: [Self.chorus.id.uuidString]).isEmpty)
+        #expect(try journal.sections(withIDs: [Self.chorus.id]).isEmpty)
     }
 
     @Test func aSectionHistoryNamesIsRetiredAndHistoryStillNamesIt() throws {
@@ -98,7 +98,7 @@ struct SongSectionsTests {
         let (journal, sam) = try Self.journal()
         try journal.setSections(SongSections([Self.verse, Self.chorus]), of: harborRoad)
         try Self.play(Self.chorus, by: sam, in: journal)
-        let chorus = PracticeItem.section(id: Self.chorus.id.uuidString)
+        let chorus = PracticeItem.section(id: Self.chorus.id)
         _ = try journal.startSession(
             for: sam, song: harborRoad, steps: [.init(step: .song, minutes: 5, item: chorus)],
             at: Self.noon + 60)
@@ -110,7 +110,7 @@ struct SongSectionsTests {
 
         // Assert: gone from the song, named by its history
         #expect(try journal.sections(of: harborRoad).all == [Self.verse])
-        let named = try journal.sections(withIDs: [Self.chorus.id.uuidString]).values
+        let named = try journal.sections(withIDs: [Self.chorus.id]).values
         #expect(named.map(\.section) == [Self.chorus])
         #expect(named.map(\.song) == [harborRoad])
         #expect(try journal.goals(for: sam, on: Self.noon).map(\.aim.item) == [chorus])
@@ -145,7 +145,7 @@ struct SongSectionsTests {
 
         // Assert: still named, not one of the song's
         #expect(try journal.sections(of: harborRoad).all == [renamed])
-        #expect(try journal.sections(withIDs: [Self.chorus.id.uuidString]).count == 1)
+        #expect(try journal.sections(withIDs: [Self.chorus.id]).count == 1)
     }
 
     @Test func sectionsOfASongTheJournalDoesntKnowAreRefused() throws {
@@ -165,7 +165,7 @@ struct SongSectionsTests {
         // Act & Assert
         #expect(throws: Journal.Failure.sectionUnknown) {
             try journal.addGoal(
-                .streak(count: 5, on: .section(id: UUID().uuidString)), source: .person,
+                .streak(count: 5, on: .section(id: SectionID())), source: .person,
                 for: sam, on: Self.noon)
         }
     }

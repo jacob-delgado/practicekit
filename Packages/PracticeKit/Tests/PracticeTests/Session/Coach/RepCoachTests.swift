@@ -8,7 +8,7 @@ private let harborRoad = SongID()
 private let songA = SongID()
 
 struct RepCoachTests {
-    private static let chorus = PlayedStretch.section(id: "chorus-id", name: "Chorus", loop: 2...4)
+    private static let chorus = PlayedStretch.section(id: .chorus, name: "Chorus", loop: 2...4)
 
     @Test func aSongItemStartsWithItsColdRun() {
         // Arrange
@@ -165,7 +165,7 @@ struct RepCoachTests {
         for _ in 1...4 { coach.record(.clean, over: PlayedStretchTests.loop(4...8)) }
 
         // Act: the loop saved as Riff, then one more clean
-        let riff = PlayedStretch.section(id: "riff-id", name: "Riff", loop: 4...8)
+        let riff = PlayedStretch.section(id: .riff, name: "Riff", loop: 4...8)
         let carried = coach.carryRuns(from: PlayedStretchTests.loop(4...8), to: riff)
         let shown = coach.streak(over: riff)
         coach.record(.clean, over: riff)
@@ -184,7 +184,7 @@ struct RepCoachTests {
         // Act
         let carried = coach.carryRuns(
             from: PlayedStretchTests.loop(4...8.5),
-            to: .section(id: "riff-id", name: "Riff", loop: 4...8.5))
+            to: .section(id: .riff, name: "Riff", loop: 4...8.5))
 
         // Assert
         #expect(carried == 3)
@@ -194,14 +194,14 @@ struct RepCoachTests {
         // Moved to another passage, then saved
         (
             PlayedStretchTests.loop(18...22),
-            PlayedStretch.section(id: "riff-id", name: "Riff", loop: 18...22)
+            PlayedStretch.section(id: .riff, name: "Riff", loop: 18...22)
         ),
         // Moved onto a section: another loop, not this one saved
-        (PlayedStretchTests.loop(4...8), .section(id: "chorus-id", name: "Chorus", loop: 4...8.5)),
+        (PlayedStretchTests.loop(4...8), .section(id: .chorus, name: "Chorus", loop: 4...8.5)),
         // A section looped again
         (
-            .section(id: "verse-id", name: "Verse", loop: 4...8),
-            .section(id: "riff-id", name: "Riff", loop: 4...8)
+            .section(id: .verse, name: "Verse", loop: 4...8),
+            .section(id: .riff, name: "Riff", loop: 4...8)
         ),
     ])
     func onlyTheLoopTheRunsWereOverSavedCarriesThem(earlier: PlayedStretch, now: PlayedStretch) {
@@ -223,7 +223,7 @@ struct RepCoachTests {
         for _ in 1...3 { coach.record(.clean, over: Self.chorus) }
 
         // Act: two more, the chorus renamed Hook
-        let hook = PlayedStretch.section(id: "chorus-id", name: "Hook", loop: 2...4)
+        let hook = PlayedStretch.section(id: .chorus, name: "Hook", loop: 2...4)
         for _ in 1...2 { coach.record(.clean, over: hook) }
 
         // Assert
@@ -319,7 +319,7 @@ struct RepCoachTests {
 
     private static let wholeHarborRoad = SongFocus.whole(harborRoad)
     private static let chorusPart = SongFocus.part(
-        harborRoad, .init(id: "chorus-id", name: "Chorus", seconds: 2...4))
+        harborRoad, .init(id: .chorus, name: "Chorus", seconds: 2...4))
 
     @Test func fiveCleanOnALoopDontPassASongStepButSayWhatComesNext() {
         // Arrange: a song step past its cold run

@@ -370,7 +370,7 @@ public struct PracticeReport: Codable, Equatable, Sendable {
         let songs = Set(sessions.compactMap(\.songID))
         let tempos = try journal.songs(withIDs: songs).mapValues(\.tempo)
         let sections = try journal.sections(ofSongs: songs).mapValues {
-            $0.all.filter(\.isConfirmed).map { Part(id: $0.id.uuidString, name: $0.name) }
+            $0.all.filter(\.isConfirmed).map { Part(id: $0.id, name: $0.name) }
         }
         let lastHeld = try journal.lastHeldTempos(
             for: person, in: interval, inARow: cleanInARow, calendar: calendar)

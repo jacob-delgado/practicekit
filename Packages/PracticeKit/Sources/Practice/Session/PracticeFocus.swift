@@ -5,7 +5,7 @@ public enum SongFocus: Hashable, Sendable {
     /// A part of a song: its name and where it is.
     public struct Part: Hashable, Sendable {
         /// The part's identity, its section's.
-        public let id: String
+        public let id: SectionID
         /// Its name: "Chorus", or "Chorus 2" where the song has more than
         /// one.
         public let name: String
@@ -17,11 +17,13 @@ public enum SongFocus: Hashable, Sendable {
         public let sharedName: String
 
         /// The part `name`, `seconds` into the song.
-        public init(id: String, name: String, seconds: ClosedRange<Double>) {
+        public init(id: SectionID, name: String, seconds: ClosedRange<Double>) {
             self.init(id: id, name: name, seconds: seconds, sharedName: name)
         }
 
-        private init(id: String, name: String, seconds: ClosedRange<Double>, sharedName: String) {
+        private init(
+            id: SectionID, name: String, seconds: ClosedRange<Double>, sharedName: String
+        ) {
             self.id = id
             self.name = name
             self.seconds = seconds
@@ -45,7 +47,7 @@ public enum SongFocus: Hashable, Sendable {
         /// count theirs together, the same music missed in each, and of
         /// the name missed most, the part missed most itself is the one
         /// to work on. A tie goes to the first. Nil with none missed.
-        public static func missedMost(of parts: [Part], misses: [String: Int]) -> MostMissed? {
+        public static func missedMost(of parts: [Part], misses: [SectionID: Int]) -> MostMissed? {
             var byName: [String: Int] = [:]
             for part in parts { byName[part.sharedName, default: 0] += misses[part.id, default: 0] }
             let most = byName.values.max() ?? 0

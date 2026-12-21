@@ -65,10 +65,10 @@ struct SongSectionTempos: View {
     return SongSectionTempos(
         song: "Harbor Road",
         sections: [
-            .init(line: TempoLine(song: harborRoad, sectionID: "verse"), name: "Verse", bpm: 68),
-            .init(line: TempoLine(song: harborRoad, sectionID: "chorus"), name: "Chorus", bpm: 72),
+            .init(line: TempoLine(song: harborRoad, sectionID: .verse), name: "Verse", bpm: 68),
+            .init(line: TempoLine(song: harborRoad, sectionID: .chorus), name: "Chorus", bpm: 72),
             .init(
-                line: TempoLine(song: harborRoad, sectionID: "solo"), name: "Guitar Solo", bpm: 58),
+                line: TempoLine(song: harborRoad, sectionID: .solo), name: "Guitar Solo", bpm: 58),
         ],
         heldSince: "Chorus"
     ) { _ in }
@@ -83,7 +83,7 @@ struct SongSectionTempos: View {
         song: "Morning Light",
         sections: names.enumerated().map { index, name in
             .init(
-                line: TempoLine(song: morningLight, sectionID: name), name: name,
+                line: TempoLine(song: morningLight, sectionID: SectionID()), name: name,
                 bpm: 60 + index * 2)
         },
         heldSince: nil

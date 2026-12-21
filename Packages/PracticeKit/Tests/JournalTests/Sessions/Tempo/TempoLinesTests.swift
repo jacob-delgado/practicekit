@@ -24,10 +24,10 @@ struct TempoLinesTests {
         sections: [
             songA: [
                 SectionTempos(
-                    id: "a-chorus", name: "Chorus", days: [DayTempo(day: day(3), bpm: 70)])
+                    id: .aChorus, name: "Chorus", days: [DayTempo(day: day(3), bpm: 70)])
             ],
             songC: [
-                SectionTempos(id: "c-solo", name: "Solo", days: [DayTempo(day: day(1), bpm: 60)])
+                SectionTempos(id: .cSolo, name: "Solo", days: [DayTempo(day: day(1), bpm: 60)])
             ],
         ])
 
@@ -39,9 +39,9 @@ struct TempoLinesTests {
         #expect(
             lines == [
                 TempoLine(song: songA, sectionID: nil),
-                TempoLine(song: songA, sectionID: "a-chorus"),
+                TempoLine(song: songA, sectionID: .aChorus),
                 TempoLine(song: songB, sectionID: nil),
-                TempoLine(song: songC, sectionID: "c-solo"),
+                TempoLine(song: songC, sectionID: .cSolo),
             ])
     }
 
@@ -62,7 +62,7 @@ struct TempoLinesTests {
             sections: [
                 songA: [
                     SectionTempos(
-                        id: "a-chorus", name: "Chorus",
+                        id: .aChorus, name: "Chorus",
                         days: [
                             DayTempo(day: Self.day(1), bpm: 90),
                             DayTempo(day: Self.day(5), bpm: chorus),
@@ -88,7 +88,7 @@ struct TempoLinesTests {
             sections: [
                 songA: [
                     SectionTempos(
-                        id: "a-chorus", name: "Chorus", days: [DayTempo(day: Self.day(1), bpm: 72)])
+                        id: .aChorus, name: "Chorus", days: [DayTempo(day: Self.day(1), bpm: 72)])
                 ]
             ])
 
@@ -107,7 +107,7 @@ struct TempoLinesTests {
         // is a line to chart, though A's chorus is; every line has days
         #expect(
             lines.map(\.line) == [
-                TempoLine(song: songA, sectionID: "a-chorus"),
+                TempoLine(song: songA, sectionID: .aChorus),
                 TempoLine(song: songB, sectionID: nil),
             ])
         #expect(lines.allSatisfy { !$0.days.isEmpty })
@@ -116,9 +116,9 @@ struct TempoLinesTests {
     @Test func aSectionIsNamedAsItWasLastHeld() {
         // Arrange
         let lines = [
-            TempoLine(song: songA, sectionID: "a-chorus"),
-            TempoLine(song: songC, sectionID: "c-solo"),
-            TempoLine(song: songC, sectionID: "a-chorus"),
+            TempoLine(song: songA, sectionID: .aChorus),
+            TempoLine(song: songC, sectionID: .cSolo),
+            TempoLine(song: songC, sectionID: .aChorus),
         ]
 
         // Act
@@ -136,15 +136,15 @@ struct TempoLinesTests {
             sections: [
                 songA: [
                     SectionTempos(
-                        id: "a-solo", name: "Solo", days: [DayTempo(day: Self.day(0), bpm: 50)]),
+                        id: .aSolo, name: "Solo", days: [DayTempo(day: Self.day(0), bpm: 50)]),
                     SectionTempos(
-                        id: "a-chorus", name: "Chorus",
+                        id: .aChorus, name: "Chorus",
                         days: [
                             DayTempo(day: Self.day(1), bpm: 66),
                             DayTempo(day: Self.day(3), bpm: 70),
                         ]),
                     SectionTempos(
-                        id: "a-verse", name: "Verse", days: [DayTempo(day: Self.day(2), bpm: 60)]),
+                        id: .aVerse, name: "Verse", days: [DayTempo(day: Self.day(2), bpm: 60)]),
                 ]
             ])
 
@@ -154,8 +154,8 @@ struct TempoLinesTests {
         // Assert: in the order their lines start; the solo's ends before day 1
         #expect(
             latest == [
-                LatestTempo(line: TempoLine(song: songA, sectionID: "a-chorus"), bpm: 70),
-                LatestTempo(line: TempoLine(song: songA, sectionID: "a-verse"), bpm: 60),
+                LatestTempo(line: TempoLine(song: songA, sectionID: .aChorus), bpm: 70),
+                LatestTempo(line: TempoLine(song: songA, sectionID: .aVerse), bpm: 60),
             ])
     }
 
@@ -167,9 +167,9 @@ struct TempoLinesTests {
             sections: [
                 songA: [
                     SectionTempos(
-                        id: "a-verse", name: "Verse", days: [DayTempo(day: Self.day(1), bpm: 60)]),
+                        id: .aVerse, name: "Verse", days: [DayTempo(day: Self.day(1), bpm: 60)]),
                     SectionTempos(
-                        id: "a-chorus", name: "Chorus",
+                        id: .aChorus, name: "Chorus",
                         days: [DayTempo(day: Self.day(chorusDay), bpm: 70)]),
                 ]
             ])
@@ -186,13 +186,13 @@ struct TempoLinesTests {
     ])
     func aSectionHoldsFullSpeedOnItsLatestDay(latest: Int, holds: Bool) {
         // Arrange: the chorus at 80 on day 1, then `latest`
-        let chorus = TempoLine(song: songA, sectionID: "a-chorus")
+        let chorus = TempoLine(song: songA, sectionID: .aChorus)
         let held = HeldTempoLines(
             songs: [:],
             sections: [
                 songA: [
                     SectionTempos(
-                        id: "a-chorus", name: "Chorus",
+                        id: .aChorus, name: "Chorus",
                         days: [
                             DayTempo(day: Self.day(1), bpm: 80),
                             DayTempo(day: Self.day(2), bpm: latest),
@@ -209,23 +209,27 @@ struct TempoLinesTests {
 
     private static let songNames = [songA: "Morning Light", songC: "Harbor Road"]
 
-    private static let sectionNames = [
-        "a-chorus": "Chorus", "a-chorus-2": "Chorus", "a-verse": "Verse", "c-solo": "Solo",
-        "c-bridge": "Bridge",
+    private static let sectionNames: [SectionID: String] = [
+        .aChorus: "Chorus", .aChorus2: "Chorus", .aVerse: "Verse", .cSolo: "Solo",
+        .cBridge: "Bridge",
     ]
 
     private static func choices(_ lines: [TempoLine]) -> [TempoLineChoice] {
         TempoLineChoice.choices(
             for: lines, songName: { songNames[$0] ?? "" },
-            sectionName: { sectionNames[$0.sectionID ?? ""] ?? "" },
-            sectionStart: { ["a-chorus": "1:12", "a-chorus-2": "2:30"][$0.sectionID ?? ""] })
+            sectionName: { $0.sectionID.flatMap { sectionNames[$0] } ?? "" },
+            sectionStart: { line in
+                line.sectionID.flatMap {
+                    ([.aChorus: "1:12", .aChorus2: "2:30"] as [SectionID: String])[$0]
+                }
+            })
     }
 
     @Test func aSectionSitsBeneathItsSongsLine() {
         // Act
         let choices = Self.choices([
             TempoLine(song: songA, sectionID: nil),
-            TempoLine(song: songA, sectionID: "a-chorus"),
+            TempoLine(song: songA, sectionID: .aChorus),
         ])
 
         // Assert
@@ -238,8 +242,8 @@ struct TempoLinesTests {
     @Test func aSongWithoutALineOfItsOwnStillHeadsItsSectionsButCantBeChosen() {
         // Act
         let choices = Self.choices([
-            TempoLine(song: songC, sectionID: "c-solo"),
-            TempoLine(song: songC, sectionID: "c-bridge"),
+            TempoLine(song: songC, sectionID: .cSolo),
+            TempoLine(song: songC, sectionID: .cBridge),
         ])
 
         // Assert: the same layout as a song with a line
@@ -254,9 +258,9 @@ struct TempoLinesTests {
         // Act
         let choices = Self.choices([
             TempoLine(song: songA, sectionID: nil),
-            TempoLine(song: songA, sectionID: "a-chorus"),
-            TempoLine(song: songA, sectionID: "a-verse"),
-            TempoLine(song: songA, sectionID: "a-chorus-2"),
+            TempoLine(song: songA, sectionID: .aChorus),
+            TempoLine(song: songA, sectionID: .aVerse),
+            TempoLine(song: songA, sectionID: .aChorus2),
         ])
 
         // Assert: the verse needs no time; the two choruses do
@@ -269,9 +273,9 @@ struct TempoLinesTests {
         // Arrange
         let choices = Self.choices([
             TempoLine(song: songA, sectionID: nil),
-            TempoLine(song: songA, sectionID: "a-chorus"),
+            TempoLine(song: songA, sectionID: .aChorus),
             TempoLine(song: songC, sectionID: nil),
-            TempoLine(song: songC, sectionID: "c-bridge"),
+            TempoLine(song: songC, sectionID: .cBridge),
         ])
 
         // Act

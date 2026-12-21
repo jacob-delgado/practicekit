@@ -1,17 +1,18 @@
 import Foundation
 import Journal
+import PracticeVocabulary
 
 extension PracticeReport {
     /// A part of a song: a section, by its identity in the person's
     /// library and its name.
     public struct Part: Codable, Hashable, Sendable {
         /// The section's identity in the person's library.
-        public let id: String
+        public let id: SectionID
         /// What it's called: "Chorus".
         public let name: String
 
         /// The section `id`, called `name`.
-        public init(id: String, name: String) {
+        public init(id: SectionID, name: String) {
             self.id = id
             self.name = name
         }

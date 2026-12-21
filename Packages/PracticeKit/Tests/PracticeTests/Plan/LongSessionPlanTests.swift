@@ -115,7 +115,7 @@ struct LongSessionPlanTests {
 
     @Test func aLongPlansLastStretchPutsAPartBackIntoTheWholeSong() throws {
         // Arrange
-        let chorus = SongFocus.Part(id: "chorus", name: "Chorus", seconds: 40...65)
+        let chorus = SongFocus.Part(id: .chorus, name: "Chorus", seconds: 40...65)
         let part = SongFocus.part(songA, chorus)
         var focus = PracticeFocus()
         focus.choose(part)
@@ -187,7 +187,7 @@ struct LongSessionPlanTests {
     @Test func aPartChosenForTheDayStaysInTheMiddleStretch() throws {
         // Arrange
         var focus = PracticeFocus()
-        let verse = SongFocus.Part(id: "verse-id", name: "Verse", seconds: 10...30)
+        let verse = SongFocus.Part(id: .verse, name: "Verse", seconds: 10...30)
         focus.choose(.part(songA, verse))
 
         // Act

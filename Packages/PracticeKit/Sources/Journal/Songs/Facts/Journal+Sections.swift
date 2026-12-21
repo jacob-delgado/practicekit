@@ -35,13 +35,13 @@ extension Journal {
     /// The sections `ids` name, by identity, retired ones too, each with
     /// its song: how a goal or a line of history names its part. An
     /// identity the journal has no section for isn't there.
-    public func sections(withIDs ids: Set<String>) throws -> [String: SectionOfSong] {
-        let uuids = ids.compactMap(UUID.init(uuidString:))
+    public func sections(withIDs ids: Set<SectionID>) throws -> [SectionID: SectionOfSong] {
+        let uuids = ids.map(\.uuid)
         let records = try context.fetch(
             FetchDescriptor<SectionRecord>(predicate: #Predicate { uuids.contains($0.id) }))
         return Dictionary(
             records.map {
-                ($0.id.uuidString, SectionOfSong(song: $0.song.songID, section: $0.section))
+                ($0.sectionID, SectionOfSong(song: $0.song.songID, section: $0.section))
             },
             uniquingKeysWith: { first, _ in first })
     }
@@ -61,7 +61,8 @@ extension Journal {
         try write {
             let record = try record(of: song)
             let kept = Dictionary(
-                (record.sections ?? []).map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first }
+                (record.sections ?? []).map { ($0.sectionID, $0) },
+                uniquingKeysWith: { first, _ in first }
             )
             for section in sections.all {
                 if let row = kept[section.id] {
@@ -72,7 +73,7 @@ extension Journal {
                 }
             }
             let wanted = Set(sections.all.map(\.id))
-            for row in kept.values where row.retiredAt == nil && !wanted.contains(row.id) {
+            for row in kept.values where row.retiredAt == nil && !wanted.contains(row.sectionID) {
                 try retireOrDelete(row, at: date)
             }
         }
@@ -102,7 +103,8 @@ extension Journal {
             let record = try record(of: song)
             guard record.sectionsFoundAt == nil else { return false }
             let rows = record.sections ?? []
-            let byID = Dictionary(rows.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+            let byID = Dictionary(
+                rows.map { ($0.sectionID, $0) }, uniquingKeysWith: { first, _ in first })
             var current = SongSections(rows.filter { $0.retiredAt == nil }.map(\.section))
             var retired = SongSections(rows.filter { $0.retiredAt != nil }.map(\.section))
             for section in found {
@@ -136,8 +138,8 @@ extension Journal {
 
     /// The section `id` names, retired or not, of any song; nil when the
     /// journal has none, or `id` names none.
-    func sectionRecord(_ id: String) throws -> SectionRecord? {
-        guard let uuid = UUID(uuidString: id) else { return nil }
+    func sectionRecord(_ id: SectionID) throws -> SectionRecord? {
+        let uuid = id.uuid
         var descriptor = FetchDescriptor<SectionRecord>(predicate: #Predicate { $0.id == uuid })
         descriptor.fetchLimit = 1
         return try context.fetch(descriptor).first
@@ -145,7 +147,7 @@ extension Journal {
 
     /// The section `id` names, retired or not, when it is one of `song`'s;
     /// nil for another song's, or with no song.
-    func sectionRecord(_ id: String, of song: SongRecord?) throws -> SectionRecord? {
+    func sectionRecord(_ id: SectionID, of song: SongRecord?) throws -> SectionRecord? {
         guard let song, let section = try sectionRecord(id),
             section.song.persistentModelID == song.persistentModelID
         else { return nil }

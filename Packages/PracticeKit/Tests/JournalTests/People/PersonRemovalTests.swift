@@ -56,7 +56,7 @@ struct PersonRemovalTests {
             for: person, song: song,
             steps: [
                 SessionStep.Plan(
-                    step: .song, minutes: 10, item: .section(id: verse.id.uuidString)),
+                    step: .song, minutes: 10, item: .section(id: verse.id)),
                 SessionStep.Plan(step: .review, minutes: 5, item: .song(song)),
                 SessionStep.Plan(step: .scale, minutes: 5, item: .scale(id: "Am-1")),
             ],
@@ -64,7 +64,7 @@ struct PersonRemovalTests {
         let steps = session.orderedSteps
         try journal.recordRep(
             clean: true, coldRun: false, tempo: .song(atBPM: 90),
-            covering: .section(id: verse.id.uuidString, name: verse.name), in: steps[0], at: date)
+            covering: .section(id: verse.id, name: verse.name), in: steps[0], at: date)
         try journal.recordRep(
             clean: true, coldRun: false, tempo: .song(atBPM: 90), in: steps[1], at: date + 300)
         try journal.keepRunThrough(

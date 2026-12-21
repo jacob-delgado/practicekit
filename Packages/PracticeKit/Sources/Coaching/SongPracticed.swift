@@ -1,5 +1,6 @@
 import Journal
 import Practice
+import PracticeVocabulary
 
 /// A song's practice before a session: each day's tempo held for clean
 /// runs in a row, and each day's cold run; the tempo it was last played
@@ -16,10 +17,10 @@ public struct SongPracticed: Equatable, Sendable {
     public var reviewsStoppedInARow: Int
     /// The part its last review's run slipped in, by its identity; read
     /// only for a review's song.
-    public var lastSlippedPartID: String?
+    public var lastSlippedPartID: SectionID?
     /// The one part its last review played, by its identity; nil when it
     /// played the whole song. Read only for a review's song.
-    public var lastReviewedPartID: String?
+    public var lastReviewedPartID: SectionID?
 
     /// A song held at `held` on each day, cold run `coldRuns`, last played
     /// at `lastTempoBPM`, and, as a review's song, whose reviews stopped
@@ -28,8 +29,8 @@ public struct SongPracticed: Equatable, Sendable {
     /// said, a song never practiced.
     public init(
         held: [DayTempo] = [], coldRuns: [ColdRunPoint] = [], lastTempoBPM: Int? = nil,
-        reviewsStoppedInARow: Int = 0, lastSlippedPartID: String? = nil,
-        lastReviewedPartID: String? = nil
+        reviewsStoppedInARow: Int = 0, lastSlippedPartID: SectionID? = nil,
+        lastReviewedPartID: SectionID? = nil
     ) {
         self.held = held
         self.coldRuns = coldRuns

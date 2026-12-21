@@ -1,4 +1,5 @@
 import Foundation
+import PracticeVocabulary
 import SwiftData
 
 /// A review's run through its song, its first rep, as rated: what it
@@ -91,19 +92,19 @@ public struct ReviewRun: Equatable, Sendable {
     /// A part of the song: the one a run played, or where it slipped.
     public struct Part: Codable, Equatable, Sendable {
         /// The part's identity, its section's: all a run keeps of it.
-        public let id: String
+        public let id: SectionID
         /// Its name, as the section is called now: "Bridge".
         public let name: String
 
         /// The part `name`, of identity `id`.
-        public init(id: String, name: String) {
+        public init(id: SectionID, name: String) {
             self.id = id
             self.name = name
         }
 
         /// The part `section` is, called as it is now.
         init(_ section: SectionRecord) {
-            self.init(id: section.id.uuidString, name: section.name)
+            self.init(id: section.sectionID, name: section.name)
         }
     }
 

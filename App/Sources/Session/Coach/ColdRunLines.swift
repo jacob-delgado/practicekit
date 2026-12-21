@@ -1,5 +1,6 @@
 import Coaching
 import Practice
+import PracticeVocabulary
 import SwiftUI
 
 /// A step for the cold run alone, once the day's cold run is played: how
@@ -85,7 +86,7 @@ struct FirstRunLine: View {
         session.previewShows(
             HowPlayed(
                 tempoBPM: 92, fullSpeedBPM: 92,
-                covering: .section(id: "chorus", name: "Chorus", loop: 30...45)))
+                covering: .section(id: .chorus, name: "Chorus", loop: 30...45)))
     }
 }
 

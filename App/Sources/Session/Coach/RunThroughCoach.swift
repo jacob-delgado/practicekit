@@ -128,10 +128,10 @@ struct RunThroughOutcome: View {
 #if DEBUG
     /// The parts a preview's review asks about, in place of a player's.
     @MainActor private let previewParts = PreviewStepPlayer(parts: [
-        SongFocus.Part(id: "verse", name: "Verse", seconds: 10...40),
-        SongFocus.Part(id: "chorus-1", name: "Chorus", seconds: 40...65),
-        SongFocus.Part(id: "bridge", name: "Bridge", seconds: 95...120),
-        SongFocus.Part(id: "chorus-2", name: "Chorus", seconds: 120...150),
+        SongFocus.Part(id: .verse, name: "Verse", seconds: 10...40),
+        SongFocus.Part(id: .chorus1, name: "Chorus", seconds: 40...65),
+        SongFocus.Part(id: .bridge, name: "Bridge", seconds: 95...120),
+        SongFocus.Part(id: .chorus2, name: "Chorus", seconds: 120...150),
     ])
 
     #Preview("Review, its run asked for") {
@@ -283,7 +283,7 @@ struct RunThroughOutcome: View {
             session.previewShows(
                 HowPlayed(
                     tempoBPM: 92, fullSpeedBPM: 92, guitar: .silent,
-                    covering: .section(id: "bridge", name: "Bridge", loop: 60...75)))
+                    covering: .section(id: .bridge, name: "Bridge", loop: 60...75)))
         }
     }
 #endif

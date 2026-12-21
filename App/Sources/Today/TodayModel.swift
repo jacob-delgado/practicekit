@@ -110,7 +110,7 @@ final class TodayModel {
     private(set) var goals: [Goal] = []
     /// The parts of songs the goals and suggestions are on, and the song
     /// chosen's, as they read (``readGoalParts(in:)``).
-    var goalParts: [String: GoalPart] = [:]
+    var goalParts: [SectionID: GoalPart] = [:]
     /// Today's practice, as the goals measure it.
     var todayTotals = PracticeProgress.DayTotals(steps: [], minutes: 0)
     /// The practice since each first day of a goal running longer than
@@ -220,7 +220,7 @@ final class TodayModel {
     func chooseSong(_ song: SongID, part: SongSection? = nil) {
         focus.choose(
             part.map {
-                .part(song, SongFocus.Part(id: $0.id.uuidString, name: $0.name, seconds: $0.range))
+                .part(song, SongFocus.Part(id: $0.id, name: $0.name, seconds: $0.range))
             } ?? .whole(song))
     }
 
@@ -415,7 +415,7 @@ extension TodayModel {
                     .compactMap(\.tempoBPM).max()
             }
         }
-        var sections: [String: String] = [:]
+        var sections: [SectionID: String] = [:]
         for group in covered.joined() {
             if case .section(let id, let name) = group.coverage { sections[id] = name }
         }

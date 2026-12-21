@@ -24,7 +24,7 @@ struct TempoChartTests {
     }
 
     private static let songALine = TempoLine(song: songA, sectionID: nil)
-    private static let chorus = TempoLine(song: songA, sectionID: "chorus")
+    private static let chorus = TempoLine(song: songA, sectionID: .chorus)
     private static let songBLine = TempoLine(song: songB, sectionID: nil)
 
     /// Song A held on days 0 and 5, its chorus on day 4, song B on day 3;
@@ -39,7 +39,7 @@ struct TempoChartTests {
             sections: [
                 songA: [
                     SectionTempos(
-                        id: "chorus", name: "Chorus", days: [DayTempo(day: day(4), bpm: 70)])
+                        id: .chorus, name: "Chorus", days: [DayTempo(day: day(4), bpm: 70)])
                 ]
             ])
         let coldRuns = [

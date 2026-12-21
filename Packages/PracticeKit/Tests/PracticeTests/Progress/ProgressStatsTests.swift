@@ -41,7 +41,7 @@ struct TrendTests {
 }
 
 struct GettingBetterTests {
-    private static let verse = PracticeItem.section(id: "verse")
+    private static let verse = PracticeItem.section(id: .verse)
     private static let scale = PracticeItem.scale(id: "A-minorPentatonic-1")
     private static let noon = Date(timeIntervalSince1970: 1_796_040_000)
 
@@ -253,7 +253,7 @@ extension BestTimesTests {
         calendar.timeZone = TimeZone(identifier: "UTC") ?? .gmt
         let morning = Date(timeIntervalSince1970: 9 * 3_600)
         let evening = Date(timeIntervalSince1970: 20 * 3_600)
-        let easy = PracticeItem.section(id: "verse")
+        let easy = PracticeItem.section(id: .verse)
         let hard = PracticeItem.scale(id: "A-minorPentatonic-1")
         let reps = [
             BestTimes.Rep(at: morning, isClean: true, item: easy),

@@ -3,7 +3,7 @@ import Testing
 
 /// What a step's cold run asks for.
 struct ColdRunPromptTests {
-    private static let chorus = SongFocus.Part(id: "chorus", name: "Chorus", seconds: 30...45)
+    private static let chorus = SongFocus.Part(id: .chorus, name: "Chorus", seconds: 30...45)
 
     /// A part's cold run comes into it where its loop starts, as the
     /// part's first run does.
@@ -15,7 +15,7 @@ struct ColdRunPromptTests {
         seconds: ClosedRange<Double>, comesIn: String
     ) {
         // Arrange
-        let chorus = SongFocus.Part(id: "chorus", name: "Chorus", seconds: seconds)
+        let chorus = SongFocus.Part(id: .chorus, name: "Chorus", seconds: seconds)
         let loop = PartLoop(over: chorus, barSeconds: 2, songSeconds: 180)
 
         // Act

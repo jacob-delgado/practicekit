@@ -220,23 +220,23 @@ struct BlockWeeksTests {
         let journal = try Self.journal()
         let sam = try journal.addPerson(named: "Sam", role: .student)
         try Self.practice(journal, sam, at: Self.monday, minutes: 10, bpm: 70)
-        let chorus = try journal.startSession(
+        let session = try journal.startSession(
             for: sam, song: songA,
             steps: [
                 .init(
-                    step: .song, minutes: 10, item: .section(id: chorus.id.uuidString))
+                    step: .song, minutes: 10, item: .section(id: chorus.id))
             ],
             at: Self.monday + 3_600)
-        let step = try #require(chorus.orderedSteps.first)
+        let step = try #require(session.orderedSteps.first)
         try journal.enter(step, at: Self.monday + 3_600)
         for rep in 0..<5 {
             try journal.recordRep(
                 clean: true, coldRun: false, tempo: .song(atBPM: 95),
-                covering: .section(id: chorus.id.uuidString, name: "Chorus"), in: step,
+                covering: .section(id: chorus.id, name: "Chorus"), in: step,
                 at: Self.monday + 3_601 + Double(rep))
         }
         try journal.leave(step, at: Self.monday + 4_200)
-        try journal.finish(chorus, at: Self.monday + 4_200, pausedSeconds: 0)
+        try journal.finish(session, at: Self.monday + 4_200, pausedSeconds: 0)
 
         // Act
         let week = try #require(
@@ -257,14 +257,14 @@ struct BlockWeeksTests {
         for (offset, part, bpm) in [(0.0, chorus, 72), (3_600.0, verse, 64)] {
             let session = try journal.startSession(
                 for: sam, song: songA,
-                steps: [.init(step: .song, minutes: 10, item: .section(id: part.id.uuidString))],
+                steps: [.init(step: .song, minutes: 10, item: .section(id: part.id))],
                 at: Self.monday + offset)
             let step = try #require(session.orderedSteps.first)
             try journal.enter(step, at: Self.monday + offset)
             for rep in 0..<5 {
                 try journal.recordRep(
                     clean: true, coldRun: false, tempo: .song(atBPM: bpm),
-                    covering: .section(id: part.id.uuidString, name: part.name), in: step,
+                    covering: .section(id: part.id, name: part.name), in: step,
                     at: Self.monday + offset + 1 + Double(rep))
             }
             try journal.leave(step, at: Self.monday + offset + 600)

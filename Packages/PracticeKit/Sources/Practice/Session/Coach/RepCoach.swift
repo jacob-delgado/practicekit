@@ -402,7 +402,7 @@ public enum PlayedStretch: Equatable, Sendable {
     case wholeSong
     /// The section with identity `id`, called `name`, looped over `loop`,
     /// in seconds of the song.
-    case section(id: String, name: String, loop: ClosedRange<Double>)
+    case section(id: SectionID, name: String, loop: ClosedRange<Double>)
     /// A loop over `passage` that isn't a section.
     case loop(LoopedPassage)
 
