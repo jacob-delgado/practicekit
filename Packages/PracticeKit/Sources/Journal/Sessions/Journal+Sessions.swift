@@ -105,15 +105,7 @@ extension Journal {
     /// first.
     public func sessions(for person: Person, in interval: DateInterval) throws -> [PracticeSession]
     {
-        let (start, end) = (interval.start, interval.end)
-        let personID = person.persistentModelID
-        return try context.fetch(
-            FetchDescriptor<PracticeSession>(
-                predicate: #Predicate {
-                    $0.person.persistentModelID == personID && $0.startedAt >= start
-                        && $0.startedAt < end && $0.endedAt != nil
-                },
-                sortBy: [SortDescriptor(\.startedAt)]))
+        try context.fetch(SessionsWanted(of: person, in: interval).oldestFirst())
     }
 
     /// `person`'s finished sessions on `song` begun before `date`, oldest
@@ -123,15 +115,10 @@ extension Journal {
         for person: Person, onSong song: SongID, before date: Date
     ) throws -> [PracticeSession] {
         guard let recordID = try existingRecord(of: song)?.persistentModelID else { return [] }
-        let personID = person.persistentModelID
         return try context.fetch(
-            FetchDescriptor<PracticeSession>(
-                predicate: #Predicate {
-                    $0.song?.persistentModelID == recordID
-                        && $0.person.persistentModelID == personID && $0.startedAt < date
-                        && $0.endedAt != nil
-                },
-                sortBy: [SortDescriptor(\.startedAt)]))
+            SessionsWanted(
+                of: person, onSong: recordID, in: DateInterval(start: .distantPast, end: date)
+            ).oldestFirst())
     }
 
     /// Each song's tempo held for `inARow` clean runs in a row, each day

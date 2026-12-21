@@ -296,24 +296,23 @@ extension Journal {
     public func reviews(
         ofSong song: SongID, for person: Person, since: Date?, before date: Date
     ) throws -> SongReviews {
-        guard var descriptor = try runThroughs(of: song, for: person, from: .distantPast, to: date)
+        guard let wanted = try runThroughs(of: song, for: person, from: .distantPast, to: date)
         else { return .none }
-        descriptor.fetchLimit = Self.reviewsPage
         var latest: ReviewRun?
         var lastReviewed: Date?
         var stopped = 0
-        reading: while true {
-            let page = try context.fetch(descriptor)
+        try readNewestFirst(
+            Self.reviewsPage, at: \.rep.playedAt, fetch: wanted.newestFirst
+        ) { page in
             for run in page.map(\.run) {
                 latest = latest ?? run
                 guard run.isWholeReview else { continue }
-                if let since, run.playedAt < since { break reading }
+                if let since, run.playedAt < since { return .done }
                 lastReviewed = lastReviewed ?? run.playedAt
-                guard run.ending == .stopped else { break reading }
+                guard run.ending == .stopped else { return .done }
                 stopped += 1
             }
-            guard page.count == Self.reviewsPage else { break }
-            descriptor.fetchOffset = (descriptor.fetchOffset ?? 0) + page.count
+            return .readOn
         }
         return SongReviews(latest: latest, lastReviewed: lastReviewed, stoppedInARow: stopped)
     }
@@ -323,19 +322,18 @@ extension Journal {
         ofSong song: SongID, for person: Person, in interval: DateInterval
     ) throws -> [ReviewRun] {
         guard
-            let descriptor = try runThroughs(
+            let wanted = try runThroughs(
                 of: song, for: person, from: interval.start, to: interval.end)
         else { return [] }
-        return try context.fetch(descriptor).map(\.run).reversed()
+        return try context.fetch(wanted.newestFirst()).map(\.run).reversed()
     }
 
-    /// The fetch of `person`'s runs through `song` played from `start`
-    /// until `end`, newest first, through the review steps that played
-    /// the song, by their own link, so only its runs are read; nil for a
-    /// song the journal doesn't know.
+    /// `person`'s runs through `song` played from `start` until `end`,
+    /// through the review steps that played the song, by their own link,
+    /// so only its runs are read; nil for a song the journal doesn't know.
     private func runThroughs(
         of song: SongID, for person: Person, from start: Date, to end: Date
-    ) throws -> FetchDescriptor<RunThroughRecord>? {
+    ) throws -> RunThroughsWanted? {
         guard let recordID = try existingRecord(of: song)?.persistentModelID else { return nil }
         let personID = person.persistentModelID
         let steps = try context.fetchIdentifiers(
@@ -344,10 +342,28 @@ extension Journal {
                     $0.reviewedSong?.persistentModelID == recordID
                         && $0.session.person.persistentModelID == personID
                 }))
+        return RunThroughsWanted(steps: steps, start: start, end: end)
+    }
+}
+
+/// The run throughs played in some steps from a start until an end.
+private struct RunThroughsWanted {
+    let steps: [PersistentIdentifier]
+    let start: Date
+    let end: Date
+
+    /// The fetch of those past `cursor`, newest first: played no later
+    /// than its edge, but those it read there; all of them with none.
+    func newestFirst(
+        past cursor: PageCursor<PersistentIdentifier> = PageCursor(from: .distantFuture)
+    ) -> FetchDescriptor<RunThroughRecord> {
+        let (steps, start, end) = (steps, start, end)
+        let (edge, readAtIt) = (cursor.edge, cursor.readAtIt)
         return FetchDescriptor<RunThroughRecord>(
             predicate: #Predicate {
                 steps.contains($0.rep.step.persistentModelID) && $0.rep.playedAt >= start
-                    && $0.rep.playedAt < end
+                    && $0.rep.playedAt < end && $0.rep.playedAt <= edge
+                    && !readAtIt.contains($0.persistentModelID)
             },
             sortBy: [SortDescriptor(\.rep.playedAt, order: .reverse)])
     }

@@ -37,7 +37,7 @@ extension Journal {
         reading.autosaveEnabled = false
         let slicing = SessionSlicing(person: person.persistentModelID, end: end)
         let total = try slicing.count(in: reading)
-        var cursor = SessionCursor()
+        var cursor = PageCursor<UUID>(from: .distantPast)
         var size = SliceSize()
         var done = 0
         while true {
@@ -77,9 +77,9 @@ private struct SessionSlicing {
     /// The next `count` sessions past `cursor`, oldest first, with their
     /// steps and the steps' reps.
     func sessions(
-        after cursor: SessionCursor, count: Int, in reading: ModelContext
+        after cursor: PageCursor<UUID>, count: Int, in reading: ModelContext
     ) throws -> [PracticeSession] {
-        let (personID, end, after, readAtIt) = (person, end, cursor.after, cursor.readAtIt)
+        let (personID, end, after, readAtIt) = (person, end, cursor.edge, cursor.readAtIt)
         let inRange = #Predicate<PracticeSession> {
             $0.person.persistentModelID == personID && $0.startedAt >= after
                 && $0.startedAt < end
@@ -91,10 +91,21 @@ private struct SessionSlicing {
             predicate: #Predicate { inRange.evaluate($0) && finishedAndNew.evaluate($0) },
             sortBy: [SortDescriptor(\.startedAt)])
         descriptor.fetchLimit = count
+        return try Journal.withReps(descriptor, in: reading)
+    }
+}
+
+extension Journal {
+    /// The sessions `descriptor` fetches in `reading`, with their steps
+    /// and the steps' reps: one fetch for the sessions and their steps,
+    /// one for every step's reps, where faulting them in step by step took
+    /// a fetch a step.
+    nonisolated static func withReps(
+        _ descriptor: FetchDescriptor<PracticeSession>, in reading: ModelContext
+    ) throws -> [PracticeSession] {
+        var descriptor = descriptor
         descriptor.relationshipKeyPathsForPrefetching = [\.steps]
         let sessions = try reading.fetch(descriptor)
-        // Every step's reps in one fetch, where faulting them in step by
-        // step took a fetch a step.
         let ids = sessions.map(\.persistentModelID)
         var steps = FetchDescriptor<SessionStep>(
             predicate: #Predicate { ids.contains($0.session.persistentModelID) })
