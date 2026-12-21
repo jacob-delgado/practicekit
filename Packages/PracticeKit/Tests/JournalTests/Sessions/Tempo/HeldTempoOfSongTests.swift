@@ -125,4 +125,21 @@ struct HeldTempoOfSongTests {
         #expect(held.newestFirst == nil)
         #expect(held.wholeHistory == nil)
     }
+
+    @Test func sessionsBegunTogetherAreEachReadOnce() throws {
+        // Arrange: six sittings on Song A begun at one moment, more than a
+        // page, held at 80 to 85
+        let journal = try Journal.inMemory(knowing: songA)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        for bpm in 80...85 {
+            try Self.practice(songA, by: sam, day: 1, at: [bpm, bpm], in: journal)
+        }
+
+        // Act
+        let held = try Self.held(songA, by: sam, before: Self.monday + 3 * Self.day, in: journal)
+
+        // Assert
+        #expect(held.newestFirst == 85)
+        #expect(held.newestFirst == held.wholeHistory)
+    }
 }

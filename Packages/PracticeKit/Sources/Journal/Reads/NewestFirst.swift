@@ -1,0 +1,83 @@
+import Foundation
+import SwiftData
+
+/// Whether a read newest first has its answer yet.
+enum Reading {
+    case readOn
+    case done
+}
+
+extension Journal {
+    /// Hands `page` the rows `fetch` describes, newest first, `size` at a
+    /// time, until it says it is done or they run out: a read that needs
+    /// only the latest of a history stops there. `fetch` makes the fetch
+    /// of the rows past a cursor, sorted newest first by the moment `at`
+    /// gives; each page is fetched by where the last ended
+    /// (``PageCursor``).
+    func readNewestFirst<Row: PersistentModel>(
+        _ size: Int, at moment: (Row) -> Date,
+        fetch: (PageCursor<PersistentIdentifier>) -> FetchDescriptor<Row>,
+        _ page: ([Row]) throws -> Reading
+    ) throws {
+        var cursor = PageCursor<PersistentIdentifier>(from: .distantFuture)
+        while true {
+            var descriptor = fetch(cursor)
+            descriptor.fetchLimit = size
+            let rows = try context.fetch(descriptor)
+            guard !rows.isEmpty, try page(rows) == .readOn, rows.count == size else { return }
+            cursor.move(past: rows.map { ($0.persistentModelID, moment($0)) })
+        }
+    }
+}
+
+/// A person's finished sessions begun in a time, on one song or any: the
+/// one description of them, read oldest first whole or newest first in
+/// pages.
+struct SessionsWanted {
+    private let person: PersistentIdentifier
+    /// The song's record; nil for sessions on any song, or none.
+    private let song: PersistentIdentifier?
+    private let interval: DateInterval
+
+    /// `person`'s sessions begun in `interval`, on `song`'s record when
+    /// given.
+    init(of person: Person, onSong song: PersistentIdentifier? = nil, in interval: DateInterval) {
+        self.person = person.persistentModelID
+        self.song = song
+        self.interval = interval
+    }
+
+    /// The fetch of them all, oldest first.
+    func oldestFirst() -> FetchDescriptor<PracticeSession> {
+        FetchDescriptor(predicate: wanted(), sortBy: [SortDescriptor(\.startedAt)])
+    }
+
+    /// The fetch of those past `cursor`, newest first: begun no later
+    /// than its edge, but those it read there.
+    func newestFirst(
+        past cursor: PageCursor<PersistentIdentifier>
+    )
+        -> FetchDescriptor<PracticeSession>
+    {
+        let wanted = wanted()
+        let (edge, readAtIt) = (cursor.edge, cursor.readAtIt)
+        return FetchDescriptor(
+            predicate: #Predicate {
+                wanted.evaluate($0) && $0.startedAt <= edge
+                    && !readAtIt.contains($0.persistentModelID)
+            },
+            sortBy: [SortDescriptor(\.startedAt, order: .reverse)])
+    }
+
+    private func wanted() -> Predicate<PracticeSession> {
+        let (personID, start, end) = (person, interval.start, interval.end)
+        let byPerson = #Predicate<PracticeSession> {
+            $0.person.persistentModelID == personID && $0.startedAt >= start
+                && $0.startedAt < end && $0.endedAt != nil
+        }
+        guard let recordID = song else { return byPerson }
+        return #Predicate {
+            $0.song?.persistentModelID == recordID && byPerson.evaluate($0)
+        }
+    }
+}
