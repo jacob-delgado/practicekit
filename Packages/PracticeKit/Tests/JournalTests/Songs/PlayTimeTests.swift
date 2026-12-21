@@ -107,7 +107,7 @@ struct PlayTimeTests {
         ] as [([SongID], SongID?)])
     func theSongSpentTimeWithLastIsTheLatestOfThoseAsked(among: [SongID], last: SongID?) throws {
         // Arrange: a session on Song A, then Song B played, then Song A
-        // played again, and free play with no song last
+        // played again, and free play and a session with no song last
         let journal = try Journal.inMemory(knowing: songA, songB, songC)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try journal.startSession(
@@ -117,6 +117,9 @@ struct PlayTimeTests {
         try journal.recordPlay(of: songC, for: sam, from: Self.start + 700, seconds: 60)
         try journal.recordPlay(of: songA, for: sam, from: Self.start + 900, seconds: 60)
         try journal.recordPlay(of: nil, for: sam, from: Self.start + 1_200, seconds: 600)
+        let scales = try journal.startSession(
+            for: sam, song: nil, steps: [(.warmUp, 5)], at: Self.start + 1_900)
+        try journal.finish(scales, at: Self.start + 2_200, pausedSeconds: 0)
 
         // Act
         let song = try journal.songPracticedLast(for: sam, among: Set(among))

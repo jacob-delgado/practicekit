@@ -176,51 +176,32 @@ extension Journal {
                 predicate: #Predicate { $0.song?.persistentModelID == recordID }))
     }
 
-    /// How many of a person's sessions, or plays, a page of
-    /// ``songPracticedLast(for:among:)`` reads.
-    private static let lastTimePage = 20
-
     /// Of `songs`, the one `person` spent time with last: in a finished
     /// session, or played outside one; nil with none. For "Continue
-    /// Harbor Road" with no song chosen. Reads their sessions and plays
-    /// newest first, a page at a time, until one is of `songs`.
+    /// Harbor Road" with no song chosen. Reads their latest session and
+    /// their latest play of one of `songs`, a row each.
     public func songPracticedLast(for person: Person, among songs: Set<SongID>) throws -> SongID? {
         guard !songs.isEmpty else { return nil }
         let player = person.persistentModelID
-        let session = try latest(
-            FetchDescriptor<PracticeSession>(
-                predicate: #Predicate {
-                    $0.person.persistentModelID == player && $0.endedAt != nil
-                },
-                sortBy: [SortDescriptor(\.startedAt, order: .reverse)]),
-            among: songs
-        ) { ($0.songID, $0.startedAt) }
-        let play = try latest(
-            FetchDescriptor<PlayTime>(
-                predicate: #Predicate { $0.person.persistentModelID == player && $0.song != nil },
-                sortBy: [SortDescriptor(\.startedAt, order: .reverse)]),
-            among: songs
-        ) { ($0.songID, $0.startedAt) }
-        return [session, play].compactMap { $0 }.max { $0.at < $1.at }?.song
-    }
-
-    /// The first row `descriptor` fetches, newest first, whose song is
-    /// one of `songs`, a page at a time: its song and when.
-    private func latest<Row: PersistentModel>(
-        _ descriptor: FetchDescriptor<Row>, among songs: Set<SongID>,
-        played: (Row) -> (SongID?, Date)
-    ) throws -> (song: SongID, at: Date)? {
-        var descriptor = descriptor
-        descriptor.fetchLimit = Self.lastTimePage
-        while true {
-            let page = try context.fetch(descriptor)
-            for row in page {
-                let (song, at) = played(row)
-                if let song, songs.contains(song) { return (song, at) }
-            }
-            guard page.count == Self.lastTimePage else { return nil }
-            descriptor.fetchOffset = (descriptor.fetchOffset ?? 0) + page.count
-        }
+        let records = try records(of: songs)
+        var session = FetchDescriptor<PracticeSession>(
+            predicate: #Predicate {
+                $0.person.persistentModelID == player && $0.endedAt != nil
+                    && $0.song.flatMap { records.contains($0.persistentModelID) } == true
+            },
+            sortBy: [SortDescriptor(\.startedAt, order: .reverse)])
+        session.fetchLimit = 1
+        var play = FetchDescriptor<PlayTime>(
+            predicate: #Predicate {
+                $0.person.persistentModelID == player
+                    && $0.song.flatMap { records.contains($0.persistentModelID) } == true
+            },
+            sortBy: [SortDescriptor(\.startedAt, order: .reverse)])
+        play.fetchLimit = 1
+        let latest =
+            try context.fetch(session).map { (song: $0.songID, at: $0.startedAt) }
+            + context.fetch(play).map { (song: $0.songID, at: $0.startedAt) }
+        return latest.max { $0.at < $1.at }?.song
     }
 
     /// The time `person` has spent on `song`, and how often they came back
