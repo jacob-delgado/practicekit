@@ -136,6 +136,9 @@ struct MainWindow: View {
                     .accessibilityElement(children: .contain)
                     .accessibilityIdentifier("Detail")
             }
+            SongsWithoutDetailsNotice(
+                notice: library.withoutDetails, addAgain: library.addAgain,
+                putAway: library.putAwayWithoutDetails)
             LibraryProblemBanner(problems: problems)
             PlayerBar(
                 player: player, session: session, rig: play,

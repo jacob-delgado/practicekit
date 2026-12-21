@@ -106,6 +106,16 @@
                     [.posixPermissions: 0],
                     ofItemAtPath: songFolder(locked, in: folder).path(percentEncoded: false))
             }
+            // Songs the journal has no details for, as after a fresh start:
+            // tracks and a mix named for the song, never known
+            // (``know(in:)``), so Add Again offers to list them.
+            for song in names(environment["PRACTICEKIT_UI_TEST_UNKNOWN_SONGS"]?[...]) {
+                try? writeStems(in: stemsFolder(song, in: folder))
+                let mixes = songFolder(song, in: folder).appending(path: "mixes")
+                try? FileManager.default.createDirectory(
+                    at: mixes, withIntermediateDirectories: true)
+                try? Data().write(to: mixes.appending(path: "\(song) - guitar only.flac"))
+            }
             for song in names(parts.dropFirst().first) {
                 let mixes = songFolder(song, in: folder).appending(path: "mixes")
                 try? FileManager.default.createDirectory(

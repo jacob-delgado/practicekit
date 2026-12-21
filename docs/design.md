@@ -116,8 +116,9 @@ cause, with *OK* (Return) and *Show in Finder*, by a flag in
 the app's settings. After a change of shape set the earlier journal
 aside, once per journal version: "This version can't read your earlier
 practice history, so everyone starts again. Your earlier history is kept
-on this Mac, not deleted. Your songs are still in your library." Show in
-Finder shows the journal set aside last. For a library that keeps a
+on this Mac, not deleted. Your songs are still in your library: click Add
+Again in the window to list them." (*Songs*, *Songs PracticeKit has no
+details for*). Show in Finder shows the journal set aside last. For a library that keeps a
 journal of its own, as builds before this one kept it
 (`.practicekit/journal.store`), checked at launch and at each library
 opened, once ever, as the library keeps it until the person removes it:
@@ -1794,6 +1795,30 @@ suggestion the user takes is recorded.
   Finder* (every such folder) and *Try Again*, which reads every window's
   list again; the rest are listed. A reviewer's reply isn't taken in
   until it opens.
+- **Songs PracticeKit has no details for**, folders in the library the
+  practice history doesn't know (after it started afresh, or a song from
+  another Mac or a Debug build), aren't listed: a notice above the
+  player bar says "PracticeKit has no details for 3 songs in your
+  library, so they aren't listed. Click Add Again to list them." once a
+  read opened every song folder, with *Add Again*, *Show in Finder*
+  (each folder, as one that isn't this Mac's can go to the Trash there)
+  and *Dismiss*, which puts it away until another such song is found.
+  File › *Add Songs Again* does the same, shown only while there are
+  such songs, as Finder shows *Put Back* only for what is in the Trash.
+  *Add Again* lists each song from what its folder holds: its newest
+  whole separated tracks, their length, the tempo and tuning heard in
+  them again, at no gain, as theirs was kept only in the history; its
+  name, artist and album from its newest tagged mix (less what export
+  added), else from its newest mix's file name, else "A song without a
+  name"; and its tab, when exactly one is beside it. Its sections,
+  chords, lyrics and practice were the history's, so it starts without
+  them. While it adds, the notice says "Adding 3 songs again…" with a
+  bar, each song listed as it's added; a song whose tracks can't be read
+  stays, said with what to do ("Couldn't add a song again, as its
+  separated tracks couldn't be read. Check that you can open its folder
+  in Finder, then click Add Again."). A folder with no whole tracks is
+  never listed. VoiceOver says the notice as it appears and as it
+  changes, once for all the windows.
 - **The window reads the songs after it opens**, away from the main
   thread, and shows no screen until that first read ends: not read yet
   isn't no songs, so a screen never offers to import some, or plans the

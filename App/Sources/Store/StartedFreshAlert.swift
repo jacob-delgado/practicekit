@@ -41,7 +41,7 @@ extension StartedFreshNotices.Notice {
         case .newShape:
             "This version can't read your earlier practice history, so everyone starts again. "
                 + "Your earlier history is kept on this Mac, not deleted. Your songs are still "
-                + "in your library."
+                + "in your library: click Add Again in the window to list them."
         case .keptInLibrary:
             "This version keeps practice history and songs in a new way, so everyone starts "
                 + "again. Your earlier history and songs are kept on this Mac, not deleted. "

@@ -124,6 +124,44 @@ struct SongTabTests {
             #expect(throws: (any Error).self) { try SongTab.parts(of: AdoptedTab(), in: song) }
         }
     }
+
+    /// A song added again, its journal record gone, keeps the tab whose
+    /// file is beside it, at the song's start, its identity the file's.
+    @Test func theOneTabFileBesideASongIsFoundAgain() throws {
+        try inSongFolder { song in
+            // Arrange
+            let opened = try OpenedTabFile(Self.riff, named: "My Riff.musicxml")
+            let tab = AdoptedTab(startSeconds: 12.5, beatsPerQuarter: 2)
+            try SongTab.adopt(opened, as: tab, replacing: nil, in: song) {}
+            try Data("{}".utf8).write(to: song.appending(path: "tab.json"))
+
+            // Act
+            let found = SongTab.foundAgain(in: song)
+
+            // Assert
+            #expect(found == AdoptedTab(id: tab.id))
+        }
+    }
+
+    /// Two tab files beside a song, one left over from a switch, can't
+    /// say which was the song's, so neither is kept; nor is a file named
+    /// like a tab's for no identity.
+    @Test(arguments: [
+        ["tab-\(UUID().uuidString).gp", "tab-\(UUID().uuidString).musicxml"],
+        ["tab-my riff.gp"], [String](),
+    ])
+    func noTabIsFoundAgainBesideASongWithoutExactlyOne(_ names: [String]) throws {
+        try inSongFolder { song in
+            // Arrange
+            for name in names { try Self.riff.write(to: song.appending(path: name)) }
+
+            // Act
+            let found = SongTab.foundAgain(in: song)
+
+            // Assert
+            #expect(found == nil)
+        }
+    }
 }
 
 /// The part of the song's tab chosen to show, kept beside the song for

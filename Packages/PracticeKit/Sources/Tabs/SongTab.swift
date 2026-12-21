@@ -45,9 +45,45 @@ public enum SongTab {
         if let file = file(of: tab, in: songFolder) { deleteUnnamed(file) }
     }
 
+    /// The tab of a song whose journal record is gone, as Add Again finds
+    /// it: the one tab file beside the song in `songFolder`, named for its
+    /// identity, at the song's start and one beat to each quarter note.
+    /// Nil with none, or with two or more, which can't say which was the
+    /// song's.
+    public static func foundAgain(in songFolder: URL) -> AdoptedTab? {
+        let names: [String]
+        do {
+            names = try FileManager.default.contentsOfDirectory(
+                atPath: songFolder.path(percentEncoded: false))
+        } catch {
+            // A folder that can't be listed shows no tab: the song is added
+            // without one, and a tab can be imported again.
+            return nil
+        }
+        let tabs = names.compactMap(tabID(named:))
+        guard tabs.count == 1, let id = tabs.first else { return nil }
+        return AdoptedTab(id: id)
+    }
+
+    /// The identity a tab file named `name` is named for, spelled as
+    /// ``fileName(of:kind:)`` spells it; nil for any other name.
+    private static func tabID(named name: String) -> UUID? {
+        let file = URL(filePath: name)
+        guard TabFile.extensions.contains(file.pathExtension),
+            let id = UUID(
+                uuidString: String(
+                    file.deletingPathExtension().lastPathComponent
+                        .dropFirst(tabPrefix.count))),
+            name == fileName(of: AdoptedTab(id: id), kind: file.pathExtension)
+        else { return nil }
+        return id
+    }
+
+    private static let tabPrefix = "tab-"
+
     /// The name of `tab`'s file of the kind `kind`: "tab-<id>.gp".
     private static func fileName(of tab: AdoptedTab, kind: String) -> String {
-        "tab-\(tab.id.uuidString).\(kind)"
+        "\(tabPrefix)\(tab.id.uuidString).\(kind)"
     }
 
     /// `tab`'s file beside the song, of whichever kind it is; nil when

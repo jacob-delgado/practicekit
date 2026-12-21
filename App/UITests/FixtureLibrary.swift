@@ -46,6 +46,9 @@ struct FixtureLibrary {
     var journal: JournalSetUp?
     /// A song in the library whose folder the app may not open, if any.
     var lockedSong: String?
+    /// Songs in the library the journal has no details for, as after a
+    /// fresh start: their tracks, and a mix named for each.
+    var songsWithoutDetails: [String] = []
     /// Whether the replies sent from this library, kept to go on from,
     /// can't be read: no one may open their folder.
     var repliesUnreadable = false
@@ -152,6 +155,8 @@ struct FixtureLibrary {
             "PRACTICEKIT_UI_TEST_LATER_LYRICS": laterLookedUpLyrics,
             "PRACTICEKIT_UI_TEST_JOURNAL": journal?.rawValue,
             "PRACTICEKIT_UI_TEST_LOCKED_SONG": lockedSong,
+            "PRACTICEKIT_UI_TEST_UNKNOWN_SONGS": songsWithoutDetails.isEmpty
+                ? nil : songsWithoutDetails.joined(separator: ";"),
             "PRACTICEKIT_UI_TEST_READ_ONLY_SONG": readOnlySong,
             "PRACTICEKIT_UI_TEST_REPLIES": repliesUnreadable ? "unreadable" : nil,
             "PRACTICEKIT_UI_TEST_MICROPHONE": microphoneRefused

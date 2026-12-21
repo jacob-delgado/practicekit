@@ -128,7 +128,10 @@ An import makes the record, `importing`, as it begins to move the song's
 folder in (`begin(_:)`), and makes it `ready` once the folder is in
 (`finish(_:)`); a scan that finds the folder of a record still importing,
 begun before the scan, finishes it, as a crash between the two leaves it
-(`syncSongs(_:scanStartedAt:)`). Only a `ready` song is listed, named in
+(`syncSongs(_:scanStartedAt:)`). A folder the scan finds with no record,
+as after the journal started afresh, is named back, and Add Again makes
+its record `ready` at once from what the folder holds
+(`addAgain(_:tab:at:)`). Only a `ready` song is listed, named in
 history or kept by any other write (`record(of:)` refuses the rest,
 `Failure.songUnknown`), so a record importing is named by nothing. One
 whose folder never moved in is deleted as import settles the working

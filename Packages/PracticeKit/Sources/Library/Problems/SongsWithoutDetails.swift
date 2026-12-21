@@ -1,0 +1,141 @@
+import Foundation
+import PracticeVocabulary
+
+/// Songs PracticeKit has no details for: folders in the library's `Songs/`
+/// the journal has no record of, as after a fresh start, or one from
+/// another Mac or a Debug build, found by a scan that opened every song
+/// folder. A notice says so with Add Again, which lists every one at once
+/// from what its folder holds. Nothing here moves a folder, which may be
+/// another PracticeKit's; Finder can.
+public struct SongsWithoutDetails: Equatable, Sendable {
+    /// Where the notice is.
+    public enum Phase: Equatable, Sendable {
+        /// Offering Add Again: not tried, or the last try added every one.
+        case offered
+        /// Adding `total` songs again, `done` of them so far, `notAdded` of
+        /// those left without details.
+        case adding(done: Int, total: Int, notAdded: Int)
+        /// The last try left some, whose tracks couldn't be read.
+        case someNotAdded
+        /// Put away by the person while it named `named`: it stays away
+        /// until a song beside them is found.
+        case putAway(named: Set<SongID>)
+    }
+
+    /// Why a command doesn't apply.
+    public enum Refusal: Error, Equatable {
+        /// Add Again is adding them already.
+        case adding
+        /// Add Again isn't adding any.
+        case notAdding
+        /// No song is found without details.
+        case noneToAdd
+    }
+
+    /// The song folders found without details, by the last scan.
+    public private(set) var folders: [SongFolderFound] = []
+    /// Where the notice is.
+    public private(set) var phase = Phase.offered
+
+    /// None found yet.
+    public init() {}
+
+    /// Whether the notice shows: songs found, not put away, or being
+    /// added.
+    public var isShown: Bool {
+        switch phase {
+        case .adding: true
+        case .offered, .someNotAdded: !folders.isEmpty
+        case .putAway: false
+        }
+    }
+
+    /// Whether Add Again can be clicked: not while it adds.
+    public var canAddAgain: Bool {
+        switch phase {
+        case .offered, .someNotAdded, .putAway: !folders.isEmpty
+        case .adding: false
+        }
+    }
+
+    /// What the notice says: the songs found, how many Add Again is
+    /// adding, or those it couldn't, and what to do.
+    public var sentence: String {
+        let one = folders.count == 1
+        switch phase {
+        case .adding(_, let total, _):
+            return total == 1 ? "Adding a song again…" : "Adding \(total) songs again…"
+        case .someNotAdded:
+            return one
+                ? "Couldn't add a song again, as its separated tracks couldn't be read. Check "
+                    + "that you can open its folder in Finder, then click Add Again."
+                : "Couldn't add \(folders.count) songs again, as their separated tracks "
+                    + "couldn't be read. Check that you can open their folders in Finder, then "
+                    + "click Add Again."
+        case .offered, .putAway:
+            return one
+                ? "PracticeKit has no details for a song in your library, so it isn't listed. "
+                    + "Click Add Again to list it."
+                : "PracticeKit has no details for \(folders.count) songs in your library, so "
+                    + "they aren't listed. Click Add Again to list them."
+        }
+    }
+
+    /// How far Add Again has got, 0 to 1, while it adds; nil otherwise.
+    public var progress: Double? {
+        guard case .adding(let done, let total, _) = phase, total > 0 else { return nil }
+        return Double(done) / Double(total)
+    }
+
+    /// The folders found, to show in Finder, where one can be moved to the
+    /// Trash.
+    public var toShowInFinder: [URL] { folders.map(\.folder) }
+
+    /// A scan that opened every song folder found `folders` without
+    /// details: the notice names them, and, put away, comes back once one
+    /// it didn't name is found.
+    public mutating func found(_ folders: [SongFolderFound]) {
+        self.folders = folders
+        if case .putAway(let named) = phase, !Set(folders.map(\.id)).isSubset(of: named) {
+            phase = .offered
+        }
+    }
+
+    /// Begins Add Again on every folder found, returned for the caller to
+    /// add. Refused while it adds already, or with none found.
+    public mutating func beginAdding() throws(Refusal) -> [SongFolderFound] {
+        if case .adding = phase { throw .adding }
+        guard !folders.isEmpty else { throw .noneToAdd }
+        phase = .adding(done: 0, total: folders.count, notAdded: 0)
+        return folders
+    }
+
+    /// Add Again added the song `id`, which is listed now, so no longer
+    /// named here. Refused unless it is adding.
+    public mutating func added(_ id: SongID) throws(Refusal) {
+        guard case .adding(let done, let total, let notAdded) = phase else { throw .notAdding }
+        folders.removeAll { $0.id == id }
+        phase = .adding(done: done + 1, total: total, notAdded: notAdded)
+    }
+
+    /// Add Again couldn't add one, as its tracks couldn't be read: it
+    /// stays named, to try again. Refused unless it is adding.
+    public mutating func couldNotAdd() throws(Refusal) {
+        guard case .adding(let done, let total, let notAdded) = phase else { throw .notAdding }
+        phase = .adding(done: done + 1, total: total, notAdded: notAdded + 1)
+    }
+
+    /// Add Again ended: the notice goes once it added every one, and says
+    /// so otherwise. Refused unless it is adding.
+    public mutating func finished() throws(Refusal) {
+        guard case .adding(_, _, let notAdded) = phase else { throw .notAdding }
+        phase = notAdded == 0 ? .offered : .someNotAdded
+    }
+
+    /// The person put the notice away, for the songs it names. Refused
+    /// while Add Again adds them.
+    public mutating func putAway() throws(Refusal) {
+        if case .adding = phase { throw .adding }
+        phase = .putAway(named: Set(folders.map(\.id)))
+    }
+}

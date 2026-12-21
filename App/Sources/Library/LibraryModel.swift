@@ -3,6 +3,9 @@ import Journal
 import Library
 import Navigation
 import Observation
+import Pipeline
+import PracticeVocabulary
+import Tabs
 
 /// What the sidebar can show in the detail area.
 enum SidebarItem: Hashable {
@@ -36,6 +39,9 @@ final class LibraryModel {
     private(set) var history: History<SidebarItem>
     /// The read of the songs under way, given up for a later one.
     @ObservationIgnored private var reading: Task<Void, Never>?
+    /// The song folders of the library the journal has no details for,
+    /// and Add Again's way through them.
+    private(set) var withoutDetails = SongsWithoutDetails()
 
     /// The screen showing; choosing one is a visit Back can return from.
     var selection: SidebarItem? {
@@ -94,7 +100,8 @@ final class LibraryModel {
     /// list, then what the journal keeps of them. A song whose import a
     /// crash cut short once its folder was in is finished as it is found
     /// (``Journal/syncSongs(_:scanStartedAt:)``); a folder the journal
-    /// knows nothing of isn't listed. A read begun earlier is given up for
+    /// knows nothing of isn't listed, but offered to add again once every
+    /// folder could be opened. A read begun earlier is given up for
     /// this one, changing nothing. A folder of the library that can't be
     /// opened is skipped and named, and a library that can't be read at
     /// all is said, the songs listed kept, or none listed if it was never
@@ -120,7 +127,7 @@ final class LibraryModel {
                 return
             }
             guard let self, !Task.isCancelled else { return }
-            try journal.syncSongs(scan.ids, scanStartedAt: scanStartedAt)
+            let unknown = try journal.syncSongs(scan.ids, scanStartedAt: scanStartedAt)
             let known = try journal.songs(withIDs: scan.ids)
             let names = SongNames(try journal.songTitles())
             listing = .listed(scan.songs(knowing: known))
@@ -128,8 +135,76 @@ final class LibraryModel {
             guard scan.unopenedFolders.isEmpty else {
                 throw LibraryProblems.FoldersNotOpened(scan.unopenedFolders, in: location.folder)
             }
+            withoutDetails.found(scan.folders.filter { unknown.contains($0.id) })
         }
         if !listed, !Task.isCancelled { listing = listing.afterFailedRead() }
+    }
+
+    /// Adds every song found without details again, one at a time, each
+    /// listed once its tracks are heard again: named from its mixes, its
+    /// tab kept if one is beside it. A song whose tracks can't be read is
+    /// left, said so, to try again.
+    func addAgain() {
+        let folders: [SongFolderFound]
+        do {
+            folders = try withoutDetails.beginAdding()
+        } catch {
+            // The notice offers Add Again only when it applies.
+            return Mistake.report("Add Again was refused: \(error)")
+        }
+        Task { [weak self] in await self?.add(folders) }
+    }
+
+    /// Adds `folders` again, saying how far it got, each listed as it is
+    /// added.
+    private func add(_ folders: [SongFolderFound]) async {
+        do {
+            for folder in folders {
+                if await addOne(folder) {
+                    try withoutDetails.added(folder.id)
+                    reload()
+                } else {
+                    try withoutDetails.couldNotAdd()
+                }
+            }
+            try withoutDetails.finished()
+        } catch {
+            Mistake.report("Add Again ended while it added: \(error)")
+        }
+    }
+
+    /// Adds the song in `folder` again, returning whether it could.
+    private func addOne(_ folder: SongFolderFound) async -> Bool {
+        do {
+            let (found, tab) = try await Self.foundAgain(folder)
+            try journal.addAgain(found, tab: tab)
+            return true
+        } catch {
+            // Its tracks couldn't be read, or the journal couldn't keep it:
+            // left without details, and said so, for Add Again to try
+            // again; a journal that closed shows its own screen.
+            return false
+        }
+    }
+
+    /// What `folder` holds of its song, and its tab, read away from the
+    /// main actor: its tracks are read whole.
+    @concurrent
+    private nonisolated static func foundAgain(
+        _ folder: SongFolderFound
+    ) async throws -> (FoundSong, AdoptedTab?) {
+        (try await SongFoundAgain.found(in: folder), SongTab.foundAgain(in: folder.folder))
+    }
+
+    /// Puts the notice of songs without details away, until another is
+    /// found.
+    func putAwayWithoutDetails() {
+        do {
+            try withoutDetails.putAway()
+        } catch {
+            // The notice offers no Dismiss while Add Again adds.
+            Mistake.report("Putting the notice away was refused: \(error)")
+        }
     }
 
     /// Fills in the songs' missing cover art as `finder` finds it, the

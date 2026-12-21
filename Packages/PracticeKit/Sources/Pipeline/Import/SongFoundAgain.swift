@@ -1,0 +1,133 @@
+import Accelerate
+import Analysis
+import Audio
+import Foundation
+import Library
+import PracticeVocabulary
+
+/// What Add Again finds of a song in the library the journal has no
+/// record of, as after a fresh start: its newest whole tracks, measured,
+/// their tempo and tuning heard again, and its name from its mixes. Their
+/// gain was kept only in the journal, and tracks already scaled can't
+/// give it back, so they play at none: the four keep their balance, and
+/// the song plays as much quieter as its headroom was.
+public enum SongFoundAgain {
+    /// Why a song's folder can't be added again.
+    public enum Failure: Error, Equatable {
+        /// It holds no whole set of tracks.
+        case noTracks
+    }
+
+    /// The song in `folder`, as Add Again lists it, read away from the
+    /// caller's actor: its four tracks are read whole to hear them again.
+    /// Throws ``Failure/noTracks`` for a folder without whole tracks, and
+    /// what reading them throws when they can't be read.
+    @concurrent
+    public static func found(in folder: SongFolderFound) async throws -> FoundSong {
+        guard let (stemsID, tracks) = newest(folder.completeStems) else {
+            throw Failure.noTracks
+        }
+        let stems = StemFiles(in: tracks, storedGain: Decibels(0))
+        let named = await name(fromMixesIn: SongFolder.mixes(in: folder.folder))
+        let seconds = try AudioFile.durationSeconds(of: stems.url(for: .drums))
+        let mix = try mixed(stems)
+        try Task.checkCancellation()
+        return FoundSong(
+            id: folder.id, title: named.title ?? Song.untitled, artist: named.artist,
+            album: named.album, recordingSeconds: seconds,
+            recordingTuningSemitones: Tuning.offset(of: mix)?.value, stemsID: stemsID,
+            foundTempoBPM: Tempo.estimate(of: mix))
+    }
+
+    /// The newest of `stems`, folders of whole tracks by the ID each is
+    /// named for, by when each was made: tracks made again replace the old
+    /// only once whole, so the newest whole are the ones that played.
+    private static func newest(_ stems: [UUID: URL]) -> (UUID, URL)? {
+        stems.max { made($0.value) < made($1.value) }.map { ($0.key, $0.value) }
+    }
+
+    /// When `folder` was made; long ago when that can't be read.
+    private static func made(_ folder: URL) -> Date {
+        do {
+            return try folder.resourceValues(forKeys: [.creationDateKey]).creationDate
+                ?? .distantPast
+        } catch {
+            // Unread, it is taken as the oldest: whole tracks that can say
+            // when they were made are the likelier ones that played.
+            return .distantPast
+        }
+    }
+
+    /// The song's name, as its mixes in `mixes` give it: the newest
+    /// tagged one's title, artist and album, less what export added; else
+    /// the newest one's title from its file's name; else none.
+    private static func name(fromMixesIn mixes: URL) async -> SongTags {
+        let files = newestFirst(mixesIn: mixes)
+        for file in files where taggedExtensions.contains(file.pathExtension.lowercased()) {
+            let tags = await SongTags.read(from: file)
+            if let title = tags.title.flatMap(ExportVariant.songTitle(ofTitleTag:)) {
+                return SongTags(
+                    title: title, artist: tags.artist,
+                    album: tags.album.flatMap(ExportVariant.album(ofTag:)))
+            }
+        }
+        return SongTags(
+            title: files.lazy.compactMap { MixFileName.songTitle(ofFileName: $0.lastPathComponent) }
+                .first)
+    }
+
+    /// The extensions of the mixes export tags: an M4A's and an MP3's.
+    private static let taggedExtensions = Set(
+        [AudioFileFormat.aac, .mp3].map(\.fileExtension))
+
+    /// The mixes in `mixes`, the newest first; none when it can't be read.
+    private static func newestFirst(mixesIn mixes: URL) -> [URL] {
+        let extensions = Set(AudioFileFormat.allCases.map(\.fileExtension))
+        let files: [URL]
+        do {
+            files = try FileManager.default.contentsOfDirectory(
+                at: mixes, includingPropertiesForKeys: [.contentModificationDateKey],
+                options: [.skipsHiddenFiles])
+        } catch {
+            // No mixes, or none that can be read: the song has no name.
+            return []
+        }
+        return files.filter { extensions.contains($0.pathExtension.lowercased()) }
+            .map { ($0, modified($0)) }
+            .sorted { $0.1 > $1.1 }
+            .map(\.0)
+    }
+
+    /// When `file` was last changed; long ago when that can't be read.
+    private static func modified(_ file: URL) -> Date {
+        do {
+            return try file.resourceValues(forKeys: [.contentModificationDateKey])
+                .contentModificationDate ?? .distantPast
+        } catch {
+            // Unread, it is taken as the oldest, so it names the song last.
+            return .distantPast
+        }
+    }
+
+    /// The four tracks of `stems` summed into one channel, as the song
+    /// sounded, to hear its tempo and tuning in.
+    private static func mixed(_ stems: StemFiles) throws -> AudioSamples {
+        var mono: [Float] = []
+        var sampleRate = 44_100.0
+        for stem in Stem.allCases {
+            try Task.checkCancellation()
+            let audio = try AudioFile.load(stems.url(for: stem))
+            sampleRate = audio.sampleRate
+            if audio.frameCount > mono.count {
+                mono += [Float](repeating: 0, count: audio.frameCount - mono.count)
+            }
+            let share = 1 / Float(max(audio.channels.count, 1))
+            for channel in audio.channels {
+                let count = channel.count
+                let sum = vDSP.add(mono[..<count], vDSP.multiply(share, channel))
+                mono.replaceSubrange(..<count, with: sum)
+            }
+        }
+        return AudioSamples(channels: [mono], sampleRate: sampleRate)
+    }
+}

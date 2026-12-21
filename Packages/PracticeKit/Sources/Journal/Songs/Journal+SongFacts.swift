@@ -147,19 +147,37 @@ extension Journal {
     /// importing whose folder is there is ready, as an import cut short
     /// after its folder moved in leaves it. A record whose state changed
     /// since the scan began is left as it is: the scan may have missed
-    /// what changed it. Writes nothing when nothing changes.
-    public func syncSongs(_ folders: Set<SongID>, scanStartedAt: Date) throws {
-        let importing = SongRecord.State.importing.rawValue
+    /// what changed it. Writes nothing when nothing changes. Returns the
+    /// folders it has no record of: songs PracticeKit has no details
+    /// for, which Add Again lists (``addAgain(_:tab:at:)``).
+    @discardableResult
+    public func syncSongs(_ folders: Set<SongID>, scanStartedAt: Date) throws -> Set<SongID> {
         let uuids = folders.map(\.uuid)
-        let found = try context.fetch(
-            FetchDescriptor<SongRecord>(
-                predicate: #Predicate {
-                    $0.stateValue == importing && uuids.contains($0.id)
-                        && $0.stateChangedAt < scanStartedAt
-                }))
-        guard !found.isEmpty else { return }
+        let records = try context.fetch(
+            FetchDescriptor<SongRecord>(predicate: #Predicate { uuids.contains($0.id) }))
+        let found = records.filter {
+            $0.state.found() != $0.state && $0.stateChangedAt < scanStartedAt
+        }
+        if !found.isEmpty {
+            try write {
+                for record in found { record.change(to: record.state.found(), at: .now) }
+            }
+        }
+        return folders.subtracting(records.map(\.songID))
+    }
+
+    /// Adds the song `found` again: a folder in the library the journal
+    /// has no record of, as after a fresh start, listed at once with what
+    /// it still holds, and `tab`, the tab file found beside it, if one
+    /// was. A song the journal has a record of is left as it is, as
+    /// another window may have added it again first.
+    public func addAgain(_ found: FoundSong, tab: AdoptedTab?, at date: Date = .now) throws {
         try write {
-            for record in found { record.change(to: record.state.found(), at: .now) }
+            guard try existingRecord(of: found.id) == nil else { return }
+            let record = SongRecord(found, at: date)
+            record.state = .ready
+            record.tab = tab
+            context.insert(record)
         }
     }
 }
