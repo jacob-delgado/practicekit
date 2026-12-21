@@ -64,6 +64,14 @@ struct SongsWithoutDetailsNotice: View {
         Text(notice.sentence).fixedSize(horizontal: false, vertical: true)
     }
 
+    /// What Add Again brings back, and what it can't: only what is heard
+    /// in the tracks comes back (`SongFoundAgain`).
+    private static let addAgainHelp: String =
+        "Lists each song again with its separated tracks, which may play a little quieter "
+        + "than before. Its tempo, and how far the recording is from A = 440 Hz, are heard "
+        + "again; its name comes from the newest mix you exported, if there is one, otherwise "
+        + "rename it. A key, tempo, tuning or capo you set needs setting again."
+
     /// Add Again, Show in Finder where the sentence asks, and Dismiss, or
     /// how far Add Again has got
     /// while it adds, and Stop.
@@ -77,11 +85,7 @@ struct SongsWithoutDetailsNotice: View {
         } else {
             Button("Add Again", action: addAgain)
                 .disabled(!notice.canAddAgain)
-                .help(
-                    "Lists each song again with its separated tracks, which may play a little "
-                        + "quieter than before. Its tempo and tuning are heard again, and its "
-                        + "name comes from a mix you exported, if there is one; otherwise rename "
-                        + "it.")
+                .help(Self.addAgainHelp)
             if notice.offersShowInFinder {
                 Button("Show in Finder") {
                     NSWorkspace.shared.activateFileViewerSelecting(notice.toShowInFinder)
