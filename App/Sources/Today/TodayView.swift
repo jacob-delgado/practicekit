@@ -241,6 +241,22 @@ struct TodayView: View {
     /// The chosen song's full speed, which the method's steps are a share of.
     private var fullSpeed: Int? { song?.tempo.fullSpeedBPM }
 
+    private func addGoal() {
+        model.addGoal()
+        isAddingGoal = false
+    }
+
+    private static func source(_ source: Goal.Source) -> String {
+        switch source {
+        case .person: "added by you"
+        case .teacher: "from your teacher"
+        case .suggested: "suggested by PracticeKit"
+        }
+    }
+}
+
+/// A song not moving yet, and the way back up.
+extension TodayView {
     private var rebuildGoal: Goal.Aim { model.rebuildGoal(songTempo: song?.tempo) }
 
     /// Five practice days without a pass: the method says drop back and
@@ -289,19 +305,6 @@ struct TodayView: View {
                 + " and hear them first."
         }
         return " Drop back and rebuild: loop the hardest bars at \(bpm) BPM, and hear them first."
-    }
-
-    private func addGoal() {
-        model.addGoal()
-        isAddingGoal = false
-    }
-
-    private static func source(_ source: Goal.Source) -> String {
-        switch source {
-        case .person: "added by you"
-        case .teacher: "from your teacher"
-        case .suggested: "suggested by PracticeKit"
-        }
     }
 }
 
