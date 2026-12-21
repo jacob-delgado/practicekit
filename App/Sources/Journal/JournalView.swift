@@ -389,7 +389,7 @@ private struct DayRow: View {
         Dictionary(
             session.orderedSteps.compactMap { step in
                 step.step.detail(
-                    song: songName(step.song), section: step.itemSectionName, itemID: step.itemID
+                    song: songName(step.song), section: step.part?.name, itemID: step.itemID
                 ).map { (step.order, $0) }
             }, uniquingKeysWith: { first, _ in first })
     }

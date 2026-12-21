@@ -101,7 +101,8 @@ struct CleanRunTests {
         // Arrange: two whole runs, then five clean on the chorus, which a
         // step on the whole song can't pass on
         let journal = try Journal.inMemory(knowing: songA)
-        let chorus = RepCoverage.section(id: "chorus", name: "Chorus")
+        let chorus = RepCoverage.section(
+            id: try journal.section("Chorus", of: songA), name: "Chorus")
         let session = try Self.session(
             in: journal, [.song],
             reps: [

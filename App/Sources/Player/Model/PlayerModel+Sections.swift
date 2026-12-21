@@ -1,4 +1,8 @@
+import Analysis
+import Audio
 import Coaching
+import Foundation
+import Journal
 import Library
 import Practice
 import PracticeVocabulary
@@ -58,15 +62,21 @@ extension PlayerModel {
     /// Plays `section` with the rig in `slot` (0 for A to 3 for D), or with
     /// whatever rig is on when nil.
     func setRig(_ slot: Int?, for section: SongSection) {
-        var changed = section
-        changed.rigSlot = slot
-        changeSections { $0.update(changed) }
+        changeRigs { $0.setSlot(slot, of: section.id) }
     }
 
+    /// The rig `section` plays with, nil for whatever rig is on.
+    func rigSlot(of section: SongSection) -> Int? {
+        rigs.slot(of: section.id)
+    }
+
+    /// Whether any section plays a rig of its own.
+    var anySectionRig: Bool { rigs.anyRig(in: sections) }
+
     /// Whether the rig follows the song's sections or a footswitch.
-    var rigSwitching: SongSections.RigSwitching {
-        get { sections.rigSwitching }
-        set { changeSections { $0.rigSwitching = newValue } }
+    var rigSwitching: SectionRigs.RigSwitching {
+        get { rigs.rigSwitching }
+        set { changeRigs { $0.rigSwitching = newValue } }
     }
 
     /// What of the song a run covers with the loop as it is: the whole
@@ -96,17 +106,16 @@ extension PlayerModel {
     }
 
     /// The rig the section playing calls for, when rigs follow sections.
-    var sectionRigSlot: Int? { sections.rigSlot(at: positionSeconds) }
+    var sectionRigSlot: Int? { rigs.slot(at: positionSeconds, in: sections) }
 
     /// The next section, starting within ten seconds of playing (at this
     /// speed), that switches the rig away from `current`.
     func upcomingRig(current: Int) -> (section: String, slot: Int)? {
         guard isPlaying,
-            let next = sections.nextRigChange(
-                after: positionSeconds, within: 10 * max(speed, 0.1), from: current),
-            let slot = next.rigSlot
+            let next = rigs.nextRigChange(
+                in: sections, after: positionSeconds, within: 10 * max(speed, 0.1), from: current)
         else { return nil }
-        return (next.name, slot)
+        return (next.section.name, next.slot)
     }
 }
 
@@ -148,5 +157,74 @@ extension HowPlayed {
             wholeRunSeconds: player.durationSeconds > 0 && player.speed > 0
                 ? player.durationSeconds / player.speed : nil,
             songSeconds: player.durationSeconds > 0 ? player.durationSeconds : nil)
+    }
+}
+
+/// The song's sections, kept by the journal for everyone: suggested as
+/// it loads, and changed in place; and the rigs they play, kept beside
+/// the song.
+extension PlayerModel {
+    /// Reads the song's sections from the journal; whether it could.
+    @discardableResult
+    func readSections() -> Bool {
+        let (journal, id) = (journal, song.id)
+        return problems.attempt(.notRead("\(song.name)'s sections")) { [weak self] in
+            self?.sections = try journal.sections(of: id)
+            self?.sectionsAreRead = true
+        }
+    }
+
+    /// A song whose sections were never found gets suggested ones,
+    /// unconfirmed ("Chorus?", dashed) until the person confirms or edits
+    /// them, found once, as it first opens: a person who removed every one
+    /// keeps none. One found that the person has, or had and removed,
+    /// keeps its identity and their name
+    /// (``Journal/keepFoundSections(_:of:leeway:at:)``).
+    func suggestSections(from stems: [Stem: AudioSamples]) async {
+        guard sectionsAreRead, !sectionsWereFound() else { return }
+        let suggestions = await Task.detached(priority: .utility) {
+            SectionFinder.suggest(
+                harmony: [stems[.bass], stems[.other]].compactMap { $0 },
+                layers: Stem.allCases.compactMap { stems[$0] })
+        }.value
+        let found = suggestions.map {
+            SongSection(name: $0.name, start: $0.start, end: $0.end, isConfirmed: false)
+        }
+        let (journal, id, leeway) = (journal, song.id, barSeconds)
+        problems.attempt(.notSaved("\(song.name)'s sections")) {
+            try journal.keepFoundSections(found, of: id, leeway: leeway)
+        }
+        readSections()
+    }
+
+    /// Whether the song's sections were ever found, or that couldn't be
+    /// read: then none are found over them.
+    private func sectionsWereFound() -> Bool {
+        var found = true
+        problems.attempt(.notRead("\(song.name)'s sections")) { [journal, id = song.id] in
+            found = try journal.sectionsWereFound(of: id)
+        }
+        return found
+    }
+
+    /// Changes the sections, and keeps them in the journal for everyone;
+    /// not until they are read, as keeping the rest would remove them.
+    func changeSections(_ change: (inout SongSections) -> Void) {
+        guard sectionsAreRead || readSections() else { return }
+        change(&sections)
+        let (journal, id, sections) = (journal, song.id, sections)
+        problems.attempt(.notSaved("\(song.name)'s sections")) {
+            try journal.setSections(sections, of: id)
+        }
+    }
+
+    /// Changes the rigs the sections play and saves them beside the song;
+    /// not while they couldn't be read, as saving would erase them.
+    func changeRigs(_ change: (inout SectionRigs) -> Void) {
+        let file = SectionRigs.url(in: song.folder)
+        guard reads.allowsChange(to: file, .isNotMade) else { return }
+        change(&rigs)
+        let (rigs, folder) = (rigs, song.folder)
+        reads.save("section rigs", ofSong: song.name, file: file) { try rigs.save(to: folder) }
     }
 }

@@ -7,9 +7,20 @@ import Testing
 private let songA = SongID()
 /// The song "Song B" names in these tests.
 private let songB = SongID()
+/// Song A's chorus, as the journal keeps it.
+private let chorus = SongSection(name: "Chorus", start: 30, end: 45)
+/// Song A's verse, as the journal keeps it.
+private let verse = SongSection(name: "Verse", start: 0, end: 30)
 
 @MainActor
 struct BlockWeeksTests {
+    /// A journal that knows Song A, with its verse and chorus, and Song B.
+    private static func journal() throws -> Journal {
+        let journal = try Journal.inMemory(knowing: songA, songB)
+        try journal.setSections(SongSections([verse, chorus]), of: songA)
+        return journal
+    }
+
     private static let monday = Date(timeIntervalSince1970: 1_796_342_400)  // 2026-12-07 00:00 UTC
     private static let day = 86_400.0
 
@@ -45,7 +56,7 @@ struct BlockWeeksTests {
         // Arrange: week 1 has a full day at 80 and a short day at 90, five
         // clean in a row each; week 2 has five full days, meeting a
         // five-day goal
-        let journal = try Journal.inMemory(knowing: songA, songB)
+        let journal = try Self.journal()
         let sam = try journal.addPerson(named: "Sam", role: .student)
         try Self.practice(journal, sam, at: Self.monday + 3_600, minutes: 20, bpm: 80)
         try Self.practice(journal, sam, at: Self.monday + Self.day + 3_600, minutes: 5, bpm: 90)
@@ -82,7 +93,7 @@ struct BlockWeeksTests {
         // Arrange: in one week ten minutes each of a warm-up at 100, a scale
         // at 80, the song at 92 and with eyes closed at 94, and a review of
         // an older song at 120
-        let journal = try Journal.inMemory(knowing: songA, songB)
+        let journal = try Self.journal()
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let reps: [(MethodStep, Int)] = [
             (.warmUp, 100), (.scale, 80), (.song, 92), (.eyesClosed, 94), (.review, 120),
@@ -108,7 +119,7 @@ struct BlockWeeksTests {
 
     @Test func aScaleStepNeverReachedIsntAScaleWorkedOn() throws {
         // Arrange: a warm-up and a scale planned, stopped in the warm-up
-        let journal = try Journal.inMemory(knowing: songA, songB)
+        let journal = try Self.journal()
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try journal.startSession(
             for: sam, song: nil, steps: [(.warmUp, 5), (.scale, 5)],
@@ -131,7 +142,7 @@ struct BlockWeeksTests {
     @Test func eachSongKeepsItsOwnTempoForFiveCleanInARow() throws {
         // Arrange: Song A's cold run at 95, then five clean at 80; Song B
         // five clean at 70, and four at 90
-        let journal = try Journal.inMemory(knowing: songA, songB)
+        let journal = try Self.journal()
         let sam = try journal.addPerson(named: "Sam", role: .student)
         try Self.practice(
             journal, sam, at: Self.monday, minutes: 10, bpm: 95, reps: 1, coldRun: true)
@@ -160,7 +171,7 @@ struct BlockWeeksTests {
 
     @Test func oneFastRunIsntTheWeeksTempo() throws {
         // Arrange: one clean run at 100, then four at 80
-        let journal = try Journal.inMemory(knowing: songA, songB)
+        let journal = try Self.journal()
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try journal.startSession(
             for: sam, song: songA, steps: [(.song, 10)],
@@ -188,7 +199,7 @@ struct BlockWeeksTests {
     /// now, a gone song's too: a correction reads the week anew.
     @Test func theWeeksSongReadsAgainstItsFullSpeedNow() throws {
         // Arrange: held at 80 of 100, then the tempo confirmed at half
-        let journal = try Journal.inMemory(knowing: songA, songB)
+        let journal = try Self.journal()
         let sam = try journal.addPerson(named: "Sam", role: .student)
         try Self.practice(journal, sam, at: Self.monday, minutes: 10, bpm: 80)
         try journal.confirmTempo(50, ofSong: songA)
@@ -206,14 +217,14 @@ struct BlockWeeksTests {
 
     @Test func aPartsCleanRunsArentTheWeeksTempo() throws {
         // Arrange: the whole song held at 70, then its chorus alone at 95
-        let journal = try Journal.inMemory(knowing: songA, songB)
+        let journal = try Self.journal()
         let sam = try journal.addPerson(named: "Sam", role: .student)
         try Self.practice(journal, sam, at: Self.monday, minutes: 10, bpm: 70)
         let chorus = try journal.startSession(
             for: sam, song: songA,
             steps: [
                 .init(
-                    step: .song, minutes: 10, item: .section(id: "chorus"), sectionName: "Chorus")
+                    step: .song, minutes: 10, item: .section(id: chorus.id.uuidString))
             ],
             at: Self.monday + 3_600)
         let step = try #require(chorus.orderedSteps.first)
@@ -221,7 +232,7 @@ struct BlockWeeksTests {
         for rep in 0..<5 {
             try journal.recordRep(
                 clean: true, coldRun: false, tempo: .song(atBPM: 95),
-                covering: .section(id: "chorus", name: "Chorus"), in: step,
+                covering: .section(id: chorus.id.uuidString, name: "Chorus"), in: step,
                 at: Self.monday + 3_601 + Double(rep))
         }
         try journal.leave(step, at: Self.monday + 4_200)
@@ -241,23 +252,19 @@ struct BlockWeeksTests {
     @Test func aWeekOfASectionAloneKeepsItsBestSection() throws {
         // Arrange: only the chorus that week, five clean at 72, and the
         // verse five clean at 64
-        let journal = try Journal.inMemory(knowing: songA, songB)
+        let journal = try Self.journal()
         let sam = try journal.addPerson(named: "Sam", role: .student)
-        for (offset, part, bpm) in [(0.0, "Chorus", 72), (3_600.0, "Verse", 64)] {
+        for (offset, part, bpm) in [(0.0, chorus, 72), (3_600.0, verse, 64)] {
             let session = try journal.startSession(
                 for: sam, song: songA,
-                steps: [
-                    .init(
-                        step: .song, minutes: 10, item: .section(id: part.lowercased()),
-                        sectionName: part)
-                ],
+                steps: [.init(step: .song, minutes: 10, item: .section(id: part.id.uuidString))],
                 at: Self.monday + offset)
             let step = try #require(session.orderedSteps.first)
             try journal.enter(step, at: Self.monday + offset)
             for rep in 0..<5 {
                 try journal.recordRep(
                     clean: true, coldRun: false, tempo: .song(atBPM: bpm),
-                    covering: .section(id: part.lowercased(), name: part), in: step,
+                    covering: .section(id: part.id.uuidString, name: part.name), in: step,
                     at: Self.monday + offset + 1 + Double(rep))
             }
             try journal.leave(step, at: Self.monday + offset + 600)
@@ -278,7 +285,7 @@ struct BlockWeeksTests {
 
     @Test func aSongsTimeIsTheTimeInItsStepsPausesLeftOut() throws {
         // Arrange: Song A's step open half an hour, 25 minutes of it paused
-        let journal = try Journal.inMemory(knowing: songA, songB)
+        let journal = try Self.journal()
         let sam = try journal.addPerson(named: "Sam", role: .student)
         try Self.practice(journal, sam, at: Self.monday + 3_600, minutes: 30, bpm: 80)
         let session = try #require(
@@ -300,7 +307,7 @@ struct BlockWeeksTests {
 
     @Test func lessonDaysCountAsFullDaysTowardTheGoal() throws {
         // Arrange: three full days of practice and two lesson days in week 1
-        let journal = try Journal.inMemory(knowing: songA, songB)
+        let journal = try Self.journal()
         let sam = try journal.addPerson(named: "Sam", role: .student)
         for offset in 0..<3 {
             try Self.practice(
@@ -324,7 +331,7 @@ struct BlockWeeksTests {
 
     @Test func thereIsNoBlockBeforeTheFirstSession() throws {
         // Arrange
-        let journal = try Journal.inMemory(knowing: songA, songB)
+        let journal = try Self.journal()
         let sam = try journal.addPerson(named: "Sam", role: .student)
 
         // Act & Assert

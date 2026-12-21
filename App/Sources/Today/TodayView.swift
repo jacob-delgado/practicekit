@@ -81,9 +81,10 @@ struct TodayView: View {
             }
         }
         .sheet(isPresented: model.showing(.pickSong)) {
-            SongPickerSheet(songs: songs.filter(\.isPlayable)) { song, part in
-                model.chooseSong(song, part: part)
-            }
+            SongPickerSheet(
+                songs: songs.filter(\.isPlayable),
+                choose: { song, part in model.chooseSong(song, part: part) },
+                parts: model.parts(of:))
         }
     }
 

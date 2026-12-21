@@ -309,8 +309,15 @@ final class PlayerModel {
     }
     /// Whether the Save Loop as Section sheet is open.
     var isNamingLoop = false
-    /// The song's named parts, kept beside it.
-    private(set) var sections = SongSections()
+    /// The song's named parts, as the journal keeps them for everyone:
+    /// read and changed only as `PlayerModel+Sections.swift` does.
+    var sections = SongSections()
+    /// Whether the song's sections were read: until they are, a change
+    /// would put the few shown in place of them all.
+    @ObservationIgnored var sectionsAreRead = false
+    /// Which rig each section plays, and how the song switches rigs, kept
+    /// beside it: changed only through ``changeRigs(_:)``.
+    var rigs = SectionRigs()
     @ObservationIgnored var pendingSave: Task<Void, Never>?
     /// Whether the setup saved beside the song is being applied: not a
     /// change to save back, least of all by a model SwiftUI makes and drops.
@@ -351,8 +358,8 @@ final class PlayerModel {
     /// said only once the player shows.
     private func readFiles() {
         let (name, folder) = (song.name, song.folder)
-        reads.read("\(name)'s sections", file: SongSections.url(in: folder)) { [weak self] in
-            self?.sections = try SongSections.load(from: folder)
+        reads.read("\(name)'s section rigs", file: SectionRigs.url(in: folder)) { [weak self] in
+            self?.rigs = try SectionRigs.load(from: folder)
         }
         readLyrics()
         reads.read("\(name)'s chords", file: ChordTimeline.url(in: folder)) { [weak self] in
@@ -393,6 +400,7 @@ extension PlayerModel {
     func load() async {
         guard phase == .loading else { return }
         reads.sayUnread()
+        readSections()
         playSettingsWaiting()
         let stems = stems
         let decoded: Decoded
@@ -557,54 +565,6 @@ extension PlayerModel {
     }
 }
 
-/// The song's sections: suggested as it loads, and changed and saved
-/// beside it.
-extension PlayerModel {
-    /// A song that has never had sections gets suggested ones, unconfirmed
-    /// ("Chorus?", dashed) until the person confirms or edits them, saved
-    /// as the song opening works them out
-    /// (``SongFileReads/tidy(_:ofSong:file:_:)``): never over the
-    /// person's, saved before or meanwhile, nor over sections that couldn't
-    /// be read, and Quit never asks about them. A song whose sections were
-    /// all removed keeps none.
-    private func suggestSections(from stems: [Stem: AudioSamples]) async {
-        let file = SongSections.url(in: song.folder)
-        guard reads.mayTidy(file) else { return }
-        let suggestions = await Task.detached(priority: .utility) {
-            SectionFinder.suggest(
-                harmony: [stems[.bass], stems[.other]].compactMap { $0 },
-                layers: Stem.allCases.compactMap { stems[$0] })
-        }.value
-        // Asked again: Try Again, or another window, may have saved the
-        // person's sections while the song was heard.
-        guard !suggestions.isEmpty, sections.all.isEmpty, reads.mayTidy(file) else { return }
-        for suggestion in suggestions {
-            sections.add(
-                SongSection(
-                    name: suggestion.name, start: suggestion.start, end: suggestion.end,
-                    isConfirmed: false))
-        }
-        let (sections, folder) = (sections, song.folder)
-        reads.tidy("sections", ofSong: song.name, file: file) { try sections.save(to: folder) }
-    }
-
-    /// Changes the sections and saves them beside the song; not while
-    /// they couldn't be read, as saving would erase them.
-    func changeSections(_ change: (inout SongSections) -> Void) {
-        guard reads.allowsChange(to: SongSections.url(in: song.folder), .isNotMade) else { return }
-        change(&sections)
-        saveSections()
-    }
-
-    /// Keeps the sections beside the song.
-    private func saveSections() {
-        let (sections, folder) = (sections, song.folder)
-        reads.save("sections", ofSong: song.name, file: SongSections.url(in: folder)) {
-            try sections.save(to: folder)
-        }
-    }
-}
-
 /// Playing and pausing, and following playback as it goes.
 extension PlayerModel {
     /// Plays the song from where it is, if paused, whatever Play does
@@ -737,14 +697,15 @@ extension PlayerModel {
 extension PlayerModel {
     /// The player as it is once `song`'s stems have loaded, drawn from each
     /// stem's `stemPeaks` rather than decoded audio, its player silence
-    /// rendered nowhere: no sound device. For previews. Like any
-    /// player it looks beside `song` for its sections, lyrics, chords, tab
+    /// rendered nowhere: no sound device. For previews: `sections` and
+    /// the `rigs` they play stand for the song's. Like any
+    /// player it looks beside `song` for its lyrics, chords, tab
     /// and mix as it is made; a sample song's folder has none
     /// (``PreviewLibrary/folder``). Its takes are `practicing`'s, nobody's
     /// with nil, and nobody else is among the people.
     static func loaded(
         _ song: Song, problems: LibraryProblems, stemPeaks: [Stem: [Float]],
-        durationSeconds: Double, sections: [SongSection] = [],
+        durationSeconds: Double, sections: [SongSection] = [], rigs: SectionRigs = SectionRigs(),
         playback: SongPlayback = .paused(.off),
         practicing: LibraryProblems.Owner? = PreviewLibrary.practicing
     ) -> PlayerModel {
@@ -757,6 +718,8 @@ extension PlayerModel {
             WaveformPeaks(combining: Stem.allCases.compactMap { stemPeaks[$0] }, into: 800).values
         model.durationSeconds = durationSeconds
         model.sections = SongSections(sections)
+        model.sectionsAreRead = true
+        model.rigs = rigs
         model.playback = playback
         do {
             model.phase = .ready(try silentPlayer(lasting: durationSeconds))

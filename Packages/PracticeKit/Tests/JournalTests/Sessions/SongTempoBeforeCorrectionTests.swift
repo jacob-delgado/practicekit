@@ -15,11 +15,6 @@ private let paperBoats = SongID()
 @MainActor
 struct SongTempoBeforeCorrectionTests {
     private static let day = Date(timeIntervalSince1970: 1_796_342_400)  // 2026-12-07 00:00 UTC
-    /// Harbor Road and its verse, as goals and reviews name them.
-    private static let harborRoadItems: Set<String> = [
-        PracticeItem.song(harborRoad).key, "section:verse",
-    ]
-
     /// A finished session on `song` in which each of `steps` played a clean
     /// rep at each of `tempos`.
     private static func practice(
@@ -94,21 +89,25 @@ struct SongTempoBeforeCorrectionTests {
     }
 
     @Test func aCorrectionChangesHowTheRunsWithASpeedAndTheTempoGoalsRead() throws {
-        // Arrange: five runs with a tempo, a tempo goal, and a streak goal
+        // Arrange: five runs with a tempo, a tempo goal on the song and one
+        // on its verse, a streak goal, and a tempo goal on another song
         let journal = try Journal.inMemory(knowing: harborRoad, morningLight, paperBoats)
         try Self.harborRoadRuns(journal)
+        let verse = try journal.section("Verse", of: harborRoad)
         let lee = try journal.addPerson(named: "Lee", role: .student)
         for aim in [
             Goal.Aim.tempo(.speed(0.92), on: .song(harborRoad)),
+            .tempo(.speed(0.8), on: .section(id: verse)),
             .streak(count: 8, on: .song(harborRoad)),
+            .tempo(.speed(0.9), on: .song(morningLight)),
         ] {
             try journal.addGoal(aim, source: .person, for: lee, on: Self.day)
         }
 
         // Act
-        let moved = try journal.tempoValuesMoved(bySong: harborRoad, items: Self.harborRoadItems)
+        let moved = try journal.tempoValuesMoved(bySong: harborRoad)
 
-        // Assert: 70, 84, 76, 90 and 88, and the goal at 92
-        #expect(moved == 6)
+        // Assert: 70, 84, 76, 90 and 88, and the goals at 92 and on the verse
+        #expect(moved == 7)
     }
 }

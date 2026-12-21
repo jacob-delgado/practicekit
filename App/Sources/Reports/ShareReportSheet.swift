@@ -258,21 +258,11 @@ struct ReportDraft {
     func write(to url: URL) throws {
         var report = try PracticeReport.make(
             from: journal, for: person, in: interval, privateDays: privateDays,
-            sections: Self.sections(of: songs), cleanInARow: AppSettings.rules.cleanToPass)
+            cleanInARow: AppSettings.rules.cleanToPass)
         report.recordings = takes.map(\.recording)
         try report.write(
             to: url,
             recordings: Dictionary(uniqueKeysWithValues: takes.map { ($0.recording.id, $0.file) }))
-    }
-
-    /// The sections each of `songs` has, as Today offers them to work on:
-    /// what a reviewer's goal can be on.
-    static func sections(of songs: [Song]) -> [SongID: [PracticeReport.Part]] {
-        songs.reduce(into: [:]) { sections, song in
-            sections[song.id] = SongSections.peek(from: song.folder).all
-                .filter(\.isConfirmed)
-                .map { PracticeReport.Part(id: $0.id.uuidString, name: $0.name) }
-        }
     }
 
     /// `person`'s takes of `songs` recorded in `interval`, oldest first:

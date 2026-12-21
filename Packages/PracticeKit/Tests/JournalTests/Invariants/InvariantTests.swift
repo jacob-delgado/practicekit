@@ -4,6 +4,9 @@ import PracticeVocabulary
 import SwiftData
 import Testing
 
+/// A song's chorus, as the journal keeps it.
+private let chorus = SongSection(name: "Chorus", start: 30, end: 45)
+
 /// The journal's rules, each a fetch: every one-way link has a rule that
 /// finds a row whose parent isn't there, and every rule has a line in
 /// `docs/data-model.md`.
@@ -126,9 +129,10 @@ struct InvariantTests {
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let (song, reviewed) = (SongID(), SongID())
         try journal.know(song, reviewed)
+        let verse = try journal.section("Verse", of: song)
         let plans: [SessionStep.Plan] = [
             .init(step: .warmUp, minutes: 3, exerciseID: "fingerOrder-2-1-3-4"),
-            .init(step: .coldRun, minutes: 2, item: .section(id: "verse-id"), sectionName: "Verse"),
+            .init(step: .coldRun, minutes: 2, item: .section(id: verse)),
             .init(step: .scaleFromMemory, minutes: 4, item: .scale(id: "5-major-3")),
             .init(step: .chordChanges, minutes: 3, item: .change(id: "G→C")),
             .init(step: .review, minutes: 5, item: .song(reviewed)),
@@ -170,12 +174,16 @@ struct InvariantTests {
     /// Each aim a reviewer can suggest is kept as the suggestion's face
     /// allows, and so is the goal accepting it makes.
     @Test(arguments: [
-        Goal.Aim.words("Verse by heart"), .tempo(.speed(0.9), on: .section(id: "chorus-id")),
+        Goal.Aim.words("Verse by heart"),
+        .tempo(.speed(0.9), on: .section(id: chorus.id.uuidString)),
         .streak(count: 5, on: .scale(id: "a-minor-1")), .minutes(20),
     ])
     func everyAimSuggestedKeepsItsFaces(aim: Goal.Aim) throws {
         // Arrange
         let journal = try Journal(storage: .inMemory)
+        let song = SongID()
+        try journal.know(song)
+        try journal.section(chorus, of: song)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         try journal.receive(
             ReportSuggestion.Incoming(

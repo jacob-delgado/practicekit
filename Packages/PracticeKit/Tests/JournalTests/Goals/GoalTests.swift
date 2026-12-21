@@ -5,11 +5,20 @@ import Testing
 
 /// The song "Song A" names in these tests.
 private let songA = SongID()
+/// Song A's verse, as the journal keeps it.
+private let verse = SongSection(name: "Verse", start: 0, end: 30)
 
 /// A goal: the days it is on Today, its number, and the one item whose
 /// reps count toward it.
 @MainActor
 struct GoalTests {
+    /// A journal that knows Song A and its verse.
+    private static func journal() throws -> Journal {
+        let journal = try Journal.inMemory(knowing: songA)
+        try journal.section(verse, of: songA)
+        return journal
+    }
+
     private static let monday = Date(timeIntervalSince1970: 1_796_040_000)
     private static let day: TimeInterval = 86_400
 
@@ -24,14 +33,14 @@ struct GoalTests {
     /// from its aim, so its words never disagree with its number.
     @Test(arguments: [
         Goal.Aim.words("Relax the shoulders"), .tempo(.speed(0.8), on: .song(songA)),
-        .tempo(.speed(0.75), on: .section(id: "verse-id")),
-        .streak(count: 5, on: .section(id: "verse-id")),
+        .tempo(.speed(0.75), on: .section(id: verse.id.uuidString)),
+        .streak(count: 5, on: .section(id: verse.id.uuidString)),
         .streak(count: 5, on: .scale(id: "a-minor-1")), .tempo(.bpm(90), on: .change(id: "g-d")),
         .tempo(.bpm(70), on: .scale(id: "a-minor-1")), .minutes(20),
     ])
     func aGoalKeepsItsAim(aim: Goal.Aim) throws {
         // Arrange
-        let journal = try Journal.inMemory(knowing: songA)
+        let journal = try Self.journal()
         let sam = try journal.addPerson(named: "Sam", role: .student)
 
         // Act
@@ -53,13 +62,16 @@ struct GoalTests {
         (Goal.Aim.words("Relax the shoulders"), "Relax the shoulders"),
         (.tempo(.speed(0.8), on: .song(songA)), "Song A: 5 clean in a row at 80 BPM"),
         (.tempo(.bpm(90), on: .change(id: "g-d")), "G to D: 5 clean in a row at 90 BPM"),
-        (.streak(count: 8, on: .section(id: "verse-id")), "Song A, Verse: 8 clean in a row"),
+        (
+            .streak(count: 8, on: .section(id: verse.id.uuidString)),
+            "Song A, Verse: 8 clean in a row"
+        ),
         (.minutes(20), "20 minutes of practice"),
     ])
     func aGoalIsSaidFromItsAim(aim: Goal.Aim, said: String) {
         // Arrange
         let names: [PracticeItem: String] = [
-            .song(songA): "Song A", .section(id: "verse-id"): "Song A, Verse",
+            .song(songA): "Song A", .section(id: verse.id.uuidString): "Song A, Verse",
             .change(id: "g-d"): "G to D",
         ]
 
@@ -88,13 +100,14 @@ struct GoalTests {
     /// A song's or part's tempo goal is a share of full speed, and a
     /// scale's or change's a metronome's BPM: the other kind is refused.
     @Test(arguments: [
-        Goal.Aim.tempo(.bpm(80), on: .song(songA)), .tempo(.bpm(80), on: .section(id: "v")),
+        Goal.Aim.tempo(.bpm(80), on: .song(songA)),
+        .tempo(.bpm(80), on: .section(id: verse.id.uuidString)),
         .tempo(.speed(0.8), on: .scale(id: "a-minor-1")),
         .tempo(.speed(0.8), on: .change(id: "g-d")),
     ])
     func aTempoOfTheWrongKindForItsItemIsRefused(aim: Goal.Aim) throws {
         // Arrange
-        let journal = try Journal.inMemory(knowing: songA)
+        let journal = try Self.journal()
         let sam = try journal.addPerson(named: "Sam", role: .student)
 
         // Act & Assert
@@ -106,7 +119,7 @@ struct GoalTests {
 
     @Test func aGoalIsOnTheDayItWasAddedOnAlone() throws {
         // Arrange
-        let journal = try Journal.inMemory(knowing: songA)
+        let journal = try Self.journal()
         let sam = try journal.addPerson(named: "Sam", role: .student)
 
         // Act
@@ -126,7 +139,7 @@ struct GoalTests {
 
     @Test func aTeachersGoalRunsEveryDayUntilItsDueDay() throws {
         // Arrange
-        let journal = try Journal.inMemory(knowing: songA)
+        let journal = try Self.journal()
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let wednesday = Self.monday + 2 * Self.day
 
@@ -147,7 +160,7 @@ struct GoalTests {
 
     @Test func aDueDayNoLaterThanItsDayLeavesOneDay() throws {
         // Arrange
-        let journal = try Journal.inMemory(knowing: songA)
+        let journal = try Self.journal()
         let sam = try journal.addPerson(named: "Sam", role: .student)
 
         // Act: due the day before it was taken in
@@ -164,7 +177,7 @@ struct GoalTests {
 
     @Test func goalsBelongToTheirDayAndPerson() throws {
         // Arrange
-        let journal = try Journal.inMemory(knowing: songA)
+        let journal = try Self.journal()
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let alex = try journal.addPerson(named: "Alex", role: .student)
         try journal.addGoal(
@@ -187,7 +200,7 @@ struct GoalTests {
 
     @Test func goalsAreCheckedOffAndRemoved() throws {
         // Arrange
-        let journal = try Journal.inMemory(knowing: songA)
+        let journal = try Self.journal()
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let keep = try journal.addGoal(
             .words("Verse"), source: .person, for: sam, on: Self.monday,
@@ -208,7 +221,7 @@ struct GoalTests {
 
     @Test func removingAPersonRemovesTheirGoalsAlone() async throws {
         // Arrange: a goal on a song each, and Sam's teacher's in words
-        let journal = try Journal.inMemory(knowing: songA)
+        let journal = try Self.journal()
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let alex = try journal.addPerson(named: "Alex", role: .student)
         for person in [sam, alex] {

@@ -123,11 +123,9 @@ public final class SessionStep {
     /// the session runs, and for a step never entered or cut short,
     /// which isn't paced.
     public internal(set) var actualSeconds: Double?
-    /// The identity of the part of the song it worked on; nil for the
-    /// whole song, or a step on no song.
-    public internal(set) var itemSectionID: String?
-    /// That part's name as it was then: "Chorus".
-    public internal(set) var itemSectionName: String?
+    /// The part of the song it worked on, one way; nil for the whole
+    /// song, or a step on no song.
+    var itemSection: SectionRecord?
     /// The scale, chord change or warm-up exercise it worked on, by its
     /// id in Practice's catalogs.
     public internal(set) var itemID: String?
@@ -188,10 +186,14 @@ extension SessionStep {
         return kind.playsTheSessionsSongWhenItHasOne ? session.song : nil
     }
 
+    /// The part of the song it worked on, as the part is now; nil for the
+    /// whole song, or a step on no song.
+    public var part: SongSection? { itemSection?.section }
+
     /// What it worked on, as a goal names it: its part, or its song, a
     /// scale or a chord change; nil for a step on no one item.
     public var item: PracticeItem? {
-        if let id = itemSectionID { return .section(id: id) }
+        if let part = itemSection { return .section(id: part.id.uuidString) }
         switch kind {
         case .scale: return itemID.map { .scale(id: $0) }
         case .chordChanges: return itemID.map { .change(id: $0) }

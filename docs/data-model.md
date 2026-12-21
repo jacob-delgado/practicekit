@@ -85,8 +85,8 @@ One step of a session: its place, the step of the method it played (a
 cold run, putting the song back together, a scale from memory: its kind
 is worked out from that), the minutes it was planned for, and how long it
 took with the pauses left out, which Progress counts as early, on time or
-over. What it worked on is the part of the song (its identity and its
-name then), the scale, chord change or warm-up exercise (by its id in the
+over. What it worked on is a part of the song (one way, to its
+section), the scale, chord change or warm-up exercise (by its id in the
 catalogs), or for a review the song, one way. Its words ("F major,
 position 3") are composed from these as it is read, never stored.
 
@@ -102,8 +102,8 @@ run on it reads anew; in any other step, the metronome's BPM
 neither for a run with no tempo. It was played with the song's guitar part silent (the
 person played it themselves) or heard, how far Key moved the song from
 its recorded key (a run a half step up isn't the song in the band's key),
-what it covered of the song (the whole song, a section, a plain loop, or
-the click alone) and the loop it was played over, in seconds of the song,
+what it covered of the song (the whole song, a section, one way, a plain
+loop, or the click alone) and the loop it was played over, in seconds of the song,
 since a section's edges can move later and a plain loop has no other
 record of where it was. A review's runs once more, after the part its run
 through slipped in held, say so.
@@ -113,7 +113,7 @@ through slipped in held, say so.
 A review step's first rep, its run through: a review or a play-through,
 of the whole song or one part, and how a run
 that wasn't clean went (kept going or stopped, and the part it slipped
-in). Kept as soon as the run is rated, and again as each question about a
+in); each part one way, to its section. Kept as soon as the run is rated, and again as each question about a
 miss is answered. Its song is its step's, and when it was played its
 rep's.
 
@@ -176,6 +176,30 @@ no longer keeps:
   player shifts the song by it, export makes copies in standard tuning,
   and a setlist says what to change between songs.
 
+Its sections are `SectionRecord`s, which go with it. `sectionsFoundAt`
+says when sections were first found in its sound, none found included:
+the player looks for them as the song opens only while it is nil, so a
+person who removed every section keeps none.
+
+### `SectionRecord`
+
+One section of a song (Verse, Chorus), the same for everyone: its
+identity, which the player names it by, its name, its edges in seconds
+of the song, and whether a person confirmed it or it is only suggested.
+History names it one way: a step on it, a rep over it, a review's part
+and the part a run slipped in, a goal or a suggested goal on it. A song's
+sections are kept in place, by identity, in one write
+(`setSections(_:of:at:)`): one changed keeps its identity, so a rename or
+a moved edge leaves history naming it as it is now; one removed is
+retired (`retiredAt`) while history names it, and deleted otherwise. A
+retired section is none of its song's, yet history goes on naming it,
+and one that comes back, as with Undo, is one of the song's again.
+Sections found in the song's sound (`keepFoundSections(_:of:leeway:at:)`)
+keep the identity of one the song has, or had retired, that a found one
+spans to within a bar past each edge (`SongSections.section(spanning:leeway:)`),
+with the person's name and edges; a retired one is the song's again, so
+history stays linked. The rest are added, unconfirmed.
+
 ### `PlayTime`
 
 Time spent playing a song outside a session, or playing freely with no
@@ -203,8 +227,8 @@ Removing the setlist removes its entries.
 Something to reach on the days it is for: a tempo, a clean streak,
 minutes, or anything the person writes; set by the person, their teacher
 or PracticeKit. A goal with a number names the one item whose reps count
-toward it: a song (one way, to its record), a section (by its identity
-alone: its song is the section's), or a scale or chord change (by its id
+toward it: a song (one way, to its record), a section (one way, to its
+record: its song is the section's), or a scale or chord change (by its id
 in the catalogs). Its day is a calendar day, and a teacher's goal runs
 every day from it to the day it is due by, both included: "by Dec 18"
 means every day until then.
@@ -332,7 +356,7 @@ are allowed only in the combinations listed.
   change a metronome's BPM, never both. Its last day is
   its own day, or for a teacher's goal a later one it is due by.
 - **A goal's item** (`Goal`): its kind and exactly the column that kind
-  names: a song's record, a section's identity (no song: the section's is
+  names: a song's record, a section's record (no song: the section's is
   its song), or a scale's or chord change's id.
 - **What a step worked on** (`SessionStep`): a part of the song only on a
   step that plays the song (hearing it, playing it, eyes closed); a
@@ -342,14 +366,14 @@ are allowed only in the combinations listed.
   song (hearing it, playing it, reviewing it, eyes closed), a
   metronome's BPM in any other, or neither; never both.
 - **What a rep covered** (`RepRecord`): the whole song, with no section
-  and no loop; a section, with its identity and its name then; a plain
+  and no loop; a section, with its record; a plain
   loop, with no section; or the click alone, with no section. Any but the
   whole song may keep the loop it was played over, its start, end and
   leeway together. A rep of a step that doesn't play its session's song
   says nothing for the whole song.
 - **A run through** (`RunThroughRecord`): a review step's first rep; a
-  review or a play-through, of the whole song or one part (its identity
-  and its name then, or neither); a run that wasn't clean says how it
+  review or a play-through, of the whole song or one part (its section,
+  or none); a run that wasn't clean says how it
   went (kept going or stopped) once the person says, and may name the
   part it slipped in. A clean run says neither.
 - **A scale's progress** (`ScaleProgress`, `GatePartPass`,
@@ -377,7 +401,6 @@ changes.
 
 | Column | Why it is a fact |
 | --- | --- |
-| `RepRecord.coveredSectionName`, `RunThroughRecord.partName`, `RunThroughRecord.slippedPartName`, `SessionStep.itemSectionName` | the section's name when the rep was played; a section renamed later keeps its reps under the name they were played as |
 | `RepRecord.loopStartSeconds`, `loopEndSeconds` | where the loop was then; a section's edges can move later |
 | `ReportComment.author`, `ReportSuggestion.author` | the reviewer as their reply named them |
 | `CardReview.box` | the schedule's decision at the last answer, by its rule then |
@@ -396,8 +419,8 @@ launch. Each rule has a line here by the name the check gives it
 **Natural keys.** No two rows share one. A find-or-create is the only
 insert, and no model declares `#Unique`. The shape listing notes each.
 
-- `key Person (id)`, `key RemovedPerson (id)` and `key SongRecord (id)`:
-  one row for each identity.
+- `key Person (id)`, `key RemovedPerson (id)`, `key SongRecord (id)` and
+  `key SectionRecord (id)`: one row for each identity.
 - `key SongProgress (person, song)`: one status for a person's song.
 - `key CardReview (person, cardID)`: one standing for a person's card.
 - `key ScaleProgress (person, scaleID)`: one progress for a person's
@@ -436,24 +459,25 @@ once the person is gone.
   `link PlayTime.song`, `link PracticeSession.song`,
   `link ReportSuggestion.itemSong`, `link SessionStep.reviewedSong`,
   `link SetlistEntry.song` and `link SongProgress.song`.
+- To a section: `link Goal.itemSection`, `link RepRecord.coveredSection`,
+  `link ReportSuggestion.itemSection`, `link RunThroughRecord.part`,
+  `link RunThroughRecord.slippedPart` and `link SessionStep.itemSection`.
+  They are history, so a section one names is retired, never deleted.
 
 **Faces.** The columns that mean one thing together hold one of the
 combinations their face reads.
 
 - `face PracticeSession.ending`: `endedAt` and `endingValue` are set
   together.
-- `face SessionStep.section`: `itemSectionID` and `itemSectionName` are
-  set together.
 - `face SessionStep.item`: the reviewed song only on a review step, a
   part only on a step that plays or hears the song, and a catalog item
   only on a scale, chord changes or warm-up step (the warm-up's
   exercise).
 - `face SessionStep.actualSeconds`: set only once its session ended.
-- `face RepRecord.coverage`: the section's columns are set exactly when it
+- `face RepRecord.coverage`: the section is linked exactly when it
   covered a section.
 - `face RepRecord.loop`: the loop's start, end and leeway are set
   together.
-- `face RunThroughRecord.part`: each part's ID and name are set together.
 - `face RunThroughRecord.rep`: a run through is a review step's rep's.
 - `face RepRecord.tempo`: a song's speed and a metronome's BPM never
   both; the speed only in a step that plays a song, the BPM only in one
@@ -485,6 +509,15 @@ combinations their face reads.
 
 - `state SongRecord importing`: no row names a song still importing, so
   its import can be abandoned without touching history.
+
+**Songs.** A part a row of a session names is a section of the song it
+plays.
+
+- `song SessionStep.itemSection`: a step's part is of its session's song.
+- `song RepRecord.coveredSection`: a rep's section is of the song its step
+  plays (a review's, the song reviewed).
+- `song RunThroughRecord.part` and `song RunThroughRecord.slippedPart`:
+  a run through's parts are of the song its step reviews.
 
 **People.** A row about another row of the journal is its person's.
 
@@ -546,7 +579,9 @@ combinations their face reads.
   journal by their `SongRecord`, whose `id` is the folder's name: renaming
   a song changes neither. The folder holds the song's tracks and what is
   kept beside it; its title, tags, length, tuning, tempo and which
-  tracks play are in its record.
+  tracks play are in its record, and its sections are `SectionRecord`s.
+  Its `sections.json` keeps only which rig each section plays and how
+  the song switches rigs, by section identity.
 
 ## A second context
 

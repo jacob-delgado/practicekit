@@ -16,7 +16,7 @@ struct DamagedSongFileTests {
 
         func load(from song: URL) throws {
             switch self {
-            case .sections: _ = try SongSections.load(from: song)
+            case .sections: _ = try SectionRigs.load(from: song)
             case .chords: _ = try SongChords.load(from: song)
             case .foundChords: _ = try ChordTimeline.load(from: song)
             case .lyrics: _ = try SongLyrics.load(from: song)
@@ -54,21 +54,6 @@ struct DamagedSongFileTests {
 
         // Act & Assert
         #expect(throws: Never.self) { try kept.load(from: song.url) }
-    }
-
-    @Test func todaysListOfSectionsLeavesADamagedFileForTheSong() throws {
-        // Arrange
-        let song = try TemporaryFolder()
-        defer { song.remove() }
-        let file = song.url.appending(path: Kept.sections.rawValue)
-        try Self.damage.write(to: file)
-
-        // Act
-        let sections = SongSections.peek(from: song.url)
-
-        // Assert
-        #expect(sections == SongSections())
-        #expect(FileManager.default.fileExists(atPath: file.path(percentEncoded: false)))
     }
 
     @Test func aSongsLikelyKeyLeavesADamagedFileForTheSong() throws {

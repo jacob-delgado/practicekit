@@ -12,9 +12,9 @@ extension PlayerModel {
     /// The song's length in the previews.
     static let previewSeconds = 204.0
 
-    /// `song` loaded with sample shapes and `sections`, its player doing
-    /// what `playback` says, with no sound following it, `practicing`
-    /// practicing, or nobody with nil.
+    /// `song` loaded with sample shapes and `sections`, a solo among them
+    /// on rig B, its player doing what `playback` says, with no sound
+    /// following it, `practicing` practicing, or nobody with nil.
     static func preview(
         _ song: Song = PreviewLibrary.typicalSong, sections: [SongSection] = previewSections,
         problems: LibraryProblems = LibraryProblems(), playback: SongPlayback = .paused(.off),
@@ -22,8 +22,15 @@ extension PlayerModel {
     ) -> PlayerModel {
         loaded(
             song, problems: problems, stemPeaks: previewStemPeaks,
-            durationSeconds: previewSeconds, sections: sections, playback: playback,
-            practicing: practicing)
+            durationSeconds: previewSeconds, sections: sections,
+            rigs: previewRigs(for: sections), playback: playback, practicing: practicing)
+    }
+
+    /// Each solo of `sections` on rig B, as the sample song plays it.
+    private static func previewRigs(for sections: [SongSection]) -> SectionRigs {
+        var rigs = SectionRigs()
+        for solo in sections where solo.name == "Solo" { rigs.setSlot(1, of: solo.id) }
+        return rigs
     }
 
     /// The sample song loaded, as ``preview(_:sections:problems:)``, from a
@@ -155,15 +162,13 @@ extension PlayerModel {
     /// Intro to outro, with one chorus still a suggestion and a solo on
     /// rig B, each starting on a bar line as a song's sections do.
     static var previewSections: [SongSection] {
-        var solo = previewSection("Solo", bars: 60..<72)
-        solo.rigSlot = 1
-        return [
+        [
             previewSection("Intro", bars: 0..<4),
             previewSection("Verse", bars: 4..<20),
             previewChorus,
             previewSection("Verse", bars: 32..<48),
             previewSection("Chorus", bars: 48..<60, isConfirmed: false),
-            solo,
+            previewSection("Solo", bars: 60..<72),
             previewSection("Outro", bars: 72..<78),
         ]
     }

@@ -8,8 +8,9 @@ import SwiftData
 public enum RepCoverage: Hashable, Sendable {
     /// The whole song, no loop.
     case wholeSong
-    /// The section with identity `id` (its song section's), called `name`
-    /// when the rep was played.
+    /// The section with identity `id` (its song section's), called
+    /// `name`. A rep keeps the section, never its name, so one read back
+    /// is called as the section is now.
     case section(id: String, name: String)
     /// A loop over a stretch that isn't a section.
     case loop
@@ -51,12 +52,13 @@ extension RepCoverage {
         }
     }
 
-    /// The coverage kept as `kind`, with a section's identity and name; a
-    /// plain loop for a section without its identity.
-    init(kind: Kind, sectionID: String?, sectionName: String?) {
-        switch (kind, sectionID) {
+    /// The coverage kept as `kind`, over `section`: a plain loop for a
+    /// section without its section.
+    init(kind: Kind, section: SectionRecord?) {
+        switch (kind, section) {
         case (.song, _): self = .wholeSong
-        case (.section, let id?): self = .section(id: id, name: sectionName ?? "")
+        case (.section, let section?):
+            self = .section(id: section.id.uuidString, name: section.name)
         case (.click, _): self = .clickAlone
         case (.section, nil), (.loop, _): self = .loop
         }
@@ -75,8 +77,8 @@ extension SessionStep {
     /// What it works on of the session's song: its part, or the whole
     /// song.
     var ownCoverage: RepCoverage {
-        guard let id = itemSectionID else { return .wholeSong }
-        return .section(id: id, name: itemSectionName ?? "")
+        guard let part = itemSection else { return .wholeSong }
+        return .section(id: part.id.uuidString, name: part.name)
     }
 
     /// Its reps in stretches played back to back over the same of the
@@ -89,8 +91,6 @@ extension SessionStep {
             if let last = stretches.last, last.coverage == coverage,
                 coverage != .loop || Self.isSame(last.loop, rep.loop)
             {
-                // A section by its name when last played.
-                stretches[stretches.count - 1].coverage = coverage
                 stretches[stretches.count - 1].reps.append(rep)
             } else {
                 stretches.append(Stretch(coverage: coverage, loop: rep.loop, reps: [rep]))
@@ -109,7 +109,7 @@ extension SessionStep {
     /// Reps played back to back over the same, and the loop the first was
     /// played over.
     struct Stretch {
-        var coverage: RepCoverage
+        let coverage: RepCoverage
         let loop: RepLoop?
         var reps: [RepRecord]
     }
@@ -140,10 +140,17 @@ extension Journal {
 
     /// Keeps what `rep` covered, and the loop it was played over: in a
     /// step on the session's song, whatever it was; elsewhere, anything
-    /// but the whole song.
-    func mark(_ rep: RepRecord, covering coverage: RepCoverage, over loop: RepLoop?) {
+    /// but the whole song. A section of its song is kept by its record;
+    /// one no longer in the journal, removed while nothing named it, was
+    /// a loop over that passage, as its loop keeps it.
+    func mark(_ rep: RepRecord, covering coverage: RepCoverage, over loop: RepLoop?) throws {
         guard coverage != .wholeSong || rep.step.playsTheSessionsSong else { return }
-        rep.coverage = coverage
+        if case .section(let id, _) = coverage {
+            let section = try sectionRecord(id, of: rep.step.playedSong)
+            rep.cover(section == nil ? .loop : .section, section: section)
+        } else {
+            rep.cover(coverage.kind, section: nil)
+        }
         if coverage != .wholeSong { rep.loop = loop }
     }
 }

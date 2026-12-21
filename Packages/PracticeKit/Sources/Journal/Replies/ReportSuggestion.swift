@@ -74,8 +74,9 @@ public final class ReportSuggestion: PracticeItemColumns {
     var itemKindValue: String?
     /// The song of a goal's song item, or of a status.
     var itemSong: SongRecord?
-    /// A goal's section item, by identity.
-    var itemSectionID: String?
+    /// A goal's section item, one way: a section names no song, which is
+    /// the section's.
+    var itemSection: SectionRecord?
     /// A goal's scale or chord change item, by id.
     var itemID: String?
     /// A status, as a ``SongProgress/Status`` raw value.
@@ -120,7 +121,7 @@ public final class ReportSuggestion: PracticeItemColumns {
         dayValue = nil
         itemKindValue = nil
         itemSong = nil
-        itemSectionID = nil
+        itemSection = nil
         itemID = nil
         statusValue = nil
     }

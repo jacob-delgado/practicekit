@@ -10,6 +10,8 @@ import Testing
 struct PersonRemovalTests {
     private static let monday = Date(timeIntervalSince1970: 1_796_040_000)
     private static let song = SongID()
+    /// The song's verse, which history names.
+    private static let verse = SongSection(name: "Verse", start: 0, end: 30)
 
     /// One row of every model a person owns, for `person`, played at
     /// `date`.
@@ -37,23 +39,26 @@ struct PersonRemovalTests {
         try receiveReplies(in: journal, for: person, at: date)
     }
 
-    /// A session of a song step, a review step and a scale step, each
-    /// with what it works on, the first two with a rep, the review's
-    /// rated, and help shown and taken.
+    /// A session of a step on the song's verse, a review step and a
+    /// scale step, each with what it works on, the first two with a rep,
+    /// the review's rated, and help shown and taken.
     private static func practiceSession(
         in journal: Journal, for person: Person, at date: Date
     ) throws {
+        try journal.setSections(SongSections([verse]), of: song)
         let session = try journal.startSession(
             for: person, song: song,
             steps: [
-                SessionStep.Plan(step: .song, minutes: 10, item: .song(song)),
+                SessionStep.Plan(
+                    step: .song, minutes: 10, item: .section(id: verse.id.uuidString)),
                 SessionStep.Plan(step: .review, minutes: 5, item: .song(song)),
                 SessionStep.Plan(step: .scale, minutes: 5, item: .scale(id: "Am-1")),
             ],
             at: date)
         let steps = session.orderedSteps
         try journal.recordRep(
-            clean: true, coldRun: false, tempo: .song(atBPM: 90), in: steps[0], at: date)
+            clean: true, coldRun: false, tempo: .song(atBPM: 90),
+            covering: .section(id: verse.id.uuidString, name: verse.name), in: steps[0], at: date)
         try journal.recordRep(
             clean: true, coldRun: false, tempo: .song(atBPM: 90), in: steps[1], at: date + 300)
         try journal.keepRunThrough(
@@ -82,7 +87,7 @@ struct PersonRemovalTests {
 
     /// The models whose rows are a person's own.
     private static let peoplesModels = Set(Journal.schema.entities.map(\.name)).subtracting([
-        "Person", "RemovedPerson", "SongRecord",
+        "Person", "RemovedPerson", "SongRecord", "SectionRecord",
     ])
 
     /// How many rows of each model a person owns the journal holds.
@@ -129,14 +134,16 @@ struct PersonRemovalTests {
         try journal.beginRemoving(sam)
         try await journal.continueRemoval()
 
-        // Assert: Alex's alone are left, every song's record, and the
-        // record of Sam's removal, and the journal holds together
+        // Assert: Alex's alone are left, every song's record and its
+        // sections, and the record of Sam's removal, and the journal holds
+        // together
         let after = try journal.rowCounts()
         #expect(before.filter { $0.value == 0 }.keys.sorted() == ["RemovedPerson"])
         #expect(
             try Self.peoplesRows(in: journal)
                 == before.filter { Self.peoplesModels.contains($0.key) }.mapValues { $0 / 2 })
         #expect(after["SongRecord"] == before["SongRecord"])
+        #expect(after["SectionRecord"] == before["SectionRecord"])
         #expect(after["Person"] == 1)
         #expect(after["RemovedPerson"] == 1)
         #expect(try journal.people().map(\.name) == ["Alex"])

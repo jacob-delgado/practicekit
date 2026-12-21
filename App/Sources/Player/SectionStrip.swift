@@ -1,4 +1,5 @@
 import Library
+import PracticeVocabulary
 import SwiftUI
 
 /// The song's sections as labeled bands above the waveform, each at its
@@ -28,7 +29,7 @@ struct SectionStrip: View {
         return Button {
             model.jump(to: section)
         } label: {
-            Text(Self.title(of: section))
+            Text(Self.title(of: section, rigSlot: model.rigSlot(of: section)))
                 .font(.callout.weight(isPlaying ? .semibold : .regular))
                 .lineLimit(1)
                 .padding(.horizontal, 6)
@@ -49,12 +50,12 @@ struct SectionStrip: View {
         // Its whole name, which a narrow band cuts off, and what a click
         // does; the times alone said neither.
         .help(
-            "\(Self.title(of: section)), \(WaveformView.clock(section.start)) to \(WaveformView.clock(section.end)): click to play from here"
+            "\(Self.title(of: section, rigSlot: model.rigSlot(of: section))), \(WaveformView.clock(section.start)) to \(WaveformView.clock(section.end)): click to play from here"
         )
         .accessibilityLabel(
             "\(section.name)\(section.isConfirmed ? "" : ", suggested"), "
                 + "\(WaveformView.clock(section.start)) to \(WaveformView.clock(section.end))"
-                + (section.rigSlot.map { ", rig \(PlayModel.slotNames[$0])" } ?? "")
+                + (model.rigSlot(of: section).map { ", rig \(PlayModel.slotNames[$0])" } ?? "")
         )
         .contextMenu {
             Button("Loop \(section.name)") { model.loop(section) }
@@ -75,15 +76,15 @@ struct SectionStrip: View {
 }
 
 extension SectionStrip {
-    /// "Verse", "Chorus?" while suggested, and its rig when it has one:
-    /// "Solo · Rig B".
-    static func title(of section: SongSection) -> String {
+    /// "Verse", "Chorus?" while suggested, and the rig in `rigSlot` when
+    /// it plays one: "Solo · Rig B".
+    static func title(of section: SongSection, rigSlot: Int?) -> String {
         (section.isConfirmed ? section.name : section.name + "?")
-            + (section.rigSlot.map { " · Rig \(PlayModel.slotNames[$0])" } ?? "")
+            + (rigSlot.map { " · Rig \(PlayModel.slotNames[$0])" } ?? "")
     }
 
     private func rigBinding(_ section: SongSection) -> Binding<Int?> {
-        Binding(get: { section.rigSlot }, set: { model.setRig($0, for: section) })
+        Binding(get: { model.rigSlot(of: section) }, set: { model.setRig($0, for: section) })
     }
 }
 
@@ -99,7 +100,8 @@ struct SectionActions: View {
         Group {
             if let section {
                 FlowLayout(spacing: 10) {
-                    Text(SectionStrip.title(of: section)).fontWeight(.semibold)
+                    Text(SectionStrip.title(of: section, rigSlot: model.rigSlot(of: section)))
+                        .fontWeight(.semibold)
                     Button("Loop") { model.loop(section) }
                     if !section.isConfirmed {
                         Button("Looks Right") { model.confirm(section) }
@@ -122,7 +124,7 @@ struct SectionActions: View {
         Picker(
             "Rig",
             selection: Binding(
-                get: { section.rigSlot }, set: { model.setRig($0, for: section) })
+                get: { model.rigSlot(of: section) }, set: { model.setRig($0, for: section) })
         ) {
             Text("Keep").tag(Int?.none)
             ForEach(0..<4, id: \.self) { slot in

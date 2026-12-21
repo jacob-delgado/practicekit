@@ -63,7 +63,7 @@ struct BestTempoChart: View {
         }
         // A song's sections sharing a name are told apart by where they
         // start, which their song's sections say.
-        .task(id: model.tempo.lines) { model.readSectionStarts(of: songs) }
+        .task(id: model.tempo.lines) { model.readSectionStarts() }
     }
 
     private var chart: some View {

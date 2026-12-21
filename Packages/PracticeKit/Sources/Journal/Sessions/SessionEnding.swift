@@ -25,26 +25,22 @@ extension SessionStep {
         public var step: MethodStep
         /// Minutes planned.
         public var minutes: Int
-        /// What it works on: a part or a song, a scale or a chord change;
-        /// nil for a step on no one item. A song is kept only for a
-        /// review, which plays its own; another step on a song plays its
-        /// session's.
+        /// What it works on: a part of the session's song or a song, a
+        /// scale or a chord change; nil for a step on no one item. A song
+        /// is kept only for a review, which plays its own; another step on
+        /// a song plays its session's.
         public var item: PracticeItem?
-        /// The name of the part `item` names: "Chorus".
-        public var sectionName: String?
         /// The warm-up's exercise, by its id in Practice's catalog.
         public var exerciseID: String?
 
-        /// `step` for `minutes`, on `item` (the part called
-        /// `sectionName`), or the warm-up exercise `exerciseID`.
+        /// `step` for `minutes`, on `item`, or the warm-up exercise
+        /// `exerciseID`.
         public init(
-            step: MethodStep, minutes: Int, item: PracticeItem? = nil,
-            sectionName: String? = nil, exerciseID: String? = nil
+            step: MethodStep, minutes: Int, item: PracticeItem? = nil, exerciseID: String? = nil
         ) {
             self.step = step
             self.minutes = minutes
             self.item = item
-            self.sectionName = sectionName
             self.exerciseID = exerciseID
         }
     }
@@ -52,7 +48,8 @@ extension SessionStep {
 
 extension Journal {
     /// Starts a session for `person` on `song` with its planned steps, in
-    /// one save. It is planned for their minutes.
+    /// one save. It is planned for their minutes. A part not of `song`
+    /// is refused (``Failure/sectionUnknown``).
     public func startSession(
         for person: Person, song: SongID?, steps: [SessionStep.Plan], at date: Date
     ) throws -> PracticeSession {
@@ -64,19 +61,18 @@ extension Journal {
                 let step = SessionStep(
                     session: session, order: order, step: plan.step, plannedMinutes: plan.minutes)
                 context.insert(step)
-                try keep(plan.item, sectionName: plan.sectionName, in: step)
+                try keep(plan.item, in: step)
                 if plan.step == .warmUp { step.itemID = plan.exerciseID }
             }
             return session
         }
     }
 
-    /// Keeps `item` as what `step` works on, the part being called
-    /// `sectionName`: a part, a scale or a change by its identity, and a
-    /// review's song. Another step's song is its session's.
-    private func keep(_ item: PracticeItem?, sectionName: String?, in step: SessionStep) throws {
-        step.itemSectionID = nil
-        step.itemSectionName = nil
+    /// Keeps `item` as what `step` works on: a part of the session's song
+    /// by its record, a scale or a change by its identity, and a review's
+    /// song. Another step's song is its session's.
+    private func keep(_ item: PracticeItem?, in step: SessionStep) throws {
+        step.itemSection = nil
         step.itemID = nil
         step.reviewedSong = nil
         switch (step.kind, item) {
@@ -84,8 +80,10 @@ extension Journal {
             step.reviewedSong = try record(of: song)
         case (.hearIt, .section(let id)), (.song, .section(let id)),
             (.eyesClosed, .section(let id)):
-            step.itemSectionID = id
-            step.itemSectionName = sectionName
+            guard let part = try sectionRecord(id, of: step.session.song) else {
+                throw Failure.sectionUnknown
+            }
+            step.itemSection = part
         case (.scale, .scale(let id)), (.chordChanges, .change(let id)):
             step.itemID = id
         default:
@@ -113,20 +111,17 @@ extension Journal {
         }
     }
 
-    /// Keeps that step `order` of `session` works on `item` (the part
-    /// called `sectionName`) after all: a scale changed in its step. Once
-    /// the step has runs, they stay what they were played on, so the step
-    /// is left on no one item.
+    /// Keeps that step `order` of `session` works on `item` after all: a
+    /// scale changed in its step. Once the step has runs, they stay what
+    /// they were played on, so the step is left on no one item.
     public func change(
-        stepAt order: Int, of session: PracticeSession, to item: PracticeItem?,
-        sectionName: String? = nil
+        stepAt order: Int, of session: PracticeSession, to item: PracticeItem?
     ) throws {
         try write {
             guard let step = session.orderedSteps.first(where: { $0.order == order }) else {
                 return
             }
-            try keep(
-                step.orderedReps.isEmpty ? item : nil, sectionName: sectionName, in: step)
+            try keep(step.orderedReps.isEmpty ? item : nil, in: step)
         }
     }
 

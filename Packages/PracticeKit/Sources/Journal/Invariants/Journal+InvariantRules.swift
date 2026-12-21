@@ -6,7 +6,8 @@ extension Journal {
     /// `docs/data-model.md`, *Rules a journal keeps*.
     static var invariantRules: [InvariantRule] {
         keyRules + positionRules + oneWayLinks.map(linkRule) + sessionFaceRules + itemFaceRules
-            + replyFaceRules + songFaceRules + [commentSessionRule, importingSongRule]
+            + replyFaceRules + songFaceRules + sectionRules
+            + [commentSessionRule, importingSongRule]
     }
 
     /// The natural keys the listing notes, by model.
@@ -21,6 +22,7 @@ extension Journal {
             .key(Person.self, "(id)") { [$0.id] },
             .key(RemovedPerson.self, "(id)") { [$0.id] },
             .key(SongRecord.self, "(id)") { [$0.id] },
+            .key(SectionRecord.self, "(id)") { [$0.id] },
             .key(SongProgress.self, "(person, song)") {
                 [$0.person.persistentModelID, $0.song.persistentModelID]
             },

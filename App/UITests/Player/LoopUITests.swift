@@ -164,92 +164,6 @@ final class LoopUITests: UITestCase {
         XCTAssertTrue(firstTime.appears(within: 5))
     }
 
-    @MainActor
-    func testALoopIsntSavedOverSectionsThatCouldntBeRead() throws {
-        // Arrange: a song whose sections couldn't be read, its opening
-        // looped
-        let app = FixtureLibrary(songs: ["Song Parts"], lockedFile: "Song Parts/sections.json")
-            .launch()
-        app.outlines["Songs"].staticTexts["Song Parts"].click()
-        let banner = app.descendants(matching: .any)["Library problem"]
-        XCTAssertTrue(banner.appears(within: 10))
-        app.buttons["Play"].click()
-        XCTAssertTrue(Self.songMoved(in: app))
-        app.typeKey("]", modifierFlags: [])
-
-        // Act: save it as a section
-        app.typeKey("s", modifierFlags: [.command, .option])
-        XCTAssertTrue(app.sheets.staticTexts["Save Loop as Section"].appears(within: 5))
-        app.sheets.textFields.firstMatch.click()
-        app.typeText("Intro")
-        app.sheets.buttons["Save"].click()
-
-        // Assert: refused, as it would erase them, said, and not shown as
-        // if it were kept
-        let refused = "Your change to Song Parts's sections wasn't saved"
-        XCTAssertTrue(
-            banner.staticTexts.matching(
-                NSPredicate(format: "label BEGINSWITH %@ OR value BEGINSWITH %@", refused, refused)
-            ).firstMatch.appears(within: 5))
-        XCTAssertFalse(
-            app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Intro, '")).firstMatch
-                .exists)
-    }
-
-    /// Sections suggested as a song opens that couldn't be saved aren't
-    /// asked about at Quit: the person changed nothing, and the next
-    /// opening suggests them again.
-    @MainActor
-    func testSuggestedSectionsThatCouldntBeSavedArentAskedAboutAtQuit() throws {
-        // Arrange: a song a minute long, with parts to suggest, whose
-        // folder can't be written to, so the suggestions' save failed
-        let app = FixtureLibrary(songs: ["Long Song"], readOnlySong: "Long Song").launch()
-        app.outlines["Songs"].staticTexts["Long Song"].click()
-        let suggested = app.buttons.matching(.words(containing: ", suggested, ")).firstMatch
-        XCTAssertTrue(suggested.appears(within: 20), "suggested")
-        let banner = app.descendants(matching: .any)["Library problem"]
-        let notSaved = banner.staticTexts.matching(.text(beginning: "Couldn't save Long Song's "))
-        XCTAssertTrue(notSaved.firstMatch.appears(within: 10), "not saved")
-
-        // Act
-        app.typeKey("q", modifierFlags: .command)
-
-        // Assert: quit, unasked
-        let quit = app.wait(for: .notRunning, timeout: 10)
-        XCTAssertFalse(!quit && app.dialogs.firstMatch.exists, "asked about the sections")
-        XCTAssertTrue(quit, "quit")
-    }
-
-    /// Sections suggested as a song opens aren't saved over the person's
-    /// whose save waits for Try Again, which their save would stand in
-    /// for.
-    @MainActor
-    func testSectionsWaitingToBeSavedArentSuggestedOver() throws {
-        // Arrange: a song a minute long, with parts to suggest, whose
-        // folder can't be written to; the person says one is right, and
-        // that save waits
-        let app = FixtureLibrary(songs: ["Long Song"], readOnlySong: "Long Song").launch()
-        let sidebar = app.outlines["Songs"]
-        sidebar.staticTexts["Long Song"].click()
-        let suggested = app.buttons.matching(.words(containing: ", suggested, ")).firstMatch
-        XCTAssertTrue(suggested.appears(within: 20), "suggested")
-        suggested.rightClick()
-        app.menuItems["Looks Right"].click()
-        let banner = app.descendants(matching: .any)["Library problem"]
-        let waits = banner.staticTexts.matching(.words(containing: "keeps what wasn't saved"))
-        XCTAssertTrue(waits.firstMatch.appears(within: 5), "the person's sections wait")
-
-        // Act: leave the song for Today, then come back until it is heard,
-        // its beats found once any suggestions would show
-        sidebar.staticTexts["Today"].click()
-        XCTAssertTrue(suggested.disappears(within: 10), "the song closes")
-        sidebar.staticTexts["Long Song"].click()
-        XCTAssertTrue(app.checkBoxes["Click along with the band"].appears(within: 30), "heard")
-
-        // Assert: not suggested again
-        XCTAssertFalse(suggested.exists)
-    }
-
     /// Its name typed whole: G (No Guitar) and R (Record), the Playback
     /// menu's plain keys, go to the field while it has the keyboard.
     @MainActor
@@ -369,17 +283,6 @@ extension LoopUITests {
         return app.staticTexts.matching(
             NSPredicate(format: "label == %@ OR value == %@", words, words)
         ).firstMatch
-    }
-
-    /// Whether the song has left its start, read from the position
-    /// slider's value in seconds, which stays past the start once a
-    /// four-second song has played to its end: a slow runner can look after
-    /// the whole song, past the moment ``clockMoved(in:)`` reads. `]` there
-    /// loops the whole song. Not `normalizedSliderPosition`: the waveform's
-    /// slider has no orientation, and CI read it as 0 at the song's end.
-    @MainActor
-    private static func songMoved(in app: XCUIApplication) -> Bool {
-        app.sliders["Song position"].satisfies(within: 10) { ($0.value as? Double ?? 0) > 0 }
     }
 
     /// Whether the play clock shows a time past the start: waiting for one

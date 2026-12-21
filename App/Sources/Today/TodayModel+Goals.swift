@@ -139,28 +139,33 @@ extension TodayModel {
         }
     }
 
-    /// What a goal's part is called once no song in the library has it.
-    static let partGone = "A part no longer in its song"
+    /// What a goal's part is called while its song isn't in the library.
+    static let partGone = "A part of a song not in your library"
 
     /// The parts of songs Today's goals and suggestions are on, by
-    /// section ID, as they read: "Harbor Road, Verse". The song chosen's
-    /// are all there, for a goal about to be added; each other song's
-    /// sections are read only until every part wanted is found.
+    /// section ID, as they read: "Harbor Road, Verse", each as the journal
+    /// keeps it now, one removed from its song too. The song chosen's are
+    /// all there, for a goal about to be added. A part of a song not among
+    /// `songs` isn't.
     func readGoalParts(in songs: [Song]) {
-        var wanted = goalPartsSource.sections
-        var parts: [String: GoalPart] = [:]
-        let chosen = songs.filter { $0.id == songID }
-        for song in chosen + songs.filter({ $0.id != songID }) {
-            let isChosen = song.id == songID
-            guard isChosen || !wanted.isEmpty else { break }
-            for section in SongSections.peek(from: song.folder).all {
-                let id = section.id.uuidString
-                guard isChosen || wanted.contains(id) else { continue }
-                parts[id] = GoalPart(name: "\(song.name), \(section.name)", song: song.id)
-                wanted.remove(id)
+        let source = goalPartsSource
+        let titles = Dictionary(
+            songs.map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
+        problems.attempt(.notRead("your goals' parts")) { [self] in
+            var parts: [String: GoalPart] = [:]
+            let kept = try journal.sections(withIDs: source.sections).values.map {
+                ($0.song, $0.section)
             }
+            let chosen = try source.song.map { song in
+                try journal.sections(of: song).all.map { (song, $0) }
+            }
+            for (song, section) in kept + (chosen ?? []) {
+                guard let title = titles[song] else { continue }
+                parts[section.id.uuidString] = GoalPart(
+                    name: "\(title), \(section.name)", song: song)
+            }
+            goalParts = parts
         }
-        goalParts = parts
     }
 
     /// What ``readGoalParts(in:)`` reads for: the song chosen, and the

@@ -83,6 +83,7 @@ struct ReportStepLineTests {
         // Arrange: a review of Song B with the guitar off, a miss that kept
         // going and slipped in the bridge, then two clean reps of it
         let journal = try Journal.inMemory(knowing: songA, songB)
+        let bridge = try journal.section("Bridge", of: songB)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try journal.startSession(
             for: sam, song: songA,
@@ -98,7 +99,7 @@ struct ReportStepLineTests {
         try journal.keepRunThrough(
             ReviewRun.Rating(
                 kind: .review, ending: .keptGoing,
-                slippedIn: ReviewRun.Part(id: "bridge", name: "Bridge")),
+                slippedIn: ReviewRun.Part(id: bridge, name: "Bridge")),
             ofRunAt: Self.monday + 20, in: step)
         for offset in 2...3 {
             try journal.recordRep(

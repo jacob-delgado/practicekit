@@ -12,6 +12,10 @@ private let basketCase = SongID()
 private let basketCaseCover = SongID()
 /// The library holding Basket Case.
 private let library = [(id: basketCase, title: "Basket Case")]
+/// Basket Case's verse.
+private let verse = SongSection(name: "Verse", start: 0, end: 10)
+/// Basket Case's chorus.
+private let chorus = SongSection(name: "Chorus", start: 10, end: 20)
 
 @MainActor
 struct ReplyGoalTests {
@@ -23,6 +27,7 @@ struct ReplyGoalTests {
     private static func journal() throws -> (Journal, Person) {
         let journal = try Journal.inMemory(
             knowing: [basketCase: "Basket Case", basketCaseCover: "Basket Case"])
+        try journal.setSections(SongSections([verse, chorus]), of: basketCase)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try journal.startSession(
             for: sam, song: basketCase, steps: [(.song, 10)], at: monday)
@@ -191,17 +196,15 @@ struct ReplyGoalTests {
         // Arrange
         let (journal, sam) = try Self.journal()
         let parts = [
-            PracticeReport.Part(id: "verse-id", name: "Verse"),
-            PracticeReport.Part(id: "chorus-id", name: "Chorus"),
+            PracticeReport.Part(id: verse.id.uuidString, name: "Verse"),
+            PracticeReport.Part(id: chorus.id.uuidString, name: "Chorus"),
         ]
         let package = FileManager.default.temporaryDirectory.appending(
             path: "Sections-\(UUID().uuidString).practicekit")
         defer { try? FileManager.default.removeItem(at: package) }
 
         // Act: shared, and opened
-        try PracticeReport.make(
-            from: journal, for: sam, in: Self.week, sections: [basketCase: parts]
-        ).write(to: package)
+        try PracticeReport.make(from: journal, for: sam, in: Self.week).write(to: package)
         let read = try PracticeReport.read(from: package)
 
         // Assert
@@ -212,13 +215,15 @@ struct ReplyGoalTests {
     @Test(arguments: [
         (
             PracticeReport.SuggestedGoal.Target.tempo(
-                song: "Basket Case", bpm: 90, part: .init(id: "chorus-id", name: "Chorus")),
-            Goal.Aim.tempo(.speed(0.9), on: .section(id: "chorus-id"))
+                song: "Basket Case", bpm: 90,
+                part: .init(id: chorus.id.uuidString, name: "Chorus")),
+            Goal.Aim.tempo(.speed(0.9), on: .section(id: chorus.id.uuidString))
         ),
         (
             .cleanStreak(
-                song: "Basket Case", count: 10, part: .init(id: "chorus-id", name: "Chorus")),
-            .streak(count: 10, on: .section(id: "chorus-id"))
+                song: "Basket Case", count: 10,
+                part: .init(id: chorus.id.uuidString, name: "Chorus")),
+            .streak(count: 10, on: .section(id: chorus.id.uuidString))
         ),
     ])
     func aGoalOnASectionCountsThatSectionsReps(

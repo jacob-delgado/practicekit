@@ -5,14 +5,17 @@ import SwiftData
 extension Journal {
     /// Marks every run of `person`'s over a plain loop of `song` over the
     /// same passage as `seconds`, each by its own leeway, as covering the
-    /// section with identity `sectionID`, called `name`: a loop since
-    /// saved as that section, so its runs are charted as the section's,
-    /// earlier days' too.
+    /// section `sectionID` names: a loop since saved as that section, so
+    /// its runs are charted as the section's, earlier days' too. A section
+    /// not of `song` is refused (``Failure/sectionUnknown``).
     public func markLoopRuns(
         over seconds: ClosedRange<Double>, ofSong song: SongID, for person: Person,
-        asSection sectionID: String, named name: String
+        asSection sectionID: String
     ) throws {
         try write {
+            guard let section = try sectionRecord(sectionID, of: try record(of: song)) else {
+                throw Failure.sectionUnknown
+            }
             let id = person.persistentModelID
             let loop = RepCoverage.Kind.loop.rawValue
             let reps = try context.fetch(
@@ -23,7 +26,7 @@ extension Journal {
                     }))
             for rep in reps where rep.step.session.songID == song {
                 guard rep.loop?.isSame(as: seconds) == true else { continue }
-                rep.coverage = .section(id: sectionID, name: name)
+                rep.cover(.section, section: section)
             }
         }
     }

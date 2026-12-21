@@ -396,24 +396,22 @@ extension ProgressModel {
 }
 
 extension ProgressModel {
-    /// Reads where the sections with a line start, from `songs`' section
-    /// files, for those that share a name with another of their song's:
-    /// a found song's choruses are all "Chorus".
-    func readSectionStarts(of songs: [Song]) {
+    /// Reads where the sections with a line start, from the journal, for
+    /// those that share a name with another of their song's: a found
+    /// song's choruses are all "Chorus".
+    func readSectionStarts() {
         let tempo = figures.tempo
         let sections = tempo.lines.filter { $0.sectionID != nil }
         let byName = Dictionary(grouping: sections) {
             [$0.song.folderName, tempo.sectionNames[$0] ?? ""]
         }
         let repeated = byName.values.filter { $0.count > 1 }.flatMap(\.self)
-        var read: [SongID: SongSections] = [:]
-        sectionStarts = repeated.reduce(into: [:]) { starts, line in
-            guard let song = songs.first(where: { $0.id == line.song }) else {
-                return
+        let journal = journal
+        problems.attempt(.notRead("your progress")) { [self] in
+            let kept = try journal.sections(withIDs: Set(repeated.compactMap(\.sectionID)))
+            sectionStarts = repeated.reduce(into: [:]) { starts, line in
+                starts[line] = line.sectionID.flatMap { kept[$0]?.section.start }
             }
-            let kept = read[line.song] ?? SongSections.peek(from: song.folder)
-            read[line.song] = kept
-            starts[line] = kept.all.first { $0.id.uuidString == line.sectionID }?.start
         }
     }
 }

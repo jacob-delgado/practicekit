@@ -57,9 +57,9 @@ public final class Goal: PracticeItemColumns {
     var itemKindValue: String?
     /// The song it is for.
     var itemSong: SongRecord?
-    /// The section it is for, by identity: a section names no song, which
-    /// is the section's.
-    var itemSectionID: String?
+    /// The section it is for, one way: a section names no song, which is
+    /// the section's.
+    var itemSection: SectionRecord?
     /// The scale or chord change it is for, by its id in the catalogs.
     var itemID: String?
     /// Whether it was met.

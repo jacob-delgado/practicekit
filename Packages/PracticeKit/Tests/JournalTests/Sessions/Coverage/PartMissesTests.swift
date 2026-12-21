@@ -13,16 +13,30 @@ private let songB = SongID()
 @MainActor
 struct PartMissesTests {
     private static let noon = Date(timeIntervalSince1970: 1_796_040_000)
-    private static let chorus = RepCoverage.section(id: "chorus-id", name: "Chorus")
-    private static let verse = RepCoverage.section(id: "verse-id", name: "Verse")
+    /// Song A's verse and chorus, as the journal keeps them.
+    private static let sections = [
+        SongSection(name: "Verse", start: 10, end: 30),
+        SongSection(name: "Chorus", start: 30, end: 50),
+    ]
+    private static let verseID = sections[0].id.uuidString
+    private static let chorusID = sections[1].id.uuidString
+    private static let chorus = RepCoverage.section(id: chorusID, name: "Chorus")
+    private static let verse = RepCoverage.section(id: verseID, name: "Verse")
     /// Song A's parts: the verse, then the chorus; five clean in a row
     /// fix one.
     private static let songAParts = PartsOfSong(
         song: songA,
         sections: [
-            .init(id: "verse-id", seconds: 10...30), .init(id: "chorus-id", seconds: 30...50),
+            .init(id: verseID, seconds: 10...30), .init(id: chorusID, seconds: 30...50),
         ],
         cleanToPass: 5)
+
+    /// A journal that knows Song A, with its verse and chorus, and Song B.
+    private static func journal() throws -> Journal {
+        let journal = try Journal.inMemory(knowing: songA, songB)
+        try journal.setSections(SongSections(sections), of: songA)
+        return journal
+    }
 
     /// `person`'s session on `song` at `date`, one song step with reps
     /// clean or missed over what each covered; finished unless `finished`
@@ -50,7 +64,7 @@ struct PartMissesTests {
     @Test func eachPartsMissesTodayAreCounted() throws {
         // Arrange: two misses over the chorus and one over the verse, in
         // two sessions; a clean run and a miss over the whole song
-        let journal = try Journal.inMemory(knowing: songA, songB)
+        let journal = try Self.journal()
         let sam = try journal.addPerson(named: "Sam", role: .student)
         try Self.session(
             [(false, Self.chorus), (true, Self.chorus), (false, .wholeSong)], by: sam,
@@ -64,12 +78,12 @@ struct PartMissesTests {
             Self.songAParts, for: sam, onDayOf: Self.noon + 7_200)
 
         // Assert
-        #expect(misses == ["chorus-id": 2, "verse-id": 1])
+        #expect(misses == [Self.chorusID: 2, Self.verseID: 1])
     }
 
     @Test func aPartPlayedCleanUntilItPassedHasNoMissesLeft() throws {
         // Arrange: two misses over the verse, then five clean over it
-        let journal = try Journal.inMemory(knowing: songA, songB)
+        let journal = try Self.journal()
         let sam = try journal.addPerson(named: "Sam", role: .student)
         try Self.session(
             [(false, Self.verse), (false, Self.verse)]
@@ -86,7 +100,7 @@ struct PartMissesTests {
     @Test func aPassNeedsItsCleanRunsInARow() throws {
         // Arrange: three misses over the verse, three clean, the chorus
         // played, then two clean over the verse: five clean, not in a row
-        let journal = try Journal.inMemory(knowing: songA, songB)
+        let journal = try Self.journal()
         let sam = try journal.addPerson(named: "Sam", role: .student)
         try Self.session(
             Array(repeating: (false, Self.verse), count: 3)
@@ -99,13 +113,13 @@ struct PartMissesTests {
         let misses = try journal.missesByPart(Self.songAParts, for: sam, onDayOf: Self.noon)
 
         // Assert
-        #expect(misses == ["verse-id": 3])
+        #expect(misses == [Self.verseID: 3])
     }
 
     @Test func fiveCleanInARowOverTheWholeSongPassEveryPart() throws {
         // Arrange: misses over both parts, then five clean over the whole
         // song
-        let journal = try Journal.inMemory(knowing: songA, songB)
+        let journal = try Self.journal()
         let sam = try journal.addPerson(named: "Sam", role: .student)
         try Self.session(
             [(false, Self.verse), (false, Self.chorus)]
@@ -122,7 +136,7 @@ struct PartMissesTests {
     @Test func cleanRunsOnALoopInsideAPartDontPassIt() throws {
         // Arrange: a miss on two bars inside the verse, then five clean on
         // them: the verse as a whole still has to pass
-        let journal = try Journal.inMemory(knowing: songA, songB)
+        let journal = try Self.journal()
         let sam = try journal.addPerson(named: "Sam", role: .student)
         try Self.session(
             [(false, .loop)] + Array(repeating: (true, .loop), count: 5),
@@ -132,7 +146,7 @@ struct PartMissesTests {
         let misses = try journal.missesByPart(Self.songAParts, for: sam, onDayOf: Self.noon)
 
         // Assert
-        #expect(misses == ["verse-id": 1])
+        #expect(misses == [Self.verseID: 1])
     }
 
     @Test func aLoopWhereTwoPartsOverlapCountsInTheLater() throws {
@@ -141,10 +155,11 @@ struct PartMissesTests {
         let song = PartsOfSong(
             song: songA,
             sections: [
-                .init(id: "verse-id", seconds: 10...30), .init(id: "chorus-id", seconds: 28...50),
+                .init(id: Self.verseID, seconds: 10...30),
+                .init(id: Self.chorusID, seconds: 28...50),
             ],
             cleanToPass: 5)
-        let journal = try Journal.inMemory(knowing: songA, songB)
+        let journal = try Self.journal()
         let sam = try journal.addPerson(named: "Sam", role: .student)
         try Self.session(
             [(false, .loop)], over: RepLoop(seconds: 26...32, leeway: 2), by: sam, in: journal)
@@ -153,12 +168,12 @@ struct PartMissesTests {
         let misses = try journal.missesByPart(song, for: sam, onDayOf: Self.noon)
 
         // Assert
-        #expect(misses == ["chorus-id": 1])
+        #expect(misses == [Self.chorusID: 1])
     }
 
     @Test func aLoopOutsideEveryPartCountsInNone() throws {
         // Arrange: a miss on a loop past the song's last part
-        let journal = try Journal.inMemory(knowing: songA, songB)
+        let journal = try Self.journal()
         let sam = try journal.addPerson(named: "Sam", role: .student)
         try Self.session(
             [(false, .loop)], over: RepLoop(seconds: 60...64, leeway: 2), by: sam, in: journal)
@@ -172,7 +187,7 @@ struct PartMissesTests {
 
     @Test func aMissOnALoopInsideAPartIsAMissThere() throws {
         // Arrange: a miss on two bars inside the verse, looped on their own
-        let journal = try Journal.inMemory(knowing: songA, songB)
+        let journal = try Self.journal()
         let sam = try journal.addPerson(named: "Sam", role: .student)
         try Self.session(
             [(false, .loop)], over: RepLoop(seconds: 14...18, leeway: 2), by: sam, in: journal)
@@ -181,12 +196,12 @@ struct PartMissesTests {
         let misses = try journal.missesByPart(Self.songAParts, for: sam, onDayOf: Self.noon)
 
         // Assert
-        #expect(misses == ["verse-id": 1])
+        #expect(misses == [Self.verseID: 1])
     }
 
     @Test func anotherSongsOrAnotherDaysMissesArentCounted() throws {
         // Arrange
-        let journal = try Journal.inMemory(knowing: songA, songB)
+        let journal = try Self.journal()
         let sam = try journal.addPerson(named: "Sam", role: .student)
         try Self.session(on: songB, [(false, Self.chorus)], by: sam, in: journal)
         try Self.session(at: Self.noon - 86_400, [(false, Self.chorus)], by: sam, in: journal)
@@ -200,7 +215,7 @@ struct PartMissesTests {
 
     @Test func theSessionUnderWayCounts() throws {
         // Arrange: today's first stretch, not yet finished
-        let journal = try Journal.inMemory(knowing: songA, songB)
+        let journal = try Self.journal()
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let underWay = try Self.session(
             [(false, Self.verse), (false, Self.verse)], finished: false, by: sam, in: journal)
@@ -210,12 +225,12 @@ struct PartMissesTests {
             Self.songAParts, for: sam, onDayOf: Self.noon + 60, alsoIn: underWay)
 
         // Assert
-        #expect(misses == ["verse-id": 2])
+        #expect(misses == [Self.verseID: 2])
     }
 
     @Test func aRunThroughThatSlippedInAPartIsAMissThere() throws {
         // Arrange: a review of Song A that slipped in the verse
-        let journal = try Journal.inMemory(knowing: songA, songB)
+        let journal = try Self.journal()
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try journal.startSession(
             for: sam, song: songB,
@@ -229,13 +244,13 @@ struct PartMissesTests {
         try journal.keepRunThrough(
             ReviewRun.Rating(
                 kind: .review, ending: .stopped,
-                slippedIn: ReviewRun.Part(id: "verse-id", name: "Verse")),
+                slippedIn: ReviewRun.Part(id: Self.verseID, name: "Verse")),
             ofRunAt: Self.noon + 60, in: step)
 
         // Act
         let misses = try journal.missesByPart(Self.songAParts, for: sam, onDayOf: Self.noon)
 
         // Assert
-        #expect(misses == ["verse-id": 1])
+        #expect(misses == [Self.verseID: 1])
     }
 }

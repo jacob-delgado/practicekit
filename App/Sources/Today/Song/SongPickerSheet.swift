@@ -8,11 +8,9 @@ import SwiftUI
 struct SongPickerSheet: View {
     let songs: [Song]
     let choose: (SongID, SongSection?) -> Void
-    /// A song's parts that can be chosen: its confirmed sections, as kept
-    /// beside it.
-    var parts: (Song) -> [SongSection] = {
-        SongSections.peek(from: $0.folder).all.filter(\.isConfirmed)
-    }
+    /// The parts of songs that can be chosen, by song: their confirmed
+    /// sections, read as the sheet opens.
+    let parts: ([Song]) -> [SongID: [SongSection]]
     @Environment(\.dismiss) private var dismiss
     @State private var sections: [Song.ID: [SongSection]] = [:]
     @State private var selection: Choice?
@@ -69,11 +67,7 @@ struct SongPickerSheet: View {
         }
         .padding(20)
         .frame(width: 420)
-        .task {
-            sections = songs.reduce(into: [:]) { sections, song in
-                sections[song.id] = parts(song)
-            }
-        }
+        .task { sections = parts(songs) }
     }
 
     /// Works on `choice`, the song or its section, and closes.
@@ -89,15 +83,16 @@ struct SongPickerSheet: View {
 #Preview("Songs and their sections") {
     SongPickerSheet(
         songs: PreviewLibrary.playableSongs, choose: { _, _ in },
-        parts: { song in
-            guard song == PreviewLibrary.typicalSong else { return [] }
-            return [
-                SongSection(name: "Verse", start: 12, end: 41),
-                SongSection(name: "Chorus", start: 41, end: 63),
+        parts: { _ in
+            [
+                PreviewLibrary.typicalSong.id: [
+                    SongSection(name: "Verse", start: 12, end: 41),
+                    SongSection(name: "Chorus", start: 41, end: 63),
+                ]
             ]
         })
 }
 
 #Preview("No song can play yet") {
-    SongPickerSheet(songs: [], choose: { _, _ in })
+    SongPickerSheet(songs: [], choose: { _, _ in }, parts: { _ in [:] })
 }

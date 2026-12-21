@@ -42,12 +42,12 @@ struct PlayerControls: View {
             }
             // Only once a section has a rig: before that, choosing how rigs
             // change means nothing to a person without a rig set up.
-            if model.sections.all.contains(where: { $0.rigSlot != nil }) {
+            if model.anySectionRig {
                 GridRow {
                     Text("Rig changes").fontWeight(.medium)
                     Picker("Rig changes", selection: $model.rigSwitching) {
-                        Text("By Section").tag(SongSections.RigSwitching.bySection)
-                        Text("With My Pedal").tag(SongSections.RigSwitching.withPedal)
+                        Text("By Section").tag(SectionRigs.RigSwitching.bySection)
+                        Text("With My Pedal").tag(SectionRigs.RigSwitching.withPedal)
                     }
                     .pickerStyle(.segmented)
                     .labelsHidden()

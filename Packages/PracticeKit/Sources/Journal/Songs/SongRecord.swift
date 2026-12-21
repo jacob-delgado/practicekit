@@ -49,6 +49,13 @@ final class SongRecord {
     var guitarTuningValue = GuitarTuning.standard.rawValue
     /// The fret of the band's capo, as a person said; 0 for none.
     var recordedCapo = 0
+    /// When sections were first found in its sound, none found included;
+    /// nil until then. The song opening looks for them only while nil,
+    /// so a person who removed every one keeps none.
+    var sectionsFoundAt: Date?
+    /// Its sections, retired ones too.
+    @Relationship(deleteRule: .cascade, inverse: \SectionRecord.song)
+    var sections: [SectionRecord]? = []
 
     /// Where a song's import is: begun, its folder not yet in the library,
     /// or done. Only a ready song is listed, and only one is named by
