@@ -86,7 +86,12 @@ struct LearnView: View {
         .task { model.refresh() }
         // A melody or a progression stops with the page.
         .onDisappear { model.stopSounds() }
-        .task(id: songs.map(\.id)) { songKeys = model.likelyKeys(of: songs) }
+        .task(id: songs.map(\.id)) {
+            let keys = await model.likelyKeys(of: songs)
+            // A newer list of songs has taken over.
+            guard !Task.isCancelled else { return }
+            songKeys = keys
+        }
     }
 
     private var shownName: String {

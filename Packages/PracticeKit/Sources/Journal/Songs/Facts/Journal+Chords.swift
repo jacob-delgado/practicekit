@@ -86,29 +86,6 @@ extension Journal {
         }
     }
 
-    /// Each of `songs`' likely key, by song: the key a person chose, or
-    /// else the likeliest from the key heard and its chords, typed or,
-    /// with none typed, found. A song with nothing to go on, or one the
-    /// journal has no record of, has none. Every song's chords in time
-    /// may be many rows, so they are read in a context that never saves.
-    public func likelyKeys(of songs: Set<SongID>) throws -> [SongID: ModalScale] {
-        let reading = ModelContext(container)
-        reading.autosaveEnabled = false
-        let uuids = songs.map(\.uuid)
-        let records = try reading.fetch(
-            FetchDescriptor<SongRecord>(predicate: #Predicate { uuids.contains($0.id) }))
-        var keys: [SongID: ModalScale] = [:]
-        for record in records {
-            let typed = Self.progression(of: record)
-            let found =
-                typed.isEmpty
-                ? ChordTimeline(changes: (record.timeline ?? []).compactMap(\.change)).changes
-                    .map(\.chord) : []
-            keys[record.songID] = record.key.likely(typed: typed, found: found)
-        }
-        return keys
-    }
-
     /// Keeps `found` as `record`'s chords in time, found at `date`, with
     /// no one's corrections.
     private func keepFound(_ found: [ChordTimeline.Change], in record: SongRecord, at date: Date) {
