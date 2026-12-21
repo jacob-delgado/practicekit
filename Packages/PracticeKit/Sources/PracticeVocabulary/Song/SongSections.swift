@@ -31,6 +31,33 @@ public struct SongSection: Equatable, Sendable, Identifiable {
 
     /// The section as a range of seconds.
     public var range: ClosedRange<Double> { start...end }
+
+    /// The share of the shorter of two sections they overlap by, at
+    /// least, to be the same part of the song (``isSamePart(as:leeway:)``).
+    public static let samePartOverlap = 0.8
+
+    /// Whether `other` is the same part of the song as this one, marked
+    /// apart (found in the sound, or marked again by hand): each edge
+    /// within `leeway` seconds of its own, a bar as the player looks,
+    /// and the two overlapping by at least 80% of the shorter
+    /// (``samePartOverlap``). So a chorus found a beat inside one kept
+    /// is that chorus, and a riff inside a verse isn't the verse.
+    public func isSamePart(as other: SongSection, leeway: Double) -> Bool {
+        // A hundredth of a second for the seconds' rounding.
+        let tolerance = 0.01
+        guard abs(start - other.start) <= leeway + tolerance,
+            abs(end - other.end) <= leeway + tolerance
+        else { return false }
+        let overlap = min(end, other.end) - max(start, other.start)
+        let shorter = min(end - start, other.end - other.start)
+        return overlap + tolerance >= Self.samePartOverlap * shorter
+    }
+
+    /// How far its edges are from `other`'s, together: the closer of two
+    /// same parts is the nearer.
+    fileprivate func distance(to other: SongSection) -> Double {
+        abs(start - other.start) + abs(end - other.end)
+    }
 }
 
 /// A song's sections, ordered by where they start.
@@ -70,6 +97,14 @@ public struct SongSections: Equatable, Sendable {
                 $1.overhang, $1.section.isConfirmed ? 0 : 1
             )
         }?.section
+    }
+
+    /// The section that is the same part of the song as `section`
+    /// (``SongSection/isSamePart(as:leeway:)``), the nearest first; nil
+    /// for none.
+    public func samePart(as section: SongSection, leeway: Double) -> SongSection? {
+        all.filter { $0.isSamePart(as: section, leeway: leeway) }
+            .min { $0.distance(to: section) < $1.distance(to: section) }
     }
 
     /// Adds `section`, keeping song order.

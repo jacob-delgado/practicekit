@@ -264,16 +264,32 @@ of the song, and whether a person confirmed it or it is only suggested.
 History names it one way: a step on it, a rep over it, a review's part
 and the part a run slipped in, a goal or a suggested goal on it. A song's
 sections are kept in place, by identity, in one write
-(`setSections(_:of:at:)`): one changed keeps its identity, so a rename or
-a moved edge leaves history naming it as it is now; one removed is
-retired (`retiredAt`) while history names it, and deleted otherwise. A
-retired section is none of its song's, yet history goes on naming it,
-and one that comes back, as with Undo, is one of the song's again.
-Sections found in the song's sound (`keepFoundSections(_:of:leeway:at:)`)
-keep the identity of one the song has, or had retired, that a found one
-spans to within a bar past each edge (`SongSections.section(spanning:leeway:)`),
-with the person's name and edges; a retired one is the song's again, so
-history stays linked. The rest are added, unconfirmed. New history names
+(`setSections(_:of:leeway:at:)`): one changed keeps its identity, so a
+rename or a moved edge leaves history naming it as it is now; one
+removed is retired (`retiredAt`) while history names it, and deleted
+otherwise. A retired section is none of its song's, yet history goes on
+naming it, and one that comes back, as with Undo, is one of the song's
+again.
+
+One rule says when two sections are the same part of the song, marked
+apart (`SongSection.isSamePart(as:leeway:)`): each edge within the
+leeway of the other's, a bar as the player gives it, and the two
+overlapping by at least 80% of the shorter. So a chorus found a beat
+inside one kept is that chorus, a riff inside a verse isn't the verse,
+and two short sections a bar apart aren't one. Of several, the nearest
+(least edge distance) is the match. It is used both ways:
+
+- A section marked by hand, new by identity, that is the same part as
+  one of the song's retired takes that one's identity, with the new
+  name and edges, so history and Progress never split into two
+  choruses.
+- Sections found in the song's sound
+  (`keepFoundSections(_:of:leeway:at:)`) keep the identity of one the
+  song has, or had retired, that is the same part, with the person's
+  name and edges; a retired one is the song's again. The rest are added,
+  unconfirmed.
+
+New history names
 a section only of a song ready, as it names the song itself: a goal or a
 suggested goal on a part of a song in the Trash is refused
 (`Failure.songUnknown`), while history written before stays. It may
