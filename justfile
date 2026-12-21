@@ -110,6 +110,18 @@ test-scripts:
 journal-shape:
     JOURNAL_SHAPE_WRITE=1 swift test --package-path {{ package }} --quiet --filter JournalShapeTests/theCommittedListingIsTheJournalsShape
 
+# Seeds a decade's journal once per journal version in tmp/journal-timings
+# (minutes), then times each screen's journal reads on a fresh copy of it,
+# cold and warm, with the write after them; the table is also kept there as
+# latest.md (Sources/Journal/CLAUDE.md, *Writes and reads*). Release, as
+# people run it. JOURNAL_TIMINGS_SCREENS=Today,Progress times only the
+# screens whose names hold one of those words.
+#
+# Time each screen's journal reads on a seeded decade
+journal-timings:
+    mkdir -p tmp/journal-timings
+    JOURNAL_TIMINGS="$PWD/tmp/journal-timings" swift test -c release --package-path {{ package }} --filter JournalTimingsTests
+
 # A save that fails on a really full disk closes the journal, and nothing
 # of it is kept (Sources/Journal/CLAUDE.md). The test makes, fills and
 # removes a 2 MB disk image, so it runs only here and in `check`.
