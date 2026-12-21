@@ -132,12 +132,10 @@ final class SectionLane {
     }
 }
 
-#if DEBUG
-    extension SectionLane {
-        /// Shows `rigs` as the song's, never saved: for previews, whose
-        /// sample songs keep no files beside them.
-        func previewing(_ rigs: SectionRigs) {
-            self.rigs = rigs
-        }
+extension SectionLane {
+    /// Shows `rigs` as the song's, never saved: for previews, whose
+    /// sample songs keep no files beside them.
+    func previewing(_ rigs: SectionRigs) {
+        self.rigs = rigs
     }
-#endif
+}
