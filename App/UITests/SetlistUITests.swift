@@ -268,6 +268,34 @@ final class SetlistUITests: UITestCase {
         XCTAssertTrue(app.buttons["Import Again…"].exists)
     }
 
+    /// A song of a setlist moved to the Trash says so in its row, with
+    /// Put Back, which brings it back into the setlist's songs to play.
+    @MainActor
+    func testASongInTheTrashOffersPutBackInItsSetlist() throws {
+        // Arrange: Song B in a setlist, then moved to the Trash
+        let app = openSetlists()
+        makeSetlist(app, "Friday", songs: ["Song A", "Song B"])
+        XCTAssertTrue(text(app, containing: "2, Song B").appears(within: 5))
+        app.outlines["Songs"].staticTexts["Song B"].rightClick()
+        app.menuItems["Move to Trash…"].click()
+        XCTAssertTrue(app.buttons["Move to Trash"].appears(within: 5))
+        app.buttons["Move to Trash"].click()
+        let inTrash = text(app, containing: "2, Song B, In the Trash")
+
+        // Act: back on Setlists
+        app.outlines["Songs"].staticTexts["Setlists"].click()
+
+        // Assert: the row says where the song is
+        XCTAssertTrue(inTrash.appears(within: 10), "the row says it's in the Trash")
+
+        // Act: Put Back, from its row
+        app.buttons["Put Back"].click()
+
+        // Assert: back among the setlist's songs to play
+        XCTAssertTrue(inTrash.disappears(within: 10), "the row no longer says so")
+        XCTAssertTrue(text(app, containing: "2, Song B").exists)
+    }
+
     @MainActor
     func testFileNewSetlistMakesOneFromAnyScreen() throws {
         // Arrange: on Today

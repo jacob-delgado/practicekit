@@ -10,11 +10,15 @@ import Theory
 struct SetlistsView: View {
     @Bindable var model: SetlistsModel
     let songs: [Song]
+    /// The songs in the Trash, which Put Back brings back.
+    let trashed: [TrashedSong]
     /// What each song is called, listed or gone from the library.
     let names: SongNames
     let play: (ListedSetlist, SetlistRun.Pace) -> Void
     /// Opens the files to import, for a song in a setlist that can't play.
     let importAgain: (_ songName: String) -> Void
+    /// Puts a song of a setlist back from the Trash.
+    let putBack: (TrashedSong) -> Void
     @State private var naming: NamingSheet?
 
     /// Naming a new setlist, or renaming one.
@@ -84,9 +88,10 @@ struct SetlistsView: View {
     @ViewBuilder private var detail: some View {
         if let setlist = model.selected {
             SetlistDetail(
-                model: model, setlist: setlist, songs: songs, names: names,
+                model: model, setlist: setlist, songs: songs, trashed: trashed, names: names,
                 play: { play(setlist, $0) },
-                rename: { naming = .rename(setlist) }, importAgain: importAgain)
+                rename: { naming = .rename(setlist) }, importAgain: importAgain,
+                putBack: putBack)
         } else {
             EmptyStateView(
                 title: "No Setlists Yet", symbol: "music.note.list",
@@ -107,11 +112,13 @@ private struct SetlistDetail: View {
     let model: SetlistsModel
     let setlist: ListedSetlist
     let songs: [Song]
+    let trashed: [TrashedSong]
     /// What each song is called, listed or gone from the library.
     let names: SongNames
     let play: (SetlistRun.Pace) -> Void
     let rename: () -> Void
     let importAgain: (_ songName: String) -> Void
+    let putBack: (TrashedSong) -> Void
     @State private var adding = false
 
     var body: some View {
@@ -172,9 +179,11 @@ private struct SetlistDetail: View {
 
     /// A song of the setlist, with its setup and what the guitar needs
     /// changed from the song before (`change`); one that can't play says
-    /// why and offers to import it again, and Play Setlist passes over it.
+    /// why and offers to put it back from the Trash, or else to import it
+    /// again, and Play Setlist passes over it.
     private func row(index: Int, songID: SongID, change: String?) -> some View {
         let song = songs.first { $0.id == songID }
+        let inTrash = song == nil ? trashed.first { $0.id == songID } : nil
         let name = names[songID]
         let canPlay = song?.isPlayable == true
         return HStack {
@@ -188,7 +197,9 @@ private struct SetlistDetail: View {
                     }
                 }
                 Spacer()
-                if !canPlay {
+                if inTrash != nil {
+                    Label("In the Trash", systemImage: "trash")
+                } else if !canPlay {
                     Label(
                         song == nil ? "Not in the library" : "Can't play",
                         systemImage: "exclamationmark.triangle")
@@ -200,7 +211,9 @@ private struct SetlistDetail: View {
             .accessibilityAction(named: "Remove from Setlist") {
                 model.removeSong(at: index, from: setlist)
             }
-            if !canPlay {
+            if let inTrash {
+                Button("Put Back") { putBack(inTrash) }
+            } else if !canPlay {
                 Button("Import Again…") { importAgain(name) }
             }
         }
@@ -291,11 +304,23 @@ private struct AddSongsSheet: View {
     }
 }
 
+#Preview("A song in the Trash") {
+    let typical = PreviewLibrary.typicalSong
+    let library = PreviewLibrary.songs.filter { $0.id != typical.id }
+    let inTrash = TrashedSong(
+        id: typical.id, title: typical.name, since: .now,
+        folder: URL(filePath: "/Trash/\(typical.id.uuid)"))
+    return setlistsPreview(PreviewLibrary.practiced(), songs: library, trashed: [inTrash]) {
+        $0.add(named: "Friday Night", songs: PreviewLibrary.playableSongs)
+    }
+}
+
 /// Setlists for `library`'s person after `make` adds some, with `songs`
-/// as the library's (all the sample songs when nil), in the main window.
+/// as the library's (all the sample songs when nil) and `trashed` in the
+/// Trash, in the main window.
 @MainActor
 private func setlistsPreview(
-    _ library: PreviewLibrary, songs: [Song]? = nil,
+    _ library: PreviewLibrary, songs: [Song]? = nil, trashed: [TrashedSong] = [],
     _ make: (SetlistsModel) -> Void = { _ in }
 ) -> some View {
     let model = SetlistsModel(
@@ -304,9 +329,8 @@ private func setlistsPreview(
     model.refresh()
     make(model)
     return SetlistsView(
-        model: model, songs: songs ?? PreviewLibrary.songs, names: PreviewLibrary.names,
-        play: { _, _ in },
-        importAgain: { _ in }
+        model: model, songs: songs ?? PreviewLibrary.songs, trashed: trashed,
+        names: PreviewLibrary.names, play: { _, _ in }, importAgain: { _ in }, putBack: { _ in }
     )
     .frame(width: 900, height: 560)
 }

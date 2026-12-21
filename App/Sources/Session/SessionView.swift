@@ -1,3 +1,4 @@
+import Journal
 import Library
 import Practice
 import PracticeVocabulary
@@ -16,10 +17,13 @@ struct SessionView: View {
     let people: @MainActor () -> Set<UUID>
     /// The library's songs, for the steps that play one.
     let songs: [Song]
-    /// Opens the files to import, for a song step whose song can't play.
-    /// Opens the files to import, asking for the one the song named came
-    /// from.
+    /// The songs in the Trash, which Put Back brings back.
+    let trashed: [TrashedSong]
+    /// Opens the files to import, for a song step whose song can't play,
+    /// asking for the one the song named came from.
     let importAgain: (_ songName: String) -> Void
+    /// Puts a song step's song back from the Trash.
+    let putBack: (TrashedSong) -> Void
     @Environment(TunerModel.self) private var tuner: TunerModel?
 
     var body: some View {
@@ -165,6 +169,10 @@ struct SessionView: View {
             toTheClick(focus, startingAt: click.bpm)
                 // As the player tells the coach of a song it shows.
                 .task(id: focus) { model.showClickInstead() }
+        } else if let inTrash = inTrash(focus) {
+            unavailable(
+                "\(inTrash.title) is in the Trash. Put it back to practice it, or skip this step.",
+                puttingBack: inTrash)
         } else {
             let listed = songs.first { $0.id == focus.song }
             // Only a step that counts runs: Hear It is for listening.
@@ -225,11 +233,13 @@ struct SessionView: View {
         .accessibilityLabel(model.stepTitle)
     }
 
-    /// Why the step can't show what it needs, and the ways on: importing
-    /// the song `importing` names again, playing it with the click from a
+    /// Why the step can't show what it needs, and the ways on: putting
+    /// back the song `puttingBack` names from the Trash, importing the
+    /// song `importing` names again, playing it with the click from a
     /// tempo when `clickAt` says one, else skipping or finishing.
     private func unavailable(
-        _ sentence: String, importing: String? = nil, clickAt: (bpm: Int, fullSpeed: Int)? = nil
+        _ sentence: String, puttingBack: TrashedSong? = nil, importing: String? = nil,
+        clickAt: (bpm: Int, fullSpeed: Int)? = nil
     ) -> some View {
         VStack(spacing: 12) {
             Text(model.stepTitle).font(.pageTitle)
@@ -240,6 +250,9 @@ struct SessionView: View {
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: 420)
             HStack {
+                if let puttingBack {
+                    Button("Put Back") { putBack(puttingBack) }
+                }
                 if let importing {
                     Button("Import Again…") { importAgain(importing) }
                 }
@@ -263,6 +276,12 @@ struct SessionView: View {
     /// The playable song `focus` works on, if it's still in the library.
     private func song(_ focus: SongFocus) -> Song? {
         songs.first { $0.id == focus.song && $0.isPlayable }
+    }
+
+    /// The song `focus` works on, if it's in the Trash.
+    private func inTrash(_ focus: SongFocus) -> TrashedSong? {
+        guard !songs.contains(where: { $0.id == focus.song }) else { return nil }
+        return trashed.first { $0.id == focus.song }
     }
 
     /// Why `focus`'s song can't play, and the ways on: importing it again,
@@ -539,6 +558,14 @@ private struct PausedBanner: View {
     sessionPreview(on: .song, songs: [])
 }
 
+#Preview("Song in the Trash") {
+    let typical = PreviewLibrary.typicalSong
+    let inTrash = TrashedSong(
+        id: typical.id, title: typical.name, since: .now,
+        folder: URL(filePath: "/Trash/\(typical.id.uuid)"))
+    return sessionPreview(on: .song, songs: [], trashed: [inTrash])
+}
+
 #Preview("Song's stems gone") {
     sessionPreview(on: .song, song: PreviewLibrary.stemsDeletedSong)
 }
@@ -577,11 +604,12 @@ private func stemsDeletedSong(tempoBPM: Double) -> Song {
 
 /// A 15-minute session for `library`'s person on `song` with `drills`,
 /// shown on its first `kind` step after `act`, in a window's main area.
-/// `songs` is the library the session looks its song up in.
+/// `songs` is the library the session looks its song up in, and
+/// `trashed` the songs in the Trash.
 @MainActor
 private func sessionPreview(
     on kind: StepKind, song: Song? = nil, drills: [Drill.Slot] = [.warmUp],
-    songs: [Song]? = nil, _ act: (SessionModel) -> Void = { _ in }
+    songs: [Song]? = nil, trashed: [TrashedSong] = [], _ act: (SessionModel) -> Void = { _ in }
 ) -> some View {
     let library = PreviewLibrary.practiced()
     let flow = SessionFlow.preview(
@@ -595,7 +623,8 @@ private func sessionPreview(
             SessionView(
                 model: session, problems: library.problems,
                 practicing: PreviewLibrary.practicing, people: { [] },
-                songs: songs ?? PreviewLibrary.songs, importAgain: { _ in })
+                songs: songs ?? PreviewLibrary.songs, trashed: trashed, importAgain: { _ in },
+                putBack: { _ in })
         } else {
             Text(flow.problem ?? "The session didn't start.")
         }
