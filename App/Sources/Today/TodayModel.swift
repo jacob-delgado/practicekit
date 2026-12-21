@@ -340,11 +340,11 @@ final class TodayModel {
                 of: person, before: now, calendar: calendar),
             today: today)
         lessonDays = try journal.lessonDays(for: person, in: interval, calendar: calendar)
-        scalesPassed = Set(
-            try journal.scaleProgress(for: person).filter { $0.value.passedAt != nil }.keys)
+        let scales = try journal.scaleFacts(for: person, rules: rules)
+        scalesPassed = scales.passed
         modesStillToDo = TheoryLesson.modesStillToDo(
             done: try journal.theoryLessonsDone(for: person), passedScales: scalesPassed)
-        let day = ScalePath.forDay(try journal.scaleHistories(for: person), on: now, rules: rules)
+        let day = ScalePath.forDay(scales.histories, on: now, rules: rules)
         pathScale = day?.step
         if case .review = day { isPathReview = true } else { isPathReview = false }
         learnedSongs = try Self.learnedSongs(of: person, in: journal, now: now)

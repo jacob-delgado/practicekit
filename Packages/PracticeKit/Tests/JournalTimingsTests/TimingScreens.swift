@@ -1,5 +1,6 @@
 import Foundation
 import Journal
+import Practice
 import PracticeVocabulary
 import Reports
 
@@ -91,10 +92,10 @@ struct TimingScreens {
             ]
     }
 
-    /// The scale path's histories (App/Sources/Scales/Journal+ScaleHistories.swift).
-    func scaleHistories() throws {
-        _ = try journal.scaleColdRuns(for: person)
-        _ = try journal.scaleProgress(for: person)
+    /// The scales as the scale path reads them, with the newest runs its
+    /// checks weigh (App/Sources/Scales/Journal+ScaleFacts.swift).
+    func scaleFacts() throws {
+        _ = try journal.scaleFacts(for: person, newestRuns: ScaleHistory.runsWeighed())
     }
 
     /// `reads`, timed as one turn of the main actor.
@@ -115,9 +116,8 @@ extension TimingScreens {
         _ = try journal.practiceDays(for: person, in: week)
         _ = try journal.firstPracticeDay(of: person, before: now, calendar: calendar)
         _ = try journal.lessonDays(for: person, in: week, calendar: calendar)
-        _ = try journal.scaleProgress(for: person)
+        try scaleFacts()
         _ = try journal.theoryLessonsDone(for: person)
-        try scaleHistories()
         let learnedAt = try journal.canPlayDates(for: person)
         let learned = try journal.statuses(for: person).filter(\.value.canPlay).keys
         _ = try journal.wholeReviews(
@@ -183,8 +183,7 @@ extension TimingScreens {
     /// `ScaleModel.load` (App/Sources/Scales/ScaleModel.swift), for the
     /// plan's scale step.
     private func scaleModelLoad() throws {
-        _ = try journal.scaleProgress(for: person)
-        try scaleHistories()
+        try scaleFacts()
         _ = try journal.gatePartPasses(for: person)
         _ = try journal.theoryLessonsDone(for: person)
     }

@@ -46,6 +46,14 @@ public struct ScaleHistory: Equatable, Sendable {
         self.coldRuns = coldRuns
     }
 
+    /// How many of a scale's newest runs from memory its checks under
+    /// `rules` weigh: the latest since it passed, and the misses in a row
+    /// that slip it. No older run changes an answer, so a read of a
+    /// scale's runs may stop there.
+    public static func runsWeighed(rules: PracticeRules = PracticeRules()) -> Int {
+        max(1, rules.missesToRelearn - 1)
+    }
+
     /// Whether it slipped: missed from memory until it went back on the
     /// path, and not passed again since.
     public var hasSlipped: Bool { passedAt == nil && !coldRuns.isEmpty }

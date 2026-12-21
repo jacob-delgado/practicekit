@@ -16,13 +16,11 @@ extension ProgressModel {
     /// since clean (``ScaleHistory/isPassedAgainLater``), where a review
     /// counted a miss alike: "Reviewed" left a student asking by whom, and
     /// "Passed → Reviewed" read backward. Empty until a scale is begun.
-    static func scaleStages(
-        _ progress: [String: ScaleProgress], histories: [ScaleHistory]
-    ) -> [Stage] {
-        guard !progress.isEmpty else { return [] }
+    static func scaleStages(_ scales: [String: ScaleFacts]) -> [Stage] {
+        guard !scales.isEmpty else { return [] }
         let all = Set(ScalePath.beginner.map(\.id))
-        let begun = progress.values.filter { all.contains($0.scaleID) }
-        let again = Set(histories.filter(\.isPassedAgainLater).map(\.scaleID))
+        let begun = scales.values.filter { all.contains($0.scaleID) }
+        let again = Set(scales.histories.filter(\.isPassedAgainLater).map(\.scaleID))
         let reviewed = begun.filter { $0.passedAt != nil && again.contains($0.scaleID) }.count
         let passed = begun.filter { $0.passedAt != nil }.count - reviewed
         let started = begun.filter { $0.passedAt == nil && !$0.partsPassed.isEmpty }.count

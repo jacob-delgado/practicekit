@@ -285,4 +285,48 @@ struct ScaleChecksTests {
         // Act & Assert
         #expect(!history.isPassedAgainLater)
     }
+
+    /// A read may stop at a scale's newest runs from memory
+    /// (``ScaleHistory/runsWeighed(rules:)``): every check the scale path
+    /// makes says the same of those alone as of every run, whatever was
+    /// clean, after a pass, passed again amid them, or slipped.
+    @Test(arguments: [2, 3])
+    func theChecksWeighOnlyAScalesNewestRuns(missesToRelearn: Int) {
+        // Arrange: each pattern of five runs from memory, four days apart
+        var rules = PracticeRules()
+        rules.missesToRelearn = missesToRelearn
+        let histories = (0..<32).flatMap { pattern in
+            let runs = (0..<5).map { (day: 1 + 4 * $0, clean: pattern >> $0 & 1 == 1) }
+            return [nil, 0, 9].map { Self.history(passedOn: $0, coldRuns: runs) }
+        }
+
+        // Act
+        let kept = ScaleHistory.runsWeighed(rules: rules)
+        let newest = histories.map {
+            ScaleHistory(
+                scaleID: $0.scaleID, passedAt: $0.passedAt, reviewedAt: $0.reviewedAt,
+                coldRuns: Array($0.coldRuns.suffix(kept)))
+        }
+
+        // Assert: the same of each, on every day for two months
+        #expect(kept < 5)
+        for (every, read) in zip(histories, newest) {
+            #expect(read.isPassedAgainLater == every.isPassedAgainLater)
+            #expect(read.slipsWithAMiss(rules: rules) == every.slipsWithAMiss(rules: rules))
+            #expect(ScalePath.nextToLearn([read]) == ScalePath.nextToLearn([every]))
+            for date in (0...60).map(Self.day) {
+                #expect(
+                    ScalePath.check([read], on: date, rules: rules, calendar: Self.calendar)
+                        == ScalePath.check([every], on: date, rules: rules, calendar: Self.calendar)
+                )
+                #expect(
+                    ScalePath.forDay([read], on: date, rules: rules, calendar: Self.calendar)
+                        == ScalePath.forDay(
+                            [every], on: date, rules: rules, calendar: Self.calendar))
+                #expect(
+                    read.isInWeeklyTurn(on: date, rules: rules, calendar: Self.calendar)
+                        == every.isInWeeklyTurn(on: date, rules: rules, calendar: Self.calendar))
+            }
+        }
+    }
 }

@@ -124,7 +124,7 @@ final class ScaleModel {
         job = .recall
         reviewDay = ScalePath.nextReviewDay(from: date)
         do {
-            histories = try journal.scaleHistories(for: person)
+            histories = try journal.scaleFacts(for: person, rules: rules).histories
         } catch {
             mode = .failed("Your scale progress couldn't be read.")
             return
@@ -306,7 +306,7 @@ final class ScaleModel {
             }
             // Read again, so what's passed shows at once: the song's
             // scale in a shape just passed, as Choose Scale offers it.
-            histories = try journal.scaleHistories(for: person)
+            histories = try journal.scaleFacts(for: person, rules: rules).histories
             mode = .passed(step, next: ScalePath.nextToLearn(histories), known: known)
         } catch {
             mode = .learning(step, gate: otherwise)
@@ -344,14 +344,13 @@ final class ScaleModel {
     }
 
     private func load(_ choice: Drill.ScaleChoice, on date: Date) {
-        let progress: [String: ScaleProgress]
+        let progress: [String: ScaleFacts]
         do {
-            progress = try journal.scaleProgress(for: person)
-            histories = try journal.scaleHistories(for: person)
+            progress = try journal.scaleFacts(for: person, rules: rules)
+            histories = progress.histories
             partPasses = try journal.gatePartPasses(for: person)
             modesStillToDo = TheoryLesson.modesStillToDo(
-                done: try journal.theoryLessonsDone(for: person),
-                passedScales: Set(progress.filter { $0.value.passedAt != nil }.keys))
+                done: try journal.theoryLessonsDone(for: person), passedScales: progress.passed)
         } catch {
             mode = .failed("Your scale progress couldn't be read.")
             return
@@ -417,7 +416,8 @@ extension ScaleModel {
         do {
             mode = learning(
                 step,
-                partsPassed: try journal.scaleProgress(for: person)[step.id]?.partsPassed ?? [])
+                partsPassed: try journal.scaleFacts(for: person, rules: rules)[step.id]?.partsPassed
+                    ?? [])
         } catch {
             mode = .failed("Your scale progress couldn't be read.")
         }
@@ -428,7 +428,8 @@ extension ScaleModel {
     /// saved.
     private func saveColdRun(_ rep: Rep, of step: ScaleStep, at date: Date) -> ColdRunResult? {
         do {
-            let history = try journal.scaleHistories(for: person).first { $0.scaleID == step.id }
+            let history = try journal.scaleFacts(for: person, rules: rules).histories
+                .first { $0.scaleID == step.id }
             if rep == .miss, history?.slipsWithAMiss(rules: rules) == true {
                 try journal.recordSlip(
                     of: step.id, relearning: step.reviewPart.rawValue, for: person, at: date)
@@ -437,7 +438,7 @@ extension ScaleModel {
             }
             try journal.recordColdRun(of: step.id, clean: rep == .clean, for: person, at: date)
             problem = nil
-            histories = try journal.scaleHistories(for: person)
+            histories = try journal.scaleFacts(for: person, rules: rules).histories
             guard rep == .miss else { return .clean(step) }
             let calendar = Calendar.current
             let again = calendar.date(
