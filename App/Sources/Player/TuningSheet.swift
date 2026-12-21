@@ -82,10 +82,13 @@ struct TuningSheet: View {
         .presentationSizing(.page)
     }
 
-    /// "Drop D, band's capo on fret 2": the recording's tuning and capo.
+    /// "Drop D, band's capo on fret 2": the recording's tuning and capo,
+    /// standard said as a tuning ("Standard tuning"), as the others read.
     private var recording: String {
+        let tuning = model.songTuning.tuning
         let capo = model.songTuning.recordedCapo
-        return model.songTuning.tuning.name + (capo == 0 ? "" : ", band's capo on fret \(capo)")
+        return (tuning == .standard ? "Standard tuning" : tuning.name)
+            + (capo == 0 ? "" : ", band's capo on fret \(capo)")
     }
 
     /// Shifting the song to standard tuning, when a shift can match it:
