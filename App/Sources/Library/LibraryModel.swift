@@ -40,6 +40,9 @@ final class LibraryModel {
     private(set) var history: History<SidebarItem>
     /// The read of the songs under way, given up for a later one.
     @ObservationIgnored private var reading: Task<Void, Never>?
+    /// Add Again's way through the songs, given up by Stop or as the
+    /// window closes.
+    @ObservationIgnored private var addingAgain: Task<Void, Never>?
     /// The song folders of the library the journal has no details for,
     /// and Add Again's way through them.
     private(set) var withoutDetails = SongsWithoutDetails()
@@ -176,9 +179,10 @@ final class LibraryModel {
     }
 
     /// Adds every song found without details again, one at a time, each
-    /// listed once its tracks are heard again: named from its mixes, its
-    /// tab kept if one is beside it. A song whose tracks can't be read is
-    /// left, said so, to try again.
+    /// listed in every window once its tracks are heard again: named from
+    /// its mixes, its tab kept if one is beside it. A song whose tracks
+    /// can't be read is left, said so, to try again. Stop, or the window
+    /// closing, gives up the rest (``stopAddingAgain()``).
     func addAgain() {
         let folders: [SongFolderFound]
         do {
@@ -187,24 +191,50 @@ final class LibraryModel {
             // The notice offers Add Again only when it applies.
             return Mistake.report("Add Again was refused: \(error)")
         }
-        Task { [weak self] in await self?.add(folders) }
+        addingAgain = Task { [weak self] in
+            // The model held for one song at a time, so a window that
+            // closes lets it go between them.
+            for folder in folders where !Task.isCancelled {
+                await self?.add(folder)
+            }
+            self?.endAddingAgain()
+        }
     }
 
-    /// Adds `folders` again, saying how far it got, each listed as it is
-    /// added.
-    private func add(_ folders: [SongFolderFound]) async {
+    /// Gives Add Again up, the song being read with it: the notice offers
+    /// the songs left again.
+    func stopAddingAgain() {
+        addingAgain?.cancel()
+    }
+
+    /// Adds the song in `folder` again, telling every window the library
+    /// changed, so each lists it; or leaves it named, said, unless Add
+    /// Again was given up as its tracks were read.
+    private func add(_ folder: SongFolderFound) async {
+        let added = await addOne(folder)
         do {
-            for folder in folders {
-                if await addOne(folder) {
-                    try withoutDetails.added(folder.id)
-                    reload()
-                } else {
-                    try withoutDetails.couldNotAdd()
-                }
+            if added {
+                try withoutDetails.added(folder.id)
+                NotificationCenter.default.post(name: .libraryChanged, object: nil)
+            } else if !Task.isCancelled {
+                try withoutDetails.couldNotAdd()
             }
-            try withoutDetails.finished()
         } catch {
             Mistake.report("Add Again ended while it added: \(error)")
+        }
+    }
+
+    /// Ends Add Again: given up, the notice offers the songs left again;
+    /// done, it goes, or says which it couldn't add.
+    private func endAddingAgain() {
+        do {
+            if Task.isCancelled {
+                try withoutDetails.stopped()
+            } else {
+                try withoutDetails.finished()
+            }
+        } catch {
+            Mistake.report("Add Again ended while it wasn't adding: \(error)")
         }
     }
 
@@ -217,7 +247,8 @@ final class LibraryModel {
         } catch {
             // Its tracks couldn't be read, or the journal couldn't keep it:
             // left without details, and said so, for Add Again to try
-            // again; a journal that closed shows its own screen.
+            // again; a journal that closed shows its own screen. Given
+            // up, it is offered again, unsaid.
             return false
         }
     }

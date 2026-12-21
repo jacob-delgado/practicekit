@@ -13,7 +13,7 @@ public struct SongsWithoutDetails: Equatable, Sendable {
         /// Offering Add Again: not tried, or the last try added every one.
         case offered
         /// Adding `total` songs again, `done` of them so far, `notAdded` of
-        /// those left without details.
+        /// those left without details, until done or stopped.
         case adding(done: Int, total: Int, notAdded: Int)
         /// The last try left some, whose tracks couldn't be read.
         case someNotAdded
@@ -63,8 +63,9 @@ public struct SongsWithoutDetails: Equatable, Sendable {
     public var sentence: String {
         let one = folders.count == 1
         switch phase {
-        case .adding(_, let total, _):
-            return total == 1 ? "Adding a song again…" : "Adding \(total) songs again…"
+        case .adding(let done, let total, _):
+            return total == 1
+                ? "Adding a song again…" : "Adding \(min(done + 1, total)) of \(total) songs again…"
         case .someNotAdded:
             return one
                 ? "Couldn't add a song again, as its separated tracks couldn't be read. Check "
@@ -130,6 +131,14 @@ public struct SongsWithoutDetails: Equatable, Sendable {
     public mutating func finished() throws(Refusal) {
         guard case .adding(_, _, let notAdded) = phase else { throw .notAdding }
         phase = notAdded == 0 ? .offered : .someNotAdded
+    }
+
+    /// The person stopped Add Again: the notice offers the songs it didn't
+    /// add again, any it couldn't among them, as Add Again tries each
+    /// again. Refused unless it is adding.
+    public mutating func stopped() throws(Refusal) {
+        guard case .adding = phase else { throw .notAdding }
+        phase = .offered
     }
 
     /// The person put the notice away, for the songs it names. Refused
