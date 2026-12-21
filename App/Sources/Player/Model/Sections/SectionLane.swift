@@ -58,9 +58,12 @@ final class SectionLane {
     }
 
     /// Changes the sections, and keeps them in the journal for everyone;
-    /// not until they are read, as keeping the rest would remove them.
-    /// Every window's Today follows.
-    func change(_ change: (inout SongSections) -> Void) {
+    /// not until they are read, as keeping the rest would remove them. A
+    /// section added that is the same part as one removed, within
+    /// `leeway` seconds of each edge, a bar, is that one again
+    /// (``Journal/setSections(_:of:leeway:at:)``). Every window's Today
+    /// follows.
+    func change(leeway: Double, _ change: (inout SongSections) -> Void) {
         if !kept.isRead { read() }
         let sections: SongSections
         do {
@@ -70,16 +73,19 @@ final class SectionLane {
             // with Try Again, and nothing is kept over the journal's.
             return
         }
-        keep { journal, song in try journal.setSections(sections, of: song) }
+        keep { journal, song in try journal.setSections(sections, of: song, leeway: leeway) }
     }
 
-    /// Keeps a change of the sections with `write`, and has every window
-    /// read the library again: a Today planning a part removed or renamed
-    /// here plans what the song has now.
+    /// Keeps a change of the sections with `write`, then reads them as
+    /// kept, as a section added may have taken the identity of one
+    /// removed; and has every window read the library again: a Today
+    /// planning a part removed or renamed here plans what the song has
+    /// now.
     private func keep(_ write: @escaping @MainActor (Journal, SongID) throws -> Void) {
         let (journal, song) = (journal, song)
-        problems.attempt(.notSaved("\(name)'s sections")) {
+        problems.attempt(.notSaved("\(name)'s sections")) { [weak self] in
             try write(journal, song)
+            self?.read()
             NotificationCenter.default.post(name: .libraryChanged, object: nil)
         }
     }
@@ -111,7 +117,6 @@ final class SectionLane {
             SongSection(name: $0.name, start: $0.start, end: $0.end, isConfirmed: false)
         }
         keep { journal, song in try journal.keepFoundSections(found, of: song, leeway: leeway) }
-        read()
     }
 
     /// Whether the song's sections were ever found, or that couldn't be

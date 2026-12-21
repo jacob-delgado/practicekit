@@ -28,7 +28,7 @@ extension PlayerModel {
     /// Saves the loop as a section called `name`.
     func saveLoop(as name: String) {
         guard let loop else { return }
-        sectionLane.change {
+        sectionLane.change(leeway: barSeconds) {
             $0.add(SongSection(name: name, start: loop.lowerBound, end: loop.upperBound))
         }
     }
@@ -48,18 +48,18 @@ extension PlayerModel {
         var renamed = section
         renamed.name = name
         renamed.isConfirmed = true
-        sectionLane.change { $0.update(renamed) }
+        sectionLane.change(leeway: barSeconds) { $0.update(renamed) }
     }
 
     /// The person says a suggested section is right.
     func confirm(_ section: SongSection) {
         var confirmed = section
         confirmed.isConfirmed = true
-        sectionLane.change { $0.update(confirmed) }
+        sectionLane.change(leeway: barSeconds) { $0.update(confirmed) }
     }
 
     func remove(_ section: SongSection) {
-        sectionLane.change { $0.remove(section.id) }
+        sectionLane.change(leeway: barSeconds) { $0.remove(section.id) }
     }
 
     /// Plays `section` with the rig in `slot`, or with whatever rig is on

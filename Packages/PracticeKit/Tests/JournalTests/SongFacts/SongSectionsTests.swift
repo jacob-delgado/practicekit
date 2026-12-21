@@ -131,6 +131,40 @@ struct SongSectionsTests {
         #expect(try journal.sections(of: harborRoad).all == [Self.verse, Self.chorus])
     }
 
+    @Test func aSectionMarkedAgainByHandOverOneRetiredTakesItsIdentity() throws {
+        // Arrange: the chorus, which a run names, removed
+        let (journal, sam) = try Self.journal()
+        try journal.setSections(SongSections([Self.verse, Self.chorus]), of: harborRoad)
+        try Self.play(Self.chorus, by: sam, in: journal)
+        try journal.setSections(SongSections([Self.verse]), of: harborRoad)
+        let marked = SongSection(name: "Chorus", start: 30.5, end: 45)
+
+        // Act: a loop a beat in saved as the chorus again
+        try journal.setSections(SongSections([Self.verse, marked]), of: harborRoad, leeway: 2)
+
+        // Assert: one chorus, its history going on, as marked now
+        let sections = try journal.sections(of: harborRoad).all
+        #expect(sections.map(\.id) == [Self.verse.id, Self.chorus.id])
+        #expect(sections.last?.range == marked.range)
+        #expect(try journal.sections(withIDs: [marked.id]).isEmpty)
+        #expect(try journal.invariantViolations().map(\.rule) == [])
+    }
+
+    @Test func aSectionMarkedByHandOverNoneRetiredIsNew() throws {
+        // Arrange: the chorus, which a run names, removed
+        let (journal, sam) = try Self.journal()
+        try journal.setSections(SongSections([Self.verse, Self.chorus]), of: harborRoad)
+        try Self.play(Self.chorus, by: sam, in: journal)
+        try journal.setSections(SongSections([Self.verse]), of: harborRoad)
+        let riff = SongSection(name: "Riff", start: 34, end: 38)
+
+        // Act: a riff inside where the chorus was
+        try journal.setSections(SongSections([Self.verse, riff]), of: harborRoad, leeway: 2)
+
+        // Assert
+        #expect(try journal.sections(of: harborRoad).all.map(\.id) == [Self.verse.id, riff.id])
+    }
+
     @Test func aSectionRetiredBeforeIsLeftAsItIsByLaterChanges() throws {
         // Arrange: the chorus retired, then the verse renamed
         let (journal, sam) = try Self.journal()
@@ -236,5 +270,19 @@ struct SongSectionsTests {
         #expect(sections.map(\.id) == [intro.id, riff.id, found[2].id])
         #expect(sections.map(\.name) == ["Intro", "Riff", "Verse"])
         #expect(try journal.invariantViolations().map(\.rule) == [])
+    }
+
+    @Test func aSectionFoundABeatInsideOneKeptIsThatOne() throws {
+        // Arrange: the person's chorus
+        let (journal, _) = try Self.journal()
+        let chorus = SongSection(name: "Chorus", start: 30, end: 45)
+        try journal.setSections(SongSections([Self.verse, chorus]), of: harborRoad)
+        let found = [SongSection(name: "Chorus", start: 30.5, end: 44.5, isConfirmed: false)]
+
+        // Act
+        try journal.keepFoundSections(found, of: harborRoad, leeway: 2)
+
+        // Assert: no second chorus over it
+        #expect(try journal.sections(of: harborRoad).all == [Self.verse, chorus])
     }
 }

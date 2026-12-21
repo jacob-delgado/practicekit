@@ -50,30 +50,42 @@ extension Journal {
     /// it has by identity changed in place, each new one added, and each
     /// it had and no longer has retired while history names it, so a step,
     /// a run or a goal on it still names it, and deleted otherwise. One
-    /// retired that comes back, as with Undo, is one of the song's again;
-    /// one retired before is left as it is. Throws ``Failure/songUnknown``
-    /// for a song not ready.
+    /// retired that comes back, as with Undo, is one of the song's again,
+    /// and so is one a new section is the same part as, within `leeway`
+    /// seconds of each edge (``SongSection/isSamePart(as:leeway:)``; none
+    /// by default, the same edges only): it takes the new one's name and
+    /// edges, so history and Progress never split into two choruses.
+    /// One retired before is otherwise left as it is. Throws
+    /// ``Failure/songUnknown`` for a song not ready.
     public func setSections(
-        _ sections: SongSections, of song: SongID, at date: Date = .now
+        _ sections: SongSections, of song: SongID, leeway: Double = 0, at date: Date = .now
     )
         throws
     {
         try write {
             let record = try record(of: song)
-            let kept = Dictionary(
-                (record.sections ?? []).map { ($0.sectionID, $0) },
-                uniquingKeysWith: { first, _ in first }
-            )
-            for section in sections.all {
-                if let row = kept[section.id] {
-                    row.keep(section)
-                    row.retiredAt = nil
-                } else {
-                    context.insert(SectionRecord(section, of: record))
-                }
-            }
+            let rows = record.sections ?? []
+            let byID = Dictionary(
+                rows.map { ($0.sectionID, $0) }, uniquingKeysWith: { first, _ in first })
             let wanted = Set(sections.all.map(\.id))
-            for row in kept.values where row.retiredAt == nil && !wanted.contains(row.sectionID) {
+            // Those not back by identity: what a new section may be.
+            var retired = SongSections(
+                rows.filter { $0.retiredAt != nil && !wanted.contains($0.sectionID) }
+                    .map(\.section))
+            var kept = Set<SectionID>()
+            for section in sections.all {
+                let same =
+                    byID[section.id] == nil ? retired.samePart(as: section, leeway: leeway) : nil
+                guard let row = byID[same?.id ?? section.id] else {
+                    context.insert(SectionRecord(section, of: record))
+                    continue
+                }
+                row.keep(section)
+                row.retiredAt = nil
+                retired.remove(row.sectionID)
+                kept.insert(row.sectionID)
+            }
+            for row in rows where row.retiredAt == nil && !kept.contains(row.sectionID) {
                 try retireOrDelete(row, at: date)
             }
         }
@@ -91,9 +103,10 @@ extension Journal {
     /// has one of, or had one retired of, keeps that one's identity, so
     /// history goes on naming it, and the person's name and edges: one
     /// the song had retired is one of its sections again. A match is the
-    /// section a found one spans to within `leeway` seconds past each
-    /// edge (``SongSections/section(spanning:leeway:)``), a bar as the
-    /// player looks for them. The rest are added as found. Throws
+    /// same part of the song, within `leeway` seconds of each edge, a bar
+    /// as the player looks for them, as ``setSections(_:of:leeway:at:)``
+    /// matches (``SongSection/isSamePart(as:leeway:)``). The rest are
+    /// added as found. Throws
     /// ``Failure/songUnknown`` for a song not ready.
     @discardableResult
     public func keepFoundSections(
@@ -108,8 +121,8 @@ extension Journal {
             var current = SongSections(rows.filter { $0.retiredAt == nil }.map(\.section))
             var retired = SongSections(rows.filter { $0.retiredAt != nil }.map(\.section))
             for section in found {
-                if current.section(spanning: section.range, leeway: leeway) != nil { continue }
-                if let match = retired.section(spanning: section.range, leeway: leeway) {
+                if current.samePart(as: section, leeway: leeway) != nil { continue }
+                if let match = retired.samePart(as: section, leeway: leeway) {
                     byID[match.id]?.retiredAt = nil
                     retired.remove(match.id)
                     current.add(match)
