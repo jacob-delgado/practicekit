@@ -1,4 +1,5 @@
 import Foundation
+import PracticeVocabulary
 
 /// Looks up a song's lyrics in LRCLIB, a free, open lyrics database that
 /// needs no key. Sends only the song's title, artist, album and length, and

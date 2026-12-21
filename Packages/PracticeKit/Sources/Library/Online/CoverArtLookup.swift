@@ -186,47 +186,19 @@ extension CoverArtLookup {
 // MARK: - Kept beside the song
 
 extension CoverArt {
-    /// A hidden note that a lookup found no artwork, so it isn't asked again
-    /// for a while.
-    static let notFound = ".cover-not-found"
-
     /// How long a song with no artwork found waits before it is asked again.
     public static let retryAfter: TimeInterval = 30 * 24 * 60 * 60
 
     /// Saves looked-up artwork beside the song, as cover.jpg or cover.png.
     public static func save(_ data: Data, in songFolder: URL) throws {
         try data.write(to: songFolder.appending(path: fileName(for: data)), options: .atomic)
-        do {
-            try FileManager.default.removeItem(at: songFolder.appending(path: notFound))
-        } catch {
-            // None noted, or a note left behind: it only delays looking up a
-            // song that has its cover now.
-        }
     }
 
-    /// Notes that a lookup at `date` found no artwork for the song.
-    /// A note that can't be written means the song is looked up again
-    /// next time, which is all the note saves.
-    public static func noteNotFound(in songFolder: URL, at date: Date) {
-        do {
-            try Data(ISO8601DateFormatter().string(from: date).utf8)
-                .write(to: songFolder.appending(path: notFound), options: .atomic)
-        } catch {
-            // Looked up again next time: see above.
-        }
-    }
-
-    /// Whether the song should be looked up at `date`: none was found
-    /// within ``retryAfter``, or it was never looked up.
-    /// A note that can't be read counts as none.
-    public static func shouldLookUp(in songFolder: URL, at date: Date) -> Bool {
-        let text: String
-        do {
-            text = try String(contentsOf: songFolder.appending(path: notFound), encoding: .utf8)
-        } catch {
-            return true  // Never noted, or unreadable: look it up.
-        }
-        guard let noted = ISO8601DateFormatter().date(from: text) else { return true }
-        return date.timeIntervalSince(noted) >= retryAfter
+    /// Whether a song should be looked up at `date`, its last lookup that
+    /// found no artwork at `notFoundAt`: one more than ``retryAfter`` ago,
+    /// or none (nil).
+    public static func shouldLookUp(notFoundAt: Date?, at date: Date) -> Bool {
+        guard let notFoundAt else { return true }
+        return date.timeIntervalSince(notFoundAt) >= retryAfter
     }
 }

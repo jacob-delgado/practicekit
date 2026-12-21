@@ -53,8 +53,11 @@ final class PlayerModel {
     var zoom = 1.0
     /// Whether the waveform shows a lane for each stem.
     var showsStems = false
-    /// The lyrics kept beside the song, if any.
+    /// The song's lyrics, as the journal keeps them for everyone, if any.
     var lyrics: SongLyrics?
+    /// Whether the song's lyrics were read: until they are, none are
+    /// looked up or changed, as keeping some would replace the song's.
+    @ObservationIgnored var lyricsAreRead = false
     /// Whether the lyrics show under the waveform (View › Show Lyrics).
     var showsLyrics = false
     /// Whether a lyrics file is being chosen to import (File › Import
@@ -362,7 +365,6 @@ final class PlayerModel {
         reads.read("\(name)'s section rigs", file: SectionRigs.url(in: folder)) { [weak self] in
             self?.rigs = try SectionRigs.load(from: folder)
         }
-        readLyrics()
         reads.read("\(name)'s tab", file: SongTab.url(in: folder)) { [weak self] in
             try self?.tabLane.read()
         }
@@ -400,6 +402,7 @@ extension PlayerModel {
         reads.sayUnread()
         readSections()
         chordLane.read()
+        readLyrics()
         playSettingsWaiting()
         let stems = stems
         let decoded: Decoded

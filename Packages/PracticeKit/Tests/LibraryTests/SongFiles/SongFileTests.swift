@@ -99,19 +99,6 @@ struct SongFileTests {
         #expect(!Self.exists(song.appending(path: "sections.damaged.json")))
     }
 
-    @Test func textThatIsntTextIsSetAsideToo() throws {
-        // Arrange: bytes that are no UTF-8 text
-        let song = try Self.folder()
-        defer { try? FileManager.default.removeItem(at: song) }
-        let file = song.appending(path: "lyrics.lrc")
-        try Data([0xFF, 0xFE, 0xFD]).write(to: file)
-
-        // Act & Assert
-        #expect(throws: SongFile.Failure.damaged(setAside: "lyrics.damaged.lrc")) {
-            try SongFile.readText(from: file)
-        }
-    }
-
     @Test func aPeekReadsWhatWasSavedAndLeavesADamagedFileAlone() throws {
         // Arrange
         let song = try Self.folder()

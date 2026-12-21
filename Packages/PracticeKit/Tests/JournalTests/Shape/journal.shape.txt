@@ -1,4 +1,4 @@
-schema version 21
+schema version 22
 
 model CardAnswer
   -- owner: person's own
@@ -92,6 +92,16 @@ model LessonDay
   feelingValue: String?
   id: UUID
   note: String
+
+model LyricLine
+  -- owner: a song's fact
+  -- natural key: (song, position)
+  song -> SongRecord, to-one, inverse lyricLines, required
+  -- delete rule: nullify
+  id: UUID
+  position: Int
+  text: String
+  timeSeconds: Double?
 
 model Person
   -- owner: the Mac's record
@@ -352,6 +362,8 @@ model SongRecord
   index: (binary, id)
   chords -> SongChord, to-many, inverse song
   -- delete rule: cascade
+  lyricLines -> LyricLine, to-many, inverse song
+  -- delete rule: cascade
   sections -> SectionRecord, to-many, inverse song
   -- delete rule: cascade
   timeline -> TimelineChord, to-many, inverse song
@@ -364,11 +376,13 @@ model SongRecord
   chosenKeyHome: Int?
   chosenKeyModeValue: String?
   confirmedTempoBPM: Double?
+  coverArtNotFoundAt: Date?
   foundTempoBPM: Double?
   guitarTuningValue: String
   heardKeyHome: Int?
   heardKeyModeValue: String?
   id: UUID
+  lyricsRemovedAt: Date?
   recordedCapo: Int
   recordingSeconds: Double
   recordingTuningSemitones: Double?

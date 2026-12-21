@@ -1,8 +1,9 @@
 import Foundation
 import Library
+import PracticeVocabulary
 import Testing
 
-struct SongLyricsTests {
+struct SongLyricsLRCTests {
     @Test func stampedLinesAreReadInTimeOrder() {
         // Arrange
         let text = """
@@ -50,13 +51,13 @@ struct SongLyricsTests {
         // Act
         let lyrics = SongLyrics(lrc: text)
 
-        // Assert: only sane times survive, and saving them works
+        // Assert: only sane times survive, and writing them works
         #expect(lyrics.lines.map(\.text) == ["Fine"])
         #expect(lyrics.lines.allSatisfy { ($0.time ?? 0).isFinite && ($0.time ?? 0) <= 86_400 })
         #expect(!lyrics.lrc.isEmpty)
     }
 
-    @Test func savingNeverCrashesOnAnImpossibleTime() {
+    @Test func writingNeverCrashesOnAnImpossibleTime() {
         // Arrange: times only code could set
         let lyrics = SongLyrics(lines: [
             .init(time: .infinity, text: "A"), .init(time: .nan, text: "B"),
@@ -85,75 +86,18 @@ struct SongLyricsTests {
         #expect(lyrics.lineIndex(at: 5) == nil)
     }
 
-    @Test(arguments: [(0.0, nil as Int?), (10.0, 0), (19.99, 0), (20.0, 1), (500.0, 2)])
-    func theLineBeingSungIsTheLastToHaveStarted(time: Double, line: Int?) {
+    @Test func lyricsSurviveBeingWrittenAndRead() {
         // Arrange
-        let lyrics = SongLyrics(lrc: "[00:10.00]A\n[00:20.00]B\n[00:30.00]C\n")
-
-        // Act & Assert
-        #expect(lyrics.lineIndex(at: time) == line)
-    }
-
-    @Test func lyricsSurviveBeingSavedAndRead() throws {
-        // Arrange
-        let song = try TemporaryFolder()
-        defer { song.remove() }
         let lyrics = SongLyrics(lines: [
             .init(time: 5.25, text: "Line one"), .init(time: 65.5, text: ""),
             .init(time: 70, text: "Line two"),
         ])
 
         // Act
-        try lyrics.save(to: song.url)
+        let text = lyrics.lrc
 
         // Assert
-        #expect(try SongLyrics.load(from: song.url) == lyrics)
-        #expect(lyrics.lrc == "[00:05.25]Line one\n[01:05.50]\n[01:10.00]Line two\n")
-    }
-
-    /// So they aren't looked up again on their own.
-    @Test func lyricsRemovedAreRememberedUntilLyricsAreSavedAgain() throws {
-        // Arrange
-        let song = try TemporaryFolder()
-        defer { song.remove() }
-        let lyrics = SongLyrics(lines: [.init(time: 5, text: "Line one")])
-        try lyrics.save(to: song.url)
-
-        // Act: removed
-        try SongLyrics.remove(from: song.url)
-
-        // Assert
-        #expect(SongLyrics.wereRemoved(in: song.url))
-
-        // Act: saved again
-        try lyrics.save(to: song.url)
-
-        // Assert
-        #expect(!SongLyrics.wereRemoved(in: song.url))
-    }
-
-    @Test func lyricsNeverSavedWereNeverRemoved() throws {
-        // Arrange
-        let song = try TemporaryFolder()
-        defer { song.remove() }
-
-        // Act
-        let removed = SongLyrics.wereRemoved(in: song.url)
-
-        // Assert
-        #expect(!removed)
-    }
-
-    @Test func removedLyricsAreGone() throws {
-        // Arrange
-        let song = try TemporaryFolder()
-        defer { song.remove() }
-        try SongLyrics(lrc: "Words").save(to: song.url)
-
-        // Act
-        try SongLyrics.remove(from: song.url)
-
-        // Assert
-        #expect(try SongLyrics.load(from: song.url) == nil)
+        #expect(text == "[00:05.25]Line one\n[01:05.50]\n[01:10.00]Line two\n")
+        #expect(SongLyrics(lrc: text) == lyrics)
     }
 }

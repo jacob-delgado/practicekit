@@ -1,9 +1,11 @@
 import Foundation
 import Library
+import PracticeVocabulary
 import Synchronization
 
 /// The song's lyrics: imported from an .lrc file, or looked up in LRCLIB
-/// when the person asks or allows it, and kept beside the song.
+/// when the person asks or allows it, and kept in the journal for
+/// everyone.
 extension PlayerModel {
     /// The line being sung now, when the lyrics are timed.
     var lyricsLine: Int? { lyrics?.lineIndex(at: positionSeconds) }
@@ -29,25 +31,21 @@ extension PlayerModel {
     }
 
     /// Looks the song's lyrics up on its own when the person allows lookups
-    /// and the song has none: never over lyrics that couldn't be read,
-    /// that the person removed, or whose save waits for Try Again, which
-    /// its save would stand in for, before the lookup or since; nor those
-    /// saved since the song opened (``keepLookedUp(_:)``); and quietly, as
-    /// nobody asked: a song LRCLIB lacks, or a lookup that fails, raises
-    /// no problem (Look Up Lyrics says why).
+    /// and the song has none: never over lyrics that couldn't be read, nor
+    /// once the person removed them, before the lookup or since; nor over
+    /// those kept since the song opened (``keepLookedUp(_:)``); and
+    /// quietly, as nobody asked: a song LRCLIB lacks, or a lookup that
+    /// fails, raises no problem (Look Up Lyrics says why).
     func lookUpMissingLyrics(allowed: Bool) async {
-        let file = SongLyrics.url(in: song.folder)
-        guard allowed, lyrics == nil, lyricsProblem == nil, !isLookingUpLyrics,
-            let asked = lookupSong, !SongLyrics.wereRemoved(in: song.folder),
-            !reads.isUnread(file), !problems.isSaveWaiting(of: file)
+        guard allowed, mayChangeLyrics, lyrics == nil, lyricsProblem == nil,
+            !isLookingUpLyrics, let asked = lookupSong, !lyricsWereRemoved()
         else { return }
         isLookingUpLyrics = true
         defer { isLookingUpLyrics = false }
         do {
-            // Another window's lyrics may have started waiting for Try
-            // Again during the lookup, or been removed.
+            // Another window may have removed them during the lookup.
             if let found = try await LyricsLookup.practiceKit.lyrics(for: asked),
-                !problems.isSaveWaiting(of: file), !SongLyrics.wereRemoved(in: song.folder)
+                !lyricsWereRemoved()
             {
                 keepLookedUp(found)
             }
@@ -90,53 +88,58 @@ extension PlayerModel {
             duration: durationSeconds > 0 ? durationSeconds : nil)
     }
 
-    /// Removes the song's lyrics.
+    /// Removes the song's lyrics, for everyone, and marks them removed, so
+    /// they aren't looked up again unasked.
     func removeLyrics() {
-        do {
-            try SongLyrics.remove(from: song.folder)
-            lyrics = nil
-        } catch {
-            lyricsProblem = "The lyrics couldn't be removed from beside the song."
+        let (journal, id) = (journal, song.id)
+        problems.attempt(.notSaved("\(song.name)'s lyrics")) { [weak self] in
+            try journal.removeLyrics(of: id)
+            self?.lyrics = nil
         }
     }
 
-    /// Whether the lyrics may be changed: not while they couldn't be read,
-    /// which is said, as a change would erase them (an .lrc the person
-    /// corrected, say).
-    private var mayChangeLyrics: Bool {
-        reads.allowsChange(to: SongLyrics.url(in: song.folder), .isNotMade)
+    /// Whether the lyrics may be changed: once read, as a change made
+    /// before would put the few shown in place of the song's.
+    private var mayChangeLyrics: Bool { lyricsAreRead || readLyrics() }
+
+    /// Whether the person removed the song's lyrics, as the journal keeps
+    /// them; removed when that can't be read, which is said, so nothing is
+    /// looked up over them.
+    private func lyricsWereRemoved() -> Bool {
+        var removed = true
+        let (journal, id) = (journal, song.id)
+        problems.attempt(.notRead("\(song.name)'s lyrics")) {
+            removed = try journal.lyricsWereRemoved(of: id)
+        }
+        return removed
     }
 
     /// Keeps `found`, looked up while the song showed no lyrics, unless
-    /// some are beside it now, which stand and show instead: imported
-    /// meanwhile, or saved since it opened without them, by Try Again or
-    /// in another window; never over a file that can't be read.
+    /// the journal has some now, which stand and show instead: imported
+    /// meanwhile, or kept since it opened without them, in another window.
     private func keepLookedUp(_ found: SongLyrics) {
-        guard lyrics == nil else { return }
-        readLyrics()
-        reads.sayUnread()
-        guard lyrics == nil, !reads.isUnread(SongLyrics.url(in: song.folder)) else { return }
+        guard lyrics == nil, readLyrics(), lyrics == nil else { return }
         keep(found)
     }
 
-    /// Reads the lyrics kept beside the song, if any, through `reads`, so
-    /// a file that can't be read is said and never written over.
-    func readLyrics() {
-        let (name, folder) = (song.name, song.folder)
-        reads.read("\(name)'s lyrics", file: SongLyrics.url(in: folder)) { [weak self] in
-            if let saved = try SongLyrics.load(from: folder) { self?.lyrics = saved }
+    /// Reads the song's lyrics from the journal; whether it could.
+    @discardableResult
+    func readLyrics() -> Bool {
+        let (journal, id) = (journal, song.id)
+        return problems.attempt(.notRead("\(song.name)'s lyrics")) { [weak self] in
+            self?.lyrics = try journal.lyrics(of: id)
+            self?.lyricsAreRead = true
         }
     }
 
-    /// Keeps `found`, saved beside the song through the window's notice,
-    /// which says a save that failed, with Try Again, so Quit asks before
-    /// it is lost.
+    /// Keeps `found` as the song's lyrics, for everyone; a save that
+    /// failed is said in the window's notice, with Try Again.
     private func keep(_ found: SongLyrics) {
-        lyrics = found
         lyricsProblem = nil
-        let folder = song.folder
-        reads.save("lyrics", ofSong: song.name, file: SongLyrics.url(in: folder)) {
-            try found.save(to: folder)
+        let (journal, id) = (journal, song.id)
+        problems.attempt(.notSaved("\(song.name)'s lyrics")) { [weak self] in
+            try journal.keepLyrics(found, of: id)
+            self?.lyrics = found
         }
     }
 }

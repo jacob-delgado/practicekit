@@ -8,7 +8,18 @@ extension Journal {
         [
             .face("key", of: SongRecord.self, keyBroken),
             .face("tuning", of: SongRecord.self, tuningBroken),
+            lyricsRemovedRule,
         ]
+    }
+
+    /// Lyrics marked removed have no lines: keeping lines takes the mark
+    /// away.
+    private static var lyricsRemovedRule: InvariantRule {
+        InvariantRule(name: "face SongRecord.lyrics") { context in
+            try context.fetch(
+                FetchDescriptor<SongRecord>(predicate: #Predicate { $0.lyricsRemovedAt != nil })
+            ).count { !($0.lyricLines ?? []).isEmpty }
+        }
     }
 
     /// Each chord of a song, typed or in time, is spelled as

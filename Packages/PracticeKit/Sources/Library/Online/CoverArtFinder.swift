@@ -1,4 +1,5 @@
 import Foundation
+import PracticeVocabulary
 
 /// Fills in the library's missing cover art, one song at a time, pausing
 /// between asks so Apple isn't asked too often (about 20 a minute).
@@ -18,12 +19,14 @@ public struct CoverArtFinder: Sendable {
     /// the task is cancelled. Returns how many songs were given artwork.
     @discardableResult
     public func findMissing(
-        in songs: [Song], at date: Date, found: @Sendable (Song) async -> Void = { _ in }
+        in songs: [Song], notFoundAt: [SongID: Date], at date: Date,
+        found: @Sendable (Song) async -> Void = { _ in },
+        notFound: @Sendable (Song) async -> Void = { _ in }
     ) async -> Int {
         var given = 0
         for song in songs where song.coverArt == nil {
             guard let artist = song.facts.artist, !artist.isEmpty,
-                CoverArt.shouldLookUp(in: song.folder, at: date)
+                CoverArt.shouldLookUp(notFoundAt: notFoundAt[song.id], at: date)
             else { continue }
             do {
                 try await Task.sleep(for: pause)
@@ -34,7 +37,7 @@ public struct CoverArtFinder: Sendable {
                     given += 1
                     await found(song)
                 } else {
-                    CoverArt.noteNotFound(in: song.folder, at: date)
+                    await notFound(song)
                 }
             } catch is CancellationError {
                 break

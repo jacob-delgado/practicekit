@@ -169,33 +169,20 @@ struct CoverArtFileTests {
         #expect(try Data(contentsOf: song.url.appending(path: "cover.png")) == png)
     }
 
-    @Test func aSongWithNoArtworkFoundWaitsAMonthBeforeTheNextLookup() throws {
-        // Arrange
-        let song = try TemporaryFolder()
-        defer { song.remove() }
+    @Test(arguments: [
+        (nil as TimeInterval?, true), (0, false), (86_400, false),
+        (CoverArt.retryAfter - 1, false), (CoverArt.retryAfter, true),
+    ])
+    func aSongWithNoArtworkFoundWaitsAMonthBeforeTheNextLookup(
+        sinceNotFound: TimeInterval?, isDue: Bool
+    ) {
+        // Arrange: none found at noon, so long ago; or never looked up
+        let notFoundAt = sinceNotFound.map { Self.noon.addingTimeInterval(-$0) }
 
         // Act
-        let before = CoverArt.shouldLookUp(in: song.url, at: Self.noon)
-        CoverArt.noteNotFound(in: song.url, at: Self.noon)
+        let due = CoverArt.shouldLookUp(notFoundAt: notFoundAt, at: Self.noon)
 
         // Assert
-        #expect(before)
-        #expect(!CoverArt.shouldLookUp(in: song.url, at: Self.noon.addingTimeInterval(86_400)))
-        #expect(
-            CoverArt.shouldLookUp(
-                in: song.url, at: Self.noon.addingTimeInterval(CoverArt.retryAfter)))
-    }
-
-    @Test func savingArtworkClearsTheNote() throws {
-        // Arrange
-        let song = try TemporaryFolder()
-        defer { song.remove() }
-        CoverArt.noteNotFound(in: song.url, at: Self.noon)
-
-        // Act
-        try CoverArt.save(Data([0xFF, 0xD8, 0xFF]), in: song.url)
-
-        // Assert
-        #expect(CoverArt.shouldLookUp(in: song.url, at: Self.noon))
+        #expect(due == isDue)
     }
 }

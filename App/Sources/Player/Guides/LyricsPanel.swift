@@ -1,5 +1,6 @@
 import Journal
 import Library
+import PracticeVocabulary
 import SwiftUI
 import Theory
 import UniformTypeIdentifiers

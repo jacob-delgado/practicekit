@@ -51,6 +51,7 @@ struct PersonRemovalTests {
         try journal.keepFoundChords(
             [ChordTimeline.Change(time: 0, chord: Chord(root: PitchClass(7), quality: .major))],
             of: song, at: date)
+        try journal.keepLyrics(SongLyrics(lines: [.init(time: 0, text: "First line")]), of: song)
         let session = try journal.startSession(
             for: person, song: song,
             steps: [
@@ -93,6 +94,7 @@ struct PersonRemovalTests {
     /// The models whose rows are a person's own.
     private static let peoplesModels = Set(Journal.schema.entities.map(\.name)).subtracting([
         "Person", "RemovedPerson", "SongRecord", "SectionRecord", "SongChord", "TimelineChord",
+        "LyricLine",
     ])
 
     /// How many rows of each model a person owns the journal holds.
@@ -151,6 +153,7 @@ struct PersonRemovalTests {
         #expect(after["SectionRecord"] == before["SectionRecord"])
         #expect(after["SongChord"] == before["SongChord"])
         #expect(after["TimelineChord"] == before["TimelineChord"])
+        #expect(after["LyricLine"] == before["LyricLine"])
         #expect(after["Person"] == 1)
         #expect(after["RemovedPerson"] == 1)
         #expect(try journal.people().map(\.name) == ["Alex"])

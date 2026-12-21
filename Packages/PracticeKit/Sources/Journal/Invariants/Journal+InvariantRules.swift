@@ -77,9 +77,13 @@ extension Journal {
         var chords = InvariantRule.positions(
             "position", of: SongChord.self, in: { $0.song.persistentModelID }, at: \.position)
         chords.keys = [InvariantRule.NaturalKey(model: "SongChord", columns: "(song, position)")]
+        var lyrics = InvariantRule.positions(
+            "position", of: LyricLine.self, in: { $0.song.persistentModelID }, at: \.position)
+        lyrics.keys = [InvariantRule.NaturalKey(model: "LyricLine", columns: "(song, position)")]
         return [
             steps,
             chords,
+            lyrics,
             .positions(
                 "position", of: SetlistEntry.self, in: { $0.setlist.persistentModelID },
                 at: \.position),

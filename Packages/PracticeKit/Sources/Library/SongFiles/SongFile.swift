@@ -49,16 +49,6 @@ public enum SongFile {
         }
     }
 
-    /// The text saved in the file at `url`, or nil when none was saved.
-    public static func readText(from url: URL) throws(Failure) -> String? {
-        try read(from: url) { data in
-            guard let text = String(data: data, encoding: .utf8) else {
-                throw CocoaError(.fileReadInapplicableStringEncoding)
-            }
-            return text
-        }
-    }
-
     private static func contents(of url: URL) throws(Failure) -> Data? {
         do {
             return try Data(contentsOf: url)
