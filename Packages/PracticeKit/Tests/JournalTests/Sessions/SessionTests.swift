@@ -93,6 +93,46 @@ struct SessionTests {
         #expect(Set(days.keys) == [Self.monday, Self.monday + 2 * day])
     }
 
+    /// The first day is read as one row of each kind, however long the
+    /// history: the earliest finished session, play counted as practice or
+    /// lesson day, before the date asked.
+    @Test(arguments: [(2, 3, 4), (3, 2, 4), (4, 3, 2)])
+    func theFirstPracticeDayIsTheEarliestSessionPlayOrLesson(
+        sessionDay: Int, playDay: Int, lessonDay: Int
+    ) throws {
+        // Arrange: Sam's finished session, counted play and lesson day on
+        // those days; on day 1 a session never finished and a play not
+        // counted; Alex's session on day 0; and Sam's next week, after
+        // the date asked
+        let day: TimeInterval = 86_400
+        let journal = try Journal.inMemory(knowing: songA)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let alex = try journal.addPerson(named: "Alex", role: .student)
+        let at = { (days: Int) in Self.monday + Double(days) * day + 3_600 }
+        try journal.finish(
+            try Self.start(journal, sam, at: at(sessionDay)), at: at(sessionDay) + 600,
+            pausedSeconds: 0)
+        let play = try #require(
+            try journal.recordPlay(of: songA, for: sam, from: at(playDay), seconds: 900))
+        try journal.countAsPractice(play)
+        try journal.setLessonDay(true, on: at(lessonDay), for: sam, calendar: Self.calendar)
+        _ = try Self.start(journal, sam, at: at(1))
+        try journal.recordPlay(of: songA, for: sam, from: at(1), seconds: 900)
+        try journal.finish(
+            try Self.start(journal, alex, at: at(0)), at: at(0) + 600, pausedSeconds: 0)
+
+        // Act
+        let first = try journal.firstPracticeDay(
+            of: sam, before: Self.monday + 5 * day, calendar: Self.calendar)
+
+        // Assert
+        #expect(first == Self.monday + 2 * day)
+        #expect(
+            try journal.firstPracticeDay(
+                of: sam, before: Self.monday + 2 * day,
+                calendar: Self.calendar) == nil)
+    }
+
     @Test func fiveMinutesMakeAShortPracticeDay() throws {
         // Arrange
         let journal = try Journal.inMemory(knowing: songA)

@@ -332,9 +332,8 @@ final class TodayModel {
                 calendar.date(byAdding: .day, value: $0, to: interval.start)
             },
             practice: try journal.practiceDays(for: person, in: interval),
-            firstPracticeDay: try journal.practiceDays(
-                for: person, in: DateInterval(start: .distantPast, end: now)
-            ).keys.min(),
+            firstPracticeDay: try journal.firstPracticeDay(
+                of: person, before: now, calendar: calendar),
             today: today)
         lessonDays = try journal.lessonDays(for: person, in: interval, calendar: calendar)
         scalesPassed = Set(
