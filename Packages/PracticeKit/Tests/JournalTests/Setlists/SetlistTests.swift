@@ -83,6 +83,46 @@ struct SetlistTests {
         #expect(try journal.setlists(for: sam).map(\.name) == ["Sam's"])
     }
 
+    /// A song moved to the Trash stays in a setlist, which can still be
+    /// changed around it: it may come back by Put Back.
+    @Test func aSetlistHoldingASongInTheTrashCanStillBeChanged() throws {
+        // Arrange: Friday holding A, B and C, with A and B in the Trash
+        let journal = try Journal(storage: .inMemory)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let setlist = try journal.addSetlist(named: "Friday", for: sam, at: Self.noon)
+        let (songA, songB, songC, songD) = (SongID(), SongID(), SongID(), SongID())
+        try journal.know(songA, songB, songC, songD)
+        try journal.setSongs([songA, songB, songC], of: setlist)
+        for song in [songA, songB] {
+            try journal.moveToTrash(song, to: URL(filePath: "/Trash/\(song.uuid)"))
+        }
+
+        // Act: C moved up, D added, and A taken out
+        try journal.setSongs([songC, songB, songD], of: setlist)
+
+        // Assert
+        #expect(setlist.songIDs == [songC, songB, songD])
+    }
+
+    /// Only a song in the library may be added: one in the Trash, not in
+    /// the setlist yet, is refused.
+    @Test func aSongInTheTrashCantBeAddedToASetlist() throws {
+        // Arrange
+        let journal = try Journal(storage: .inMemory)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let setlist = try journal.addSetlist(named: "Friday", for: sam, at: Self.noon)
+        let (songA, songB) = (SongID(), SongID())
+        try journal.know(songA, songB)
+        try journal.setSongs([songA], of: setlist)
+        try journal.moveToTrash(songB, to: URL(filePath: "/Trash/B"))
+
+        // Act & Assert
+        #expect(throws: Journal.Failure.songUnknown) {
+            try journal.setSongs([songA, songB], of: setlist)
+        }
+        #expect(setlist.songIDs == [songA])
+    }
+
     @Test func setlistsAreListedOldestFirstAndCanBeRenamedAndRemoved() throws {
         // Arrange
         let journal = try Journal(storage: .inMemory)

@@ -72,12 +72,17 @@ extension Journal {
         }
     }
 
-    /// Sets `setlist`'s songs, in order.
+    /// Sets `setlist`'s songs, in order. A song it holds already stays,
+    /// in the Trash too, as Put Back may bring it back; one added must be
+    /// in the library: any other throws ``Failure/songUnknown``.
     public func setSongs(_ songs: [SongID], of setlist: Setlist) throws {
         try write {
             let old = setlist.entries ?? []
+            let held = Dictionary(
+                old.map { ($0.song.songID, $0.song) }, uniquingKeysWith: { first, _ in first })
             let entries = try songs.enumerated().map { position, song in
-                SetlistEntry(setlist: setlist, position: position, song: try record(of: song))
+                SetlistEntry(
+                    setlist: setlist, position: position, song: try held[song] ?? record(of: song))
             }
             for entry in entries { context.insert(entry) }
             // Through the setlist's own setter, so whoever reads its songs
