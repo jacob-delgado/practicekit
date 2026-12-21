@@ -1987,8 +1987,12 @@ suggestion the user takes is recorded.
   names, the shape and what it sounds as: "G (sounds A)". When a capo
   makes the song's chords easier than the person's does, the lane says so
   ("Easier with capo 3: G shapes.", *Use Capo 3*). Kept for everyone
-  in the journal; finding again over corrections asks first
-  (*Find Chords Again…*, the ellipsis only then).
+  in the journal. Finding over a person's chords asks first, naming
+  them as they came: *Find Chords Again…*, "Replace your corrected
+  chords?", for a draft found and corrected, and *Find Chords…*,
+  "Replace the chords you added?", for chords typed in by hand and never
+  found; the ellipsis only then. It can't be undone, and says so. The
+  journal decides, as another window may have changed them since.
 - **Tab** (#36): *Show Tab* (⌃⌘T) shows a tab imported from Guitar Pro 7/8
   (`.gp`) or MusicXML (`.musicxml`, `.mxl`), kept beside the song as it came
   under a name of its own, `tab-<its ID>.<ext>`; the journal keeps which
