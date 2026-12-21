@@ -65,7 +65,6 @@ extension SessionModel {
     /// out again on going back to it.
     func tempoMoved() {
         readSongBefore()
-        earlierBestDays = [:]
         ladders = [:]
         if run.coach.hasPassed { noteLadder() }
     }
@@ -82,7 +81,6 @@ extension SessionModel {
     /// on each earlier day.
     func noteLadder() {
         guard run.step.kind.chartsRuns, let line = stepLine else { return }
-        let person = record.person
         let calendar = Calendar.current
         // Try Again may come after the session has moved on: the ladder is
         // still the step's that passed, against its song's full speed.
@@ -92,25 +90,21 @@ extension SessionModel {
                 of: [session], inARow: rules.cleanToPass, calendar: calendar)
             guard let pass = StepPass(ofStepOn: line, in: held) else { return }
             ladders[step] = PracticeProgress.TempoLadder(
-                passedBPM: pass.bpm, earlierDays: try earlierBestDays(on: pass.line, for: person),
+                passedBPM: pass.bpm, earlierDays: try earlierBestDays(on: pass.line),
                 fullSpeedBPM: fullSpeed, today: session.startedAt, calendar: calendar,
                 rules: rules)
         }
     }
 
-    /// `line`'s best tempo held on each day before the session's.
-    private func earlierBestDays(
-        on line: TempoLine, for person: Person
-    ) throws -> [PracticeProgress.TempoLadder.Day] {
-        if let days = earlierBestDays[line] { return days }
-        let calendar = Calendar.current
-        let before = DateInterval(
-            start: .distantPast, end: calendar.startOfDay(for: record.startedAt))
-        let days = try journal.heldTempoLines(
-            for: person, in: before, inARow: rules.cleanToPass, calendar: calendar
-        ).days(of: line).map { PracticeProgress.TempoLadder.Day(day: $0.day, bpm: $0.bpm) }
-        earlierBestDays[line] = days
-        return days
+    /// `line`'s best tempo held on each day before the session's, from
+    /// its song's history as the session started: a session's lines are
+    /// its own song's, so the person's other history is never read
+    /// mid-session. Read again if that read failed.
+    private func earlierBestDays(on line: TempoLine) throws -> [PracticeProgress.TempoLadder.Day] {
+        let history = try songHistoryBefore ?? readSongHistoryBefore(of: line.song)
+        return history.lines.days(
+            of: line, before: Calendar.current.startOfDay(for: record.startedAt)
+        ).map { PracticeProgress.TempoLadder.Day(day: $0.day, bpm: $0.bpm) }
     }
 
     /// The tempo line the step's runs chart on: its part's, or the whole

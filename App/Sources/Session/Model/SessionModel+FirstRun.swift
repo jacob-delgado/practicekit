@@ -280,20 +280,11 @@ extension SessionModel {
 }
 
 extension SongPracticed {
-    /// What `person` practiced of `song` before `date`, held for
-    /// `inARow` clean runs.
-    @MainActor
-    init(
-        of song: SongID, for person: Person, in journal: Journal, before date: Date, inARow: Int
-    ) throws {
-        // The song's own sessions hold all its lines and cold runs: a
-        // session's are of its song alone.
-        let sessions = try journal.sessions(for: person, onSong: song, before: date)
+    /// What `history`, `song`'s, says of it.
+    init(of song: SongID, _ history: SongHistory) {
         self.init(
-            held: journal.heldTempoLines(of: sessions, inARow: inARow).songs[song] ?? [],
-            coldRuns: journal.coldRuns(of: sessions)[song] ?? [],
-            // Oldest first, so the last with a tempo is the latest.
-            lastTempoBPM: sessions.compactMap(\.songTempoBPM).last)
+            held: history.lines.songs[song] ?? [], coldRuns: history.coldRuns,
+            lastTempoBPM: history.lastTempoBPM)
     }
 
     /// This practice of `song`, with how `person`'s reviews of it before
