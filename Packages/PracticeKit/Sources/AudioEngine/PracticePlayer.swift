@@ -363,18 +363,9 @@ public final class PracticePlayer {
     }
 
     /// Plays from `seconds` into the song, after `countIn`'s clicks if
-    /// given, which play in the song's own callback, timed to the frame. A
-    /// take recorded from the first click is placed against the song all
-    /// the same. The jump and Play are one change of the controls, so the
-    /// audio thread never takes the jump paused, nor a count-in without
-    /// Play.
+    /// given, as ``play(fromFrame:countingIn:)`` does.
     public func play(fromSeconds seconds: Double, countingIn countIn: CountIn? = nil) {
-        noteOutputLatency()
-        var playing = control
-        playing.seek = nextSeek(toFrame: Int(seconds * sampleRate), countingIn: countIn)
-        playing.isPlaying = true
-        playing.isClickPlayedOn = false
-        control = playing
+        play(fromFrame: Int(seconds * sampleRate), countingIn: countIn)
     }
 
     private func seek(toFrame frame: Int) {
@@ -430,6 +421,23 @@ extension PracticePlayer {
     /// before it is handed over, so a take can end first.
     public func playable(_ loop: Range<Int>) -> Range<Int> {
         PracticeRenderer.playable(loop, in: length)
+    }
+
+    /// Plays from song frame `frame`, after `countIn`'s clicks if given,
+    /// which play in the song's own callback, timed to the frame. A take
+    /// recorded from the first click is placed against the song all the
+    /// same. The jump and Play are one change of the controls, so the
+    /// audio thread never takes the jump paused, nor a count-in without
+    /// Play. Counting in again to a frame ``frameCountedInTo(onceTheLoopIs:)``
+    /// gave lands on it exactly, where one through seconds may land a
+    /// frame early.
+    public func play(fromFrame frame: Int, countingIn countIn: CountIn? = nil) {
+        noteOutputLatency()
+        var playing = control
+        playing.seek = nextSeek(toFrame: frame, countingIn: countIn)
+        playing.isPlaying = true
+        playing.isClickPlayedOn = false
+        control = playing
     }
 
     /// The song frame the count-in under way counts in to again once the

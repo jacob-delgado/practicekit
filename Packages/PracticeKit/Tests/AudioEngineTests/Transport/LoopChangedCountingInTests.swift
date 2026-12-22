@@ -21,11 +21,13 @@ struct LoopChangedCountingInTests {
         }
         let player = try PracticePlayer(stems: stems, output: .offline)
         player.loop = 44_100..<66_150
-        let countIn = CountIn(
-            clicks: 2, firstClick: 0, spacing: 5_000, beatsPerBar: 4, songStarts: 11_025)
         player.play(fromSeconds: seconds, countingIn: countIn)
         return player
     }
+
+    /// Two clicks counting the song in.
+    private static let countIn = CountIn(
+        clicks: 2, firstClick: 0, spacing: 5_000, beatsPerBar: 4, songStarts: 11_025)
 
     @Test func countedInToTheLoopsStartItCountsInToItsNewStart() throws {
         // Arrange: counting in to the loop's start, a second in
@@ -70,5 +72,26 @@ struct LoopChangedCountingInTests {
 
         // Assert
         #expect(countedInTo == nil)
+    }
+
+    /// Counted in again to a new loop's start, to its frame, a second
+    /// change of the loop in that count-in counts in to the newer start:
+    /// the first change's frame, 61,739, is one a round trip through
+    /// seconds would bring back a frame early, counted in to where the
+    /// song stands.
+    @Test func movedTwiceInTheCountInItCountsInToTheNewerStart() throws {
+        // Arrange: the start moved to 61,739 in the count-in, counted in
+        // again there
+        let player = try Self.countingIn(fromSeconds: 1)
+        let moved = 61_739..<66_150
+        let countedInTo = try #require(player.frameCountedInTo(onceTheLoopIs: moved))
+        player.loop = moved
+        player.play(fromFrame: countedInTo, countingIn: Self.countIn)
+
+        // Act: moved again, to 1.2 seconds
+        let countedInAgain = player.frameCountedInTo(onceTheLoopIs: 52_920..<66_150)
+
+        // Assert
+        #expect(countedInAgain == 52_920)
     }
 }
