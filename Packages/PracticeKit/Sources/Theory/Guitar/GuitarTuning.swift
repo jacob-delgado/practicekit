@@ -204,30 +204,40 @@ public enum Capo {
 extension Capo {
     /// The capo fret to move to from `current`, the person's, and its open
     /// shapes named as a chord, for a song in `key` moved by `shift` on a
-    /// guitar whose shapes sound `shapesOffset` semitones from standard's,
-    /// as ``easiest(for:movedBy:shapesOffset:)`` weighs them: nil where
-    /// `current` is as easy (``easier(than:tonic:isMinor:)``).
+    /// guitar in `tuning`, as ``easiest(for:movedBy:in:)`` weighs them:
+    /// nil where `current` is as easy (``easier(than:tonic:isMinor:)``),
+    /// or the tuning is an open one.
     public static func easier(
-        than current: Int, for key: ModalScale, movedBy shift: KeyShift, shapesOffset: Int = 0
+        than current: Int, for key: ModalScale, movedBy shift: KeyShift,
+        in tuning: GuitarTuning = .standard
     ) -> (fret: Int, shapes: String)? {
-        let tonic = PitchClass(key.home.value + shift.semitones - shapesOffset)
-        guard let advice = easier(than: current, tonic: tonic, isMinor: key.isMinor) else {
-            return nil
-        }
+        guard let tonic = shapesTonic(of: key, movedBy: shift, in: tuning),
+            let advice = easier(than: current, tonic: tonic, isMinor: key.isMinor)
+        else { return nil }
         return (advice.fret, advice.shapes.name(flats: false) + (key.isMinor ? "m" : ""))
     }
 
     /// The capo fret, and its open shapes named as a chord ("G", "Am"),
-    /// that make a song in `key`, moved by `shift`, easiest on a guitar
-    /// whose shapes sound `shapesOffset` semitones from standard's: a
-    /// guitar tuned down plays shapes that sound lower. A mode is played
-    /// as the major or minor of its home. Nil when no fret to 7 helps.
+    /// that make a song in `key`, moved by `shift`, easiest on a guitar in
+    /// `tuning`: a guitar tuned down plays shapes that sound lower. A mode
+    /// is played as the major or minor of its home. Nil when no fret to 7
+    /// helps, or on an open tuning, whose shapes are its own.
     public static func easiest(
-        for key: ModalScale, movedBy shift: KeyShift, shapesOffset: Int = 0
+        for key: ModalScale, movedBy shift: KeyShift, in tuning: GuitarTuning = .standard
     ) -> (fret: Int, shapes: String)? {
-        let tonic = PitchClass(key.home.value + shift.semitones - shapesOffset)
-        guard let advice = easiest(tonic: tonic, isMinor: key.isMinor) else { return nil }
+        guard let tonic = shapesTonic(of: key, movedBy: shift, in: tuning),
+            let advice = easiest(tonic: tonic, isMinor: key.isMinor)
+        else { return nil }
         return (advice.fret, advice.shapes.name(flats: false) + (key.isMinor ? "m" : ""))
+    }
+
+    /// The key whose standard shapes play a song in `key`, moved by
+    /// `shift`, on a guitar in `tuning` with no capo; nil for an open
+    /// tuning (``GuitarTuning/shapesOffset``).
+    private static func shapesTonic(
+        of key: ModalScale, movedBy shift: KeyShift, in tuning: GuitarTuning
+    ) -> PitchClass? {
+        tuning.shapesOffset.map { PitchClass(key.home.value + shift.semitones - $0) }
     }
 }
 

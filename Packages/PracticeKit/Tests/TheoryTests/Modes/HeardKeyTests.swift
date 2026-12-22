@@ -232,6 +232,21 @@ struct HeardKeyTests {
         )
     }
 
+    /// An open tuning's shapes are its own: none of standard's are named
+    /// on it, behind a capo or not.
+    @Test func anOpenTuningNamesNoShapes() throws {
+        // Arrange: a song in G, on a guitar in open G
+        let key = HeardKey(recorded: try Self.key("G", .ionian), shift: .none)
+
+        // Act
+        let shapes = key.shapes(behindCapo: 0, in: .openG)
+        let advice = key.shapesAdvice(capo: 2, tuning: .openG)
+
+        // Assert
+        #expect(shapes == nil)
+        #expect(advice == nil)
+    }
+
     @Test func withTheKeyUnknownACapoGivesNoShapes() {
         // Arrange
         let key = HeardKey(recorded: nil, shift: .none)
