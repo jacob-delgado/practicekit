@@ -87,6 +87,9 @@ struct InputProblemView: View {
                 Button(settings.title) { openURL(settings.url) }
             }
         }
+        // As wide as it's given, its lines at its own edge: a frame wider
+        // than the sentence centered it, an indent nothing explained.
+        .frame(maxWidth: .infinity, alignment: Alignment(horizontal: alignment, vertical: .center))
     }
 }
 
