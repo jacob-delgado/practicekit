@@ -363,9 +363,11 @@ The root's binding references apply; these are the decisions already made:
 - Every control has an accessible name (`.accessibilityLabel` for icon-only
   buttons); decorative images are `.accessibilityHidden(true)`.
 - A label view hidden by `.labelsHidden()` is still the control's name.
-  An `.accessibilityLabel` added to it is joined on, so VoiceOver reads
-  "Song volume, Song volume" and a query for the name finds nothing.
-  Other words are read after it. So a hidden label is the whole name:
+  An `.accessibilityLabel` in the same words is joined on: on CI
+  (2026-12-21) the song volume slider was named "Song volume, Song
+  volume", and a query for "Song volume" found nothing. Whether other
+  words are joined on too, or read in its place, hasn't been checked,
+  so neither is relied on: a hidden label is the whole name:
   `Picker("Type, scales", …)`, never `Picker("Scales", …)` named
   "Type, scales" again. SwiftLint's `label_named_twice` refuses a
   control hidden and named again, whatever its label's form or words:
