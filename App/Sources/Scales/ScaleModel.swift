@@ -99,6 +99,9 @@ final class ScaleModel {
     /// What the modes build on that is still to do, said in Choose Scale
     /// when a mode is chosen; nil once all are done.
     private(set) var modesStillToDo: String?
+    /// Edit › Undo I Know This One, offered while the step's view shows
+    /// (`ScaleView`).
+    @ObservationIgnored let undo = UndoOffers()
 
     init(
         journal: Journal, person: Person, choice: Drill.ScaleChoice,
