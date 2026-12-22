@@ -16,6 +16,9 @@ final class SongRename {
         let id = UUID()
         let song: Song
         let title: String
+        /// Whether trying again could help: not when the journal refused
+        /// the title as invalid, as it would again.
+        let canTryAgain: Bool
     }
 
     /// The song whose new title is being asked for.
@@ -34,10 +37,15 @@ final class SongRename {
     /// changed, or keeps what failed, to say so and try again.
     func rename(_ song: Song, to title: String) {
         do {
+            #if DEBUG
+                try UITestJournal.refuseRenameIfAsked()
+            #endif
             try journal.setTitle(title, ofSong: song.id)
         } catch {
-            // Said, with Try Again: the title typed is kept to save again.
-            failed = Failed(song: song, title: title)
+            // Said, with Try Again unless refused: the title typed is kept
+            // to save again.
+            let isRefused = OpenLibrary.journalFailure(error) == .refusedAsInvalid
+            failed = Failed(song: song, title: title, canTryAgain: !isRefused)
             return
         }
         failed = nil
@@ -46,8 +54,9 @@ final class SongRename {
 
     /// What a rename that couldn't be saved says.
     static func sentence(_ failed: Failed) -> String {
-        "PracticeKit couldn't save the new title for “\(failed.song.name)”. Click Try Again to "
-            + "save it once more."
+        let couldnt = "PracticeKit couldn't save the new title for “\(failed.song.name)”"
+        guard failed.canTryAgain else { return "\(couldnt), and trying again won't help." }
+        return "\(couldnt). Click Try Again to save it once more."
     }
 }
 
@@ -65,14 +74,18 @@ struct AsksForSongTitle: ViewModifier {
             }
             .focusedSceneValue(\.songRename, rename)
             .alert("Couldn't Rename the Song", item: failure) { failed in
-                Button("Try Again") {
-                    // On the next turn, once the alert has closed, so a
-                    // second failure opens one of its own; said sooner, it
-                    // stays all the same (`failure`).
-                    Task { rename.rename(failed.song, to: failed.title) }
+                if failed.canTryAgain {
+                    Button("Try Again") {
+                        // On the next turn, once the alert has closed, so a
+                        // second failure opens one of its own; said sooner,
+                        // it stays all the same (`failure`).
+                        Task { rename.rename(failed.song, to: failed.title) }
+                    }
+                    .keyboardShortcut(.defaultAction)
+                    Button("Cancel", role: .cancel) {}
+                } else {
+                    Button("OK", role: .cancel) {}
                 }
-                .keyboardShortcut(.defaultAction)
-                Button("Cancel", role: .cancel) {}
             } message: { failed in
                 Text(SongRename.sentence(failed))
             }

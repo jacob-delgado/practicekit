@@ -227,6 +227,48 @@ final class LibraryWindowUITests: UITestCase {
         try app.auditAccessibility()
     }
 
+    /// A new title the journal refuses as invalid is said without Try
+    /// Again, which it would refuse again, as the banner says of such a
+    /// change (`JournalProblemsTests`); OK puts it aside, the song keeping
+    /// its title. The only check of `SongRename`'s refusal.
+    @MainActor
+    func testARenameTheJournalRefusesIsSaidWithoutTryAgain() throws {
+        // Arrange: the sheet, from the row
+        var library = FixtureLibrary(songs: ["Song A"])
+        library.journal = .renameRefused
+        let app = library.launch()
+        let songs = app.outlines["Songs"]
+        XCTAssertTrue(songs.staticTexts["Song A"].appears(within: 10), "Song A is listed")
+        songs.staticTexts["Song A"].rightClick()
+        songs.menuItems["Rename…"].click()
+        let field = app.sheets.textFields.firstMatch
+        XCTAssertTrue(field.appears(within: 5), "the sheet asks")
+
+        // Act: a new title, refused
+        field.click()
+        field.typeKey("a", modifierFlags: .command)
+        field.typeText("Harbor Road\r")
+
+        // Assert: said without Try Again, the title as it was
+        let title = app.staticTexts["Couldn't Rename the Song"]
+        XCTAssertTrue(title.appears(within: 10), "the window says the title wasn't saved")
+        let sentence =
+            "PracticeKit couldn't save the new title for “Song A”, and trying again won't help."
+        XCTAssertTrue(
+            app.staticTexts.matching(
+                NSPredicate(format: "label == %@ OR value == %@", sentence, sentence)
+            ).firstMatch.exists, "the alert says trying again won't help")
+        XCTAssertFalse(app.buttons["Try Again"].exists, "Try Again can't help")
+        XCTAssertTrue(songs.staticTexts["Song A"].exists, "Song A keeps its title")
+
+        // Act: OK
+        app.buttons["OK"].click()
+
+        // Assert: put aside
+        XCTAssertTrue(title.disappears(within: 5), "OK closes the alert")
+        XCTAssertFalse(songs.staticTexts["Harbor Road"].exists, "nothing was renamed")
+    }
+
     /// A song renamed from its row keeps its place, its practice and its
     /// files: only its title changes, in the list and as it opens. Along
     /// the way, the only check of File › Rename Song…, the row's Rename…
