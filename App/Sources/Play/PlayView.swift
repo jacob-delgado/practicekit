@@ -63,6 +63,7 @@ struct PlayView: View {
             }
             .padding(24)
         }
+        .navigationTitle("Play")
         // The rig keeps sounding when Play is left, so a song or a session
         // can be played through it; the bar shows it, with Stop.
         .onAppear { if !model.isPlaying { model.load(for: person) } }
