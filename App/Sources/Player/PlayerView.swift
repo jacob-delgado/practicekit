@@ -134,7 +134,9 @@ struct PlayerView: View {
                     .inspectorColumnWidth(min: 260, ideal: 300)
             }
             .focusedSceneValue(\.player, model)
-            .focusedSceneValue(\.mixerShown, model.cannotPlay ? nil : mixerShown)
+            // The binding the mixer's state lives in, not a new closure
+            // each time the body runs; nil covers a song that can't play.
+            .focusedSceneValue(\.mixerShown, model.cannotPlay ? nil : showsMixer)
             .onAppear { metronome?.open(model) }
             // The song in the window last in front is the one ⌘K, a step
             // and a sound answer for from a window with no song of its own.
