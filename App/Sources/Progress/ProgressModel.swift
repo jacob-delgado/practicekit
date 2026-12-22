@@ -235,9 +235,9 @@ final class ProgressModel {
         figures.cardsRightFirstTime =
             firstTimes.isEmpty ? nil : firstTimes.reduce(0, +) / Double(firstTimes.count)
         try readQuiz(into: &figures, for: person, from: journal, start: start)
-        let changesEver = try journal.changeHistory(for: person, in: all)
         figures.changeDays = Self.changeDays(
-            changesEver.filter { $0.at >= start }, calendar: calendar)
+            try journal.changeHistory(for: person, in: span), calendar: calendar)
+        let hasDrilledAChange = try journal.hasDrilledAChange(person, before: now)
         figures.paces = StepPace.counts(
             sessions.paced.map { ($0.plannedSeconds, $0.actualSeconds) })
         figures.bestTimes = bestTimes(of: sessions.itemReps)
@@ -245,7 +245,7 @@ final class ProgressModel {
         figures.firstComparison = Self.firstComparison(
             after: practiced, now: now, measures: figures.measures, calendar: calendar)
         figures.hasNothingYet =
-            figures.streak.longest == 0 && changesEver.isEmpty && figures.cards.boxes.isEmpty
+            figures.streak.longest == 0 && !hasDrilledAChange && figures.cards.boxes.isEmpty
             && figures.quizDays == 0 && figures.songsByStatus.isEmpty && figures.scaleStages.isEmpty
         figures.findings =
             Self.noticed(

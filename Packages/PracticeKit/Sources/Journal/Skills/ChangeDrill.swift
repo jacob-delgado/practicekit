@@ -127,4 +127,14 @@ extension Journal {
                 sortBy: [SortDescriptor(\.at)])
         ).map { ChangeMinute(change: $0.changeID, count: $0.count, at: $0.at) }
     }
+
+    /// Whether `person` had timed a minute of changes before `date`: one
+    /// row read at most, not their whole history.
+    public func hasDrilledAChange(_ person: Person, before date: Date) throws -> Bool {
+        let personID = person.persistentModelID
+        var first = FetchDescriptor<ChangeDrill>(
+            predicate: #Predicate { $0.person.persistentModelID == personID && $0.at < date })
+        first.fetchLimit = 1
+        return try !context.fetch(first).isEmpty
+    }
 }
