@@ -104,25 +104,25 @@ extension Journal {
         for person: Person, at date: Date, blockWeeks: Int, goalDays: Int, inARow: Int,
         calendar: Calendar = .current
     ) throws -> [BlockWeek] {
-        guard
-            let position = try blockPosition(
-                for: person, at: date, blockWeeks: blockWeeks, calendar: calendar),
-            let first = try sessions(
-                for: person, in: DateInterval(start: .distantPast, end: .distantFuture)
-            ).first,
+        // The first session as one row, as blockPosition reads it, not
+        // every session to take the first.
+        guard let first = try firstSession(of: person, before: .distantFuture)?.startedAt,
+            let position = Self.blockPosition(
+                of: date, from: first, blockWeeks: blockWeeks, calendar: calendar),
             let blockStart = calendar.date(
                 byAdding: .day, value: (position.block - 1) * blockWeeks * 7,
-                to: calendar.startOfDay(for: first.startedAt))
+                to: calendar.startOfDay(for: first))
         else { return [] }
         return try (0..<blockWeeks).compactMap { index in
             guard let start = calendar.date(byAdding: .day, value: index * 7, to: blockStart),
                 let end = calendar.date(byAdding: .day, value: 7, to: start)
             else { return nil }
             let week = DateInterval(start: start, end: end)
-            let practice = try practiceDays(for: person, in: week, calendar: calendar)
+            // The week's days read once, for its practice days and its steps.
+            let days = try days(for: person, in: week, calendar: calendar)
+            let practice = try practiceDays(in: days, for: person, in: week, calendar: calendar)
             let full = practice.values.filter { $0 == .full }.count
-            let steps = try days(for: person, in: week, calendar: calendar)
-                .flatMap(\.sessions).flatMap(\.orderedSteps)
+            let steps = days.flatMap(\.sessions).flatMap(\.orderedSteps)
             return BlockWeek(
                 number: index + 1, start: start, fullDays: full, shortDays: practice.count - full,
                 // Planned isn't practiced.

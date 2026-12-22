@@ -150,7 +150,7 @@ extension Journal {
     }
 
     /// `person`'s first finished session begun before `date`.
-    private func firstSession(of person: Person, before date: Date) throws -> PracticeSession? {
+    func firstSession(of person: Person, before date: Date) throws -> PracticeSession? {
         let personID = person.persistentModelID
         var first = FetchDescriptor<PracticeSession>(
             predicate: #Predicate {
@@ -167,9 +167,18 @@ extension Journal {
     public func blockPosition(
         for person: Person, at date: Date, blockWeeks: Int, calendar: Calendar = .current
     ) throws -> BlockPosition? {
-        guard blockWeeks > 0, let first = try firstSession(of: person, before: .distantFuture)
-        else { return nil }
-        let start = calendar.startOfDay(for: first.startedAt)
+        guard let first = try firstSession(of: person, before: .distantFuture) else { return nil }
+        return Self.blockPosition(
+            of: date, from: first.startedAt, blockWeeks: blockWeeks, calendar: calendar)
+    }
+
+    /// Where `date` falls in blocks of `blockWeeks` weeks counted from the
+    /// day of `first`, or nil before it.
+    static func blockPosition(
+        of date: Date, from first: Date, blockWeeks: Int, calendar: Calendar
+    ) -> BlockPosition? {
+        guard blockWeeks > 0 else { return nil }
+        let start = calendar.startOfDay(for: first)
         let days =
             calendar.dateComponents([.day], from: start, to: calendar.startOfDay(for: date)).day
             ?? 0
