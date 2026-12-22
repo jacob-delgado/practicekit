@@ -69,7 +69,7 @@ struct TimingScreens {
                     try $0.stepPassing()
                 },
                 Screen(name: "The tempo sheet", scene: ana, rowsRead: nil) {
-                    try $0.one { try $0.tempoSheet() }
+                    try await $0.tempoSheet()
                 },
                 Screen(name: "A Journal month", scene: ana, rowsRead: nil) {
                     try $0.one { try $0.journalMonth() }
@@ -218,10 +218,19 @@ extension TimingScreens {
         }
     }
 
-    /// The tempo sheet's open (`TempoCorrector.moves(ofSong:)`).
-    func tempoSheet() throws {
-        _ = try journal.bestCleanSpeed(ofSong: song)
-        _ = try journal.tempoValuesMoved(bySong: song)
+    /// The tempo sheet's count of what a correction moves, after it
+    /// opens (`TempoCorrector.moves(ofSong:)`): each part a turn.
+    func tempoSheet() async throws -> Turns {
+        let clock = ContinuousClock()
+        var turns = Turns()
+        var turnBegan = clock.now
+        _ = try await journal.tempoMoves(ofSong: song) {
+            turns.each.append(JournalTimings.milliseconds(clock.now - turnBegan))
+            await Task.yield()
+            turnBegan = clock.now
+        }
+        turns.each.append(JournalTimings.milliseconds(clock.now - turnBegan))
+        return turns
     }
 
     /// The player's time on the song, at each play and pause

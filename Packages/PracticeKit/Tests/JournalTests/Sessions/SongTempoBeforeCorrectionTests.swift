@@ -36,6 +36,9 @@ struct SongTempoBeforeCorrectionTests {
     /// Sam's whole song clean at 70 and 84, Ana's eyes closed clean at 76
     /// and missed at 90, a review of the song in another song's session
     /// clean at 88, and a scale to the metronome at 120 in a session on it.
+    /// In Kai's session on it, which plays it in none of its own steps:
+    /// hearing it clean at 95, a review of it clean at 60, and a review
+    /// of another song clean at 99.
     private static func harborRoadRuns(_ journal: Journal) throws {
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let ana = try journal.addPerson(named: "Ana", role: .student)
@@ -62,33 +65,47 @@ struct SongTempoBeforeCorrectionTests {
                     step: .review, minutes: 5, item: .song(harborRoad))
             ],
             tempos: [88])
+        let kai = try journal.addPerson(named: "Kai", role: .student)
+        let kais = try journal.startSession(
+            for: kai, song: harborRoad,
+            steps: [
+                .init(step: .hearIt, minutes: 5),
+                .init(step: .review, minutes: 5, item: .song(harborRoad)),
+                .init(step: .review, minutes: 5, item: .song(morningLight)),
+            ],
+            at: day)
+        for (step, tempo) in zip(kais.orderedSteps, [95, 60, 99]) {
+            try journal.recordRep(
+                clean: true, coldRun: false, tempo: .song(atBPM: tempo), in: step, at: day)
+        }
     }
 
-    @Test func theBestCleanRunOnTheSongIsAnyonesFastest() throws {
+    @Test func theBestCleanRunOnTheSongIsAnyonesFastest() async throws {
         // Arrange
         let journal = try Journal.inMemory(knowing: harborRoad, morningLight, paperBoats)
         try Self.harborRoadRuns(journal)
 
         // Act
-        let best = try journal.bestCleanSpeed(ofSong: harborRoad)
+        let best = try await journal.tempoMoves(ofSong: harborRoad, between: {}).bestCleanSpeed
 
-        // Assert: the review's 88 of 100; not the miss at 90 or the scale's 120
+        // Assert: the review's 88 of 100; not the miss at 90, the scale's
+        // 120, the hearing at 95 or the other song's review at 99
         #expect(best == 0.88)
     }
 
-    @Test func aSongWithNoCleanRunsHasNoBestTempo() throws {
+    @Test func aSongWithNoCleanRunsHasNoBestTempo() async throws {
         // Arrange: only runs on another song
         let journal = try Journal.inMemory(knowing: harborRoad, morningLight, paperBoats)
         try Self.harborRoadRuns(journal)
 
         // Act
-        let best = try journal.bestCleanSpeed(ofSong: paperBoats)
+        let best = try await journal.tempoMoves(ofSong: paperBoats, between: {}).bestCleanSpeed
 
         // Assert
         #expect(best == nil)
     }
 
-    @Test func aCorrectionChangesHowTheRunsWithASpeedAndTheTempoGoalsRead() throws {
+    @Test func aCorrectionChangesHowTheRunsWithASpeedAndTheTempoGoalsRead() async throws {
         // Arrange: five runs with a tempo, a tempo goal on the song and one
         // on its verse, a streak goal, and tempo goals on another song and
         // on its chorus
@@ -108,9 +125,30 @@ struct SongTempoBeforeCorrectionTests {
         }
 
         // Act
-        let moved = try journal.tempoValuesMoved(bySong: harborRoad)
+        let moved = try await journal.tempoMoves(ofSong: harborRoad, between: {}).moved
 
-        // Assert: 70, 84, 76, 90 and 88, and the goals at 92 and on the verse
-        #expect(moved == 7)
+        // Assert: 70, 84, 76, 90, 88 and the review at 60 in a session on
+        // the song, once; and the goals at 92 and on the verse
+        #expect(moved == 8)
+    }
+
+    @Test func aLongHistoryIsCountedInPartsWithATurnBetweenEach() async throws {
+        // Arrange: 301 sessions on the song, a clean run at 80 in each,
+        // and its best, 90, in the last
+        let journal = try Journal.inMemory(knowing: harborRoad, morningLight, paperBoats)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        for index in 0..<301 {
+            try Self.practice(
+                journal, sam, song: harborRoad, steps: [.init(step: .song, minutes: 10)],
+                tempos: [index == 300 ? 90 : 80])
+        }
+        var turns = 0
+
+        // Act
+        let moves = try await journal.tempoMoves(ofSong: harborRoad) { turns += 1 }
+
+        // Assert: two parts of sessions, then the reviews and goals
+        #expect(moves.moved == 301 && moves.bestCleanSpeed == 0.9)
+        #expect(turns == 3)
     }
 }
