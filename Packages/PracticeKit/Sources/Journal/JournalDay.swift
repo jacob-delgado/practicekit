@@ -102,12 +102,18 @@ extension Journal {
     public func days(
         for person: Person, in interval: DateInterval, calendar: Calendar = .current
     ) throws -> [JournalDay] {
-        let sessions = Dictionary(grouping: try sessions(for: person, in: interval)) {
-            calendar.startOfDay(for: $0.startedAt)
-        }
-        let plays = Dictionary(grouping: try countedPlays(for: person, in: interval)) {
-            calendar.startOfDay(for: $0.startedAt)
-        }
+        Self.days(
+            of: try sessions(for: person, in: interval),
+            plays: try countedPlays(for: person, in: interval), calendar: calendar)
+    }
+
+    /// `sessions` and `plays` counted as practice, by the day each began,
+    /// newest first.
+    static func days(
+        of sessions: [PracticeSession], plays: [PlayTime], calendar: Calendar
+    ) -> [JournalDay] {
+        let sessions = Dictionary(grouping: sessions) { calendar.startOfDay(for: $0.startedAt) }
+        let plays = Dictionary(grouping: plays) { calendar.startOfDay(for: $0.startedAt) }
         return Set(sessions.keys).union(plays.keys)
             .map {
                 JournalDay(day: $0, sessions: sessions[$0] ?? [], countedPlays: plays[$0] ?? [])
@@ -151,6 +157,14 @@ extension Journal {
 
     /// `person`'s first finished session begun before `date`.
     func firstSession(of person: Person, before date: Date) throws -> PracticeSession? {
+        try context.fetch(Self.firstSessionWanted(of: person, before: date)).first
+    }
+
+    /// The fetch of `person`'s first finished session begun before
+    /// `date`, one row, in whichever context reads.
+    static func firstSessionWanted(
+        of person: Person, before date: Date
+    ) -> FetchDescriptor<PracticeSession> {
         let personID = person.persistentModelID
         var first = FetchDescriptor<PracticeSession>(
             predicate: #Predicate {
@@ -159,7 +173,7 @@ extension Journal {
             },
             sortBy: [SortDescriptor(\.startedAt)])
         first.fetchLimit = 1
-        return try context.fetch(first).first
+        return first
     }
 
     /// Where `date` falls in `person`'s blocks of `blockWeeks` weeks, or nil

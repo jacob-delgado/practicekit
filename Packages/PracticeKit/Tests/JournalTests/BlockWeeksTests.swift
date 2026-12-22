@@ -1,5 +1,5 @@
 import Foundation
-import Journal
+@_spi(JournalInvariants) import Journal
 import PracticeVocabulary
 import Testing
 
@@ -52,7 +52,7 @@ struct BlockWeeksTests {
         try journal.finish(session, at: date + minutes * 60, pausedSeconds: 0)
     }
 
-    @Test func eachWeekOfTheBlockCountsItsDaysAndKeepsItsBestTempo() throws {
+    @Test func eachWeekOfTheBlockCountsItsDaysAndKeepsItsBestTempo() async throws {
         // Arrange: week 1 has a full day at 80 and a short day at 90, five
         // clean in a row each; week 2 has five full days, meeting a
         // five-day goal
@@ -66,7 +66,7 @@ struct BlockWeeksTests {
         }
 
         // Act: in week 2
-        let weeks = try journal.blockWeeks(
+        let weeks = try await journal.blockWeeks(
             for: sam, at: Self.monday + 9 * Self.day, blockWeeks: 12, goalDays: 5, inARow: 5,
             calendar: Self.calendar)
 
@@ -89,7 +89,7 @@ struct BlockWeeksTests {
         #expect(weeks[2].fullDays == 0 && weeks[2].songs.isEmpty && !weeks[2].metGoal)
     }
 
-    @Test func aWeeksScalesAndSongAreKeptApart() throws {
+    @Test func aWeeksScalesAndSongAreKeptApart() async throws {
         // Arrange: in one week ten minutes each of a warm-up at 100, a scale
         // at 80, the song at 92 and with eyes closed at 94, and a review of
         // an older song at 120
@@ -106,7 +106,7 @@ struct BlockWeeksTests {
 
         // Act
         let week = try #require(
-            try journal.blockWeeks(
+            try await journal.blockWeeks(
                 for: sam, at: Self.monday + Self.day, blockWeeks: 12, goalDays: 5, inARow: 5,
                 calendar: Self.calendar
             ).first)
@@ -117,7 +117,7 @@ struct BlockWeeksTests {
         #expect(week.songs == [songA: SongWeek(seconds: 20 * 60, heldBPM: 94, fullSpeedBPM: 100)])
     }
 
-    @Test func aScaleStepNeverReachedIsntAScaleWorkedOn() throws {
+    @Test func aScaleStepNeverReachedIsntAScaleWorkedOn() async throws {
         // Arrange: a warm-up and a scale planned, stopped in the warm-up
         let journal = try Self.journal()
         let sam = try journal.addPerson(named: "Sam", role: .student)
@@ -130,7 +130,7 @@ struct BlockWeeksTests {
 
         // Act
         let week = try #require(
-            try journal.blockWeeks(
+            try await journal.blockWeeks(
                 for: sam, at: Self.monday + Self.day, blockWeeks: 12, goalDays: 5, inARow: 5,
                 calendar: Self.calendar
             ).first)
@@ -139,7 +139,7 @@ struct BlockWeeksTests {
         #expect(!week.practicedScales)
     }
 
-    @Test func eachSongKeepsItsOwnTempoForFiveCleanInARow() throws {
+    @Test func eachSongKeepsItsOwnTempoForFiveCleanInARow() async throws {
         // Arrange: Song A's cold run at 95, then five clean at 80; Song B
         // five clean at 70, and four at 90
         let journal = try Self.journal()
@@ -155,7 +155,7 @@ struct BlockWeeksTests {
 
         // Act
         let week = try #require(
-            try journal.blockWeeks(
+            try await journal.blockWeeks(
                 for: sam, at: Self.monday, blockWeeks: 12, goalDays: 5, inARow: 5,
                 calendar: Self.calendar
             ).first)
@@ -169,7 +169,7 @@ struct BlockWeeksTests {
             ])
     }
 
-    @Test func oneFastRunIsntTheWeeksTempo() throws {
+    @Test func oneFastRunIsntTheWeeksTempo() async throws {
         // Arrange: one clean run at 100, then four at 80
         let journal = try Self.journal()
         let sam = try journal.addPerson(named: "Sam", role: .student)
@@ -186,7 +186,7 @@ struct BlockWeeksTests {
 
         // Act
         let week = try #require(
-            try journal.blockWeeks(
+            try await journal.blockWeeks(
                 for: sam, at: Self.monday, blockWeeks: 12, goalDays: 5, inARow: 5,
                 calendar: Self.calendar
             ).first)
@@ -197,7 +197,7 @@ struct BlockWeeksTests {
 
     /// A week's song reads against the song's full speed in the journal
     /// now, a gone song's too: a correction reads the week anew.
-    @Test func theWeeksSongReadsAgainstItsFullSpeedNow() throws {
+    @Test func theWeeksSongReadsAgainstItsFullSpeedNow() async throws {
         // Arrange: held at 80 of 100, then the tempo confirmed at half
         let journal = try Self.journal()
         let sam = try journal.addPerson(named: "Sam", role: .student)
@@ -206,7 +206,7 @@ struct BlockWeeksTests {
 
         // Act
         let week = try #require(
-            try journal.blockWeeks(
+            try await journal.blockWeeks(
                 for: sam, at: Self.monday, blockWeeks: 12, goalDays: 5, inARow: 5,
                 calendar: Self.calendar
             ).first)
@@ -215,7 +215,7 @@ struct BlockWeeksTests {
         #expect(week.mostPracticedSong == HeldTempo(song: songA, bpm: 40, fullSpeedBPM: 50))
     }
 
-    @Test func aPartsCleanRunsArentTheWeeksTempo() throws {
+    @Test func aPartsCleanRunsArentTheWeeksTempo() async throws {
         // Arrange: the whole song held at 70, then its chorus alone at 95
         let journal = try Self.journal()
         let sam = try journal.addPerson(named: "Sam", role: .student)
@@ -240,7 +240,7 @@ struct BlockWeeksTests {
 
         // Act
         let week = try #require(
-            try journal.blockWeeks(
+            try await journal.blockWeeks(
                 for: sam, at: Self.monday, blockWeeks: 12, goalDays: 5, inARow: 5,
                 calendar: Self.calendar
             ).first)
@@ -249,7 +249,7 @@ struct BlockWeeksTests {
         #expect(week.songs[songA]?.heldBPM == 70)
     }
 
-    @Test func aWeekOfASectionAloneKeepsItsBestSection() throws {
+    @Test func aWeekOfASectionAloneKeepsItsBestSection() async throws {
         // Arrange: only the chorus that week, five clean at 72, and the
         // verse five clean at 64
         let journal = try Self.journal()
@@ -273,7 +273,7 @@ struct BlockWeeksTests {
 
         // Act
         let week = try #require(
-            try journal.blockWeeks(
+            try await journal.blockWeeks(
                 for: sam, at: Self.monday, blockWeeks: 12, goalDays: 5, inARow: 5,
                 calendar: Self.calendar
             ).first)
@@ -283,7 +283,7 @@ struct BlockWeeksTests {
         #expect(week.songs[songA]?.bestSection == HeldSection(name: "Chorus", bpm: 72))
     }
 
-    @Test func aSongsTimeIsTheTimeInItsStepsPausesLeftOut() throws {
+    @Test func aSongsTimeIsTheTimeInItsStepsPausesLeftOut() async throws {
         // Arrange: Song A's step open half an hour, 25 minutes of it paused
         let journal = try Self.journal()
         let sam = try journal.addPerson(named: "Sam", role: .student)
@@ -297,7 +297,7 @@ struct BlockWeeksTests {
             stepSeconds: [300])
 
         // Act
-        let weeks = try journal.blockWeeks(
+        let weeks = try await journal.blockWeeks(
             for: sam, at: Self.monday, blockWeeks: 12, goalDays: 5, inARow: 5,
             calendar: Self.calendar)
 
@@ -305,7 +305,7 @@ struct BlockWeeksTests {
         #expect(weeks.first?.songs[songA]?.seconds == 300)
     }
 
-    @Test func lessonDaysCountAsFullDaysTowardTheGoal() throws {
+    @Test func lessonDaysCountAsFullDaysTowardTheGoal() async throws {
         // Arrange: three full days of practice and two lesson days in week 1
         let journal = try Self.journal()
         let sam = try journal.addPerson(named: "Sam", role: .student)
@@ -320,7 +320,7 @@ struct BlockWeeksTests {
         }
 
         // Act
-        let weeks = try journal.blockWeeks(
+        let weeks = try await journal.blockWeeks(
             for: sam, at: Self.monday + 5 * Self.day, blockWeeks: 12, goalDays: 5, inARow: 5,
             calendar: Self.calendar)
 
@@ -329,17 +329,127 @@ struct BlockWeeksTests {
         #expect(weeks.first?.metGoal == true)
     }
 
-    @Test func thereIsNoBlockBeforeTheFirstSession() throws {
+    @Test func thereIsNoBlockBeforeTheFirstSession() async throws {
         // Arrange
         let journal = try Self.journal()
         let sam = try journal.addPerson(named: "Sam", role: .student)
 
         // Act & Assert
         #expect(
-            try journal.blockWeeks(
+            try await journal.blockWeeks(
                 for: sam, at: Self.monday, blockWeeks: 12, goalDays: 5, inARow: 5,
                 calendar: Self.calendar
             ).isEmpty)
+    }
+}
+
+/// The block read a few weeks a part, beside other long reads.
+extension BlockWeeksTests {
+    @Test func aBlockIsReadAFewWeeksAPartWithTheAppFreeBetween() async throws {
+        // Arrange: a quarter hour on the first day of each of the block's
+        // twelve weeks, and another on the last day of week 4, as a part
+        // ends
+        let journal = try Self.journal()
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        for week in 0..<12 {
+            try Self.practice(
+                journal, sam, at: Self.monday + Double(week * 7) * Self.day + 3_600, minutes: 15)
+        }
+        try Self.practice(journal, sam, at: Self.monday + 27 * Self.day + 3_600, minutes: 15)
+        var turns = 0
+
+        // Act: in week 12
+        let weeks = try await journal.blockWeeks(
+            for: sam, at: Self.monday + 80 * Self.day, blockWeeks: 12, goalDays: 2, inARow: 5,
+            calendar: Self.calendar, between: { turns += 1 })
+
+        // Assert: three parts, a turn between each two, and each week its
+        // own days
+        #expect(turns == 2)
+        #expect(weeks.map(\.number) == Array(1...12))
+        #expect(weeks.map(\.fullDays) == [1, 1, 1, 2, 1, 1, 1, 1, 1, 1, 1, 1])
+        #expect(
+            weeks.map(\.metGoal) == [false, false, false, true] + Array(repeating: false, count: 8))
+    }
+
+    /// Sam's forty days of practice, and Alex's one, in a journal.
+    private static func fortyDays() throws -> (journal: Journal, sam: Person) {
+        let journal = try Self.journal()
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let alex = try journal.addPerson(named: "Alex", role: .student)
+        for offset in 0..<40 {
+            try Self.practice(
+                journal, sam, at: Self.monday + Double(offset) * Self.day + 3_600, minutes: 15,
+                bpm: 80)
+        }
+        try Self.practice(journal, alex, at: Self.monday + 3_600, minutes: 15)
+        return (journal, sam)
+    }
+
+    /// The Journal page and Progress, in two windows of one person, read
+    /// at once: neither's read ends the other's.
+    @Test func theJournalPageAndProgressReadAtOnce() async throws {
+        // Arrange
+        let (journal, sam) = try Self.fortyDays()
+        let end = Self.monday + 40 * Self.day
+        var page: Task<[BlockWeek], any Error>?
+
+        // Act: the page's read begins once Progress's has read a slice
+        let history = try await journal.tempoHistory(
+            of: sam, before: end, inARow: 5,
+            sessionsRead: { _ in
+                guard page == nil else { return }
+                page = Task {
+                    try await journal.blockWeeks(
+                        for: sam, at: Self.monday, blockWeeks: 12, goalDays: 5, inARow: 5,
+                        calendar: Self.calendar)
+                }
+            })
+        let weeks = try await page?.value
+
+        // Assert: each read whole
+        let ever = DateInterval(start: .distantPast, end: end)
+        #expect(history.held == (try journal.heldTempoLines(for: sam, in: ever, inARow: 5)))
+        #expect(weeks?.count == 12)
+        #expect(weeks?.prefix(6).map(\.fullDays) == [7, 7, 7, 7, 7, 5])
+    }
+
+    /// `beginRemoving` ends both of a person's reads at their next part
+    /// or slice, and the removal waits for both before it deletes a row.
+    @Test func aRemovalEndsTheJournalPageAndProgressReadsBeforeDeletingAnything() async throws {
+        // Arrange
+        let (journal, sam) = try Self.fortyDays()
+        var page: Task<[BlockWeek], any Error>?
+        var removal: Task<Void, any Error>?
+
+        // Act: the page's read begins once Progress's has read a slice,
+        // and Sam's removal once it has read another
+        await #expect(throws: CancellationError.self) {
+            try await journal.tempoHistory(
+                of: sam, before: Self.monday + 40 * Self.day, inARow: 5,
+                sessionsRead: { _ in
+                    guard page != nil else {
+                        page = Task {
+                            try await journal.blockWeeks(
+                                for: sam, at: Self.monday, blockWeeks: 12, goalDays: 5,
+                                inARow: 5, calendar: Self.calendar)
+                        }
+                        return
+                    }
+                    guard removal == nil else { return }
+                    #expect(throws: Never.self) { try journal.beginRemoving(sam) }
+                    removal = Task { try await journal.continueRemoval() }
+                })
+        }
+        await #expect(throws: CancellationError.self) { try await page?.value }
+        try await removal?.value
+
+        // Assert: both ended, then the removal went through
+        #expect(removal != nil)
+        #expect(try journal.people().map(\.name) == ["Alex"])
+        #expect(try journal.rowCounts()["PracticeSession"] == 1)
+        let violations = try journal.invariantViolations()
+        #expect(violations == [])
     }
 }
 

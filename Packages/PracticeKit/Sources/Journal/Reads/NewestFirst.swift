@@ -52,6 +52,15 @@ struct SessionsWanted {
         FetchDescriptor(predicate: wanted(), sortBy: [SortDescriptor(\.startedAt)])
     }
 
+    /// The fetch of those of them with `ids`, oldest first: the person's
+    /// index finds the interval's, and the ids filter beside it.
+    func oldestFirst(withIDs ids: [UUID]) -> FetchDescriptor<PracticeSession> {
+        let wanted = wanted()
+        return FetchDescriptor(
+            predicate: #Predicate { wanted.evaluate($0) && ids.contains($0.id) },
+            sortBy: [SortDescriptor(\.startedAt)])
+    }
+
     /// The fetch of those past `cursor`, newest first: begun no later
     /// than its edge, but those it read there.
     func newestFirst(

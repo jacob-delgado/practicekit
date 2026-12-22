@@ -284,12 +284,32 @@ public struct StepTally: Codable, Equatable, Sendable {
 }
 
 extension Journal {
-    /// What each step of `session` came to, in step order, as
-    /// ``tally(of:calendar:)`` says it.
+    /// How many sessions' tallies a page reads in one turn of the main
+    /// actor: about 3 ms a session on a decade's history.
+    public static let sessionsTalliedAPart = 8
+
+    /// What each step of `person`'s finished sessions with `ids`, begun
+    /// in `interval`, came to, by session and then by the step's order,
+    /// as ``tally(of:calendar:)`` says it. Read afresh by id, so a
+    /// session no longer kept is left out, never read: a page reads a
+    /// few sessions at a time, with its turn ended between.
     public func tallies(
-        of session: PracticeSession, calendar: Calendar = .current
-    ) throws -> [StepTally] {
-        try session.orderedSteps.map { try tally(of: $0, calendar: calendar) }
+        ofSessions ids: [UUID], of person: Person, in interval: DateInterval,
+        calendar: Calendar = .current
+    ) throws -> [UUID: [Int: StepTally]] {
+        let sessions = try Self.withReps(
+            SessionsWanted(of: person, in: interval).oldestFirst(withIDs: ids), in: context)
+        let read = try tallyReads(
+            for: sessions.flatMap(\.orderedSteps), of: person, calendar: calendar)
+        var tallies: [UUID: [Int: StepTally]] = [:]
+        for session in sessions {
+            var steps: [Int: StepTally] = [:]
+            for step in session.orderedSteps where steps[step.order] == nil {
+                steps[step.order] = tally(of: step, with: read, calendar: calendar)
+            }
+            tallies[session.id] = steps
+        }
+        return tallies
     }
 
     /// What `step` came to: a song step's first run, its reps after the
@@ -299,40 +319,82 @@ extension Journal {
     /// session's end), less those timed while a later chord changes step
     /// was open. `calendar` says which day a session was on.
     public func tally(of step: SessionStep, calendar: Calendar = .current) throws -> StepTally {
+        let read = try tallyReads(for: [step], of: step.session.person, calendar: calendar)
+        return tally(of: step, with: read, calendar: calendar)
+    }
+
+    /// What `step` came to, as ``tally(of:calendar:)`` says, from `read`.
+    private func tally(
+        of step: SessionStep, with read: TallyReads, calendar: Calendar
+    ) -> StepTally {
         let (reps, passages) = ownReps(of: step)
         let cleanTempos = StepTally.cleanTempos(of: reps)
         var changes: [StepTally.Changes] = []
-        if step.timesChanges, let start = step.startedAt,
-            let end = step.endedAt ?? step.session.endedAt, end > start
-        {
+        if let timed = step.changesTimed {
             let later = step.laterChordStepWindows
-            let timed = DateInterval(start: start, end: end)
-            changes = try changeHistory(for: step.session.person, in: timed)
+            changes = read.minutes(in: timed)
                 .filter { minute in !later.contains { $0.contains(minute.at) } }
                 .map { StepTally.Changes(change: $0.change, count: $0.count) }
         }
         return StepTally(
             clean: reps.filter(\.isClean).count, missed: reps.filter { !$0.isClean }.count,
             cleanTempos: cleanTempos, changes: changes,
-            firstRun: try firstRun(of: step, calendar: calendar),
+            firstRun: Self.firstRun(of: step, with: read, calendar: calendar),
             runThrough: runThrough(of: step),
             passages: passages)
+    }
+
+    /// What the tallies of `steps`, `person`'s, read beyond the steps,
+    /// read once for them all, not once a step: the minutes of changes
+    /// over the chord steps' time, and the cold runs over the days of the
+    /// song steps' first runs.
+    private func tallyReads(
+        for steps: [SessionStep], of person: Person, calendar: Calendar
+    ) throws -> TallyReads {
+        var read = TallyReads()
+        let timed = steps.compactMap(\.changesTimed)
+        if let start = timed.map(\.start).min(), let end = timed.map(\.end).max() {
+            read.minutes = try changeHistory(for: person, in: DateInterval(start: start, end: end))
+        }
+        let firsts = steps.compactMap(\.firstRunWithoutAColdRun)
+        if let earliest = firsts.min(), let latest = firsts.max() {
+            read.coldRuns = try coldRuns(
+                of: person, onDayOf: earliest, before: latest, calendar: calendar)
+        }
+        return read
     }
 
     /// The run a step whose coach asks for one alone leads with: the
     /// day's cold run, played in it, or else its first rep, a first run,
     /// when the day's cold run of the session's song came before it,
     /// earlier in the session or in an earlier sitting.
-    private func firstRun(of step: SessionStep, calendar: Calendar) throws -> StepTally.FirstRun? {
+    private static func firstRun(
+        of step: SessionStep, with read: TallyReads, calendar: Calendar
+    ) -> StepTally.FirstRun? {
         guard step.asksForItsFirstRun, let first = step.orderedReps.first else { return nil }
         if let cold = step.orderedReps.first(where: \.isColdRun) {
             return StepTally.FirstRun(isDaysColdRun: true, isClean: cold.isClean)
         }
         guard let song = step.session.songID,
-            try hasPlayedColdRun(
-                ofSong: song, for: step.session.person, onDayOf: first.playedAt, calendar: calendar)
+            read.coldRuns.contains(where: {
+                $0.song == song
+                    && $0.isOnDay(of: first.playedAt, before: first.playedAt, in: calendar)
+            })
         else { return nil }
         return StepTally.FirstRun(isDaysColdRun: false, isClean: first.isClean)
+    }
+}
+
+/// What some steps' tallies read beyond the steps themselves.
+private struct TallyReads {
+    /// The person's minutes of chord changes over the chord steps' time.
+    var minutes: [ChangeMinute] = []
+    /// The person's cold runs over the days of the song steps' first runs.
+    var coldRuns: [SongColdRun] = []
+
+    /// The minutes timed in `timed`, its end left out.
+    func minutes(in timed: DateInterval) -> [ChangeMinute] {
+        minutes.filter { $0.at >= timed.start && $0.at < timed.end }
     }
 }
 
@@ -342,6 +404,24 @@ extension SessionStep {
     /// alone, a step returned to would also claim the minutes timed in the
     /// steps between its first entry and its last exit.
     fileprivate var timesChanges: Bool { kind == .chordChanges }
+
+    /// When it timed chord changes: from entering it to last leaving it,
+    /// or the session's end; nil for a step that times none, or never
+    /// opened.
+    fileprivate var changesTimed: DateInterval? {
+        guard timesChanges, let start = startedAt, let end = endedAt ?? session.endedAt,
+            end > start
+        else { return nil }
+        return DateInterval(start: start, end: end)
+    }
+
+    /// When its first run was played, for a step that asks for one and
+    /// played no cold run of its own: the day's cold run, played before
+    /// it, would make it a first run.
+    fileprivate var firstRunWithoutAColdRun: Date? {
+        guard asksForItsFirstRun, !orderedReps.contains(where: \.isColdRun) else { return nil }
+        return orderedReps.first?.playedAt
+    }
 
     /// Whether its coach asks for a run alone before counting: the song's,
     /// as `StepKind.startsWithColdRun` says in Practice.

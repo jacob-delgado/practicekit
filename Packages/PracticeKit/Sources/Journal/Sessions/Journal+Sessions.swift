@@ -62,18 +62,34 @@ extension Journal {
         ofSong song: SongID, for person: Person, onDayOf date: Date,
         calendar: Calendar = .current
     ) throws -> Bool {
+        try coldRuns(of: person, onDayOf: date, before: date, calendar: calendar).contains {
+            $0.song == song
+        }
+    }
+
+    /// `person`'s cold runs from the start of `date`'s day until `end`, in
+    /// sessions begun that day or the day before (a sitting past
+    /// midnight), each with its session's song.
+    func coldRuns(
+        of person: Person, onDayOf date: Date, before end: Date, calendar: Calendar
+    ) throws -> [SongColdRun] {
         guard let day = calendar.dateInterval(of: .day, for: date),
             let dayBefore = calendar.date(byAdding: .day, value: -1, to: day.start)
-        else { return false }
+        else { return [] }
         let start = day.start
         let personID = person.persistentModelID
-        let descriptor = FetchDescriptor<RepRecord>(
+        var descriptor = FetchDescriptor<RepRecord>(
             predicate: #Predicate {
-                $0.isColdRun && $0.playedAt >= start && $0.playedAt < date
+                $0.isColdRun && $0.playedAt >= start && $0.playedAt < end
                     && $0.step.session.person.persistentModelID == personID
                     && $0.step.session.startedAt >= dayBefore
             })
-        return try context.fetch(descriptor).contains { $0.step.session.songID == song }
+        descriptor.relationshipKeyPathsForPrefetching = [\.step]
+        return try context.fetch(descriptor).map {
+            SongColdRun(
+                song: $0.step.session.songID, playedAt: $0.playedAt,
+                sessionBegan: $0.step.session.startedAt)
+        }
     }
 
     /// Saves the seconds `session` has spent paused so far, after each
@@ -254,20 +270,17 @@ extension Journal {
     public func practiceDays(
         for person: Person, in interval: DateInterval, calendar: Calendar = .current
     ) throws -> [Date: JournalDay.Kind] {
-        try practiceDays(
-            in: try days(for: person, in: interval, calendar: calendar), for: person,
-            in: interval, calendar: calendar)
+        Self.practiceDays(
+            in: try days(for: person, in: interval, calendar: calendar),
+            lessonDays: try lessonDays(for: person, in: interval, calendar: calendar))
     }
 
-    /// The practice days of `days`, `person`'s in `interval`, with their
-    /// lesson days, which are full.
-    func practiceDays(
-        in days: [JournalDay], for person: Person, in interval: DateInterval, calendar: Calendar
-    ) throws -> [Date: JournalDay.Kind] {
+    /// The practice days of `days`, with `lessonDays`, which are full.
+    static func practiceDays(
+        in days: [JournalDay], lessonDays: Set<Date>
+    ) -> [Date: JournalDay.Kind] {
         var kinds = Dictionary(uniqueKeysWithValues: days.map { ($0.day, $0.kind) })
-        for lesson in try lessonDays(for: person, in: interval, calendar: calendar) {
-            kinds[lesson] = .full
-        }
+        for lesson in lessonDays { kinds[lesson] = .full }
         return kinds
     }
 }
@@ -332,5 +345,22 @@ extension PracticeSession {
             }
         }
         return names
+    }
+}
+
+/// A cold run, with its session's song and start.
+struct SongColdRun {
+    let song: SongID?
+    let playedAt: Date
+    let sessionBegan: Date
+
+    /// Whether it was played on `date`'s day, before `end`, in a session
+    /// begun that day or the day before, as
+    /// ``Journal/hasPlayedColdRun(ofSong:for:onDayOf:calendar:)`` asks.
+    func isOnDay(of date: Date, before end: Date, in calendar: Calendar) -> Bool {
+        guard let day = calendar.dateInterval(of: .day, for: date),
+            let dayBefore = calendar.date(byAdding: .day, value: -1, to: day.start)
+        else { return false }
+        return playedAt >= day.start && playedAt < end && sessionBegan >= dayBefore
     }
 }

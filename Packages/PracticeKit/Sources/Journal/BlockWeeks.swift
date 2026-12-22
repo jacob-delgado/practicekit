@@ -1,5 +1,6 @@
 import Foundation
 import PracticeVocabulary
+import SwiftData
 
 /// A song's week: the time spent on it, and its best tempo held for the
 /// clean runs in a row a step passes on.
@@ -93,6 +94,11 @@ public struct BlockWeek: Equatable, Sendable {
 }
 
 extension Journal {
+    /// The weeks a part of a block's long read reads: a block of 12 on a
+    /// decade's history took 66 ms in one turn of the main actor, over
+    /// the 50 a turn aims at.
+    static let blockWeeksAPart = 4
+
     /// Every week of the block `date` falls in, from its first, weeks
     /// counted from the person's first session like ``blockPosition``.
     /// Empty before they first practiced. A week met the goal when it had
@@ -100,37 +106,42 @@ extension Journal {
     /// the one held for `inARow` clean runs in a row of the whole song, as
     /// Progress charts it: one lucky run would overstate it, and a clean
     /// chorus, or a loop, is not a clean song.
+    ///
+    /// A long read: ``blockWeeksAPart`` weeks a part, each read afresh in
+    /// a context of its own that never saves, with `between` run between
+    /// parts, the main actor's turn (a yield, unless a caller times it).
+    /// Throws `CancellationError` once its task is cancelled or a removal
+    /// begins.
     public func blockWeeks(
         for person: Person, at date: Date, blockWeeks: Int, goalDays: Int, inARow: Int,
-        calendar: Calendar = .current
-    ) throws -> [BlockWeek] {
-        // The first session as one row, as blockPosition reads it, not
-        // every session to take the first.
-        guard let first = try firstSession(of: person, before: .distantFuture)?.startedAt,
-            let position = Self.blockPosition(
-                of: date, from: first, blockWeeks: blockWeeks, calendar: calendar),
-            let blockStart = calendar.date(
-                byAdding: .day, value: (position.block - 1) * blockWeeks * 7,
-                to: calendar.startOfDay(for: first))
-        else { return [] }
-        return try (0..<blockWeeks).compactMap { index in
-            guard let start = calendar.date(byAdding: .day, value: index * 7, to: blockStart),
-                let end = calendar.date(byAdding: .day, value: 7, to: start)
-            else { return nil }
-            let week = DateInterval(start: start, end: end)
-            // The week's days read once, for its practice days and its steps.
-            let days = try days(for: person, in: week, calendar: calendar)
-            let practice = try practiceDays(in: days, for: person, in: week, calendar: calendar)
-            let full = practice.values.filter { $0 == .full }.count
-            let steps = days.flatMap(\.sessions).flatMap(\.orderedSteps)
-            return BlockWeek(
-                number: index + 1, start: start, fullDays: full, shortDays: practice.count - full,
-                // Planned isn't practiced.
-                practicedScales: steps.contains { $0.kind == .scale && $0.wasReached },
-                songs: Self.songs(
-                    in: steps.filter { $0.playsTheSessionsSong && $0.wasReached },
-                    inARow: inARow, calendar: calendar),
-                metGoal: goalDays > 0 && practice.count >= goalDays)
+        calendar: Calendar = .current, between: () async throws -> Void = { await Task.yield() }
+    ) async throws -> [BlockWeek] {
+        try await readAtLength { read in
+            let reading = ModelContext(container)
+            reading.autosaveEnabled = false
+            // The first session as one row, as blockPosition reads it, not
+            // every session to take the first.
+            guard
+                let first = try reading.fetch(
+                    Self.firstSessionWanted(of: person, before: .distantFuture)
+                ).first?.startedAt,
+                let position = Self.blockPosition(
+                    of: date, from: first, blockWeeks: blockWeeks, calendar: calendar),
+                let start = calendar.date(
+                    byAdding: .day, value: (position.block - 1) * blockWeeks * 7,
+                    to: calendar.startOfDay(for: first))
+            else { return [] }
+            let block = BlockReading(
+                person: person, firstDay: start, goalDays: goalDays, inARow: inARow,
+                calendar: calendar, reading: reading)
+            var weeks: [BlockWeek] = []
+            for part in stride(from: 0, to: blockWeeks, by: Self.blockWeeksAPart) {
+                if part > 0 { try await between() }
+                if read.isCancelled { throw CancellationError() }
+                try Task.checkCancellation()
+                weeks += try block.weeks(part..<min(part + Self.blockWeeksAPart, blockWeeks))
+            }
+            return weeks
         }
     }
 
@@ -138,7 +149,7 @@ extension Journal {
     /// leaving, and the best tempo they held for `inARow` clean runs in a
     /// row over the whole song, as their reps say, by the song each
     /// step's session works on.
-    private static func songs(
+    fileprivate static func songs(
         in steps: [SessionStep],
         inARow: Int, calendar: Calendar
     ) -> [SongID: SongWeek] {
@@ -166,6 +177,63 @@ extension Journal {
                 fullSpeedBPM: step.session.song?.tempo.fullSpeedBPM)
         }
         return weeks
+    }
+}
+
+/// A block's weeks as one long read reads them, in its own context.
+@MainActor
+private struct BlockReading {
+    let person: Person
+    /// The block's first day.
+    let firstDay: Date
+    let goalDays: Int
+    let inARow: Int
+    let calendar: Calendar
+    let reading: ModelContext
+
+    /// The block's weeks `numbers`, counted from 0, read afresh in three
+    /// fetches: their sessions with their steps and reps, their plays
+    /// counted as practice, and their lessons.
+    func weeks(_ numbers: Range<Int>) throws -> [BlockWeek] {
+        let weeks = numbers.compactMap { index -> (Int, DateInterval)? in
+            guard let start = calendar.date(byAdding: .day, value: index * 7, to: firstDay),
+                let end = calendar.date(byAdding: .day, value: 7, to: start)
+            else { return nil }
+            return (index, DateInterval(start: start, end: end))
+        }
+        guard let first = weeks.first?.1.start, let last = weeks.last?.1.end else { return [] }
+        let span = DateInterval(start: first, end: last)
+        let sessions = try Journal.withReps(
+            SessionsWanted(of: person, in: span).oldestFirst(), in: reading)
+        let plays = try reading.fetch(Journal.countedPlaysWanted(of: person, in: span))
+        let lessons = try reading.fetch(
+            Journal.lessonsWanted(of: person, in: span, calendar: calendar))
+        return weeks.map { index, week in
+            let days = Journal.days(
+                of: sessions.filter { week.start <= $0.startedAt && $0.startedAt < week.end },
+                plays: plays.filter { week.start <= $0.startedAt && $0.startedAt < week.end },
+                calendar: calendar)
+            let lessonDays = lessons.map { $0.day.start(in: calendar) }
+                .filter { week.start <= $0 && $0 < week.end }
+            return self.week(index + 1, from: week.start, days: days, lessonDays: Set(lessonDays))
+        }
+    }
+
+    /// Week `number`, beginning on `start`: `days` and `lessonDays`.
+    private func week(
+        _ number: Int, from start: Date, days: [JournalDay], lessonDays: Set<Date>
+    ) -> BlockWeek {
+        let practice = Journal.practiceDays(in: days, lessonDays: lessonDays)
+        let full = practice.values.filter { $0 == .full }.count
+        let steps = days.flatMap(\.sessions).flatMap(\.orderedSteps)
+        return BlockWeek(
+            number: number, start: start, fullDays: full, shortDays: practice.count - full,
+            // Planned isn't practiced.
+            practicedScales: steps.contains { $0.kind == .scale && $0.wasReached },
+            songs: Journal.songs(
+                in: steps.filter { $0.playsTheSessionsSong && $0.wasReached },
+                inARow: inARow, calendar: calendar),
+            metGoal: goalDays > 0 && practice.count >= goalDays)
     }
 }
 

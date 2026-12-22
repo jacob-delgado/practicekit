@@ -73,16 +73,22 @@ extension Journal {
     public func lessons(
         for person: Person, in interval: DateInterval, calendar: Calendar = .current
     ) throws -> [LessonDay] {
+        try context.fetch(Self.lessonsWanted(of: person, in: interval, calendar: calendar))
+    }
+
+    /// The fetch of `person`'s lessons on the days that begin within
+    /// `interval` in `calendar`, oldest first, in whichever context reads.
+    static func lessonsWanted(
+        of person: Person, in interval: DateInterval, calendar: Calendar
+    ) -> FetchDescriptor<LessonDay> {
         let id = person.persistentModelID
         let days = DayNumber.rawValues(beginningIn: interval, in: calendar)
         let (first, end) = (days.lowerBound, days.upperBound)
-        return try context.fetch(
-            FetchDescriptor<LessonDay>(
-                predicate: #Predicate {
-                    $0.person.persistentModelID == id && $0.dayValue >= first
-                        && $0.dayValue < end
-                },
-                sortBy: [SortDescriptor(\.dayValue)]))
+        return FetchDescriptor<LessonDay>(
+            predicate: #Predicate {
+                $0.person.persistentModelID == id && $0.dayValue >= first && $0.dayValue < end
+            },
+            sortBy: [SortDescriptor(\.dayValue)])
     }
 
     /// The starts of `person`'s lesson days that begin within `interval`

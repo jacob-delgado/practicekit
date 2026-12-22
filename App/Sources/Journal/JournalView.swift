@@ -478,55 +478,36 @@ private struct QuizDayRow: View {
 }
 
 #Preview("A month of practice") {
-    let library = PreviewLibrary.practiced()
-    return JournalView(
-        model: .preview(library), names: PreviewLibrary.names,
-        startSession: {}
-    )
-    .frame(width: 760, height: 900)
+    JournalPreview(.practiced())
+        .frame(width: 760, height: 900)
 }
 
 #Preview("A month of practice, dark") {
-    let library = PreviewLibrary.practiced()
-    return JournalView(
-        model: .preview(library), names: PreviewLibrary.names,
-        startSession: {}
-    )
-    .frame(width: 760, height: 900)
-    .preferredColorScheme(.dark)
+    JournalPreview(.practiced())
+        .frame(width: 760, height: 900)
+        .preferredColorScheme(.dark)
 }
 
 #Preview("Every day open") {
-    let library = PreviewLibrary.practiced()
-    let model = JournalModel.preview(library)
-    model.expandAll()
-    return JournalView(
-        model: model, names: PreviewLibrary.names, startSession: {}
-    )
-    .frame(width: 760, height: 900)
+    JournalPreview(.practiced()) { $0.expandAll() }
+        .frame(width: 760, height: 900)
 }
 
 #Preview("A lesson day, rated, open") {
-    let library = PreviewLibrary.practiced()
-    let model = JournalModel.preview(library)
-    if let day = model.entryDates.first {
-        model.rateLesson(day, .aboutRight)
+    JournalPreview(.practiced()) { model in
+        if let day = model.entryDates.first {
+            model.rateLesson(day, .aboutRight)
+        }
+        model.expandAll()
     }
-    model.expandAll()
-    return JournalView(
-        model: model, names: PreviewLibrary.names, startSession: {}
-    )
     .frame(width: 760, height: 900)
 }
 
 #Preview("A teacher's comment on two weeks") {
     let library = PreviewLibrary.practiced()
     addCommentOnTwoWeeks(to: library)
-    return JournalView(
-        model: .preview(library), names: PreviewLibrary.names,
-        startSession: {}
-    )
-    .frame(width: 760, height: 900)
+    return JournalPreview(library)
+        .frame(width: 760, height: 900)
 }
 
 /// A teacher's reply on the last two weeks, taken in with a comment on
@@ -548,12 +529,33 @@ private func addCommentOnTwoWeeks(to library: PreviewLibrary) {
 }
 
 #Preview("No practice yet") {
-    let library = PreviewLibrary.empty()
-    return JournalView(
-        model: .preview(library), names: PreviewLibrary.names,
-        startSession: {}
-    )
-    .frame(width: 760, height: 900)
+    JournalPreview(.empty())
+        .frame(width: 760, height: 900)
+}
+
+/// The Journal page for `library`'s person once its month is read, and
+/// `setUp` has acted on it, for previews: a model's read ends after the
+/// first frame.
+struct JournalPreview: View {
+    let library: PreviewLibrary
+    let setUp: (JournalModel) -> Void
+    @State private var model: JournalModel?
+
+    init(_ library: PreviewLibrary, setUp: @escaping (JournalModel) -> Void = { _ in }) {
+        self.library = library
+        self.setUp = setUp
+    }
+
+    var body: some View {
+        Group {
+            if let model {
+                JournalView(model: model, names: PreviewLibrary.names, startSession: {})
+            } else {
+                Color.clear
+            }
+        }
+        .task { model = await JournalModel.preview(library, setUp: setUp) }
+    }
 }
 
 extension VerticalAlignment {

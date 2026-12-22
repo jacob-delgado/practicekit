@@ -273,7 +273,7 @@ struct RepCoverageTests {
         #expect(lines.sections[songA]?.first?.days.map(\.bpm) == [90])
     }
 
-    @Test func aWeekOfLoopsOnlyHasNoBlockFigure() throws {
+    @Test func aWeekOfLoopsOnlyHasNoBlockFigure() async throws {
         // Arrange: five clean at 95, each over a loop of the song
         let journal = try Self.journal()
         let sam = try journal.addPerson(named: "Sam", role: .student)
@@ -283,7 +283,7 @@ struct RepCoverageTests {
 
         // Act
         let week = try #require(
-            try journal.blockWeeks(
+            try await journal.blockWeeks(
                 for: sam, at: Self.noon, blockWeeks: 12, goalDays: 5, inARow: 5,
                 calendar: Self.calendar
             ).first)

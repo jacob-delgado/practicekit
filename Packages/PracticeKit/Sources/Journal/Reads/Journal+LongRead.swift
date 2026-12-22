@@ -17,7 +17,7 @@ extension Journal {
     /// waits out. Another read leaves it alone, so two windows reading
     /// one person's screens, the same screen or two, don't end each
     /// other's; a screen's newer read cancels its older one's task.
-    private func readAtLength<Value>(
+    func readAtLength<Value>(
         _ read: (LongRead) async throws -> Value
     ) async throws -> Value {
         let longRead = LongRead()
