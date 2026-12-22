@@ -128,8 +128,10 @@ final class ColdRunSetUpUITests: UITestCase {
     /// worked out again on every press of Set Up for the Cold Run, and
     /// neither Key's row nor Tuning and Capo offers or names a capo for the
     /// run's Key: a capo of the person's own put on as it holds stays
-    /// theirs on the next press, Key at the band's key with it, and only
-    /// the person's own Key comes back, as it was. The only checks of the hold
+    /// theirs on the next press, Key at the band's key with it, its shapes
+    /// named; a player opened again, which knows no capo, names the shapes
+    /// to play without one; and only the person's own Key comes back, as
+    /// it was. The only checks of the hold
     /// moving Key to `bandsKey` and placing it again (`PlayerModel.hold`),
     /// whose rules `SongTuningTests`, `KeyMoveForTheTestTests` and
     /// `TestSetUpsTests` pin.
@@ -182,11 +184,20 @@ final class ColdRunSetUpUITests: UITestCase {
         setUp.click()
 
         // Assert: the capo left theirs, Key at the band's key with it,
-        // the recording's, and nothing asked of the capo
+        // the recording's, and the shapes behind it named
         XCTAssertTrue(setUp.disappears(within: 5), "set up again")
         let again =
-            "Key was up 2 frets (B minor): the band plays in its own key, A minor, for this run."
+            "Key was up 2 frets (B minor): the band plays in its own key, A minor, for this run. "
+            + "Play G♯m shapes with your capo on fret 1."
         XCTAssertTrue(ColdRunUITests.text(again, in: app).exists, "Key's move, the capo theirs")
+
+        // Act: over to Play and back, which opens the step's player again,
+        // knowing no capo
+        app.goToPlay()
+        app.outlines["Songs"].staticTexts["Today"].click()
+
+        // Assert: the band's key with no capo, and its shapes named
+        XCTAssertTrue(moved.appears(within: 10), "the shapes to play with no capo named again")
 
         // Act: the cold run
         app.buttons["Clean"].click()
