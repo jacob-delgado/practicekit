@@ -72,7 +72,7 @@ struct GeneralSettingsView: View {
     private var recordingFrom: String {
         guard let inputName else { return "No sound input is chosen in System Settings › Sound." }
         return (inputCount ?? 0) > 1
-            ? "The input on \(inputName) your guitar or microphone is plugged into. "
+            ? "The input on \(inputName) that hears your guitar. "
                 + "Choose another device in System Settings › Sound."
             : "\(inputName). Choose another device in System Settings › Sound."
     }
@@ -103,9 +103,7 @@ struct GeneralSettingsView: View {
                     .pickerStyle(.segmented)
                     .labelsHidden()
                     .fixedSize()
-                    .help(
-                        "The input on \(inputName ?? "your device") your guitar or microphone is "
-                            + "plugged into")
+                    .help("The input on \(inputName ?? "your device") that hears your guitar")
                 }
             } label: {
                 Text("Record from")
