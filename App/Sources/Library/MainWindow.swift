@@ -234,6 +234,9 @@ struct MainWindow: View {
             .onReceive(NotificationCenter.default.publisher(for: .songStatusChanged)) { _ in
                 songStatus.refresh()
             }
+            .onReceive(NotificationCenter.default.publisher(for: Journal.sessionEnded)) { note in
+                (note.object as? EndedSession).map(songStatus.sessionEnded)
+            }
             .modifier(FollowsRemoval(library: library, removal: removal))
             .modifier(AsksForSongTitle(rename: rename))
             .modifier(TakesDroppedSongs(queue: queue))
