@@ -270,7 +270,7 @@ struct KeyMoveForTheTestTests {
     /// Key's frets would put the capo below the nut, or past the last
     /// fret a capo goes: the fret an octave away keeps the shapes.
     @Test(arguments: [
-        (KeyShift.up(3), 1, CapoMove.moved(from: 1, to: 10)),
+        (KeyShift.up(7), 2, CapoMove.moved(from: 2, to: 7)),
         (.down(3), 10, .moved(from: 10, to: 1)),
         (.down(2), 10, .moved(from: 10, to: 0)),
     ])
@@ -318,13 +318,41 @@ struct KeyMoveForTheTestTests {
         #expect(move == KeyMove(own: .up(3), bands: .up(1), capo: .unknown))
     }
 
-    @Test func aCapoKnownMovesAnOctaveUpOnASongTunedDown() {
+    /// No move asks for a capo past fret 7, where it cramps the frets
+    /// too much to help, or past the person's own where that is higher:
+    /// where only a fret that high keeps the shapes, the capo comes off,
+    /// and Key goes to the band's key without one.
+    @Test(arguments: [
+        (KeyShift.up(3), 1, KeyMove(own: .up(3), bands: .none, capo: .off(from: 1))),
+        (.down(3), 5, KeyMove(own: .down(3), bands: .none, capo: .off(from: 5))),
+        (.down(1), 9, KeyMove(own: .down(1), bands: .none, capo: .off(from: 9))),
+    ])
+    func aCapoNeverMovesPastTheSeventhFret(own: KeyShift, capo: Int, moved: KeyMove) {
+        // Act: capo 1 up 3 frets, whose shapes only fret 10 keeps; capo 5
+        // down 3, only fret 8; capo 9 down 1, only fret 10
+        let move = KeyMove.forTheTest(own: own, capo: capo, bandsKey: Self.standard)
+
+        // Assert
+        #expect(move == moved)
+    }
+
+    /// A capo the person has on past fret 7 moves within its own height:
+    /// they play up there already.
+    @Test func aCapoAboveTheSeventhFretMovesNoHigherThanItsOwn() {
+        // Act: capo 9, Key up 1, whose shapes fret 8 keeps
+        let move = KeyMove.forTheTest(own: .up(1), capo: 9, bandsKey: Self.standard)
+
+        // Assert
+        #expect(move == KeyMove(own: .up(1), bands: .none, capo: .moved(from: 9, to: 8)))
+    }
+
+    @Test func aCapoNeverMovesPastTheSeventhFretOnASongTunedDown() {
         // Act: up 2 frets with capo 1, on a song tuned down: the shapes
-        // would need the capo below the nut
+        // would need the capo below the nut, or an octave up at fret 11
         let move = KeyMove.forTheTest(own: .up(2), capo: 1, bandsKey: Self.halfStepDown)
 
-        // Assert: the recording's key, its capo of one's own an octave up
-        #expect(move == KeyMove(own: .up(2), bands: .none, capo: .moved(from: 1, to: 11)))
+        // Assert: off, Key at the band's key without a capo
+        #expect(move == KeyMove(own: .up(2), bands: .up(1), capo: .off(from: 1)))
     }
 
     @Test func aCapoThatWouldMoveTheBandsKeyComesOff() {
@@ -451,12 +479,12 @@ struct KeyMoveWordsTests {
     }
 
     /// A move that keeps the person's shapes says so; one that takes the
-    /// capo off as no fret keeps them says they won't fit.
+    /// capo off as only a fret too high keeps them says so.
     @Test(arguments: [
         (CapoMove.unknown, ""),
         (.moved(from: 1, to: 0), " Take your capo off and play the same shapes."),
         (.moved(from: 3, to: 2), " Move your capo to fret 2 and play the same shapes."),
-        (.off(from: 1), " Take your capo off. The same shapes won't fit."),
+        (.off(from: 1), " Take your capo off: your shapes would need it too high up the neck."),
     ])
     func theSongsKeyUnknownAsksOnlyTheCapoMoveKnown(capo: CapoMove, asked: String) {
         // Arrange: no shapes to name until the song's key is read

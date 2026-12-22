@@ -33,6 +33,9 @@ struct TabFitTests {
         Case(
             tab: .dropD, guitar: GuitarSetup(tuning: .dropD), shift: .up(2),
             fit: .off(frets: -2, capo: 2, key: KeyShift.none)),
+        Case(
+            tab: .standard, guitar: GuitarSetup(capo: 5), shift: .down(2),
+            fit: .off(frets: -5, capo: nil, key: .down(7))),
     ])
     func theTabFitsWhenItsFretsSoundWithTheSong(_ example: Case) {
         // Act

@@ -160,9 +160,10 @@ public struct KeyMove: Equatable, Sendable {
     /// with a capo on a fret. Key goes to the band's key, and a capo known
     /// moves the frets Key moved, keeping the person's shapes, or an
     /// octave from there, the lower first, where that is off the neck or
-    /// would move the band's key; where no fret keeps them, the capo comes
-    /// off, and Key goes to the band's key without one. Nil when Key plays
-    /// the band's key already.
+    /// would move the band's key; never higher than fret 7, or than the
+    /// person's capo where that sits higher (``Capo/highestFret(withYoursOn:)``).
+    /// Where no fret keeps them, the capo comes off, and Key goes to the
+    /// band's key without one. Nil when Key plays the band's key already.
     public static func forTheTest(
         own: KeyShift, capo: Int, recorded: ModalScale? = nil,
         bandsKey: (_ capo: Int) -> KeyShift
@@ -176,7 +177,8 @@ public struct KeyMove: Equatable, Sendable {
             move.capo = .unknown
             return move
         }
-        let keeping = Self.fretsKeepingTheShapes(onFret: capo - move.frets)
+        let keeping = Self.fretsKeepingTheShapes(
+            onFret: capo - move.frets, upTo: Capo.highestFret(withYoursOn: capo))
         if let fret = keeping.first(where: { bands.isTheBandsKey(matching: bandsKey($0)) }) {
             move.capo = .moved(from: capo, to: fret)
             return move
@@ -201,12 +203,13 @@ public struct KeyMove: Equatable, Sendable {
     /// The frets Key moved down to the band's key; up when negative.
     private var frets: Int { own.semitones - bands.semitones }
 
-    /// The frets a capo goes on that play the shapes a capo on `fret`
-    /// does, which may be off the neck, the lowest first: a fret an octave
-    /// from another plays them an octave higher or lower.
-    private static func fretsKeepingTheShapes(onFret fret: Int) -> [Int] {
+    /// The frets a capo goes on, to `highest` at most, that play the
+    /// shapes a capo on `fret` does, which may be off the neck, the lowest
+    /// first: a fret an octave from another plays them an octave higher
+    /// or lower.
+    private static func fretsKeepingTheShapes(onFret fret: Int, upTo highest: Int) -> [Int] {
         let lowest = (fret % 12 + 12) % 12
-        return [lowest, lowest + 12].filter(GuitarSetup.capoFrets.contains)
+        return [lowest, lowest + 12].filter { GuitarSetup.capoFrets.contains($0) && $0 <= highest }
     }
 
     /// What the set-up says of it, then what it asks of the capo, with
@@ -263,8 +266,9 @@ public enum CapoMove: Equatable, Sendable {
     /// The capo known on fret `from` moved to fret `to` for the run,
     /// keeping the person's shapes: off at 0.
     case moved(from: Int, to: Int)
-    /// The capo known on fret `from` off for the run, as no fret keeps the
-    /// shapes: the set-up names the shapes to play without it.
+    /// The capo known on fret `from` off for the run, as only a fret too
+    /// high up the neck keeps the shapes: the set-up names the shapes to
+    /// play without it.
     case off(from: Int)
 
     /// The capo the run holds the player's at; nil with none known, which
@@ -297,7 +301,7 @@ public enum CapoMove: Equatable, Sendable {
         }
         if let shapes { return move + " and play \(shapes) shapes." }
         guard case .off = self else { return move + " and play the same shapes." }
-        return move + ". The same shapes won't fit."
+        return move + ": your shapes would need it too high up the neck."
     }
 
     /// What Key's return asks of the capo: with none known, only if one

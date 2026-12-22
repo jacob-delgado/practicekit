@@ -125,9 +125,16 @@ public enum Capo {
     // Not Dm: its Gm and B♭ are barres, and capo 5 with Am shapes is the
     // teacher's advice for it.
     private static let openMinors: [Int] = [4, 9]  // Em Am
-    /// The frets weighed: no capo, and up to the 7th, past which a capo
-    /// cramps the frets too much to help.
-    private static let frets = 0...7
+    /// The frets advice puts a capo on: none, and up to the 7th, past
+    /// which a capo cramps the frets too much to help.
+    public static let advisedFrets = 0...7
+
+    /// The highest fret a move of the person's capo on `fret` asks for:
+    /// the 7th (``advisedFrets``), or theirs where it sits higher, as
+    /// they play up there already.
+    public static func highestFret(withYoursOn fret: Int) -> Int {
+        max(advisedFrets.upperBound, fret)
+    }
 
     /// The capo fret (0 to 7) and shapes that make a song in `tonic` (major
     /// or minor) easiest, weighed as ``cost(ofFret:tonic:isMinor:)`` says;
@@ -137,7 +144,7 @@ public enum Capo {
     public static func easiest(
         tonic: PitchClass, isMinor: Bool
     ) -> (fret: Int, shapes: PitchClass)? {
-        let weighed = frets.compactMap { fret in
+        let weighed = advisedFrets.compactMap { fret in
             cost(ofFret: fret, tonic: tonic, isMinor: isMinor).map { (fret: fret, cost: $0) }
         }
         return weighed.min { ($0.cost, $0.fret) < ($1.cost, $1.fret) }.map {

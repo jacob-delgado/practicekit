@@ -6,8 +6,9 @@ public struct GuitarSetup: Equatable, Sendable {
     public var capo: Int
 
     /// The frets a capo goes on: none, or up to the 12th. Tuning and
-    /// Capo offers them for the band's capo and the person's, the journal
-    /// keeps the band's within them, and Key moves a capo within them.
+    /// Capo offers them for the band's capo and the person's, and the
+    /// journal keeps the band's within them; advice keeps to fewer
+    /// (``Capo/advisedFrets``).
     public static let capoFrets = 0...12
 
     /// A guitar in `tuning` with a capo at `capo`, none by default.
