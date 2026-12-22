@@ -62,20 +62,18 @@ extension PlayerModel {
     /// The capo to offer, easier on the person's guitar as tuned than
     /// theirs is now, no capo among the frets weighed
     /// (``Capo/easier(than:for:movedBy:shapesOffset:)``); nil while theirs
-    /// is as easy, or the key isn't known.
+    /// is as easy, or the key isn't known. None while a session's step
+    /// holds Key: that Key is the run's, not the person's.
     var easierCapo: (fret: Int, shapes: String)? {
-        guard let key = likelyKey ?? keyGuess?.scale else { return nil }
+        guard keptKey == nil, let key = likelyKey ?? keyGuess?.scale else { return nil }
         return Capo.easier(
             than: yourCapo, for: key, movedBy: keyShift,
             shapesOffset: yourTuning.shapesOffset ?? 0)
     }
 
     /// The easier capo beside the Key control, while the key is shifted.
-    /// None while a session's step holds Key: that Key is the run's, not
-    /// the person's.
     var capoForTheKey: (fret: Int, shapes: String)? {
-        guard keptKey == nil, keyShift != .none else { return nil }
-        return easierCapo
+        keyShift == .none ? nil : easierCapo
     }
 
     /// What the button that sets the capo to `fret` says: "Use Capo 3",

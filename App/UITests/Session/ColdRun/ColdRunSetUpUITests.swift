@@ -128,13 +128,13 @@ final class ColdRunSetUpUITests: UITestCase {
     /// Key kept off the band's key, on a song the band played tuned down,
     /// goes to the band's key on the person's guitar, not the recording's,
     /// worked out again on every press of Set Up for the Cold Run, and
-    /// Key's row offers no capo for the run's Key: a capo of the person's
-    /// own put on as it holds stays theirs on the next press, Key at the
-    /// band's key with it, and only the person's own Key comes back, as
-    /// it was. The only checks of the hold moving Key to `bandsKey` and
-    /// placing it again (`PlayerModel.hold`), whose rules
-    /// `SongTuningTests`, `KeyMoveForTheTestTests` and `TestSetUpsTests`
-    /// pin.
+    /// neither Key's row nor Tuning and Capo offers a capo for the run's
+    /// Key: a capo of the person's own put on as it holds stays theirs on
+    /// the next press, Key at the band's key with it, and only the
+    /// person's own Key comes back, as it was. The only checks of the hold
+    /// moving Key to `bandsKey` and placing it again (`PlayerModel.hold`),
+    /// whose rules `SongTuningTests`, `KeyMoveForTheTestTests` and
+    /// `TestSetUpsTests` pin.
     @MainActor
     func testKeyGoesToTheBandsKeyOnYourGuitarWorkedOutOnEveryPress() throws {
         // Arrange: Shifted Flat Song 120, played in E♭ standard, kept with
@@ -164,6 +164,7 @@ final class ColdRunSetUpUITests: UITestCase {
         // set up again
         app.buttons["Tuning and capo: E♭ standard (half step down)"].click()
         XCTAssertTrue(app.sheets.firstMatch.appears(within: 10), "Tuning and Capo open")
+        XCTAssertFalse(app.sheets.buttons["Use Capo 1"].exists, "no capo offered there either")
         app.sheets.buttons["Raise Your capo"].click()
         app.sheets.buttons["Done"].click()
         let setUp = app.buttons["Set Up for the Cold Run"]
