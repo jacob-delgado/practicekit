@@ -23,7 +23,7 @@ public final class QuizDay {
     /// Who took it.
     public internal(set) var person: Person
     /// The day, as a ``DayNumber`` raw value.
-    var dayValue = 0
+    var dayValue: Int
     /// When Start was pressed.
     public internal(set) var startedAt = Date.now
     /// When it ended; nil while it is under way.

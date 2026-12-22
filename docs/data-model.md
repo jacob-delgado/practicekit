@@ -522,7 +522,7 @@ changes.
 | `CardReview.box` | the schedule's decision at the last answer, by its rule then |
 | `ScaleProgress.passedAt` | the gate's decision when it passed; which parts a gate asks for is code |
 | `QuizAnswer.topic`, `rank` | what the quiz asked then; the bank's ranks are tuned between versions |
-| `dayValue` on `Goal`, `QuizDay`, `LessonDay` | the calendar day it counted for, in the time zone then; no time kept beside it gives that day back after a move between time zones |
+| `dayValue` on `Goal`, `QuizDay`, `LessonDay` | the calendar day it counted for, in the time zone then; no time kept beside it gives that day back after a move between time zones. It is a `DayNumber`, a count of days from 2001-01-01, taken from the day's date at midnight in a fixed GMT calendar, so daylight saving never shortens or lengthens a day |
 
 ## Rules a journal keeps
 
