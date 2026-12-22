@@ -304,6 +304,18 @@ struct PracticePlayerTests {
         #expect(atTheEnd == 88_200 - shortest..<88_200)
     }
 
+    @Test func aLoopIsKnownAsItWillPlayBeforeItIsHandedOver() throws {
+        // Arrange: the two-second song, 88,200 frames
+        let player = try player()
+
+        // Act
+        let playable = player.playable(88_190..<88_200)
+
+        // Assert: lengthened as the loop would be, and not handed over
+        #expect(playable == 88_200 - PracticePlayer.shortestLoop..<88_200)
+        #expect(player.loop == nil)
+    }
+
     @Test func countingInHoldsThePositionWhereTheSongStartsUntilItPlays() throws {
         // Arrange: half a second in, the song a quarter second away
         let player = try player()
