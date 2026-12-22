@@ -89,18 +89,20 @@ struct RecentMomentumTests {
         )
     }
 
-    @Test func withNoTempoAStepsPassOnAnyOfTheLastDaysKeepsItMoving() {
-        // Arrange: five days unmeasured without a pass, then the same with
-        // a scale step passed on the fifth
+    @Test func withNoTempoOnlyAPassOfTheSongsOwnStepsKeepsItMoving() {
+        // Arrange: five days unmeasured without a pass; the same with a
+        // scale step passed on the fifth; and with the song's step passed
         let missed = (0..<5).map { Self.session(day: $0, [Self.step(clean: false, speed: nil)]) }
         var scalePassed = missed
         scalePassed[4].steps.append(Self.step(.scale, speed: nil))
+        var songPassed = missed
+        songPassed[4].steps.append(Self.step(speed: nil))
 
         // Act
-        let momenta = [missed, scalePassed].map(Self.momentum)
+        let momenta = [missed, scalePassed, songPassed].map(Self.momentum)
 
-        // Assert: as Today reads it, any step's pass that day counts
-        #expect(momenta == [.stuck(nil), .moving])
+        // Assert: a scale's pass says nothing of the song
+        #expect(momenta == [.stuck(nil), .stuck(nil), .moving])
     }
 
     @Test @MainActor func fromTheJournalItReadsAtTheSongsTempoNowAndNamesItsSections() throws {

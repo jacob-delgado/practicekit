@@ -21,8 +21,8 @@ extension SongMomentum {
     /// each counting on the day it started by `calendar`: by each day's
     /// best clean run of the whole song and of each section played alone,
     /// cold runs included, read at `tempo`; with no tempo recorded, by
-    /// whether a step passed that day. A section stuck is named by
-    /// `sectionNames`.
+    /// whether a step on the song passed that day. A section stuck is
+    /// named by `sectionNames`.
     public init(
         recent: [SessionFacts], at tempo: SongTempo?, sectionNames: [SectionID: String],
         calendar: Calendar, rules: PracticeRules
@@ -47,13 +47,14 @@ private struct MomentumDay {
     private(set) var bestOfSong: Int?
     /// Each section's best clean run played alone, in BPM.
     private(set) var bestOfSection: [SectionID: Int] = [:]
-    /// Whether a step passed.
+    /// Whether a step on the song passed: another step's pass, a scale's
+    /// or chord changes', says nothing of the song.
     let passed: Bool
 
     /// The day of `sessions`, read at `tempo`.
     init(_ sessions: [SessionFacts], at tempo: SongTempo?) {
-        let steps = sessions.flatMap(\.steps)
-        for stretch in steps.filter(\.playsTheSessionsSong).flatMap(\.stretches) {
+        let steps = sessions.flatMap(\.steps).filter(\.playsTheSessionsSong)
+        for stretch in steps.flatMap(\.stretches) {
             guard let best = stretch.reps.filter(\.isClean).compactMap({ $0.bpm(on: tempo) }).max()
             else { continue }
             switch stretch.coverage {
