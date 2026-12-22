@@ -78,20 +78,29 @@ extension PlayerModel {
 
     /// Tuning and Capo's line of the easiest capo, worded as the chord
     /// lane's offer is: "Easiest with capo 3: G shapes.", "Easiest with
-    /// no capo: G shapes."; or where none is easier than the person's,
+    /// no capo: G shapes." Where a move is offered (``easierCapo``), the
+    /// move, which the button beside the line makes: the cheapest fret
+    /// isn't always one, as a capo is moved only to shapes easier than
+    /// its own. Where none is and the person's capo isn't the easiest,
     /// which the advice leaves on, that capo and its shapes: "Keep your
     /// capo on fret 2: G shapes." Nil where ``easiestCapo`` is.
     var easiestCapoSaid: String? {
         guard let easiest = easiestCapo else { return nil }
-        if easierCapo == nil, yourCapo != easiest.fret, let key = keyAdvisedIn,
+        if let easier = easierCapo { return Self.easiest(easier) }
+        if yourCapo != easiest.fret, let key = keyAdvisedIn,
             let shapes = HeardKey(recorded: key, shift: keyShift)
                 .shapes(behindCapo: yourCapo, in: yourTuning)
         {
             return "Keep your capo on fret \(yourCapo): \(shapes) shapes."
         }
-        return easiest.fret == 0
-            ? "Easiest with no capo: \(easiest.shapes) shapes."
-            : "Easiest with capo \(easiest.fret): \(easiest.shapes) shapes."
+        return Self.easiest(easiest)
+    }
+
+    /// "Easiest with capo 3: G shapes.", "Easiest with no capo: G shapes."
+    private static func easiest(_ capo: (fret: Int, shapes: String)) -> String {
+        capo.fret == 0
+            ? "Easiest with no capo: \(capo.shapes) shapes."
+            : "Easiest with capo \(capo.fret): \(capo.shapes) shapes."
     }
 
     /// The easier capo beside the Key control, while the key is shifted.

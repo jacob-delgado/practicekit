@@ -153,34 +153,45 @@ public enum Capo {
     }
 
     /// The capo fret to move to from `current`, the person's (0 for none),
-    /// and its shapes, for a song in `tonic`: the easiest, where its shapes
-    /// are easier than the ones `current` gives, both weighed alike. No
-    /// capo is offered only where the song's own shapes rank easier than
-    /// the capo's: a teacher never takes off a capo whose shapes are as
-    /// easy or easier, however high it sits. Nil where `current`
-    /// is as easy, or no fret to 7 helps: a song in A behind capo 2 plays
-    /// G shapes, as easy as A's with no capo, and a song in C behind capo
-    /// 5 plays G shapes, easier than C's.
+    /// and its shapes, for a song in `tonic`. One rule for every move, on,
+    /// off or along the neck: a move is offered only where its shapes rank
+    /// easier than the ones `current` gives (any open ones, where those
+    /// aren't), and it costs less (``cost(ofFret:tonic:isMinor:)``); of
+    /// those, the easiest, and of two as easy, the lower. A teacher never
+    /// moves a capo whose shapes rank as easy or easier, however high it
+    /// sits. Nil where no move does: a song in A behind capo 2 plays G
+    /// shapes, and a song in C behind capo 5 plays G shapes too, easier
+    /// than C's with none. A song in C behind capo 10 plays D shapes:
+    /// capo 5's G shapes are offered, as no capo's C shapes rank no
+    /// easier.
     public static func easier(
         than current: Int, tonic: PitchClass, isMinor: Bool
     ) -> (fret: Int, shapes: PitchClass)? {
-        guard let best = easiest(tonic: tonic, isMinor: isMinor),
-            let bestCost = cost(ofFret: best.fret, tonic: tonic, isMinor: isMinor)
-        else { return nil }
         let currentCost = cost(ofFret: current, tonic: tonic, isMinor: isMinor) ?? .max
-        guard bestCost < currentCost else { return nil }
-        return best.fret > 0 || takingOffHelps(capo: current, tonic: tonic, isMinor: isMinor)
-            ? best : nil
+        let moves = advisedFrets.compactMap { fret -> (fret: Int, cost: Int)? in
+            guard shapes(onFret: fret, rankEasierThanOn: current, tonic: tonic, isMinor: isMinor),
+                let cost = cost(ofFret: fret, tonic: tonic, isMinor: isMinor), cost < currentCost
+            else { return nil }
+            return (fret, cost)
+        }
+        return moves.min { ($0.cost, $0.fret) < ($1.cost, $1.fret) }.map {
+            ($0.fret, PitchClass(tonic.value - $0.fret))
+        }
     }
 
-    /// Whether a song in `tonic` is worth taking a capo on `fret` off for:
-    /// its own shapes rank easier than the capo's.
-    private static func takingOffHelps(capo fret: Int, tonic: PitchClass, isMinor: Bool) -> Bool {
-        guard let own = place(ofShapes: tonic, isMinor: isMinor) else { return false }
-        guard let capos = place(ofShapes: PitchClass(tonic.value - fret), isMinor: isMinor) else {
-            return true
+    /// Whether a song in `tonic` plays shapes behind a capo on `fret` (0
+    /// for none) that rank easier than the ones a capo on `current` gives:
+    /// open ones, before those among the open keys, or any open ones
+    /// where those aren't.
+    private static func shapes(
+        onFret fret: Int, rankEasierThanOn current: Int, tonic: PitchClass, isMinor: Bool
+    ) -> Bool {
+        guard let moved = place(ofShapes: PitchClass(tonic.value - fret), isMinor: isMinor) else {
+            return false
         }
-        return own < capos
+        guard let kept = place(ofShapes: PitchClass(tonic.value - current), isMinor: isMinor)
+        else { return true }
+        return moved < kept
     }
 
     /// How hard a song in `tonic` is to play behind a capo on `fret`, 0
@@ -205,8 +216,9 @@ extension Capo {
     /// The capo fret to move to from `current`, the person's, and its open
     /// shapes named as a chord, for a song in `key` moved by `shift` on a
     /// guitar in `tuning`, as ``easiest(for:movedBy:in:)`` weighs them:
-    /// nil where `current` is as easy (``easier(than:tonic:isMinor:)``),
-    /// or the tuning is an open one.
+    /// nil where no move's shapes rank easier than `current`'s, or none
+    /// costs less (``easier(than:tonic:isMinor:)``), or the tuning is an
+    /// open one.
     public static func easier(
         than current: Int, for key: ModalScale, movedBy shift: KeyShift,
         in tuning: GuitarTuning = .standard
