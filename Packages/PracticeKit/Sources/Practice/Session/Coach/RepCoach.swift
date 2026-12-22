@@ -259,7 +259,7 @@ public struct RepCoach: Equatable, Sendable {
     /// Clean reps needed in a row, for the dots: after a review's run
     /// through, of the part looped where it slipped.
     public var target: Int {
-        runs == .runThroughThenReps ? rules.cleanToFixASlip : rules.cleanToPass
+        runs == .runThroughThenReps ? rules.cleanToFixASlip : PracticeMethod.cleanInARow
     }
 
     /// Records one try, played over `played` of the song when it says;

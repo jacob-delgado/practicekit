@@ -32,7 +32,7 @@ struct ColdRunDayTests {
         // Assert
         #expect(today.number == 1)
         #expect(
-            today.why(playing: "Harbor Road", cleanToPass: 5)
+            today.why(playing: "Harbor Road")
                 == "You've played Harbor Road clean 5 times in a row at full speed. Now the "
                 + "test: a clean cold run on 2 different days means you can play it.")
         #expect(
@@ -45,7 +45,7 @@ struct ColdRunDayTests {
         let today = try #require(Self.today(after: [Self.coldRun(daysAfter: 2, clean: true)]))
 
         // Assert
-        #expect(today.why(playing: "Harbor Road", cleanToPass: 5) == nil)
+        #expect(today.why(playing: "Harbor Road") == nil)
         #expect(
             today.said(playing: "Harbor Road", dates: Self.dates)
                 == "Day 2 of 2: clean today and you can play Harbor Road. Day 1 was Dec 9.")
@@ -60,7 +60,7 @@ struct ColdRunDayTests {
 
         // Assert: day 1 again, why said before the first only
         #expect(today.number == 1)
-        #expect(today.why(playing: "Harbor Road", cleanToPass: 5) == nil)
+        #expect(today.why(playing: "Harbor Road") == nil)
         #expect(
             today.said(playing: "Harbor Road", dates: Self.dates)
                 == "Day 1 of 2: clean today and on another day, and you can play Harbor Road.")
@@ -71,7 +71,7 @@ struct ColdRunDayTests {
         let today = try #require(Self.today(after: [Self.coldRun(daysAfter: 0, clean: false)]))
 
         // Assert
-        #expect(today.why(playing: "Harbor Road", cleanToPass: 5) != nil)
+        #expect(today.why(playing: "Harbor Road") != nil)
     }
 
     @Test func aSongPassedOrNotYetAtFullSpeedHasNoColdRunDay() {

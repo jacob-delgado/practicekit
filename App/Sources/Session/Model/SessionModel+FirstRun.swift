@@ -179,10 +179,10 @@ extension SessionModel {
     }
 
     /// Before the song's first cold run that can count toward playing it
-    /// alone, why it can (``ColdRunDay/why(playing:cleanToPass:)``). What a
+    /// alone, why it can (``ColdRunDay/why(playing:)``). What a
     /// miss does is said after one, not before. Nil otherwise.
     var coldRunWhy: String? {
-        coldRunDay?.why(playing: songName ?? "the song", cleanToPass: rules.cleanToPass)
+        coldRunDay?.why(playing: songName ?? "the song")
     }
 
     /// Before the day's cold run of the whole song, once the song holds

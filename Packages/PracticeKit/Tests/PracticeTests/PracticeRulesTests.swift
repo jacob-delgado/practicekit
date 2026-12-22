@@ -1,4 +1,5 @@
 import Practice
+import PracticeVocabulary
 import Testing
 
 struct PracticeRulesTests {
@@ -30,5 +31,25 @@ struct PracticeRulesTests {
 
         // Assert
         #expect(steps == (down: 10, up: 5))
+    }
+
+    @Test func theCoachesAndTheRulesPassAtTheMethodsOneCount() {
+        // Arrange
+        let count = PracticeMethod.cleanInARow
+        var coach = RepCoach(startsWithColdRun: false)
+        var gate = GateCoach(gate: [.oneNotePerClick], passed: [])
+
+        // Act
+        for _ in 1..<count { coach.record(.clean) }
+        let passedOneShort = coach.hasPassed
+        coach.record(.clean)
+        for _ in 1...count { gate.record(.clean, tempoBPM: 80) }
+
+        // Assert
+        #expect(PracticeRules().cleanToPass == count)
+        #expect(!passedOneShort && coach.hasPassed && coach.target == count)
+        #expect(gate.isPassed && gate.target == count)
+        #expect(!PracticeProgress.passed(Array(repeating: true, count: count - 1)))
+        #expect(PracticeProgress.passed(Array(repeating: true, count: count)))
     }
 }

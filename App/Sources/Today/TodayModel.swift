@@ -453,7 +453,7 @@ extension TodayModel {
             (days[day] ?? []).contains { session in
                 session.orderedSteps.contains { step in
                     PracticeProgress.passed(
-                        step.orderedReps.filter { !$0.isColdRun }.map(\.isClean), rules: rules)
+                        step.orderedReps.filter { !$0.isColdRun }.map(\.isClean))
                 }
             }
         }
