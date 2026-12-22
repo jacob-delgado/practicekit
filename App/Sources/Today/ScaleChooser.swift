@@ -119,11 +119,13 @@ struct ScaleChooser: View {
                     Picker("Frets", selection: $position) {
                         ForEach(shapes, id: \.self) { shape in
                             // "1 (5–8)" in the segment; said and shown on
-                            // hover in full.
+                            // hover in full. Help sets the hint as well as
+                            // the tooltip: cleared, the name is said once.
                             let name = Self.fretsName(scale, shape)
                             Text(Self.fretsLabel(scale, shape)).tag(shape)
                                 .accessibilityLabel(name)
                                 .help(name)
+                                .accessibilityHint(Text(""))
                         }
                     }
                     .pickerStyle(.segmented)
