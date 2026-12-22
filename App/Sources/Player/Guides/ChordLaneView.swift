@@ -18,7 +18,7 @@ struct ChordLaneView: View {
         VStack(alignment: .leading, spacing: 6) {
             header
             actions
-            if let timeline = lane.timeline, !timeline.changes.isEmpty {
+            if lane.hasChords, let timeline = lane.timeline {
                 ChordBlocks(model: model, timeline: timeline, naming: $naming)
             } else if !lane.isFinding {
                 Text(
@@ -68,11 +68,11 @@ struct ChordLaneView: View {
         .lineLimit(1)
     }
 
-    /// The capo that makes the song's chords easiest, when the person's
-    /// isn't there and the Key control doesn't offer it already: "Easier
-    /// with capo 3: G shapes."
+    /// The capo that makes the song's chords easiest, when there are
+    /// chords, the person's capo isn't there and the Key control doesn't
+    /// offer it already: "Easier with capo 3: G shapes."
     @ViewBuilder private var easierCapo: some View {
-        if lane.timeline != nil, let easiest = model.easiestCapo, easiest.fret > 0,
+        if lane.hasChords, let easiest = model.easiestCapo, easiest.fret > 0,
             easiest.fret != model.yourCapo, !model.offersBesideKey(capo: easiest.fret)
         {
             HStack {
@@ -125,9 +125,7 @@ struct ChordLaneView: View {
     /// were found, and the ellipsis where it asks before replacing a
     /// person's. With none to show, as the lane says, plain.
     private var findTitle: String {
-        guard let timeline = lane.timeline, !timeline.changes.isEmpty else {
-            return "Find Chords"
-        }
+        guard lane.hasChords, let timeline = lane.timeline else { return "Find Chords" }
         return switch timeline.source {
         case .found: "Find Chords Again"
         case .corrected: "Find Chords Again…"

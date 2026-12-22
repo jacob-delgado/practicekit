@@ -52,6 +52,10 @@ final class ChordLane {
     /// they weren't read.
     var timeline: ChordTimeline? { chords.value.flatMap(\.self) }
 
+    /// Whether there are chords to show: not while unread, never found
+    /// or added, or all taken out, by Remove or by Undo.
+    var hasChords: Bool { timeline?.changes.isEmpty == false }
+
     /// Reads the chords the journal keeps; whether it could.
     @discardableResult
     func read() -> Bool {
