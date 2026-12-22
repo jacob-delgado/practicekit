@@ -25,8 +25,8 @@ struct SessionEndingTests {
 
         // Act: stopped in the second step, which isn't paced
         try journal.end(
-            session, as: .stopped, at: Self.noon + 300, pausedSeconds: 20,
-            stepSeconds: [250, nil])
+            session, as: .stopped, at: Self.noon + 300,
+            measured: .init(pausedSeconds: 20, tuningSeconds: 0, stepSeconds: [250, nil]))
 
         // Assert
         #expect(session.state == .ended(.stopped, at: Self.noon + 300))
@@ -40,14 +40,14 @@ struct SessionEndingTests {
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try Self.session(journal, for: sam)
         try journal.end(
-            session, as: .stopped, at: Self.noon + 300, pausedSeconds: 20,
-            stepSeconds: [200, 80])
+            session, as: .stopped, at: Self.noon + 300,
+            measured: .init(pausedSeconds: 20, tuningSeconds: 0, stepSeconds: [200, 80]))
 
         // Act & Assert
         #expect(throws: Journal.Failure.sessionEnded) {
             try journal.end(
-                session, as: .finished, at: Self.noon + 600, pausedSeconds: 0,
-                stepSeconds: [240, 360])
+                session, as: .finished, at: Self.noon + 600,
+                measured: .init(pausedSeconds: 0, tuningSeconds: 0, stepSeconds: [240, 360]))
         }
 
         // Assert: as it first ended
@@ -164,7 +164,8 @@ struct SessionEndingTests {
         // Act
         let told = try SongTimeChange.told(on: song) {
             try journal.end(
-                sams, as: .stopped, at: Self.noon + 300, pausedSeconds: 0, stepSeconds: [])
+                sams, as: .stopped, at: Self.noon + 300,
+                measured: .init(pausedSeconds: 0, tuningSeconds: 0, stepSeconds: []))
             try journal.finish(alexs, at: Self.noon + 300, pausedSeconds: 0)
         }
 

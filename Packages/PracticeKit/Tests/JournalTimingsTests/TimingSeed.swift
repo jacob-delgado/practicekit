@@ -248,8 +248,9 @@ extension TimingSeed {
             }
         }
         try journal.end(
-            session, as: .finished, at: start.addingTimeInterval(1_800), pausedSeconds: 0,
-            stepSeconds: steps.map { _ in 180 })
+            session, as: .finished, at: start.addingTimeInterval(1_800),
+            measured: .init(
+                pausedSeconds: 0, tuningSeconds: 180, stepSeconds: steps.map { _ in 180 }))
         try helpIfStuck(in: session, at: start)
         return stopped
     }
@@ -285,8 +286,9 @@ extension TimingSeed {
                 in: step, at: next())
         }
         try journal.end(
-            session, as: .finished, at: start.addingTimeInterval(600), pausedSeconds: 0,
-            stepSeconds: steps.map { _ in 60 })
+            session, as: .finished, at: start.addingTimeInterval(600),
+            measured: .init(pausedSeconds: 0, tuningSeconds: 60, stepSeconds: steps.map { _ in 60 })
+        )
     }
 
     /// The song step: five runs of the whole song, which hold its tempo

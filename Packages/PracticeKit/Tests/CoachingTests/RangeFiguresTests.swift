@@ -62,7 +62,8 @@ struct RangeFiguresTests {
                     at: start + Double(order + 1) * 60)
             }
             try journal.end(
-                session, as: .finished, at: start + 1_200, pausedSeconds: 0, stepSeconds: [600])
+                session, as: .finished, at: start + 1_200,
+                measured: .init(pausedSeconds: 0, tuningSeconds: 0, stepSeconds: [600]))
             try journal.rate(session, feeling: feeling, note: "")
             return session
         }
@@ -137,7 +138,8 @@ struct RangeFiguresTests {
         try ana.journal.recordRep(
             clean: false, coldRun: false, tempo: .unmeasured, in: scale, at: at[5])
         try ana.journal.end(
-            session, as: .finished, at: Self.monday + 900, pausedSeconds: 0, stepSeconds: [])
+            session, as: .finished, at: Self.monday + 900,
+            measured: .init(pausedSeconds: 0, tuningSeconds: 0, stepSeconds: []))
         var figures = RangeFigures(span: Self.week, calendar: Self.calendar)
 
         // Act

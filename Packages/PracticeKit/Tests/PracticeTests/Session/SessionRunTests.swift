@@ -471,3 +471,45 @@ struct SessionRunCountTests {
         #expect(run.coach.streak(over: riff) == 2)
     }
 }
+
+/// The seconds a run spent tuning, which its session's practiced time
+/// leaves out.
+struct SessionRunTuningTests {
+    private static let start = Date(timeIntervalSinceReferenceDate: 1_000)
+
+    /// A run that tunes for five minutes, then warms up for two.
+    private static func tuneThenWarmUp() throws -> SessionRun {
+        SessionRun(
+            plan: try PlanDraft(suggested: [
+                PlannedStep(.tune, minutes: 5), PlannedStep(.drill(.warmUp), minutes: 2),
+            ]).approve(),
+            at: start)
+    }
+
+    @Test func tuningIsTheTimeInTheTuneStep() throws {
+        // Arrange: two minutes tuning, then the warm-up
+        var run = try Self.tuneThenWarmUp()
+        try run.go(to: 1, at: Self.start + 120)
+
+        // Act
+        try run.finish(at: Self.start + 240)
+
+        // Assert: the warm-up's two minutes aren't tuning
+        #expect(run.tuningSeconds == 120)
+    }
+
+    @Test func tuningCutShortByAStopIsTuningStill() throws {
+        // Arrange: tuning, half a minute of it paused
+        var run = try Self.tuneThenWarmUp()
+        try run.pause(at: Self.start + 60)
+        try run.resume(at: Self.start + 90)
+        try run.askToStop(at: Self.start + 150)
+
+        // Act
+        try run.stop()
+
+        // Assert: two minutes tuned, though not paced
+        #expect(run.tuningSeconds == 120)
+        #expect(run.pacedSeconds == [nil, nil])
+    }
+}

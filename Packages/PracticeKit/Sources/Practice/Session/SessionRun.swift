@@ -186,6 +186,13 @@ public struct SessionRun: Equatable, Sendable {
         }
     }
 
+    /// Seconds spent in its Tune steps once ended, pauses left out, a Tune
+    /// step cut short by a stop or an interruption included, though it
+    /// isn't paced: what the session's practiced time leaves out.
+    public var tuningSeconds: TimeInterval {
+        accrued.indices.filter { steps[$0].step == .tune }.map { accrued[$0] }.reduce(0, +)
+    }
+
     /// The moment time stands still at by `now`: now while running, else
     /// when it last stopped. A step changed while paused is journaled at
     /// this moment, so no later activity falls inside a pause.

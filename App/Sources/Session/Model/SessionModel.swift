@@ -512,9 +512,9 @@ extension SessionModel {
 
 /// Moving through the steps, and pausing.
 extension SessionModel {
-    /// Goes to step `step` now; nothing once the session has ended.
-    func go(to step: Int) {
-        let date = Date.now
+    /// Goes to step `step` at `date`, now but in a preview that began
+    /// earlier; nothing once the session has ended.
+    func go(to step: Int, at date: Date = .now) {
         let from = run.index
         do { try run.go(to: step, at: date) } catch { return Self.nothingToDo(error) }
         guard from != run.index else { return }

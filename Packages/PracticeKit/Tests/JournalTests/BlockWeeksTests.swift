@@ -54,8 +54,10 @@ struct BlockWeeksTests {
         }
         try journal.leave(step, at: date + minutes * 60)
         try journal.end(
-            session, as: .finished, at: date + minutes * 60, pausedSeconds: 0,
-            stepSeconds: stepSeconds)
+            session, as: .finished, at: date + minutes * 60,
+            measured: .init(
+                pausedSeconds: 0, tuningSeconds: kind == .tune ? minutes * 60 : 0,
+                stepSeconds: stepSeconds))
     }
 
     @Test func eachWeekOfTheBlockCountsItsDaysAndKeepsItsBestTempo() async throws {

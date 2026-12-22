@@ -279,9 +279,15 @@ private struct PreviewHistory {
             clock = clock.addingTimeInterval(Double(step.plannedMinutes * 60))
             try journal.leave(step, at: clock)
         }
+        let planned = session.orderedSteps.map {
+            (kind: $0.kind, seconds: Double($0.plannedMinutes * 60))
+        }
         try journal.end(
-            session, as: .finished, at: clock, pausedSeconds: 0,
-            stepSeconds: session.orderedSteps.map { Double($0.plannedMinutes * 60) })
+            session, as: .finished, at: clock,
+            measured: .init(
+                pausedSeconds: 0,
+                tuningSeconds: planned.filter { $0.kind == .tune }.map(\.seconds).reduce(0, +),
+                stepSeconds: planned.map(\.seconds)))
         let feelings = PracticeSession.Feeling.allCases
         try journal.rate(session, feeling: feelings[daysAgo % feelings.count], note: "")
     }
