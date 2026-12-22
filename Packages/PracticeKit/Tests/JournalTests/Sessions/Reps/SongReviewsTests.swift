@@ -97,6 +97,31 @@ struct SongReviewsTests {
         #expect(reviews.stoppedInARow == 0)
     }
 
+    @Test func aSongMovedBackIntoCanPlayCountsItsReviewsFromThen() throws {
+        // Arrange: Able to Play on day 0.5, stopped on days 1 and 2; back
+        // to Working On on day 2.5, stopped on day 3; Able to Play again
+        // on day 3.5, stopped on day 4
+        let journal = try Journal.inMemory(knowing: songA)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        for (status, day) in [(SongProgress.Status.ableToPlay, 0.5), (.workingOn, 2.5)] {
+            try journal.setStatus(status, of: songA, for: sam, at: Self.monday + day * Self.day)
+        }
+        for day in [1.0, 2, 3] {
+            try Self.review(songA, Self.stopped, by: sam, day: day, in: journal)
+        }
+        try journal.setStatus(.ableToPlay, of: songA, for: sam, at: Self.monday + 3.5 * Self.day)
+        try Self.review(songA, Self.stopped, by: sam, day: 4, in: journal)
+
+        // Act
+        let reviews = try journal.reviews(
+            ofSong: songA, for: sam, since: try journal.canPlayDate(of: songA, for: sam),
+            before: Self.monday + 5 * Self.day)
+
+        // Assert: day 4's alone
+        #expect(reviews.lastReviewed == Self.monday + 4 * Self.day + 60)
+        #expect(reviews.stoppedInARow == 1)
+    }
+
     @Test func stopsInARowAreCountedHoweverMany() throws {
         // Arrange: one clean review, then twelve that stopped
         let journal = try Journal.inMemory(knowing: songA)

@@ -29,8 +29,8 @@ public final class SongProgress {
     var statusValue = Status.wantToLearn.rawValue
     /// When the song first reached Can play, if it has.
     public internal(set) var canPlaySince: Date?
-    /// When the song last came into Can play from outside it; nil if it
-    /// never has.
+    /// When the song last came into Can play from outside it, which its
+    /// reviews count from; nil if it never has. A song in Can play has it.
     public internal(set) var cameIntoCanPlayAt: Date?
     /// When the status last changed.
     public internal(set) var changedAt = Date.now
@@ -77,7 +77,7 @@ public struct SongPlaces: Equatable, Sendable {
             guard statuses[song] == nil else { continue }
             statuses[song] = row.status
             statusDates[song] = row.changedAt
-            if row.status.canPlay { canPlayDates[song] = row.cameIntoCanPlayAt ?? row.changedAt }
+            if row.status.canPlay { canPlayDates[song] = row.cameIntoCanPlayAt }
         }
         self.statuses = statuses
         self.statusDates = statusDates

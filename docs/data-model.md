@@ -337,7 +337,7 @@ Where a person is with one song (wanting to learn it, working on it, able
 to play it, or fully learned), when that last changed, when it first
 reached Can play, and when it last came into Can play from outside it,
 which its reviews count from: a song moved back to Working On and learned
-again starts over.
+again starts over. A song in Can play always has that date.
 
 ### `Setlist`
 
@@ -521,6 +521,9 @@ are allowed only in the combinations listed.
 - **A reply item** (`ReportComment`, `ReportSuggestion`,
   `TakenBackReplyItem`): for one person and one `replyItemID`, at most
   one row across the three.
+- **A song's place** (`SongProgress`): a song in Can play has the date
+  it came into it (`cameIntoCanPlayAt`), which its reviews count from; one
+  out of Can play keeps the date it last came, or none if it never has.
 - **A song's chords in time** (`SongRecord`): where they came from, by
   `chordsFoundAt` and `chordsCorrectedAt`: found; found and then
   corrected; or added by a person, never found. With neither date it has
@@ -641,6 +644,8 @@ combinations their face reads.
   recording's start, and some beats to a quarter.
 - `face SongRecord.state`: a song in the Trash says where its folder went
   there (`trashedPath`), and a song importing or ready doesn't.
+- `face SongProgress.cameIntoCanPlayAt`: Can play has its date: a song in
+  Can play has `cameIntoCanPlayAt`, which its reviews count from.
 - `face Goal.aim`: a goal in words with its words, no target and no item;
   a tempo, streak or time goal with its one target and no words; a tempo
   a share of full speed on a song or part, and a metronome's BPM on a
