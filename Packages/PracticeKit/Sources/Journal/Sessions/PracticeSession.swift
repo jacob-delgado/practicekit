@@ -174,7 +174,7 @@ extension SessionStep {
 
     /// Whether the step plays the song its session works on: the song,
     /// in any of its steps, or eyes closed.
-    public var playsTheSessionsSong: Bool { kind == .song || kind == .eyesClosed }
+    public var playsTheSessionsSong: Bool { kind.playsTheSessionsSong }
 
     /// The song it played: a review's own, or its session's for a step
     /// that plays that; nil for any other.

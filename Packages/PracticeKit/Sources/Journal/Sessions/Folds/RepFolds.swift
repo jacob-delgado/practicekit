@@ -51,7 +51,7 @@ extension RepFacts {
 extension StepFacts {
     /// Whether it plays its session's song: the song, in any of its
     /// steps, or eyes closed.
-    public var playsTheSessionsSong: Bool { step.kind == .song || step.kind == .eyesClosed }
+    public var playsTheSessionsSong: Bool { step.kind.playsTheSessionsSong }
 
     /// What `rep` covered: what it said, a section kept without its
     /// section being a plain loop; for a rep that didn't say, the step's

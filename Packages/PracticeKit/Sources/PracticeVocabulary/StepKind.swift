@@ -31,4 +31,15 @@ public enum StepKind: String, CaseIterable, Sendable, Codable {
         case .tune, .warmUp, .scale, .chordChanges, .rest: false
         }
     }
+
+    /// Whether the step plays its session's song: the song, in any of its
+    /// steps, or eyes closed; not hearing it, nor a review, which plays
+    /// a song learned before. The journal's folds of held tempos, cold
+    /// runs and passes read only such steps.
+    public var playsTheSessionsSong: Bool {
+        switch self {
+        case .song, .eyesClosed: true
+        case .tune, .hearIt, .warmUp, .scale, .chordChanges, .review, .rest: false
+        }
+    }
 }
