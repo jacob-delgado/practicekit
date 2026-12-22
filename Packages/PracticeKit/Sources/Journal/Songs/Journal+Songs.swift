@@ -180,7 +180,7 @@ extension Journal {
         guard let record = try existingRecord(of: song) else { return SongTime() }
         let (personID, recordID) = (person.persistentModelID, record.persistentModelID)
         return try await readAtLength(of: person) { read in
-            let reading = SongTimeReading(of: personID, on: recordID, in: container)
+            let reading = SongTimeReading(of: personID, on: recordID, in: readingContext())
             let since = SongTime(canPlaySince: try reading.canPlaySince())
             let practiced = try await since.adding(
                 slicesOf: reading.sessions(after:), read: read, between: between)
@@ -206,14 +206,12 @@ struct SongTimeReading {
     private let song: PersistentIdentifier
     private let reading: ModelContext
 
-    /// The reads of `person`'s time with `song`, the record's id.
-    init(
-        of person: PersistentIdentifier, on song: PersistentIdentifier, in container: ModelContainer
-    ) {
+    /// The reads of `person`'s time with `song`, the record's id, in
+    /// `reading`, a context that never saves.
+    init(of person: PersistentIdentifier, on song: PersistentIdentifier, in reading: ModelContext) {
         self.person = person
         self.song = song
-        reading = ModelContext(container)
-        reading.autosaveEnabled = false
+        self.reading = reading
     }
 
     /// When the song first reached Can play for the person, from their

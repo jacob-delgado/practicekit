@@ -60,7 +60,7 @@ maps the rest.
   (`Reads/Journal+LongRead.swift`; Progress's tempo history, and its All
   range; the Journal page's block, a few weeks a part; the player's time
   with its song, hundreds of sessions or plays a slice): in a throwaway
-  `ModelContext(container)`, made on the main actor for the read, that
+  `readingContext()`, made on the main actor for the read, that
   **never saves**. That is its whole conflict plan: a
   context that never saves can't overwrite anything. Each slice is
   fetched afresh, after a cursor on `startedAt`, with its steps and their
@@ -155,7 +155,8 @@ maps the rest.
   autosave off, for its life: never `container.mainContext`. A second
   context's save silently overwrites a property the first changed, so
   any other context needs a written conflict plan before it lands; the
-  only one planned is a read context that never saves.
+  only one planned is a read context that never saves
+  (`readingContext()`).
 - **Every change goes through `write { }`,** which saves what its work
   changed, all of it or none. A write never calls another (an assertion
   says so): a change two writes share is a helper that changes without

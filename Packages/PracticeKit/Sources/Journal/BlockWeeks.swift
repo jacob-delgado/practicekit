@@ -117,8 +117,7 @@ extension Journal {
         calendar: Calendar = .current, between: () async throws -> Void = { await Task.yield() }
     ) async throws -> [BlockWeek] {
         try await readAtLength(of: person) { read in
-            let reading = ModelContext(container)
-            reading.autosaveEnabled = false
+            let reading = readingContext()
             // The first session as one row, as blockPosition reads it, not
             // every session to take the first.
             guard

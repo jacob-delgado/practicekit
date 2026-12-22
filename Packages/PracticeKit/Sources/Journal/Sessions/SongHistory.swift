@@ -37,8 +37,7 @@ extension Journal {
             return SongHistory(
                 lines: HeldTempoLines(songs: [:], sections: [:]), coldRuns: [], lastPlayed: nil)
         }
-        let reading = ModelContext(container)
-        reading.autosaveEnabled = false
+        let reading = readingContext()
         let wanted = SessionsWanted(
             of: person, onSong: recordID, in: DateInterval(start: .distantPast, end: date))
         let sessions = try Self.withReps(wanted.oldestFirst(), in: reading)

@@ -55,8 +55,7 @@ extension Journal {
     /// ``SongKeyEvidence/likelyKeys(of:)`` works the keys out, away from
     /// the main actor.
     public func keyEvidence(of songs: Set<SongID>) throws -> [SongID: SongKeyEvidence] {
-        let reading = ModelContext(container)
-        reading.autosaveEnabled = false
+        let reading = readingContext()
         let uuids = songs.map(\.uuid)
         let records = try reading.fetch(
             FetchDescriptor<SongRecord>(predicate: #Predicate { uuids.contains($0.id) }))

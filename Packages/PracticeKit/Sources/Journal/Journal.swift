@@ -95,6 +95,16 @@ public final class Journal {
     /// How long SwiftData's record of changes is kept.
     private static let historyKept: TimeInterval = 7 * 86_400
 
+    /// A context of its own for a read of many rows, so none of them
+    /// stays in the writing context for every save after it to pay for:
+    /// autosave off, and never saved, its whole conflict plan (the
+    /// Journal guide, *Writes and reads*). Its reads return values.
+    func readingContext() -> ModelContext {
+        let reading = ModelContext(container)
+        reading.autosaveEnabled = false
+        return reading
+    }
+
     /// Everyone, in the order they were added, but anyone being removed.
     public func people() throws -> [Person] {
         let removed = try idsOfPeopleRemoved()

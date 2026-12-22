@@ -62,8 +62,7 @@ extension Journal {
         _ slicing: SessionSlicing, calendar: Calendar, read: LongRead,
         each: ([PracticeSession]) throws -> Void, sessionsRead: (SessionsRead) -> Void
     ) async throws {
-        let reading = ModelContext(container)
-        reading.autosaveEnabled = false
+        let reading = readingContext()
         let total = try slicing.count(in: reading)
         var cursor = PageCursor<UUID>(from: .distantPast)
         var size = SliceSize()
