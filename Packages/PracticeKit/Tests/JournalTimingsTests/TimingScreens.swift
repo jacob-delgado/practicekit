@@ -119,10 +119,8 @@ extension TimingScreens {
         try scaleFacts()
         _ = try journal.theoryLessonsDone(for: person)
         let learnedAt = try journal.canPlayDates(for: person)
-        let learned = try journal.statuses(for: person).filter(\.value.canPlay).keys
         _ = try journal.wholeReviews(
-            ofSongs: Dictionary(uniqueKeysWithValues: learned.map { ($0, learnedAt[$0]) }),
-            for: person, before: now)
+            ofSongs: learnedAt.mapValues { $0 }, for: person, before: now)
         for recent in try journal.recentSongs(of: person, before: now) {
             _ = try journal.heldTempo(
                 ofSong: recent.song, for: person, before: now, inARow: Self.inARow,
