@@ -1,4 +1,5 @@
 import AudioEngine
+import Controllers
 import Journal
 import Library
 import SwiftUI
@@ -124,19 +125,9 @@ struct PlayView: View {
                 if let pedals {
                     Button("Pedals…") { showsPedals = true }
                         .sheet(isPresented: $showsPedals) {
-                            VStack(spacing: 0) {
-                                Form { PedalAssignments(model: pedals) }
-                                    .formStyle(.grouped)
-                                HStack {
-                                    Spacer()
-                                    Button("Done") { showsPedals = false }
-                                        .keyboardShortcut(.defaultAction)
-                                }
-                                .padding(16)
-                            }
-                            .frame(width: 560, height: 560)
-                            .onAppear { pedals.start() }
-                            .onDisappear { pedals.cancelLearning() }
+                            PedalsSheet(model: pedals)
+                                .onAppear { pedals.start() }
+                                .onDisappear { pedals.cancelLearning() }
                         }
                 }
                 notice
@@ -243,6 +234,27 @@ struct PlayView: View {
     }
 }
 
+/// What each pedal does, from Play's Pedals…: the same assignments as
+/// Settings › Pedals.
+private struct PedalsSheet: View {
+    let model: PedalsModel
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Form { PedalAssignments(model: model) }
+                .formStyle(.grouped)
+            HStack {
+                Spacer()
+                Button("Done") { dismiss() }
+                    .keyboardShortcut(.defaultAction)
+            }
+            .padding(16)
+        }
+        .frame(width: 560, height: 560)
+    }
+}
+
 /// Play for a preview: the rig silent and off any input, with `setUp`
 /// done.
 @MainActor
@@ -277,4 +289,12 @@ private func playPreview(setUp: (PlayModel) -> Void = { _ in }) -> some View {
 #Preview("Rig A, stopped, dark") {
     playPreview()
         .preferredColorScheme(.dark)
+}
+
+// The sheet without Play's onAppear, which starts listening for MIDI: a
+// preview needs no device.
+#Preview("Pedals, a page turner assigned") {
+    var map = ControllerMap()
+    map.map(KeyTrigger(keyCode: 121, name: "Page Down"), to: .clean)
+    return PedalsSheet(model: PedalsModel.preview(map))
 }
