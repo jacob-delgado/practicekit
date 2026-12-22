@@ -352,7 +352,13 @@ extension PlayerModel {
     /// against the wrong place.
     func endTakeAtSeek() {
         guard let player, changePlayback({ $0.movedElsewhere() }) == .takeEnds else { return }
-        keepTake(from: player)
+        // A move by key or on the waveform: the Record button changes
+        // without a word.
+        if keepTake(from: player) {
+            AccessibilityNotification.Announcement(
+                "Recording stopped as the song moved. Your take is kept."
+            ).post()
+        }
     }
 
     /// While recording, moves the input off its thread; a take ends as
@@ -505,15 +511,18 @@ extension PlayerModel {
     }
 
     /// Stops recording at once, the take having ended where the song is,
-    /// then keeps it.
-    func keepTake(from player: PracticePlayer) {
+    /// then keeps it. Returns whether there was one to keep.
+    @discardableResult
+    func keepTake(from player: PracticePlayer) -> Bool {
         keep(player.stopRecording(), from: player)
     }
 
     /// Converts `recording`, stopped on `player`, and saves it off the main
-    /// actor, then reads the takes again.
-    private func keep(_ recording: Recording?, from player: PracticePlayer) {
-        guard let recording, let person = takeOwnerID() else { return }
+    /// actor, then reads the takes again. Returns whether there was one
+    /// to keep.
+    @discardableResult
+    private func keep(_ recording: Recording?, from player: PracticePlayer) -> Bool {
+        guard let recording, let person = takeOwnerID() else { return false }
         let saving = TakeSaves.save(
             recording, recordedBy: person, in: song.folder, sampleRate: player.sampleRate)
         let theirs = problems.owned(by: practicing)
@@ -529,6 +538,7 @@ extension PlayerModel {
             }
             loadTakes()
         }
+        return true
     }
 
     /// Mutes the guitar part (Guitar & Other) for this play only and plays,
