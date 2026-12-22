@@ -72,6 +72,9 @@ final class ScaleModel {
         didSet {
             heldRun = nil
             if Self.clickTempo(in: mode) != Self.clickTempo(in: oldValue) { clickTempoChanged() }
+            // Edit's Undo and Redo of I Know This One were for the scale
+            // shown before: on another they would do nothing.
+            if Self.step(of: mode) != Self.step(of: oldValue) { undo.withdraw() }
         }
     }
     /// Told as the click's tempo (``clickTempo``) changes with the mode,
