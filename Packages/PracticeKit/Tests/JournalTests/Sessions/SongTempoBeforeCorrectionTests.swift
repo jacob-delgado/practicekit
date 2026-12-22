@@ -14,7 +14,8 @@ private let paperBoats = SongID()
 /// run on the song, and how many tempos read anew by it.
 @MainActor
 struct SongTempoBeforeCorrectionTests {
-    private static let day = Date(timeIntervalSince1970: 1_796_342_400)  // 2026-12-07 00:00 UTC
+    /// Friday, December 4, 2026, 00:00 UTC.
+    private static let day = Date(timeIntervalSince1970: 1_796_342_400)
     /// A finished session on `song` in which each of `steps` played a clean
     /// rep at each of `tempos`.
     private static func practice(

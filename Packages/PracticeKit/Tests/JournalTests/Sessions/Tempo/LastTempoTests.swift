@@ -10,7 +10,8 @@ private let songA = SongID()
 /// about, said again beside the rating in the journal.
 @MainActor
 struct LastTempoTests {
-    private static let monday = Date(timeIntervalSince1970: 1_796_342_400)  // 2026-12-07 00:00 UTC
+    /// Friday, December 4, 2026, 00:00 UTC, which these tests call Monday.
+    private static let monday = Date(timeIntervalSince1970: 1_796_342_400)
 
     /// A session in `journal` of `steps`, on Song A unless `song` is nil.
     private static func session(

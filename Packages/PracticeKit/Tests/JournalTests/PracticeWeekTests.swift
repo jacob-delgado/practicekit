@@ -3,11 +3,11 @@ import Journal
 import Testing
 
 struct PracticeWeekTests {
-    private static let start = Date(timeIntervalSince1970: 1_796_342_400)  // a Monday, 00:00 UTC
+    private static let start = Date(timeIntervalSince1970: 1_796_342_400)  // a Friday, 00:00 UTC
     private static let day = 86_400.0
 
-    /// A week whose first practice is its Tuesday, full, then a short
-    /// Thursday, seen on its Friday.
+    /// A week whose first practice is its second day, full, then a short
+    /// fourth, seen on its fifth.
     private static var firstWeek: (PracticeWeek, [Date]) {
         let days = (0..<7).map { start + Double($0) * day }
         let week = PracticeWeek(

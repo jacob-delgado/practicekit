@@ -13,7 +13,8 @@ private let songD = SongID()
 /// session's review starts from.
 @MainActor
 struct SongReviewsTests {
-    private static let monday = Date(timeIntervalSince1970: 1_796_342_400)  // 2026-12-07 00:00 UTC
+    /// Friday, December 4, 2026, 00:00 UTC, which these tests call Monday.
+    private static let monday = Date(timeIntervalSince1970: 1_796_342_400)
     private static let day: TimeInterval = 86_400
     private static let clean = ReviewRun.Rating(kind: .review, ending: .clean)
     private static let stopped = ReviewRun.Rating(kind: .review, ending: .stopped)

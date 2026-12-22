@@ -6,7 +6,8 @@ import Testing
 /// cold run of the whole song at full speed with the guitar off, on two
 /// different days after that, with no missed one since.
 struct FullSpeedStageTests {
-    private static let monday = Date(timeIntervalSince1970: 1_796_342_400)  // 2026-12-07 00:00 UTC
+    /// Friday, December 4, 2026, 00:00 UTC, which these tests call Monday.
+    private static let monday = Date(timeIntervalSince1970: 1_796_342_400)
 
     private static func day(_ number: Int) -> Date { monday + Double(number) * 86_400 }
 

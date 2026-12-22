@@ -8,7 +8,8 @@ private let songA = SongID()
 
 @MainActor
 struct StepTallyTests {
-    private static let monday = Date(timeIntervalSince1970: 1_796_342_400)  // 2026-12-07 00:00 UTC
+    /// Friday, December 4, 2026, 00:00 UTC, which these tests call Monday.
+    private static let monday = Date(timeIntervalSince1970: 1_796_342_400)
 
     /// A rep in the session's step at `step`.
     private struct Played {
