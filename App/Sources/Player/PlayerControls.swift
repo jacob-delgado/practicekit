@@ -383,6 +383,16 @@ extension PlayerControls {
         .padding()
 }
 
+#Preview("A song in A behind capo 2, Key down two onto G: take the capo off") {
+    let model = PlayerModel.preview()
+    model.likelyKey = ModalScale(home: PitchClass(9), mode: .ionian)
+    model.yourCapo = 2
+    model.keyShift = .down(2)
+    return PlayerControls(model: model)
+        .frame(width: 720)
+        .padding()
+}
+
 #Preview("A tempo confirmed") {
     PlayerControls(model: .preview(PreviewLibrary.confirmedTempoSong, sections: []))
         .frame(width: 720)
