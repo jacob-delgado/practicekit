@@ -43,10 +43,11 @@ extension SessionModel {
     }
 
     /// Where the click starts for the step's song played with it: on the
-    /// session's song, the tempo last held, or one never held, the tempo it
-    /// was last played at; full speed for another's, or one never played.
+    /// session's song, where it was left off (the tempo last held in the
+    /// recent days, or else the last played at); full speed for
+    /// another's, or one never played.
     func clickInsteadTempo(fullSpeedBPM: Int) -> Int {
         guard stepSong?.song == songID else { return fullSpeedBPM }
-        return songBefore.leftOffBPM ?? fullSpeedBPM
+        return songBefore.leftOffBPM(on: record.startedAt) ?? fullSpeedBPM
     }
 }

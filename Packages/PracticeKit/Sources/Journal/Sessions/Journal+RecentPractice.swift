@@ -19,12 +19,6 @@ public struct RecentSong: Equatable, Sendable {
 }
 
 extension Journal {
-    /// How many days back a song's practice says where the person is with
-    /// it: whether it is moving, the tempo it was left off at and a
-    /// section ahead of it. A tempo held longer ago than that isn't where
-    /// they left off.
-    public static let recentDays = 90
-
     /// How many of a person's latest sessions say what they practiced
     /// lately: about two months of daily practice.
     public static let recentSessionCount = 50
@@ -65,18 +59,19 @@ extension Journal {
     /// reads: its latest session usually holds a tempo.
     private static let heldTempoPage = 5
 
-    /// The tempo `person` last held `song` at for `inARow` clean runs in a
-    /// row of the whole song, in the ``recentDays`` before `date`: its
-    /// latest day held, as ``heldTempoLines(for:in:inARow:calendar:)``
-    /// reads it; nil if it wasn't. Reads the song's sessions newest first,
-    /// a few at a time, and stops once that day is whole: a session begun
+    /// The day `person` last held `song` for `inARow` clean runs in a row
+    /// of the whole song, in the recent days before `date`
+    /// (``PracticeVocabulary/PracticeMethod/recentDays``), and the tempo
+    /// held then, as ``heldTempoLines(for:in:inARow:calendar:)`` reads
+    /// it; nil if it wasn't. Reads the song's sessions newest first, a
+    /// few at a time, and stops once that day is whole: a session begun
     /// before the day before it can't add to it.
     public func heldTempo(
         ofSong song: SongID, for person: Person, before date: Date, inARow: Int,
         calendar: Calendar = .current
-    ) throws -> Int? {
+    ) throws -> DayTempo? {
         guard let recordID = try existingRecord(of: song)?.persistentModelID,
-            let start = calendar.date(byAdding: .day, value: -Self.recentDays, to: date)
+            let start = calendar.date(byAdding: .day, value: -PracticeMethod.recentDays, to: date)
         else { return nil }
         let wanted = SessionsWanted(
             of: person, onSong: recordID, in: DateInterval(start: start, end: date))
@@ -93,6 +88,8 @@ extension Journal {
             else { return .goOn }
             return oldest < dayBefore ? .stop : .goOn
         }
-        return lines.latestHeld(ofSong: song)
+        guard let day = lines.latestDayHeld(ofSong: song), let bpm = lines.latestHeld(ofSong: song)
+        else { return nil }
+        return DayTempo(day: day, bpm: bpm)
     }
 }

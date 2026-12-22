@@ -351,10 +351,12 @@ final class TodayModel {
         let recent = try journal.recentSongs(of: person, before: now)
         recentSongs = recent.map(\.song)
         leftOffTempos = try recent.reduce(into: [:]) { tempos, recent in
-            tempos[recent.song] =
-                try journal.heldTempo(
-                    ofSong: recent.song, for: person, before: now, inARow: rules.cleanToPass,
-                    calendar: calendar) ?? recent.lastTempoBPM
+            let held = try journal.heldTempo(
+                ofSong: recent.song, for: person, before: now, inARow: rules.cleanToPass,
+                calendar: calendar)
+            tempos[recent.song] = PracticeProgress.leftOffBPM(
+                held: held.map { [($0.day, $0.bpm)] } ?? [], lastPlayedBPM: recent.lastTempoBPM,
+                today: now, calendar: calendar)
         }
     }
 
@@ -417,32 +419,34 @@ extension TodayModel {
     }
 
     /// Works out whether `songID` is stuck (``SongMomentum``) from its own
-    /// sessions of the last ``Journal/recentDays``, which give its tempo
-    /// lines too.
+    /// sessions of the recent days
+    /// (``PracticeVocabulary/PracticeMethod/recentDays``), which give its
+    /// tempo lines too.
     private func checkProgress(
         of songID: SongID, for person: Person, in journal: Journal, now: Date
     ) throws {
-        guard let start = calendar.date(byAdding: .day, value: -Journal.recentDays, to: now)
+        guard let start = calendar.date(byAdding: .day, value: -PracticeMethod.recentDays, to: now)
         else {
             momentum = .unread
             return
         }
         let history = try journal.sessions(
             for: person, onSong: songID, in: DateInterval(start: start, end: now))
-        readChosenSong(songID, from: history)
+        readChosenSong(songID, from: history, now: now)
         momentum = SongMomentum(recent: history, calendar: calendar, rules: rules)
     }
 
     /// Keeps the tempo lines of `songID`, the chosen song, from
-    /// `history`, its own recent sessions, and where it was left off, for
-    /// a play-through of it.
-    private func readChosenSong(_ songID: SongID, from history: [PracticeSession]) {
+    /// `history`, its own recent sessions, and where it was left off as of
+    /// `now`, for a play-through of it.
+    private func readChosenSong(_ songID: SongID, from history: [PracticeSession], now: Date) {
         let lines = journal.heldTempoLines(
             of: history, inARow: rules.cleanToPass, calendar: calendar)
         chosenSongLines = lines
-        let leftOff =
-            lines.songs[songID]?.last?.bpm
-            ?? history.reversed().lazy.compactMap(\.songTempoBPM).first
+        let leftOff = PracticeProgress.leftOffBPM(
+            held: (lines.songs[songID] ?? []).map { ($0.day, $0.bpm) },
+            lastPlayedBPM: history.reversed().lazy.compactMap(\.songTempoBPM).first, today: now,
+            calendar: calendar)
         if let leftOff { leftOffTempos[songID] = leftOff }
     }
 }

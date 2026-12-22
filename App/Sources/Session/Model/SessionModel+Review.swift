@@ -183,8 +183,8 @@ extension SessionModel {
     }
 
     /// The tempo a play-through's song was left off at, to play its run
-    /// at: the last it held clean in a row, or else the last it was played
-    /// at, though never past its full speed. Nil for a review, played at
+    /// at: the last it held clean in a row in the recent days, or else the
+    /// last it was played at, though never past its full speed. Nil for a review, played at
     /// full speed, for today's song, which plays as this session left it,
     /// and once the run is played.
     var runThroughLeftOffBPM: Int? {
@@ -192,7 +192,8 @@ extension SessionModel {
             return nil
         }
         return review.kind.runTempoBPM(
-            leftOffBPM: reviewSongBefore.leftOffBPM, fullSpeedBPM: songPlaying.fullSpeedBPM)
+            leftOffBPM: reviewSongBefore.leftOffBPM(on: record.startedAt),
+            fullSpeedBPM: songPlaying.fullSpeedBPM)
     }
 
     /// The part of its song a review plays once through when its step is
@@ -211,7 +212,8 @@ extension SessionModel {
         else { return nil }
         let before = reviewSongBefore
         let song = ReviewSong(
-            seconds: seconds, fullSpeedBPM: playing.fullSpeedBPM, leftOffBPM: before.leftOffBPM,
+            seconds: seconds, fullSpeedBPM: playing.fullSpeedBPM,
+            leftOffBPM: before.leftOffBPM(on: record.startedAt),
             lastSlippedPartID: before.lastSlippedPartID,
             lastPlayedPartID: before.lastReviewedPartID)
         return ReviewPart(

@@ -1,3 +1,4 @@
+import Foundation
 import Journal
 import Practice
 import PracticeVocabulary
@@ -40,29 +41,49 @@ public struct SongPracticed: Equatable, Sendable {
         self.lastReviewedPartID = lastReviewedPartID
     }
 
-    /// The tempo it was left off at: the last it held clean in a row, or
-    /// else the last it was played at.
-    public var leftOffBPM: Int? { held.last?.bpm ?? lastTempoBPM }
-
-    /// The tempo its cold run of the whole song asks for, at its full
-    /// speed of `fullSpeedBPM`: the last it held, never one only played,
-    /// as the cold run tests what holds (``leftOffBPM`` falls back on the
-    /// last played). Nil once it held full speed on any day, as the cold
-    /// run then asks for full speed, even after a slower day; and nil
-    /// when it never held a tempo.
-    public func coldRunBPM(fullSpeedBPM: Int) -> Int? {
-        guard held.allSatisfy({ $0.bpm < fullSpeedBPM }) else { return nil }
-        return held.last?.bpm
+    /// The tempo it was left off at on `today`
+    /// (``Practice/PracticeProgress/leftOffBPM(held:lastPlayedBPM:today:calendar:)``):
+    /// the last it held clean in a row in the recent days, or else the
+    /// last it was played at.
+    public func leftOffBPM(on today: Date, calendar: Calendar = .current) -> Int? {
+        PracticeProgress.leftOffBPM(
+            held: held.map { ($0.day, $0.bpm) }, lastPlayedBPM: lastTempoBPM, today: today,
+            calendar: calendar)
     }
 
-    /// A cold run of the whole song played as `played`, when it was
-    /// slower than the tempo the song was last held at, and under its full
-    /// speed, which a run past it asks for; nil otherwise.
-    public func slowerThanLeftOff(_ played: HowPlayed) -> SlowerThanLeftOff? {
+    /// The tempo its cold run of the whole song on `today` asks for, at
+    /// its full speed of `fullSpeedBPM`: where it was left off, the last
+    /// it held in the recent days, never one only played, as the cold run
+    /// tests what holds (``leftOffBPM(on:calendar:)`` falls back on the
+    /// last played). Nil once it held full speed on any day, as the cold
+    /// run then asks for full speed, even after a slower day; and nil
+    /// when it held no tempo lately.
+    public func coldRunBPM(
+        fullSpeedBPM: Int, on today: Date, calendar: Calendar = .current
+    ) -> Int? {
+        guard held.allSatisfy({ $0.bpm < fullSpeedBPM }) else { return nil }
+        return heldLately(on: today, calendar: calendar)
+    }
+
+    /// A cold run of the whole song on `today` played as `played`, when
+    /// it was slower than the tempo the song was last held at in the
+    /// recent days, and under its full speed, which a run past it asks
+    /// for; nil otherwise.
+    public func slowerThanLeftOff(
+        _ played: HowPlayed, on today: Date, calendar: Calendar = .current
+    ) -> SlowerThanLeftOff? {
         guard played.covering == .wholeSong, let bpm = played.tempoBPM,
-            let leftOff = held.last?.bpm, bpm < leftOff, bpm < played.fullSpeedBPM ?? .max
+            let leftOff = heldLately(on: today, calendar: calendar), bpm < leftOff,
+            bpm < played.fullSpeedBPM ?? .max
         else { return nil }
         return SlowerThanLeftOff(bpm: bpm, leftOffBPM: leftOff)
+    }
+
+    /// Where it was left off on `today` by the tempos it held alone.
+    private func heldLately(on today: Date, calendar: Calendar) -> Int? {
+        PracticeProgress.leftOffBPM(
+            held: held.map { ($0.day, $0.bpm) }, lastPlayedBPM: nil, today: today,
+            calendar: calendar)
     }
 }
 

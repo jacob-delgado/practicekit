@@ -1,7 +1,7 @@
-/// The practice method's two counts that every module reads alike, kept
+/// The practice method's counts that every module reads alike, kept
 /// here once (docs/design.md, *The method*): the coach, the journal's
-/// reads and their copy can't disagree on what passed or what is full
-/// speed, as they could with a copy each.
+/// reads and their copy can't disagree on what passed, what is full
+/// speed or how far back is recent, as they could with a copy each.
 public enum PracticeMethod {
     /// Clean runs in a row that pass an item, and hold a tempo: one clean
     /// run could be luck.
@@ -10,6 +10,12 @@ public enum PracticeMethod {
     /// Full speed as a share of a song's full speed: a run at this speed
     /// or faster is at full speed, and one slower never is.
     public static let fullSpeed = 1.0
+
+    /// How many days back a song's practice says where the person is with
+    /// it: whether it is moving, the tempo it was left off at and a
+    /// section ahead of it. A tempo held longer ago than that isn't where
+    /// they left off.
+    public static let recentDays = 90
 }
 
 extension PracticeMethod {
