@@ -210,24 +210,24 @@ extension Journal {
     ) {
         guard let tempo = session.song?.tempo else { return }
         hold(
-            SessionFacts(session, calendar: calendar), of: session, at: tempo, in: &lines,
-            inARow: inARow)
+            SessionFacts(session, calendar: calendar), at: tempo,
+            sectionNames: { session.song?.sectionNames ?? [:] }, in: &lines, inARow: inARow)
     }
 
-    /// Adds to `lines` each tempo `facts`, `session`'s, held for `inARow`
-    /// clean runs in a row, and each clean run's, read at `tempo`: its
-    /// sections named as its song names them now. The song's few sections
-    /// name them, not the session's every rep: a long read holds
-    /// thousands of sessions.
+    /// Adds to `lines` each tempo `facts` held for `inARow` clean runs in
+    /// a row, and each clean run's, read at `tempo`: its sections named
+    /// as its song names them now, by `sectionNames`, asked only once a
+    /// section is met. The song's few sections name them, not the
+    /// session's every rep: a long read holds thousands of sessions.
     static func hold(
-        _ facts: SessionFacts, of session: PracticeSession, at tempo: SongTempo,
+        _ facts: SessionFacts, at tempo: SongTempo, sectionNames: () -> [SectionID: String],
         in lines: inout HeldTempoLines.Builder, inARow: Int
     ) {
         guard let song = facts.song else { return }
         var names: [SectionID: String]?
         func coverage(_ section: SectionID?) -> RepCoverage {
             guard let section else { return .wholeSong }
-            if names == nil { names = session.song?.sectionNames ?? [:] }
+            if names == nil { names = sectionNames() }
             return .section(id: section, name: names?[section] ?? "")
         }
         for held in facts.heldSpeeds(inARow: inARow) {
@@ -333,19 +333,6 @@ extension PracticeSession {
     /// The tempo of the song worked on, as it stands now, which its reps'
     /// speeds read against.
     public var songTempo: SongTempo? { song?.tempo }
-
-    /// Its sections' names now, by identity: its steps' parts, and the
-    /// sections its reps covered.
-    public var sectionNames: [SectionID: String] {
-        var names: [SectionID: String] = [:]
-        for step in steps ?? [] {
-            if let part = step.itemSection { names[part.sectionID] = part.name }
-            for rep in step.reps ?? [] {
-                if let section = rep.coveredSection { names[section.sectionID] = section.name }
-            }
-        }
-        return names
-    }
 }
 
 /// A cold run, with its session's song and start.

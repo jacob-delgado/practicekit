@@ -49,7 +49,9 @@ extension Journal {
             let facts = SessionFacts(session, song: song, calendar: calendar)
             let tempo = session.song?.tempo
             if let tempo {
-                Self.hold(facts, of: session, at: tempo, in: &lines, inARow: inARow)
+                Self.hold(
+                    facts, at: tempo, sectionNames: { session.song?.sectionNames ?? [:] },
+                    in: &lines, inARow: inARow)
             }
             coldRuns.add(facts, at: tempo)
         }
