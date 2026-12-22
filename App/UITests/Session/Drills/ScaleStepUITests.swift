@@ -116,7 +116,9 @@ final class ScaleStepUITests: UITestCase {
     /// Along the way, Edit › Undo I Know This One ends with the step's
     /// view: the only check of `ScaleView`'s glue into `UndoOffers`, whose
     /// rules `UndoOffersTests` pins. Left offered, it would call into the
-    /// session's scale once the session had let it go.
+    /// session's scale once the session had let it go. It is offered only
+    /// while the step takes a change: neither paused nor under the
+    /// session's summary.
     @MainActor
     func testIKnowThisOnePassesTheScaleAndCanBeUndone() throws {
         // Arrange: the scale step
@@ -149,10 +151,32 @@ final class ScaleStepUITests: UITestCase {
         // Assert
         XCTAssertTrue(know.appears(within: 5))
 
-        // Act: known again, then the session stopped and its summary closed
+        // Act: known again, then the session paused
         know.click()
         XCTAssertTrue(passed.appears(within: 5), "known again")
+        app.typeKey("p", modifierFlags: [.command, .option])
+        XCTAssertTrue(
+            app.groups["PlayerBar"].buttons["Resume Session"].appears(within: 5), "paused")
+
+        // Assert: nothing to undo while the step holds
+        XCTAssertFalse(app.isEditItemEnabled("undo:"), "paused, the step takes no change")
+
+        // Act: resumed
+        app.typeKey("p", modifierFlags: [.command, .option])
+        XCTAssertTrue(
+            app.groups["PlayerBar"].buttons["Pause Session"].appears(within: 5), "resumed")
+
+        // Assert: offered again, as the step's Undo is
+        XCTAssertTrue(app.isEditItemEnabled("undo:"), "Undo I Know This One is back")
+
+        // Act: the session stopped
         app.stopSession()
+        XCTAssertTrue(app.sheets.buttons["Done"].appears(within: 10), "the summary shows")
+
+        // Assert: nothing to undo under the summary
+        XCTAssertFalse(app.isEditItemEnabled("undo:"), "the summary has counted the scale")
+
+        // Act: the summary closed
         app.sheets.buttons["Done"].click()
         XCTAssertTrue(
             app.staticTexts["How long do you plan to practice?"].appears(within: 10),
