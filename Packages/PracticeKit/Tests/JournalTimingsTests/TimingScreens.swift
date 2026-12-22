@@ -72,7 +72,7 @@ struct TimingScreens {
                     try await $0.tempoSheet()
                 },
                 Screen(name: "A Journal month", scene: ana, rowsRead: nil) {
-                    try $0.one { try $0.journalMonth() }
+                    try await $0.journalMonth()
                 },
             ] + quizzes(ana) + [
                 Screen(name: "Progress, 30 Days", scene: ana, rowsRead: nil) {
@@ -258,9 +258,19 @@ extension TimingScreens {
 }
 
 /// The Journal page's month (App/Sources/Journal/JournalModel.swift,
-/// `read(_:for:from:in:now:)`).
+/// `read(_:for:in:now:)`), in its three parts: the month's facts, its
+/// sessions' step tallies a few sessions a turn, and the block's weeks a
+/// few weeks a turn.
 extension TimingScreens {
-    func journalMonth() throws {
+    func journalMonth() async throws -> Turns {
+        let clock = ContinuousClock()
+        var turns = Turns()
+        var turnBegan = clock.now
+        func endTurn() async {
+            turns.each.append(JournalTimings.milliseconds(clock.now - turnBegan))
+            await Task.yield()
+            turnBegan = clock.now
+        }
         let month = calendar.dateInterval(of: .month, for: now) ?? DateInterval()
         let days = try journal.days(for: person, in: month)
         _ = try journal.quizAnswers(for: person, in: month, calendar: calendar)
@@ -268,15 +278,22 @@ extension TimingScreens {
         _ = try journal.lesson(on: now, for: person, calendar: calendar)
         _ = try journal.comments(for: person)
         _ = try journal.periodComments(for: person, in: month)
-        for session in days.flatMap(\.sessions) {
-            _ = try journal.help(in: session)
-            _ = try journal.tallies(of: session)
-        }
+        let sessions = days.flatMap(\.sessions)
+        for session in sessions { _ = try journal.help(in: session) }
         _ = try journal.blockPosition(for: person, at: now, blockWeeks: Self.blockWeeks)
-        _ = try journal.blockWeeks(
-            for: person, at: now, blockWeeks: Self.blockWeeks, goalDays: Self.weeklyDays,
-            inARow: Self.inARow)
         _ = try journal.gatePartPasses(for: person)
         _ = try journal.scaleSlips(for: person)
+        let ids = sessions.map(\.id)
+        for part in stride(from: 0, to: ids.count, by: Journal.sessionsTalliedAPart) {
+            await endTurn()
+            let some = Array(ids[part..<min(part + Journal.sessionsTalliedAPart, ids.count)])
+            _ = try journal.tallies(ofSessions: some, of: person, in: month)
+        }
+        await endTurn()
+        _ = try await journal.blockWeeks(
+            for: person, at: now, blockWeeks: Self.blockWeeks, goalDays: Self.weeklyDays,
+            inARow: Self.inARow, between: endTurn)
+        turns.each.append(JournalTimings.milliseconds(clock.now - turnBegan))
+        return turns
     }
 }

@@ -134,16 +134,21 @@ extension Journal {
 
     /// `person`'s plays in `interval` that they counted as practice.
     func countedPlays(for person: Person, in interval: DateInterval) throws -> [PlayTime] {
-        let start = interval.start
-        let end = interval.end
-        let personID = person.persistentModelID
-        return try context.fetch(
-            FetchDescriptor<PlayTime>(
-                predicate: #Predicate {
-                    $0.person.persistentModelID == personID && $0.countsAsPractice
-                        && $0.startedAt >= start && $0.startedAt < end
-                },
-                sortBy: [SortDescriptor(\.startedAt)]))
+        try context.fetch(Self.countedPlaysWanted(of: person, in: interval))
+    }
+
+    /// The fetch of `person`'s plays in `interval` that they counted as
+    /// practice, oldest first, in whichever context reads.
+    static func countedPlaysWanted(
+        of person: Person, in interval: DateInterval
+    ) -> FetchDescriptor<PlayTime> {
+        let (start, end, personID) = (interval.start, interval.end, person.persistentModelID)
+        return FetchDescriptor<PlayTime>(
+            predicate: #Predicate {
+                $0.person.persistentModelID == personID && $0.countsAsPractice
+                    && $0.startedAt >= start && $0.startedAt < end
+            },
+            sortBy: [SortDescriptor(\.startedAt)])
     }
 
     /// The sessions of anyone on `song`.

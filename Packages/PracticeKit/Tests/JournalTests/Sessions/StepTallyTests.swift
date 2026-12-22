@@ -328,3 +328,65 @@ struct StepTallyTests {
         #expect(secondTally.changes == [.init(change: "G→C", count: 21)])
     }
 }
+
+/// A month's tallies, read a few sessions a part.
+extension StepTallyTests {
+    @Test func aMonthsTalliesAreItsSessionsStepsReadAfreshByID() throws {
+        // Arrange: Sam's morning and evening sittings and Alex's, finished
+        // in December, each a minute of changes in its chord step and runs
+        // in its song step, the morning's first a cold run; a minute of
+        // Sam's changes between sittings; Sam's session still running; and
+        // one no longer kept
+        let journal = try Journal.inMemory(knowing: songA)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let alex = try journal.addPerson(named: "Alex", role: .student)
+        var finished: [PracticeSession] = []
+        for (person, hour, changes) in [(sam, 8.0, 21), (alex, 9.0, 27), (sam, 18.0, 25)] {
+            let start = Self.monday + hour * 3_600
+            let session = try journal.startSession(
+                for: person, song: songA, steps: [(.chordChanges, 5), (.song, 10)], at: start)
+            let (chords, song) = (session.orderedSteps[0], session.orderedSteps[1])
+            try journal.enter(chords, at: start)
+            try journal.recordChanges(changes, of: "G→C", in: songA, for: person, at: start + 120)
+            try journal.leave(chords, at: start + 300)
+            try journal.enter(song, at: start + 300)
+            for (offset, clean) in [true, false, true].enumerated() {
+                try journal.recordRep(
+                    clean: clean, coldRun: hour == 8 && offset == 0, tempo: .song(atBPM: 80),
+                    in: song, at: start + 300 + Double(offset + 1) * 30)
+            }
+            try journal.leave(song, at: start + 900)
+            try journal.finish(session, at: start + 900, pausedSeconds: 0)
+            finished.append(session)
+        }
+        try journal.recordChanges(30, of: "G→C", in: songA, for: sam, at: Self.monday + 43_200)
+        let running = try journal.startSession(
+            for: sam, song: songA, steps: [(.song, 10)], at: Self.monday + 20 * 3_600)
+        let december = try #require(Self.calendar.dateInterval(of: .month, for: Self.monday))
+        let ids = (finished + [running]).map(\.id) + [UUID()]
+
+        // Act
+        let tallies = try journal.tallies(
+            ofSessions: ids, of: sam, in: december, calendar: Self.calendar)
+
+        // Assert: Sam's two finished, each step as tallied alone: each
+        // chord step its own minute, and the evening's first run after the
+        // morning's cold run
+        let (morning, evening) = (finished[0], finished[2])
+        var each: [UUID: [Int: StepTally]] = [:]
+        for session in [morning, evening] {
+            for step in session.orderedSteps {
+                each[session.id, default: [:]][step.order] = try journal.tally(
+                    of: step, calendar: Self.calendar)
+            }
+        }
+        #expect(tallies == each)
+        let (chordStep, songStep) = (evening.orderedSteps[0].order, evening.orderedSteps[1].order)
+        #expect(tallies[morning.id]?[chordStep]?.changes == [.init(change: "G→C", count: 21)])
+        #expect(tallies[evening.id]?[chordStep]?.changes == [.init(change: "G→C", count: 25)])
+        #expect(tallies[morning.id]?[songStep]?.firstRun?.isDaysColdRun == true)
+        #expect(
+            tallies[evening.id]?[songStep]?.firstRun
+                == StepTally.FirstRun(isDaysColdRun: false, isClean: true))
+    }
+}

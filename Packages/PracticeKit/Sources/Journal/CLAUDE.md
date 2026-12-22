@@ -58,8 +58,9 @@ maps the rest.
   which the refusal of a row for someone being removed reads.
 - **A read too long for one turn runs a few sessions at a time**
   (`Reads/Journal+LongRead.swift`; Progress's tempo history, and its All
-  range): in a throwaway `ModelContext(container)`, made on the main actor
-  for the read, that **never saves**. That is its whole conflict plan: a
+  range; the Journal page's block, a few weeks a part): in a throwaway
+  `ModelContext(container)`, made on the main actor for the read, that
+  **never saves**. That is its whole conflict plan: a
   context that never saves can't overwrite anything. Each slice is
   fetched afresh, after a cursor on `startedAt`, with its steps and their
   reps in one more fetch, and its sessions let go before
