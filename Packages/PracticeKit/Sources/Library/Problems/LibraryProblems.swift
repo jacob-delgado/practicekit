@@ -128,19 +128,20 @@ public final class LibraryProblems {
     /// What failed and is said, oldest first: all but what waits for its
     /// owner or was put away.
     private var said: [Failed] { failed.filter { $0.hearing == .said } }
-    /// The failure the notice names: the latest said, passing over work
-    /// the library or a song does again on its own, which loses nothing,
-    /// unless nothing else is said, and over a change the journal refused,
-    /// which nothing can make, until nothing Try Again does is said. While
-    /// nobody practices, the people not read come first: Record points at
-    /// them, and they say why the notice can't be put away
-    /// (``canDismiss``).
+    /// The failure the notice names: the latest said that Try Again does;
+    /// else the latest change the journal refused, which nothing can
+    /// make, so "trying again won't help" is never said beside a Try
+    /// Again that would; else work the library or a song does again on
+    /// its own as it next opens, which loses nothing. While nobody
+    /// practices, the people not read come first: Record points at them,
+    /// and they say why the notice can't be put away (``canDismiss``).
     private var named: Failed? {
         if practicing == nil, let people = said.last(where: \.problem.isPeopleNotRead) {
             return people
         }
         let redone = said.filter { !$0.isRefused }
-        return redone.last { !$0.isTidy } ?? redone.last ?? said.last
+        return redone.last { !$0.isTidy } ?? said.last { !$0.isTidy } ?? redone.last
+            ?? said.last
     }
     /// Who practices, nil while nobody does: what failed for someone else
     /// is said with their name.
@@ -233,9 +234,11 @@ public final class LibraryProblems {
         return latest.problem.songFile.map { [$0] } ?? []
     }
 
-    /// Whether trying again could help: there is failed work to redo, not
-    /// only changes the journal refused.
-    public var canTryAgain: Bool { said.contains { !$0.isRefused } }
+    /// Whether the notice offers Try Again: what it names can be done
+    /// again, not a change the journal refused, which it would refuse
+    /// again. Work the library does again on its own, said beside such a
+    /// change, waits for the library's next opening.
+    public var canTryAgain: Bool { named.map { !$0.isRefused } ?? false }
 
     /// Runs `work`. If it throws, says `problem` and keeps `work` to try
     /// again, and `unsaved`, what it would have written, for a screen
@@ -433,7 +436,9 @@ public final class LibraryProblems {
     /// or, once none is left, the song files set aside and what was told,
     /// so either, behind a failure, is still said before it is forgotten.
     /// A save that failed is put away, not forgotten: Quit still tries it
-    /// and asks. What failed for someone not practicing isn't the one
+    /// and asks. A change the journal refused that the notice hasn't
+    /// named stays, to be said next: nothing else tells the person it
+    /// wasn't kept. What failed for someone not practicing isn't the one
     /// practicing's to put away: it waits, unsaid, until they practice. A
     /// journal that didn't open stays said.
     public func dismiss() {
@@ -443,11 +448,14 @@ public final class LibraryProblems {
             told = []
             return
         }
+        let shown = named?.id
         failed = failed.compactMap { failed in
             guard failed.hearing == .said else { return failed }
             var unsaid = failed
             if let owner = failed.problem.owner, owner != practicing {
                 unsaid.hearing = .waitsForOwner
+            } else if failed.isRefused, failed.id != shown {
+                return failed
             } else if failed.isLostOnLeaving {
                 unsaid.hearing = .putAway
             } else {

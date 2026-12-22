@@ -354,6 +354,48 @@ struct JournalProblemsTests {
         #expect(problems.canTryAgain)
     }
 
+    /// A refusal outranks work the library does again on its own as it
+    /// next opens, as any change of the person's does: they learn their
+    /// change wasn't kept, with no Try Again beside "trying again won't
+    /// help". Dismiss puts the tidy away too; the library's next opening
+    /// does it.
+    @Test func aRefusalBesideATidyIsNamedWithoutTryAgain() {
+        // Arrange: the session left open couldn't be ended
+        let problems = Self.problems()
+        problems.attempt(.notTidied("the session left open when PracticeKit last quit")) {
+            throw DiskFull()
+        }
+
+        // Act
+        problems.attempt(.notSaved("your goal")) { throw RefusedAsInvalid() }
+
+        // Assert
+        #expect(problems.message == Self.refused("Couldn't save your goal"))
+        #expect(!problems.canTryAgain)
+    }
+
+    /// Dismiss puts away what the notice named, and never a refusal it
+    /// didn't: nothing else tells the person their change wasn't kept.
+    @Test func dismissLeavesARefusalNotYetNamedToBeSaid() {
+        // Arrange: a refusal behind a save that failed, which is named
+        let problems = Self.problems()
+        problems.attempt(.notSaved("your goal")) { throw RefusedAsInvalid() }
+        problems.attempt(.notSaved("your rep")) { throw DiskFull() }
+
+        // Act: Dismiss
+        problems.dismiss()
+
+        // Assert: the refusal said, the failed save put away for Quit
+        #expect(problems.message == Self.refused("Couldn't save your goal"))
+        #expect(problems.wouldLoseSaves)
+
+        // Act: Dismiss again
+        problems.dismiss()
+
+        // Assert: nothing said
+        #expect(problems.message == nil)
+    }
+
     @Test func dismissForgetsAChangeRefusedAsInvalid() {
         // Arrange
         let problems = Self.problems()
