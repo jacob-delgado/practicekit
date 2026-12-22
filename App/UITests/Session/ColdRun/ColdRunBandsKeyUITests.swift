@@ -90,6 +90,54 @@ final class ColdRunBandsKeyUITests: UITestCase {
         XCTAssertTrue(ColdRunUITests.text(back, in: app).exists, "Key's return said")
     }
 
+    /// Key moved to the band's key for the cold run, set up again once a
+    /// capo of the person's own makes their own Key the band's: Key goes
+    /// back to theirs, the step's move is dropped, and the run's end says
+    /// nothing of Key coming back. The only check of the session taking a
+    /// player's nil move as nothing to give back
+    /// (`SessionModel.holdTheTestSetUp` calling `TestSetUps.keyMoved`),
+    /// whose rule `TestSetUpsTests` pins.
+    @MainActor
+    func testKeyPlacedAgainOnYourOwnIsNotGivenBack() throws {
+        // Arrange: Flat Song 120, played in E♭ standard, at the original
+        // key, held at full speed yesterday; its cold run moves Key up a
+        // fret, the band's key on a standard guitar
+        let song = "Flat Song 120"
+        let app = FixtureLibrary(songs: [song], heldAtFullSpeed: (song, 120)).launch()
+        app.startSession(song: song)
+        let upOne = ColdRunUITests.keyUpOneFret(in: app)
+        XCTAssertTrue(upOne.appears(within: 10), "Key moved to the band's key")
+        app.buttons["Tuning and capo: E♭ standard (half step down)"].click()
+        XCTAssertTrue(app.sheets.firstMatch.appears(within: 10), "Tuning and Capo open")
+        app.sheets.buttons["Raise Your capo"].click()
+        app.sheets.buttons["Done"].click()
+        let setUp = app.buttons["Set Up for the Cold Run"]
+        XCTAssertTrue(setUp.appears(within: 5), "Key off the band's key with the capo")
+
+        // Act: set up again, the capo on fret 1 making the original key
+        // the band's
+        setUp.click()
+
+        // Assert: Key back at the person's own, nothing moved
+        XCTAssertTrue(upOne.disappears(within: 5), "Key at the original key")
+        XCTAssertFalse(
+            ColdRunUITests.text(beginning: "Key was", in: app).exists,
+            "no move said")
+
+        // Act: the cold run, clean
+        app.buttons["Clean"].click()
+
+        // Assert: the day counted, and nothing said of Key coming back
+        let counted =
+            "Day 1 of 2 counted. A clean cold run on another day, the first time you play it "
+            + "that day, and you can play Flat Song 120."
+        XCTAssertTrue(ColdRunUITests.text(counted, in: app).appears(within: 5), "the day counted")
+        let back = app.staticTexts.matching(
+            NSPredicate(format: "label BEGINSWITH 'Key is back' OR value BEGINSWITH 'Key is back'"))
+        XCTAssertFalse(back.firstMatch.exists, "nothing given back")
+        XCTAssertFalse(upOne.exists, "Key left at the original key")
+    }
+
     /// A song the band played tuned down, with Key where it makes up for
     /// that on a standard guitar, is in the band's key: set up as it is,
     /// counted, and kept as a cold run in the journal. The only checks of
