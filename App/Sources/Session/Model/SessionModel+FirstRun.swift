@@ -34,7 +34,7 @@ extension SessionModel {
         guard coach.awaitsColdRun, !stepPlaysWithClick, case .whole = stepSong,
             let fullSpeed = sessionSongFullSpeedBPM
         else { return nil }
-        return songBefore.coldRunBPM(fullSpeedBPM: fullSpeed)
+        return songBefore.coldRunBPM(fullSpeedBPM: fullSpeed, on: record.startedAt)
     }
 
     /// How the step's first run went, as played, once played
@@ -67,7 +67,8 @@ extension SessionModel {
             return FirstRunSaid(first, played: played, as: .coldRun, slower: nil)
         }
         return FirstRunSaid(
-            first, played: played, as: .coldRun, slower: songBefore.slowerThanLeftOff(played))
+            first, played: played, as: .coldRun,
+            slower: songBefore.slowerThanLeftOff(played, on: record.startedAt))
     }
 
     /// How the first run of step `step` was played, at the tempo its rep

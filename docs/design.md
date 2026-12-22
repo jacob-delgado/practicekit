@@ -972,9 +972,10 @@ come in, as its first run says: "Cold run first: before practicing the
 Chorus of Harbor Road, play it once, from the bar before." A step on
 one part opens with the part looped from a bar before it to a bar
 after, the playhead at the loop's start, as the part missed most is. Not "before warming up on it": it comes right after the
-warm-up, which warms the hands, not the song. Held before under full
-speed, it asks for the tempo it was left off at, which is what a cold
-run tests: "Play it at 80 BPM, where you left off.", the song set to
+warm-up, which warms the hands, not the song. Held under full
+speed in the last 90 days, it asks for the tempo it was left off at,
+the last held then, which is what a cold run tests (one only played,
+or held longer ago, asks for none): "Play it at 80 BPM, where you left off.", the song set to
 it as the step begins, once (a tempo chosen after it stays, also on
 coming back to the song from another screen), and **Set 80 BPM** while
 the song plays at another. Once the song holds full speed, its
@@ -1319,8 +1320,8 @@ earlier day held 80 or faster, "That wasn't luck: 5 in a row at 80
 BPM.", then why it steps up, naming that day: "You also passed 80 on
 Monday, so next time: 85 BPM." ("yesterday" for the day before, a
 weekday within the week, a date before that), never past full speed;
-but when the last earlier day held faster than that step up, a day that
-started lower doesn't take the ladder down: "Next time: back to 89 BPM,
+but when the last earlier day held in the last 90 days held faster than
+that step up, a day that started lower doesn't take the ladder down: "Next time: back to 89 BPM,
 where you left off."; at the top "That wasn't luck: 5 in a row at full
 speed." and "Next time: full speed (92 BPM) again." A tempo
 never breaks from its "BPM" across lines. The step's size goes unsaid:
