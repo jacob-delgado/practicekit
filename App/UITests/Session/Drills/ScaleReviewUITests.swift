@@ -84,11 +84,9 @@ final class ScaleReviewUITests: UITestCase {
         app.typeKey(.delete, modifierFlags: [])
 
         // Assert: its gate again, ahead of the next scale on the path
-        let title = app.staticTexts.matching(
-            NSPredicate(
-                format: "label == %@ OR value == %@", "A minor pentatonic", "A minor pentatonic"))
-        XCTAssertTrue(title.firstMatch.appears(within: 5))
-        XCTAssertTrue(app.buttons["I Know This One"].exists)
+        XCTAssertTrue(
+            app.staticTexts["A minor pentatonic"].appears(within: 5), "learned again: its title")
+        XCTAssertTrue(app.buttons["I Know This One"].exists, "its gate again")
     }
 
     @MainActor
