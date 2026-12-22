@@ -5,9 +5,8 @@ import PracticeVocabulary
 
 /// What Progress shows of a range's sessions (docs/design.md,
 /// *Progress*), gathered as the journal's long read hands over each
-/// slice (`Journal.tempoHistory`), so no session is kept past its slice:
-/// from every one, its steps paced; from those begun in the range, the
-/// rest.
+/// slice (`Journal.tempoHistory`), so no session is kept past its slice.
+/// Only the sessions begun in the range count, its steps on time too.
 @MainActor
 public struct RangeFigures {
     /// The range's days, up to the moment read.
@@ -26,7 +25,7 @@ public struct RangeFigures {
     public private(set) var itemReps: [BestTimes.Rep] = []
     /// Every rep, for what we noticed.
     public private(set) var reps: [Noticed.Rep] = []
-    /// Every step paced as its session ended, ever.
+    /// Each step paced as its session ended.
     public private(set) var paced: [PacedStep] = []
 
     /// No sessions yet, of the range `span`, its days counted by
@@ -36,20 +35,18 @@ public struct RangeFigures {
         self.calendar = calendar
     }
 
-    /// Adds what Progress shows of each of `sessions`: its steps paced,
-    /// and, begun in the range, the rest, `journal` reading its reps
-    /// against their items.
+    /// Adds what Progress shows of each of `sessions` begun in the range,
+    /// `journal` reading its reps against their items.
     public mutating func add(_ sessions: [PracticeSession], from journal: Journal) {
-        for session in sessions {
-            paced += session.pacedSteps
-            if span.start <= session.startedAt && session.startedAt < span.end {
-                add(session, from: journal)
-            }
+        for session in sessions
+        where span.start <= session.startedAt && session.startedAt < span.end {
+            add(session, from: journal)
         }
     }
 
     private mutating func add(_ session: PracticeSession, from journal: Journal) {
         count += 1
+        paced += session.pacedSteps
         if let feeling = session.feeling { feelings.append((session.startedAt, feeling)) }
         let reps = session.orderedSteps.flatMap(\.orderedReps)
         let warm = reps.filter { !$0.isColdRun }

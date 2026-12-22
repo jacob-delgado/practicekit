@@ -64,7 +64,7 @@ struct RangeFiguresTests {
         }
     }
 
-    @Test func theRangesSessionsGiveItsFiguresAndEverySessionItsPace() throws {
+    @Test func theRangesSessionsGiveItsFigures() throws {
         // Arrange: a session the Sunday before the week, two in it
         let ana = try Practicing()
         let before = try ana.session(
@@ -78,7 +78,7 @@ struct RangeFiguresTests {
         figures.add([before, first], from: ana.journal)
         figures.add([second], from: ana.journal)
 
-        // Assert: the week's two sessions; paces from all three
+        // Assert: the week's two sessions
         let monday = Self.calendar.startOfDay(for: Self.monday)
         #expect(figures.count == 2)
         #expect(figures.feelings.map(\.feeling) == [.aboutRight])
@@ -90,6 +90,22 @@ struct RangeFiguresTests {
         #expect(figures.reps.filter(\.isColdRun).count == 2)
         #expect(figures.itemReps.count == 5)
         #expect(figures.itemReps.allSatisfy { $0.item == .song(ana.song) })
-        #expect(figures.paced.count == 3)
+        #expect(figures.paced.count == 2)
+    }
+
+    @Test func theRangesStepsOnTimeCountItsSessionsOnly() throws {
+        // Arrange: two sessions the week before, two in the week
+        let ana = try Practicing()
+        let sessions = try [-8, -1, 0, 2].map {
+            try ana.session(
+                at: Self.monday + Double($0) * 86_400, clean: [true], feeling: nil)
+        }
+        var figures = RangeFigures(span: Self.week, calendar: Self.calendar)
+
+        // Act
+        figures.add(sessions, from: ana.journal)
+
+        // Assert
+        #expect(figures.paced.count == 2)
     }
 }
