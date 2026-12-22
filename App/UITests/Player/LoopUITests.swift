@@ -233,6 +233,60 @@ final class LoopUITests: UITestCase {
             })
     }
 
+    /// A take recorded in the loop's first pass ends where the loop
+    /// changes, and is kept: by its end moved a beat, then by [ inside
+    /// it. The only check that the player ends it (`PlayerModel`'s
+    /// `applyLoop` calling `SongPlayback.loopChanged`), whose rule
+    /// `SongPlaybackTests.aTakeEndsWhereTheLoopChangesInAnyPass` pins;
+    /// a loop dragged and the coach's smaller loop go through the same
+    /// call.
+    @MainActor
+    func testChangingTheLoopEndsATakeInItsFirstPass() throws {
+        // Arrange: Song Long 120 looped from a moment in to about 0:12,
+        // paused at the loop's start, ten seconds before it wraps
+        let app = FixtureLibrary(songs: ["Song Long 120"]).launch()
+        app.outlines["Songs"].staticTexts["Song Long 120"].click()
+        XCTAssertTrue(app.buttons["Play"].appears(within: 10))
+        app.buttons["Play"].click()
+        XCTAssertTrue(Self.clockMoved(in: app), "the clock moves while playing")
+        app.typeKey("[", modifierFlags: [])
+        let twelve = ["0:12", "0:13"]
+        let end = app.staticTexts.matching(
+            NSPredicate(format: "label IN %@ OR value IN %@", twelve, twelve)
+        ).firstMatch
+        XCTAssertTrue(end.appears(within: 20), "the song at 0:12")
+        app.typeKey("]", modifierFlags: [])
+        app.typeKey(" ", modifierFlags: [])
+        XCTAssertTrue(app.buttons["Play"].appears(within: 5), "paused in the loop")
+        let stopRecording = app.buttons["Stop Recording"]
+        let take = { (number: Int) in
+            app.checkBoxes.matching(NSPredicate(format: "label BEGINSWITH 'Take \(number), from '"))
+                .firstMatch
+        }
+
+        // Act: recording in the loop's first pass, its end moved a beat
+        app.typeKey("r", modifierFlags: [])
+        XCTAssertTrue(stopRecording.appears(within: 5), "recording")
+        // Recording a moment, so the take holds sound to keep.
+        sleep(2)
+        app.typeKey(.rightArrow, modifierFlags: [.option, .shift])
+
+        // Assert: the take ended there, before the loop wraps, and kept
+        XCTAssertTrue(stopRecording.disappears(within: 3), "the take ends as the end moves")
+        XCTAssertTrue(take(1).appears(within: 10), "the first take kept")
+
+        // Act: recording again, the loop's start marked inside it
+        app.typeKey("r", modifierFlags: [])
+        XCTAssertTrue(stopRecording.appears(within: 5), "recording again")
+        // Recording a moment, so the take holds sound to keep.
+        sleep(2)
+        app.typeKey("[", modifierFlags: [])
+
+        // Assert
+        XCTAssertTrue(stopRecording.disappears(within: 3), "the take ends as the start moves")
+        XCTAssertTrue(take(2).appears(within: 10), "the second take kept")
+    }
+
     @MainActor
     func testALoopCanStartABarEarly() throws {
         // Arrange: a 64-second song at 40 BPM (a bar is six seconds),

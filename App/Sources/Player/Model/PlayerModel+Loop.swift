@@ -110,14 +110,21 @@ extension PlayerModel {
         seek(toSeconds: range.lowerBound)
     }
 
-    /// Hands the loop to the audio thread, in frames.
+    /// Hands the loop to the audio thread, in frames: a take being
+    /// recorded ends where the loop changes, and is kept
+    /// (``SongPlayback/loopChanged()``).
     private func applyLoop() {
         let range = loop
         guard let player else { return }
         applyLoopRest()
+        let handed = player.loop
         player.loop = range.map {
             Int($0.lowerBound * player.sampleRate)..<Int($0.upperBound * player.sampleRate)
         }
+        guard player.loop != handed, changePlayback({ $0.loopChanged() }) == .takeEnds else {
+            return
+        }
+        keepTake(from: player)
     }
 
     /// Settings for every song's loop, in the Playback menu.
