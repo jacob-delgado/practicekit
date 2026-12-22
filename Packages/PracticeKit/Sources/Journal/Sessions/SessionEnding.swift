@@ -17,6 +17,41 @@ extension PracticeSession {
     }
 }
 
+extension Journal {
+    /// Posted on the default notification center once a session's end
+    /// is kept, whichever window ended it, an ``EndedSession`` its
+    /// object: a screen holding what the session changed, such as a
+    /// person's time with its song, reads it again.
+    public static let sessionEnded = Notification.Name("PracticeKitJournalSessionEnded")
+
+    /// Tells of `sessions`' ends, each kept (``sessionEnded``).
+    fileprivate func tellOfEnds(_ sessions: [EndedSession]) {
+        for ended in sessions {
+            NotificationCenter.default.post(name: Self.sessionEnded, object: ended)
+        }
+    }
+}
+
+/// A session whose end the journal kept (``Journal/sessionEnded``): whose
+/// it was, and its song.
+public struct EndedSession: Equatable, Sendable {
+    /// Whose session it was.
+    public let person: UUID
+    /// Its song; nil for a session on none.
+    public let song: SongID?
+
+    /// `person`'s session on `song`.
+    public init(person: UUID, song: SongID?) {
+        self.person = person
+        self.song = song
+    }
+
+    /// `session`'s.
+    init(_ session: PracticeSession) {
+        self.init(person: session.person.id, song: session.songID)
+    }
+}
+
 extension SessionStep {
     /// A step as planned: the step of the method, its minutes, and what
     /// it works on.
@@ -94,7 +129,8 @@ extension Journal {
     /// Ends `session` as `ending` at `date`, in one save: its end, the
     /// seconds it spent paused, how it ended, and each step's time where it
     /// is known (nil for a step never entered or cut short, which isn't
-    /// paced). An empty list leaves any step times already kept.
+    /// paced). An empty list leaves any step times already kept. Once
+    /// kept, tells of it (``sessionEnded``).
     public func end(
         _ session: PracticeSession, as ending: PracticeSession.Ending, at date: Date,
         pausedSeconds: Double, stepSeconds: [Double?]
@@ -109,6 +145,7 @@ extension Journal {
                     stepSeconds.indices.contains(step.order) ? stepSeconds[step.order] : nil
             }
         }
+        tellOfEnds([EndedSession(session)])
     }
 
     /// Keeps that step `order` of `session` works on `item` after all: a
@@ -128,10 +165,11 @@ extension Journal {
     /// Ends every session started before `cutoff` that never ended (the app
     /// quit or crashed mid-session) as interrupted, at the last moment it
     /// shows activity: a step entered or left, a rep, or its start. What
-    /// was practiced counts; no step is paced. Returns how many it ended.
+    /// was practiced counts; no step is paced. Returns how many it ended,
+    /// once kept telling of each (``sessionEnded``).
     @discardableResult
     public func endUnfinishedSessions(startedBefore cutoff: Date) throws -> Int {
-        return try write {
+        let ended = try write {
             let open = try context.fetch(
                 FetchDescriptor<PracticeSession>(
                     predicate: #Predicate { $0.endedAt == nil && $0.startedAt < cutoff }))
@@ -145,7 +183,9 @@ extension Journal {
                 session.endedAt = last
                 session.endingValue = PracticeSession.Ending.interrupted.rawValue
             }
-            return open.count
+            return open.map(EndedSession.init)
         }
+        tellOfEnds(ended)
+        return ended.count
     }
 }

@@ -1,5 +1,7 @@
+import Combine
 import Foundation
 import Journal
+import PracticeVocabulary
 import Testing
 
 @MainActor
@@ -143,5 +145,61 @@ struct SessionEndingTests {
 
         // Assert: six minutes practiced, not 66
         #expect(left.practicedSeconds == 360)
+    }
+
+    /// The sessions the journal tells of ending on `song`, from the moment
+    /// it is called until `act` returns: tests run side by side, so another
+    /// test's song is never this one's.
+    private static func endsTold(
+        on song: SongID, during act: () throws -> Void
+    ) rethrows -> [EndedSession] {
+        var told: [EndedSession] = []
+        let listening = NotificationCenter.default.publisher(for: Journal.sessionEnded)
+            .compactMap { $0.object as? EndedSession }
+            .filter { $0.song == song }
+            .sink { told.append($0) }
+        defer { listening.cancel() }
+        try act()
+        return told
+    }
+
+    @Test func endingASessionTellsWhoseItWasAndItsSong() throws {
+        // Arrange: Sam's session on a song, and Alex's on none
+        let song = SongID()
+        let journal = try Journal.inMemory(knowing: song)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let alex = try journal.addPerson(named: "Alex", role: .student)
+        let sams = try journal.startSession(
+            for: sam, song: song, steps: [.init(step: .song, minutes: 10)], at: Self.noon)
+        let alexs = try Self.session(journal, for: alex)
+
+        // Act
+        let told = try Self.endsTold(on: song) {
+            try journal.end(
+                sams, as: .stopped, at: Self.noon + 300, pausedSeconds: 0, stepSeconds: [])
+            try journal.finish(alexs, at: Self.noon + 300, pausedSeconds: 0)
+        }
+
+        // Assert
+        #expect(told == [EndedSession(person: sam.id, song: song)])
+    }
+
+    @Test func endingTheSessionsLeftOpenTellsOfEach() throws {
+        // Arrange: two of Sam's sessions on a song left open
+        let song = SongID()
+        let journal = try Journal.inMemory(knowing: song)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        for start in [Self.noon, Self.noon + 3_600] {
+            _ = try journal.startSession(
+                for: sam, song: song, steps: [.init(step: .song, minutes: 10)], at: start)
+        }
+
+        // Act
+        let told = try Self.endsTold(on: song) {
+            try journal.endUnfinishedSessions(startedBefore: Self.noon + 7_200)
+        }
+
+        // Assert
+        #expect(told == Array(repeating: EndedSession(person: sam.id, song: song), count: 2))
     }
 }

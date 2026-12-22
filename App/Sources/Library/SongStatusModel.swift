@@ -16,6 +16,9 @@ final class SongStatusModel {
     private(set) var times: [SongID: SongTime] = [:]
     /// The reads of time Try Again has asked for.
     private var timeReadAttempts = 0
+    /// How many of the person's sessions on each song have ended since
+    /// this model began, in any window: each changed the song's time.
+    private var sessionsEnded: [SongID: Int] = [:]
     /// The song that can play the person spent time with last, as last
     /// read (``readPracticedLast(among:)``).
     private(set) var practicedLastID: SongID?
@@ -74,13 +77,15 @@ final class SongStatusModel {
     }
 
     /// What the person's time with a song is read again on: the song,
-    /// whose time it is, and its group, as revisits count from Can Play.
-    /// Never on playing or pausing: a pause adds its play to the time held
+    /// whose time it is, its group, as revisits count from Can Play, and
+    /// a session of theirs on it ending, wherever it ran. Never on playing
+    /// or pausing: a pause adds its play to the time held
     /// (``recorder(forPlaying:)``).
     struct TimeRead: Equatable {
         let song: SongID
         let person: UUID?
         let status: SongProgress.Status?
+        let sessionsEnded: Int
         /// Try Again after a read failed reads again too.
         let attempt: Int
     }
@@ -88,7 +93,15 @@ final class SongStatusModel {
     /// When the person's time with `song` is read again.
     func timeRead(of song: Song) -> TimeRead {
         TimeRead(
-            song: song.id, person: person?.id, status: status(of: song), attempt: timeReadAttempts)
+            song: song.id, person: person?.id, status: status(of: song),
+            sessionsEnded: sessionsEnded[song.id] ?? 0, attempt: timeReadAttempts)
+    }
+
+    /// Has the time of `ended`'s song read again once it is the person's,
+    /// whichever window it ran in, this one too: its time changed.
+    func sessionEnded(_ ended: EndedSession) {
+        guard ended.person == person?.id, let song = ended.song else { return }
+        sessionsEnded[song, default: 0] += 1
     }
 
     /// Reads the person's time with `song` into ``times``, a slice at a
