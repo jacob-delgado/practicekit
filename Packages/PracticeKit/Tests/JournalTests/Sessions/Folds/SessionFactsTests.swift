@@ -92,4 +92,39 @@ struct SessionFactsTests {
         // Assert
         #expect(covered == [.section(part), .loop, .loop, .section(other)])
     }
+
+    /// Facts built by value hold whatever steps their builder chose: the
+    /// folds keep only the steps that play the session's song, and none
+    /// of a session on no song, as the journal's own copy would.
+    @Test(arguments: [true, false])
+    func theFoldsReadOnlyTheStepsThatPlayTheSessionsSong(onASong: Bool) {
+        // Arrange: a review and a hear-it step, each a cold run of the
+        // whole song and five clean runs at 0.8, on a song or on none
+        let reps =
+            [
+                RepFacts(
+                    songSpeed: 0.8, isClean: true, isColdRun: true, playedAt: Self.monday,
+                    day: Self.monday)
+            ]
+            + (1...5).map { minute in
+                RepFacts(
+                    songSpeed: 0.8, isClean: true, playedAt: Self.monday + Double(minute) * 60,
+                    day: Self.monday)
+            }
+        let facts = SessionFacts(
+            id: UUID(), startedAt: Self.monday, song: onASong ? SongID() : nil,
+            steps: [StepFacts(step: .review, reps: reps), StepFacts(step: .hearIt, reps: reps)])
+
+        // Act
+        let held = facts.heldSpeeds(inARow: 5)
+        let clean = facts.cleanSpeeds
+        let coldRuns = facts.wholeSongColdRuns
+        let coldRunDays = facts.coldRunDays
+
+        // Assert: none of another step's runs counts as the song's
+        #expect(held.isEmpty)
+        #expect(clean.isEmpty)
+        #expect(coldRuns.isEmpty)
+        #expect(coldRunDays.wholeSong.isEmpty && coldRunDays.aPart.isEmpty)
+    }
 }
