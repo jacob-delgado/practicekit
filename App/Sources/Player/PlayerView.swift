@@ -148,9 +148,12 @@ struct PlayerView: View {
                 if ready, let loopedPart { model.loop(loopedPart) }
             }
             .onChange(of: model.phase, initial: true) { loaded?(model.phase) }
-            // A song that can't play has no mixer for anything to give way to.
+            // A song that can't play has no mixer, so the one the player
+            // keeps closes. An owner's stays as its owner keeps it: a
+            // session's shows none for a song that can't play, and opens
+            // again on its next step that can.
             .onChange(of: model.cannotPlay) { _, cannot in
-                if cannot { showsMixer.wrappedValue = false }
+                if cannot, ownersMixer == nil { showsOwnMixer = false }
             }
             .modifier(FollowsPitchOfA(model: model))
             // Undo of the song's tempo changes made here can't step back
