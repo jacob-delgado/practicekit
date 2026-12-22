@@ -313,24 +313,28 @@ The root's binding references apply; these are the decisions already made:
 - **SF Symbols and system colors** only; no hard-coded colors. Both
   appearances (light and dark) must work.
 - **Type has three roles, one face each**, so a person tells at a glance
-  whether they are on a page or in a dialog over it:
+  whether they are on a page or in a dialog over it. Each role is one
+  modifier on the title's `Text`, which sets its face and marks it a
+  heading, so VoiceOver moves by the titles a sighted person sees
+  (VO-Command-H, the rotor's Headings):
   - a screen's own title is New York, Apple's serif, and nothing else is:
-    `Font.pageTitle` for a page, `Font.paneTitle` for a pane inside one
-    (the song in the player, a key or mode opened in Learn, a setlist
+    `.pageTitleStyle()` for a page, `.paneTitleStyle()` for a pane inside
+    one (the song in the player, a key or mode opened in Learn, a setlist
     opened in Setlists) or for a window that isn't a page (the Review
     window);
   - everything presented over or beside a screen (sheets, alerts,
     confirmation dialogs, popovers, menus, Settings, the sidebar and the
     toolbar) is the system font, as the Mac's own dialogs are, and a
-    sheet's title is `Font.sheetTitle`;
+    sheet's title is `.sheetTitleStyle()`;
   - all other text uses the system's text styles. A fixed point size is
     only for text drawn inside a figure, sized to it (fret numbers, a
     chord box's fingers, a beat light), or for a readout read from a
     distance, as from the guitar, past what a text style's size reaches:
     the tuner's note, a clock, a tempo, the quiz's score.
 
-  SwiftLint's `serif_only_in_titles` refuses the serif outside
-  `PageTitle.swift`.
+  The roles' fonts are private to `PageTitle.swift`, so the compiler
+  refuses a title's face without its modifier, and SwiftLint's
+  `serif_only_in_titles` refuses the serif outside that file.
 - **Empty states** use the HIG layout (symbol, title, explanation), built
   from plain views: `ContentUnavailableView` draws its symbol inside the
   title's accessibility element and fails the contrast audit.

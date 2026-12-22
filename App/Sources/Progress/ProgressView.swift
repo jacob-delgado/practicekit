@@ -35,7 +35,7 @@ struct PracticeProgressView: View {
     /// where the totals go.
     private var notRead: some View {
         VStack(alignment: .leading, spacing: 24) {
-            Text("Progress").font(.pageTitle).accessibilityAddTraits(.isHeader)
+            Text("Progress").pageTitleStyle()
             if model.rangeRead?.isShown == true { ReadingProgress(model: model) }
         }
         .padding(24)
@@ -45,7 +45,7 @@ struct PracticeProgressView: View {
 
     private var nothingYet: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text("Progress").font(.pageTitle).accessibilityAddTraits(.isHeader)
+            Text("Progress").pageTitleStyle()
                 .padding(24)
             EmptyStateView(
                 title: "No Practice Yet", symbol: "chart.line.uptrend.xyaxis",
@@ -58,7 +58,7 @@ struct PracticeProgressView: View {
     private var page: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
-                Text("Progress").font(.pageTitle).accessibilityAddTraits(.isHeader)
+                Text("Progress").pageTitleStyle()
                 gettingBetter
                 rangeHeader
                 if model.rangeRead?.isShown == true { ReadingProgress(model: model) }

@@ -34,7 +34,7 @@ struct JournalView: View {
     private func journal(_ scroller: ScrollViewProxy) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
-                Text("Journal").font(.pageTitle)
+                Text("Journal").pageTitleStyle()
                 calendar(scroller)
                 VStack(alignment: .leading, spacing: 8) {
                     Text(blockText).font(.headline)

@@ -24,7 +24,7 @@ struct SongPickerSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Choose a Song or a Section").font(.sheetTitle)
+            Text("Choose a Song or a Section").sheetTitleStyle()
             if songs.isEmpty {
                 Text(
                     "No song can play yet: import one, or import again a song whose separated tracks are missing. Drills don't need a song."

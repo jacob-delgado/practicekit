@@ -161,7 +161,7 @@ custom_rules:
     included: '/App/Sources/'
     excluded: '/App/Sources/Library/PageTitle\.swift$'
     excluded_match_kinds: *not_code
-    message: "New York is a screen's own title only: use Font.pageTitle or Font.paneTitle there, Font.sheetTitle for a sheet's title, and the system font elsewhere (App/CLAUDE.md, Type has three roles)."
+    message: "New York is a screen's own title only: use .pageTitleStyle() or .paneTitleStyle() there, .sheetTitleStyle() for a sheet's title, and the system font elsewhere (App/CLAUDE.md, Type has three roles)."
     severity: error
   # Only the journal touches its store: elsewhere a model is read through
   # its public faces and changed through a Journal function, so a write's

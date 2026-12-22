@@ -12,8 +12,7 @@ struct QuizView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
-                Text("Daily Quiz").font(.pageTitle)
-                    .accessibilityAddTraits(.isHeader)
+                Text("Daily Quiz").pageTitleStyle()
                 switch model.phase {
                 case .ready: QuizStart(model: model)
                 case .asking: QuizQuestionView(model: model)

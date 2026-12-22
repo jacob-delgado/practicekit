@@ -146,7 +146,7 @@ struct TwoChordsChooser: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Choose Chord Changes").font(.sheetTitle)
+            Text("Choose Chord Changes").sheetTitleStyle()
             HStack(alignment: .top, spacing: 32) {
                 column("From", selection: $from, chords: Self.chords)
                 column("To", selection: $to, chords: partners)

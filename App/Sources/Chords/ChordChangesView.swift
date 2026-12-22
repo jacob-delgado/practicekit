@@ -17,7 +17,7 @@ struct ChordChangesView: View {
             VStack(alignment: .leading, spacing: 16) {
                 VStack(alignment: .leading, spacing: 4) {
                     HStack(alignment: .firstTextBaseline) {
-                        Text("Chord changes").font(.pageTitle)
+                        Text("Chord changes").pageTitleStyle()
                         Spacer()
                         Button("Choose Changes…", action: choose)
                             .help("Practice other chord changes in this step")

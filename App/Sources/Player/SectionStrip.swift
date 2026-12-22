@@ -150,7 +150,7 @@ struct NameSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text(title).font(.sheetTitle)
+            Text(title).sheetTitleStyle()
             // An example that reads as one: a bare "Chorus" looked
             // already typed in.
             TextField("Name", text: $name, prompt: Text(prompt))

@@ -26,7 +26,7 @@ struct KeyDetail: View {
     var body: some View {
         let key = model.key
         VStack(alignment: .leading, spacing: 12) {
-            Text(key.name).font(.paneTitle)
+            Text(key.name).paneTitleStyle()
             // The circle writes the chosen spelling, so the other is
             // chosen here.
             if let other = key.enharmonic {

@@ -11,7 +11,7 @@ struct WarmUpView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(exercise.title).font(.pageTitle)
+                    Text(exercise.title).pageTitleStyle()
                     Text(exercise.pace)
                 }
                 if !exercise.notes.isEmpty {
