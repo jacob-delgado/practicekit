@@ -51,3 +51,10 @@ final class SectionRecord {
             isConfirmed: isConfirmed)
     }
 }
+
+extension SongRecord {
+    /// Each of its sections' names now, retired ones too, by identity.
+    var sectionNames: [SectionID: String] {
+        Dictionary((sections ?? []).map { ($0.sectionID, $0.name) }) { _, later in later }
+    }
+}

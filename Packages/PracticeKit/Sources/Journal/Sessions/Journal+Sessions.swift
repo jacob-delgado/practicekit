@@ -200,7 +200,9 @@ extension Journal {
 
     /// Adds to `lines` each tempo `facts`, `session`'s, held for `inARow`
     /// clean runs in a row, and each clean run's, read at `tempo`: its
-    /// sections named as `session` names them now.
+    /// sections named as its song names them now. The song's few sections
+    /// name them, not the session's every rep: a long read holds
+    /// thousands of sessions.
     static func hold(
         _ facts: SessionFacts, of session: PracticeSession, at tempo: SongTempo,
         in lines: inout HeldTempoLines.Builder, inARow: Int
@@ -209,7 +211,7 @@ extension Journal {
         var names: [SectionID: String]?
         func coverage(_ section: SectionID?) -> RepCoverage {
             guard let section else { return .wholeSong }
-            if names == nil { names = session.sectionNames }
+            if names == nil { names = session.song?.sectionNames ?? [:] }
             return .section(id: section, name: names?[section] ?? "")
         }
         for held in facts.heldSpeeds(inARow: inARow) {
