@@ -155,6 +155,10 @@ maps the rest.
   changed, all of it or none. A write never calls another (an assertion
   says so): a change two writes share is a helper that changes without
   saving, as `changeStatus` serves both `setStatus` and `accept`.
+- **What every window must hear, the journal says** once the write that
+  made it is saved, through a hook its holder sets: a song's status,
+  however changed, calls `onSongStatusChange`, so no caller can forget
+  to tell the other windows.
 - **When a write fails.** A throw from its work undoes the work and is
   rethrown. A save the store refuses as invalid (Cocoa's validation
   codes, 1550–1679, read as domain and code) is undone and throws

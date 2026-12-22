@@ -46,10 +46,12 @@ extension Journal {
         try write { try changeStatus(status, of: song, for: person, at: date) }
     }
 
-    /// ``setStatus(_:of:for:at:)``'s change, within a write.
+    /// ``setStatus(_:of:for:at:)``'s change, within a write, which says
+    /// so once saved (``onSongStatusChange``).
     func changeStatus(
         _ status: SongProgress.Status, of song: SongID, for person: Person, at date: Date = .now
     ) throws {
+        changesAStatus = true
         let record = try record(of: song)
         let personID = person.persistentModelID
         let recordID = record.persistentModelID

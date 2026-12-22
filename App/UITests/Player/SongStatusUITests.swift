@@ -1,6 +1,31 @@
 import XCTest
 
 final class SongStatusUITests: UITestCase {
+    /// A reviewer's suggestion accepted on Today moves the song in the
+    /// sidebar, as setting its status does: the journal says every status
+    /// change, whatever made it, and every window reads it. The only check
+    /// of `OpenJournal`'s glue into the journal's announcement.
+    @MainActor
+    func testASuggestedStatusAcceptedMovesTheSongInTheSidebar() throws {
+        // Arrange: Ms. Lee marks Song A Able to Play
+        var library = FixtureLibrary(songs: ["Song A", "Song B"])
+        library.suggestedAbleToPlay = "Song A"
+        let app = library.launch()
+        let sidebar = app.outlines["Songs"]
+        XCTAssertTrue(sidebar.staticTexts["Song A"].appears(within: 10))
+        let accept = app.buttons["Accept: Ms. Lee marks Song A as Able to Play"]
+        XCTAssertTrue(accept.appears(within: 10), "Today asks")
+        XCTAssertFalse(sidebar.staticTexts["Able to Play"].exists, "no song is Able to Play yet")
+
+        // Act
+        accept.click()
+
+        // Assert: the window's own sidebar holds it there
+        XCTAssertTrue(
+            sidebar.staticTexts["Able to Play"].appears(within: 5), "accepting moves the song")
+        XCTAssertFalse(accept.exists, "answered")
+    }
+
     /// Along the way, the only check of File › Song Status, the row's
     /// menu's in the menu bar, as the HIG asks: it sets the status of the
     /// song chosen through `SongStatusModel.set`, as the row's does; and,

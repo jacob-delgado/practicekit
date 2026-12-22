@@ -1,5 +1,6 @@
 import Journal
 import Library
+import PracticeVocabulary
 import SwiftUI
 
 /// UI tests only: opens this week's report for review when the test's menu
@@ -27,6 +28,25 @@ struct ReviewsThisWeek: ViewModifier {
 }
 
 #if DEBUG
+
+    /// A reply taken in under UI test: what a test can ask for, "Song A",
+    /// Ms. Lee's suggestion that the song is Able to Play, waiting on
+    /// Today for the first person's answer.
+    @MainActor
+    enum UITestReply {
+        static let variable = "PRACTICEKIT_UI_TEST_SUGGESTED_ABLE_TO_PLAY"
+
+        static func suggestIfAsked(in journal: Journal) throws {
+            guard let name = ProcessInfo.processInfo.environment[variable],
+                let person = try journal.peopleAddingFirst(named: PeopleModel.firstName()).first
+            else { return }
+            try journal.receive(
+                ReportSuggestion.Incoming(
+                    replyItemID: UUID(), author: "Ms. Lee",
+                    proposal: .status(.ableToPlay, of: SongID(sampleNamed: name))),
+                for: person, sentAt: .now)
+        }
+    }
 
     /// Reviewing under UI test: the report a person would share for this
     /// week, written where the app can read it back, so a test can open the
