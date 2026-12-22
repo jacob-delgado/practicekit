@@ -62,6 +62,9 @@ final class LayoutUITests: UITestCase {
         try checkEveryScreen(in: app)
     }
 
+    /// Along the way, with Song A open last, the bar's position, shown
+    /// alone where the position and length don't both fit, still says the
+    /// length to VoiceOver.
     @MainActor
     func testEveryScreenFitsTheSmallestWindow() throws {
         // Arrange: 90% of 800 by 600 is under the window's minimum, so the
@@ -70,6 +73,12 @@ final class LayoutUITests: UITestCase {
 
         // Act & Assert
         try checkEveryScreen(in: app)
+
+        // Assert: the position with the length, Song A open
+        let position = app.groups["PlayerBar"].descendants(matching: .any).matching(
+            NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", "0:00 of ", "0:00 of ")
+        ).firstMatch
+        XCTAssertTrue(position.appears(within: 5), "the bar's position says the song's length")
     }
 
     @MainActor

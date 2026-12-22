@@ -176,12 +176,16 @@ private struct Display: View {
             }
         } else if let player, player.durationSeconds > 0 {
             let position = WaveformView.clock(player.positionSeconds)
+            let length = WaveformView.clock(player.durationSeconds)
             // The position alone where both don't fit, never a length cut
-            // mid-number: the strip above shows how far through it is.
+            // mid-number: the strip above shows how far through it is, and
+            // VoiceOver, which reads the text shown, still hears the length.
+            // Even digits, so the line doesn't shift as they tick.
             ViewThatFits(in: .horizontal) {
-                Text("\(position) of \(WaveformView.clock(player.durationSeconds))")
-                Text(position)
+                Text("\(position) of \(length)")
+                Text(position).accessibilityLabel("\(position) of \(length)")
             }
+            .monospacedDigit()
         } else {
             // Fewer whole words where it doesn't fit, not "Choose a song in
             // the sidebar to…".
