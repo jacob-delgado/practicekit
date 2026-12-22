@@ -1,8 +1,47 @@
 import XCTest
 
 /// The mixer's No guitar switch: the guitar part off for playing it
-/// yourself, and back; and the mixer shown from the View menu.
+/// yourself, and back; the mixer shown from the View menu; and a
+/// session's steps giving way to it.
 final class MixerUITests: UITestCase {
+    /// In a session at the window's first size, ⌥⌘I shows the mixer and
+    /// the steps give way to it, the coach's Clean over the player, which
+    /// keeps its Show checkboxes in reach; the steps' panel, Clean in it,
+    /// comes back as ⌥⌘I hides it. The only check of the session's side
+    /// (`SessionView.stepsGiveWay`, `SessionModel.showsMixer`) and of the
+    /// player's minimum width.
+    @MainActor
+    func testTheMixerInASessionLeavesThePlayerRoom() throws {
+        // Arrange: a session on Song A's step, at the window's first size
+        let app = FixtureLibrary(songs: ["Song A"]).launch()
+        app.startSession(song: "Song A")
+        ColdRunUITests.goOnToTheSongsStep(in: app)
+        XCTAssertTrue(app.staticTexts["100%"].appears(within: 10), "the song loaded")
+        let cleanInThePanel = app.groups["Steps"].buttons["Clean"]
+        XCTAssertTrue(cleanInThePanel.exists, "Clean in the steps' panel")
+
+        // Act: the mixer shown
+        app.typeKey("i", modifierFlags: [.option, .command])
+
+        // Assert: the steps narrow, the coach over the player, which keeps
+        // its room
+        XCTAssertTrue(app.switches["No guitar"].appears(within: 5), "the mixer shown")
+        XCTAssertTrue(cleanInThePanel.disappears(within: 5), "the steps' panel gives way")
+        XCTAssertTrue(app.buttons["Clean"].isHittable, "the coach's Clean over the player")
+        for shown in ["Each instrument", "Lyrics"] {
+            XCTAssertTrue(
+                app.toggle(named: shown).satisfies(within: 5) { $0.isHittable },
+                "the player's \(shown) checkbox in reach")
+        }
+
+        // Act: the mixer hidden
+        app.typeKey("i", modifierFlags: [.option, .command])
+
+        // Assert
+        XCTAssertTrue(app.switches["No guitar"].disappears(within: 5), "the mixer hidden")
+        XCTAssertTrue(cleanInThePanel.appears(within: 5), "the steps' panel back")
+    }
+
     /// View › Show Mixer opens it, and ⌥⌘I, the item's key, closes it:
     /// the only check of the menu's glue (`PlaybackCommands` toggling the
     /// player's `mixerShown`).

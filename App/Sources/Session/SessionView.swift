@@ -28,27 +28,34 @@ struct SessionView: View {
 
     var body: some View {
         HStack(spacing: 0) {
-            if model.isFocused {
+            if stepsGiveWay {
                 StepList(model: model)
                     .frame(width: 200)
-                Divider()
-                VStack(spacing: 0) {
-                    FocusedStep(model: model)
-                    Divider()
-                    main
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 StepsPanel(model: model)
                     .frame(width: 300)
-                Divider()
-                main
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
+            Divider()
+            // The step's screen stays where it is as the steps change
+            // their look, so its player isn't made again, nor its song
+            // loaded again.
+            VStack(spacing: 0) {
+                if stepsGiveWay {
+                    FocusedStep(model: model)
+                    Divider()
+                }
+                main
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .navigationTitle("Session")
         .toolbar { controls }
     }
+
+    /// Whether the steps show as the narrow list, the coach over the
+    /// step's screen: in Focus, and while the player shows its mixer,
+    /// which would otherwise leave the player a sliver.
+    private var stepsGiveWay: Bool { model.isFocused || model.showsMixer }
 
     /// The step's own screen. One that can't show what it needs says why
     /// in a sentence, with Next and Stop in the bar; never filler.
@@ -161,7 +168,8 @@ struct SessionView: View {
             PlayerView(
                 song: song, stems: stems, journal: model.journal, problems: problems,
                 practicing: practicing,
-                people: people, recordsPlaying: false, part: focus.part, importAgain: importAgain,
+                people: people, recordsPlaying: false, part: focus.part,
+                mixerShown: $model.showsMixer, importAgain: importAgain,
                 loaded: { model.playerLoaded(focus.song, phase: $0) },
                 closing: { model.sessionScreenPlayerClosing($0) }
             )
