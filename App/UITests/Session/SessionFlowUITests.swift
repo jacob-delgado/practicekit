@@ -92,6 +92,8 @@ final class SessionFlowUITests: UITestCase {
         XCTAssertTrue(app.groups["PlayerBar"].buttons["Focus"].appears(within: 5))
     }
 
+    /// Along the way, the type's radio buttons are named once, by their
+    /// hidden label, beside Type: (a label named again is joined to it).
     @MainActor
     func testChooseScaleOnAnotherScreenOpensOverTheStep() throws {
         // Arrange: the scale step, then over to Play
@@ -106,6 +108,7 @@ final class SessionFlowUITests: UITestCase {
         // Assert: the chooser opens now, over the step it changes
         let homes = app.sheets.radioGroups.matching(identifier: "Key")
         XCTAssertTrue(homes.firstMatch.appears(within: 5))
+        XCTAssertTrue(app.sheets.radioGroups["Type, scales"].exists, "the types named once")
         app.sheets.buttons["Cancel"].click()
         XCTAssertTrue(app.staticTexts["A minor pentatonic"].appears(within: 5))
     }

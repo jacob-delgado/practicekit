@@ -209,7 +209,8 @@ struct ScaleChooser: View {
 
     /// One radio button a type in `family`, each with what it is.
     private func types(_ family: Family) -> some View {
-        Picker(family.rawValue, selection: $type) {
+        // Named beside the Type: label, whose word it carries.
+        Picker("Type, \(family.rawValue.lowercased())", selection: $type) {
             ForEach(family.types, id: \.self) { item in
                 // One text, so the buttons stay one group that arrow keys move through.
                 Text("\(Self.title(item))\n\(Text(description(of: item)).font(.callout))")
@@ -220,7 +221,6 @@ struct ScaleChooser: View {
         .labelsHidden()
         // Its whole height, or the first type's description drops.
         .fixedSize(horizontal: false, vertical: true)
-        .accessibilityLabel("Type, \(family.rawValue.lowercased())")
         .accessibilityIdentifier(family.rawValue)
         .frame(maxWidth: .infinity, alignment: .leading)
     }

@@ -129,24 +129,26 @@ custom_rules:
     excluded_match_kinds: *not_code
     message: "Add store: AppSettings.store to the @AppStorage: the default store carries one UI test's settings into the next and a live preview's into the Debug app (App/CLAUDE.md, Settings)."
     severity: error
-  # A control's label view stays its accessible name when .labelsHidden()
-  # hides it from sight. An .accessibilityLabel with the same words is
-  # joined to it on macOS: VoiceOver read "Song volume, Song volume", and
-  # a UI test's sliders["Song volume"] found nothing (CI, 2026-12-21).
-  # This catches the label written as a closure, the form that did it,
-  # through the modifiers after .labelsHidden(): lines that start with a
-  # dot, a comment, or a modifier's argument carried on ('"', ')', '+').
+  # A control's label stays its accessible name when .labelsHidden()
+  # hides it from sight, whatever its form: a closure, a label: argument
+  # or a title string. An .accessibilityLabel is joined to it on macOS:
+  # VoiceOver read "Song volume, Song volume", and a UI test's
+  # sliders["Song volume"] found nothing (CI, 2026-12-21); other words
+  # are read after it as well. This follows the modifiers after
+  # .labelsHidden(): lines that start with a dot, a comment, or a
+  # modifier's argument carried on ('"', ')', '+'), up to an
+  # .accessibilityElement, past which the name is a container's own.
   # Each line is taken whole and never given back (*+): a chain that
   # could be split at every dot made the match backtrack for minutes.
-  # A label: argument, a title string, anything else on .labelsHidden()'s
-  # line, the name on a line a modifier starts, a modifier whose closure
-  # or argument runs on in a line starting otherwise, and the name given
-  # before .labelsHidden() go unchecked (App/CLAUDE.md, Accessibility).
+  # Anything else on .labelsHidden()'s line, the name on a line a
+  # modifier starts, a modifier whose closure or argument runs on in a
+  # line starting otherwise, and the name given before .labelsHidden()
+  # go unchecked (App/CLAUDE.md, Accessibility).
   label_named_twice:
     name: Hidden label named again
-    regex: '\{\s*Text\("([^"\\]+)"\)\s*\}\s*\.labelsHidden\(\)(?:\n[ \t]*+(?:\.(?!accessibilityLabel\()|//|[")+])[^\n]*+)*+\s*\.accessibilityLabel\("\1"\)'
+    regex: '\.labelsHidden\(\)(?:\n[ \t]*+(?:\.(?!accessibilityLabel\(|accessibilityElement\()|//|[")+])[^\n]*+)*+\s*\.accessibilityLabel\('
     included: '/App/Sources/'
-    message: "Drop the .accessibilityLabel: the hidden label view is already the control's name, and macOS joins the two, so VoiceOver reads it twice (App/CLAUDE.md, Accessibility)."
+    message: "Name the control by its hidden label alone: macOS joins an .accessibilityLabel to it, so VoiceOver reads both (App/CLAUDE.md, Accessibility)."
     severity: error
   # Only the journal touches its store: elsewhere a model is read through
   # its public faces and changed through a Journal function, so a write's
