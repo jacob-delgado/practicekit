@@ -145,8 +145,9 @@ final class TrashUITests: UITestCase {
 
     /// With the Trash section folded, as a person may have left it, a
     /// song moved there leaves the library's rows and the header counts
-    /// it, as Mail's sidebar counts a folded mailbox, in words VoiceOver
-    /// reads ("1 song"); the sidebar passes the audit. The fold is the
+    /// it, as Mail's sidebar counts a folded mailbox, as the heading's
+    /// value, in words VoiceOver reads ("1 song"), its name staying
+    /// "Trash"; the sidebar passes the audit. The fold is the
     /// section's own (`TrashSection`, `AppSettings.showsTrash`), given at
     /// launch as the person's setting.
     @MainActor
@@ -161,11 +162,12 @@ final class TrashUITests: UITestCase {
         // Act
         moveSongBToTheTrash(app)
 
-        // Assert: counted on the header, its row folded away
-        XCTAssertTrue(app.trashSection.appears(within: 10), "the Trash section shows")
-        let counted = songs.staticTexts.matching(
-            NSPredicate(format: "label == %@ OR value == %@", "1 song", "1 song"))
-        XCTAssertTrue(counted.element(boundBy: 0).appears(within: 5), "the header counts it")
+        // Assert: counted as the header's value, its row folded away
+        let header = app.trashSection
+        XCTAssertTrue(header.appears(within: 10), "the Trash section shows, named Trash")
+        XCTAssertTrue(
+            header.satisfies(within: 5) { $0.value as? String == "1 song" },
+            "the header counts it, as its value")
         XCTAssertTrue(
             eventually(within: 5, for: "Song B to leave the sidebar's rows") {
                 !songs.staticTexts["Song B"].exists
