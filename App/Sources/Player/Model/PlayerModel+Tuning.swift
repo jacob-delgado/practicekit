@@ -80,10 +80,11 @@ extension PlayerModel {
     /// lane's offer is: "Easiest with capo 3: G shapes.", "Easiest with
     /// no capo: G shapes." Where a move is offered (``easierCapo``), the
     /// move, which the button beside the line makes: the cheapest fret
-    /// isn't always one, as a capo is moved only to shapes easier than
-    /// its own. Where none is and the person's capo isn't the easiest,
-    /// which the advice leaves on, that capo and its shapes: "Keep your
-    /// capo on fret 2: G shapes." Nil where ``easiestCapo`` is.
+    /// isn't always one, as a capo up to the 7th is moved only to shapes
+    /// as easy as its own or easier. Where none is and the person's capo
+    /// isn't the easiest, which the advice leaves on, that capo and its
+    /// shapes: "Keep your capo on fret 2: G shapes." Nil where
+    /// ``easiestCapo`` is.
     var easiestCapoSaid: String? {
         guard let easiest = easiestCapo else { return nil }
         if let easier = easierCapo { return Self.easiest(easier) }
