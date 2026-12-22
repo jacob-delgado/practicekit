@@ -80,7 +80,9 @@ struct PracticeKitApp: App {
             UpdateCommands(updates: updates)
             // First after New Window, before the library's commands.
             PeopleCommands(people: host.opened?.people)
-            LibraryCommands(journal: host.opened)
+            LibraryCommands(
+                journal: host.opened,
+                checkForUpdates: updates.isAvailable ? { updates.check() } : nil)
             PlaybackCommands(metronome: metronome)
             GuideCommands()
             RigCommands()

@@ -9,11 +9,14 @@ import Observation
 @Observable
 public final class ReviewModel {
     /// Why a report couldn't be read.
-    public enum Unreadable: Sendable {
+    public enum Unreadable: Equatable, Sendable {
         /// What it says can't be understood, which a newer PracticeKit may.
         case notUnderstood
         /// Its file can't be opened at all.
         case notOpened
+        /// Another version of PracticeKit made it, which this one can't
+        /// read.
+        case otherVersion(PracticeReport.OtherVersion)
     }
 
     /// Whether the report is read, and with it the reply written to it:
@@ -119,6 +122,8 @@ public final class ReviewModel {
             state = .reviewing(report, ReplyDraft())
             readWritten(of: report)
             readSent(of: report)
+        } catch let otherVersion as PracticeReport.OtherVersion {
+            state = .unreadable(.otherVersion(otherVersion))
         } catch {
             state = .unreadable(error is DecodingError ? .notUnderstood : .notOpened)
         }

@@ -3851,9 +3851,18 @@ record already present is skipped, though what an older version kept
 without, a comment's days or a goal's number, is added to it. The
 latest send wins: its edits replace an earlier send's, what it took out
 goes unless the person already answered it, and an earlier reply opened
-again changes nothing. A
-field added since a report was made reads as absent, so people's
-earlier reports still open.
+again changes nothing. The format's version is 2, raised when a field
+changes meaning or becomes required. Opening a file reads its version
+and kind before the rest. A file a newer version made, of any kind, is
+refused before the rest is read: "This report is from a newer version
+of PracticeKit. Check for updates, then open it again.", with *Check
+for Updates…* where the app has it. A report older than version 2,
+whose sessions lack what reading them needs, is refused naming its
+person: "This report is from an older version of PracticeKit, which
+this one can't read. Ask Sam to update PracticeKit, then share the
+report again." A reply of any version up to this one opens, as it
+carries no sessions. Within a version, a field added since a report
+was made reads as absent.
 
 ## Audio engine additions
 

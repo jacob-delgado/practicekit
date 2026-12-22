@@ -10,8 +10,6 @@ extension PracticeReport {
         case notAReply
         /// It is for someone not in this journal.
         case unknownPerson
-        /// A newer PracticeKit made it.
-        case newerVersion(Int)
     }
 
     /// Takes in this reply, all of it or none: its comments go into the
@@ -31,7 +29,6 @@ extension PracticeReport {
         to journal: Journal, songs library: [(id: SongID, title: String)], at date: Date = .now
     ) throws -> IncomingReply.TakenIn {
         guard kind == .reply else { throw ReplyFailure.notAReply }
-        guard version <= Self.currentVersion else { throw ReplyFailure.newerVersion(version) }
         guard let person = try journal.people().first(where: { $0.id == personID }) else {
             throw ReplyFailure.unknownPerson
         }

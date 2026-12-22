@@ -3,8 +3,8 @@ import Journal
 import Reports
 import Testing
 
-/// A report's package on disk: the name it is saved or shared under, and
-/// what saving it puts there.
+/// A report's package on disk: the name it is saved or shared under, what
+/// saving it puts there, and which versions' files it reads.
 @MainActor
 struct ReportFileTests {
     @Test(arguments: [
@@ -172,5 +172,139 @@ struct ReportFileTests {
 
         // Assert: no half package
         #expect(!Self.exists(package))
+    }
+
+    /// Sam's report on `day`, with a session in it, its file written in
+    /// `folder` as `version` writes it. The release before version 2 kept
+    /// no session's day nor end, so for version 1 the sessions keep neither.
+    private static func reportFile(asVersion version: Int, in folder: URL) throws -> URL {
+        let journal = try Journal(storage: .inMemory)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let session = try journal.startSession(
+            for: sam, song: nil, steps: [(.warmUp, 10)], at: day.start + 3_600)
+        try journal.finish(session, at: day.start + 4_200, pausedSeconds: 0)
+        let days = DateInterval(start: day.start - 86_400, duration: 3 * 86_400)
+        var report = try PracticeReport.make(from: journal, for: sam, in: days)
+        try #require(report.sessions.count == 1)
+        report.version = version
+        let package = folder.appending(path: "Sam.practicekit")
+        try report.write(to: package)
+        guard version < 2 else { return package }
+        try rewrite(package) { file in
+            let sessions = file["sessions"] as? [[String: Any]] ?? []
+            file["sessions"] = sessions.map {
+                $0.filter { key, _ in key != "day" && key != "endedAt" }
+            }
+        }
+        return package
+    }
+
+    /// Changes the JSON of the report in `package` as `change` says.
+    private static func rewrite(_ package: URL, _ change: (inout [String: Any]) -> Void) throws {
+        let json = package.appending(path: "report.json")
+        var file = try #require(
+            try JSONSerialization.jsonObject(with: Data(contentsOf: json)) as? [String: Any])
+        change(&file)
+        try JSONSerialization.data(withJSONObject: file).write(to: json)
+    }
+
+    @Test func aReportAnEarlierVersionWroteIsRefusedAsOlderNamingItsPerson() throws {
+        // Arrange: Sam's report as the release before version 2 wrote it
+        let folder = try Self.folder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let package = try Self.reportFile(asVersion: 1, in: folder)
+
+        // Act & Assert
+        #expect(throws: PracticeReport.OtherVersion.older(personName: "Sam")) {
+            try PracticeReport.read(from: package)
+        }
+    }
+
+    @Test(arguments: [PracticeReport.Kind.report, .reply])
+    func aFileANewerVersionWroteIsRefusedAsNewer(kind: PracticeReport.Kind) throws {
+        // Arrange: a report, or a reply to it, as version 3 writes it
+        let folder = try Self.folder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        var file = try Self.report()
+        if kind == .reply { file = file.reply(by: "Ms. Lee") }
+        file.version = 3
+        let package = folder.appending(path: "Sam.practicekit")
+        try file.write(to: package)
+
+        // Act & Assert
+        #expect(throws: PracticeReport.OtherVersion.newer(kind)) {
+            try PracticeReport.read(from: package)
+        }
+    }
+
+    @Test func aNewerFileIsRefusedBeforeTheRestOfItIsRead() throws {
+        // Arrange: a version 3 file of a kind this version has no name
+        // for, its sessions in a form this one can't read
+        let folder = try Self.folder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let package = try Self.reportFile(asVersion: 3, in: folder)
+        try Self.rewrite(package) { file in
+            file["kind"] = "lessonNotes"
+            file["sessions"] = "in a newer form"
+        }
+
+        // Act & Assert
+        #expect(throws: PracticeReport.OtherVersion.newer(nil)) {
+            try PracticeReport.read(from: package)
+        }
+    }
+
+    @Test func aReplyAnEarlierVersionWroteIsStillTakenIn() throws {
+        // Arrange: Ms. Lee's reply to Sam's report, as version 1 wrote it
+        let folder = try Self.folder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let journal = try Journal(storage: .inMemory)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        var reply = try PracticeReport.make(from: journal, for: sam, in: Self.day).reply(
+            by: "Ms. Lee")
+        reply.comments = [.init(sessionID: nil, day: nil, text: "Lovely tone")]
+        reply.version = 1
+        let package = folder.appending(path: "Reply to Sam.practicekit")
+        try reply.write(to: package)
+
+        // Act
+        let taken = try PracticeReport.read(from: package).takeIn(to: journal, songs: [])
+
+        // Assert
+        #expect(taken == .init(brought: 1, takenBack: 0))
+    }
+
+    nonisolated private static let otherVersions: [(PracticeReport.OtherVersion, String)] = [
+        (
+            .older(personName: "Sam"),
+            "This report is from an older version of PracticeKit, which this one can't read. "
+                + "Ask Sam to update PracticeKit, then share the report again."
+        ),
+        (
+            .newer(.report),
+            "This report is from a newer version of PracticeKit. Check for updates, then open "
+                + "it again."
+        ),
+        (
+            .newer(.reply),
+            "This reply is from a newer version of PracticeKit. Check for updates, then open it "
+                + "again."
+        ),
+        (
+            .newer(nil),
+            "This file is from a newer version of PracticeKit. Check for updates, then open it "
+                + "again."
+        ),
+    ]
+
+    @Test(arguments: otherVersions)
+    func aFileAnotherVersionWroteSaysWhatToDoNext(
+        refusal: PracticeReport.OtherVersion, said: String
+    ) {
+        // Act
+        let sentence = refusal.sentence
+
+        // Assert
+        #expect(sentence == said)
     }
 }

@@ -78,10 +78,16 @@ extension PracticeReport {
         }
     }
 
-    /// The report or reply in the package at `url`.
+    /// The report or reply in the package at `url`. Its version and kind
+    /// are read before the rest, so a file another version of PracticeKit
+    /// made is refused as such (``OtherVersion``), never read with its
+    /// meaning lost: one newer than ``currentVersion``, of any kind, and a
+    /// report older than this one reads. A file that isn't a report or
+    /// reply, or is damaged, throws the decoder's error.
     public static func read(from url: URL) throws -> PracticeReport {
-        return try FileCoding.decoder.decode(
-            PracticeReport.self, from: Data(contentsOf: url.appending(path: "report.json")))
+        let data = try Data(contentsOf: url.appending(path: "report.json"))
+        try FileCoding.decoder.decode(FileHeader.self, from: data).refuseAnotherVersion()
+        return try FileCoding.decoder.decode(PracticeReport.self, from: data)
     }
 
     /// The name `personName`'s report made at `date` is saved or shared
@@ -106,5 +112,65 @@ extension PracticeReport {
     /// the Finder shows a colon as a slash.
     private static func inFileName(_ personName: String) -> String {
         personName.replacing(/[\/:]/, with: "-")
+    }
+}
+
+extension PracticeReport {
+    /// A report or reply another version of PracticeKit made, which this
+    /// one can't read: refused before the rest of the file is read.
+    public enum OtherVersion: Error, Equatable, Sendable {
+        /// A report an earlier PracticeKit made of `personName`'s practice,
+        /// in a form this one no longer reads.
+        case older(personName: String)
+        /// A file a newer PracticeKit made: a report, a reply, or nil for a
+        /// kind this version has no name for.
+        case newer(Kind?)
+
+        /// What the person opening it is told, with what to do next: an
+        /// older report opens once its person updates and shares it again;
+        /// a newer file, once this PracticeKit is updated.
+        public var sentence: String {
+            switch self {
+            case .older(let personName):
+                "This report is from an older version of PracticeKit, which this one can't "
+                    + "read. Ask \(personName) to update PracticeKit, then share the report again."
+            case .newer(let kind):
+                "This \(Self.name(of: kind)) is from a newer version of PracticeKit. Check for "
+                    + "updates, then open it again."
+            }
+        }
+
+        /// What a file of `kind` is called in a sentence.
+        private static func name(of kind: Kind?) -> String {
+            switch kind {
+            case .report: "report"
+            case .reply: "reply"
+            case nil: "file"
+            }
+        }
+    }
+}
+
+/// What a file says of itself, read before the rest: its format's version,
+/// its kind and whose report it is. Kind and name may be missing or named
+/// otherwise in a file a newer version made.
+private struct FileHeader: Decodable {
+    /// The oldest version of a report this one reads: an earlier one's
+    /// sessions lack what reading them now needs. A reply carries no
+    /// sessions, so one of any version up to the current reads.
+    private static let oldestReport = 2
+
+    let version: Int
+    let kind: String?
+    let personName: String?
+
+    /// Refuses the file when another version made it: a newer one,
+    /// whatever its kind, or a report older than this one reads.
+    func refuseAnotherVersion() throws(PracticeReport.OtherVersion) {
+        let kind = self.kind.flatMap(PracticeReport.Kind.init(rawValue:))
+        if version > PracticeReport.currentVersion { throw .newer(kind) }
+        if kind == .report, version < Self.oldestReport, let personName {
+            throw .older(personName: personName)
+        }
     }
 }

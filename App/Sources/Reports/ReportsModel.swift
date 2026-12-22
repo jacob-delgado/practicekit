@@ -12,8 +12,12 @@ import UniformTypeIdentifiers
 /// Today.
 @MainActor
 enum ReportFiles {
-    /// Asks for a report or reply and opens it, a reply into `journal`.
-    static func open(into journal: OpenJournal?, reviewReport: (URL) -> Void) {
+    /// Asks for a report or reply and opens it, a reply into `journal`; a
+    /// file from a newer version offers `checkForUpdates`, where there is
+    /// one.
+    static func open(
+        into journal: OpenJournal?, checkForUpdates: (() -> Void)?, reviewReport: (URL) -> Void
+    ) {
         let panel = NSOpenPanel()
         panel.title = "Open Report or Reply"
         panel.canChooseDirectories = true
@@ -22,15 +26,21 @@ enum ReportFiles {
             UTType(filenameExtension: PracticeReport.fileExtension) ?? .folder
         ]
         guard panel.runModal() == .OK, let url = panel.url else { return }
-        open(url, into: journal, reviewReport: reviewReport)
+        open(url, into: journal, checkForUpdates: checkForUpdates, reviewReport: reviewReport)
     }
 
     /// Opens `url`: a report for review, by `reviewReport`; a reply into
-    /// `journal`, which says so when it isn't open.
-    static func open(_ url: URL, into journal: OpenJournal?, reviewReport: (URL) -> Void) {
+    /// `journal`, which says so when it isn't open. One another version
+    /// made says what to do next, a newer one offering `checkForUpdates`.
+    static func open(
+        _ url: URL, into journal: OpenJournal?, checkForUpdates: (() -> Void)?,
+        reviewReport: (URL) -> Void
+    ) {
         let file: PracticeReport
         do {
             file = try PracticeReport.read(from: url)
+        } catch let otherVersion as PracticeReport.OtherVersion {
+            return refuse(otherVersion, checkForUpdates: checkForUpdates)
         } catch {
             return alert("This isn't a PracticeKit report this version can read.")
         }
@@ -90,6 +100,22 @@ enum ReportFiles {
         case (false, false):
             "Nothing in this reply is new: it was taken in before, or a later reply from \(reviewer) replaced it."
         }
+    }
+
+    /// Says `otherVersion`'s file can't be opened here, and what to do: a
+    /// newer one's alert offers Check for Updates… where the app has it.
+    private static func refuse(
+        _ otherVersion: PracticeReport.OtherVersion, checkForUpdates: (() -> Void)?
+    ) {
+        guard case .newer = otherVersion, let checkForUpdates else {
+            return alert(otherVersion.sentence)
+        }
+        let alert = NSAlert()
+        alert.messageText = "Couldn't Open"
+        alert.informativeText = otherVersion.sentence
+        alert.addButton(withTitle: "Check for Updates…")
+        alert.addButton(withTitle: "Cancel")
+        if alert.runModal() == .alertFirstButtonReturn { checkForUpdates() }
     }
 
     private static func alert(_ message: String, title: String = "Couldn't Open") {

@@ -5,6 +5,19 @@ as a `.practicekit` package, reviewed elsewhere, and taken back in. The
 package's `CLAUDE.md` still applies; this names the state that lives
 here, so a change to it starts from its type and its tests.
 
+## The file's version
+
+`PracticeReport.currentVersion` is 2, raised when a field changes
+meaning or becomes required. `PracticeReport.read(from:)` reads a
+file's version and kind before the rest and refuses another version's
+file (`PracticeReport.OtherVersion`): one newer than this, of any kind,
+before the rest is decoded; and a report older than version 2, whose
+sessions lack what reading them needs. A reply of any version up to
+this one reads, as it carries no sessions. Each refusal says what to do
+next (`OtherVersion.sentence`), in File › Open Report or Reply…'s alert
+and in the review window (`ReviewModel.Unreadable.otherVersion`).
+Tests: `ReportFileTests`, `ReviewModelTests`.
+
 ## State machines
 
 - **Reply as written** (`ReplyDraft`): comments by subject, goals and

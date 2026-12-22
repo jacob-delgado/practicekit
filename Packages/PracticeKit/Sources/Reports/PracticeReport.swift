@@ -282,8 +282,10 @@ public struct PracticeReport: Codable, Equatable, Sendable {
         }
     }
 
-    /// This format's version; raised when a field changes meaning.
-    public static let currentVersion = 1
+    /// This format's version; raised when a field changes meaning or
+    /// becomes required. A file another version made is refused as it is
+    /// read (``read(from:)``), saying what to do next (``OtherVersion``).
+    public static let currentVersion = 2
     /// The package's extension.
     public static let fileExtension = "practicekit"
 
