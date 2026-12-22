@@ -40,8 +40,8 @@ final class RunInputUITests: UITestCase {
 
         // Assert
         let why =
-            "No sound input is connected. Connect your guitar to your Mac, or choose a microphone "
-            + "in Sound settings."
+            "No sound input is connected. Connect your guitar or a microphone to your Mac, then "
+            + "choose it in Sound settings."
         XCTAssertTrue(text(why, in: app).appears(within: 5), why)
         XCTAssertTrue(app.buttons["Play"].exists)
         XCTAssertTrue(bar.buttons["Stop the Click"].exists)

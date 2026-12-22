@@ -9,7 +9,8 @@ enum InputProblem: Equatable {
     /// No sound input is connected, or none is chosen; also one chosen
     /// whose sound won't start, which recording a take can't tell apart.
     case noInput
-    /// The input stopped while playing: unplugged, most likely.
+    /// The input stopped while playing: a guitar's interface or a USB
+    /// microphone unplugged, most likely.
     case inputStopped
 
     /// What happened and what to do, in a sentence or two; `turnOn`
@@ -20,9 +21,10 @@ enum InputProblem: Equatable {
         case .microphoneNotAllowed:
             "PracticeKit can't hear your guitar: it isn't allowed to use the microphone."
         case .noInput:
-            "No sound input is connected. Connect your guitar to your Mac, or choose a microphone in Sound settings."
+            "No sound input is connected. Connect your guitar or a microphone to your Mac, then "
+                + "choose it in Sound settings."
         case .inputStopped:
-            "Your guitar's sound stopped. Check that your guitar is still connected to your Mac"
+            "Your guitar's sound stopped. Check that your guitar or microphone is still connected"
                 + (turnOn.map { ", then choose \($0)." } ?? ".")
         }
     }
