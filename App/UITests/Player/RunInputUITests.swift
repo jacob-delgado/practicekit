@@ -12,6 +12,17 @@ final class RunInputUITests: UITestCase {
             .firstMatch
     }
 
+    /// Moves the song to `fraction` of its length by a click on its
+    /// waveform, which plays the whole song at the first zoom, as a person
+    /// moves it. XCTest can't adjust the waveform's slider for VoiceOver,
+    /// which says no orientation.
+    @MainActor
+    private func seek(to fraction: CGFloat, in app: XCUIApplication) {
+        app.sliders["Song position"].coordinate(
+            withNormalizedOffset: CGVector(dx: fraction, dy: 0.5)
+        ).click()
+    }
+
     /// The only check that a run's input failing reaches the song's
     /// click (`songClick.inputFailedToStart()` in `PlayerModel`);
     /// SongClickStateTests.aRunWhoseInputCantStartPlaysTheClickOnAgain
@@ -64,8 +75,7 @@ final class RunInputUITests: UITestCase {
         XCTAssertTrue(app.buttons["Stop Recording"].appears(within: 5), "counted in, recording")
 
         // Act: moved to the song's middle in the two bars counted in
-        let position = app.sliders["Song position"]
-        position.adjust(toNormalizedSliderPosition: 0.5)
+        seek(to: 0.5, in: app)
 
         // Assert
         let notWhole = "a clean run won't count as the whole song"
@@ -75,7 +85,7 @@ final class RunInputUITests: UITestCase {
         XCTAssertTrue(wontCount.appears(within: 5), "said it won't count")
 
         // Act: back to the top, in the two bars counted in again
-        position.adjust(toNormalizedSliderPosition: 0)
+        app.groups["PlayerBar"].buttons["Back to Loop Start"].click()
 
         // Assert
         XCTAssertTrue(wontCount.disappears(within: 5), "the whole song again")
@@ -103,8 +113,7 @@ final class RunInputUITests: UITestCase {
 
         // Act: in the two bars counted in, moved near the end, then a loop
         // set from the top to there with ]
-        let position = app.sliders["Song position"]
-        position.adjust(toNormalizedSliderPosition: 0.9)
+        seek(to: 0.9, in: app)
         app.typeKey("]", modifierFlags: [])
 
         // Assert: counted in again, from the loop's start
@@ -112,7 +121,7 @@ final class RunInputUITests: UITestCase {
 
         // Act: moved to the song's middle, in the loop, in the two bars
         // counted in again
-        position.adjust(toNormalizedSliderPosition: 0.5)
+        seek(to: 0.5, in: app)
 
         // Assert: counted in again, the run recorded on into the song from
         // the middle of the 64-second song, not from the top, which would
