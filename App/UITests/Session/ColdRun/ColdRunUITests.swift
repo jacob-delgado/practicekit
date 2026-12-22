@@ -147,7 +147,7 @@ final class ColdRunUITests: UITestCase {
         XCTAssertTrue(app.buttons["Set Up for the Cold Run"].disappears(within: 5))
         XCTAssertTrue(Self.text(Self.setUpLine, in: app).exists, "set up")
         let movedBack = Self.text(
-            beginning: "Key was up 1 fret", ending: "play Am shapes with no capo.", in: app)
+            beginning: "Key was up 1 fret", ending: "Play Am shapes with no capo.", in: app)
         XCTAssertTrue(movedBack.appears(within: 5), "where Key was, and the shapes to play")
 
         // Assert: the bar's count waits for the cold run, none of it
