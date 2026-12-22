@@ -15,13 +15,18 @@ struct PlayerControls: View {
     @Environment(MetronomeModel.self) private var metronome: MetronomeModel?
 
     var body: some View {
-        // The speed beside its slider where they fit, else under it, as
+        // The speed beside its slider where they fit, else under it, and
+        // the capo Key offers beside Key where it fits, else under it, as
         // beside a session's steps on a small screen: wider than its pane,
         // the player was cut off at both sides. Chosen here, not in the
-        // grid, which asks its cells how wide they'd like to be.
+        // grid, which asks its cells how wide they'd like to be, and sizes
+        // a row across two columns by a narrower width than it places it
+        // at: chosen in Key's cell, the offer opened a blank band above
+        // Key and squeezed its value.
         ViewThatFits(in: .horizontal) {
-            grid(.besideTheSlider)
-            grid(.underTheSlider)
+            grid(.besideTheSlider, capoOffer: .besideKey)
+            grid(.besideTheSlider, capoOffer: .underKey)
+            grid(.underTheSlider, capoOffer: .underKey)
         }
     }
 
@@ -31,10 +36,16 @@ struct PlayerControls: View {
         case underTheSlider
     }
 
-    private func grid(_ speedPlace: SpeedPlace) -> some View {
+    /// Where the capo Key offers after a shift shows.
+    private enum CapoOfferPlace {
+        case besideKey
+        case underKey
+    }
+
+    private func grid(_ speedPlace: SpeedPlace, capoOffer: CapoOfferPlace) -> some View {
         Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 12) {
             speedRow(speedPlace)
-            songRows
+            songRows(capoOffer: capoOffer)
             switch model.beatSearch {
             case .found: clickRows
             case .noneFound: noBeatsRow
@@ -89,7 +100,7 @@ struct PlayerControls: View {
     }
 
     /// Its tempo, key, tuning and recording.
-    @ViewBuilder private var songRows: some View {
+    @ViewBuilder private func songRows(capoOffer: CapoOfferPlace) -> some View {
         // Tempo and Key across both columns, as the speed: in the first
         // alone, their lines wrapped beside a session's steps.
         GridRow {
@@ -98,7 +109,7 @@ struct PlayerControls: View {
         }
         GridRow(alignment: .firstTextBaseline) {
             Text("Key").fontWeight(.medium)
-            key.gridCellColumns(2)
+            key(capoOffer: capoOffer).gridCellColumns(2)
         }
         GridRow {
             Text("Tuning").fontWeight(.medium)
@@ -247,27 +258,32 @@ extension PlayerControls {
 
     /// Key, and after a shift, the capo that makes the new key easier
     /// than the person's does, or taking it off where the key's own
-    /// shapes are easier: said here, not only in the Tuning sheet. Beside
-    /// Key where they fit, else under it, as beside a session's steps,
-    /// where it squeezed to an empty button and stretched the row.
-    @ViewBuilder private var key: some View {
+    /// shapes are easier: said here, not only in the Tuning sheet, at
+    /// `capoOffer`. Key's value is never cut short: the sentence wraps
+    /// instead, under Key.
+    @ViewBuilder private func key(capoOffer: CapoOfferPlace) -> some View {
         let shift = PlusMinus(
             "Key", value: $model.keyShift, in: KeyShift.playable,
             names: .init(fewer: "Lower Key", more: "Raise Key"),
-            text: model.heardKey.shown, spoken: model.heardKey.spoken, minWidth: 80)
+            text: model.heardKey.shown, spoken: model.heardKey.spoken, minWidth: 80
+        )
+        .fixedSize()
         if let capo = model.capoForTheKey {
             let said = Text(
                 capo.fret == 0
-                    ? "Or take your capo off and play \(capo.shapes) shapes"
+                    ? "Or play \(capo.shapes) shapes with no capo"
                     : "Or capo \(capo.fret) and play \(capo.shapes) shapes")
             let use = Button(PlayerModel.capoAction(capo.fret)) { model.yourCapo = capo.fret }
                 .fixedSize()
-            ViewThatFits(in: .horizontal) {
+            switch capoOffer {
+            case .besideKey:
                 HStack(spacing: 12) {
                     shift
                     said
                     use
                 }
+                .fixedSize()
+            case .underKey:
                 VStack(alignment: .leading, spacing: 6) {
                     shift
                     said.fixedSize(horizontal: false, vertical: true)
@@ -378,6 +394,16 @@ extension PlayerControls {
     let model = PlayerModel.preview()
     model.likelyKey = ModalScale(home: PitchClass(9), mode: .aeolian)
     model.keyShift = .up(1)
+    return PlayerControls(model: model)
+        .frame(width: 340)
+        .padding()
+}
+
+#Preview("A song in F behind capo 2, Key up two onto G, beside a session's steps") {
+    let model = PlayerModel.preview()
+    model.likelyKey = ModalScale(home: PitchClass(5), mode: .ionian)
+    model.yourCapo = 2
+    model.keyShift = .up(2)
     return PlayerControls(model: model)
         .frame(width: 340)
         .padding()
