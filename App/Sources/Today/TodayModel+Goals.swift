@@ -1,3 +1,4 @@
+import Coaching
 import Foundation
 import Journal
 import Library
@@ -228,12 +229,11 @@ extension TodayModel {
     func checkGoals(of person: Person, journal: Journal, now: Date) throws {
         let calendar = Calendar.current
         let today = DayNumber(now, in: calendar)
-        todayTotals = try Self.practice(
-            of: person, in: journal, from: today.start(in: calendar), to: now)
+        todayTotals = try journal.practice(of: person, from: today, asOf: now, calendar: calendar)
         practiceSince = [:]
         for first in Set(goals.map(\.day)) where first < today {
-            practiceSince[first] = try Self.practice(
-                of: person, in: journal, from: first.start(in: calendar), to: now)
+            practiceSince[first] = try journal.practice(
+                of: person, from: first, asOf: now, calendar: calendar)
         }
         for goal in goals where !goal.isDone {
             guard let target = Self.target(of: goal.aim),
@@ -243,25 +243,6 @@ extension TodayModel {
                 try journal.setDone(goal, true)
             }
         }
-    }
-
-    /// `person`'s practice from `start` to `end`, as goals measure it.
-    private static func practice(
-        of person: Person, in journal: Journal, from start: Date, to end: Date
-    ) throws -> PracticeProgress.DayTotals {
-        let sessions = try journal.sessions(
-            for: person, in: DateInterval(start: start, end: max(start, end)))
-        let steps = sessions.flatMap { journal.itemReps(of: $0) }.map { item, reps in
-            PracticeProgress.ItemReps(
-                item: item,
-                reps: reps.map {
-                    PracticeProgress.Rep(
-                        isClean: $0.isClean, isColdRun: $0.isColdRun, tempo: $0.tempo,
-                        songTempo: $0.songTempo)
-                })
-        }
-        let seconds = sessions.compactMap(\.practicedSeconds).reduce(0, +)
-        return PracticeProgress.DayTotals(steps: steps, minutes: Int(seconds / 60))
     }
 
     /// Adds the goal being typed. The fields clear either way: a goal that

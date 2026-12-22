@@ -98,8 +98,8 @@ extension Comparison {
     /// from `today` on: the day the last 7 days hold ``Trend/floor``'s
     /// recent days of practice and the 30 before them its earlier ones.
     /// Days of practice stand for the values a measure counts, as each
-    /// day's session gives one; a day at a span's edge, whose session may
-    /// fall on either side of the moment the spans split, isn't counted.
+    /// day's session gives one; the spans are whole days, so each day
+    /// falls in one of them.
     public static func firstVerdictDay(
         practiceDays: [Date], today: Date, calendar: Calendar = .current
     ) -> Date {
@@ -115,7 +115,7 @@ extension Comparison {
         }
         let first = (0...365).first { day in
             practiced(day - 6...day) >= Trend.floor.recent
-                && practiced(day - 36...day - 8) >= Trend.floor.before
+                && practiced(day - 36...day - 7) >= Trend.floor.before
         }
         return calendar.date(byAdding: .day, value: first ?? 365, to: today) ?? today
     }
