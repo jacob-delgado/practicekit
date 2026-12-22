@@ -38,7 +38,9 @@ struct SongTempoBeforeCorrectionTests {
     /// clean at 88, and a scale to the metronome at 120 in a session on it.
     /// In Kai's session on it, which plays it in none of its own steps:
     /// hearing it clean at 95, a review of it clean at 60, and a review
-    /// of another song clean at 99.
+    /// of another song clean at 99. In Mia's session on no song, a nil
+    /// link beside the scan of the song's sessions: its song step clean
+    /// at 99% of full speed, no song's.
     private static func harborRoadRuns(_ journal: Journal) throws {
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let ana = try journal.addPerson(named: "Ana", role: .student)
@@ -78,6 +80,12 @@ struct SongTempoBeforeCorrectionTests {
             try journal.recordRep(
                 clean: true, coldRun: false, tempo: .song(atBPM: tempo), in: step, at: day)
         }
+        let mia = try journal.addPerson(named: "Mia", role: .student)
+        let mias = try journal.startSession(
+            for: mia, song: nil, steps: [.init(step: .song, minutes: 5)], at: day)
+        try journal.recordRep(
+            clean: true, coldRun: false, tempo: .song(speed: 0.99), in: mias.orderedSteps[0],
+            at: day)
     }
 
     @Test func theBestCleanRunOnTheSongIsAnyonesFastest() async throws {
@@ -147,8 +155,10 @@ struct SongTempoBeforeCorrectionTests {
         // Act
         let moves = try await journal.tempoMoves(ofSong: harborRoad) { turns += 1 }
 
-        // Assert: two parts of sessions, then the reviews and goals
+        // Assert: a turn before each of the two scans of the household's
+        // sessions and review steps, two parts of sessions, then the
+        // reviews and goals
         #expect(moves.moved == 301 && moves.bestCleanSpeed == 0.9)
-        #expect(turns == 3)
+        #expect(turns == 5)
     }
 }

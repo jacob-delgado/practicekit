@@ -14,18 +14,28 @@ extension Journal {
     /// its parts, retired ones too; and the best clean run's share of
     /// full speed, nil with none. Read as ids and counts a part at a time,
     /// `between` awaited before each part, so no part reads the song's
-    /// whole history: its sessions and review steps as ids, then their
-    /// runs a few hundred sessions a part, then the reviews' and the
-    /// goals.
+    /// whole history, and no two of the household's scans share one:
+    /// its sessions as ids, its review steps as ids, then their runs a
+    /// few hundred sessions a part, then the reviews' and the goals.
     public func tempoMoves(
         ofSong song: SongID, between: () async throws -> Void
     ) async throws -> (bestCleanSpeed: Double?, moved: Int) {
         guard let recordID = try existingRecord(of: song)?.persistentModelID else {
             return (nil, 0)
         }
+        // Each is a scan of the household's table (the Journal guide,
+        // *Comparing an optional link*): a session's song and a step's
+        // reviewed song are optional links, and no required link leads
+        // from a song to everyone's sessions or reviews of it. Accepted
+        // here, as once per sheet's opening and never looped, each in a
+        // turn of its own. A summary per song, or a seek per person
+        // through (`person`, `startedAt`) with the song tested beside,
+        // would end it.
+        try await between()
         let sessions = try context.fetchIdentifiers(
             FetchDescriptor<PracticeSession>(
                 predicate: #Predicate { $0.song?.persistentModelID == recordID }))
+        try await between()
         let reviews = try context.fetchIdentifiers(
             FetchDescriptor<SessionStep>(
                 predicate: #Predicate { $0.reviewedSong?.persistentModelID == recordID }))
@@ -44,8 +54,7 @@ extension Journal {
     /// The runs with a speed in `sessions`' steps that play their song,
     /// counted, and the fastest clean one.
     private func runs(inSongStepsOf sessions: [PersistentIdentifier]) throws -> RunsMoved {
-        let playing = MethodStep.allCases.filter { $0.kind == .song || $0.kind == .eyesClosed }
-            .map(\.rawValue)
+        let playing = MethodStep.allCases.filter(\.kind.playsTheSessionsSong).map(\.rawValue)
         var fastest = FetchDescriptor<RepRecord>(
             predicate: #Predicate {
                 $0.isClean && $0.songSpeed != nil
