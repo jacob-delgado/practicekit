@@ -157,7 +157,7 @@ struct WaitedWorkProblemsTests {
         #expect(screen.shown.isEmpty)
         #expect(
             screen.problems.message?.hasPrefix(
-                "Couldn't read your songs' sections from your journal.") == true)
+                "Couldn't read your songs' sections from your practice history.") == true)
         #expect(screen.problems.canTryAgain)
     }
 
@@ -186,6 +186,6 @@ struct WaitedWorkProblemsTests {
         // Assert
         #expect(
             screen.problems.message?.hasPrefix(
-                "Still couldn't read your songs' sections from your journal.") == true)
+                "Still couldn't read your songs' sections from your practice history.") == true)
     }
 }

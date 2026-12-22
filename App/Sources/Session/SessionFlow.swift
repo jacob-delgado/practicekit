@@ -81,7 +81,9 @@ final class SessionFlow {
             problem =
                 "This plan changed: \(removed) was removed. Today is up to date; press Start again."
         } catch {
-            problem = "The session couldn't be saved to the journal, so it didn't start. Try again."
+            problem =
+                "The session couldn't be saved to your practice history, so it didn't start. "
+                + "Try again."
         }
     }
 
