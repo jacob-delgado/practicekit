@@ -49,6 +49,29 @@ final class SongStatusUITests: UITestCase {
         app.typeKey(.escape, modifierFlags: [])
     }
 
+    /// The only check that a status set in one window reaches the other
+    /// windows' sidebars (`SongStatusModel.set`'s notice).
+    @MainActor
+    func testAStatusSetInOneWindowMovesTheSongInTheOther() throws {
+        // Arrange: a second window in front of the first
+        let app = FixtureLibrary(songs: ["Song A", "Song B"]).launch()
+        XCTAssertTrue(app.outlines["Songs"].staticTexts["Song A"].appears(within: 10))
+        let (front, back) = openSecondWindow(in: app)
+        let frontSidebar = front.outlines["Songs"]
+        XCTAssertTrue(frontSidebar.staticTexts["Song A"].appears(within: 10))
+
+        // Act: Working On, from Song A's row in the front window
+        frontSidebar.staticTexts["Song A"].rightClick()
+        frontSidebar.menuItems["Working On"].click()
+
+        // Assert: both windows group it
+        XCTAssertTrue(
+            frontSidebar.staticTexts["Working On"].appears(within: 5), "the front window groups it")
+        XCTAssertTrue(
+            back.outlines["Songs"].staticTexts["Working On"].appears(within: 5),
+            "so does the window behind")
+    }
+
     @MainActor
     func testThePlayerSetsTheStatusAndShowsTimeOnTheSong() throws {
         // Arrange

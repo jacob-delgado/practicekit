@@ -57,6 +57,8 @@ final class SongStatusModel {
         return "\(Self.title(status)) \(day)"
     }
 
+    /// Sets `song`'s status for the person, and tells the other windows,
+    /// whose sidebars group it too (``songStatusChanged``).
     func set(_ status: SongProgress.Status, for song: Song) {
         guard let person else { return }
         let songID = song.id
@@ -66,6 +68,7 @@ final class SongStatusModel {
             #endif
             try journal.setStatus(status, of: songID, for: person)
             refresh()
+            NotificationCenter.default.post(name: .songStatusChanged, object: self)
         }
     }
 
@@ -138,4 +141,10 @@ final class SongStatusModel {
         case .fullyLearned: "Mastered"
         }
     }
+}
+
+extension Notification.Name {
+    /// A song's status was set (the model that set it is the object): the
+    /// other windows' models read the statuses again.
+    static let songStatusChanged = Notification.Name("PracticeKitSongStatusChanged")
 }
