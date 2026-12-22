@@ -25,7 +25,8 @@ extension TimingScreens {
 
     /// The Quiz screen's open (`refresh()`'s `load`): every answer, the
     /// standings before today and now, and whether today's quiz was
-    /// taken.
+    /// taken. Nearly all of it is the read of every answer, into the
+    /// writing context, which its write after pays for too.
     func quizOpen() throws {
         let history = try quizRecords()
         let today = calendar.startOfDay(for: now)
@@ -34,9 +35,15 @@ extension TimingScreens {
         _ = try journal.quizDay(for: person, on: now, calendar: calendar)
     }
 
-    /// The planner at today's quiz's start (`begin(for:in:at:)`), less the
-    /// open's standings: every answer, the learned cards, and the day's
-    /// slots and first question planned over every answer.
+    /// The planner at today's quiz's start (`begin(for:in:at:)`): every
+    /// answer, the learned cards, and the day's slots and first question
+    /// planned over every answer. A floor for Start, not its cost: it
+    /// leaves out `begin`'s two `QuizRating.standings` passes and the
+    /// `startQuiz` write, and Start reads every answer again after the
+    /// open did, so the open and Start together take about twice this
+    /// row. About 94% of it is the read of every answer, the part
+    /// per-question summaries replace; the planner's own work is about
+    /// 20-25 ms.
     func quizPlanner() throws {
         let history = try quizRecords()
         let learned = Set(try journal.cardBoxes(for: person).filter { $0.value >= 2 }.keys)
