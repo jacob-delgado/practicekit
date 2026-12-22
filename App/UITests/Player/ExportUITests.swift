@@ -151,15 +151,15 @@ final class ExportUITests: UITestCase {
 
     /// While the export sheet shows, the File menu's commands that would
     /// show another sheet or a panel are dimmed, as one asked for meanwhile kept the
-    /// first from closing; Cancel brings them back, and ⌘E dims them
-    /// again.
+    /// first from closing, and so are those that change the song behind
+    /// it; Cancel brings them back, and ⌘E dims them again.
     @MainActor
     func testTheFileMenusSheetsAreDimmedUnderTheExportSheet() throws {
         // Arrange
         let app = openExportSheet()
         let sheets = [
-            "New Setlist…", "Import Songs…", "Export Practice Mixes…", "Move to Trash…",
-            "Share Practice Report…",
+            "New Setlist…", "Import Songs…", "Export Practice Mixes…", "Add to Setlist",
+            "Song Status", "Rename…", "Move to Trash…", "Share Practice Report…",
         ]
         let enabledInFile = { () -> [String] in
             app.menuBars.menuBarItems["File"].click()

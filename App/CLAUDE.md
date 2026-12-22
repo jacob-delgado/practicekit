@@ -63,7 +63,9 @@ package's Journal module, where its transitions are tested).
   people, the tempo corrector) while it's open, keyed by the host's
   `generation` so each open builds every model anew, and the journal
   screen while it isn't. A command reads `host.opened` and shows
-  nothing of a journal without one.
+  nothing of a journal without one; one that needs what a main window
+  shows (a song chosen) is dimmed in another window, never hidden, so
+  the menu keeps its shape (HIG, *The menu bar*).
 - **The journal is the app's, not the library's:** the host opens
   `Journal/` in the app's own folder in Application Support (a UI
   test's, `UITestJournal.appFolder`, in its library's temporary

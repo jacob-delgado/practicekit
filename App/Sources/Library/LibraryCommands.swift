@@ -75,21 +75,20 @@ struct LibraryCommands: Commands {
             .keyboardShortcut("e", modifiers: .command)
             .disabled(exporter == nil || windowShowsASheet)
             Divider()
-            // Nothing of a journal while it isn't open.
-            if let setlists {
+            // Nothing of a journal while it isn't open; dimmed, as the
+            // items beside them are, in a window that shows no song.
+            if journal != nil {
                 AddToSetlistMenu(song: library?.selectedSong, setlists: setlists) {
                     library?.selection = .setlists
                 }
                 .disabled(windowShowsASheet)
-            }
-            if let songStatus { statusMenu(songStatus) }
-            if let songRename {
+                statusMenu
                 Button("Rename…") {
                     SheetInFront.unlessShowing {
-                        if let song = library?.selectedSong { songRename.asked = song }
+                        if let song = library?.selectedSong { songRename?.asked = song }
                     }
                 }
-                .disabled(library?.selectedSong == nil || windowShowsASheet)
+                .disabled(library?.selectedSong == nil || songRename == nil || windowShowsASheet)
             }
             // The song the window shows, or Put Back for one chosen in the
             // Trash, as Finder's File menu swaps them; dimmed while a field
@@ -145,20 +144,23 @@ struct LibraryCommands: Commands {
 
     /// The song the window shows: where its person stands with it, checked,
     /// to set as its row's menu and the player do. Dimmed with no song
-    /// chosen, or nobody practicing.
-    private func statusMenu(_ songStatus: SongStatusModel) -> some View {
+    /// chosen, nobody practicing, or a sheet showing, as a change of the
+    /// song behind it would be made unseen.
+    private var statusMenu: some View {
         let song = library?.selectedSong
         return Menu("Song Status") {
             ForEach(SongProgress.Status.allCases, id: \.self) { status in
                 Toggle(
                     SongStatusModel.title(status),
                     isOn: Binding {
-                        song.map { songStatus.status(of: $0) == status } ?? false
+                        song.flatMap { songStatus?.status(of: $0) } == status
                     } set: { chosen in
-                        if chosen, let song { songStatus.set(status, for: song) }
+                        if chosen, let song, !SheetInFront.isShowingNow {
+                            songStatus?.set(status, for: song)
+                        }
                     })
             }
         }
-        .disabled(song == nil || songStatus.person == nil)
+        .disabled(song == nil || songStatus?.person == nil || windowShowsASheet)
     }
 }
