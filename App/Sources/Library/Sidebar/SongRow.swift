@@ -2,8 +2,9 @@ import Library
 import SwiftUI
 
 /// A song's row in the sidebar. A song that can't play says so: its icon
-/// a crossed-out note, and in words in its help and to VoiceOver, which
-/// can't see the icon.
+/// a crossed-out note, "Can't play" to VoiceOver, which can't see the
+/// icon, and why in its help, which VoiceOver reads after the name and
+/// that value, so the help says neither again.
 struct SongRow: View {
     let song: Song
 
@@ -12,8 +13,7 @@ struct SongRow: View {
             row
         } else {
             row.help(
-                "\(song.name) can't play: its separated tracks are missing. Choose Import Again… in its menu to play it."
-            )
+                "Its separated tracks are missing. Choose Import Again… in its menu to play it.")
         }
     }
 
@@ -34,14 +34,16 @@ struct SongRow: View {
         .accessibilityValue(song.isPlayable ? "" : "Can't play")
     }
 
-    /// The song's name, the whole of it in its help only where the
-    /// sidebar cuts it short: help is read to VoiceOver after the name,
-    /// so a name shown whole would be heard twice.
+    /// The song's name, the whole of it in a tooltip where the sidebar
+    /// cuts it short: help sets the accessibility hint as well as the
+    /// tooltip, and VoiceOver reads the whole name already, so the hint
+    /// is cleared and the name read once. A row that can't play keeps
+    /// its help for why.
     @ViewBuilder private var name: some View {
         if song.isPlayable {
             ViewThatFits(in: .horizontal) {
                 Text(song.name)
-                Text(song.name).help(song.name)
+                Text(song.name).help(song.name).accessibilityHint(Text(""))
             }
         } else {
             Text(song.name)
