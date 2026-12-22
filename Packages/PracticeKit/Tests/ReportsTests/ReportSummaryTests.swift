@@ -88,7 +88,7 @@ struct ReportSummaryTests {
         // Assert
         #expect(
             summary == [
-                "Practiced on 3 days: 53 of 60 min",
+                "Practiced on 3 days: 53 of 60 minutes",
                 "Cold runs clean: 2 of 3",
                 "Chord changes in a minute, G→C: first 18, best 26, last 26",
                 "Felt: 2 too hard, 1 about right",
@@ -111,7 +111,7 @@ struct ReportSummaryTests {
         // Assert: one day, no feelings said
         #expect(
             summary == [
-                "Practiced on 1 day: 10 of 10 min",
+                "Practiced on 1 day: 10 of 10 minutes",
                 "Cold runs clean: 1 of 1",
                 "Chord changes in a minute, G→C: 21",
             ])
@@ -155,7 +155,7 @@ struct ReportSummaryTests {
         let summary = report.summary()
 
         // Assert: 30 minutes, not four 8s
-        #expect(summary.first == "Practiced on 1 day: 30 of 40 min")
+        #expect(summary.first == "Practiced on 1 day: 30 of 40 minutes")
     }
 
     @Test func theDaysAreTheOnesThePersonPracticedOnWhereTheyLive() throws {
@@ -177,7 +177,7 @@ struct ReportSummaryTests {
 
         // Assert: two days, whatever the reviewer's time zone
         #expect(report.calendar.timeZone == auckland)
-        #expect(report.summary().first == "Practiced on 2 days: 20 of 20 min")
+        #expect(report.summary().first == "Practiced on 2 days: 20 of 20 minutes")
     }
 
     @Test func daysWithNoSessionHaveNothingToSum() throws {

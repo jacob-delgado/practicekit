@@ -377,6 +377,11 @@ The root's binding references apply; these are the decisions already made:
   control everywhere looks and works alike.
 - **Copy is plain and short**: "Slower" and "Key", not "time ratio" and
   "semitones", in primary UI.
+- **A duration is spelled out in a sentence or a summary** ("Practiced on
+  4 days: 95 of 120 minutes", "7 minutes, 40 seconds"); a control, a
+  chart's note and a list's row may say "min", where space is short and
+  the row's shape says what it counts ("15 min", "22 of 30 min · 14
+  clean").
 
 ## Accessibility is enforced
 

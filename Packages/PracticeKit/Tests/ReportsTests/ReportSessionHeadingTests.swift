@@ -57,7 +57,7 @@ struct ReportSessionHeadingTests {
         // Assert
         let day = try Self.said(Self.monday)
         #expect(
-            heading == "\(day): 7 of 10 min, Song A (full speed 92 BPM), felt about right")
+            heading == "\(day): 7 of 10 minutes, Song A (full speed 92 BPM), felt about right")
     }
 
     /// The session is Monday's in UTC and Tuesday's in Auckland.
@@ -105,7 +105,7 @@ struct ReportSessionHeadingTests {
 
         // Assert
         let day = try Self.said(Self.monday)
-        #expect(heading == "\(day): 7 of 10 min, Song A\(said)")
+        #expect(heading == "\(day): 7 of 10 minutes, Song A\(said)")
     }
 
     /// A song is named by the title the journal keeps, the last a person
@@ -121,6 +121,6 @@ struct ReportSessionHeadingTests {
 
         // Assert
         let day = try Self.said(Self.monday)
-        #expect(heading == "\(day): 7 of 10 min, Harbor Road")
+        #expect(heading == "\(day): 7 of 10 minutes, Harbor Road")
     }
 }
