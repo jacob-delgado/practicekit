@@ -192,7 +192,7 @@ struct PlayView: View {
     @ViewBuilder
     private var notice: some View {
         if case .unavailable(let problem) = model.state {
-            InputProblemView(problem: problem)
+            InputProblemView(problem: problem, turnOn: model.toggleTitle)
         } else if model.needsHeadphones {
             Label(
                 "Use headphones: the Mac's microphone would hear its own speakers.",

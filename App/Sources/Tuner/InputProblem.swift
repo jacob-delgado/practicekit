@@ -6,20 +6,24 @@ import SwiftUI
 enum InputProblem: Equatable {
     /// The person hasn't let PracticeKit use the microphone.
     case microphoneNotAllowed
-    /// No sound input is connected, or none is chosen.
+    /// No sound input is connected, or none is chosen; also one chosen
+    /// whose sound won't start, which recording a take can't tell apart.
     case noInput
     /// The input stopped while playing: unplugged, most likely.
     case inputStopped
 
-    /// What happened and what to do, in a sentence or two.
-    var sentence: String {
+    /// What happened and what to do, in a sentence or two; `turnOn`
+    /// names the button that starts the input again after it stopped,
+    /// "Turn Amp On", where the screen has one.
+    func sentence(turnOn: String? = nil) -> String {
         switch self {
         case .microphoneNotAllowed:
             "PracticeKit can't hear your guitar: it isn't allowed to use the microphone."
         case .noInput:
             "No sound input is connected. Connect your guitar to your Mac, or choose a microphone in Sound settings."
         case .inputStopped:
-            "Your guitar's sound stopped. Check that your guitar is still connected to your Mac, then choose Turn Amp On."
+            "Your guitar's sound stopped. Check that your guitar is still connected to your Mac"
+                + (turnOn.map { ", then choose \($0)." } ?? ".")
         }
     }
 
@@ -76,11 +80,14 @@ enum InputProblem: Equatable {
 struct InputProblemView: View {
     let problem: InputProblem
     var alignment = HorizontalAlignment.leading
+    /// The screen's button that starts the input again, as it reads now:
+    /// "Turn Amp On", or "Turn Sound On".
+    var turnOn: String?
     @Environment(\.openURL) private var openURL
 
     var body: some View {
         VStack(alignment: alignment, spacing: 8) {
-            Text(problem.sentence)
+            Text(problem.sentence(turnOn: turnOn))
                 .multilineTextAlignment(alignment == .center ? .center : .leading)
                 .fixedSize(horizontal: false, vertical: true)
             if let settings = problem.settings {
@@ -95,6 +102,12 @@ struct InputProblemView: View {
 
 #Preview("No input") {
     InputProblemView(problem: .noInput)
+        .frame(width: 480)
+        .padding()
+}
+
+#Preview("The sound stopped, on Play with My Pedal's sound") {
+    InputProblemView(problem: .inputStopped, turnOn: "Turn Sound On")
         .frame(width: 480)
         .padding()
 }
