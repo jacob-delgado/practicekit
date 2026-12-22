@@ -1,4 +1,5 @@
 import Foundation
+import PracticeVocabulary
 import SwiftData
 
 /// One day of a person's journal, computed from what was recorded.

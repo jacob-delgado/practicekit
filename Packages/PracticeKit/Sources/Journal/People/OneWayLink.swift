@@ -1,4 +1,5 @@
 import Foundation
+import PracticeVocabulary
 import SwiftData
 
 /// A row's to-one link to a parent that keeps no list of its rows: the
