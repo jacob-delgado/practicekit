@@ -28,7 +28,7 @@ public struct DayNumber: RawRepresentable, Hashable, Comparable, Sendable {
 
     /// The day the journal kept as `rawValue`, which it only ever keeps
     /// from a day.
-    init(kept rawValue: Int) {
+    package init(kept rawValue: Int) {
         self.rawValue = rawValue
     }
 
@@ -51,7 +51,9 @@ public struct DayNumber: RawRepresentable, Hashable, Comparable, Sendable {
     /// The raw values of the days that begin within `interval` in
     /// `calendar`'s time zone, for a read of a range of kept days: of the
     /// days kept alone, however far the interval reaches.
-    static func rawValues(beginningIn interval: DateInterval, in calendar: Calendar) -> Range<Int> {
+    package static func rawValues(
+        beginningIn interval: DateInterval, in calendar: Calendar
+    ) -> Range<Int> {
         let first = firstBeginning(atOrAfter: interval.start, in: calendar)
         let end = firstBeginning(atOrAfter: interval.end, in: calendar)
         return first..<end
@@ -59,7 +61,7 @@ public struct DayNumber: RawRepresentable, Hashable, Comparable, Sendable {
 
     /// The raw values of the days of the calendar year of the day
     /// `rawValue`.
-    static func rawValues(ofYearOf rawValue: Int) -> Range<Int> {
+    package static func rawValues(ofYearOf rawValue: Int) -> Range<Int> {
         let year = gmt.component(.year, from: midnightGMT(of: rawValue))
         guard let first = gmt.date(from: DateComponents(year: year, month: 1, day: 1)),
             let next = gmt.date(from: DateComponents(year: year + 1, month: 1, day: 1))

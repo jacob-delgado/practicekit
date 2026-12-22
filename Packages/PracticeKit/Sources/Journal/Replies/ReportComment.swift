@@ -1,4 +1,5 @@
 import Foundation
+import PracticeVocabulary
 import SwiftData
 
 /// A reviewer's comment from a report reply: on one session, on a day, or

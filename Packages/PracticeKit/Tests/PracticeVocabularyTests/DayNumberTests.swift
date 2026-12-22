@@ -1,5 +1,5 @@
 import Foundation
-import Journal
+import PracticeVocabulary
 import Testing
 
 /// A calendar day as the journal keeps it: the count of days from

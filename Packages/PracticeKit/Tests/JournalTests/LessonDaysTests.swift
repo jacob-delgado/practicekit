@@ -1,5 +1,6 @@
 import Foundation
 @_spi(JournalInvariants) import Journal
+import PracticeVocabulary
 import Testing
 
 @MainActor
