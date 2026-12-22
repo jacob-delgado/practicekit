@@ -133,6 +133,10 @@ struct MainWindow: View {
                 sidebar
             } detail: {
                 detail
+                    // Every page draws its own title: the toolbar's would
+                    // repeat it. The window keeps its title, which the
+                    // Window menu, Mission Control and VoiceOver name it by.
+                    .toolbar(removing: .title)
                     // Everything shown of the person before goes with
                     // their models: sheets close, reads stop.
                     .id(models.personal.id)

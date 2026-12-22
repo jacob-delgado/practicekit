@@ -292,6 +292,19 @@ The root's binding references apply; these are the decisions already made:
   sidebar; transport (play, loop, speed) in the toolbar; the mixer in an
   Inspector (`.inspector`); preferences in a `Settings` scene with an
   Advanced pane. Use system controls before custom ones.
+- **A window whose page draws its own title hides the toolbar's**
+  (`.toolbar(removing: .title)`), so the title isn't said twice, one
+  above the other, and keeps its window title (`.navigationTitle`,
+  naming what it shows), which the Window menu, Mission Control and
+  VoiceOver still name it by: the removal is visual only (Apple's
+  *Customizing window styles and state-restoration behavior in
+  macOS*). Every page of the main window draws its own (its title
+  style, or an empty state's), so the detail column hides it for all of
+  them, a new page too; the Review window hides it where it shows its
+  person's practice. A window that draws none (the Metronome, the
+  Tuner, Settings) keeps it. The subtitle goes with the title, so a
+  page says on itself what a subtitle would (SwiftLint's
+  `no_navigation_subtitle`).
 - **Keyboard first.** A guitarist's hands are on the guitar, and a
   page-turner pedal sends keys. Space always plays and pauses, Return and
   Delete are Clean and Miss in a session, and no text field takes focus by

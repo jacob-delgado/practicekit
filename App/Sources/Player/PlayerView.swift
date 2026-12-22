@@ -106,7 +106,6 @@ struct PlayerView: View {
             // until AppKit stops the app (seen on CI's 1024-point screen).
             .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
             .navigationTitle(model.song.name)
-            .navigationSubtitle(subtitle)
             .toolbar { toolbar }
             .modifier(SetlistPlayback(model: model))
             .modifier(TuningSheetPresenter(model: model))
@@ -285,8 +284,6 @@ struct PlayerView: View {
             }
         }
     }
-
-    private var subtitle: String { model.tempoLine ?? "" }
 
     /// Follows the play position while playing; the waveform's playhead
     /// reads it on every display frame itself.
