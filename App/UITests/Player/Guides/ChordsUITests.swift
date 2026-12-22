@@ -211,7 +211,7 @@ final class ChordsUITests: UITestCase {
         XCTAssertTrue(
             app.staticTexts[
                 "A first draft from the sound replaces the chords you added by hand. "
-                    + "Edit\u{00A0}›\u{00A0}Undo brings them back."
+                    + "While this song is open, Edit\u{00A0}›\u{00A0}Undo brings them back."
             ].exists, "the question says Undo brings them back")
         app.buttons["Replace Chords"].firstMatch.click()
 
