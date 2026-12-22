@@ -111,28 +111,40 @@ Over that fails, once for all the windows. Try Again that works opens
 every window afresh.
 
 **When the journal started afresh,** the main window says so once, as an
-alert titled "PracticeKit started a new practice history." whatever the
-cause, with *OK* (Return) and *Show in Finder*, by a flag in
-the app's settings. After a change of shape set the earlier journal
-aside, once per journal version: "This version can't read your earlier
-practice history, so everyone's practice days, streaks, goals and
-progress start again from today. Your earlier history is kept on this
-Mac, not deleted. Your songs are still in your library: click Add Again
-at the bottom of the window to list them." (*Songs*, *Songs PracticeKit
-has no details for*), saying what starts again, as an empty Journal and
-a streak of none would otherwise read as a fault. Show in Finder shows the journal set aside last. For a library that keeps a
-journal of its own, as builds before this one kept it
-(`.practicekit/journal.store`), checked at launch and at each library
-opened, once ever, as the library keeps it until the person removes it:
-"This version keeps practice history and songs in a new way, so
-everyone's practice days, streaks, goals and progress start again from
-today. Your earlier history and songs are kept on this Mac, not deleted.
-Click Import Songs to add them again." That library's songs sit in
-folders named as songs were then, which the scan for songs without
-details doesn't read, so this never shows beside Add Again's notice. Show in Finder shows
-the library. With both
-due, the change of shape is said first, and the other at the next
-launch.
+alert with *OK* (Return) and *Show in Finder*, by a flag in the app's
+settings. After a change of shape set the earlier journal aside, once
+per journal version, it is titled "PracticeKit started a new practice
+history." and says "This version can't read your earlier practice
+history, so PracticeKit started a new practice history today: the
+people who practice here, their streaks, goals, progress and recorded
+takes, your setlists, and your songs' sections, chords and lyrics, and
+any key, tempo, tuning or capo you set, all start again. The earlier
+history stays on this Mac and its takes stay in your library folder,
+but PracticeKit can't show them again. Click Add Again at the bottom of
+the window to list your songs. Anyone else who practices here can be
+added again: click the name at the top of the sidebar, then Add a
+Person." (*Songs*, *Songs PracticeKit has no details for*), saying what
+starts again, as an empty Journal and a streak of none would otherwise
+read as a fault. Show in Finder shows the journal set aside last. For a
+library that keeps a journal of its own, as builds before this one kept
+it (`.practicekit/journal.store`), checked at launch and at each library
+opened, once ever, as the library keeps it until the person removes it,
+it is titled "PracticeKit can't read this library's practice history."
+and says "This library holds a practice history from an earlier
+version, which this version can't read: the people who practiced with
+it, their streaks, goals, progress and recorded takes, its setlists,
+and its songs' sections, chords and lyrics, and any key, tempo, tuning
+or capo set for them. That history and its takes stay in this
+library's folder, but PracticeKit can't show them. To practice its
+songs, import their original song files: click Import Songs. Anyone
+else who practices here can be added again: click the name at the top
+of the sidebar, then Add a Person." It claims no new start, as it may
+show long after this version's history began: for a library chosen in
+Settings, or at the launch after a change of shape's notice. That
+library's songs sit in folders named as songs were then, which the scan
+for songs without details doesn't read, so this never shows beside Add
+Again's notice. Show in Finder shows the library. With both due, the
+change of shape is said first, and the other at the next launch.
 
 ### Sidebar
 
@@ -196,7 +208,10 @@ Two strips stay visible on every screen, and the bar holds the click:
 2. **Player and session bar** (iTunes-style): back to loop start, play/pause,
    stop; a display with the song or current step ("Step 2 of 7: Cold run",
    just "Cold run" where that doesn't fit, and the session's time and the
-   step's, or the step's alone, never cut mid-word), a progress strip, BPM, key
+   step's, or the step's alone, never cut mid-word; with a song open, its
+   position and length, "0:00 of 3:24", or the position alone where both
+   don't fit, never a length cut mid-number, VoiceOver hearing both either
+   way, in digits that don't shift as they tick), a progress strip, BPM, key
    and the step's count of clean in a row, "0 of 5" over "in a row" (not
    "0 clean", which read just after a clean cold run as the Clean not
    taken), which VoiceOver hears as the dots say it; until the day's cold
@@ -1823,8 +1838,10 @@ suggestion the user takes is recorded.
   another Mac or a Debug build), aren't listed: a notice above the
   player bar says what comes back and what doesn't, "3 songs in your
   library aren't listed: PracticeKit no longer has their details. Add
-  Again lists them with their tracks; their sections, chords and lyrics
-  need marking again.", once a read opened every song folder, with *Add
+  Again lists them with their tracks. Their names come back only from
+  mixes you exported; their sections, chords and lyrics, and any key,
+  tempo, tuning or capo you set, need setting up again.", once a read
+  opened every song folder, with *Add
   Again* and *Dismiss*, which puts it away until another such song is
   found
   (its help: "Dismiss. File › Add Songs Again still lists them.").
@@ -1835,7 +1852,8 @@ suggestion the user takes is recorded.
   them again, at no gain, as theirs was kept only in the history; its
   name, artist and album from its newest tagged mix (less what export
   added), else from its newest mix's file name, else "A song without a
-  name"; and its tab, when exactly one is beside it. Its sections,
+  name" and its length, "A song without a name (4:12)", so rows can be
+  told apart; and its tab, when exactly one is beside it. Its sections,
   chords, lyrics and practice were the history's, so it starts without
   them; its help says so, and that the tracks may play a little quieter
   than before: import kept them below full scale, and the gain that
@@ -1851,9 +1869,9 @@ suggestion the user takes is recorded.
   then shows, as their folders are named by number. A folder with no
   whole tracks is
   never listed. VoiceOver says the notice as it appears and as it
-  changes, once for all the windows. It is blue, with a list of notes,
-  as an offer, never the problems' yellow, and a line parts it from the
-  banner of problems when both show.
+  changes, once for all the windows. It is blue, with an arrow turning
+  back, as an offer, never the problems' yellow, and a line parts it from
+  the banner of problems when both show.
 - **The window reads the songs after it opens**, away from the main
   thread, and shows no screen until that first read ends: not read yet
   isn't no songs, so a screen never offers to import some, or plans the
@@ -2024,11 +2042,23 @@ suggestion the user takes is recorded.
   them as they came: *Find Chords Again…*, "Replace your corrected
   chords?", for a draft found and corrected, and *Find Chords…*,
   "Replace the chords you added?", for chords typed in by hand and never
-  found; the ellipsis only then. It says *Edit › Undo* brings them back:
+  found; the ellipsis only then. It says that, while the song is open,
+  *Edit › Undo* brings them back (Undo closes with the player, and a
+  replacing draft found after that is let go):
   *Undo Find Chords*, after any find, puts back the chords it replaced,
   as they came (found, corrected or added), and *Redo* the draft. The
   journal decides, as another window may have changed them since; a
-  change made there since stays, and ends Undo and Redo here.
+  change made there since stays, and ends Undo and Redo here. While a
+  draft is found, "Finding chords…" and a spinner stand in Find Chords'
+  place, and "No chords yet…" stays where there were none. Chords all
+  taken out, by Remove or by Undo, read as none: the lane says "No
+  chords yet…" again, with no easier capo, and Find Chords asks
+  nothing. A draft refused for chords changed while it was found says
+  who changed them: this window, by a correction or by Undo or Redo of
+  Find Chords ("You changed the chords while they were being found, so
+  the draft didn't replace them."), or another ("These chords were
+  changed in another window, so the draft found didn't replace
+  them."), each ending "Find the chords again to replace them."
 - **Tab** (#36): *Show Tab* (⌃⌘T) shows a tab imported from Guitar Pro 7/8
   (`.gp`) or MusicXML (`.musicxml`, `.mxl`), kept beside the song as it came
   under a name of its own, `tab-<its ID>.<ext>`; the journal keeps which
@@ -3564,11 +3594,12 @@ A report is one `.practicekit` file sent by AirDrop, Messages, Mail or Files.
   *File › Put Back* (⌘⌫, in place of *Move to Trash…*, as Finder's File
   menu swaps them) while the row is chosen, which shows "“Harbor Road”
   Is in the Trash", "Moved to the Trash yesterday. Put it back to
-  practice it again. Emptying the Trash removes it for good; its
-  practice history stays." ("just now" within the minute), with *Put
-  Back*. Put Back moves the folder back into the library's Songs folder,
-  then the history notes it, in one turn, and opens the song once the
-  library read again lists it, the Trash's screen showing till then; a
+  practice it again. Emptying the Trash removes it for good, with every
+  take recorded along with it; its practice history stays." ("just now"
+  within the minute), with *Put Back*. Put Back moves the folder back
+  into the library's Songs folder, then the history notes it, in one
+  turn, and opens the song once the library read again lists it, the
+  Trash's screen showing till then; a
   note the
   history refuses, carrying on, leaves the folder back, and the library
   read again finds the song ready. It moves
