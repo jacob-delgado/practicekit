@@ -234,4 +234,26 @@ struct ReviewModelTests {
                 + "on from. If you quit now, comments you send Sam next may show up twice for "
                 + "Sam.")
     }
+
+    @Test(arguments: [
+        PracticeReport.OtherVersion.older(personName: "Sam"), .newer(.report),
+    ])
+    func aReportAnotherVersionWroteSaysSoInTheWindow(
+        refusal: PracticeReport.OtherVersion
+    ) throws {
+        // Arrange
+        let model = ReviewModel(
+            url: URL(filePath: "/Reports/Sam.practicekit"), readReport: { _ in throw refusal },
+            drafts: nil)
+
+        // Act
+        model.read()
+
+        // Assert
+        guard case .unreadable(let why) = model.state else {
+            Issue.record("The report was read")
+            return
+        }
+        #expect(why == .otherVersion(refusal))
+    }
 }

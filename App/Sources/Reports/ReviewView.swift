@@ -360,7 +360,18 @@ private struct UnreadableReport: View {
                         NSWorkspace.shared.activateFileViewerSelecting([url])
                     }
                 ])
+        case .otherVersion(let otherVersion):
+            EmptyStateView(
+                title: "Can't Read This Report", symbol: "doc.questionmark",
+                message: otherVersion.sentence, actions: actions(for: otherVersion))
         }
+    }
+
+    /// Check for Updates… for a newer version's report, where the app has
+    /// it; nothing for an older one's, which its person shares again.
+    private func actions(for otherVersion: PracticeReport.OtherVersion) -> [EmptyStateView.Action] {
+        guard case .newer = otherVersion, let checkForUpdates else { return [] }
+        return [.init(title: "Check for Updates…", perform: checkForUpdates)]
     }
 }
 
@@ -399,6 +410,24 @@ private struct UnreadableReport: View {
             throw DecodingError.dataCorrupted(
                 .init(codingPath: [], debugDescription: "A newer report's field"))
         },
+        checkForUpdates: {}
+    )
+    .frame(width: 680, height: 800)
+}
+
+#Preview("A report from an older version") {
+    ReviewView(
+        url: previewReportURL, people: .preview(["Ms. Lee"], role: .teacher),
+        readReport: { _ in throw PracticeReport.OtherVersion.older(personName: "Sam") },
+        checkForUpdates: {}
+    )
+    .frame(width: 680, height: 800)
+}
+
+#Preview("A report from a newer version") {
+    ReviewView(
+        url: previewReportURL, people: .preview(["Ms. Lee"], role: .teacher),
+        readReport: { _ in throw PracticeReport.OtherVersion.newer(.report) },
         checkForUpdates: {}
     )
     .frame(width: 680, height: 800)
