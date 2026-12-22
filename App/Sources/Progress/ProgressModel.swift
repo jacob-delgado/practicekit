@@ -464,6 +464,10 @@ struct ProgressFigures {
     /// The range they cover.
     let range: ProgressModel.Range
     /// The moment they were read up to: the charts' days end with its day.
+    /// A write made while they were read, a slice at a time, may show in
+    /// part (a session ended meanwhile may count in the streak but not in
+    /// the range's figures); the next open or change of range reads it
+    /// whole.
     let readAt: Date
     /// Whether the person has nothing at all to show yet, in any range:
     /// no practice day, minute of chord changes, card, quiz, song placed

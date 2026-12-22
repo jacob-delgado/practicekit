@@ -16,7 +16,11 @@ extension Journal {
     /// `between` awaited before each part, so no part reads the song's
     /// whole history, and no two of the household's scans share one:
     /// its sessions as ids, its review steps as ids, then their runs a
-    /// few hundred sessions a part, then the reviews' and the goals.
+    /// few hundred sessions a part, then the reviews' and the goals. A
+    /// write landing between parts may be counted in part, so the count
+    /// matches neither the journal before it nor after: it says what a
+    /// correction would move before one is chosen, and the correction's
+    /// save depends on nothing counted.
     public func tempoMoves(
         ofSong song: SongID, between: () async throws -> Void
     ) async throws -> (bestCleanSpeed: Double?, moved: Int) {
