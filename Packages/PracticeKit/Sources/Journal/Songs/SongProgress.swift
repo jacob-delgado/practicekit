@@ -129,12 +129,12 @@ public struct SongTime: Equatable, Sendable {
     public let canPlaySince: Date?
 
     /// The time with `play` added, as a read once `play` is kept would
-    /// say: its seconds as practice if counted so, else as playing, and a
-    /// revisit if it began after the song reached Can play. A screen
-    /// holding the time adds what it keeps so, rather than read it all
+    /// say: its seconds as playing, and a revisit if it began after the
+    /// song reached Can play. A window holding the time adds each play
+    /// kept so (``Journal/songTimeChanged``), rather than read it all
     /// again.
-    public func adding(_ play: PlayTime) -> SongTime {
-        adding(TimeSpent(play))
+    public func adding(_ play: SongPlay) -> SongTime {
+        adding(play.spent)
     }
 
     /// The time with `spent` added, a revisit if it began after the song
@@ -156,7 +156,7 @@ extension SongTime {
 }
 
 /// A session on a song or a play of it, as its time adds up.
-struct TimeSpent {
+struct TimeSpent: Equatable, Sendable {
     let id: UUID
     let startedAt: Date
     let practice: Double

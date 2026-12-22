@@ -16,9 +16,10 @@ final class SongStatusModel {
     private(set) var times: [SongID: SongTime] = [:]
     /// The reads of time Try Again has asked for.
     private var timeReadAttempts = 0
-    /// How many of the person's sessions on each song have ended since
-    /// this model began, in any window: each changed the song's time.
-    private var sessionsEnded: [SongID: Int] = [:]
+    /// How many changes to each song's time since this model began, in
+    /// any window, only a read can show: practice on it (a session ended,
+    /// a play counted), or a play kept before its time was read here.
+    private var timeChanges: [SongID: Int] = [:]
     /// The song that can play the person spent time with last, as last
     /// read (``readPracticedLast(among:)``).
     private(set) var practicedLastID: SongID?
@@ -79,14 +80,14 @@ final class SongStatusModel {
 
     /// What the person's time with a song is read again on: the song,
     /// whose time it is, its group, as revisits count from Can Play, and
-    /// a session of theirs on it ending, wherever it ran. Never on playing
-    /// or pausing: a pause adds its play to the time held
-    /// (``recorder(forPlaying:)``).
+    /// a change to it only a read can show, from any window. Never on
+    /// playing or pausing: a play kept adds to the time held
+    /// (``timeChanged(_:)``).
     struct TimeRead: Equatable {
         let song: SongID
         let person: UUID?
         let status: SongProgress.Status?
-        let sessionsEnded: Int
+        let changes: Int
         /// Try Again after a read failed reads again too.
         let attempt: Int
     }
@@ -95,14 +96,20 @@ final class SongStatusModel {
     func timeRead(of song: Song) -> TimeRead {
         TimeRead(
             song: song.id, person: person?.id, status: status(of: song),
-            sessionsEnded: sessionsEnded[song.id] ?? 0, attempt: timeReadAttempts)
+            changes: timeChanges[song.id] ?? 0, attempt: timeReadAttempts)
     }
 
-    /// Has the time of `ended`'s song read again once it is the person's,
-    /// whichever window it ran in, this one too: its time changed.
-    func sessionEnded(_ ended: EndedSession) {
-        guard ended.person == person?.id, let song = ended.song else { return }
-        sessionsEnded[song, default: 0] += 1
+    /// Takes `change` to the person's time with its song, whichever
+    /// window made it, this one too: a play kept joins the time held, as a
+    /// read would count it; practice, or a play kept as the time was still
+    /// first read, which that read may have missed, has it read again.
+    func timeChanged(_ change: SongTimeChange) {
+        guard change.person == person?.id else { return }
+        if case .played(let play) = change.change, let held = times[change.song] {
+            times[change.song] = held.adding(play)
+        } else {
+            timeChanges[change.song, default: 0] += 1
+        }
     }
 
     /// Reads the person's time with `song` into ``times``, a slice at a
@@ -141,8 +148,8 @@ final class SongStatusModel {
     /// What records time just playing `song` outside a session, once it
     /// ends, for the person practicing now: someone chosen meanwhile
     /// doesn't take it, and someone removed meanwhile takes it with them.
-    /// The play kept joins the time held with the song, as a read would
-    /// count it.
+    /// The play kept joins the time held with the song in every window
+    /// (``timeChanged(_:)``).
     func recorder(forPlaying song: Song) -> (Date, Double) -> Void {
         let player = person?.id
         return { [self] start, seconds in
@@ -153,12 +160,11 @@ final class SongStatusModel {
     private func recordPlay(of song: Song, by personID: UUID?, from start: Date, seconds: Double) {
         guard let personID else { return }
         let songID = song.id
-        problems.attempt(.notSaved("your time just playing")) { [self] in
-            guard let person = try journal.people().first(where: { $0.id == personID }),
-                let play = try journal.recordPlay(
-                    of: songID, for: person, from: start, seconds: seconds)
-            else { return }
-            times[songID] = times[songID]?.adding(play)
+        problems.attempt(.notSaved("your time just playing")) { [journal] in
+            guard let person = try journal.people().first(where: { $0.id == personID }) else {
+                return
+            }
+            try journal.recordPlay(of: songID, for: person, from: start, seconds: seconds)
         }
     }
 
