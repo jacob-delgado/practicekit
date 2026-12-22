@@ -70,6 +70,15 @@ public struct CountIn: Equatable, Sendable {
     func frame(ofClick index: Int) -> Int {
         Int((firstClick + Double(index) * spacing).rounded())
     }
+
+    /// The song frame of its last click, counting in to song frame
+    /// `entry` at `speed`: the beat before the song comes in, where a
+    /// pickup or an early strum is played. `entry` itself with no clicks.
+    public func songFrame(ofLastClickCountingInTo entry: Int, atSpeed speed: Double) -> Int {
+        guard clicks > 0 else { return entry }
+        let outputFramesBefore = songStarts - frame(ofClick: clicks - 1)
+        return entry - Int((Double(outputFramesBefore) * speed).rounded())
+    }
 }
 
 /// Plays a ``CountIn`` on the render thread: its clicks, a block at a

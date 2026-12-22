@@ -20,11 +20,11 @@ final class TakeRecorder {
     private let slot = Handoff<Capture>()
     private var samples: [Float] = []
     private var startAnchor: TakeAnchor?
-    /// The song frame the take answers the song from: where the count-in
-    /// it began in brings the song in, else 0. The take is placed from
-    /// its first sample, the count-in's, but answers the song only from
-    /// there.
-    private var countedInTo = 0
+    /// Where the count-in the take began in brings the song in, and where
+    /// the take is kept from. The take is placed from its first sample,
+    /// the count-in's first click, but what it heard before its last beat
+    /// is left out.
+    private var countedIn = CountedIn.none
 
     init(engine: AVAudioEngine) {
         self.engine = engine
@@ -32,11 +32,10 @@ final class TakeRecorder {
 
     var isRecording: Bool { capture?.isOn.load(ordering: .relaxed) == true }
 
-    /// Starts capturing input `channel` (0 for input 1), for a take that
-    /// answers the song from frame `countedInTo`, where the count-in it
-    /// begins in brings the song in, 0 for none. The first time, the input
-    /// is connected, which restarts the engine once.
-    func start(channel: Int, countedInTo: Int) throws(Failure) {
+    /// Starts capturing input `channel` (0 for input 1), for a take begun
+    /// in the count-in `countedIn` says, ``CountedIn/none`` for none. The
+    /// first time, the input is connected, which restarts the engine once.
+    func start(channel: Int, countedIn: CountedIn) throws(Failure) {
         let input = engine.inputNode
         let format = input.inputFormat(forBus: 0)
         guard format.channelCount > 0, format.sampleRate > 0 else { throw .noInput }
@@ -57,7 +56,7 @@ final class TakeRecorder {
         }
         samples = []
         startAnchor = nil
-        self.countedInTo = countedInTo
+        self.countedIn = countedIn
         self.capture = capture
         slot.hand(capture)
         capture.isOn.store(true, ordering: .relaxed)
@@ -87,11 +86,24 @@ final class TakeRecorder {
             capturedAt: first, inputLatency: inputLatency, outputLatency: outputLatency,
             anchor: placing)
         let songFrames = Double(samples.count) * songRate / capture.sampleRate * placing.speed
-        guard Double(start) + songFrames > Double(countedInTo) else { return nil }
+        guard Double(start) + songFrames > Double(countedIn.songComesIn) else { return nil }
         return Recording(
             samples: samples, sampleRate: capture.sampleRate, songRate: songRate,
-            sourceStart: start, speed: placing.speed, countedInTo: countedInTo)
+            sourceStart: start, speed: placing.speed, countedIn: countedIn)
     }
+}
+
+/// Where a take begun in a count-in answers the song.
+struct CountedIn: Sendable {
+    /// The song frame the count-in brings the song in at: a take stopped
+    /// before it holds none of the song.
+    var songComesIn = 0
+    /// The song frame the take is kept from: the count-in's last beat,
+    /// where a pickup or an early strum is played.
+    var keptFrom = 0
+
+    /// A take begun with no count-in under way.
+    static let none = CountedIn()
 }
 
 /// A recording as the input heard it, placed against the song, before its
@@ -104,22 +116,28 @@ public struct Recording: Sendable {
     let speed: Double
     /// The song frame the take ends at, where it was recorded past.
     var end: Int?
-    /// The song frame a take begun in a count-in was counted in to, 0
-    /// where none was: what it heard before, in the count-in, answers none
-    /// of the song.
-    var countedInTo = 0
+    /// Where a take begun in a count-in answers the song: what it heard
+    /// before the count-in's last beat answers none of it.
+    var countedIn = CountedIn.none
 
     /// The song frame the take answers the song from.
-    var songStart: Int { max(sourceStart, countedInTo) }
+    var songStart: Int { max(sourceStart, countedIn.songComesIn) }
+
+    /// Seconds a cut fades over, in or out: short enough to keep a
+    /// strum's attack, long enough not to click.
+    private static let fadeSeconds = 0.010
 
     /// The take, its sound at the song's rate: work for off the main actor,
-    /// as a long take takes a while to convert.
+    /// as a long take takes a while to convert. Faded in and out where it
+    /// is cut: at the count-in's last beat or the song's first frame, and
+    /// at its end.
     public func take() -> Take {
+        let fade = Int((songRate * Self.fadeSeconds).rounded())
         let take = Take(
             samples: Take.resampled(samples, from: sampleRate, to: songRate),
-            sourceStart: sourceStart, speed: speed
-        ).starting(at: countedInTo)
-        return end.map(take.ending(at:)) ?? take
+            sourceStart: sourceStart, speed: speed, fadingInOver: fade
+        ).starting(at: countedIn.keptFrom, fadingInOver: fade)
+        return end.map { take.ending(at: $0, fadingOutOver: fade) } ?? take
     }
 }
 
