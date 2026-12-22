@@ -324,8 +324,9 @@ The root's binding references apply; these are the decisions already made:
     sheet's title is `Font.sheetTitle`;
   - all other text uses the system's text styles. A fixed point size is
     only for text drawn inside a figure, sized to it (fret numbers, a
-    chord box's fingers, a beat light), or for a readout read from the
-    guitar (the tuner's note, a clock, a tempo, the quiz's score).
+    chord box's fingers, a beat light), or for a readout read from a
+    distance, as from the guitar, past what a text style's size reaches:
+    the tuner's note, a clock, a tempo, the quiz's score.
 
   SwiftLint's `serif_only_in_titles` refuses the serif outside
   `PageTitle.swift`.
