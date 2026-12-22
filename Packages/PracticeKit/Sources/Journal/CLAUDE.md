@@ -274,8 +274,12 @@ maps the rest.
   tuner, a Review window's takes) takes each stage before any part
   takes the next. A part decides every stage
   (`take(_:toward:)` has no default), takes it synchronously, never
-  posting a notification or running a modal, and is held weakly. The
-  app's `PeopleModel` holds the switcher; the app's `CLAUDE.md`, *Who's
+  posting a notification or running a modal, and is held weakly.
+  Removing the person practicing hands over first
+  (`remove(_:handingOverTo:choosing:by:)`): their sessions end, the
+  next person is chosen, and only then does the removal begin, so no
+  screen of theirs is still reading as the journal ends their reads.
+  The app's `PeopleModel` holds the switcher; the app's `CLAUDE.md`, *Who's
   practicing*, says how a model takes part. It lives here, beside the
   SwiftData models, because what it switches between is the journal's
   `Person`. Tests: `PersonSwitchTests`, `PersonSwitcherTests`.

@@ -332,4 +332,80 @@ struct PersonSwitcherTests {
         // Assert: they practice
         #expect(switcher.person === sam)
     }
+
+}
+
+/// Removing someone hands over from them first.
+extension PersonSwitcherTests {
+    /// Removing who practices hands over first: every part closes for
+    /// them and builds for the next before the removal begins, so no
+    /// screen of theirs is still reading as their rows go.
+    @Test func aRemovalOfWhoPracticesHandsOverBeforeItBegins() throws {
+        // Arrange
+        let switcher = PersonSwitcher(practicing: alex)
+        let part = Part("part", log: log)
+        part.hold = .running
+        switcher.join(part)
+        log.entries.removeAll()
+
+        // Act
+        let removed = switcher.remove(alex, handingOverTo: sam, choosing: choose(on: switcher)) {
+            log.entries.append("removal begins, \(switcher.person?.name ?? "nobody") practicing")
+        }
+
+        // Assert
+        #expect(removed)
+        #expect(
+            log.entries == [
+                "part ends its session", "part stops", "part saves", "part closes",
+                "part builds for Sam", "removal begins, Sam practicing",
+            ])
+    }
+
+    @Test func aRemovalWithNoOneToHandOverToDoesntBegin() {
+        // Arrange
+        let switcher = PersonSwitcher(practicing: alex)
+        let part = Part("part", log: log)
+        switcher.join(part)
+        log.entries.removeAll()
+
+        // Act
+        let removed = switcher.remove(alex, handingOverTo: nil, choosing: choose(on: switcher)) {
+            log.entries.append("removal begins")
+        }
+
+        // Assert: their session ends, and they stay
+        #expect(!removed)
+        #expect(log.entries == ["part ends its session"])
+        #expect(switcher.person === alex)
+    }
+
+    @Test func aRemovalOfSomeoneNotPracticingBeginsAtOnce() {
+        // Arrange
+        let switcher = PersonSwitcher(practicing: alex)
+        let part = Part("part", log: log)
+        switcher.join(part)
+        log.entries.removeAll()
+
+        // Act
+        let removed = switcher.remove(sam, handingOverTo: alex, choosing: choose(on: switcher)) {
+            log.entries.append("removal begins")
+        }
+
+        // Assert
+        #expect(removed)
+        #expect(log.entries == ["removal begins"])
+        #expect(switcher.person === alex)
+    }
+
+    /// Chooses on `switcher` as the app does, a refusal recorded.
+    private func choose(on switcher: PersonSwitcher) -> (Person) -> Void {
+        { person in
+            do {
+                try switcher.choose(person)
+            } catch {
+                Issue.record("Choosing \(person.name) was refused: \(error)")
+            }
+        }
+    }
 }
