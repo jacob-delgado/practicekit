@@ -311,9 +311,11 @@ The root's binding references apply; these are the decisions already made:
 - **Secondary color only for large text.** The system secondary gray fails the
   audit's contrast check at body size on some displays (CI's did), so body
   text uses the primary color; secondary is for titles and larger, for
-  decorative symbols hidden from accessibility, and for a drawn chart's axis
+  decorative symbols hidden from accessibility, for a drawn chart's axis
   labels (bar and fret numbers, string names), as Swift Charts draws its
-  own. The system draws some body text gray on its own: a switch's
+  own, and for a sidebar count drawn as a row's `.badge` draws one, in its
+  place (`TrashHeader`: 4.5:1 light, 5.9:1 dark, where the header's own
+  gray was 1.9:1). The system draws some body text gray on its own: a switch's
   description (the second `Text` of its label), a grouped form's footer
   and a `LabeledContent`'s value; give each `.foregroundStyle(.primary)`.
   A label's second `Text` is drawn small as well: give it `.font(.body)`

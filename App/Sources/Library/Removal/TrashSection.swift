@@ -52,10 +52,15 @@ struct TrashHeader: View {
             Text("Trash")
             Spacer()
             if isFolded {
+                // As a row's `.badge` draws its count: in its gray, which
+                // reads darker than the header's name, and where it sits,
+                // 18 points in from the header's end.
                 Text(songs, format: .number)
                     .monospacedDigit()
-                    // The sidebar shows its fold control here while the
-                    // pointer is over the header.
+                    .foregroundStyle(.secondary)
+                    .padding(.trailing, 18)
+                    // The sidebar shows its fold control at the header's
+                    // end while the pointer is over the header.
                     .opacity(isPointedAt ? 0 : 1)
                     .accessibilityHidden(true)
             }
@@ -130,7 +135,11 @@ struct TrashedSongScreen: View {
 
     #Preview("Three songs in the Trash, folded") {
         List {
-            Section("Library") { Label("Import", systemImage: "square.and.arrow.down") }
+            // Import's count of songs importing, a row's `.badge`, beside
+            // the Trash's, which takes its gray and its place.
+            Section("Library") {
+                Label("Import", systemImage: "square.and.arrow.down").badge(2)
+            }
             Section(isExpanded: .constant(false)) {
                 Label("Harbor Road", systemImage: "trash")
             } header: {
