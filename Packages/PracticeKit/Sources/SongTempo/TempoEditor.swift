@@ -5,9 +5,10 @@ import PracticeVocabulary
 /// A player's changes to its song's tempo: each worked out from the song's
 /// files as saved, saved with the corrector, shown, and offered to Edit ›
 /// Undo, which steps back through them one at a time, and Redo, forward
-/// again. What can't be saved is said through `problems`, to try again;
-/// trying a failed save again saves the change worked out the first time,
-/// even once the player is gone.
+/// again, until the player closes (``close()``). What can't be saved is
+/// said through `problems`, to try again; trying a failed save again
+/// saves the change worked out the first time, even once the player is
+/// gone, and offers no Undo then.
 @MainActor
 public final class TempoEditor {
     /// What saves the changes, shared by every window.
@@ -19,6 +20,9 @@ public final class TempoEditor {
     /// here, so Undo and Redo here end only when the song changes
     /// elsewhere.
     private var made: Set<UUID> = []
+    /// Edit › Undo and Redo of the changes made here, on the undo manager
+    /// of the window the player shows in.
+    private let offers = UndoOffers()
 
     /// What Edit › Undo and Redo name a change to the song's tempo.
     public static let undoName = "Change Song Tempo"
@@ -35,72 +39,62 @@ public final class TempoEditor {
     }
 
     /// Changes `song`'s tempo by `correction`, or confirms it as found
-    /// when nil, for `undoManager` to put back.
+    /// when nil, for `undoManager`, the player's window's, to put back.
     public func change(
         _ correction: TempoCorrection?, of song: Song, undoingWith undoManager: UndoManager?
     ) {
+        offers.open(on: undoManager)
         problems.attempt(Self.problem(of: song)) { [weak self, corrector] in
             let saving = try corrector.saving(correction, for: song)
             guard let self else {
                 try corrector.save(saving)
                 return
             }
-            save(saving, undoingWith: undoManager)
+            save(saving)
         }
+    }
+
+    /// Ends Undo and Redo of the changes made here, and offers no more, as
+    /// the player closes: there's no song open to show what they change.
+    public func close() {
+        offers.close()
     }
 
     /// Ends Undo and Redo of the tempo of `song`, once the
     /// event under way is done, when a change of it made elsewhere is among
     /// the corrector's corrections after the first `count`: they couldn't
     /// step back past it.
-    public func endUndo(
-        ifChangedElsewhereAfter count: Int, ofSong song: SongID, on undoManager: UndoManager?
-    ) {
+    public func endUndo(ifChangedElsewhereAfter count: Int, ofSong song: SongID) {
         let since = corrector.corrections.dropFirst(count)
         guard since.contains(where: { $0.song == song && !made.contains($0.id) }) else {
             return
         }
-        endUndo(on: undoManager)
-    }
-
-    /// Ends Undo and Redo here once the event under way is done.
-    private func endUndo(on undoManager: UndoManager?) {
-        guard let undoManager else { return }
-        // Not at once: actions removed while undoing, or while an event's
-        // group is open, leave that group behind, empty, as an Undo that
-        // does nothing.
-        Task { @MainActor [weak self] in
-            guard let self else { return }
-            undoManager.removeAllActions(withTarget: self)
-        }
+        offers.end()
     }
 
     /// Saves `saving`, then plays the song with its new tempo, and offers
     /// to undo it. One that can't be saved is said, and the song stays as
     /// it was.
-    private func save(_ saving: TempoCorrector.Saving, undoingWith undoManager: UndoManager?) {
+    private func save(_ saving: TempoCorrector.Saving) {
         problems.attempt(Self.problem(of: saving.song)) { [weak self, corrector] in
             guard let self else {
                 try corrector.save(saving)
                 return
             }
             let saved = try noting(saving.tempo, of: saving.song) { try corrector.save(saving) }
-            offerUndo(of: saved, on: undoManager)
+            offerUndo(of: saved)
         }
     }
 
     /// Edit › Undo Change Song Tempo puts the tempo back.
-    private func offerUndo(of saved: TempoCorrector.Saved, on undoManager: UndoManager?) {
-        undoManager?.registerUndo(withTarget: self) { editor in
-            editor.undo(saved, on: undoManager)
-        }
-        undoManager?.setActionName(Self.undoName)
+    private func offerUndo(of saved: TempoCorrector.Saved) {
+        offers.offer(Self.undoName) { [weak self] in self?.undo(saved) }
     }
 
     /// Puts the tempo back as it was before `saved`, then
     /// offers Redo to save it again. One that fails ends Undo and Redo
     /// here: they couldn't step past it.
-    private func undo(_ saved: TempoCorrector.Saved, on undoManager: UndoManager?) {
+    private func undo(_ saved: TempoCorrector.Saved) {
         let song = saved.saving.song
         problems.attempt(Self.problem(of: song)) { [weak self, corrector] in
             guard let self else {
@@ -113,23 +107,20 @@ public final class TempoEditor {
                     try noting(saved.saving.previous, of: song) { try corrector.undo(saved) }
                 }
             } catch {
-                endUndo(on: undoManager)
+                offers.end()
                 throw error
             }
             // Finished by Try Again rather than by Edit › Undo, Redo would
             // be registered as an undo.
-            guard let undone, undoManager?.isUndoing == true else { return }
-            undoManager?.registerUndo(withTarget: self) { editor in
-                editor.redo(undone, on: undoManager)
-            }
-            undoManager?.setActionName(Self.undoName)
+            guard let undone, offers.isStepping else { return }
+            offers.offer(Self.undoName) { [weak self] in self?.redo(undone) }
         }
     }
 
     /// Saves an undone change again, as when it was made, then offers to
     /// undo it again. One that fails ends Undo and Redo here: they
     /// couldn't step past it.
-    private func redo(_ undone: TempoCorrector.Undone, on undoManager: UndoManager?) {
+    private func redo(_ undone: TempoCorrector.Undone) {
         let saving = undone.saved.saving
         problems.attempt(Self.problem(of: saving.song)) { [weak self, corrector] in
             guard let self else {
@@ -142,11 +133,11 @@ public final class TempoEditor {
                     try noting(saving.tempo, of: saving.song) { try corrector.redo(undone) }
                 }
             } catch {
-                endUndo(on: undoManager)
+                offers.end()
                 throw error
             }
             guard let saved else { return }
-            offerUndo(of: saved, on: undoManager)
+            offerUndo(of: saved)
         }
     }
 
