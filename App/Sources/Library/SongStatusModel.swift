@@ -71,6 +71,21 @@ final class SongStatusModel {
         }
     }
 
+    /// What the person's time with a song is read again on: the song,
+    /// whose time it is, and its group, as revisits count from Can Play.
+    /// Never on playing or pausing: a pause adds its play to the time held
+    /// (``recorder(forPlaying:)``).
+    struct TimeRead: Equatable {
+        let song: SongID
+        let person: UUID?
+        let status: SongProgress.Status?
+    }
+
+    /// When the person's time with `song` is read again.
+    func timeRead(of song: Song) -> TimeRead {
+        TimeRead(song: song.id, person: person?.id, status: status(of: song))
+    }
+
     /// Reads the person's time with `song` into ``times``.
     func readTime(on song: Song) {
         guard let person else { return }
@@ -99,6 +114,8 @@ final class SongStatusModel {
     /// What records time just playing `song` outside a session, once it
     /// ends, for the person practicing now: someone chosen meanwhile
     /// doesn't take it, and someone removed meanwhile takes it with them.
+    /// The play kept joins the time held with the song, as a read would
+    /// count it.
     func recorder(forPlaying song: Song) -> (Date, Double) -> Void {
         let player = person?.id
         return { [self] start, seconds in
@@ -109,11 +126,12 @@ final class SongStatusModel {
     private func recordPlay(of song: Song, by personID: UUID?, from start: Date, seconds: Double) {
         guard let personID else { return }
         let songID = song.id
-        problems.attempt(.notSaved("your time just playing")) { [journal] in
-            guard let person = try journal.people().first(where: { $0.id == personID }) else {
-                return
-            }
-            try journal.recordPlay(of: songID, for: person, from: start, seconds: seconds)
+        problems.attempt(.notSaved("your time just playing")) { [self] in
+            guard let person = try journal.people().first(where: { $0.id == personID }),
+                let play = try journal.recordPlay(
+                    of: songID, for: person, from: start, seconds: seconds)
+            else { return }
+            times[songID] = times[songID]?.adding(play)
         }
     }
 

@@ -178,7 +178,9 @@ struct PlayerView: View {
                 }
                 await model.load()
             }
-            .task(id: model.isPlaying) { songStatus?.readTime(on: model.song) }
+            .task(id: songStatus?.timeRead(of: model.song)) {
+                songStatus?.readTime(on: model.song)
+            }
             .onAppear {
                 windowModels?.songOpened(model)
                 model.chordLane.undo.open(on: undoManager)

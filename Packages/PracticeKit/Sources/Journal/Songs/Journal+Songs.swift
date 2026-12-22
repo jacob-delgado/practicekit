@@ -191,7 +191,7 @@ extension Journal {
     /// to it once they could play it.
     public func time(on song: SongID, for person: Person) throws -> SongTime {
         guard let record = try existingRecord(of: song) else {
-            return SongTime(practiceSeconds: 0, playingSeconds: 0, revisits: 0)
+            return SongTime(practiceSeconds: 0, playingSeconds: 0, revisits: 0, canPlaySince: nil)
         }
         let personID = person.id
         let sessions = try sessions(on: song).filter {
@@ -215,6 +215,6 @@ extension Journal {
             practiceSeconds: sessions.compactMap(\.practicedSeconds).reduce(0, +)
                 + counted.map(\.seconds).reduce(0, +),
             playingSeconds: plays.filter { !$0.countsAsPractice }.map(\.seconds).reduce(0, +),
-            revisits: revisits)
+            revisits: revisits, canPlaySince: since)
     }
 }
