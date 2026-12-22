@@ -91,7 +91,7 @@ struct SessionSavedSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text("Session Saved").font(.system(.title2, design: .serif, weight: .bold))
+            Text("Session Saved").font(.sheetTitle)
             // First: the news a student most wants, and rarely gets.
             if let milestone = model.coldRunMilestone, let songName {
                 ColdRunMilestoneLine(

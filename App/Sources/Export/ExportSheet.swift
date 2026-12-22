@@ -27,7 +27,7 @@ struct ExportSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text("Export Practice Mixes").font(.title2.bold())
+            Text("Export Practice Mixes").font(.sheetTitle)
             Group {
                 switch model.run.mode {
                 case .choosing: choices

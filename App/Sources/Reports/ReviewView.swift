@@ -116,8 +116,7 @@ struct ReviewView: View {
     /// much, the cold runs, the chord changes and how it felt.
     private func header(_ report: PracticeReport) -> some View {
         Section {
-            Text("\(report.personName)'s practice").font(
-                .system(.title, design: .serif, weight: .bold))
+            Text("\(report.personName)'s practice").font(.paneTitle)
             Text(
                 "\(report.from.formatted(dates.month(.abbreviated).day().year())) to \(report.lastDay.formatted(dates.month(.abbreviated).day().year())), ^[\(report.sessions.count) session](inflect: true), ^[\(report.lessons.count) lesson](inflect: true)"
             )

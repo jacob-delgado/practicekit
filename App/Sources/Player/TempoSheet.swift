@@ -59,7 +59,7 @@ struct TempoSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             VStack(alignment: .leading, spacing: 12) {
-                Text("Song Tempo").font(.title2.weight(.semibold))
+                Text("Song Tempo").font(.sheetTitle)
                     .accessibilityAddTraits(.isHeader)
                 Text(Self.intro).fixedSize(horizontal: false, vertical: true)
             }
