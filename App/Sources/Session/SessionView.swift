@@ -28,7 +28,7 @@ struct SessionView: View {
 
     var body: some View {
         HStack(spacing: 0) {
-            if stepsGiveWay {
+            if model.isFocused {
                 StepList(model: model)
                     .frame(width: 200)
             } else {
@@ -36,11 +36,11 @@ struct SessionView: View {
                     .frame(width: 300)
             }
             Divider()
-            // The step's screen stays where it is as the steps change
-            // their look, so its player isn't made again, nor its song
+            // The step's screen stays where it is as Focus changes the
+            // steps' look, so its player isn't made again, nor its song
             // loaded again.
             VStack(spacing: 0) {
-                if stepsGiveWay {
+                if model.isFocused {
                     FocusedStep(model: model)
                     Divider()
                 }
@@ -51,11 +51,6 @@ struct SessionView: View {
         .navigationTitle("Session")
         .toolbar { controls }
     }
-
-    /// Whether the steps show as the narrow list, the coach over the
-    /// step's screen: in Focus, and while the player shows its mixer,
-    /// which would otherwise leave the player a sliver.
-    private var stepsGiveWay: Bool { model.isFocused || model.showsMixer }
 
     /// The step's own screen. One that can't show what it needs says why
     /// in a sentence, with Next and Stop in the bar; never filler.

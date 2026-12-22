@@ -41,8 +41,8 @@ struct PlayerView: View {
     /// the session, and a step on one part, `part`, loops it once the song
     /// is ready, as every part's loop is set (``PlayerModel/loop(_:)``).
     /// Its mixer shows as `mixerShown` says, where its owner lays it out
-    /// beside more (a session's steps give way to it), else as it keeps
-    /// it itself.
+    /// beside more (a session, whose window puts its sidebar away for
+    /// it), else as it keeps it itself.
     init(
         song: Song, stems: StemFiles, journal: Journal, problems: LibraryProblems,
         practicing: LibraryProblems.Owner?, people: @escaping @MainActor () -> Set<UUID>,
@@ -490,7 +490,9 @@ extension PlayerView {
 
 extension PlayerView {
     /// The narrowest the player goes, the mixer beside it: room for its
-    /// title, its status and a Show checkbox a line.
+    /// title, its status and a Show checkbox a line. A floor, not the aim:
+    /// beside a session's steps, the sidebar put away, it has about 320
+    /// points at CI's first window size.
     static let minimumWidth: CGFloat = 240
 
     /// Whether the mixer shows: as the owner keeps it, else as the player
@@ -540,10 +542,11 @@ private struct FollowsPitchOfA: ViewModifier {
 }
 
 #Preview("The mixer shown, beside a session's steps on CI's screen") {
+    // CI's first window, 922 points wide, less the steps' 300 and their edge.
     NavigationStack {
         PlayerView(model: .preview(), mixerShown: .constant(true))
     }
-    .frame(width: 520, height: 600)
+    .frame(width: 621, height: 600)
 }
 
 #Preview("A song with a long title, loaded") {
