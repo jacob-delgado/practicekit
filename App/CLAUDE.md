@@ -338,13 +338,15 @@ The root's binding references apply; these are the decisions already made:
 - A label view hidden by `.labelsHidden()` is still the control's name.
   An `.accessibilityLabel` added to it is joined on, so VoiceOver reads
   "Song volume, Song volume" and a query for the name finds nothing.
-  SwiftLint's `label_named_twice` refuses a label closure
-  (`{ Text("Tempo") }`) hidden and named again with the same words:
+  Other words are read after it. So a hidden label is the whole name:
+  `Picker("Type, scales", …)`, never `Picker("Scales", …)` named
+  "Type, scales" again. SwiftLint's `label_named_twice` refuses a
+  control hidden and named again, whatever its label's form or words:
   the name after `.labelsHidden()`, on its line or a line of its own,
   with only lines that start with a modifier, a comment or an argument
-  carried on (`"`, `)` or `+`) between. It doesn't see a `label:`
-  argument, a title string (`Picker("Type", …)`), other words joined
-  on, anything else on `.labelsHidden()`'s line
+  carried on (`"`, `)` or `+`) between, up to an
+  `.accessibilityElement`, past which the name is a container's own. It
+  doesn't see anything else on `.labelsHidden()`'s line
   (`.labelsHidden().frame(width: 80)`, a comment), the name on a line a
   modifier starts (`.frame(width: 80).accessibilityLabel(…)`), a
   modifier between whose closure or argument runs on in a line starting
