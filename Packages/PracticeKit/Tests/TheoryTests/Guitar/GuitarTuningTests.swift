@@ -72,14 +72,15 @@ struct GuitarTuningTests {
 
     @Test(arguments: [
         (10, false, 3, 7), (0, false, 0, 0), (3, false, 1, 2), (5, true, 1, 4), (11, false, 4, 7),
-        (9, true, 0, 9), (9, false, 0, 9), (4, false, 0, 4),
+        (9, true, 0, 9), (9, false, 0, 9), (4, false, 0, 4), (2, true, 5, 9), (3, true, 6, 9),
     ])
     func theEasiestCapoGivesOpenShapes(tonic: Int, minor: Bool, fret: Int, shapes: Int) throws {
         // Act
         let advice = try #require(Capo.easiest(tonic: PitchClass(tonic), isMinor: minor))
 
         // Assert: B♭ is G shapes at capo 3, C needs none, E♭ is D at 1,
-        // F minor is Em at 1, B is G at 4, A minor, A and E need none
+        // F minor is Em at 1, B is G at 4, A minor, A and E need none; D
+        // minor, whose Gm and B♭ are barres, is Am at 5, E♭ minor Am at 6
         #expect(advice.fret == fret)
         #expect(advice.shapes.value == shapes)
     }
@@ -91,7 +92,7 @@ struct GuitarTuningTests {
         (ModalScale(home: PitchClass(10), mode: .ionian), KeyShift.none, 0, 3, "G"),
         (ModalScale(home: PitchClass(9), mode: .aeolian), KeyShift.up(1), 0, 1, "Am"),
         (ModalScale(home: PitchClass(7), mode: .mixolydian), KeyShift.none, 0, 0, "G"),
-        (ModalScale(home: PitchClass(2), mode: .dorian), KeyShift.none, 0, 0, "Dm"),
+        (ModalScale(home: PitchClass(2), mode: .dorian), KeyShift.none, 0, 5, "Am"),
         (ModalScale(home: PitchClass(3), mode: .ionian), KeyShift.none, -1, 0, "E"),
     ])
     func theEasiestCapoFollowsTheKey(
@@ -102,8 +103,8 @@ struct GuitarTuningTests {
             Capo.easiest(for: key, movedBy: shift, shapesOffset: shapesOffset))
 
         // Assert: B♭ major is G shapes at capo 3; A minor up a fret, Am at
-        // 1; G Mixolydian and D Dorian need none; E♭ on a guitar a half
-        // step down plays E shapes
+        // 1; G Mixolydian needs none, and D Dorian is Am shapes at 5; E♭
+        // on a guitar a half step down plays E shapes
         #expect(advice.fret == fret)
         #expect(advice.shapes == shapes)
     }
@@ -114,7 +115,7 @@ struct GuitarTuningTests {
     /// are easier than the capo's.
     @Test(arguments: [
         (7, false, 2, 0, 7), (10, false, 1, 3, 7), (4, true, 3, 0, 4), (2, false, 2, 0, 2),
-        (4, true, 7, 0, 4), (7, false, 7, 0, 7), (9, false, 5, 0, 9),
+        (4, true, 7, 0, 4), (7, false, 7, 0, 7), (9, false, 5, 0, 9), (2, true, 0, 5, 9),
     ])
     func aCapoEasierThanThePersonsIsOffered(
         tonic: Int, minor: Bool, current: Int, fret: Int, shapes: Int
@@ -128,7 +129,8 @@ struct GuitarTuningTests {
         // behind capo 3 plays barre C♯m shapes, easier with none; D behind
         // capo 2 plays C shapes, easier as D; E minor behind capo 7 plays
         // Am shapes and G behind capo 7 C shapes, easier as their own; A
-        // behind capo 5 plays E shapes, easier as A
+        // behind capo 5 plays E shapes, easier as A; D minor with none
+        // plays barre Gm and B♭, easier as Am at 5
         #expect(advice.fret == fret)
         #expect(advice.shapes.value == shapes)
     }
