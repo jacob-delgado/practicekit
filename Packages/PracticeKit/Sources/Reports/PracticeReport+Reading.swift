@@ -164,11 +164,9 @@ extension PracticeReport {
     /// The day `recording` is reviewed under, and a comment on a moment of
     /// it filed under: one of `daysToReview()`. A take heard under a
     /// session is on that session's day; one on its own, on the day it
-    /// was recorded.
+    /// was recorded where the person lives.
     public func day(of recording: Recording) -> Date {
-        let calendar = calendar
-        return session(of: recording, calendar: calendar)?.day
-            ?? calendar.startOfDay(for: recording.recordedAt)
+        session(of: recording)?.day ?? calendar.startOfDay(for: recording.recordedAt)
     }
 
     /// The sessions on `day`, each the day it counts for, in order.
@@ -176,29 +174,26 @@ extension PracticeReport {
         sessions.filter { $0.day == day }
     }
 
-    /// The takes heard under `session`: those of its song recorded that
-    /// day, at or after it began, and before the next session of that
-    /// song began.
+    /// The takes heard under `session`: those of its song recorded while
+    /// it ran, from its start to its end.
     public func recordings(of session: Session) -> [Recording] {
-        let calendar = calendar
-        return recordings.filter { self.session(of: $0, calendar: calendar)?.id == session.id }
+        recordings.filter { self.session(of: $0)?.id == session.id }
     }
 
     /// The takes no session claims, heard on their own.
     public func recordingsOutsideSessions() -> [Recording] {
-        let calendar = calendar
-        return recordings.filter { session(of: $0, calendar: calendar) == nil }
+        recordings.filter { session(of: $0) == nil }
     }
 
-    /// The session `recording` is heard under: the last of its song that
-    /// began that day, at or before it. A take keeps no time zone, so
-    /// "that day" is the calendar day of both moments where the person
-    /// lives, as the report names days; the take is then reviewed on the
-    /// session's day.
-    private func session(of recording: Recording, calendar: Calendar) -> Session? {
+    /// The session `recording` is heard under: the one of its song whose
+    /// span holds it, begun at or before it and ended at or after it, the
+    /// last begun should two. Moments need no time zone, so a take in a
+    /// sitting that ran past midnight is heard under it, and reviewed on
+    /// its day; one recorded after a session ended stands on its own.
+    private func session(of recording: Recording) -> Session? {
         sessions.filter { session in
             session.song == recording.song && session.startedAt <= recording.recordedAt
-                && calendar.isDate(session.startedAt, inSameDayAs: recording.recordedAt)
+                && recording.recordedAt <= session.endedAt
         }
         .max { $0.startedAt < $1.startedAt }
     }

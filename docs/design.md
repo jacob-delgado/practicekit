@@ -3504,8 +3504,10 @@ A report is one `.practicekit` file sent by AirDrop, Messages, Mail or Files.
   time the coach offered help and what was tried, as the journal says
   it ("Help: Three misses in a row. Tried: Slow down 10 BPM."), since
   what got in the way is what a teacher works on next; a report from
-  before help was kept says none. Each take is heard under its session (the last on its song
-  that began that day before it), as "Take, 3:41 PM"; a take no session
+  before help was kept says none. Each take is heard under its session (the one on its song
+  that ran when it was recorded, from its start to its end, so a take in
+  a sitting past midnight is heard under it and one after a session
+  ended stands on its own), as "Take, 3:41 PM"; a take no session
   claims is listed under *Recordings*. One take plays at a time, its
   button saying Stop and *Comment on This Moment* beside it while it
   plays, and Play again once it is stopped or plays to its end. A take
@@ -3841,7 +3843,8 @@ shape still changes, and a backup's format would change with it.
 A `.practicekit` file is a folder package: `report.json` (a version number,
 the person, the date range, the records above for that range, each with its
 UUID, the person's time zone, which names its days, each session's day,
-the day it began where it began, at its start in that time zone, and each
+the day it began where it began, at its start in that time zone, each
+session's end, which holds the takes recorded while it ran, and each
 session song's confirmed sections, by identity and name) and
 `recordings/`. A reply is the same format holding `Comment`
 (on a session, a day, or with neither, all the report's days), `Goal`
