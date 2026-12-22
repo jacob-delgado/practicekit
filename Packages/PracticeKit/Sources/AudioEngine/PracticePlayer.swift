@@ -286,7 +286,8 @@ public final class PracticePlayer {
             offlineTakeStart = position
             return
         }
-        do { try recorder.start(channel: channel) } catch { throw .noInput }
+        let songStart = isCountingIn ? control.seek?.frame ?? 0 : 0
+        do { try recorder.start(channel: channel, countedInTo: songStart) } catch { throw .noInput }
     }
 
     /// Moves what was recorded so far off the input thread; call it often
@@ -315,6 +316,8 @@ public final class PracticePlayer {
     /// where the song is.
     private func stopRecording(endingAt end: Int?) -> Recording? {
         guard output == .speakers else {
+            // Recorded from the position, where a count-in brings the song
+            // in: no count-in to leave out.
             defer { offlineTakeStart = nil }
             let stop = end ?? position
             guard let start = offlineTakeStart, stop > start else { return nil }
@@ -329,7 +332,7 @@ public final class PracticePlayer {
                 outputLatency: engine.outputNode.presentationLatency, songRate: sampleRate)
         else { return nil }
         guard let end else { return recording }
-        guard recording.sourceStart < end else { return nil }
+        guard recording.songStart < end else { return nil }
         recording.end = end
         return recording
     }

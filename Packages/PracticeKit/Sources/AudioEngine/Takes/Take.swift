@@ -39,6 +39,17 @@ public final class Take: Sendable, Identifiable {
             samples: Array(samples.prefix(kept)), sourceStart: sourceStart, speed: speed, id: id)
     }
 
+    /// The take from song frame `start` on: what it heard before then,
+    /// as one counted in to the song midway heard the count-in, answers
+    /// none of the song, and is left out. One begun after `start` is kept
+    /// whole.
+    public func starting(at start: Int) -> Take {
+        let early = frame(answering: start)
+        guard early > 0 else { return self }
+        return Take(
+            samples: Array(samples.dropFirst(early)), sourceStart: start, speed: speed, id: id)
+    }
+
     /// The take's frame that answers song frame `source`.
     func frame(answering source: Int) -> Int {
         Int((Double(source - sourceStart) / speed).rounded())

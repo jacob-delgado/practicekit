@@ -275,7 +275,8 @@ extension SongPlayback {
         /// moved, or stands.
         case noTake
         /// The take being recorded ended: the caller stops the input and
-        /// keeps what it heard, and the song counts in again.
+        /// keeps what it heard of the song, none where it began in this
+        /// count-in, and the song counts in again.
         case takeEnds
         /// The run's take begins again: the caller stops the input,
         /// keeping nothing, plays the song counted in from where it moved,
