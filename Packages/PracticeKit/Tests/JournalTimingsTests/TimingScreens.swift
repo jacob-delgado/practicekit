@@ -176,9 +176,9 @@ extension TimingScreens {
     private func checkProgress() throws {
         _ = try journal.hasPlayedColdRun(
             ofSong: song, for: person, onDayOf: now, calendar: calendar)
-        let start = calendar.date(byAdding: .day, value: -PracticeMethod.recentDays, to: now) ?? now
+        let days = PracticeMethod.recentWindow(endingAt: now, calendar: calendar)
         let recent = try journal.sessions(
-            for: person, onSong: song, in: DateInterval(start: start, end: now))
+            for: person, onSong: song, in: days ?? DateInterval(start: now, end: now))
         _ = journal.heldTempoLines(of: recent, inARow: Self.inARow, calendar: calendar)
         _ = journal.stretches(in: recent)
         for session in recent {

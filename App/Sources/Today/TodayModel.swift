@@ -420,18 +420,16 @@ extension TodayModel {
 
     /// Works out whether `songID` is stuck (``SongMomentum``) from its own
     /// sessions of the recent days
-    /// (``PracticeVocabulary/PracticeMethod/recentDays``), which give its
-    /// tempo lines too.
+    /// (``PracticeVocabulary/PracticeMethod/recentWindow(endingAt:calendar:)``),
+    /// which give its tempo lines too.
     private func checkProgress(
         of songID: SongID, for person: Person, in journal: Journal, now: Date
     ) throws {
-        guard let start = calendar.date(byAdding: .day, value: -PracticeMethod.recentDays, to: now)
-        else {
+        guard let recent = PracticeMethod.recentWindow(endingAt: now, calendar: calendar) else {
             momentum = .unread
             return
         }
-        let history = try journal.sessions(
-            for: person, onSong: songID, in: DateInterval(start: start, end: now))
+        let history = try journal.sessions(for: person, onSong: songID, in: recent)
         readChosenSong(songID, from: history, now: now)
         momentum = SongMomentum(recent: history, calendar: calendar, rules: rules)
     }

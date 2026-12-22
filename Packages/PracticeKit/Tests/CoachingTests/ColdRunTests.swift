@@ -48,8 +48,9 @@ struct ColdRunTests {
     }
 
     @Test func aTempoHeldLongerAgoThanTheRecentDaysIsNotWhereItWasLeftOff() {
-        // Arrange: held at 110, 91 days before today; played at 96 since
-        let longAgo = Self.today.addingTimeInterval(-91 * 86_400)
+        // Arrange: held at 110, 90 days before today, the day before the
+        // recent days; played at 96 since
+        let longAgo = Self.today.addingTimeInterval(-90 * 86_400)
         let song = SongPracticed(held: [DayTempo(day: longAgo, bpm: 110)], lastTempoBPM: 96)
         let played = HowPlayed(tempoBPM: 100, fullSpeedBPM: 120)
 

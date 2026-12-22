@@ -35,7 +35,8 @@ struct LeftOffTests {
         #expect(leftOff == 75)
     }
 
-    @Test(arguments: [(90, 80), (91, 64)])
+    /// Today and the 89 days before it are the 90 recent days.
+    @Test(arguments: [(89, 80), (90, 64)])
     func aTempoHeldLongerAgoGivesWayToTheLastPlayed(daysAgo: Int, leftOffBPM: Int) {
         // Arrange: held at 80 only that long ago, last played at 64
         let held = [Self.held(80, daysAgo: daysAgo)]

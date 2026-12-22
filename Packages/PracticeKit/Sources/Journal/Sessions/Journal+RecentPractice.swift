@@ -60,8 +60,8 @@ extension Journal {
     private static let heldTempoPage = 5
 
     /// The day `person` last held `song` for `inARow` clean runs in a row
-    /// of the whole song, in the recent days before `date`
-    /// (``PracticeVocabulary/PracticeMethod/recentDays``), and the tempo
+    /// of the whole song, in the recent days ending at `date`
+    /// (``PracticeVocabulary/PracticeMethod/recentWindow(endingAt:calendar:)``), and the tempo
     /// held then, as ``heldTempoLines(for:in:inARow:calendar:)`` reads
     /// it; nil if it wasn't. Reads the song's sessions newest first, a
     /// few at a time, and stops once that day is whole: a session begun
@@ -71,10 +71,9 @@ extension Journal {
         calendar: Calendar = .current
     ) throws -> DayTempo? {
         guard let recordID = try existingRecord(of: song)?.persistentModelID,
-            let start = calendar.date(byAdding: .day, value: -PracticeMethod.recentDays, to: date)
+            let recent = PracticeMethod.recentWindow(endingAt: date, calendar: calendar)
         else { return nil }
-        let wanted = SessionsWanted(
-            of: person, onSong: recordID, in: DateInterval(start: start, end: date))
+        let wanted = SessionsWanted(of: person, onSong: recordID, in: recent)
         var lines = HeldTempoLines.Builder()
         try readNewestFirst(
             Self.heldTempoPage, at: \.startedAt, fetch: wanted.newestFirst
