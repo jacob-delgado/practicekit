@@ -48,25 +48,36 @@ public struct RangeFigures {
         count += 1
         paced += session.pacedSteps
         if let feeling = session.feeling { feelings.append((session.startedAt, feeling)) }
-        let reps = session.orderedSteps.flatMap(\.orderedReps)
-        let warm = reps.filter { !$0.isColdRun }
-        if !warm.isEmpty {
-            clean.append(
-                SessionClean(
-                    date: session.startedAt,
-                    share: Double(warm.filter(\.isClean).count) / Double(warm.count)))
-        }
         let day = calendar.startOfDay(for: session.startedAt)
         days[day, default: (0, 0)].seconds += session.practicedSeconds ?? 0
         days[day, default: (0, 0)].plannedMinutes += session.plannedMinutes
-        self.reps += reps.map {
-            Noticed.Rep(at: $0.playedAt, isClean: $0.isClean, isColdRun: $0.isColdRun)
-        }
-        itemReps += journal.itemReps(of: session).flatMap { item, reps in
-            reps.filter { !$0.isColdRun }.map {
-                BestTimes.Rep(at: $0.playedAt, isClean: $0.isClean, item: item)
+        addReps(of: session, from: journal)
+    }
+
+    /// Adds `session`'s reps, each read from the journal once, in one pass
+    /// over its stretches: every rep for what we noticed, and the warm
+    /// ones to its share clean and to what they worked on. A rep's fields
+    /// are model reads, which All makes for a decade of reps.
+    private mutating func addReps(of session: PracticeSession, from journal: Journal) {
+        var warm = 0
+        var warmClean = 0
+        for stretch in journal.stretches(in: [session]) {
+            let counts = stretch.countTowardAnItem
+            let item = counts ? stretch.item : nil
+            for rep in stretch.reps {
+                let at = rep.playedAt
+                let isClean = rep.isClean
+                let isColdRun = rep.isColdRun
+                reps.append(Noticed.Rep(at: at, isClean: isClean, isColdRun: isColdRun))
+                guard !isColdRun else { continue }
+                warm += 1
+                if isClean { warmClean += 1 }
+                if counts { itemReps.append(BestTimes.Rep(at: at, isClean: isClean, item: item)) }
             }
         }
+        guard warm > 0 else { return }
+        clean.append(
+            SessionClean(date: session.startedAt, share: Double(warmClean) / Double(warm)))
     }
 }
 
