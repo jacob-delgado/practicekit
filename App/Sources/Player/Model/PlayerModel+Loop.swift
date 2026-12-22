@@ -9,8 +9,7 @@ extension PlayerModel {
     func setLoopStart() {
         loopEndRefusal = nil
         loopMarker.markStart(at: positionSeconds)
-        applyLoop()
-        announceLoop()
+        announceLoop(after: applyLoop())
     }
 
     /// Ends the loop where playback is and goes back to its start, so the
@@ -21,9 +20,9 @@ extension PlayerModel {
         do {
             let start = try loopMarker.markEnd(at: positionSeconds)
             loopEndRefusal = nil
-            applyLoop()
+            let takeSaid = applyLoop()
             seek(toSeconds: start)
-            announceLoop()
+            announceLoop(after: takeSaid)
         } catch {
             loopEndRefusal = error
             AccessibilityNotification.Announcement(Self.loopEndRefusedAloud(error)).post()
@@ -57,11 +56,25 @@ extension PlayerModel {
     /// Says what [ or ] set, as the line under the waveform now shows it,
     /// the times and the key in words: a key pressed while playing moves
     /// no focus, so VoiceOver would hear nothing of it, and it reads
-    /// "0:32.0" and "]" out mark by mark.
-    private func announceLoop() {
-        let said =
+    /// "0:32.0" and "]" out mark by mark. After `takeSaid`, what the
+    /// change did to a take, in one announcement: a second would cut the
+    /// first off.
+    private func announceLoop(after takeSaid: String?) {
+        let loopSaid =
             loop.map(Self.loopRangeAloud) ?? loopMarker.markedStart.map(Self.loopStartMarkedAloud)
-        if let said { AccessibilityNotification.Announcement(said).post() }
+        let said = [takeSaid, loopSaid].compactMap(\.self).joined(separator: " ")
+        if !said.isEmpty { AccessibilityNotification.Announcement(said).post() }
+    }
+
+    /// A take ended by a change of the loop, which a key makes with focus
+    /// elsewhere: the Record button changes without a word.
+    private static let takeKeptAsTheLoopChanged =
+        "Recording stopped as the loop changed. Your take is kept."
+
+    /// Hands the loop to the audio thread (``applyLoop()``), saying to
+    /// VoiceOver a take it ended.
+    private func applyLoopAloud() {
+        if let takeSaid = applyLoop() { AccessibilityNotification.Announcement(takeSaid).post() }
     }
 
     /// "Loop from 32 seconds to 40.5 seconds."
@@ -82,14 +95,14 @@ extension PlayerModel {
         let step = song.tempo.bpm.map { 60 / $0 } ?? 0.25
         loopEndRefusal = nil
         loopMarker.nudge(edge, by: later ? step : -step, songLength: durationSeconds)
-        applyLoop()
+        applyLoopAloud()
     }
 
     /// Loops `range`, or with nil, stops looping and clears a start marked.
     func setLoop(_ range: ClosedRange<Double>?) {
         loopEndRefusal = nil
         loopMarker.set(range)
-        applyLoop()
+        applyLoopAloud()
     }
 
     /// Loops `part` as ``PartLoop`` does, from a bar before it where there
@@ -106,7 +119,7 @@ extension PlayerModel {
         loopMarker =
             sections.all.first { $0.id == part.id }
             .map { .loopingPart(range, part: $0.id) } ?? .looping(range)
-        applyLoop()
+        applyLoopAloud()
         seek(toSeconds: range.lowerBound)
     }
 
@@ -118,24 +131,29 @@ extension PlayerModel {
     /// the old one's, else from where it stands
     /// (``PracticePlayer/frameCountedInTo(onceTheLoopIs:)``), the run's
     /// take recorded on (``SongPlayback/loopChangedCountingIn()``).
-    private func applyLoop() {
+    /// Returns what to tell VoiceOver of a take it ended, if it did.
+    @discardableResult
+    private func applyLoop() -> String? {
         let range = loop
-        guard let player else { return }
+        guard let player else { return nil }
         applyLoopRest()
         let frames = range.map {
             player.playable(
                 Int($0.lowerBound * player.sampleRate)..<Int($0.upperBound * player.sampleRate))
         }
-        guard frames != player.loop else { return }
+        guard frames != player.loop else { return nil }
         guard let countedInTo = player.frameCountedInTo(onceTheLoopIs: frames) else {
-            if changePlayback({ $0.loopChanged() }) == .takeEnds { keepTake(from: player) }
+            let kept = changePlayback({ $0.loopChanged() }) == .takeEnds && keepTake(from: player)
             player.loop = frames
-            return
+            return kept ? Self.takeKeptAsTheLoopChanged : nil
         }
         player.loop = frames
+        // A take ended in the count-in began in it, and holds none of the
+        // song to keep.
         countInAgain(
             fromSeconds: Double(countedInTo) / player.sampleRate, on: player,
             after: changePlayback { $0.loopChangedCountingIn() })
+        return nil
     }
 
     /// Settings for every song's loop, in the Playback menu.
