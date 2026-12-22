@@ -177,39 +177,6 @@ struct MetronomeView: View {
         }
     }
 
-    private var metronomeTempo: some View {
-        HStack(spacing: 12) {
-            Button("Slower", systemImage: "minus") { model.nudge(-1) }
-                .labelStyle(.evenIcon)
-            TempoField(
-                bpm: $model.settings.tempoBPM, range: MetronomeSettings.tempoRange,
-                font: .system(size: 32, weight: .semibold)
-            )
-            .frame(minWidth: 140)
-            Button("Faster", systemImage: "plus") { model.nudge(1) }
-                .labelStyle(.evenIcon)
-            // Whole BPM without `step`: a step draws a tick mark for every
-            // tempo, 211 of them, which run together into a bar.
-            Slider(value: wholeTempo, in: MetronomeSettings.tempoRange) {
-                Text("Tempo")
-            }
-            .labelsHidden()
-            // A step a press, as the − and + buttons: the slider has no
-            // step of its own (see wholeTempo).
-            .accessibilityAdjustableAction { direction in
-                switch direction {
-                case .increment: model.nudge(1)
-                case .decrement: model.nudge(-1)
-                @unknown default: break
-                }
-            }
-            Button("Tap Tempo", action: model.tap)
-            Button(click.isRunning ? "Stop the Click" : "Start the Click", action: click.toggle)
-                .keyboardShortcut(.space, modifiers: [])
-                .buttonStyle(.borderedProminent)
-        }
-    }
-
     /// The presets but the groupings, which have a row of their own.
     private var emphasisPresets: [EmphasisPreset] {
         model.settings.presets.filter { $0.grouping == nil }
@@ -294,6 +261,52 @@ struct MetronomeView: View {
                 model.settings.trainerCapBPM = max(
                     model.settings.trainerCapBPM, model.settings.tempoBPM + 20)
             })
+    }
+}
+
+/// The metronome's own tempo row.
+extension MetronomeView {
+    /// The tempo and the buttons that start and set it, with the slider
+    /// on a row of its own: beside them, it took the width the buttons'
+    /// words needed, and "Start the Click", Space's, was cut.
+    private var metronomeTempo: some View {
+        VStack(spacing: 8) {
+            HStack(spacing: 12) {
+                Button("Slower", systemImage: "minus") { model.nudge(-1) }
+                    .labelStyle(.evenIcon)
+                TempoField(
+                    bpm: $model.settings.tempoBPM, range: MetronomeSettings.tempoRange,
+                    font: .system(size: 32, weight: .semibold)
+                )
+                .frame(minWidth: 140)
+                Button("Faster", systemImage: "plus") { model.nudge(1) }
+                    .labelStyle(.evenIcon)
+                Spacer()
+                Button("Tap Tempo", action: model.tap)
+                    .fixedSize()
+                Button(
+                    click.isRunning ? "Stop the Click" : "Start the Click", action: click.toggle
+                )
+                .keyboardShortcut(.space, modifiers: [])
+                .buttonStyle(.borderedProminent)
+                .fixedSize()
+            }
+            // Whole BPM without `step`: a step draws a tick mark for every
+            // tempo, 211 of them, which run together into a bar.
+            Slider(value: wholeTempo, in: MetronomeSettings.tempoRange) {
+                Text("Tempo")
+            }
+            .labelsHidden()
+            // A step a press, as the − and + buttons: the slider has no
+            // step of its own (see wholeTempo).
+            .accessibilityAdjustableAction { direction in
+                switch direction {
+                case .increment: model.nudge(1)
+                case .decrement: model.nudge(-1)
+                @unknown default: break
+                }
+            }
+        }
     }
 }
 
