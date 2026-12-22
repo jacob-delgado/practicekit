@@ -87,13 +87,16 @@ struct TrashedSongScreen: View {
     }
 
     /// "Moved to the Trash yesterday. Put it back…", the move said as
-    /// long ago as it was, just now within the minute.
+    /// long ago as it was, just now within the minute. Emptying the Trash
+    /// removes the song's takes too, kept in its folder
+    /// (`TakeFiles.folder(recordedBy:in:)`), as Settings says.
     static func message(movedAt moved: Date, now: Date) -> String {
         let when =
             now.timeIntervalSince(moved) < 60
             ? "just now" : moved.formatted(.relative(presentation: .named))
         return "Moved to the Trash \(when). Put it back to practice it again. Emptying the "
-            + "Trash removes it for good; its practice history stays."
+            + "Trash removes it for good, with every take recorded along with it; its "
+            + "practice history stays."
     }
 }
 

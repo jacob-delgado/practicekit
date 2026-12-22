@@ -14,8 +14,9 @@ import XCTest
 final class TrashUITests: UITestCase {
     /// Moved to the Trash, a song is listed in the Trash section, which
     /// passes the audit; Edit › Undo puts it back; moved again, its Trash
-    /// row shows when it went, and ⌘⌫ there puts it back and opens it in
-    /// the player; so does Edit › Undo with its Trash row chosen.
+    /// row shows when it went, and that emptying the Trash removes its
+    /// takes, and ⌘⌫ there puts it back and opens it in the player; so
+    /// does Edit › Undo with its Trash row chosen.
     @MainActor
     func testASongMovedToTheTrashIsPutBackByUndoAndByItsRow() throws {
         // Arrange
@@ -42,12 +43,20 @@ final class TrashUITests: UITestCase {
         XCTAssertTrue(app.listsInTheTrashOnly("Song B"), "the Trash section lists it again")
         songs.staticTexts["Song B"].click()
 
-        // Assert: its screen says when it went, and passes the audit
+        // Assert: its screen says when it went, and that its takes go
+        // when the Trash is emptied, and passes the audit
+        let (start, end) = (
+            "Moved to the Trash",
+            "Emptying the Trash removes it for good, with every take recorded along with it; "
+                + "its practice history stays."
+        )
         let moved = app.staticTexts.matching(
             NSPredicate(
-                format: "label BEGINSWITH %@ OR value BEGINSWITH %@", "Moved to the Trash",
-                "Moved to the Trash"))
-        XCTAssertTrue(moved.element(boundBy: 0).appears(within: 10), "it says when it went")
+                format: "(label BEGINSWITH %@ AND label ENDSWITH %@) "
+                    + "OR (value BEGINSWITH %@ AND value ENDSWITH %@)", start, end, start, end))
+        XCTAssertTrue(
+            moved.element(boundBy: 0).appears(within: 10),
+            "it says when it went, and that its takes go with it")
         try app.auditAccessibility()
 
         // Act: File › Put Back's ⌘⌫
