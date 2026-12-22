@@ -120,12 +120,12 @@ extension PlayerModel {
     /// What a move of the person's capo leaves where it is the band's,
     /// whose shapes a tab or chord sheet of the record writes: the
     /// record's own part, played there. "The record's part is played at
-    /// capo 7." Nil with no capo, one of the person's own, or Key shifted,
-    /// where the band's fret no longer plays along with the song: the note
-    /// goes with the chord lane's offer (Key unshifted), never with Key's
-    /// row's (Key shifted).
+    /// capo 7." Only while the guitar plays that part along with the song
+    /// (``SongTuning/playsTheRecordsPart(on:capo:shiftedBy:)``): Key at the
+    /// band's key for it, as Shift the Song leaves it. Nil with no capo,
+    /// one of the person's own, or Key moved off.
     private var bandsPartLeft: String? {
-        guard yourCapo > 0, keyShift == .none, !songTuning.playsOwnShapes(capo: yourCapo)
+        guard songTuning.playsTheRecordsPart(on: yourTuning, capo: yourCapo, shiftedBy: keyShift)
         else { return nil }
         return "The record's part is played at capo \(yourCapo)."
     }

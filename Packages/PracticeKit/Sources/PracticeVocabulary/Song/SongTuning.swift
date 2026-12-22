@@ -52,6 +52,19 @@ public struct SongTuning: Hashable, Sendable {
         return .none
     }
 
+    /// Whether a guitar in `guitar` tuning, its capo at `capo`, plays the
+    /// record's part where the band played it, with the song moved by
+    /// `shift`: the capo on at the band's fret, and Key where it has that
+    /// guitar play the band's shapes (``bandsKeyShift(playedIn:capo:)``),
+    /// as Shift the Song leaves it on a standard-tuned guitar. A capo of
+    /// the person's own, none, or Key moved off that plays something else.
+    public func playsTheRecordsPart(
+        on guitar: GuitarTuning, capo: Int, shiftedBy shift: KeyShift
+    ) -> Bool {
+        capo > 0 && !playsOwnShapes(capo: capo)
+            && shift == bandsKeyShift(playedIn: guitar, capo: capo)
+    }
+
     /// The tuning and capo a guitar needs to play the band's shapes along
     /// with the song moved by `shift`, as Key was saved: standard, with a
     /// capo for what the move adds, wherever Key makes up for the song's

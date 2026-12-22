@@ -214,4 +214,25 @@ struct SongTuningTests {
         // Assert
         #expect(bandsKey == shift)
     }
+
+    /// The record's part at the band's capo: Key at the band's key for
+    /// the guitar, as Shift the Song leaves it, not Key unshifted.
+    @Test(arguments: [
+        (SongTuning(recordedCapo: 2), GuitarTuning.standard, 2, KeyShift.none, true),
+        (SongTuning(tuning: .halfStepDown, recordedCapo: 2), .standard, 2, .up(1), true),
+        (SongTuning(tuning: .halfStepDown, recordedCapo: 2), .standard, 2, .none, false),
+        (SongTuning(tuning: .halfStepDown, recordedCapo: 2), .halfStepDown, 2, .none, true),
+        (SongTuning(recordedCapo: 2), .standard, 2, .up(1), false),
+        (SongTuning(recordedCapo: 2), .standard, 3, .none, false),
+        (SongTuning(), .standard, 0, .none, false),
+    ])
+    func theRecordsPartIsPlayedAtTheBandsCapoInTheBandsKey(
+        song: SongTuning, guitar: GuitarTuning, capo: Int, shift: KeyShift, plays: Bool
+    ) {
+        // Act
+        let playsIt = song.playsTheRecordsPart(on: guitar, capo: capo, shiftedBy: shift)
+
+        // Assert
+        #expect(playsIt == plays)
+    }
 }
