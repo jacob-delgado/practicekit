@@ -160,6 +160,9 @@ final class JournalHost {
     /// since another opened changes nothing.
     private func journalClosed(_ opening: Int) {
         guard opening == generation, let folder else { return }
+        // The journal screen says the change it lost; nothing can do
+        // what failed in it.
+        OpenLibrary.current().problems.journalClosed()
         state = state.journalClosed(
             because: Journal.whyUnavailable(in: Self.journalFolder(in: folder)))
     }
@@ -195,6 +198,8 @@ final class JournalHost {
             return .failure(.notOpened(error))
         }
         let library = OpenLibrary.current()
+        // What failed in the journal before is never done in this one.
+        library.problems.journalOpened()
         afterClose = nil
         generation += 1
         let opening = generation

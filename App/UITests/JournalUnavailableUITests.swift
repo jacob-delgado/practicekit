@@ -55,6 +55,10 @@ final class JournalUnavailableUITests: UITestCase {
     /// window (the host's `onClose`), and that Try Again opens it afresh:
     /// the launch's first save, adding the first person, fails as on a
     /// full disk. `JournalSaveFailureTests` pins the journal's side.
+    /// Along the way, the only check of the host telling the library's
+    /// problems the journal closed and opened: what failed in the closed
+    /// journal, adding the person and the test's songs, is neither said
+    /// nor asked about at Quit (`JournalProblemsTests` pins the rule).
     @MainActor
     func testASaveThatFailsClosesTheJournalUntilTryAgain() throws {
         // Arrange
@@ -72,9 +76,21 @@ final class JournalUnavailableUITests: UITestCase {
         // Act: Try Again, by its key
         app.typeKey(.return, modifierFlags: [])
 
-        // Assert: open again, its saves going through
+        // Assert: open again, its saves going through, and nothing of the
+        // closed journal said
         XCTAssertTrue(app.outlines["Songs"].appears(within: 10), "the window opens on the library")
         XCTAssertTrue(title.disappears(within: 5), "the journal screen goes")
+        XCTAssertFalse(
+            app.descendants(matching: .any)["Library problem"].exists,
+            "no Try Again is left of the closed journal")
+
+        // Act: Quit
+        app.typeKey("q", modifierFlags: .command)
+
+        // Assert: it quits, asking nothing
+        XCTAssertTrue(
+            eventually(within: 10, for: "the app to quit") { app.state == .notRunning },
+            "nothing failed in the journal open now, so Quit asks nothing")
     }
 
     /// The only check of Start Over's glue (`JournalHost.startNewJournal`,
