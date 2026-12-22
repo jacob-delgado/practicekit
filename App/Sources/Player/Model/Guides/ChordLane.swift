@@ -30,9 +30,11 @@ final class ChordLane {
     private(set) var problem: String?
     /// The song's beats in seconds, once found, which a draft follows.
     @ObservationIgnored var beats: [Double] = []
-    /// How many corrections were made here, so a draft refused for
-    /// chords changed while it was found says who changed them.
-    @ObservationIgnored private var corrections = 0
+    /// How many changes this lane made to the chords the journal keeps,
+    /// corrections and Undo or Redo of Find Chords alike, so a draft
+    /// refused for chords changed while it was found says who changed
+    /// them.
+    @ObservationIgnored private var changesHere = 0
     /// Edit › Undo of finding and removing chords, offered while the
     /// song's view shows (`PlayerView`).
     @ObservationIgnored let undo = UndoOffers()
@@ -67,12 +69,12 @@ final class ChordLane {
     /// draft found once it has closed is kept with no Undo, as it
     /// replaced no one's chords.
     func findDraft(stems: StemFiles, key: KeyEstimate?, tuningOffset: Double) async {
-        let corrected = corrections
+        let changed = changesHere
         guard let found = await find(stems: stems, key: key, tuningOffset: tuningOffset) else {
             return
         }
         let (journal, song) = (journal, song)
-        keepFound(found, foundAfter: corrected) { try journal.keepFoundChords($0, of: song) }
+        keepFound(found, foundAfter: changed) { try journal.keepFoundChords($0, of: song) }
     }
 
     /// Finds a first draft from the guitar and bass, in place of the
@@ -83,12 +85,12 @@ final class ChordLane {
     func findDraftReplacingChanges(
         stems: StemFiles, key: KeyEstimate?, tuningOffset: Double
     ) async {
-        let corrected = corrections
+        let changed = changesHere
         guard let found = await find(stems: stems, key: key, tuningOffset: tuningOffset),
             undo.isOpen
         else { return }
         let (journal, song) = (journal, song)
-        keepFound(found, foundAfter: corrected) {
+        keepFound(found, foundAfter: changed) {
             try journal.replaceChords(withFound: $0, of: song)
         }
     }
@@ -151,15 +153,15 @@ final class ChordLane {
         }
     }
 
-    /// Keeps `found`, the chords found in the sound once `corrected`
-    /// corrections had been made here, by `keeping`: a draft, in place of
+    /// Keeps `found`, the chords found in the sound once `changed`
+    /// changes had been made here, by `keeping`: a draft, in place of
     /// those here, which Edit › Undo Find Chords puts back. Chords a person
     /// changed since, here or in another window, which the journal keeps
     /// over an unasked draft, are read so they show, and the lane says who
     /// changed them; one that couldn't be saved is said in the window's
     /// notice, with Try Again.
     private func keepFound(
-        _ found: [ChordTimeline.Change], foundAfter corrected: Int,
+        _ found: [ChordTimeline.Change], foundAfter changed: Int,
         by keeping: @escaping @MainActor ([ChordTimeline.Change]) throws -> ChordsReplaced
     ) {
         problems.attempt(.notSaved("\(name)'s chords")) { [weak self] in
@@ -170,7 +172,7 @@ final class ChordLane {
             } catch Journal.Failure.chordsChanged {
                 read()
                 problem =
-                    corrections == corrected
+                    changesHere == changed
                     ? "These chords were changed in another window, so the draft found didn't "
                         + "replace them. Find the chords again to replace them."
                     : "You changed the chords while they were being found, so the draft "
@@ -213,6 +215,7 @@ final class ChordLane {
                 return
             }
             guard let self else { return }
+            changesHere += 1
             read()
             problem = nil
             if isStepping {
@@ -231,7 +234,7 @@ final class ChordLane {
         if !chords.isRead { read() }
         do {
             let (corrected, edit) = try chords.correct(change)
-            corrections += 1
+            changesHere += 1
             keep(corrected)
             return edit
         } catch {
