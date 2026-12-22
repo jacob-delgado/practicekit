@@ -115,7 +115,10 @@ struct MainWindow: View {
             .environment(models)
             .environment(tempoCorrector)
             .environment(scaleListener)
-            .modifier(SidebarGivesWay(session: session, columns: $columns))
+            .modifier(
+                SidebarGivesWay(
+                    session: session, onTheSessionsScreen: library.selection == .today,
+                    columns: $columns))
     }
 
     /// The columns and the bar below them, with the first part of the

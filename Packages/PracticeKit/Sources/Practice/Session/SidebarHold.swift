@@ -1,0 +1,79 @@
+/// Why a session needs the window's width: the person's own two choices
+/// on the session's screen, Focus and the mixer kept open, each counted
+/// only while the window shows that screen. Whether the step's player
+/// shows the mixer doesn't count, so the window holds still from a step
+/// with a song to one without.
+public struct SessionRoom: Equatable, Sendable {
+    /// Focus is on, on the session's screen.
+    public let focus: Bool
+    /// The mixer is kept open, on the session's screen.
+    public let mixer: Bool
+
+    /// The room a session needs in Focus or not, `focus`, with the mixer
+    /// kept open or not, `mixerKeptOpen`, on its own screen; none where
+    /// the window shows another, `onTheSessionsScreen` false.
+    public init(focus: Bool, mixerKeptOpen: Bool, onTheSessionsScreen: Bool) {
+        self.focus = onTheSessionsScreen && focus
+        mixer = onTheSessionsScreen && mixerKeptOpen
+    }
+
+    /// None: no session, or neither choice on.
+    public static let none = SessionRoom(
+        focus: false, mixerKeptOpen: false, onTheSessionsScreen: false)
+
+    /// Whether either reason holds.
+    var isNeeded: Bool { focus || mixer }
+
+    /// Whether a reason holds that didn't in `earlier`.
+    func addsAReason(to earlier: Self) -> Bool {
+        (focus && !earlier.focus) || (mixer && !earlier.mixer)
+    }
+}
+
+/// A window's split-view columns, as the app's view names them: one value
+/// for the columns with the sidebar put away.
+public protocol SidebarColumns: Equatable {
+    /// The columns with the sidebar put away.
+    static var sidebarAway: Self { get }
+}
+
+/// Whose a window's sidebar is: the person's, or the session's while it
+/// has the sidebar away, keeping the person's columns to give back.
+/// Driven by events, never refusing: the room the session needs changing
+/// (``roomChanged(from:to:shown:)``), and the window's columns changing
+/// (``columnsChanged(to:)``).
+public enum SidebarHold<Columns: SidebarColumns>: Equatable {
+    /// The person's, shown or hidden as they leave it.
+    case persons
+    /// Put away for the session, the person's columns kept to give back.
+    case putAway(restoring: Columns)
+
+    /// The room the session needs went from `earlier` to `now`, the
+    /// window's columns `shown`: the hold, and the columns to show. A
+    /// reason turning on puts the sidebar away, even beside one already
+    /// on, keeping what the person had to give back; both off gives it
+    /// back. A reason turning off while the other holds changes nothing.
+    public func roomChanged(
+        from earlier: SessionRoom, to now: SessionRoom, shown: Columns
+    ) -> (hold: Self, columns: Columns) {
+        if now.addsAReason(to: earlier) {
+            switch self {
+            case .persons: return (.putAway(restoring: shown), .sidebarAway)
+            case .putAway: return (self, .sidebarAway)
+            }
+        }
+        guard earlier.isNeeded, !now.isNeeded, case .putAway(let own) = self else {
+            return (self, shown)
+        }
+        return (.persons, own)
+    }
+
+    /// The window's columns changed to `shown`: once the person shows the
+    /// sidebar the session put away, it is theirs again, kept as the
+    /// session lets it go, until a reason turns on again.
+    public func columnsChanged(to shown: Columns) -> Self {
+        if case .putAway = self, shown != .sidebarAway { .persons } else { self }
+    }
+}
+
+extension SidebarHold: Sendable where Columns: Sendable {}

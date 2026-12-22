@@ -110,6 +110,14 @@ model holds and replaces (`QuestionGate`).
   app's `SessionModel` holds one `testSetUps`, and `PlayerModel` plays
   what it is handed (`hold`, `dropTheTestSetUp`). Tests:
   `TestSetUpsTests`, `KeyMoveWordsTests`.
+- **The window's sidebar in a session** (`Session/SidebarHold.swift`):
+  `persons`, or `putAway(restoring:)` the person's columns, driven by
+  the room the session needs changing (`SessionRoom`: Focus and the
+  mixer kept open, each counted only on the session's screen) and by
+  the window's columns changing; it never refuses. Generic over the
+  columns (`SidebarColumns`), SwiftUI's in the app, which Practice
+  doesn't import. Held by the window, not the session: the app's
+  `SidebarGivesWay` keeps one. Tests: `SidebarHoldTests`.
 - **The coach panel's stage** (`Session/Coach/CoachStage.swift`): where
   the step's coach is, derived from the session run (its step's run
   through and rep coach) and whether the step's scale awaits a run from

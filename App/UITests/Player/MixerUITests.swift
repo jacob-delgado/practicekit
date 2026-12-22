@@ -7,13 +7,19 @@ final class MixerUITests: UITestCase {
     /// In a session at the window's first size, ⌥⌘I shows the mixer and
     /// the window puts its sidebar away for it, as Focus does: the steps'
     /// panel and its coach stay where they are, and the player keeps its
-    /// Show checkboxes in reach. The sidebar comes back as ⌥⌘I hides the
-    /// mixer. The only check of the session's side (`SidebarGivesWay`,
-    /// `SessionModel.showsMixer`) and of the player's minimum width.
+    /// Show checkboxes in reach. Back to Play gives the sidebar back there,
+    /// and Forward to the session puts it away again, the mixer kept open.
+    /// The sidebar comes back as ⌥⌘I hides the mixer. The only check of
+    /// the window's glue into the sidebar's rule (`SidebarGivesWay` reading
+    /// `SessionModel.mixerKeptOpen` and Today showing), whose rule
+    /// `SidebarHoldTests` pins, and of the player's minimum width.
     @MainActor
     func testTheMixerInASessionLeavesThePlayerRoom() throws {
-        // Arrange: a session on Song A's step, at the window's first size
+        // Arrange: a session on Song A's step, at the window's first size,
+        // started after a look at Play, which Back goes to
         let app = FixtureLibrary(songs: ["Song A"]).launch()
+        app.goToPlay()
+        app.outlines["Songs"].staticTexts["Today"].click()
         app.startSession(song: "Song A")
         ColdRunUITests.goOnToTheSongsStep(in: app)
         XCTAssertTrue(app.staticTexts["100%"].appears(within: 10), "the song loaded")
@@ -39,6 +45,24 @@ final class MixerUITests: UITestCase {
                 app.toggle(named: shown).satisfies(within: 5) { $0.isHittable },
                 "the player's \(shown) checkbox in reach")
         }
+
+        // Act: Back, to Play, mid-session
+        app.typeKey("[", modifierFlags: .command)
+
+        // Assert: the sidebar back there, where the session needs no room
+        XCTAssertTrue(app.checkBoxes["Drive pedal"].appears(within: 5), "on Play")
+        XCTAssertTrue(sidebar.satisfies(within: 5) { $0.isHittable }, "the sidebar back on Play")
+
+        // Act: Forward, to the session
+        app.typeKey("]", modifierFlags: .command)
+
+        // Assert: the mixer kept open, and the sidebar away again
+        XCTAssertTrue(app.switches["No guitar"].appears(within: 10), "the mixer open again")
+        XCTAssertTrue(
+            eventually(within: 5, for: "the sidebar to go again") {
+                !sidebar.exists || !sidebar.isHittable
+            },
+            "the sidebar put away again")
 
         // Act: the mixer hidden
         app.typeKey("i", modifierFlags: [.option, .command])

@@ -1,4 +1,5 @@
 import Library
+import Practice
 import SwiftUI
 
 /// Offers the person's setlists to the File menu to add to; ends a run
@@ -34,59 +35,39 @@ struct FollowsSession: ViewModifier {
     }
 }
 
-/// The window's sidebar put away while its session needs the width, in
-/// Focus or while the step's player shows its mixer, as Focus always
-/// did; the steps and their coach stay where they are. As the session
-/// stops needing it, the sidebar is as the person left it.
+/// The window's sidebar put away while its session needs the width
+/// (``SessionRoom``): Focus, or the mixer kept open, each the person's
+/// choice and only on the session's screen; the steps and their coach
+/// stay where they are. As neither holds, the sidebar is as the person
+/// left it (``SidebarHold``).
 struct SidebarGivesWay: ViewModifier {
     let session: SessionModel?
+    /// Whether the window shows the session's screen, Today.
+    let onTheSessionsScreen: Bool
     @Binding var columns: NavigationSplitViewVisibility
-    @State private var hold = SidebarHold.persons
+    @State private var hold = SidebarHold<NavigationSplitViewVisibility>.persons
 
     func body(content: Content) -> some View {
         content
-            .onChange(of: sessionNeedsTheRoom) { _, needs in
-                (hold, columns) = needs ? hold.puttingAway(columns) : hold.givingBack(columns)
+            .onChange(of: room) { earlier, now in
+                (hold, columns) = hold.roomChanged(from: earlier, to: now, shown: columns)
             }
-            .onChange(of: columns) { _, shown in hold = hold.personShows(shown) }
+            .onChange(of: columns) { _, shown in hold = hold.columnsChanged(to: shown) }
     }
 
-    private var sessionNeedsTheRoom: Bool {
-        session?.isFocused == true || session?.showsMixer == true
+    private var room: SessionRoom {
+        SessionRoom(
+            focus: session?.isFocused == true, mixerKeptOpen: session?.mixerKeptOpen == true,
+            onTheSessionsScreen: onTheSessionsScreen)
     }
 }
 
-/// Whose the sidebar's columns are: the person's, or the session's while
-/// it has the sidebar away, keeping the person's to give back.
-private enum SidebarHold {
-    case persons
-    case putAway(restoring: NavigationSplitViewVisibility)
-
-    /// Put away for the session, the person's `shown` kept to give back.
-    func puttingAway(
-        _ shown: NavigationSplitViewVisibility
-    ) -> (Self, NavigationSplitViewVisibility) {
-        switch self {
-        case .persons: (.putAway(restoring: shown), .detailOnly)
-        case .putAway: (self, .detailOnly)
-        }
-    }
-
-    /// Given back as the person left it; as `shown` where it was theirs.
-    func givingBack(
-        _ shown: NavigationSplitViewVisibility
-    ) -> (Self, NavigationSplitViewVisibility) {
-        switch self {
-        case .persons: (self, shown)
-        case .putAway(let own): (.persons, own)
-        }
-    }
-
-    /// The person's again once they show the sidebar the session put
-    /// away: that is their choice now, kept as the session lets it go.
-    func personShows(_ shown: NavigationSplitViewVisibility) -> Self {
-        if case .putAway = self, shown != .detailOnly { .persons } else { self }
-    }
+/// The split view's columns with the sidebar put away, for the session's
+/// hold on it. Retroactive, safely: the protocol is the package's own,
+/// which SwiftUI can't know, so no conformance of its own can clash.
+extension NavigationSplitViewVisibility: @retroactive SidebarColumns {
+    /// The detail alone: the sidebar's column hidden.
+    public static var sidebarAway: Self { .detailOnly }
 }
 
 /// Moving songs to the Trash from the window, asked as everywhere, for its
