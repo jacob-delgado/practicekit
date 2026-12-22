@@ -8,7 +8,8 @@
     /// (`PRACTICEKIT_UI_TEST_JOURNAL`): one that can't open (`unopenable`),
     /// a save that fails (`save-fails`), a Trash note refused
     /// (`trash-note-refused`), a song's status refused
-    /// (`status-refused`), one of an earlier version
+    /// (`status-refused`), a song's new title refused
+    /// (`rename-refused`), one of an earlier version
     /// (`earlier-version`), or one the library keeps (`kept-in-library`).
     @MainActor
     enum UITestJournal {
@@ -91,6 +92,22 @@
         static func refuseStatusIfAsked() throws {
             guard statusRefused, !hasRefusedStatus else { return }
             hasRefusedStatus = true
+            throw Journal.Failure.notSaved
+        }
+
+        /// Whether the test asks for the first new title of a song to be
+        /// refused.
+        private static let renameRefused =
+            ProcessInfo.processInfo.environment["PRACTICEKIT_UI_TEST_JOURNAL"]
+            == "rename-refused"
+        private static var hasRefusedRename = false
+
+        /// Throws before the first new title of a song is saved, when the
+        /// test asks, as the store refuses a save as invalid: the journal
+        /// carries on, and the next title goes through.
+        static func refuseRenameIfAsked() throws {
+            guard renameRefused, !hasRefusedRename else { return }
+            hasRefusedRename = true
             throw Journal.Failure.notSaved
         }
 
