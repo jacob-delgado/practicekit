@@ -9,13 +9,15 @@ struct AddToSetlistMenu: View {
     /// The song to add: the row's, or the one the window shows; nil with
     /// none chosen.
     let song: Song?
-    let setlists: SetlistsModel
+    /// The person's setlists; nil in a window that shows none (Settings,
+    /// the Metronome), where File's menu is dimmed.
+    let setlists: SetlistsModel?
     /// Shows Setlists, with the new setlist chosen.
     let showSetlists: () -> Void
 
     var body: some View {
         Menu("Add to Setlist") {
-            if let song {
+            if let song, let setlists {
                 ForEach(setlists.setlists) { setlist in
                     Button(setlist.name) { setlists.append([song], to: setlist) }
                 }
@@ -26,7 +28,7 @@ struct AddToSetlistMenu: View {
                 }
             }
         }
-        .disabled(song?.isPlayable != true)
+        .disabled(song?.isPlayable != true || setlists == nil)
     }
 }
 

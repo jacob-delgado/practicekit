@@ -3,7 +3,9 @@ import XCTest
 final class SongStatusUITests: UITestCase {
     /// Along the way, the only check of File › Song Status, the row's
     /// menu's in the menu bar, as the HIG asks: it sets the status of the
-    /// song chosen through `SongStatusModel.set`, as the row's does.
+    /// song chosen through `SongStatusModel.set`, as the row's does; and,
+    /// with Settings in front, it stays in File dimmed, as Add to Setlist
+    /// and Rename… do, rather than leave the menu's shape changed.
     @MainActor
     func testASongMovesToTheGroupChosenForIt() throws {
         // Arrange
@@ -23,7 +25,7 @@ final class SongStatusUITests: UITestCase {
         sidebar.staticTexts["Song B"].click()
         XCTAssertTrue(app.buttons["Play"].appears(within: 10), "Song B opens")
         app.menuBars.menuBarItems["File"].click()
-        app.menuBars.menuItems["Song Status"].click()
+        app.menuBars.menuItems["Song Status"].hover()
         let fullyLearned = app.menuBars.menuItems["Mastered"]
         XCTAssertTrue(fullyLearned.appears(within: 5), "Song Status opens")
         fullyLearned.click()
@@ -31,6 +33,20 @@ final class SongStatusUITests: UITestCase {
         // Assert: a Can Play group now holds it
         XCTAssertTrue(
             sidebar.staticTexts["Can Play"].appears(within: 5), "File › Song Status sets it")
+
+        // Act: Settings in front, then File
+        app.typeKey(",", modifierFlags: .command)
+        XCTAssertTrue(
+            app.windows["com_apple_SwiftUI_Settings_window"].appears(within: 10), "Settings opens")
+        app.menuBars.menuBarItems["File"].click()
+
+        // Assert: the song's items there, dimmed
+        for item in ["Add to Setlist", "Song Status", "Rename…"] {
+            let menuItem = app.menuBars.menuItems[item]
+            XCTAssertTrue(menuItem.appears(within: 5), "File keeps \(item)")
+            XCTAssertFalse(menuItem.isEnabled, "\(item) is dimmed over Settings")
+        }
+        app.typeKey(.escape, modifierFlags: [])
     }
 
     @MainActor
