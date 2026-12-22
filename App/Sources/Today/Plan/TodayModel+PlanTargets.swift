@@ -90,12 +90,11 @@ extension TodayModel {
     static func learnedSongs(
         of person: Person, in journal: Journal, now: Date
     ) throws -> [ReviewTarget.LearnedSong] {
+        // Can Play's dates name its songs: one fetch for both.
         let learnedAt = try journal.canPlayDates(for: person)
-        let learned = try journal.statuses(for: person).filter(\.value.canPlay).keys
         let reviews = try journal.wholeReviews(
-            ofSongs: Dictionary(uniqueKeysWithValues: learned.map { ($0, learnedAt[$0]) }),
-            for: person, before: now)
-        return learned.sorted { $0.folderName < $1.folderName }.map { song in
+            ofSongs: learnedAt.mapValues { $0 }, for: person, before: now)
+        return learnedAt.keys.sorted { $0.folderName < $1.folderName }.map { song in
             ReviewTarget.LearnedSong(
                 song: song, lastReviewed: reviews[song]?.lastReviewed,
                 stoppedInARow: reviews[song]?.stoppedInARow ?? 0)

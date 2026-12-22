@@ -28,12 +28,15 @@ extension Journal {
             uniquingKeysWith: { first, _ in first })
     }
 
-    /// Every song `person` has placed, through the person's own link.
+    /// Every song `person` has placed, through the person's own link,
+    /// each row's song read in the same fetch: a song's identity is on
+    /// its record, which would otherwise be faulted row by row.
     private func progress(of person: Person) throws -> [SongProgress] {
         let personID = person.persistentModelID
-        return try context.fetch(
-            FetchDescriptor<SongProgress>(
-                predicate: #Predicate { $0.person.persistentModelID == personID }))
+        var descriptor = FetchDescriptor<SongProgress>(
+            predicate: #Predicate { $0.person.persistentModelID == personID })
+        descriptor.relationshipKeyPathsForPrefetching = [\.song]
+        return try context.fetch(descriptor)
     }
 
     /// Moves `song` to `status` for `person`, keeping when it first

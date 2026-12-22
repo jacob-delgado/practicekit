@@ -320,4 +320,19 @@ struct SongProgressTests {
         // Assert
         #expect(try journal.time(on: songA, for: sam).revisits == 1)
     }
+
+    @Test func canPlaysDatesNameEverySongThatCanPlayAndNoOther() throws {
+        // Arrange
+        let journal = try Journal.inMemory(knowing: songA, songB)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        try journal.setStatus(.ableToPlay, of: songA, for: sam, at: Self.start)
+        try journal.setStatus(.workingOn, of: songB, for: sam, at: Self.start)
+
+        // Act
+        let dates = try journal.canPlayDates(for: sam)
+
+        // Assert: Today's learned songs are its songs, read in one fetch
+        #expect(Array(dates.keys) == [songA])
+        #expect(Set(dates.keys) == Set(try journal.statuses(for: sam).filter(\.value.canPlay).keys))
+    }
 }
