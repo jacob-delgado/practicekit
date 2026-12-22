@@ -430,6 +430,17 @@ extension PracticePlayer {
     public func playable(_ loop: Range<Int>) -> Range<Int> {
         PracticeRenderer.playable(loop, in: length)
     }
+
+    /// The song frame the count-in under way counts in to again once the
+    /// loop is `loop`: the new loop's start where it counted in to the
+    /// old one's, as a run over the loop does, so an edge moved in the
+    /// count-in is heard in the first pass; else where the song stands.
+    /// Nil with no count-in under way.
+    public func frameCountedInTo(onceTheLoopIs loop: Range<Int>?) -> Int? {
+        guard isCountingIn, let seek = control.seek else { return nil }
+        guard let loop, seek.frame == self.loop?.lowerBound else { return seek.frame }
+        return loop.lowerBound
+    }
 }
 
 /// Which song frame was heard when, as the audio thread published it, and

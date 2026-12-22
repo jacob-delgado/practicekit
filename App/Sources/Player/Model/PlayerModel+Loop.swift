@@ -114,8 +114,10 @@ extension PlayerModel {
     /// recorded ends where the loop changes, and is kept
     /// (``SongPlayback/loopChanged()``), before the loop is handed over,
     /// as a move ends it before the song moves. In the count-in, the song
-    /// counts in again from where it stands, the run's take recorded on
-    /// (``SongPlayback/loopChangedCountingIn()``).
+    /// counts in again, to the new loop's start where it counted in to
+    /// the old one's, else from where it stands
+    /// (``PracticePlayer/frameCountedInTo(onceTheLoopIs:)``), the run's
+    /// take recorded on (``SongPlayback/loopChangedCountingIn()``).
     private func applyLoop() {
         let range = loop
         guard let player else { return }
@@ -125,14 +127,14 @@ extension PlayerModel {
                 Int($0.lowerBound * player.sampleRate)..<Int($0.upperBound * player.sampleRate))
         }
         guard frames != player.loop else { return }
-        guard player.isCountingIn else {
+        guard let countedInTo = player.frameCountedInTo(onceTheLoopIs: frames) else {
             if changePlayback({ $0.loopChanged() }) == .takeEnds { keepTake(from: player) }
             player.loop = frames
             return
         }
         player.loop = frames
         countInAgain(
-            fromSeconds: positionSeconds, on: player,
+            fromSeconds: Double(countedInTo) / player.sampleRate, on: player,
             after: changePlayback { $0.loopChangedCountingIn() })
     }
 
