@@ -1297,18 +1297,19 @@ a section looped, charted on its own line; "Clean in a row: the whole
 song" for the loop cleared in a step on one part, charted on the song's;
 or "Clean in a row: a loop, which Progress doesn't show" ("charted" is
 a word a novice doesn't use) for a loop that isn't a section, with
-*Save Loop as Section…* under the dots, so its runs are charted. Saving takes the runs played over the loop along: the step's
-last runs over it count on as the new section's, and the journal marks
-every run over that loop of the song as its, earlier days' too, by the
-loop each run kept (an edge moved less than a bar is the same loop;
-runs from before loops were kept stay as they were). A review's runs are never charted, so there a loop's
-count says only "Clean in a row: a loop", without the button (the
-Playback menu's *Save Loop as Section…*, ⌥⌘S, still works). A step
-passes only on 5 clean in a row over its own stretch: the whole song
-for a song step; the part, or the whole song, for a step on one part. A
-loop or another section is how to get there, not the pass: its 5 clean
-in a row fill the dots, and the coach says what comes next at the
-slowest of the five, on a loop "5 clean in a row on the loop at 72
+*Save Loop as Section…* under the dots, so its runs are charted. Saving
+takes the runs played over the loop along: the step's last runs over it
+count on as the new section's, and the journal marks every run over
+that loop of the song as its, earlier days' too, by the loop each run
+kept (an edge moved less than a bar is the same loop; runs from before
+loops were kept stay as they were). A review's runs are never charted,
+so there a loop's count says only "Clean in a row: a loop", without the
+button (the Playback menu's *Save Loop as Section…*, ⌥⌘S, still works).
+A step passes only on 5 clean in a row over its own stretch: the whole
+song for a song step; the part, or the whole song, for a step on one
+part. A loop or another section is how to get there, not the pass: its
+5 clean in a row fill the dots, and the coach says what comes next at
+the slowest of the five, on a loop "5 clean in a row on the loop at 72
 BPM. Widen it a bar each side, then play the whole song at 72.", on a
 section "5 clean in a row on Chorus alone at 72 BPM. Now play it with
 the bar before it, then the whole song at 72." (the part's name for a
@@ -1318,34 +1319,33 @@ until something else is said: "5 whole runs at 72 BPM take about 22
 minutes, more than this step's 4. Loop the hardest part to 5 clean
 today, then play the whole song once." A plan's song step is short, and
 a step that can't pass in its time is the plan's doing, not the
-student's. Once the
-step has passed, "Passed: 5 clean in a row." heads the dots, with the
-count's own heading under it while it isn't the step's. Under it the
-coach says what passing means and where it leaves the tempo (*The
-method*'s tempo up), from the best this session has held over the
-step's own stretch, and the best held there on each earlier day. One
-day's pass could be a good day, so it claims no more than today: on
-the first day "That wasn't luck: 5 in a row at 80 BPM. Pass 80 on
-another day and it goes up.", then "Next time: 80 BPM again."; once an
-earlier day held 80 or faster, "That wasn't luck: 5 in a row at 80
-BPM.", then why it steps up, naming that day: "You also passed 80 on
-Monday, so next time: 85 BPM." ("yesterday" for the day before, a
-weekday within the week, a date before that), never past full speed;
-but when the latest earlier day in the last 90 days that held a tempo
-held one faster than that step up, a day that started lower doesn't take the ladder down: "Next time: back to 89 BPM,
-where you left off."; at the top "That wasn't luck: 5 in a row at full
-speed." and "Next time: full speed (92 BPM) again." A tempo
-never breaks from its "BPM" across lines. The step's size goes unsaid:
-next time's tempo says where it leads. Under it, what to do with the
-rest of the step: reach past the pass, then leave the hands with a
-clean run at the tempo passed, "Try a few at 85 (misses are fine), loop
-the hardest bars, then end with one clean at 80." ("Loop the hardest
-bars, then end with one clean at full speed." at the top). A step
-without a tempo, or whose runs aren't charted, says "That wasn't luck."
-With the day's cold run due and a loop on, the coach warns "Today's
-cold run is the whole song: clear the loop first.", as a run over a
-loop isn't the song's cold run, with a *Clear Loop* button beside it
-that clears it.
+student's. Once the step has passed, "Passed: 5 clean in a row." heads
+the dots, with the count's own heading under it while it isn't the
+step's. Under it the coach says what passing means and where it leaves
+the tempo (*The method*'s tempo up), from the best this session has
+held over the step's own stretch, and the best held there on each
+earlier day. One day's pass could be a good day, so it claims no more
+than today: on the first day "That wasn't luck: 5 in a row at 80 BPM.
+Pass 80 on another day and it goes up.", then "Next time: 80 BPM
+again."; once an earlier day held 80 or faster, "That wasn't luck: 5 in
+a row at 80 BPM.", then why it steps up, naming that day: "You also
+passed 80 on Monday, so next time: 85 BPM." ("yesterday" for the day
+before, a weekday within the week, a date before that), never past full
+speed; but when the latest earlier day in the last 90 days held faster
+than that step up, a day that started lower doesn't take the ladder
+down: "Next time: back to 89 BPM, where you left off."; at the top
+"That wasn't luck: 5 in a row at full speed." and "Next time: full
+speed (92 BPM) again." A tempo never breaks from its "BPM" across
+lines. The step's size goes unsaid: next time's tempo says where it
+leads. Under it, what to do with the rest of the step: reach past the
+pass, then leave the hands with a clean run at the tempo passed, "Try a
+few at 85 (misses are fine), loop the hardest bars, then end with one
+clean at 80." ("Loop the hardest bars, then end with one clean at full
+speed." at the top). A step without a tempo, or whose runs aren't
+charted, says "That wasn't luck." With the day's cold run due and a
+loop on, the coach warns "Today's cold run is the whole song: clear the
+loop first.", as a run over a loop isn't the song's cold run, with a
+*Clear Loop* button beside it that clears it.
 
 Clean and Miss are Return and Delete, or a pedal. In the coach, each of
 its two buttons (the cold run's too) shows its key beside it, on a key
