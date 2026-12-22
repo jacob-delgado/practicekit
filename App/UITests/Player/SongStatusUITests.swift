@@ -29,8 +29,9 @@ final class SongStatusUITests: UITestCase {
     /// Along the way, the only check of File › Song Status, the row's
     /// menu's in the menu bar, as the HIG asks: it sets the status of the
     /// song chosen through `SongStatusModel.set`, as the row's does; and,
-    /// with Settings in front, it stays in File dimmed, as Add to Setlist
-    /// and Rename Song… do, rather than leave the menu's shape changed.
+    /// with Settings in front, it stays in File with its items dimmed, as
+    /// Add to Setlist's and Rename Song… are, rather than leave the menu's
+    /// shape changed.
     @MainActor
     func testASongMovesToTheGroupChosenForIt() throws {
         // Arrange
@@ -64,15 +65,15 @@ final class SongStatusUITests: UITestCase {
         app.typeKey(",", modifierFlags: .command)
         XCTAssertTrue(
             app.windows["com_apple_SwiftUI_Settings_window"].appears(within: 10), "Settings opens")
-        app.menuBars.menuBarItems["File"].click()
+        let offered = app.enabledItems(
+            in: "File",
+            of: [
+                "Add to Setlist › New Setlist with This Song", "Song Status › Mastered",
+                "Rename Song…",
+            ])
 
         // Assert: the song's items there, dimmed
-        for item in ["Add to Setlist", "Song Status", "Rename Song…"] {
-            let menuItem = app.menuBars.menuItems[item]
-            XCTAssertTrue(menuItem.appears(within: 5), "File keeps \(item)")
-            XCTAssertFalse(menuItem.isEnabled, "\(item) is dimmed over Settings")
-        }
-        app.typeKey(.escape, modifierFlags: [])
+        XCTAssertEqual(offered, [], "the song's items are dimmed over Settings")
     }
 
     /// The only check that a status set in one window reaches the other

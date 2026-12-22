@@ -158,16 +158,11 @@ final class ExportUITests: UITestCase {
         // Arrange
         let app = openExportSheet()
         let sheets = [
-            "New Setlist…", "Import Songs…", "Export Practice Mixes…", "Add to Setlist",
-            "Song Status", "Rename Song…", "Move to Trash…", "Share Practice Report…",
+            "New Setlist…", "Import Songs…", "Export Practice Mixes…",
+            "Add to Setlist › New Setlist with This Song", "Song Status › Working On",
+            "Rename Song…", "Move to Trash…", "Share Practice Report…",
         ]
-        let enabledInFile = { () -> [String] in
-            app.menuBars.menuBarItems["File"].click()
-            XCTAssertTrue(app.menuBars.menuItems["Import Songs…"].appears(within: 5))
-            let enabled = sheets.filter { app.menuBars.menuItems[$0].isEnabled }
-            app.typeKey(.escape, modifierFlags: [])
-            return enabled
-        }
+        let enabledInFile = { app.enabledItems(in: "File", of: sheets) }
 
         // Act: the File menu, the sheet in front
         let underTheSheet = enabledInFile()
