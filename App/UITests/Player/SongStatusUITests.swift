@@ -30,9 +30,10 @@ final class SongStatusUITests: UITestCase {
         XCTAssertTrue(fullyLearned.appears(within: 5), "Song Status opens")
         fullyLearned.click()
 
-        // Assert: a Can Play group now holds it
+        // Assert: the Able to Play group, which holds Mastered too, now
+        // holds it
         XCTAssertTrue(
-            sidebar.staticTexts["Can Play"].appears(within: 5), "File › Song Status sets it")
+            sidebar.staticTexts["Able to Play"].appears(within: 5), "File › Song Status sets it")
 
         // Act: Settings in front, then File
         app.typeKey(",", modifierFlags: .command)
@@ -83,7 +84,7 @@ final class SongStatusUITests: UITestCase {
         app.radioButtons["Mastered"].click()
 
         // Assert
-        XCTAssertTrue(app.outlines["Songs"].staticTexts["Can Play"].appears(within: 5))
+        XCTAssertTrue(app.outlines["Songs"].staticTexts["Able to Play"].appears(within: 5))
         XCTAssertTrue(app.staticTexts["0 min practiced, 0 min just playing"].exists)
         // And when it got there, as the song's status line says it
         let today = Date.now.formatted(.dateTime.month(.wide).day())
