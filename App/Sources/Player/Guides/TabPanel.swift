@@ -139,7 +139,7 @@ private struct TabFitNote: View {
                 Text(Self.sentence(frets: frets, capo: capo, key: key, yourCapo: model.yourCapo))
                 Spacer()
                 if let capo, !model.offersBesideKey(capo: capo) {
-                    Button(capo == 0 ? "Take Capo Off" : "Use Capo \(capo)") {
+                    Button(PlayerModel.capoAction(capo)) {
                         model.yourCapo = capo
                     }
                 }

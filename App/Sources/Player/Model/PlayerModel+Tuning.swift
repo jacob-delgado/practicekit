@@ -59,15 +59,29 @@ extension PlayerModel {
             for: key, movedBy: keyShift, shapesOffset: yourTuning.shapesOffset ?? 0)
     }
 
-    /// The easiest capo beside the Key control, while the key is shifted
-    /// into one that needs a capo for its easiest shapes and the person's
-    /// capo isn't there yet. None while a session's step holds Key: that
-    /// Key is the run's, not the person's.
+    /// The capo to offer, easier on the person's guitar as tuned than
+    /// theirs is now, no capo among the frets weighed
+    /// (``Capo/easier(than:for:movedBy:shapesOffset:)``); nil while theirs
+    /// is as easy, or the key isn't known.
+    var easierCapo: (fret: Int, shapes: String)? {
+        guard let key = likelyKey ?? keyGuess?.scale else { return nil }
+        return Capo.easier(
+            than: yourCapo, for: key, movedBy: keyShift,
+            shapesOffset: yourTuning.shapesOffset ?? 0)
+    }
+
+    /// The easier capo beside the Key control, while the key is shifted.
+    /// None while a session's step holds Key: that Key is the run's, not
+    /// the person's.
     var capoForTheKey: (fret: Int, shapes: String)? {
-        guard keptKey == nil, keyShift != .none, let easiest = easiestCapo, easiest.fret > 0,
-            easiest.fret != yourCapo
-        else { return nil }
-        return easiest
+        guard keptKey == nil, keyShift != .none else { return nil }
+        return easierCapo
+    }
+
+    /// What the button that sets the capo to `fret` says: "Use Capo 3",
+    /// or for none, "Take Capo Off".
+    static func capoAction(_ fret: Int) -> String {
+        fret == 0 ? "Take Capo Off" : "Use Capo \(fret)"
     }
 
     /// Whether the Key control already offers a capo on `fret`, so a guide

@@ -117,34 +117,76 @@ public enum GuitarTuning: String, CaseIterable, Sendable, Codable {
     }
 }
 
-/// Which capo fret makes a key easiest to play in open shapes.
+/// Which capo fret makes a key easiest to play in open shapes, every fret
+/// weighed alike, no capo among them.
 public enum Capo {
     /// Open-shape keys, easiest first: G, D and C have the most open chords.
     private static let openMajors: [Int] = [7, 2, 0, 9, 4]  // G D C A E
     private static let openMinors: [Int] = [4, 9, 2]  // Em Am Dm
+    /// The frets weighed: no capo, and up to the 7th, past which a capo
+    /// cramps the frets too much to help.
+    private static let frets = 0...7
 
     /// The capo fret (0 to 7) and shapes that make a song in `tonic` (major
-    /// or minor) easiest: none when its own key is open already; otherwise
-    /// the easiest shapes, weighed against how high the capo sits. A song
-    /// in B♭ plays as G shapes with capo 3. Nil when no fret to 7 helps.
+    /// or minor) easiest, weighed as ``cost(ofFret:tonic:isMinor:)`` says;
+    /// of two as easy, the lower. An open key needs no capo: one at best
+    /// ties with it. A song in B♭ plays as G shapes with capo 3. Nil when
+    /// no fret to 7 helps.
     public static func easiest(
         tonic: PitchClass, isMinor: Bool
     ) -> (fret: Int, shapes: PitchClass)? {
+        let weighed = frets.compactMap { fret in
+            cost(ofFret: fret, tonic: tonic, isMinor: isMinor).map { (fret: fret, cost: $0) }
+        }
+        return weighed.min { ($0.cost, $0.fret) < ($1.cost, $1.fret) }.map {
+            ($0.fret, PitchClass(tonic.value - $0.fret))
+        }
+    }
+
+    /// The capo fret to move to from `current`, the person's (0 for none),
+    /// and its shapes, for a song in `tonic`: the easiest, where its shapes
+    /// are easier than the ones `current` gives, both weighed alike. Nil
+    /// where `current` is as easy, or no fret to 7 helps: a song in A
+    /// behind capo 2 plays G shapes, as easy as A's with no capo.
+    public static func easier(
+        than current: Int, tonic: PitchClass, isMinor: Bool
+    ) -> (fret: Int, shapes: PitchClass)? {
+        guard let best = easiest(tonic: tonic, isMinor: isMinor),
+            let bestCost = cost(ofFret: best.fret, tonic: tonic, isMinor: isMinor)
+        else { return nil }
+        let currentCost = cost(ofFret: current, tonic: tonic, isMinor: isMinor) ?? .max
+        return bestCost < currentCost ? best : nil
+    }
+
+    /// How hard a song in `tonic` is to play behind a capo on `fret`, 0
+    /// for none: its shapes' place among the open keys, easiest first,
+    /// and for a capo, one to put it on and one for each fret up, where it
+    /// cramps the frets more. Nil where the shapes aren't open ones.
+    private static func cost(ofFret fret: Int, tonic: PitchClass, isMinor: Bool) -> Int? {
         let open = isMinor ? openMinors : openMajors
-        if open.contains(tonic.value) { return (0, tonic) }
-        // Each fret giving open shapes, costed by how hard the shapes are
-        // plus how high the capo sits.
-        let frets = (1...7).filter { open.contains(PitchClass(tonic.value - $0).value) }
-        func cost(_ fret: Int) -> Int {
-            (open.firstIndex(of: PitchClass(tonic.value - fret).value) ?? 0) + fret
+        guard let place = open.firstIndex(of: PitchClass(tonic.value - fret).value) else {
+            return nil
         }
-        return frets.min { (cost($0), $0) < (cost($1), $1) }.map {
-            ($0, PitchClass(tonic.value - $0))
-        }
+        return place + (fret == 0 ? 0 : 1 + fret)
     }
 }
 
 extension Capo {
+    /// The capo fret to move to from `current`, the person's, and its open
+    /// shapes named as a chord, for a song in `key` moved by `shift` on a
+    /// guitar whose shapes sound `shapesOffset` semitones from standard's,
+    /// as ``easiest(for:movedBy:shapesOffset:)`` weighs them: nil where
+    /// `current` is as easy (``easier(than:tonic:isMinor:)``).
+    public static func easier(
+        than current: Int, for key: ModalScale, movedBy shift: KeyShift, shapesOffset: Int = 0
+    ) -> (fret: Int, shapes: String)? {
+        let tonic = PitchClass(key.home.value + shift.semitones - shapesOffset)
+        guard let advice = easier(than: current, tonic: tonic, isMinor: key.isMinor) else {
+            return nil
+        }
+        return (advice.fret, advice.shapes.name(flats: false) + (key.isMinor ? "m" : ""))
+    }
+
     /// The capo fret, and its open shapes named as a chord ("G", "Am"),
     /// that make a song in `key`, moved by `shift`, easiest on a guitar
     /// whose shapes sound `shapesOffset` semitones from standard's: a

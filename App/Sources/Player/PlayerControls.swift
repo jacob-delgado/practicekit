@@ -245,8 +245,9 @@ extension PlayerControls {
         return model.tempoCertainty.said(playing)
     }
 
-    /// Key, and after a shift into a key of barre chords, the capo that
-    /// may make it easier: said here, not only in the Tuning sheet. Beside
+    /// Key, and after a shift, the capo that makes the new key easier
+    /// than the person's does, or taking it off where the key's own
+    /// shapes are easier: said here, not only in the Tuning sheet. Beside
     /// Key where they fit, else under it, as beside a session's steps,
     /// where it squeezed to an empty button and stretched the row.
     @ViewBuilder private var key: some View {
@@ -255,8 +256,11 @@ extension PlayerControls {
             names: .init(fewer: "Lower Key", more: "Raise Key"),
             text: model.heardKey.shown, spoken: model.heardKey.spoken, minWidth: 80)
         if let capo = model.capoForTheKey {
-            let said = Text("Or capo \(capo.fret) and play \(capo.shapes) shapes")
-            let use = Button("Use Capo \(capo.fret)") { model.yourCapo = capo.fret }
+            let said = Text(
+                capo.fret == 0
+                    ? "Or take your capo off and play \(capo.shapes) shapes"
+                    : "Or capo \(capo.fret) and play \(capo.shapes) shapes")
+            let use = Button(PlayerModel.capoAction(capo.fret)) { model.yourCapo = capo.fret }
                 .fixedSize()
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 12) {
