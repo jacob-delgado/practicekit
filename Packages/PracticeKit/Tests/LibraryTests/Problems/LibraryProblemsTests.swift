@@ -70,8 +70,8 @@ struct LibraryProblemsTests {
         // Assert
         #expect(
             problems.message
-                == "Couldn't read today's goals from your journal. Click Try Again. If that "
-                + "doesn't work, quit PracticeKit and open it again.")
+                == "Couldn't read today's goals from your practice history. Click Try Again. If "
+                + "that doesn't work, quit PracticeKit and open it again.")
     }
 
     /// The songs are listed from the library's folder, which may be on a
@@ -168,7 +168,9 @@ struct LibraryProblemsTests {
         problems.attempt(.notRead("this week")) { throw DiskFull() }
 
         // Assert
-        #expect(problems.message?.hasPrefix("Couldn't read this week from your journal.") == true)
+        #expect(
+            problems.message?.hasPrefix("Couldn't read this week from your practice history.")
+                == true)
     }
 
     @Test func everyFailedSaveIsTriedAgainEvenOfTheSameKind() {

@@ -250,7 +250,7 @@ extension LibraryProblems {
             let what = owner == practicing ? what : whose
             return switch kind {
             case .notSaved, .notTidied: "\(couldnt) save \(what)."
-            case .notRead: "\(couldnt) read \(what) from your journal."
+            case .notRead: "\(couldnt) read \(what) from your practice history."
             case .songFileNotRead:
                 "\(couldnt) read \(what), so what was saved isn't shown; it's still in the "
                     + "song's folder."

@@ -114,7 +114,7 @@ struct ShareReportSheet: View {
             if case .unreadable = days {
                 HStack(alignment: .firstTextBaseline) {
                     Text(
-                        "Which days have notes couldn't be read from your journal, so the report can't be made yet."
+                        "Which days have notes couldn't be read from your practice history, so the report can't be made yet."
                     )
                     .fixedSize(horizontal: false, vertical: true)
                     Button("Try Again") { readDays() }
