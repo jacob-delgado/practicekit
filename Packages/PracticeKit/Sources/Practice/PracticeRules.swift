@@ -1,9 +1,14 @@
+import PracticeVocabulary
+
 /// The practice method's numbers (docs/design.md, *The method*). They are
 /// data the coach reads, never constants in views, so a teacher's reply or a
-/// setting can change them.
+/// setting can change them; the count that passes is the method's alone
+/// (``PracticeMethod``).
 public struct PracticeRules: Equatable, Sendable, Codable {
-    /// Clean reps in a row that pass an item.
-    public var cleanToPass = 5
+    /// Clean reps in a row that pass an item: the method's one count,
+    /// ``PracticeMethod/cleanInARow``, never set here, so the coach and the
+    /// journal's reads count by the same number.
+    public var cleanToPass: Int { PracticeMethod.cleanInARow }
     /// Days, once a song holds full speed, with a clean cold run of it at
     /// full speed with the guitar off, before the person can play it: one
     /// could be luck, as one clean rep could.

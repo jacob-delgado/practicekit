@@ -40,7 +40,7 @@ public struct SongTempo: Hashable, Sendable {
         guard let fullSpeedBPM, speed > 0,
             let bpm = Int(exactly: (Double(fullSpeedBPM) * speed).rounded())
         else { return nil }
-        return speed < 1 ? min(bpm, fullSpeedBPM - 1) : bpm
+        return speed < PracticeMethod.fullSpeed ? min(bpm, fullSpeedBPM - 1) : bpm
     }
 
     /// The speed `bpm` is played at, as a share of full speed: what a run

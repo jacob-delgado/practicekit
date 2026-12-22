@@ -1,5 +1,6 @@
 import Foundation
 import Journal
+import PracticeVocabulary
 
 /// Today's cold run of a song held at full speed, as one of the days that
 /// pass it (``FullSpeedStage``): which day it can be, and what the coach
@@ -54,9 +55,10 @@ public struct ColdRunDay: Equatable, Sendable {
     /// set-up's to say, right above it; the count after the song's name,
     /// as "1979 5 clean" reads as one number. Nil after, when the day said
     /// is enough.
-    public func why(playing song: String, cleanToPass: Int) -> String? {
+    public func why(playing song: String) -> String? {
         guard isFirst else { return nil }
-        return "You've played \(song) clean \(cleanToPass) times in a row at full speed. Now the "
+        return "You've played \(song) clean \(PracticeMethod.cleanInARow) times in a row at full "
+            + "speed. Now the "
             + "test: a clean cold run on \(needed) different days means you can play it."
     }
 }

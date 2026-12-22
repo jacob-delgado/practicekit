@@ -244,20 +244,6 @@ struct RepCoachTests {
         #expect(!coach.needsHelp)
     }
 
-    @Test func theTeachersRulesChangeWhatPasses() {
-        // Arrange
-        var rules = PracticeRules()
-        rules.cleanToPass = 3
-        var coach = RepCoach(rules: rules, startsWithColdRun: false)
-
-        // Act
-        for _ in 1...3 { coach.record(.clean) }
-
-        // Assert
-        #expect(coach.hasPassed)
-        #expect(coach.target == 3)
-    }
-
     @Test func theColdRunAndALaterSittingsFirstRunAreEachTheFirstRun() {
         // Arrange: one coach awaiting the cold run, one a later first run
         var cold = RepCoach(startsWithColdRun: true)

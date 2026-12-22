@@ -1,3 +1,5 @@
+import PracticeVocabulary
+
 /// A scale's gate, passed by the coach (docs/design.md, *Scale path*):
 /// 5 clean in a row pass the part being played, the first not yet passed,
 /// and the next part starts from nothing. A run counts only at its part's
@@ -11,13 +13,11 @@ public struct GateCoach: Equatable, Sendable {
     public private(set) var passed: Set<GatePart>
     /// Clean runs in a row on the part being played.
     public private(set) var streak = 0
-    private let rules: PracticeRules
 
-    /// The gate `gate` with `passed` already passed, following `rules`.
-    public init(gate: [GatePart], passed: Set<GatePart>, rules: PracticeRules = PracticeRules()) {
+    /// The gate `gate` with `passed` already passed.
+    public init(gate: [GatePart], passed: Set<GatePart>) {
         self.gate = gate
         self.passed = passed
-        self.rules = rules
     }
 
     /// The part runs are played for: the first not yet passed that runs
@@ -25,7 +25,7 @@ public struct GateCoach: Equatable, Sendable {
     public var current: GatePart? { gate.first { $0 != .ear && !passed.contains($0) } }
 
     /// Clean runs in a row that pass a part.
-    public var target: Int { rules.cleanToPass }
+    public var target: Int { PracticeMethod.cleanInARow }
 
     /// Whether every part is passed.
     public var isPassed: Bool { Set(gate).isSubset(of: passed) }
@@ -56,7 +56,7 @@ public struct GateCoach: Equatable, Sendable {
             return .held(underBPM: slowest)
         }
         streak += 1
-        guard streak >= rules.cleanToPass else { return .counted }
+        guard streak >= PracticeMethod.cleanInARow else { return .counted }
         passed.insert(part)
         streak = 0
         return .passed(part)

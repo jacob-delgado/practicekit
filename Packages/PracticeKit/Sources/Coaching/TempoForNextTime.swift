@@ -1,5 +1,6 @@
 import Journal
 import Practice
+import PracticeVocabulary
 
 /// Where a step's pass held, as the session's own held lines show it:
 /// the line it passed on, and the best tempo held there, which the
@@ -63,7 +64,8 @@ public struct TempoForNextTime: Sendable {
     public func said(after feeling: PracticeSession.Feeling) -> String {
         if feeling == .tooHard { return "Next time, start at \(tooHardStart) BPM." }
         if let atFullSpeed { return atFullSpeed }
-        return "Next time, stay at \(songTempoBPM) BPM: \(rules.cleanToPass) clean in a row "
+        return
+            "Next time, stay at \(songTempoBPM) BPM: \(PracticeMethod.cleanInARow) clean in a row "
             + "there on \(rules.daysToTempoUp) different days moves it up."
     }
 
@@ -88,7 +90,8 @@ public struct TempoForNextTime: Sendable {
         guard let stage, let fullSpeedBPM, songTempoBPM >= fullSpeedBPM else { return nil }
         switch stage {
         case .belowFullSpeed:
-            return "Next time, stay at full speed: \(rules.cleanToPass) clean in a row there, "
+            return
+                "Next time, stay at full speed: \(PracticeMethod.cleanInARow) clean in a row there, "
                 + "then a clean cold run with the song's guitar off on "
                 + "\(rules.coldRunDaysToPass) different days."
         case .atFullSpeed:

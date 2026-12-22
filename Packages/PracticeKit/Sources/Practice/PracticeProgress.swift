@@ -4,13 +4,13 @@ import PracticeVocabulary
 /// Whether practice on an item is moving (docs/design.md, *Struggling
 /// help*: no progress for 5 practice days means drop back and rebuild).
 public enum PracticeProgress {
-    /// Whether `reps` (clean or not, in order) passed: `rules.cleanToPass`
-    /// clean in a row.
-    public static func passed(_ reps: [Bool], rules: PracticeRules = PracticeRules()) -> Bool {
+    /// Whether `reps` (clean or not, in order) passed: the method's
+    /// ``PracticeMethod/cleanInARow`` clean in a row.
+    public static func passed(_ reps: [Bool]) -> Bool {
         var run = 0
         for isClean in reps {
             run = isClean ? run + 1 : 0
-            if run >= rules.cleanToPass { return true }
+            if run >= PracticeMethod.cleanInARow { return true }
         }
         return false
     }
@@ -255,7 +255,7 @@ extension PracticeProgress {
         ) {
             self.passedBPM = passedBPM
             self.fullSpeedBPM = fullSpeedBPM
-            inARow = rules.cleanToPass
+            inARow = PracticeMethod.cleanInARow
             let leftOff = earlierDays.max { $0.day < $1.day }?.bpm
             let passes = earlierDays.filter { $0.bpm >= passedBPM }.map(\.day).sorted()
             let days = passes.count + 1

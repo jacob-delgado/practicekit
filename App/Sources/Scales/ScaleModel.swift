@@ -263,7 +263,7 @@ final class ScaleModel {
         guard case .learning(let step, let gate) = mode else { return }
         save(
             [part], of: step,
-            gate: GateCoach(gate: step.gate, passed: gate.passed.union([part]), rules: rules),
+            gate: GateCoach(gate: step.gate, passed: gate.passed.union([part])),
             otherwise: gate, at: date)
     }
 
@@ -272,7 +272,7 @@ final class ScaleModel {
         guard case .learning(let step, let gate) = mode else { return }
         let rest = step.gate.filter { !gate.passed.contains($0) }
         save(
-            rest, of: step, gate: GateCoach(gate: step.gate, passed: Set(step.gate), rules: rules),
+            rest, of: step, gate: GateCoach(gate: step.gate, passed: Set(step.gate)),
             otherwise: gate, known: Known(partsBefore: gate.passed, at: date), at: date)
     }
 
@@ -285,7 +285,7 @@ final class ScaleModel {
                 markedKnownAt: known.at, for: person)
             problem = nil
             mode = .learning(
-                step, gate: GateCoach(gate: step.gate, passed: known.partsBefore, rules: rules))
+                step, gate: GateCoach(gate: step.gate, passed: known.partsBefore))
         } catch {
             problem = "That could not be undone. Try again."
         }
@@ -386,7 +386,7 @@ final class ScaleModel {
     /// `step`'s gate, with `partsPassed` passed.
     private func learning(_ step: ScaleStep, partsPassed: Set<String>) -> Mode {
         let parts = partsPassed.compactMap(GatePart.init)
-        return .learning(step, gate: GateCoach(gate: step.gate, passed: Set(parts), rules: rules))
+        return .learning(step, gate: GateCoach(gate: step.gate, passed: Set(parts)))
     }
 }
 
