@@ -120,11 +120,12 @@ final class TrashUITests: UITestCase {
         XCTAssertTrue(app.trashSection.disappears(within: 10), "Redo puts it back")
     }
 
-    /// A move to the Trash the journal refuses, leaving it open, is said
-    /// in the window at once, the folder back in the library, and Try
-    /// Again asks again; the journal notes the second.
+    /// A move to the Trash the journal refuses as invalid, leaving it
+    /// open, is said in the window at once, the folder back in the
+    /// library, without Try Again: the journal would refuse it again, as
+    /// the banner says of such a change (`JournalProblemsTests`).
     @MainActor
-    func testAMoveToTheTrashTheJournalRefusesIsSaidAndTriedAgain() throws {
+    func testAMoveToTheTrashTheJournalRefusesIsSaidWithoutTryAgain() throws {
         // Arrange
         var library = FixtureLibrary(songs: ["Song A", "Song B"])
         library.journal = .trashNoteRefused
@@ -135,23 +136,27 @@ final class TrashUITests: UITestCase {
         // Act: Move to Trash…, refused
         moveSongBToTheTrash(app)
 
-        // Assert: said, and still listed
-        let tryAgain = app.buttons["Try Again"]
-        XCTAssertTrue(tryAgain.appears(within: 10), "the window says the move failed")
+        // Assert: said without Try Again, and still listed
+        let title = app.staticTexts["Couldn't Move to the Trash"]
+        XCTAssertTrue(title.appears(within: 10), "the window says the move failed")
+        let sentence =
+            "PracticeKit couldn't move “Song B” to the Trash, and trying again won't help. "
+            + "It's still in your library."
         XCTAssertTrue(
-            app.staticTexts["Couldn't Move to the Trash"].exists, "the alert names what failed")
+            app.staticTexts.matching(
+                NSPredicate(format: "label == %@ OR value == %@", sentence, sentence)
+            ).firstMatch.exists, "the alert says trying again won't help")
+        XCTAssertFalse(app.buttons["Try Again"].exists, "Try Again can't help")
         XCTAssertTrue(app.buttons["OK"].exists, "OK puts it aside")
         try app.auditAccessibility()
         XCTAssertTrue(songs.staticTexts["Song B"].exists, "Song B is still in the library")
 
-        // Act: Try Again, confirming
-        tryAgain.click()
-        let confirm = app.buttons["Move to Trash"]
-        XCTAssertTrue(confirm.appears(within: 5), "the move is asked again")
-        confirm.click()
+        // Act: OK
+        app.buttons["OK"].click()
 
-        // Assert: in the Trash
-        XCTAssertTrue(app.listsInTheTrashOnly("Song B"), "the Trash section lists it")
+        // Assert: put aside, the song where it was
+        XCTAssertTrue(title.disappears(within: 5), "OK closes the alert")
+        XCTAssertFalse(app.trashSection.exists, "nothing is in the Trash")
     }
 
     /// With the Trash section folded, as a person may have left it, a
