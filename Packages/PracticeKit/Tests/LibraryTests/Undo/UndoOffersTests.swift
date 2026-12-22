@@ -142,4 +142,25 @@ struct UndoOffersTests {
         #expect(offeredDuringTheEvent)
         #expect(!undoManager.canUndo)
     }
+
+    /// An offer made in the event that ended the others stays once they
+    /// go.
+    @Test func anOfferMadeAsTheOthersEndStays() async {
+        // Arrange
+        let undoManager = Self.undoManager()
+        let offers = UndoOffers()
+        offers.open(on: undoManager)
+        Self.offer("Rename Chord", on: offers, in: undoManager)
+
+        // Act: one event ends the offers, then offers anew
+        undoManager.beginUndoGrouping()
+        offers.end()
+        offers.offer("Add Chord") {}
+        undoManager.endUndoGrouping()
+        await Task.yield()
+
+        // Assert
+        #expect(undoManager.canUndo)
+        #expect(undoManager.undoActionName == "Add Chord")
+    }
 }

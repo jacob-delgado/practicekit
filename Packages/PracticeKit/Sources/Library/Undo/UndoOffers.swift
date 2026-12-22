@@ -12,7 +12,9 @@ public final class UndoOffers {
     /// What the actions are registered with, so they can end.
     private final class Target {}
 
-    private let target = Target()
+    /// What the offers made now are registered with: a new one once
+    /// ``end()`` has handed the last to the removal it waits for.
+    private var target = Target()
     /// The window's undo manager, while the view shows.
     private weak var undoManager: UndoManager?
     /// Whether the view shows: offers are made only then.
@@ -62,12 +64,15 @@ public final class UndoOffers {
     }
 
     /// Ends every offer once the event under way is done, as a change
-    /// they couldn't step back past does. Not at once: actions removed
-    /// while an event's group is open leave the group behind, empty, as
-    /// an Undo that does nothing.
+    /// they couldn't step back past does; one made meanwhile has a target
+    /// of its own, and stays. Not at once: actions removed while an
+    /// event's group is open leave the group behind, empty, as an Undo
+    /// that does nothing.
     public func end() {
         guard let undoManager else { return }
-        Task { @MainActor [target] in undoManager.removeAllActions(withTarget: target) }
+        let ending = target
+        target = Target()
+        Task { @MainActor in undoManager.removeAllActions(withTarget: ending) }
     }
 
     isolated deinit {
