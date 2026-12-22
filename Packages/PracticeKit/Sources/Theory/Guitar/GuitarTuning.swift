@@ -120,7 +120,10 @@ public enum GuitarTuning: String, CaseIterable, Sendable, Codable {
 /// Which capo fret makes a key easiest to play in open shapes, every fret
 /// weighed alike, no capo among them.
 public enum Capo {
-    /// Open-shape keys, easiest first: G, D and C have the most open chords.
+    /// Open-shape keys, easiest first, by where each one's barre chords
+    /// fall: G's only one, Bm, is its iii, which few songs play; D's, Bm,
+    /// is its vi; C's, F, is its IV, which nearly every song plays; A's
+    /// ii, iii and vi are barres; and E's V is one, with three more.
     private static let openMajors: [Int] = [7, 2, 0, 9, 4]  // G D C A E
     // Not Dm: its Gm and B♭ are barres, and capo 5 with Am shapes is the
     // teacher's advice for it.
@@ -155,43 +158,49 @@ public enum Capo {
     /// The capo fret to move to from `current`, the person's (0 for none),
     /// and its shapes, for a song in `tonic`. One rule for every move, on,
     /// off or along the neck: a move is offered only where its shapes rank
-    /// easier than the ones `current` gives (any open ones, where those
-    /// aren't), and it costs less (``cost(ofFret:tonic:isMinor:)``); of
-    /// those, the easiest, and of two as easy, the lower. A teacher never
-    /// moves a capo whose shapes rank as easy or easier, however high it
-    /// sits. Nil where no move does: a song in A behind capo 2 plays G
-    /// shapes, and a song in C behind capo 5 plays G shapes too, easier
-    /// than C's with none. A song in C behind capo 10 plays D shapes:
-    /// capo 5's G shapes are offered, as no capo's C shapes rank no
-    /// easier.
+    /// as easy as the ones `current` gives or easier (any open ones, where
+    /// those aren't), and it costs less (``cost(ofFret:tonic:isMinor:)``);
+    /// of those, the easiest, and of two as easy, the lower. Shapes rank
+    /// as easy only 12 frets apart, so a capo on 12 comes off. Up to the
+    /// 7th fret, a teacher never moves a capo whose shapes rank easier:
+    /// nil where no move is offered there. A song in A behind capo 2 plays
+    /// G shapes, and a song in C behind capo 5 plays G shapes too, easier
+    /// than C's with none. Past the 7th (``advisedFrets``), where a capo
+    /// cramps the frets too much to help, a capo with no move offered goes
+    /// to the easiest (``easiest(tonic:isMinor:)``): a song in F behind
+    /// capo 10 plays G shapes, and is offered capo 3's D shapes. A song in
+    /// C behind capo 10 plays D shapes: capo 5's G shapes are offered, as
+    /// no capo's C shapes rank no easier.
     public static func easier(
         than current: Int, tonic: PitchClass, isMinor: Bool
     ) -> (fret: Int, shapes: PitchClass)? {
         let currentCost = cost(ofFret: current, tonic: tonic, isMinor: isMinor) ?? .max
         let moves = advisedFrets.compactMap { fret -> (fret: Int, cost: Int)? in
-            guard shapes(onFret: fret, rankEasierThanOn: current, tonic: tonic, isMinor: isMinor),
+            guard shapes(onFret: fret, rankAsEasyAsOn: current, tonic: tonic, isMinor: isMinor),
                 let cost = cost(ofFret: fret, tonic: tonic, isMinor: isMinor), cost < currentCost
             else { return nil }
             return (fret, cost)
         }
-        return moves.min { ($0.cost, $0.fret) < ($1.cost, $1.fret) }.map {
-            ($0.fret, PitchClass(tonic.value - $0.fret))
+        let move = moves.min { ($0.cost, $0.fret) < ($1.cost, $1.fret) }.map {
+            (fret: $0.fret, shapes: PitchClass(tonic.value - $0.fret))
         }
+        guard move == nil, current > advisedFrets.upperBound else { return move }
+        return easiest(tonic: tonic, isMinor: isMinor)
     }
 
     /// Whether a song in `tonic` plays shapes behind a capo on `fret` (0
-    /// for none) that rank easier than the ones a capo on `current` gives:
-    /// open ones, before those among the open keys, or any open ones
-    /// where those aren't.
+    /// for none) that rank as easy as the ones a capo on `current` gives,
+    /// or easier: open ones, no later among the open keys, or any open
+    /// ones where those aren't.
     private static func shapes(
-        onFret fret: Int, rankEasierThanOn current: Int, tonic: PitchClass, isMinor: Bool
+        onFret fret: Int, rankAsEasyAsOn current: Int, tonic: PitchClass, isMinor: Bool
     ) -> Bool {
         guard let moved = place(ofShapes: PitchClass(tonic.value - fret), isMinor: isMinor) else {
             return false
         }
         guard let kept = place(ofShapes: PitchClass(tonic.value - current), isMinor: isMinor)
         else { return true }
-        return moved < kept
+        return moved <= kept
     }
 
     /// How hard a song in `tonic` is to play behind a capo on `fret`, 0
@@ -215,10 +224,9 @@ public enum Capo {
 extension Capo {
     /// The capo fret to move to from `current`, the person's, and its open
     /// shapes named as a chord, for a song in `key` moved by `shift` on a
-    /// guitar in `tuning`, as ``easiest(for:movedBy:in:)`` weighs them:
-    /// nil where no move's shapes rank easier than `current`'s, or none
-    /// costs less (``easier(than:tonic:isMinor:)``), or the tuning is an
-    /// open one.
+    /// guitar in `tuning`, as ``easier(than:tonic:isMinor:)`` offers it:
+    /// nil where a capo up to the 7th fret is left where it is, or the
+    /// tuning is an open one.
     public static func easier(
         than current: Int, for key: ModalScale, movedBy shift: KeyShift,
         in tuning: GuitarTuning = .standard
