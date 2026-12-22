@@ -158,7 +158,9 @@ maps the rest.
 - **What every window must hear, the journal says** once the write that
   made it is saved, through a hook its holder sets: a song's status,
   however changed, calls `onSongStatusChange`, so no caller can forget
-  to tell the other windows.
+  to tell the other windows. The hook runs once the write is over, its
+  flag cleared, so a write its handler makes follows the one it heard,
+  never runs within it, and says only its own change.
 - **When a write fails.** A throw from its work undoes the work and is
   rethrown. A save the store refuses as invalid (Cocoa's validation
   codes, 1550–1679, read as domain and code) is undone and throws

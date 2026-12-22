@@ -67,6 +67,31 @@ struct SongProgressTests {
         #expect(holder.heard == 1)
     }
 
+    /// Whoever hears a change may write in turn: their write is their
+    /// own, after the one heard, and says only a status it changes.
+    @Test func aHandlerThatWritesHearsOneChange() throws {
+        // Arrange
+        let journal = try Journal.inMemory(knowing: songA)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let holder = Holder()
+        journal.onSongStatusChange = { [weak journal] in
+            holder.heard += 1
+            // Bounded, so the test ends were each write heard again.
+            guard holder.heard < 4, let journal else { return }
+            do {
+                try journal.addPerson(named: "Lee \(holder.heard)", role: .student)
+            } catch {
+                Issue.record(error)
+            }
+        }
+
+        // Act
+        try journal.setStatus(.workingOn, of: songA, for: sam)
+
+        // Assert
+        #expect(holder.heard == 1)
+    }
+
     @Test func aSuggestedStatusDeclinedChangesNoStatusAndSaysNothing() throws {
         // Arrange
         let holder = Holder()
