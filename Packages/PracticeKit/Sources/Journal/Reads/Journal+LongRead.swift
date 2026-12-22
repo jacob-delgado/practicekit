@@ -44,13 +44,12 @@ extension Journal {
     ) async throws {
         try await readAtLength { read in
             try await readSliceBySlice(
-                slicing, calendar: calendar, cancelled: { read.isCancelled }, each: each,
-                sessionsRead: sessionsRead)
+                slicing, calendar: calendar, read: read, each: each, sessionsRead: sessionsRead)
         }
     }
 
     private func readSliceBySlice(
-        _ slicing: SessionSlicing, calendar: Calendar, cancelled: () -> Bool,
+        _ slicing: SessionSlicing, calendar: Calendar, read: LongRead,
         each: ([PracticeSession]) throws -> Void, sessionsRead: (SessionsRead) -> Void
     ) async throws {
         let reading = ModelContext(container)
@@ -60,8 +59,7 @@ extension Journal {
         var size = SliceSize()
         var done = 0
         while true {
-            if cancelled() { throw CancellationError() }
-            try Task.checkCancellation()
+            try read.checkCancellation()
             let began = ContinuousClock.now
             let sessions = try slicing.sessions(after: cursor, count: size.sessions, in: reading)
             guard let last = sessions.last?.startedAt else { return }

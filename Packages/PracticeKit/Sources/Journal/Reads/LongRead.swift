@@ -32,6 +32,13 @@ final class LongRead {
         isCancelled = true
     }
 
+    /// Throws `CancellationError` once the read, or its task, is
+    /// cancelled: between slices, before the next.
+    func checkCancellation() throws {
+        if isCancelled { throw CancellationError() }
+        try Task.checkCancellation()
+    }
+
     /// Lets go of everyone waiting for its end.
     func end() {
         for waiter in waiting { waiter.resume() }

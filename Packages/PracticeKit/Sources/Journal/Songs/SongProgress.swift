@@ -103,16 +103,47 @@ public struct SongTime: Equatable, Sendable {
     /// holding the time adds what it keeps so, rather than read it all
     /// again.
     public func adding(_ play: PlayTime) -> SongTime {
-        SongTime(
-            practiceSeconds: practiceSeconds + (play.countsAsPractice ? play.seconds : 0),
-            playingSeconds: playingSeconds + (play.countsAsPractice ? 0 : play.seconds),
-            revisits: revisits + (isRevisit(at: play.startedAt) ? 1 : 0),
-            canPlaySince: canPlaySince)
+        adding(TimeSpent(play))
     }
 
-    /// Whether time begun at `start` came back to the song after it
+    /// The time with `spent` added, a revisit if it began after the song
     /// reached Can play.
-    func isRevisit(at start: Date) -> Bool {
-        canPlaySince.map { start > $0 } ?? false
+    func adding(_ spent: TimeSpent) -> SongTime {
+        SongTime(
+            practiceSeconds: practiceSeconds + spent.practice,
+            playingSeconds: playingSeconds + spent.playing,
+            revisits: revisits + (canPlaySince.map { spent.startedAt > $0 } == true ? 1 : 0),
+            canPlaySince: canPlaySince)
+    }
+}
+
+extension SongTime {
+    /// No time yet, revisits counted from `canPlaySince`.
+    init(canPlaySince: Date? = nil) {
+        self.init(practiceSeconds: 0, playingSeconds: 0, revisits: 0, canPlaySince: canPlaySince)
+    }
+}
+
+/// A session on a song or a play of it, as its time adds up.
+struct TimeSpent {
+    let id: UUID
+    let startedAt: Date
+    let practice: Double
+    let playing: Double
+
+    /// `play`'s time: practice if counted so, else playing.
+    init(_ play: PlayTime) {
+        id = play.id
+        startedAt = play.startedAt
+        practice = play.countsAsPractice ? play.seconds : 0
+        playing = play.countsAsPractice ? 0 : play.seconds
+    }
+
+    /// A session's time, all of it practice.
+    init(id: UUID, startedAt: Date, practice: Double) {
+        self.id = id
+        self.startedAt = startedAt
+        self.practice = practice
+        playing = 0
     }
 }

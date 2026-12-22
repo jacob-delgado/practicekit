@@ -151,14 +151,6 @@ extension Journal {
             sortBy: [SortDescriptor(\.startedAt)])
     }
 
-    /// The sessions of anyone on `song`.
-    private func sessions(on song: SongID) throws -> [PracticeSession] {
-        guard let recordID = try existingRecord(of: song)?.persistentModelID else { return [] }
-        return try context.fetch(
-            FetchDescriptor<PracticeSession>(
-                predicate: #Predicate { $0.song?.persistentModelID == recordID }))
-    }
-
     /// Of `songs`, the one `person` spent time with last: in a finished
     /// session, or played outside one; nil with none. For "Continue
     /// Harbor Road" with no song chosen. Reads their latest session and
@@ -188,33 +180,131 @@ extension Journal {
     }
 
     /// The time `person` has spent on `song`, and how often they came back
-    /// to it once they could play it.
-    public func time(on song: SongID, for person: Person) throws -> SongTime {
-        guard let record = try existingRecord(of: song) else {
-            return SongTime(practiceSeconds: 0, playingSeconds: 0, revisits: 0, canPlaySince: nil)
+    /// to it once they could play it: their finished sessions on it and
+    /// their plays of it, read as a long read a slice at a time, with
+    /// `between` after each slice (by default the main actor runs anything
+    /// else there). Throws `CancellationError` once its task is cancelled
+    /// or a removal begins.
+    public func time(
+        on song: SongID, for person: Person,
+        between: () async throws -> Void = { await Task.yield() }
+    ) async throws -> SongTime {
+        guard let record = try existingRecord(of: song) else { return SongTime() }
+        let (personID, recordID) = (person.persistentModelID, record.persistentModelID)
+        return try await readAtLength { read in
+            let reading = SongTimeReading(of: personID, on: recordID, in: container)
+            let since = SongTime(canPlaySince: try reading.canPlaySince())
+            let practiced = try await since.adding(
+                slicesOf: reading.sessions(after:), read: read, between: between)
+            try await between()
+            try read.checkCancellation()
+            return try await practiced.adding(
+                slicesOf: reading.plays(after:), read: read, between: between)
         }
-        let personID = person.id
-        let sessions = try sessions(on: song).filter {
-            $0.endedAt != nil && $0.person.id == personID
+    }
+}
+
+/// The fetches of one long read of a person's time with a song, each
+/// sought by the person and when each row began, the song tested beside
+/// (the Journal guide, *Comparing an optional link*), in a context of its
+/// own that never saves.
+struct SongTimeReading {
+    /// The sessions a slice reads, as values.
+    static let sessionsASlice = 300
+    /// The plays a slice reads, as values.
+    static let playsASlice = 1_000
+
+    private let person: PersistentIdentifier
+    private let song: PersistentIdentifier
+    private let reading: ModelContext
+
+    /// The reads of `person`'s time with `song`, the record's id.
+    init(
+        of person: PersistentIdentifier, on song: PersistentIdentifier, in container: ModelContainer
+    ) {
+        self.person = person
+        self.song = song
+        reading = ModelContext(container)
+        reading.autosaveEnabled = false
+    }
+
+    /// When the song first reached Can play for the person, from their
+    /// one progress row for it.
+    func canPlaySince() throws -> Date? {
+        let (personID, songID) = (person, song)
+        var descriptor = FetchDescriptor<SongProgress>(
+            predicate: #Predicate {
+                $0.person.persistentModelID == personID && $0.song.persistentModelID == songID
+            })
+        descriptor.fetchLimit = 1
+        return try reading.fetch(descriptor).first?.canPlaySince
+    }
+
+    /// The next slice past `cursor` of the person's finished sessions on
+    /// the song, oldest first.
+    func sessions(after cursor: PageCursor<UUID>) throws -> TimeSlice {
+        let (personID, songID, after, readAtIt) = (person, song, cursor.edge, cursor.readAtIt)
+        let sought = #Predicate<PracticeSession> {
+            $0.person.persistentModelID == personID && $0.startedAt >= after
         }
-        let (player, recordID) = (person.persistentModelID, record.persistentModelID)
-        let plays = try context.fetch(
-            FetchDescriptor<PlayTime>(
-                predicate: #Predicate {
-                    $0.person.persistentModelID == player
-                        && $0.song?.persistentModelID == recordID
-                }))
-        let since = try progress(of: person).first { $0.songID == song }?.canPlaySince
-        let revisits =
-            since.map { since in
-                sessions.filter { $0.startedAt > since }.count
-                    + plays.filter { $0.startedAt > since }.count
-            } ?? 0
-        let counted = plays.filter(\.countsAsPractice)
-        return SongTime(
-            practiceSeconds: sessions.compactMap(\.practicedSeconds).reduce(0, +)
-                + counted.map(\.seconds).reduce(0, +),
-            playingSeconds: plays.filter { !$0.countsAsPractice }.map(\.seconds).reduce(0, +),
-            revisits: revisits, canPlaySince: since)
+        let beside = #Predicate<PracticeSession> {
+            $0.endedAt != nil && !readAtIt.contains($0.id)
+                && $0.song?.persistentModelID == songID
+        }
+        var descriptor = FetchDescriptor<PracticeSession>(
+            predicate: #Predicate { sought.evaluate($0) && beside.evaluate($0) },
+            sortBy: [SortDescriptor(\.startedAt)])
+        descriptor.fetchLimit = Self.sessionsASlice
+        let sessions = try reading.fetch(descriptor)
+        return TimeSlice(
+            spent: sessions.map {
+                TimeSpent(id: $0.id, startedAt: $0.startedAt, practice: $0.practicedSeconds ?? 0)
+            },
+            isFull: sessions.count == Self.sessionsASlice)
+    }
+
+    /// The next slice past `cursor` of the person's plays of the song,
+    /// oldest first.
+    func plays(after cursor: PageCursor<UUID>) throws -> TimeSlice {
+        let (personID, songID, after, readAtIt) = (person, song, cursor.edge, cursor.readAtIt)
+        let sought = #Predicate<PlayTime> {
+            $0.person.persistentModelID == personID && $0.startedAt >= after
+        }
+        let beside = #Predicate<PlayTime> {
+            !readAtIt.contains($0.id) && $0.song?.persistentModelID == songID
+        }
+        var descriptor = FetchDescriptor<PlayTime>(
+            predicate: #Predicate { sought.evaluate($0) && beside.evaluate($0) },
+            sortBy: [SortDescriptor(\.startedAt)])
+        descriptor.fetchLimit = Self.playsASlice
+        let plays = try reading.fetch(descriptor)
+        return TimeSlice(spent: plays.map(TimeSpent.init), isFull: plays.count == Self.playsASlice)
+    }
+}
+
+/// A slice of a long read of time with a song: what it read, and whether
+/// it was full, so more may follow.
+struct TimeSlice {
+    let spent: [TimeSpent]
+    let isFull: Bool
+}
+
+extension SongTime {
+    /// The time with every slice `fetch` reads added, oldest first, with
+    /// `between` after each full slice.
+    @MainActor
+    fileprivate func adding(
+        slicesOf fetch: (PageCursor<UUID>) throws -> TimeSlice, read: LongRead,
+        between: () async throws -> Void
+    ) async throws -> SongTime {
+        var (time, cursor) = (self, PageCursor<UUID>(from: .distantPast))
+        while true {
+            let slice = try fetch(cursor)
+            time = slice.spent.reduce(time) { $0.adding($1) }
+            guard slice.isFull else { return time }
+            cursor.move(past: slice.spent.map { ($0.id, $0.startedAt) })
+            try await between()
+            try read.checkCancellation()
+        }
     }
 }

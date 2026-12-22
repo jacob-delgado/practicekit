@@ -179,7 +179,7 @@ struct PlayerView: View {
                 await model.load()
             }
             .task(id: songStatus?.timeRead(of: model.song)) {
-                songStatus?.readTime(on: model.song)
+                await songStatus?.readTime(on: model.song)
             }
             .onAppear {
                 windowModels?.songOpened(model)

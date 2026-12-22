@@ -137,8 +137,7 @@ extension Journal {
             var weeks: [BlockWeek] = []
             for part in stride(from: 0, to: blockWeeks, by: Self.blockWeeksAPart) {
                 if part > 0 { try await between() }
-                if read.isCancelled { throw CancellationError() }
-                try Task.checkCancellation()
+                try read.checkCancellation()
                 weeks += try block.weeks(part..<min(part + Self.blockWeeksAPart, blockWeeks))
             }
             return weeks
