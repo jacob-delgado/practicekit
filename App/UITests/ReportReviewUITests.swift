@@ -94,7 +94,9 @@ final class ReportReviewUITests: UITestCase {
         XCTAssertLessThan(written.frame.maxY, send.frame.minY, "also above Send Reply…")
         let tryAgain = review.buttons.matching(NSPredicate(format: "label == 'Try Again'"))
         XCTAssertEqual(tryAgain.count, 1, "one Try Again")
-        let drive = "Check that your library's drive is connected, then click Try Again."
+        let drive =
+            "Check that you can open your library's folder in Finder and, if it's on an external "
+            + "drive, that it's connected, then click Try Again."
         let checkTheDrive = review.staticTexts.matching(
             NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", drive, drive))
         XCTAssertEqual(checkTheDrive.count, 1, "the drive to check, said once")

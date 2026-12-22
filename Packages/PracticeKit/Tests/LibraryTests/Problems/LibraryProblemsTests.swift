@@ -58,6 +58,8 @@ struct LibraryProblemsTests {
         #expect(problems.canTryAgain)
     }
 
+    /// The journal is on the Mac, never on the library's drive, so its
+    /// read names no drive.
     @Test func aFailedReadSaysWhatCouldNotBeRead() {
         // Arrange
         let problems = LibraryProblems()
@@ -67,7 +69,26 @@ struct LibraryProblemsTests {
 
         // Assert
         #expect(
-            problems.message?.hasPrefix("Couldn't read today's goals from your journal.") == true)
+            problems.message
+                == "Couldn't read today's goals from your journal. Click Try Again. If that "
+                + "doesn't work, quit PracticeKit and open it again.")
+    }
+
+    /// The songs are listed from the library's folder, which may be on a
+    /// drive or on the Mac.
+    @Test func songsNotListedSayToCheckTheLibraryFolder() {
+        // Arrange
+        let problems = LibraryProblems()
+
+        // Act
+        problems.attempt(.songsNotListed(by: "a window")) { throw DiskFull() }
+
+        // Assert
+        #expect(
+            problems.message
+                == "Couldn't list your songs. Check that you can open your library's folder in "
+                + "Finder and, if it's on an external drive, that it's connected, then click Try "
+                + "Again.")
     }
 
     @Test func otherWorkSaysWhatCouldNotBeDone() {
@@ -383,10 +404,27 @@ extension LibraryProblemsTests {
         // Assert
         #expect(
             problems.message
-                == "Couldn't delete Sam's recorded takes. Check that your library's drive is "
-                + "connected, then click Try Again. Otherwise, PracticeKit tries again the next "
-                + "time it opens.")
+                == "Couldn't delete Sam's recorded takes. Check that you can open your library's "
+                + "folder in Finder and, if it's on an external drive, that it's connected, then "
+                + "click Try Again. Otherwise, PracticeKit tries again the next time it opens.")
         #expect(problems.canTryAgain)
+    }
+
+    /// What the journal deletes, on the Mac, names no drive.
+    @Test func aDeletionInTheJournalSaysItIsTriedAgainAsTheJournalOpens() {
+        // Arrange
+        let problems = LibraryProblems()
+
+        // Act
+        problems.attempt(.notDeleted(fromJournal: "the practice of people who were removed")) {
+            throw DiskFull()
+        }
+
+        // Assert
+        #expect(
+            problems.message
+                == "Couldn't delete the practice of people who were removed. Click Try Again. "
+                + "Otherwise, PracticeKit tries again the next time it opens.")
     }
 
     /// Said beginning with the removal, which worked, so a deletion that
@@ -404,8 +442,9 @@ extension LibraryProblemsTests {
         #expect(
             problems.message
                 == "Sam is removed, but PracticeKit couldn't reach your library to delete "
-                + "Sam's recorded takes. Check that your library's drive is connected, then "
-                + "click Try Again. Otherwise, PracticeKit tries again the next time it opens.")
+                + "Sam's recorded takes. Check that you can open your library's folder in Finder "
+                + "and, if it's on an external drive, that it's connected, then click Try Again. "
+                + "Otherwise, PracticeKit tries again the next time it opens.")
     }
 
     /// The folder of a removed person's takes of a song that couldn't be

@@ -218,7 +218,8 @@ final class PeopleModel {
 
     private func continueRemovalsNow() async {
         let carryOn: @MainActor () -> Void = { [weak self] in self?.continueRemovals() }
-        let problem = LibraryProblems.Problem.notDeleted("the practice of people who were removed")
+        let problem = LibraryProblems.Problem.notDeleted(
+            fromJournal: "the practice of people who were removed")
         await problems.attempt(problem, beginAgain: carryOn) { [journal] in
             try await journal.continueRemoval()
         }

@@ -37,8 +37,9 @@ struct ReplyCopyNotices: View {
     }
 
     /// What to check before trying again when a copy couldn't be read:
-    /// the library's drive may be unplugged.
-    private static let checkTheDrive = "\(LibraryLocation.connectTheDrive), then click Try Again."
+    /// the copies are kept in the library's folder, which may be out of
+    /// reach.
+    private static let checkTheFolder = "\(LibraryLocation.checkTheFolder), then click Try Again."
 
     /// Whether either copy couldn't be read.
     private var isACopyUnread: Bool { sent == .notRead || written == .notRead }
@@ -65,7 +66,7 @@ struct ReplyCopyNotices: View {
             defer { isTryAgainOffered = true }
             if isTryAgainOffered { return Notice(sentence: notice.sentence, action: nil) }
             guard isACopyUnread else { return notice }
-            return Notice(sentence: "\(notice.sentence) \(Self.checkTheDrive)", action: .tryAgain)
+            return Notice(sentence: "\(notice.sentence) \(Self.checkTheFolder)", action: .tryAgain)
         }
     }
 

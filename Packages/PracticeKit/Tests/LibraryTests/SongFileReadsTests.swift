@@ -39,8 +39,8 @@ struct SongFileReadsTests {
         #expect(
             problems.message
                 == "Couldn't read Song A's sections, so what was saved isn't shown; it's still in "
-                + "the song's folder. Check that your library's drive is connected and that you "
-                + "can open the file in Finder, then click Try Again.")
+                + "the song's folder. Check that you can open the file in Finder and, if your "
+                + "library is on an external drive, that it's connected, then click Try Again.")
         #expect(problems.toShowInFinder == [Self.sections])
     }
 
@@ -57,9 +57,9 @@ struct SongFileReadsTests {
         #expect(
             problems.message
                 == "Your change to Song A's sections wasn't saved: what was saved before couldn't "
-                + "be read, and saving would have erased it. Check that your library's drive is "
-                + "connected and that you can open the file in Finder, click Try Again, then make "
-                + "your change again.")
+                + "be read, and saving would have erased it. Check that you can open the file in "
+                + "Finder and, if your library is on an external drive, that it's connected, "
+                + "click Try Again, then make your change again.")
         #expect(problems.toShowInFinder == [Self.sections])
     }
 
@@ -229,8 +229,8 @@ struct SongFileReadsTests {
             said
                 == "Your change to Song A's sections lasts only until you leave the song: what was "
                 + "saved before couldn't be read, and saving would have erased it. Check that "
-                + "your library's drive is connected and that you can open the file in Finder, "
-                + "then click Try Again to put back what was saved.")
+                + "you can open the file in Finder and, if your library is on an external drive, "
+                + "that it's connected, then click Try Again to put back what was saved.")
         #expect(problems.message == nil)
     }
 
