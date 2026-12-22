@@ -31,6 +31,17 @@ final class ProgressModel {
             case .all: nil
             }
         }
+
+        /// The range's days in words, after "in": "the last 7 days"; nil
+        /// for All, which has none to name.
+        var said: String? {
+            switch self {
+            case .week: "the last 7 days"
+            case .month: "the last 30 days"
+            case .block: "the last 12 weeks"
+            case .all: nil
+            }
+        }
     }
 
     /// A measure of getting better: its verdict, the figures behind it,
@@ -435,6 +446,17 @@ extension ProgressModel {
 
     /// The range the figures shown cover, or a first read will.
     var range: Range { figures.range }
+
+    /// What a chart of the range's sessions says while it has none to
+    /// draw: once the person has practiced, that the range had none,
+    /// `none` and the range ("No steps finished in the last 7 days."), as
+    /// explaining the chart to someone who has used it for years reads as
+    /// a history lost; before then, or over All, `toStart`, what fills
+    /// it.
+    func emptyRange(_ none: String, toStart: String) -> String {
+        guard figures.streak.longest > 0, let said = range.said else { return toStart }
+        return "\(none) in \(said)."
+    }
 }
 
 extension ProgressModel {
@@ -449,11 +471,13 @@ extension ProgressModel {
 
 extension ProgressModel {
     /// A model for `library`'s person, its figures read, for previews.
-    static func preview(_ library: PreviewLibrary) async -> ProgressModel {
+    static func preview(
+        _ library: PreviewLibrary, over range: Range = .month
+    ) async -> ProgressModel {
         let model = ProgressModel(
             for: library.person, journal: library.journal,
             problems: library.problems.owned(by: nil))
-        model.refresh()
+        model.choose(range)
         await model.reader?.value
         return model
     }
