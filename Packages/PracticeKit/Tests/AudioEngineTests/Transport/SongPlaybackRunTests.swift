@@ -188,6 +188,53 @@ struct SongPlaybackRunTests {
         #expect(changed == moved)
     }
 
+    /// A loop set, cleared or moved in the run's count-in, none of the
+    /// song heard yet: the run is counted in again, recorded on through
+    /// the passes heard so far, `heard`, into the new loop's first, as
+    /// its passes are counted again from none.
+    @Test(arguments: [
+        (RecordingAlong.Pass.playing(0), 0), (.playing(2), 2), (.firstAgain(after: 3), 3),
+    ])
+    func changingTheLoopInTheRunsCountInCountsItInAgainRecorded(
+        pass: RecordingAlong.Pass, heard: Int
+    ) {
+        // Arrange
+        var playback = SongPlayback.playing(.run(pass))
+
+        // Act
+        let change = playback.loopChangedCountingIn()
+        let beforeTheCountFalls = playback.loopPlayed(times: heard)
+        let asItFalls = playback.loopPlayed(times: 0)
+
+        // Assert
+        #expect(change == .runCountsInAgain)
+        #expect(beforeTheCountFalls == nil)
+        #expect(asItFalls == nil)
+        #expect(playback == .playing(.run(.playing(0))))
+    }
+
+    @Test(arguments: [
+        (
+            SongPlayback.playing(.take(.playing(0))), SongPlayback.playing(.waiting(.off)),
+            SongPlayback.MoveCountingIn.takeEnds
+        ),
+        (.playing(.waiting(.armed)), .playing(.waiting(.armed)), .noTake),
+        (.playing(.waiting(.off)), .playing(.waiting(.off)), .noTake),
+    ])
+    func changingTheLoopInACountInNotTheRunsChangesItAsEver(
+        playback: SongPlayback, changed: SongPlayback, change: SongPlayback.MoveCountingIn
+    ) {
+        // Arrange
+        var playing = playback
+
+        // Act
+        let made = playing.loopChangedCountingIn()
+
+        // Assert
+        #expect(made == change)
+        #expect(playing == changed)
+    }
+
     @Test func markingTheRunEndsItsTake() throws {
         // Arrange
         var playback = SongPlayback.playing(.run(.playing(0)))

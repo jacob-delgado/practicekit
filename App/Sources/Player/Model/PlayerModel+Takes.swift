@@ -134,12 +134,16 @@ extension PlayerModel {
         playsOnItsBeats()
     }
 
-    /// Moves the song to `seconds` while it is counted in: it counts in
-    /// again from there (``SongPlayback/movedCountingIn()``). The run's
-    /// take is recorded again from the new count-in's first click, and
-    /// any other take ends there and is kept.
-    func countInAgain(fromSeconds seconds: Double, on player: PracticePlayer) {
-        let move = changePlayback { $0.movedCountingIn() }
+    /// Counts the song in again from `seconds`, moved there or changed
+    /// in its loop while it was counted in, as `move` said
+    /// (``SongPlayback/movedCountingIn()``,
+    /// ``SongPlayback/loopChangedCountingIn()``). The run's take is
+    /// recorded again from the new count-in's first click, and any other
+    /// take ends there and is kept.
+    func countInAgain(
+        fromSeconds seconds: Double, on player: PracticePlayer,
+        after move: SongPlayback.MoveCountingIn
+    ) {
         switch move {
         case .noTake: break
         case .takeEnds: keepTake(from: player)
