@@ -104,14 +104,15 @@ extension Journal {
     /// Ends `session` as `ending` at `date`, in one save: its end, the
     /// seconds it spent paused, how it ended, and each step's time where it
     /// is known (nil for a step never entered or cut short, which isn't
-    /// paced). An empty list leaves any step times already kept. Once
-    /// kept, tells of the time it added to its song
-    /// (``songTimeChanged``).
+    /// paced; none with an empty list). A session ends once: ended again,
+    /// it throws ``Failure/sessionEnded`` and stays as it ended. Once kept,
+    /// tells of the time it added to its song (``songTimeChanged``).
     public func end(
         _ session: PracticeSession, as ending: PracticeSession.Ending, at date: Date,
         pausedSeconds: Double, stepSeconds: [Double?]
     ) throws {
         try write {
+            guard session.endedAt == nil else { throw Failure.sessionEnded }
             session.endedAt = date
             session.endingValue = ending.rawValue
             session.pausedSeconds = pausedSeconds
@@ -141,15 +142,17 @@ extension Journal {
     /// Ends every session started before `cutoff` that never ended (the app
     /// quit or crashed mid-session) as interrupted, at the last moment it
     /// shows activity: a step entered or left, a rep, or its start. What
-    /// was practiced counts; no step is paced. Returns how many it ended,
-    /// once kept telling of the time each added to its song
-    /// (``songTimeChanged``).
+    /// was practiced counts; no step is paced. They end oldest first, by
+    /// their starts, as sessions ended one at a time would. Returns how many
+    /// it ended, once kept telling of the time each added to its song, in
+    /// that order (``songTimeChanged``).
     @discardableResult
     public func endUnfinishedSessions(startedBefore cutoff: Date) throws -> Int {
         let ended = try write {
             let open = try context.fetch(
                 FetchDescriptor<PracticeSession>(
-                    predicate: #Predicate { $0.endedAt == nil && $0.startedAt < cutoff }))
+                    predicate: #Predicate { $0.endedAt == nil && $0.startedAt < cutoff },
+                    sortBy: [SortDescriptor(\.startedAt)]))
             for session in open {
                 let steps = session.orderedSteps
                 let times =

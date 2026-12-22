@@ -41,6 +41,9 @@ public final class Journal {
         /// metronome's tempo on one that plays a song, or a metronome's in
         /// a reviewer's suggestion, which proposes a tempo on a song alone.
         case wrongKindOfTempo
+        /// A session already ended, ended again: it ends once, as it
+        /// first did.
+        case sessionEnded
     }
 
     /// The container, which a read of its own opens a context on.

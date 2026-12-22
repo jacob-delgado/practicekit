@@ -16,12 +16,10 @@ struct PacedStepsTests {
         let session = try journal.startSession(
             for: sam, song: nil, steps: [(.tune, 2), (.song, 3)], at: Self.noon)
 
-        // Act: tuning took 2:05, the song 2:40; ended twice, kept once
-        for _ in 0..<2 {
-            try journal.end(
-                session, as: .finished, at: Self.noon + 285, pausedSeconds: 0,
-                stepSeconds: [125, 160])
-        }
+        // Act: tuning took 2:05, the song 2:40
+        try journal.end(
+            session, as: .finished, at: Self.noon + 285, pausedSeconds: 0,
+            stepSeconds: [125, 160])
 
         // Assert
         #expect(
