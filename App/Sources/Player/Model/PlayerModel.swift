@@ -469,8 +469,12 @@ extension PlayerModel {
 /// Moving to a place, and playing from one, counted in.
 extension PlayerModel {
     /// Moves the song to `seconds`, as the person asks: a take being
-    /// recorded ends there.
+    /// recorded ends there. In the count-in, the song counts in again
+    /// from there, the run's take recorded on (``countInAgain(fromSeconds:on:)``).
     func seek(toSeconds seconds: Double) {
+        if let player, player.isCountingIn {
+            return countInAgain(fromSeconds: seconds, on: player)
+        }
         endTakeAtSeek()
         seekForPlay(toSeconds: seconds)
     }

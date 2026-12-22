@@ -130,6 +130,34 @@ extension PlayerModel {
         // Played before the input starts, so the take is placed by a block
         // after the seek to the top.
         play(fromSeconds: start, countingIn: countIn(from: start, on: player), on: player)
+        guard startTheRunsInput(on: player) else { return }
+        playsOnItsBeats()
+    }
+
+    /// Moves the song to `seconds` while it is counted in: it counts in
+    /// again from there (``SongPlayback/movedCountingIn()``). The run's
+    /// take is recorded again from the new count-in's first click, and
+    /// any other take ends there and is kept.
+    func countInAgain(fromSeconds seconds: Double, on player: PracticePlayer) {
+        let move = changePlayback { $0.movedCountingIn() }
+        switch move {
+        case .noTake: break
+        case .takeEnds: keepTake(from: player)
+        // None of the song was heard to keep.
+        case .runCountsInAgain: _ = player.stopRecording()
+        }
+        let start = min(max(0, seconds), durationSeconds)
+        // Played before the input starts, so the take is placed by a block
+        // after the seek.
+        play(fromSeconds: start, countingIn: countIn(from: start, on: player), on: player)
+        if move == .runCountsInAgain { startTheRunsInput(on: player) }
+    }
+
+    /// Starts the input of the run's take, its song just played: recorded
+    /// from the count-in's first click. One that can't start pauses the
+    /// song, the take not made, and says why. Returns whether it started.
+    @discardableResult
+    private func startTheRunsInput(on player: PracticePlayer) -> Bool {
         do {
             try startInput(on: player)
         } catch {
@@ -144,10 +172,10 @@ extension PlayerModel {
             // Paused again, from playing or from the count-in just begun.
             player.pause()
             recordingProblem = .noInput
-            return
+            return false
         }
         recordingProblem = nil
-        playsOnItsBeats()
+        return true
     }
 
     /// Starts recording the input chosen in Settings along with the song.

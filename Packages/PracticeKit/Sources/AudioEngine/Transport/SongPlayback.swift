@@ -227,10 +227,38 @@ extension SongPlayback {
 
     /// The person moved the song elsewhere, not Play or Record: a take
     /// ends there, as the rest of it would play against the wrong place.
+    /// In the count-in, ``movedCountingIn()`` says what a move does.
     public mutating func movedElsewhere() -> TakeEnding {
         guard case .playing(let along) = self, along.afterSeek == nil else { return .noTake }
         self = .playing(.waiting(.off))
         return .takeEnds
+    }
+
+    /// The person moved the song elsewhere while it was counted in, none
+    /// of it heard yet: it counts in again from there, as a move never
+    /// changes whether the song is going. The run's take answers the same
+    /// pass, recorded again from the new count-in's first click; any
+    /// other take ends there, as ``movedElsewhere()`` says.
+    public mutating func movedCountingIn() -> MoveCountingIn {
+        if case .playing(.run) = self { return .runCountsInAgain }
+        return movedElsewhere() == .takeEnds ? .takeEnds : .noTake
+    }
+}
+
+extension SongPlayback {
+    /// What a move in the count-in does to what is recorded along.
+    public enum MoveCountingIn: Equatable, Sendable {
+        /// Nothing is recorded: the song counts in again from where it
+        /// moved.
+        case noTake
+        /// The take being recorded ended: the caller stops the input and
+        /// keeps what it heard, and the song counts in again.
+        case takeEnds
+        /// The run's take begins again: the caller stops the input,
+        /// keeping nothing, plays the song counted in from where it moved,
+        /// and starts the input again; if it can't, undoes this
+        /// (``runFailedToStart()``).
+        case runCountsInAgain
     }
 }
 

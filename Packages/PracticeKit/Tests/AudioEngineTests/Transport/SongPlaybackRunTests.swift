@@ -153,6 +153,41 @@ struct SongPlaybackRunTests {
         #expect(changed == paused)
     }
 
+    @Test(arguments: [RecordingAlong.Pass.playing(0), .playing(2), .firstAgain(after: 3)])
+    func movingInTheRunsCountInCountsItInAgainRecorded(pass: RecordingAlong.Pass) {
+        // Arrange
+        var playback = SongPlayback.playing(.run(pass))
+
+        // Act
+        let move = playback.movedCountingIn()
+
+        // Assert
+        #expect(move == .runCountsInAgain)
+        #expect(playback == .playing(.run(pass)))
+    }
+
+    @Test(arguments: [
+        (
+            SongPlayback.playing(.take(.playing(0))), SongPlayback.playing(.waiting(.off)),
+            SongPlayback.MoveCountingIn.takeEnds
+        ),
+        (.playing(.waiting(.armed)), .playing(.waiting(.armed)), .noTake),
+        (.playing(.waiting(.off)), .playing(.waiting(.off)), .noTake),
+    ])
+    func movingInACountInNotTheRunsMovesAsEver(
+        playback: SongPlayback, moved: SongPlayback, move: SongPlayback.MoveCountingIn
+    ) {
+        // Arrange
+        var changed = playback
+
+        // Act
+        let made = changed.movedCountingIn()
+
+        // Assert
+        #expect(made == move)
+        #expect(changed == moved)
+    }
+
     @Test func markingTheRunEndsItsTake() throws {
         // Arrange
         var playback = SongPlayback.playing(.run(.playing(0)))
