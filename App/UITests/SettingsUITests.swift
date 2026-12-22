@@ -169,7 +169,7 @@ final class SettingsUITests: UITestCase {
         XCTAssertTrue(asked, "deleting stems asks first")
         XCTAssertTrue(saysTrash, "and says the tracks go to Finder's Trash")
         XCTAssertTrue(saysPutBack, "the footer says where a song put in the Trash comes back")
-        XCTAssertTrue(app.staticTexts["Can't Play This Song"].appears(within: 10))
+        XCTAssertTrue(app.staticTexts["Can't Play “Song B”"].appears(within: 10))
     }
 
     @MainActor

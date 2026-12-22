@@ -253,7 +253,7 @@ final class SessionFlowUITests: UITestCase {
         app.startSession("10 min", song: "Song Unreadable")
         XCTAssertTrue(app.buttons["I'll Use My Own Tuner"].appears(within: 10))
         app.outlines["Songs"].staticTexts["Song Unreadable"].click()
-        XCTAssertTrue(app.staticTexts["Can't Play This Song"].appears(within: 10))
+        XCTAssertTrue(app.staticTexts["Can't Play “Song Unreadable”"].appears(within: 10))
 
         // Act: on to the cold run there, Clean as a MIDI pedal sends it,
         // then back to the session

@@ -78,7 +78,7 @@ struct EmptyStateView: View {
 
 #Preview("A long message, three buttons") {
     EmptyStateView(
-        title: "Can't Play This Song", symbol: "waveform.slash",
+        title: "Can't Play “Harbor Road”", symbol: "waveform.slash",
         message:
             "This song's separated tracks couldn't be read. Check that your library's drive is "
             + "connected and try again, or import the song again.",
