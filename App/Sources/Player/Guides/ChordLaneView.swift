@@ -394,16 +394,15 @@ struct ChordNameSheet: View {
         .padding()
 }
 
-#Preview("Finding chords") {
-    // The lane's row while a draft is found, which takes seconds.
-    HStack {
-        Button("Add Chord Here…") {}
-        Spacer()
-        FindingChords()
+#if DEBUG
+    #Preview("Finding a first draft") {
+        let model = PlayerModel.preview()
+        model.chordLane.previewFinding()
+        return ChordLaneView(model: model)
+            .frame(width: 720)
+            .padding()
     }
-    .frame(width: 720)
-    .padding()
-}
+#endif
 
 #Preview("Chords behind your capo at 2") {
     let model = PlayerModel.preview().keepingChords(PlayerModel.previewChords)

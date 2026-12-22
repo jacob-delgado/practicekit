@@ -133,6 +133,9 @@ struct TrashedSongScreen: View {
         .preferredColorScheme(.dark)
     }
 
+    // A section of its own, folded, stands in for TrashSection's: its
+    // fold is an @AppStorage flag every preview shares, so folding it
+    // here would fold every other Trash preview too.
     #Preview("Three songs in the Trash, folded") {
         List {
             // Import's count of songs importing, a row's `.badge`, beside

@@ -270,3 +270,13 @@ final class ChordLane {
             time: guess.start, chord: Chord(root: PitchClass(guess.root), quality: quality))
     }
 }
+
+#if DEBUG
+    extension ChordLane {
+        /// Shows the lane as it is while a draft is found, for a preview:
+        /// nothing is found, and it stays so.
+        func previewFinding() {
+            isFinding = true
+        }
+    }
+#endif
