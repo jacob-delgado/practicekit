@@ -12,6 +12,74 @@ private let songB = SongID()
 struct SongProgressTests {
     private static let start = Date(timeIntervalSince1970: 1_796_342_400)
 
+    /// Whoever holds the journal: how many status changes it heard.
+    private final class Holder {
+        var heard = 0
+    }
+
+    /// A journal with a suggestion waiting for Sam's answer.
+    private struct Suggested {
+        let journal: Journal
+        let sam: Person
+        let suggestion: ReportSuggestion
+    }
+
+    /// A journal knowing Song A, with Sam, and Ms. Lee's suggestion that
+    /// Song A is Able to Play waiting for Sam's answer; `holder` hears
+    /// every status change after.
+    private static func suggested(heardBy holder: Holder) throws -> Suggested {
+        let journal = try Journal.inMemory(knowing: songA)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        try journal.receive(
+            ReportSuggestion.Incoming(
+                replyItemID: UUID(), author: "Ms. Lee", proposal: .status(.ableToPlay, of: songA)),
+            for: sam, sentAt: start)
+        let suggestion = try #require(try journal.pendingSuggestions(for: sam).first)
+        journal.onSongStatusChange = { holder.heard += 1 }
+        return Suggested(journal: journal, sam: sam, suggestion: suggestion)
+    }
+
+    @Test func aStatusSetIsHeardByWhoeverHoldsTheJournal() throws {
+        // Arrange
+        let holder = Holder()
+        let suggested = try Self.suggested(heardBy: holder)
+
+        // Act
+        try suggested.journal.setStatus(.workingOn, of: songA, for: suggested.sam)
+
+        // Assert
+        #expect(holder.heard == 1)
+    }
+
+    /// Accepting goes around ``Journal/setStatus(_:of:for:at:)``, so the
+    /// journal says so itself, as it does of every status change: no
+    /// caller can forget, and every window moves the song.
+    @Test func aSuggestedStatusAcceptedIsHeardByWhoeverHoldsTheJournal() throws {
+        // Arrange
+        let holder = Holder()
+        let suggested = try Self.suggested(heardBy: holder)
+
+        // Act
+        try suggested.journal.accept(suggested.suggestion, for: suggested.sam)
+
+        // Assert
+        #expect(try suggested.journal.statuses(for: suggested.sam) == [songA: .ableToPlay])
+        #expect(holder.heard == 1)
+    }
+
+    @Test func aSuggestedStatusDeclinedChangesNoStatusAndSaysNothing() throws {
+        // Arrange
+        let holder = Holder()
+        let suggested = try Self.suggested(heardBy: holder)
+
+        // Act
+        try suggested.journal.decline(suggested.suggestion)
+
+        // Assert
+        #expect(try suggested.journal.statuses(for: suggested.sam).isEmpty)
+        #expect(holder.heard == 0)
+    }
+
     @Test func eachPersonPlacesSongsInTheirOwnGroups() throws {
         // Arrange
         let journal = try Journal.inMemory(knowing: songA, songB)

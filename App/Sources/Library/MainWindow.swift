@@ -231,8 +231,8 @@ struct MainWindow: View {
             .onReceive(NotificationCenter.default.publisher(for: .libraryChanged)) { _ in
                 library.reload()
             }
-            .onReceive(NotificationCenter.default.publisher(for: .songStatusChanged)) { note in
-                if note.object as? SongStatusModel !== songStatus { songStatus.refresh() }
+            .onReceive(NotificationCenter.default.publisher(for: .songStatusChanged)) { _ in
+                songStatus.refresh()
             }
             .modifier(FollowsRemoval(library: library, removal: removal))
             .modifier(AsksForSongTitle(rename: rename))

@@ -26,6 +26,9 @@ struct OpenJournal {
         tempoCorrector = TempoCorrector(journal: journal) {
             NotificationCenter.default.post(name: .libraryChanged, object: nil)
         }
+        journal.onSongStatusChange = {
+            NotificationCenter.default.post(name: .songStatusChanged, object: nil)
+        }
     }
 
     #if DEBUG

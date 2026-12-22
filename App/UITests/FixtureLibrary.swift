@@ -52,6 +52,9 @@ struct FixtureLibrary {
     /// Whether the replies sent from this library, kept to go on from,
     /// can't be read: no one may open their folder.
     var repliesUnreadable = false
+    /// A song a reviewer's reply, taken in, suggests is Able to Play,
+    /// waiting on Today for an answer, if any.
+    var suggestedAbleToPlay: String?
     /// A song whose folder the app may read but not write to, if any, as
     /// on a drive that went read-only: nothing of it saves.
     var readOnlySong: String?
@@ -159,6 +162,7 @@ struct FixtureLibrary {
                 ? nil : songsWithoutDetails.joined(separator: ";"),
             "PRACTICEKIT_UI_TEST_READ_ONLY_SONG": readOnlySong,
             "PRACTICEKIT_UI_TEST_REPLIES": repliesUnreadable ? "unreadable" : nil,
+            "PRACTICEKIT_UI_TEST_SUGGESTED_ABLE_TO_PLAY": suggestedAbleToPlay,
             "PRACTICEKIT_UI_TEST_MICROPHONE": microphoneRefused
                 ? "refused" : inputFailsToStart ? "no-input" : nil,
             "PRACTICEKIT_UI_TEST_SOUND": soundUnavailable ? "unavailable" : nil,

@@ -61,6 +61,14 @@ public final class Journal {
     /// journal, to open it afresh.
     public var onClose: (@MainActor () -> Void)?
 
+    /// Called after each saved write that changed a song's status,
+    /// whatever changed it: a person setting it, or accepting a
+    /// reviewer's suggestion. Set by whoever holds the journal, so every
+    /// window shows the song where it now belongs, from this one place.
+    public var onSongStatusChange: (@MainActor () -> Void)?
+    /// Whether the write under way changed a song's status.
+    var changesAStatus = false
+
     /// The journal kept as `storage` says, as it stands `now`: its record
     /// of changes made over a week before is let go. `beforeSaving` runs
     /// before each save; a test passes one that throws, as a full disk
@@ -129,6 +137,15 @@ public final class Journal {
     func write<Result>(_ work: () throws -> Result) throws -> Result {
         guard !isClosed else { throw Failure.closed }
         assert(!isWriting, "A journal write called another")
+        defer { changesAStatus = false }
+        let result = try saving(work)
+        // Once the write is over, so whoever hears it may read, or write.
+        if changesAStatus { onSongStatusChange?() }
+        return result
+    }
+
+    /// Does `work` and saves it, as ``write(_:)`` says.
+    private func saving<Result>(_ work: () throws -> Result) throws -> Result {
         isWriting = true
         defer { isWriting = false }
         let result: Result
