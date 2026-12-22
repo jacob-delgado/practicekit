@@ -527,18 +527,52 @@ struct KeyMoveWordsTests {
     }
 
     /// Key moved by the person as the step held it: the capo the step
-    /// still holds is said, until the run gives it back.
+    /// still holds is said as it is, not as a rule, until the run gives
+    /// it back.
     @Test(arguments: [
-        (CapoMove.moved(from: 1, to: 0), "Keep your capo off for this run."),
-        (.moved(from: 3, to: 2), "Keep your capo on fret 2 for this run."),
-        (.off(from: 1), "Keep your capo off for this run."),
+        (CapoMove.moved(from: 1, to: 0), "Your capo is still off for this run."),
+        (.moved(from: 3, to: 2), "Your capo is still on fret 2 for this run."),
+        (.off(from: 1), "Your capo is still off for this run."),
     ])
     func theCapoStillHeldOnceKeyIsThePersonsIsSaid(capo: CapoMove, said: String) {
-        // Arrange
+        // Arrange: the song's key not read
         let move = KeyMove(own: .up(1), bands: .none, capo: capo, holdsKey: false)
 
         // Act & Assert
-        #expect(move.capoHeldSaid == said)
+        #expect(move.capoHeldSaid(withKeyAt: .up(1), playedIn: .standard) == said)
+    }
+
+    /// An A minor song the person plays up 1 fret behind capo 1, Am
+    /// shapes: the run took the capo off, then they moved Key back up, so
+    /// behind the capo still held they play B♭m shapes, not the Am shapes
+    /// they practiced. The shapes are a guitar's as tuned: a half step
+    /// down, a fret higher.
+    @Test(arguments: [
+        (
+            CapoMove.moved(from: 1, to: 0), KeyShift.up(1), GuitarTuning.standard,
+            "Your capo is still off for this run, so play B♭m shapes."
+        ),
+        (
+            .moved(from: 3, to: 2), .up(2), .standard,
+            "Your capo is still on fret 2 for this run, so play Am shapes."
+        ),
+        (
+            .moved(from: 1, to: 0), .up(1), .halfStepDown,
+            "Your capo is still off for this run, so play Bm shapes."
+        ),
+    ])
+    func theCapoStillHeldNamesTheShapesAtKeyOnceTheSongsKeyIsRead(
+        capo: CapoMove, key: KeyShift, tuning: GuitarTuning, said: String
+    ) throws {
+        // Arrange
+        let move = KeyMove(
+            own: .up(1), bands: .none, recorded: try Self.aMinor, capo: capo, holdsKey: false)
+
+        // Act
+        let held = move.capoHeldSaid(withKeyAt: key, playedIn: tuning)
+
+        // Assert
+        #expect(held == said)
     }
 
     @Test(arguments: [
@@ -547,7 +581,7 @@ struct KeyMoveWordsTests {
     ])
     func theCapoAloneIsntSaidWhileKeyIsHeldOrWithNoneKnown(move: KeyMove) {
         // Act & Assert: Key's line says the capo while Key is held
-        #expect(move.capoHeldSaid == nil)
+        #expect(move.capoHeldSaid(withKeyAt: .up(1), playedIn: .standard) == nil)
     }
 
     @Test func anOctaveAsksNothingOfTheGuitar() throws {

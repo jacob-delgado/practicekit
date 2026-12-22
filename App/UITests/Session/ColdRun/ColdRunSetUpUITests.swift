@@ -107,8 +107,10 @@ final class ColdRunSetUpUITests: UITestCase {
 
     /// Key moved by the person while the step holds it and the capo for
     /// the cold run: the capo the step still holds is said beside what is
-    /// off. The only check of `SongSetUp`'s line of what is off saying
-    /// `KeyMove.capoHeldSaid`, whose words `KeyMoveWordsTests` pins.
+    /// off, with the shapes to play behind it at Key now, not the Am
+    /// shapes practiced behind capo 1. The only check of `SongSetUp`'s
+    /// line of what is off saying `PlayerModel.capoHeldForTheTestSaid`,
+    /// whose words `KeyMoveWordsTests` pins.
     @MainActor
     func testKeyMovedInTheHoldSaysTheCapoStillHeld() throws {
         // Arrange
@@ -119,7 +121,8 @@ final class ColdRunSetUpUITests: UITestCase {
 
         // Assert
         let held = ColdRunUITests.text(
-            beginning: "Key is up 1 fret", ending: "Keep your capo off for this run.", in: app)
+            beginning: "Key is up 1 fret",
+            ending: "Your capo is still off for this run, so play B♭m shapes.", in: app)
         XCTAssertTrue(held.appears(within: 5), "the capo still held, said beside what is off")
     }
 
