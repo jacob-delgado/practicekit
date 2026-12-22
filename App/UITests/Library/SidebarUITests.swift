@@ -14,10 +14,15 @@ final class SidebarUITests: UITestCase {
         ).launch()
         let sidebar = app.outlines["Songs"]
         XCTAssertTrue(sidebar.staticTexts["Song A"].appears(within: 10), "the songs listed")
+        let last = sidebar.staticTexts["Song N"]
+        let foot = app.buttons["Settings…"]
+        XCTAssertTrue(foot.exists, "Settings… at the sidebar's foot")
+        XCTAssertTrue(
+            !last.exists || last.frame.minY >= foot.frame.minY,
+            "the last song starts out of sight, so the sidebar must scroll to it")
 
         // Act: the sidebar scrolled to its end, then its last song clicked
         sidebar.scroll(byDeltaX: 0, deltaY: -2000)
-        let last = sidebar.staticTexts["Song N"]
         XCTAssertTrue(last.appears(within: 5), "the last song scrolled into sight")
         last.click()
 
