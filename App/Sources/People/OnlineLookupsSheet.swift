@@ -74,39 +74,50 @@ struct OnlineLookupsSheet: View {
     @State private var isTouched = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            Text("Look Things Up Online?").font(.title2.bold())
-            Text(
-                "PracticeKit can fill in what your songs are missing by asking two free services. No name or account is sent, only the song's details."
-            )
-            .fixedSize(horizontal: false, vertical: true)
+        // The grouped form's own margins are the sheet's: padded again, its
+        // group sat twice as far in as the words above and below it.
+        VStack(alignment: .leading, spacing: 0) {
+            VStack(alignment: .leading, spacing: 16) {
+                Text("Look Things Up Online?").font(.title2.bold())
+                Text(
+                    "PracticeKit can fill in what your songs are missing by asking two free services. No name or account is sent, only the song's details."
+                )
+                .fixedSize(horizontal: false, vertical: true)
+            }
+            .padding([.horizontal, .top], 20)
             Form {
                 OnlineLookupToggles(choice: $choice)
             }
             .formStyle(.grouped)
             .scrollDisabled(true)
             .fixedSize(horizontal: false, vertical: true)
-            Text("You can change this any time in Settings › General.")
-                .font(.callout)
-            HStack {
-                Spacer()
-                // Named for what it keeps: "Not Now" promised asking
-                // again, which it never does; Settings changes it.
-                Button("Leave Both Off", role: .cancel) { finish(OnlineLookups()) }
-                    .keyboardShortcut(.cancelAction)
-                // Untouched, it turns both on, so Return answers yes, as the
-                // keyboard-first rule asks; once a switch was changed, it
-                // keeps what is set.
-                Button(defaultTitle) {
-                    finish(isTouched ? choice : OnlineLookups(coverArt: true, lyrics: true))
-                }
-                .keyboardShortcut(.defaultAction)
+            VStack(alignment: .leading, spacing: 16) {
+                Text("You can change this any time in Settings › General.")
+                    .font(.callout)
+                buttons
             }
+            .padding([.horizontal, .bottom], 20)
         }
-        .padding(20)
         .frame(width: 460)
         .interactiveDismissDisabled()
         .onChange(of: choice) { isTouched = true }
+    }
+
+    private var buttons: some View {
+        HStack {
+            Spacer()
+            // Named for what it keeps: "Not Now" promised asking
+            // again, which it never does; Settings changes it.
+            Button("Leave Both Off", role: .cancel) { finish(OnlineLookups()) }
+                .keyboardShortcut(.cancelAction)
+            // Untouched, it turns both on, so Return answers yes, as the
+            // keyboard-first rule asks; once a switch was changed, it
+            // keeps what is set.
+            Button(defaultTitle) {
+                finish(isTouched ? choice : OnlineLookups(coverArt: true, lyrics: true))
+            }
+            .keyboardShortcut(.defaultAction)
+        }
     }
 
     /// The default button, named for what it does.
