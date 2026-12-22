@@ -14,6 +14,15 @@ struct RecentSongsTests {
     private static let monday = Date(timeIntervalSince1970: 1_796_342_400)  // 2026-12-07 00:00 UTC
     private static let day: TimeInterval = 86_400
 
+    private static var calendar: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .gmt
+        return calendar
+    }
+
+    /// The start of day `days` after Monday.
+    private static func dayStart(_ days: Int) -> Date { monday + Double(days) * day }
+
     /// A finished session of `person` on `song` on day `days`, a clean
     /// run of its song step at each of `tempos`.
     @discardableResult
@@ -50,13 +59,14 @@ struct RecentSongsTests {
         try Self.practice(songC, by: sam, day: 5, at: [70], in: journal)
 
         // Act
-        let recent = try journal.recentSongs(of: sam, before: Self.monday + 4 * Self.day)
+        let recent = try journal.recentSongs(
+            of: sam, before: Self.monday + 4 * Self.day, calendar: Self.calendar)
 
         // Assert
         #expect(
             recent == [
-                RecentSong(song: songA, lastTempoBPM: 84),
-                RecentSong(song: songB, lastTempoBPM: 90),
+                RecentSong(song: songA, lastPlayed: DayTempo(day: Self.dayStart(3), bpm: 84)),
+                RecentSong(song: songB, lastPlayed: DayTempo(day: Self.dayStart(2), bpm: 90)),
             ])
     }
 
@@ -68,10 +78,14 @@ struct RecentSongsTests {
         try Self.practice(songA, by: sam, day: 2, at: [nil], in: journal)
 
         // Act
-        let recent = try journal.recentSongs(of: sam, before: Self.monday + 3 * Self.day)
+        let recent = try journal.recentSongs(
+            of: sam, before: Self.monday + 3 * Self.day, calendar: Self.calendar)
 
         // Assert
-        #expect(recent == [RecentSong(song: songA, lastTempoBPM: 80)])
+        #expect(
+            recent == [
+                RecentSong(song: songA, lastPlayed: DayTempo(day: Self.dayStart(1), bpm: 80))
+            ])
     }
 
     @Test func onlyTheLatestSessionsAreRead() throws {

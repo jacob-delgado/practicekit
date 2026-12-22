@@ -151,10 +151,9 @@ extension TimingScreens {
         let learnedAt = try journal.songPlaces(for: person).canPlayDates
         _ = try journal.wholeReviews(
             ofSongs: learnedAt.mapValues { $0 }, for: person, before: now)
-        for recent in try journal.recentSongs(of: person, before: now) {
-            _ = try journal.heldTempo(
-                ofSong: recent.song, for: person, before: now, inARow: Self.inARow,
-                calendar: calendar)
+        for recent in try journal.recentSongs(of: person, before: now, calendar: calendar) {
+            _ = try journal.leftOff(
+                of: recent, for: person, at: now, inARow: Self.inARow, calendar: calendar)
         }
         try checkProgress()
     }
@@ -180,9 +179,10 @@ extension TimingScreens {
         else { return }
         let practice = try journal.recentPractice(
             ofSong: song, for: person, in: recent, inARow: Self.inARow, calendar: calendar)
-        _ = PracticeProgress.leftOffBPM(
+        _ = PracticeProgress.leftOff(
             held: (practice.lines.songs[song] ?? []).map { ($0.day, $0.bpm) },
-            lastPlayedBPM: practice.lastTempoBPM, today: now, calendar: calendar)
+            lastPlayed: practice.lastPlayed.map { ($0.day, $0.bpm) }, today: now,
+            calendar: calendar)
         _ = SongMomentum(recent: practice, calendar: calendar, rules: PracticeRules())
     }
 }

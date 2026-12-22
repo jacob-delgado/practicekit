@@ -69,8 +69,10 @@ struct CoachView: View {
                 Text(why).fixedSize(horizontal: false, vertical: true)
             }
         }
-        if let player, let bpm = model.coldRunLeftOffBPM {
-            LeftOffTempo(player: player, bpm: bpm) { model.forgetPlayed(on: $0) }
+        if let player, let leftOff = model.coldRunLeftOff {
+            LeftOffTempo(player: player, bpm: leftOff.bpm, why: leftOff.why) {
+                model.forgetPlayed(on: $0)
+            }
         }
         if let warning = model.wholeRunLoopWarning {
             ClearTheLoop(warning: warning, player: player)

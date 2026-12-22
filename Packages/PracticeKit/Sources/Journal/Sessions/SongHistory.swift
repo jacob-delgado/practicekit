@@ -11,15 +11,15 @@ public struct SongHistory: Equatable, Sendable {
     public let lines: HeldTempoLines
     /// Each day's cold run of the whole song, oldest first.
     public let coldRuns: [ColdRunPoint]
-    /// The tempo it was last played at, in its own step.
-    public let lastTempoBPM: Int?
+    /// The day it was last played, in its own step, and the tempo then.
+    public let lastPlayed: DayTempo?
 
-    /// A song held on `lines`, cold run `coldRuns`, last played at
-    /// `lastTempoBPM`.
-    public init(lines: HeldTempoLines, coldRuns: [ColdRunPoint], lastTempoBPM: Int?) {
+    /// A song held on `lines`, cold run `coldRuns`, last played as
+    /// `lastPlayed`.
+    public init(lines: HeldTempoLines, coldRuns: [ColdRunPoint], lastPlayed: DayTempo?) {
         self.lines = lines
         self.coldRuns = coldRuns
-        self.lastTempoBPM = lastTempoBPM
+        self.lastPlayed = lastPlayed
     }
 }
 
@@ -35,7 +35,7 @@ extension Journal {
     ) throws -> SongHistory {
         guard let recordID = try existingRecord(of: song)?.persistentModelID else {
             return SongHistory(
-                lines: HeldTempoLines(songs: [:], sections: [:]), coldRuns: [], lastTempoBPM: nil)
+                lines: HeldTempoLines(songs: [:], sections: [:]), coldRuns: [], lastPlayed: nil)
         }
         let reading = ModelContext(container)
         reading.autosaveEnabled = false
@@ -57,8 +57,7 @@ extension Journal {
         }
         return SongHistory(
             lines: lines.lines, coldRuns: coldRuns.points[song] ?? [],
-            // Oldest first, so the last with a tempo is the latest.
-            lastTempoBPM: sessions.compactMap(\.songTempoBPM).last)
+            lastPlayed: .lastPlayed(in: sessions, calendar: calendar))
     }
 }
 

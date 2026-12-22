@@ -841,9 +841,9 @@ shift every later layer; tempo and length lock once a loop exists.
   takes no run, from a key or a pedal on any screen, even one where its
   tracks were deleted mid-session; its step
   offers Import Again… and **Play It with the Click**, so the day's main
-  step isn't lost: the click starts at the tempo last held on the song
-  (never held, the tempo it was last played at; its full speed if it
-  never was), the person changes it in the bar, and runs count at the
+  step isn't lost: the click starts where the song was left off
+  (*Coach per step*; its full speed if it was left off nowhere), the
+  person changes it in the bar, and runs count at the
   click's tempo, kept as to the click alone: "Play Harbor Road to the
   click, starting at 80 BPM.", under a metronome, with Import Again…
   still beside it. They count for the day, its minutes and the step's
@@ -886,8 +886,9 @@ shift every later layer; tempo and length lock once a loop exists.
   it was off ("Clean at 72 of 92 BPM", "Not clean, at full speed (92
   BPM), with the song's guitar off": a clean cold run at 72 is not the same day
   as one at full speed, and a tempo alone doesn't say how far from it),
-  and, slower than the tempo the whole song was last held at, that tempo
-  ("Clean at 64 of 92 BPM; you left off at 70 BPM": a clean cold run
+  and, slower than where the whole song was left off at a tempo held,
+  that tempo ("Clean at 64 of 92 BPM; you left off at 70 BPM", after a
+  break "…; the last tempo you held was 70 BPM": a clean cold run
   well under the last day's isn't a success; the coach says so too, and
   where to go from there: clean, "It didn't test that tempo: start your
   reps at 64, then 70.", as the run didn't test the tempo left off at;
@@ -972,12 +973,22 @@ come in, as its first run says: "Cold run first: before practicing the
 Chorus of Harbor Road, play it once, from the bar before." A step on
 one part opens with the part looped from a bar before it to a bar
 after, the playhead at the loop's start, as the part missed most is. Not "before warming up on it": it comes right after the
-warm-up, which warms the hands, not the song. Held under full
-speed in the last 90 days, it asks for the tempo it was left off at,
-the last held then, which is what a cold run tests (one only played,
-or held longer ago, asks for none): "Play it at 80 BPM, where you left off.", the song set to
-it as the step begins, once (a tempo chosen after it stays, also on
-coming back to the song from another screen), and **Set 80 BPM** while
+warm-up, which warms the hands, not the song. Where a song was left
+off is one rule, on Today and at a session's start alike, over 90
+whole days, today's among them: the latest tempo it held clean in a
+row in the last 90 days; else, held none in them, the tempo it was
+last played at in them; else, after a break of more than 90 days with
+nothing played, the last tempo it held, however long ago; else none.
+A tempo only tried before a break is never offered: back after a
+while, a player starts at what last held, not at a reach never played
+clean, and the last held is said as such, since it's no longer where
+they left off. Held under full speed, the cold run asks for where the
+song was left off when that is a tempo held, which is what a cold run
+tests (one only played asks for none): "Play it at 80 BPM, where you
+left off.", or after a break "It's been a while: try it at 80 BPM, the
+last tempo you held.", the song set to it as the step begins, once (a
+tempo chosen after it stays, also on coming back to the song from
+another screen), and **Set 80 BPM** while
 the song plays at another. Once the song holds full speed, its
 cold run can count toward playing it alone (*Progress*). The step sets
 the player up for it as it starts, before the first note, as a novice
@@ -1194,12 +1205,11 @@ Key's move said under it as the cold run's is, and given back as the
 run is marked, said under the run's line until the step ends, and to
 VoiceOver with what the mark brings, the question or a clean run's
 rating. A play-through of another song plays where that song
-was left off, the tempo it last held clean in a row in the last 90 days
-(90 whole days, today's among them, on Today and at the start alike;
-one held longer ago isn't where it was left off), or else last
-played at ("Play Morning Light once, start to finish, at 80 BPM, where
-you left off. …"), the song set to it once as the step begins and
-**Set 80 BPM** while it plays at another; today's song plays as the session left
+was left off (the rule given with the cold run, above), never past its
+full speed ("Play Morning Light once, start to finish, at 80 BPM, where
+you left off. …"; after a break, "… at 80 BPM, the last tempo you held.
+…"), the song set to it once as the step begins and **Set 80 BPM**
+while it plays at another; today's song plays as the session left
 it. A review with no song of the library's to play (none can play yet)
 asks for any the person knows: "Play a song you know once with the
 band, start to finish. …". Clean is what a listener would hear: "Clean:

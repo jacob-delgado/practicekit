@@ -24,17 +24,17 @@ extension SessionModel {
         let song = songName ?? "the song"
         let loop = stepSong?.part.map(partLoop(over:))
         guard coldRunDay == nil else { return ColdRunPrompt.toCount(song: song, over: loop) }
-        return ColdRunPrompt.toPractice(song: song, over: loop, leftOffBPM: coldRunLeftOffBPM)
+        return ColdRunPrompt.toPractice(song: song, over: loop, leftOff: coldRunLeftOff)
     }
 
     /// Where the song was left off, for its cold run of the whole song to
-    /// its tracks (``SongPracticed/coldRunBPM(fullSpeedBPM:)``); nil on a
-    /// part, to the click, or once the cold run is played.
-    var coldRunLeftOffBPM: Int? {
+    /// its tracks (``SongPracticed/coldRunLeftOff(fullSpeedBPM:on:calendar:)``);
+    /// nil on a part, to the click, or once the cold run is played.
+    var coldRunLeftOff: LeftOff? {
         guard coach.awaitsColdRun, !stepPlaysWithClick, case .whole = stepSong,
             let fullSpeed = sessionSongFullSpeedBPM
         else { return nil }
-        return songBefore.coldRunBPM(fullSpeedBPM: fullSpeed, on: record.startedAt)
+        return songBefore.coldRunLeftOff(fullSpeedBPM: fullSpeed, on: record.startedAt)
     }
 
     /// How the step's first run went, as played, once played
@@ -281,13 +281,6 @@ extension SessionModel {
 }
 
 extension SongPracticed {
-    /// What `history`, `song`'s, says of it.
-    init(of song: SongID, _ history: SongHistory) {
-        self.init(
-            held: history.lines.songs[song] ?? [], coldRuns: history.coldRuns,
-            lastTempoBPM: history.lastTempoBPM)
-    }
-
     /// This practice of `song`, with how `person`'s reviews of it before
     /// `date` ended.
     @MainActor

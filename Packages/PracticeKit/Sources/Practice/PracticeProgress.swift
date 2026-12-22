@@ -242,8 +242,8 @@ extension PracticeProgress {
         /// `fullSpeedBPM`: up a step once it has passed at that tempo or
         /// faster on the rules' days, never past full speed; back to where
         /// it was left off, the latest earlier day in the recent days
-        /// (``leftOffBPM(held:lastPlayedBPM:today:calendar:)``), when that
-        /// is past the step up. The step is
+        /// (``heldLately(_:today:calendar:)``), when that is past the step
+        /// up. The step is
         /// ``PracticeRules/tempoUp(forFullSpeed:)``, a share of the song's.
         /// The earlier days are named as `calendar` (its time zone and
         /// locale) reads them from `today`.
@@ -254,9 +254,8 @@ extension PracticeProgress {
             self.passedBPM = passedBPM
             self.fullSpeedBPM = fullSpeedBPM
             inARow = PracticeMethod.cleanInARow
-            let leftOff = PracticeProgress.leftOffBPM(
-                held: earlierDays.map { ($0.day, $0.bpm) }, lastPlayedBPM: nil, today: today,
-                calendar: calendar)
+            let leftOff = PracticeProgress.heldLately(
+                earlierDays.map { ($0.day, $0.bpm) }, today: today, calendar: calendar)
             let passes = earlierDays.filter { $0.bpm >= passedBPM }.map(\.day).sorted()
             let days = passes.count + 1
             let top = fullSpeedBPM ?? .max

@@ -182,18 +182,17 @@ extension SessionModel {
         ReviewRun.Part(id: part.id, name: part.name)
     }
 
-    /// The tempo a play-through's song was left off at, to play its run
-    /// at: the last it held clean in a row in the recent days, or else the
-    /// last it was played at, though never past its full speed. Nil for a review, played at
-    /// full speed, for today's song, which plays as this session left it,
-    /// and once the run is played.
-    var runThroughLeftOffBPM: Int? {
-        guard runThrough?.phase == .awaitingRun, let review, review.song != songID else {
-            return nil
-        }
-        return review.kind.runTempoBPM(
-            leftOffBPM: reviewSongBefore.leftOffBPM(on: record.startedAt),
-            fullSpeedBPM: songPlaying.fullSpeedBPM)
+    /// Where a play-through's song was left off (docs/design.md, *Coach per
+    /// step*), to play its run at, though never past its full speed. Nil
+    /// for a review, played at full speed, for today's song, which plays
+    /// as this session left it, and once the run is played.
+    var runThroughLeftOff: LeftOff? {
+        guard runThrough?.phase == .awaitingRun, let review, review.song != songID,
+            let leftOff = reviewSongBefore.leftOff(on: record.startedAt),
+            let bpm = review.kind.runTempoBPM(
+                leftOffBPM: leftOff.bpm, fullSpeedBPM: songPlaying.fullSpeedBPM)
+        else { return nil }
+        return LeftOff(bpm: bpm, source: leftOff.source)
     }
 
     /// The part of its song a review plays once through when its step is
@@ -213,7 +212,7 @@ extension SessionModel {
         let before = reviewSongBefore
         let song = ReviewSong(
             seconds: seconds, fullSpeedBPM: playing.fullSpeedBPM,
-            leftOffBPM: before.leftOffBPM(on: record.startedAt),
+            leftOffBPM: before.leftOff(on: record.startedAt)?.bpm,
             lastSlippedPartID: before.lastSlippedPartID,
             lastPlayedPartID: before.lastReviewedPartID)
         return ReviewPart(
@@ -244,7 +243,7 @@ extension SessionModel {
 
     /// The tempo the step's first run asks for, where its song was left
     /// off: a cold run's, or a play-through's.
-    var leftOffBPM: Int? { coldRunLeftOffBPM ?? runThroughLeftOffBPM }
+    var leftOffBPM: Int? { (coldRunLeftOff ?? runThroughLeftOff)?.bpm }
 
     /// Takes the tempo to set the step's song to as a player shows it, its
     /// tempo known: where it was left off, once a step; nil after, so a
@@ -286,8 +285,8 @@ extension SessionModel {
                 "Play \(song) once with the band, its guitar off, at full speed\(fullSpeedSaid): "
                 + "start to finish."
         }
-        if let bpm = runThroughLeftOffBPM {
-            return "Play \(song) once, start to finish, at \(bpm) BPM, where you left off."
+        if let leftOff = runThroughLeftOff {
+            return "Play \(song) once, start to finish, at \(leftOff.bpm) BPM, \(leftOff.why)."
         }
         return "Play \(song) once, start to finish."
     }
@@ -313,8 +312,8 @@ extension SessionModel {
         let how: String
         if review?.kind == .review {
             how = " with the band, its guitar off, at full speed\(fullSpeedSaid)"
-        } else if let bpm = runThroughLeftOffBPM {
-            how = ", at \(bpm) BPM, where you left off"
+        } else if let leftOff = runThroughLeftOff {
+            how = ", at \(leftOff.bpm) BPM, \(leftOff.why)"
         } else {
             how = ""
         }

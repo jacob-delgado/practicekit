@@ -73,10 +73,9 @@ final class TodayModel {
     /// The songs of the person's latest sessions, most recent first:
     /// what the review can play through.
     private(set) var recentSongs: [SongID] = []
-    /// Where each song a review may play through was left off: the
-    /// tempo it was last held at for clean runs in a row, else last
-    /// played at. Those songs' with Today, the chosen song's as it is
-    /// chosen.
+    /// Where each song a review may play through was left off
+    /// (docs/design.md, *Coach per step*). Those songs' with Today, the
+    /// chosen song's as it is chosen.
     private(set) var leftOffTempos: [SongID: Int] = [:]
     /// The chosen song's tempo held, whole and section by section, read
     /// from its own sessions as it is chosen: for a section that has
@@ -348,15 +347,13 @@ final class TodayModel {
         pathScale = day?.step
         if case .review = day { isPathReview = true } else { isPathReview = false }
         learnedSongs = try Self.learnedSongs(of: person, in: journal, now: now)
-        let recent = try journal.recentSongs(of: person, before: now)
+        let recent = try journal.recentSongs(of: person, before: now, calendar: calendar)
         recentSongs = recent.map(\.song)
         leftOffTempos = try recent.reduce(into: [:]) { tempos, recent in
-            let held = try journal.heldTempo(
-                ofSong: recent.song, for: person, before: now, inARow: rules.cleanToPass,
-                calendar: calendar)
-            tempos[recent.song] = PracticeProgress.leftOffBPM(
-                held: held.map { [($0.day, $0.bpm)] } ?? [], lastPlayedBPM: recent.lastTempoBPM,
-                today: now, calendar: calendar)
+            tempos[recent.song] =
+                try journal.leftOff(
+                    of: recent, for: person, at: now, inARow: rules.cleanToPass,
+                    calendar: calendar)?.bpm
         }
     }
 
@@ -442,10 +439,13 @@ extension TodayModel {
     /// `now`, for a play-through of it.
     private func readChosenSong(_ songID: SongID, from practice: RecentSongPractice, now: Date) {
         chosenSongLines = practice.lines
-        let leftOff = PracticeProgress.leftOffBPM(
+        // After a break its recent days hold nothing: Today's read of
+        // before the break stays.
+        let leftOff = PracticeProgress.leftOff(
             held: (practice.lines.songs[songID] ?? []).map { ($0.day, $0.bpm) },
-            lastPlayedBPM: practice.lastTempoBPM, today: now, calendar: calendar)
-        if let leftOff { leftOffTempos[songID] = leftOff }
+            lastPlayed: practice.lastPlayed.map { ($0.day, $0.bpm) }, today: now,
+            calendar: calendar)
+        if let leftOff { leftOffTempos[songID] = leftOff.bpm }
     }
 }
 
