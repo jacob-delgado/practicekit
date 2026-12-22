@@ -58,8 +58,8 @@ extension StartedFreshNotices.Notice {
         switch self {
         case .newShape:
             "This version can't read your earlier practice history, \(Self.startsAgain) "
-                + "The earlier history stays on this Mac and the takes stay in your songs' "
-                + "folders, but PracticeKit can't show them again. Click Add Again at the "
+                + "The earlier history stays on this Mac and its takes stay in your library "
+                + "folder, but PracticeKit can't show them again. Click Add Again at the "
                 + "bottom of the window to list your songs. " + Self.addPeople
         case .keptInLibrary:
             "This library holds a practice history from an earlier version, which this "
