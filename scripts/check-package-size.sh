@@ -20,8 +20,10 @@
 #   feature subfolder is the sanctioned remedy — counting recursively would
 #   make the fix a no-op.
 #
-#   `git ls-files`, NEVER `find`. Measures what is committed or staged, so a
-#   scratch file does not fail the gate and a new file counts once `git add`ed.
+#   `git ls-files`, NEVER `find`. Measures what is committed or staged, and
+#   what is new and not yet staged, so a gate run before `git add` sees the
+#   files the commit will add; what .gitignore excludes never counts, so a
+#   scratch file in tmp/ or a build's output does not fail the gate.
 #
 #   SOURCE AND TESTS. Swift tests live in their own Tests/ and UITests/
 #   directories rather than beside their subject, so each test directory is a
@@ -90,7 +92,8 @@ if [[ ! -f "${budget_file}" ]]; then
 fi
 
 counts="$(
-  git -C "${repo_root}" -c core.quotePath=false ls-files -- '*.swift' '*.c' '*.cpp' '*.h' \
+  git -C "${repo_root}" -c core.quotePath=false ls-files --cached --others --exclude-standard \
+    -- '*.swift' '*.c' '*.cpp' '*.h' \
     | awk -F/ '
       /^spikes\// { next }
       /(^|\/)ThirdParty\// { next }
