@@ -211,6 +211,10 @@ final class PlayerModel {
     var recordingProblem: InputProblem?
     /// Why a take couldn't be saved, muted or deleted, to say so.
     var takeProblem: String?
+    /// Where the run's take was last counted in to, in seconds of the
+    /// song: its top, its loop's start, or where it was moved in the
+    /// count-in (``countInAgain(fromSeconds:on:after:)``).
+    var runCountedInFrom = 0.0
     /// Counts the takes' loads, so only the latest one asked for lands.
     @ObservationIgnored var takesLoad = 0
     /// The click on the song's own beats: on or off, how loud, held

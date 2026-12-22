@@ -218,6 +218,9 @@ struct CoachView: View {
             } else if player.playback.isTheRun {
                 Text("Recording this run: it stops when you mark it, and your next report has it.")
                     .fixedSize(horizontal: false, vertical: true)
+                if let notWhole = player.runNotTheWholeSongSaid {
+                    TintedIconLabel.problem(notWhole)
+                }
             }
         }
     }

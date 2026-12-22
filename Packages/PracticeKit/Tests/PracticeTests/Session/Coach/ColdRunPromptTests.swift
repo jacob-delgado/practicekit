@@ -37,6 +37,30 @@ struct ColdRunPromptTests {
                 + "72 BPM, where you left off. A miss is normal: it shows what to work on today.")
     }
 
+    /// Counted in past the song's first quarter, as a click in the
+    /// count-in counts it in again from there, a run can't cover the three
+    /// quarters a run of the whole song needs: it says so as it counts in,
+    /// before the person plays on for a run that won't count.
+    @Test(arguments: [(90.0, "1:30"), (46.5, "0:46")])
+    func aRunCountedInPastTheFirstQuarterSaysItWontCount(from start: Double, said clock: String) {
+        // Act
+        let said = ColdRunPrompt.notTheWholeSong(from: start, of: 180)
+
+        // Assert
+        #expect(
+            said == "From \(clock) this run isn't the whole song, so it won't count. Go back to "
+                + "the start to count in from the top.")
+    }
+
+    @Test(arguments: [0.0, 45.0])
+    func aRunCountedInWithinTheFirstQuarterSaysNothing(from start: Double) {
+        // Act
+        let said = ColdRunPrompt.notTheWholeSong(from: start, of: 180)
+
+        // Assert
+        #expect(said == nil)
+    }
+
     @Test func aColdRunThatCanCountLeavesTheRestToItsSetUp() {
         // Act
         let prompt = ColdRunPrompt.toCount(song: "Harbor Road", over: nil)

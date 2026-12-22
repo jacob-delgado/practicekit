@@ -47,6 +47,39 @@ final class RunInputUITests: UITestCase {
         XCTAssertTrue(bar.buttons["Stop the Click"].exists)
     }
 
+    /// The only check that the coach says a run counted in again past the
+    /// song's first quarter won't count (`PlayerModel.runNotTheWholeSongSaid`,
+    /// read by `CoachView`), whose rule
+    /// `ColdRunPromptTests.aRunCountedInPastTheFirstQuarterSaysItWontCount`
+    /// pins; moved back to the top in the count-in, it goes.
+    @MainActor
+    func testARunCountedInPastTheFirstQuarterSaysItWontCount() throws {
+        // Arrange: the run for the teacher armed, Play counting it in
+        let app = ColdRunUITests.setUpForAColdRunThatCanCount()
+        app.checkBoxes["Record this run for your teacher"].click()
+        XCTAssertTrue(
+            ColdRunUITests.text(ColdRunUITests.armedLine, in: app).appears(within: 5), "armed")
+        app.typeKey(" ", modifierFlags: [])
+        XCTAssertTrue(app.buttons["Stop Recording"].appears(within: 5), "counted in, recording")
+
+        // Act: moved to the song's middle in the two bars counted in
+        let position = app.sliders["Song position"]
+        position.adjust(toNormalizedSliderPosition: 0.5)
+
+        // Assert
+        let notWhole = "this run isn't the whole song, so it won't count"
+        let wontCount = app.staticTexts.matching(
+            NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", notWhole, notWhole)
+        ).firstMatch
+        XCTAssertTrue(wontCount.appears(within: 5), "said it won't count")
+
+        // Act: back to the top, in the two bars counted in again
+        position.adjust(toNormalizedSliderPosition: 0)
+
+        // Assert
+        XCTAssertTrue(wontCount.disappears(within: 5), "the whole song again")
+    }
+
     /// The only check that the player counts a run in again when it is
     /// moved, or its loop changed, in its count-in (`PlayerModel.seek`
     /// calling `SongPlayback.movedCountingIn`, and its `applyLoop`
