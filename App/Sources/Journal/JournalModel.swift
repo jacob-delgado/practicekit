@@ -202,7 +202,6 @@ extension JournalModel {
             QuizScoring.days(
                 from: QuizRecords.answers(in: journal, for: person, during: interval)
             )
-            .filter { interval.contains($0.day) }
             .map { (calendar.startOfDay(for: $0.day), $0) },
             uniquingKeysWith: { first, _ in first })
         let lessons = try journal.lessons(for: person, in: interval, calendar: calendar)
