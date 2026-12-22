@@ -74,6 +74,7 @@ struct TimingScreens {
                 Screen(name: "A Journal month", scene: ana, rowsRead: nil) {
                     try $0.one { try $0.journalMonth() }
                 },
+            ] + quizzes(ana) + [
                 Screen(name: "Progress, 30 Days", scene: ana, rowsRead: nil) {
                     try await $0.progress(lastDays: 30)
                 },
