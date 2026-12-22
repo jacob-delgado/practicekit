@@ -452,7 +452,7 @@ struct KeyMoveWordsTests {
     /// player opened again, which knows no capo.
     @Test(arguments: [
         (1, " Play G♯m shapes with your capo on fret 1."),
-        (0, " For this run, play Am shapes with no capo."),
+        (0, " Play Am shapes with no capo."),
     ])
     func aMoveHoldingNoCapoNamesTheShapesBehindTheirs(fret: Int, asked: String) throws {
         // Arrange
@@ -487,11 +487,11 @@ struct KeyMoveWordsTests {
         #expect(
             said
                 == "Key was up 2 frets (B minor): the band plays in its own key, A minor, for "
-                + "this run. For this run, play Am shapes with no capo.")
+                + "this run. Play Am shapes with no capo.")
     }
 
     @Test(arguments: [
-        (CapoMove.unknown, "For this run, play B♭m shapes with no capo."),
+        (CapoMove.unknown, "Play B♭m shapes with no capo."),
         (.off(from: 1), "Take your capo off and play B♭m shapes."),
         (.moved(from: 4, to: 3), "Move your capo to fret 3 and play Gm shapes."),
     ])

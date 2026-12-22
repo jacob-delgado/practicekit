@@ -230,7 +230,7 @@ final class ColdRunUITests: UITestCase {
         // Assert
         let said =
             "Key was up 1 fret (B♭ minor): the band plays in its own key, A minor, for this run. "
-            + "For this run, play B♭m shapes with no capo."
+            + "Play B♭m shapes with no capo."
         XCTAssertTrue(Self.text(said, in: app).appears(within: 5), "the shapes as tuned")
     }
 

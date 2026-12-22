@@ -154,7 +154,7 @@ final class ColdRunSetUpUITests: UITestCase {
             " The band tuned to E♭ standard (half step down): keep your guitar in standard tuning."
         let moved = ColdRunUITests.text(
             beginning: "Key was up 2 frets (B minor)",
-            ending: "the band's key on your guitar. For this run, play B♭m shapes with no capo."
+            ending: "the band's key on your guitar. Play B♭m shapes with no capo."
                 + tuning,
             in: app)
         XCTAssertTrue(moved.appears(within: 10), "Key's move to the band's key said, its key read")
@@ -369,7 +369,7 @@ final class ColdRunSetUpUITests: UITestCase {
         // for before, Record would move as the click came
         let moved =
             "Key was up 1 fret (B♭ minor): the band plays in its own key, A minor, for this run. "
-            + "For this run, play Am shapes with no capo."
+            + "Play Am shapes with no capo."
         XCTAssertTrue(ColdRunUITests.text(moved, in: app).appears(within: 10), "Key's move said")
 
         // Act: a run for the teacher armed, scrolled to as a person would
