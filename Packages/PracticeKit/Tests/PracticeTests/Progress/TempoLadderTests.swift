@@ -112,8 +112,9 @@ struct TempoLadderTests {
     }
 
     @Test func aTempoHeldLongerAgoThanTheRecentDaysIsNotWhereItWasLeftOff() {
-        // Act: 89 held 91 days ago, today's pass at 80, whose step up is 85
-        let ladder = Self.ladder(passed: 80, earlier: [Self.held(89, daysAgo: 91)], fullSpeed: 92)
+        // Act: 89 held 90 days ago, the day before the recent days; today's
+        // pass at 80, whose step up is 85
+        let ladder = Self.ladder(passed: 80, earlier: [Self.held(89, daysAgo: 90)], fullSpeed: 92)
 
         // Assert: not sent back to a tempo that long ago; its day still
         // counts as a pass at 80, so the tempo steps up

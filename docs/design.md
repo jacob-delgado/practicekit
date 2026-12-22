@@ -1195,7 +1195,8 @@ run is marked, said under the run's line until the step ends, and to
 VoiceOver with what the mark brings, the question or a clean run's
 rating. A play-through of another song plays where that song
 was left off, the tempo it last held clean in a row in the last 90 days
-(one held longer ago isn't where it was left off), or else last
+(90 whole days, today's among them, on Today and at the start alike;
+one held longer ago isn't where it was left off), or else last
 played at ("Play Morning Light once, start to finish, at 80 BPM, where
 you left off. …"), the song set to it once as the step begins and
 **Set 80 BPM** while it plays at another; today's song plays as the session left

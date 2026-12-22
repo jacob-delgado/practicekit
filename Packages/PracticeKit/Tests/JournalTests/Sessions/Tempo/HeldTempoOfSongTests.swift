@@ -38,15 +38,13 @@ struct HeldTempoOfSongTests {
     }
 
     /// The day and tempo `person` held `song` at last before `date`, both ways:
-    /// read newest first, and from the lines of the 90 days before it.
+    /// read newest first, and from the lines of the 90 days ending then.
     private static func held(
         _ song: SongID, by person: Person, before date: Date, in journal: Journal
     ) throws -> (newestFirst: DayTempo?, wholeHistory: DayTempo?) {
-        let start = try #require(
-            calendar.date(byAdding: .day, value: -PracticeMethod.recentDays, to: date))
+        let recent = try #require(PracticeMethod.recentWindow(endingAt: date, calendar: calendar))
         let lines = try journal.heldTempoLines(
-            for: person, in: DateInterval(start: start, end: date), inARow: 2,
-            calendar: calendar)
+            for: person, in: recent, inARow: 2, calendar: calendar)
         return (
             try journal.heldTempo(
                 ofSong: song, for: person, before: date, inARow: 2, calendar: calendar),
