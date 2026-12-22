@@ -13,6 +13,9 @@ struct ScaleView: View {
     /// What the dots say: which finger, which note, or which degree.
     @State private var show = DotLabel.fingers
     @Environment(\.undoManager) private var undoManager
+    /// Whether the step takes a change: not while its session is paused
+    /// or has ended, under its summary.
+    @Environment(\.isEnabled) private var isEnabled
 
     enum DotLabel: String, CaseIterable, Identifiable {
         case fingers = "Fingers"
@@ -60,11 +63,25 @@ struct ScaleView: View {
                 model.isChoosing = false
             }
         }
-        .onAppear { model.undo.open(on: undoManager) }
-        .onChange(of: undoManager) { _, undoManager in model.undo.open(on: undoManager) }
+        .onAppear { if isEnabled { openUndo(on: undoManager) } }
+        .onChange(of: undoManager) { _, undoManager in
+            if isEnabled { openUndo(on: undoManager) }
+        }
+        // Nor while the step takes no change: Edit › Undo would un-know a
+        // scale the dimmed step can't, or one the summary has counted.
+        .onChange(of: isEnabled) { _, isEnabled in
+            if isEnabled { openUndo(on: undoManager) } else { model.undo.close() }
+        }
         // Undo can't show what it changed once the step has gone, and the
         // session that holds the model may go with it.
         .onDisappear { model.undo.close() }
+    }
+
+    /// Offers Edit › Undo on `undoManager`, the window's: I Know This One
+    /// again if the step still shows its Undo.
+    private func openUndo(on undoManager: UndoManager?) {
+        model.undo.open(on: undoManager)
+        if case .passed(_, _, .some) = model.mode { offerUndoKnown() }
     }
 
     private func header(_ step: ScaleStep) -> some View {
@@ -319,6 +336,10 @@ extension ScaleView {
     /// Marks the scale known, which Edit › Undo can take back.
     fileprivate func know() {
         model.know()
+        offerUndoKnown()
+    }
+
+    private func offerUndoKnown() {
         model.undo.offer("I Know This One") { [weak model] in model?.undoKnown() }
     }
 

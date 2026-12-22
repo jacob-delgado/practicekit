@@ -80,8 +80,9 @@ struct SessionView: View {
         case .drill(.scale), .scaleFromMemory:
             if let scales = model.stepScales {
                 // Paused, the step holds: its review's minute can't start,
-                // nor a scale be marked known.
-                ScaleView(model: scales, choose: model.chooseScale).disabled(model.isPaused)
+                // nor a scale be marked known; ended, under its summary, too.
+                ScaleView(model: scales, choose: model.chooseScale)
+                    .disabled(model.isPaused || model.isEnded)
                     // A recall's step is another scale step's, not this one.
                     .id(ObjectIdentifier(scales))
                     .task(
