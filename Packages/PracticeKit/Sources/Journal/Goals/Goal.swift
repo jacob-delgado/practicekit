@@ -33,10 +33,10 @@ public final class Goal: PracticeItemColumns {
     /// Whose goal it is.
     public internal(set) var person: Person
     /// The day it is for, as a ``DayNumber`` raw value.
-    var dayValue = 0
+    var dayValue: Int
     /// The last day it runs, as a ``DayNumber`` raw value: its own day, or
     /// a teacher's due day, every day between included.
-    var lastDayValue = 0
+    var lastDayValue: Int
     /// The kind, as a ``Kind`` raw value.
     var kindValue = Kind.text.rawValue
     /// What a goal in words says; nil for a measured goal, which the app

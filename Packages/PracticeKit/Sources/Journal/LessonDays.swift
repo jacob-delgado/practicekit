@@ -12,7 +12,7 @@ public final class LessonDay {
     /// Whose lesson it was.
     public internal(set) var person: Person
     /// The lesson's day, as a ``DayNumber`` raw value.
-    var dayValue = 0
+    var dayValue: Int
     /// How the lesson felt, as a ``PracticeSession/Feeling`` raw value.
     var feelingValue: String?
     /// The person's note about the lesson.
