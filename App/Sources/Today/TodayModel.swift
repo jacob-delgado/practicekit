@@ -416,10 +416,9 @@ extension TodayModel {
         }
     }
 
-    /// Works out whether `songID` is stuck: each recent practice day
-    /// with it, oldest first, and whether a song step passed that day;
-    /// from its own sessions of the last ``Journal/recentDays``, which
-    /// give its tempo lines too.
+    /// Works out whether `songID` is stuck (``SongMomentum``) from its own
+    /// sessions of the last ``Journal/recentDays``, which give its tempo
+    /// lines too.
     private func checkProgress(
         of songID: SongID, for person: Person, in journal: Journal, now: Date
     ) throws {
@@ -431,40 +430,7 @@ extension TodayModel {
         let history = try journal.sessions(
             for: person, onSong: songID, in: DateInterval(start: start, end: now))
         readChosenSong(songID, from: history)
-        let days = Dictionary(grouping: history, by: { calendar.startOfDay(for: $0.startedAt) })
-        let order = days.keys.sorted()
-        // The design's rule is by tempo, the whole song's or a section's
-        // played alone; with no tempo recorded, by passes.
-        let byDay = Dictionary(
-            grouping: journal.stretches(in: order.flatMap { days[$0] ?? [] }),
-            by: { calendar.startOfDay(for: $0.step.session.startedAt) })
-        let covered = order.map { byDay[$0] ?? [] }
-        let best = { (coverage: RepCoverage) in
-            covered.map { groups in
-                groups.filter { $0.coverage == coverage }.flatMap(\.reps).filter(\.isClean)
-                    .compactMap(\.tempoBPM).max()
-            }
-        }
-        var sections: [SectionID: String] = [:]
-        for group in covered.joined() {
-            if case .section(let id, let name) = group.coverage { sections[id] = name }
-        }
-        let passedByDay = order.map { day in
-            (days[day] ?? []).contains { session in
-                session.orderedSteps.contains { step in
-                    PracticeProgress.passed(
-                        step.orderedReps.filter { !$0.isColdRun }.map(\.isClean))
-                }
-            }
-        }
-        let verdict = PracticeProgress.tempo(
-            wholeSongByDay: best(.wholeSong),
-            sectionsByDay: sections.reduce(into: [:]) { byID, section in
-                byID[section.key] = best(.section(id: section.key, name: section.value))
-            },
-            rules: rules)
-        momentum = SongMomentum(
-            verdict, passedByDay: passedByDay, sectionNames: sections, rules: rules)
+        momentum = SongMomentum(recent: history, calendar: calendar, rules: rules)
     }
 
     /// Keeps the tempo lines of `songID`, the chosen song, from

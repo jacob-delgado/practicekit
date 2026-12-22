@@ -307,9 +307,13 @@ extension PracticeSession {
 }
 
 extension PracticeSession {
+    /// The tempo of the song worked on, as it stands now, which its reps'
+    /// speeds read against.
+    public var songTempo: SongTempo? { song?.tempo }
+
     /// Its sections' names now, by identity: its steps' parts, and the
     /// sections its reps covered.
-    fileprivate var sectionNames: [SectionID: String] {
+    public var sectionNames: [SectionID: String] {
         var names: [SectionID: String] = [:]
         for step in steps ?? [] {
             if let part = step.itemSection { names[part.sectionID] = part.name }

@@ -143,7 +143,9 @@ extension TimingScreens {
     }
 
     /// Today's chosen song: played earlier today, its lines, and whether
-    /// it is stuck (`checkProgress(of:for:in:now:)`).
+    /// it is stuck (`checkProgress(of:for:in:now:)`, by Coaching's
+    /// `SongMomentum(recent:calendar:rules:)`, whose rep reads these
+    /// stand for).
     private func checkProgress() throws {
         _ = try journal.hasPlayedColdRun(
             ofSong: song, for: person, onDayOf: now, calendar: calendar)
