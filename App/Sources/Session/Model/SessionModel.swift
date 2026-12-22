@@ -106,6 +106,9 @@ final class SessionModel {
     var questionGate = QuestionGate.noQuestion
     /// Focus: the current step fills the window, with the step list at the side.
     var isFocused = false
+    /// Whether the step's player shows its mixer, until the step changes:
+    /// the steps give way to it as in Focus, so the player keeps its room.
+    var showsMixer = false
 
     init(
         journal: Journal, problems: PersonProblems, person: Person,
@@ -509,6 +512,7 @@ extension SessionModel {
         do { try run.go(to: step, at: date) } catch { return Self.nothingToDo(error) }
         guard from != run.index else { return }
         now = date
+        showsMixer = false
         tempoHeard.stepChanged()
         Self.announce(dropTheTestSetUp(onStep: from, as: .stepLeft))
         stepPlayer?.endTheRun()

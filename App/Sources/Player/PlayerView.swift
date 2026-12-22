@@ -12,7 +12,8 @@ import Tuner
 /// the toolbar and the mixer in the Inspector.
 struct PlayerView: View {
     @State private var model: PlayerModel
-    @State private var showsMixer = false
+    /// Whether the mixer shows, where no owner keeps it.
+    @State private var showsOwnMixer = false
     @State private var renaming: SongSection?
 
     @Environment(SongStatusModel.self) private var songStatus: SongStatusModel?
@@ -28,6 +29,9 @@ struct PlayerView: View {
     @Environment(\.appearsActive) private var appearsActive
     private let recordsPlaying: Bool
     private let practice: (() -> Void)?
+    /// Whether the mixer shows, kept by an owner that lays the player out
+    /// beside more of its own; nil where the player keeps it.
+    private let ownersMixer: Binding<Bool>?
 
     /// The player for `song`, from its separated tracks, `stems`, its takes
     /// those of `practicing`, the person practicing, among `people`, the
@@ -36,11 +40,15 @@ struct PlayerView: View {
     /// plans a session with it; in a session it is practice, recorded by
     /// the session, and a step on one part, `part`, loops it once the song
     /// is ready, as every part's loop is set (``PlayerModel/loop(_:)``).
+    /// Its mixer shows as `mixerShown` says, where its owner lays it out
+    /// beside more (a session's steps give way to it), else as it keeps
+    /// it itself.
     init(
         song: Song, stems: StemFiles, journal: Journal, problems: LibraryProblems,
         practicing: LibraryProblems.Owner?, people: @escaping @MainActor () -> Set<UUID>,
         recordsPlaying: Bool = true,
         guitarOff: Bool = false, part: SongFocus.Part? = nil,
+        mixerShown: Binding<Bool>? = nil,
         importAgain: ((_ songName: String) -> Void)? = nil,
         loaded: ((PlayerModel.Phase) -> Void)? = nil,
         closing: ((PlayerModel) -> Void)? = nil,
@@ -51,8 +59,8 @@ struct PlayerView: View {
                 song: song, stems: stems, journal: journal, problems: problems,
                 practicing: practicing, people: people),
             recordsPlaying: recordsPlaying,
-            guitarOff: guitarOff, part: part, importAgain: importAgain, loaded: loaded,
-            closing: closing, learn: learn, practice: practice)
+            guitarOff: guitarOff, part: part, mixerShown: mixerShown, importAgain: importAgain,
+            loaded: loaded, closing: closing, learn: learn, practice: practice)
         librarySong = song
     }
 
@@ -60,12 +68,14 @@ struct PlayerView: View {
     /// preview's sample) is shown as it is.
     init(
         model: PlayerModel, recordsPlaying: Bool = true, guitarOff: Bool = false,
-        part: SongFocus.Part? = nil, importAgain: ((_ songName: String) -> Void)? = nil,
+        part: SongFocus.Part? = nil, mixerShown: Binding<Bool>? = nil,
+        importAgain: ((_ songName: String) -> Void)? = nil,
         loaded: ((PlayerModel.Phase) -> Void)? = nil,
         closing: ((PlayerModel) -> Void)? = nil,
         learn: ((Key) -> Void)? = nil, practice: (() -> Void)? = nil
     ) {
         _model = State(initialValue: model)
+        ownersMixer = mixerShown
         self.loaded = loaded
         self.closing = closing
         self.recordsPlaying = recordsPlaying
@@ -100,11 +110,16 @@ struct PlayerView: View {
 
     var body: some View {
         content
-            // No minimum size of its own: what fits inside (the status
-            // control's variants, wrapping text) must never change the size
-            // the split view gives the player, or the two resize each other
-            // until AppKit stops the app (seen on CI's 1024-point screen).
-            .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
+            // A minimum width that is the same whatever shows inside: one
+            // that followed what fits (the status control's variants,
+            // wrapping text) changed the size the split view gave the
+            // player, and the two resized each other until AppKit stopped
+            // the app (seen on CI's 1024-point screen). With none, the
+            // mixer opening beside a session's steps left a sliver.
+            .frame(
+                minWidth: Self.minimumWidth, maxWidth: .infinity, minHeight: 0,
+                maxHeight: .infinity
+            )
             .navigationTitle(model.song.name)
             .toolbar { toolbar }
             .modifier(SetlistPlayback(model: model))
@@ -131,6 +146,10 @@ struct PlayerView: View {
                 if ready, let loopedPart { model.loop(loopedPart) }
             }
             .onChange(of: model.phase, initial: true) { loaded?(model.phase) }
+            // A song that can't play has no mixer for anything to give way to.
+            .onChange(of: model.cannotPlay) { _, cannot in
+                if cannot { showsMixer.wrappedValue = false }
+            }
             .modifier(FollowsPitchOfA(model: model))
             // Undo of the song's tempo changes made here can't step back
             // past one made in another window.
@@ -280,10 +299,11 @@ struct PlayerView: View {
         // Not for a song that can't play: there is nothing to mix.
         if !model.cannotPlay {
             ToolbarItem(placement: .primaryAction) {
-                Button(showsMixer ? "Hide Mixer" : "Show Mixer", systemImage: "slider.vertical.3") {
-                    showsMixer.toggle()
+                let shown = showsMixer.wrappedValue
+                Button(shown ? "Hide Mixer" : "Show Mixer", systemImage: "slider.vertical.3") {
+                    showsMixer.wrappedValue.toggle()
                 }
-                .help(showsMixer ? "Hide Mixer (⌥⌘I)" : "Show Mixer (⌥⌘I)")
+                .help(shown ? "Hide Mixer (⌥⌘I)" : "Show Mixer (⌥⌘I)")
             }
         }
     }
@@ -467,9 +487,19 @@ extension PlayerView {
 }
 
 extension PlayerView {
+    /// The narrowest the player goes, the mixer beside it: room for its
+    /// title, its status and a Show checkbox a line.
+    static let minimumWidth: CGFloat = 240
+
+    /// Whether the mixer shows: as the owner keeps it, else as the player
+    /// does.
+    fileprivate var showsMixer: Binding<Bool> { ownersMixer ?? $showsOwnMixer }
+
     /// The mixer, never beside a song that can't play.
     fileprivate var mixerShown: Binding<Bool> {
-        Binding(get: { showsMixer && !model.cannotPlay }, set: { showsMixer = $0 })
+        Binding(
+            get: { showsMixer.wrappedValue && !model.cannotPlay },
+            set: { showsMixer.wrappedValue = $0 })
     }
 }
 
@@ -505,6 +535,13 @@ private struct FollowsPitchOfA: ViewModifier {
         PlayerView(model: .preview(), learn: { _ in }, practice: {})
     }
     .frame(width: 380, height: 640)
+}
+
+#Preview("The mixer shown, beside a session's steps on CI's screen") {
+    NavigationStack {
+        PlayerView(model: .preview(), mixerShown: .constant(true))
+    }
+    .frame(width: 520, height: 600)
 }
 
 #Preview("A song with a long title, loaded") {
