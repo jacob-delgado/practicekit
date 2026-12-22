@@ -22,7 +22,8 @@ extension Journal {
     /// removed once their removal has waited out the reads before it:
     /// each slice reads afresh, so it never reads a deleted row, though it
     /// can show them half removed; the app has switched away from them by
-    /// then, so no screen of theirs asks.
+    /// then (``PersonSwitcher/remove(_:handingOverTo:choosing:by:)``), so
+    /// no screen of theirs asks.
     func readAtLength<Value>(
         of person: Person, _ read: (LongRead) async throws -> Value
     ) async throws -> Value {

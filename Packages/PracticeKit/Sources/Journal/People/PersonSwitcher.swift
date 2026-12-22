@@ -120,6 +120,28 @@ public final class PersonSwitcher {
         for part in parts { part.endSessionForRemoval() }
     }
 
+    /// Begins `person`'s removal, `removal`, once nothing of theirs runs:
+    /// when they practice, their sessions end and `switchTo` chooses
+    /// `next`, so every part stops, saves and closes for them before any
+    /// of their rows go, and no screen of theirs reads on as they do.
+    /// `removal` runs only once `next` practices: with no one to hand over
+    /// to, or the switch refused, nothing is removed. Someone not
+    /// practicing is removed at once. Returns whether `removal` ran.
+    @discardableResult
+    public func remove(
+        _ person: Person, handingOverTo next: Person?, choosing switchTo: (Person) -> Void,
+        by removal: () throws -> Void
+    ) rethrows -> Bool {
+        if self.person?.id == person.id {
+            endSessionsForRemoval()
+            guard let next else { return false }
+            switchTo(next)
+            guard self.person?.id == next.id else { return false }
+        }
+        try removal()
+        return true
+    }
+
     private var parts: [any PersonSwitchParticipant] {
         participants.compactMap(\.part)
     }

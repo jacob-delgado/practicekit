@@ -186,27 +186,31 @@ final class PeopleModel {
         guard people.count > 1 else { return }
         let id = person.id
         problems.attempt(.couldNot("remove \(person.name)")) { [self] in
-            if current?.id == id {
-                switcher.endSessionsForRemoval()
-                guard let next = people.first(where: { $0.id != id }) else { return }
-                choose(next)
-                // Still theirs if the switch was refused: they stay.
-                guard current?.id == next.id else { return }
+            let next = people.first { $0.id != id }
+            try switcher.remove(person, handingOverTo: next, choosing: choose) {
+                try beginRemoving(person)
             }
-            // On record first, so no removal leaves takes no record names;
-            // as of now, once a take of theirs being recorded has stopped.
-            let removed = RemovedPeoplesTakes.Removed(id: id, name: person.name, removedAt: .now)
-            if let setAside = try removedTakes.add(removed) { notePeopleRemovedDamaged(setAside) }
-            try journal.beginRemoving(person, at: removed.removedAt)
-            problems.personRemoved(id)
-            forgetSettings(of: id)
-            // Gone from the list as soon as the removal is saved, so a read
-            // of the people that fails next can't list or choose them.
-            people.removeAll { $0.id == id }
-            load()
-            deleteTakes(of: removed)
-            continueRemovals()
         }
+    }
+
+    /// Begins removing `person`, once nothing of theirs runs: on record
+    /// first, so no removal leaves takes no record names, as of now, once
+    /// a take of theirs being recorded has stopped; then in the journal,
+    /// and gone from the list; what is theirs is deleted in the
+    /// background.
+    private func beginRemoving(_ person: Person) throws {
+        let id = person.id
+        let removed = RemovedPeoplesTakes.Removed(id: id, name: person.name, removedAt: .now)
+        if let setAside = try removedTakes.add(removed) { notePeopleRemovedDamaged(setAside) }
+        try journal.beginRemoving(person, at: removed.removedAt)
+        problems.personRemoved(id)
+        forgetSettings(of: id)
+        // Gone from the list as soon as the removal is saved, so a read
+        // of the people that fails next can't list or choose them.
+        people.removeAll { $0.id == id }
+        load()
+        deleteTakes(of: removed)
+        continueRemovals()
     }
 
     /// Deletes, in the background, what is left of everyone being removed,
