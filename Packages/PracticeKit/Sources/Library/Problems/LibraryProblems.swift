@@ -264,13 +264,13 @@ public final class LibraryProblems {
         retrying earlier: Failed?, keeping unsaved: (any Sendable)? = nil
     ) -> Bool {
         clear(problem)
-        let id = earlier?.id ?? UUID()
+        let begun = begin(retrying: earlier)
         do {
             try work()
             return true
         } catch {
-            say(problem, failedWith: error, work: .atOnce(work), as: id, retrying: earlier)
-            if let unsaved, let index = failed.firstIndex(where: { $0.id == id }) {
+            say(problem, failedWith: error, work: .atOnce(work), begun: begun)
+            if let unsaved, let index = failed.firstIndex(where: { $0.id == begun.id }) {
                 failed[index].unsaved = unsaved
             }
             return false
@@ -305,7 +305,7 @@ public final class LibraryProblems {
         _ problem: Problem, failedWith error: any Error,
         retry: @escaping @MainActor () throws -> Void
     ) {
-        say(problem, failedWith: error, work: .atOnce(retry), as: UUID(), retrying: nil)
+        say(problem, failedWith: error, work: .atOnce(retry), begun: begin(retrying: nil))
     }
 
     /// Says `problem`, whose work failed with `error`, as the loss `id`
@@ -316,31 +316,28 @@ public final class LibraryProblems {
         _ problem: Problem, as id: UUID, failedWith error: any Error,
         retry: @escaping @MainActor () throws -> Void
     ) {
-        say(problem, failedWith: error, work: .atOnce(retry), as: id, retrying: nil)
+        say(problem, failedWith: error, work: .atOnce(retry), begun: begin(retrying: nil, as: id))
     }
 
-    /// Says `problem`, whose `work` failed with `error`, as the failure
-    /// `id`: when it tries `earlier` again, beginning "Still", in that
+    /// Says `problem`, whose `work`, `begun` as it was, failed with
+    /// `error`: when it tried a failure again, beginning "Still", in that
     /// failure's place.
-    private func say(
-        _ problem: Problem, failedWith error: any Error, work: Work, as id: UUID,
-        retrying earlier: Failed?
-    ) {
+    private func say(_ problem: Problem, failedWith error: any Error, work: Work, begun: Begun) {
         clear(problem)
         // A read for someone not practicing read into screens nobody sees.
         if problem.isRead, let owner = problem.owner, owner != practicing { return }
         if let owner = problem.owner, removedOwners.contains(owner.id) { return }
         let journalFailure = journalFailure(error)
-        let opening = earlier?.opening ?? journalOpenings
         // Nothing can do it: the journal's screen says what it lost, and
         // work made under a journal since closed holds that journal.
-        let isClosed = isJournalClosed || opening < journalOpenings
+        let isClosed = isJournalClosed || begun.opening < journalOpenings
         if isClosed, Failed.isJournals(problem, journalFailure) { return }
+        let earlier = begun.earlier
         keep(
             Failed(
-                id: id, firstFailed: earlier?.firstFailed ?? countFailure(), problem: problem,
-                work: work, worded: error as? any WordedFailure, isAgain: earlier != nil,
-                journalFailure: journalFailure, opening: opening))
+                id: begun.id, firstFailed: earlier?.firstFailed ?? countFailure(),
+                problem: problem, work: work, worded: error as? any WordedFailure,
+                isAgain: earlier != nil, journalFailure: journalFailure, opening: begun.opening))
     }
 
     /// The journal closed on a failed save: forgets its reads and the
@@ -505,6 +502,29 @@ extension LibraryProblems {
     }
 }
 
+/// Work as it began.
+extension LibraryProblems {
+    /// What work is as it begins, kept for its failure: the failure it
+    /// tries again, if any, the ID its failure is said as, and the
+    /// journal's opening it holds throughout.
+    fileprivate struct Begun {
+        let id: UUID
+        let earlier: Failed?
+        let opening: Int
+    }
+
+    /// Work beginning: as `earlier` again, under the opening that was
+    /// made under, else as `id` or a new failure, under the journal
+    /// open now. Taken before the work, never once it fails: a journal
+    /// that closes and the next that opens meanwhile would pass for the
+    /// one it holds.
+    fileprivate func begin(retrying earlier: Failed?, as id: UUID? = nil) -> Begun {
+        Begun(
+            id: id ?? earlier?.id ?? UUID(), earlier: earlier,
+            opening: earlier?.opening ?? journalOpenings)
+    }
+}
+
 /// Work that waits on work away from the main actor.
 extension LibraryProblems {
     /// Runs `work`, which waits on work away from the main actor (reading
@@ -519,15 +539,13 @@ extension LibraryProblems {
         _ problem: Problem, beginAgain: @escaping @MainActor () -> Void,
         _ work: @MainActor () async throws -> Void
     ) async -> Bool {
-        let earlier = begunAgain.removeValue(forKey: problem)
         clear(problem)
+        let begun = begin(retrying: begunAgain.removeValue(forKey: problem))
         do {
             try await work()
             return true
         } catch {
-            say(
-                problem, failedWith: error, work: .begunAgain(beginAgain),
-                as: earlier?.id ?? UUID(), retrying: earlier)
+            say(problem, failedWith: error, work: .begunAgain(beginAgain), begun: begun)
             return false
         }
     }
@@ -543,14 +561,12 @@ extension LibraryProblems {
         _ problem: Problem, readAgain: @escaping @MainActor () -> Void,
         _ read: @MainActor () throws -> Value
     ) -> Value? {
-        let earlier = begunAgain.removeValue(forKey: problem)
         clear(problem)
+        let begun = begin(retrying: begunAgain.removeValue(forKey: problem))
         do {
             return try read()
         } catch {
-            say(
-                problem, failedWith: error, work: .begunAgain(readAgain),
-                as: earlier?.id ?? UUID(), retrying: earlier)
+            say(problem, failedWith: error, work: .begunAgain(readAgain), begun: begun)
             return nil
         }
     }
