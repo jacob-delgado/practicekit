@@ -72,8 +72,8 @@ model holds and replaces (`QuestionGate`).
 - **Song momentum** (`Progress/SongMomentum.swift`): `unread`,
   `moving` or `stuck(StuckTempo?)`, built from the song's tempo verdict
   (the stuck tempo and section) or, with no verdict, its passes by day.
-  Coaching's `SongMomentum(recent:calendar:rules:)` works out those days
-  from the song's recent sessions; the app's `TodayModel` holds one
+  Coaching's `SongMomentum(recent:rules:)` works out those days from the
+  song's recent sessions, each on the day it counts for; the app's `TodayModel` holds one
   `momentum`. Tests: `SongMomentumTests`, and Coaching's
   `RecentMomentumTests`.
 - **The step's song as played** (`Session/Played/StepPlaying.swift`):

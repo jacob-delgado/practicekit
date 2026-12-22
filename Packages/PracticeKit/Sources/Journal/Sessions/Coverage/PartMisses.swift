@@ -37,17 +37,20 @@ public struct PartsOfSong: Sendable {
 extension Journal {
     /// `person`'s misses on the day of `date` in each part of `song`, by
     /// the part's identity, since the part last passed: the runs missed
-    /// over a section of it, or over a loop inside one, in the day's
-    /// finished sessions on the song and in `session`, the one under way,
-    /// when it is on the song; and the song's run throughs that slipped
-    /// in a part. Clean in a row enough times over a part, or over the
-    /// whole song, fixes the part: its misses before then don't count.
+    /// over a section of it, or over a loop inside one, in the finished
+    /// sessions on the song that count for the day, wherever they began,
+    /// and in `session`, the one under way, when it is on the song; and
+    /// the song's run throughs that slipped in a part. Clean in a row
+    /// enough times over a part, or over the whole song, fixes the part:
+    /// its misses before then don't count.
     public func missesByPart(
         _ song: PartsOfSong, for person: Person, onDayOf date: Date,
         alsoIn session: PracticeSession? = nil, calendar: Calendar = .current
     ) throws -> [SectionID: Int] {
         guard let day = calendar.dateInterval(of: .day, for: date) else { return [:] }
-        var played = try sessions(for: person, in: day)
+        let today = DayNumber(date, in: calendar).rawValue
+        var played = try context.fetch(
+            SessionsWanted(of: person, days: today..<today + 1).oldestFirst())
         if let session, !played.contains(where: { $0.id == session.id }) { played.append(session) }
         var runs: [PartRun] = []
         for (number, stretch) in stretches(in: played.filter { $0.songID == song.song })

@@ -87,7 +87,7 @@ struct LeftOffAgreementTests {
         let day = try #require(Self.calendar.date(byAdding: .day, value: -daysAgo, to: dayStart))
         let start = day + Double(hour) * 3_600
         let session = try journal.startSession(
-            for: ana, song: song, steps: [(.song, 10)], at: start)
+            for: ana, song: song, steps: [(.song, 10)], at: start, calendar: Self.calendar)
         let step = try #require(session.orderedSteps.first)
         for (index, rep) in reps.enumerated() {
             try journal.recordRep(

@@ -373,7 +373,7 @@ public struct PracticeReport: Codable, Equatable, Sendable {
             $0.all.filter(\.isConfirmed).map { Part(id: $0.id, name: $0.name) }
         }
         let lastHeld = try journal.lastHeldTempos(
-            for: person, in: interval, inARow: cleanInARow, calendar: calendar)
+            for: person, in: interval, inARow: cleanInARow)
         report.sessions = try sessions.map { session in
             Session(
                 id: session.id, startedAt: session.startedAt,

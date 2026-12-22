@@ -27,7 +27,7 @@ struct HeldTempoOfSongTests {
     ) throws {
         let start = monday + Double(days) * day + hours * 3_600
         let session = try journal.startSession(
-            for: person, song: song, steps: [(.song, 10)], at: start)
+            for: person, song: song, steps: [(.song, 10)], at: start, calendar: calendar)
         let step = try #require(session.orderedSteps.first)
         for (minute, bpm) in tempos.enumerated() {
             try journal.recordRep(
@@ -37,17 +37,23 @@ struct HeldTempoOfSongTests {
         try journal.finish(session, at: start + 1_800, pausedSeconds: 0)
     }
 
-    /// The day and tempo `person` held `song` at last before `date`, both ways:
-    /// read newest first, and from the lines of the 90 days ending then.
+    /// The day and tempo `person` held `song` at last in the 90 days
+    /// ending with `date`'s, both ways: read newest first, and from the
+    /// lines of those days.
     private static func held(
-        _ song: SongID, by person: Person, before date: Date, in journal: Journal
+        _ song: SongID, by person: Person, asOf date: Date, in journal: Journal
     ) throws -> (newestFirst: DayTempo?, wholeHistory: DayTempo?) {
-        let recent = try #require(PracticeMethod.recentWindow(endingAt: date, calendar: calendar))
+        let recent = try #require(
+            PracticeMethod.recentWindow(endingOn: DayNumber(date, in: calendar)))
         let lines = try journal.heldTempoLines(
-            for: person, in: recent, inARow: 2, calendar: calendar)
+            for: person,
+            in: DateInterval(
+                start: recent.lowerBound.start(in: calendar),
+                end: recent.upperBound.start(in: calendar) + day),
+            inARow: 2, calendar: calendar)
         return (
             try journal.heldTempo(
-                ofSong: song, for: person, before: date, inARow: 2, calendar: calendar),
+                ofSong: song, for: person, asOf: date, inARow: 2, calendar: calendar),
             lines.songs[song]?.last
         )
     }
@@ -65,7 +71,7 @@ struct HeldTempoOfSongTests {
         try Self.practice(songA, by: alex, day: 4, at: [120, 120], in: journal)
 
         // Act
-        let held = try Self.held(songA, by: sam, before: Self.monday + 6 * Self.day, in: journal)
+        let held = try Self.held(songA, by: sam, asOf: Self.monday + 6 * Self.day, in: journal)
 
         // Assert
         #expect(held.newestFirst?.bpm == 90)
@@ -83,7 +89,7 @@ struct HeldTempoOfSongTests {
         }
 
         // Act
-        let held = try Self.held(songA, by: sam, before: Self.monday + 30 * Self.day, in: journal)
+        let held = try Self.held(songA, by: sam, asOf: Self.monday + 30 * Self.day, in: journal)
 
         // Assert
         #expect(held.newestFirst?.bpm == 80)
@@ -93,7 +99,7 @@ struct HeldTempoOfSongTests {
     @Test func aDayHeldInManySessionsIsItsFastestWhicheverCameFirst() throws {
         // Arrange: on day 2, Song A held at 95 in its first sitting, then
         // at 90 in ten more; the evening before's sitting ran past
-        // midnight and held 99 on day 2 too
+        // midnight and held 99, on day 1, the day it began
         let journal = try Journal.inMemory(knowing: songA)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         try Self.practice(songA, by: sam, day: 1, hours: 23.95, at: [99, 99, 99, 99], in: journal)
@@ -104,10 +110,10 @@ struct HeldTempoOfSongTests {
         }
 
         // Act
-        let held = try Self.held(songA, by: sam, before: Self.monday + 3 * Self.day, in: journal)
+        let held = try Self.held(songA, by: sam, asOf: Self.monday + 3 * Self.day, in: journal)
 
-        // Assert
-        #expect(held.newestFirst?.bpm == 99)
+        // Assert: day 2's fastest
+        #expect(held.newestFirst?.bpm == 95)
         #expect(held.newestFirst == held.wholeHistory)
     }
 
@@ -119,7 +125,7 @@ struct HeldTempoOfSongTests {
         try Self.practice(songA, by: sam, day: 5, at: [90, 90], in: journal)
 
         // Act
-        let held = try Self.held(songA, by: sam, before: Self.monday + 4 * Self.day, in: journal)
+        let held = try Self.held(songA, by: sam, asOf: Self.monday + 4 * Self.day, in: journal)
 
         // Assert
         #expect(held.newestFirst == nil)
@@ -137,9 +143,9 @@ struct HeldTempoOfSongTests {
 
         // Act
         let within = try Self.held(
-            songA, by: sam, before: Self.monday + 96 * Self.day, in: journal)
+            songA, by: sam, asOf: Self.monday + 96 * Self.day, in: journal)
         let past = try Self.held(
-            songA, by: sam, before: Self.monday + 101 * Self.day, in: journal)
+            songA, by: sam, asOf: Self.monday + 101 * Self.day, in: journal)
 
         // Assert
         #expect(within.newestFirst?.bpm == 85)
@@ -157,7 +163,7 @@ struct HeldTempoOfSongTests {
         }
 
         // Act
-        let held = try Self.held(songA, by: sam, before: Self.monday + 3 * Self.day, in: journal)
+        let held = try Self.held(songA, by: sam, asOf: Self.monday + 3 * Self.day, in: journal)
 
         // Assert
         #expect(held.newestFirst?.bpm == 85)

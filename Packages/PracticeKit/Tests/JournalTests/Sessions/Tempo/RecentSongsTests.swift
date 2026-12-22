@@ -32,7 +32,7 @@ struct RecentSongsTests {
     ) throws -> PracticeSession {
         let start = monday + Double(days) * day
         let session = try journal.startSession(
-            for: person, song: song, steps: [(.song, 10)], at: start)
+            for: person, song: song, steps: [(.song, 10)], at: start, calendar: Self.calendar)
         let step = try #require(session.orderedSteps.first)
         for (minute, bpm) in tempos.enumerated() {
             try journal.recordRep(
@@ -54,7 +54,8 @@ struct RecentSongsTests {
         try Self.practice(songB, by: sam, day: 2, at: [90], in: journal)
         try Self.practice(songA, by: sam, day: 3, at: [84], in: journal)
         _ = try journal.startSession(
-            for: sam, song: songC, steps: [(.song, 10)], at: Self.monday + 3.5 * Self.day)
+            for: sam, song: songC, steps: [(.song, 10)], at: Self.monday + 3.5 * Self.day,
+            calendar: Self.calendar)
         try Self.practice(songC, by: alex, day: 3, at: [70], in: journal)
         try Self.practice(songC, by: sam, day: 5, at: [70], in: journal)
 

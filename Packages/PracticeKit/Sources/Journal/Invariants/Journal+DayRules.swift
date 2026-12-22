@@ -17,6 +17,15 @@ extension Journal {
     /// The eastmost time zone's distance from GMT, UTC+14.
     private static let eastmostSecondsFromGMT = 14 * 3_600.0
 
+    /// The latest day a row begun at `start` can count for: its start's
+    /// day in the eastmost time zone. A read newest first by start stops
+    /// once it is before the day it wants.
+    static func latestDay(ofRowBegunAt start: Date) -> DayNumber {
+        var gmt = Calendar(identifier: .gregorian)
+        gmt.timeZone = .gmt
+        return DayNumber(start + eastmostSecondsFromGMT, in: gmt)
+    }
+
     /// Each row of `Row` counts for a day its start, at `startedAt`, falls
     /// on in some time zone, from UTC-12 to UTC+14, as `day` keeps it. The
     /// rows `person` ties to someone being removed are left out, found by

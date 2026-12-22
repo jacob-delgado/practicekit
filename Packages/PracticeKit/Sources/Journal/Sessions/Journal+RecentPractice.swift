@@ -52,7 +52,7 @@ extension Journal {
             guard let song = byRecord[session.song]?.id else { continue }
             if !songs.contains(song) { songs.append(song) }
             if played[song] == nil, let bpm = session.songTempoBPM {
-                played[song] = DayTempo(day: calendar.startOfDay(for: session.startedAt), bpm: bpm)
+                played[song] = DayTempo(day: session.day.start(in: calendar), bpm: bpm)
             }
         }
         return songs.map { RecentSong(song: $0, lastPlayed: played[$0]) }
@@ -60,53 +60,53 @@ extension Journal {
 }
 
 extension Journal {
-    /// How many of a song's sessions a page of ``heldTempo(ofSong:for:in:inARow:calendar:)``
+    /// How many of a song's sessions a page of ``heldTempo(ofSong:for:days:inARow:calendar:)``
     /// reads: its latest session usually holds a tempo.
     private static let heldTempoPage = 5
 
     /// The day `person` last held `song` for `inARow` clean runs in a row
-    /// of the whole song, in the recent days ending at `date`
-    /// (``PracticeVocabulary/PracticeMethod/recentWindow(endingAt:calendar:)``), and the tempo
-    /// held then (``heldTempo(ofSong:for:in:inARow:calendar:)``); nil if
-    /// it wasn't.
+    /// of the whole song, in the recent days ending with `date`'s
+    /// (``PracticeVocabulary/PracticeMethod/recentWindow(endingOn:)``), and
+    /// the tempo held then (``heldTempo(ofSong:for:days:inARow:calendar:)``);
+    /// nil if it wasn't.
     public func heldTempo(
-        ofSong song: SongID, for person: Person, before date: Date, inARow: Int,
+        ofSong song: SongID, for person: Person, asOf date: Date, inARow: Int,
         calendar: Calendar = .current
     ) throws -> DayTempo? {
-        guard let recent = PracticeMethod.recentWindow(endingAt: date, calendar: calendar)
+        guard let recent = PracticeMethod.recentWindow(endingOn: DayNumber(date, in: calendar))
         else { return nil }
         return try heldTempo(
-            ofSong: song, for: person, in: recent, inARow: inARow, calendar: calendar)
+            ofSong: song, for: person, days: recent, inARow: inARow, calendar: calendar)
     }
 
     /// The day `person` last held `song` for `inARow` clean runs in a row
-    /// of the whole song, among its sessions begun in `interval`, and the
-    /// tempo held then, as ``heldTempoLines(for:in:inARow:calendar:)``
-    /// reads it; nil if it wasn't. Reads the song's sessions newest first,
-    /// a few at a time, and stops once that day is whole: a session begun
-    /// before the day before it can't add to it.
+    /// of the whole song, among its sessions that count for `days`, and
+    /// the tempo held then, the day starting where `calendar` starts it,
+    /// as ``heldTempoLines(for:in:inARow:calendar:)`` reads it; nil if it
+    /// wasn't. Reads the song's sessions newest first, a few at a time,
+    /// and stops once that day is whole: a session begun earlier can't
+    /// count for a day past its start's in the eastmost time zone.
     public func heldTempo(
-        ofSong song: SongID, for person: Person, in interval: DateInterval, inARow: Int,
+        ofSong song: SongID, for person: Person, days: ClosedRange<DayNumber>, inARow: Int,
         calendar: Calendar = .current
     ) throws -> DayTempo? {
         guard let recordID = try existingRecord(of: song)?.persistentModelID else { return nil }
-        let wanted = SessionsWanted(of: person, onSong: recordID, in: interval)
+        let wanted = SessionsWanted(
+            of: person, onSong: recordID, days: DayNumber.rawValues(of: days))
         var lines = HeldTempoLines.Builder()
         try readNewestFirst(
             Self.heldTempoPage, at: \.startedAt, fetch: wanted.newestFirst
         ) { page in
             for session in page {
-                Self.hold(session, in: &lines, inARow: inARow, calendar: calendar)
+                Self.hold(session, in: &lines, inARow: inARow)
             }
-            guard let oldest = page.last?.startedAt,
-                let held = lines.latestDayHeld(ofSong: song),
-                let dayBefore = calendar.date(byAdding: .day, value: -1, to: held)
+            guard let oldest = page.last?.startedAt, let held = lines.latestDayHeld(ofSong: song)
             else { return .goOn }
-            return oldest < dayBefore ? .stop : .goOn
+            return Self.latestDay(ofRowBegunAt: oldest) < held ? .stop : .goOn
         }
         guard let day = lines.latestDayHeld(ofSong: song), let bpm = lines.latestHeld(ofSong: song)
         else { return nil }
-        return DayTempo(day: day, bpm: bpm)
+        return DayTempo(day: day.start(in: calendar), bpm: bpm)
     }
 }
 
@@ -129,14 +129,15 @@ public struct RecentSongPractice: Equatable, Sendable {
 }
 
 extension Journal {
-    /// What `person` played of `song` in `interval`, held for `inARow`
-    /// clean runs in a row: its own finished sessions, with their steps
-    /// and reps in two fetches, in a context of its own that never saves,
-    /// each copied once into facts that its lines and its momentum both
-    /// read. Its sections are named as the song names them now, from the
-    /// song's few sections, never from every rep.
+    /// What `person` played of `song` on `days`, held for `inARow` clean
+    /// runs in a row: its own finished sessions that count for them, with
+    /// their steps and reps in two fetches, in a context of its own that
+    /// never saves, each copied once into facts that its lines and its
+    /// momentum both read, each day starting where `calendar` starts it.
+    /// Its sections are named as the song names them now, from the song's
+    /// few sections, never from every rep.
     public func recentPractice(
-        ofSong song: SongID, for person: Person, in interval: DateInterval, inARow: Int,
+        ofSong song: SongID, for person: Person, days: ClosedRange<DayNumber>, inARow: Int,
         calendar: Calendar = .current
     ) throws -> RecentSongPractice {
         guard let record = try existingRecord(of: song) else {
@@ -145,16 +146,18 @@ extension Journal {
                 sectionNames: [:], lastPlayed: nil)
         }
         let reading = readingContext()
-        let wanted = SessionsWanted(of: person, onSong: record.persistentModelID, in: interval)
+        let wanted = SessionsWanted(
+            of: person, onSong: record.persistentModelID, days: DayNumber.rawValues(of: days))
         let sessions = try Self.withReps(wanted.oldestFirst(), in: reading)
-        let facts = sessions.map { SessionFacts($0, song: song, calendar: calendar) }
+        let facts = sessions.map { SessionFacts($0, song: song) }
         let (tempo, names) = (record.tempo, record.sectionNames)
         var lines = HeldTempoLines.Builder()
         for session in facts {
             Self.hold(session, at: tempo, sectionNames: { names }, in: &lines, inARow: inARow)
         }
         return RecentSongPractice(
-            sessions: facts, lines: lines.lines, tempo: tempo, sectionNames: names,
+            sessions: facts, lines: lines.lines(in: calendar), tempo: tempo,
+            sectionNames: names,
             lastPlayed: .lastPlayed(in: sessions, calendar: calendar))
     }
 }
@@ -165,7 +168,7 @@ extension DayTempo {
     static func lastPlayed(in sessions: [PracticeSession], calendar: Calendar) -> DayTempo? {
         for session in sessions.reversed() {
             if let bpm = session.songTempoBPM {
-                return DayTempo(day: calendar.startOfDay(for: session.startedAt), bpm: bpm)
+                return DayTempo(day: session.day.start(in: calendar), bpm: bpm)
             }
         }
         return nil

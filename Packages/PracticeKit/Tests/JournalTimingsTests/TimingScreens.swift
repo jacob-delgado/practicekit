@@ -174,15 +174,15 @@ extension TimingScreens {
     private func checkProgress() throws {
         _ = try journal.hasPlayedColdRun(
             ofSong: song, for: person, onDayOf: now, calendar: calendar)
-        guard let recent = PracticeMethod.recentWindow(endingAt: now, calendar: calendar)
+        guard let recent = PracticeMethod.recentWindow(endingOn: DayNumber(now, in: calendar))
         else { return }
         let practice = try journal.recentPractice(
-            ofSong: song, for: person, in: recent, inARow: Self.inARow, calendar: calendar)
+            ofSong: song, for: person, days: recent, inARow: Self.inARow, calendar: calendar)
         _ = PracticeProgress.leftOff(
             held: (practice.lines.songs[song] ?? []).map { ($0.day, $0.bpm) },
             lastPlayed: practice.lastPlayed.map { ($0.day, $0.bpm) }, today: now,
             calendar: calendar)
-        _ = SongMomentum(recent: practice, calendar: calendar, rules: PracticeRules())
+        _ = SongMomentum(recent: practice, rules: PracticeRules())
     }
 }
 

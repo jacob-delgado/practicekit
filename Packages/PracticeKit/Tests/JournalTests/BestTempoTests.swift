@@ -42,7 +42,7 @@ struct BestTempoTests {
         coldRunMissed: Bool = false
     ) throws {
         let session = try journal.startSession(
-            for: person, song: song, steps: [(kind, 10)], at: date)
+            for: person, song: song, steps: [(kind, 10)], at: date, calendar: Self.calendar)
         let step = try #require(session.orderedSteps.first)
         if let coldRun {
             try journal.recordRep(
@@ -203,7 +203,7 @@ struct BestTempoTests {
                 .init(
                     step: .song, minutes: 10, item: .section(id: chorusID))
             ],
-            at: Self.monday + 3_600)
+            at: Self.monday + 3_600, calendar: Self.calendar)
         let step = try #require(chorus.orderedSteps.first)
         for index in 0..<5 {
             try journal.recordRep(
@@ -265,7 +265,7 @@ struct BestTempoTests {
                 .init(
                     step: .song, minutes: 10, item: .section(id: chorusID))
             ],
-            at: Self.monday + 86_400)
+            at: Self.monday + 86_400, calendar: Self.calendar)
         let step = try #require(chorus.orderedSteps.first)
         try journal.recordRep(
             clean: true, coldRun: true, tempo: .song(atBPM: 95),
@@ -288,7 +288,7 @@ struct BestTempoTests {
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try journal.startSession(
             for: sam, song: songA,
-            steps: [.init(step: .song, minutes: 10)], at: Self.monday)
+            steps: [.init(step: .song, minutes: 10)], at: Self.monday, calendar: Self.calendar)
         let step = try #require(session.orderedSteps.first)
         try journal.recordRep(
             clean: true, coldRun: true, tempo: .song(atBPM: 92), keyShiftSemitones: 2, in: step,
@@ -317,7 +317,7 @@ struct BestTempoTests {
         ] {
             let session = try journal.startSession(
                 for: sam, song: songA, steps: [(.song, 10)],
-                at: Self.monday + day * 86_400)
+                at: Self.monday + day * 86_400, calendar: Self.calendar)
             let step = try #require(session.orderedSteps.first)
             try journal.recordRep(
                 clean: true, coldRun: true, tempo: .song(atBPM: 80), covering: covering, in: step,
@@ -340,7 +340,7 @@ struct BestTempoTests {
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try journal.startSession(
             for: sam, song: songA, steps: [(.song, 10)],
-            at: Self.monday)
+            at: Self.monday, calendar: Self.calendar)
         let step = try #require(session.orderedSteps.first)
         let coverings =
             Array(repeating: RepCoverage.wholeSong, count: 5)
