@@ -7,6 +7,9 @@ extension FocusedValues {
     @Entry var player: PlayerModel?
     /// The setlist the window in front is playing through, if any.
     @Entry var setlistRun: SetlistRun?
+    /// Whether the mixer shows beside the song in front; nil for a song
+    /// that can't play, which has none.
+    @Entry var mixerShown: Binding<Bool>?
 }
 
 /// The Playback menu. Every playback action is here with its shortcut (HIG:
@@ -16,6 +19,7 @@ struct PlaybackCommands: Commands {
     let metronome: MetronomeModel
     @FocusedValue(\.player) private var player
     @FocusedValue(\.setlistRun) private var setlistRun
+    @FocusedValue(\.mixerShown) private var mixerShown
     @FocusedValue(\.theory) private var theory
     @FocusedValue(\.scaleListener) private var scaleListener
     @AppStorage(PlayerModel.LoopSetting.leadIn, store: AppSettings.store) private var leadIn = false
@@ -232,8 +236,16 @@ struct PlaybackCommands: Commands {
             }
             .disabled(player == nil)
         }
-        // The waveform: stems and zoom, in the View menu where Mac apps keep them.
+        // The mixer, and the waveform's lanes and zoom, in the View menu
+        // where Mac apps keep them.
         CommandGroup(after: .toolbar) {
+            // ⌥⌘I, the Mac's key for an inspector.
+            Button(mixerShown?.wrappedValue == true ? "Hide Mixer" : "Show Mixer") {
+                mixerShown?.wrappedValue.toggle()
+            }
+            .keyboardShortcut("i", modifiers: [.command, .option])
+            .disabled(mixerShown == nil)
+            Divider()
             Toggle("Show Each Instrument", isOn: showsStems)
                 .keyboardShortcut("l", modifiers: [.command, .shift])
                 .disabled(player == nil)
