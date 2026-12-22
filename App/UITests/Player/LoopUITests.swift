@@ -234,12 +234,14 @@ final class LoopUITests: UITestCase {
     }
 
     /// A take recorded in the loop's first pass ends where the loop
-    /// changes, and is kept: by its end moved a beat, then by [ inside
-    /// it. The only check that the player ends it (`PlayerModel`'s
-    /// `applyLoop` calling `SongPlayback.loopChanged`), whose rule
-    /// `SongPlaybackTests.aTakeEndsWhereTheLoopChangesInAnyPass` pins;
-    /// a loop dragged and the coach's smaller loop go through the same
-    /// call.
+    /// changes, and is kept: by its end moved a beat, by [ inside it, and
+    /// by a loop dragged across the waveform. The only check that the
+    /// player ends it (`PlayerModel`'s `applyLoop` calling
+    /// `SongPlayback.loopChanged`), whose rule
+    /// `SongPlaybackTests.aTakeEndsWhereTheLoopChangesInAnyPass` pins.
+    /// A dragged loop, like the coach's smaller loop (`PlayerModel.loop`
+    /// of a part), also goes to the new loop's start, a move that ends a
+    /// take on its own; only the first two tell the loop's change apart.
     @MainActor
     func testChangingTheLoopEndsATakeInItsFirstPass() throws {
         // Arrange: Song Long 120 looped from a moment in to about 0:12,
@@ -263,6 +265,13 @@ final class LoopUITests: UITestCase {
             app.checkBoxes.matching(NSPredicate(format: "label BEGINSWITH 'Take \(number), from '"))
                 .firstMatch
         }
+        // The song, played on in the loop past a take, paused and back at
+        // the loop's start: its first pass.
+        let backToTheLoopsStart = {
+            app.typeKey(" ", modifierFlags: [])
+            XCTAssertTrue(app.buttons["Play"].appears(within: 5), "paused")
+            app.buttons["Back to Loop Start"].click()
+        }
 
         // Act: recording in the loop's first pass, its end moved a beat
         app.typeKey("r", modifierFlags: [])
@@ -275,7 +284,10 @@ final class LoopUITests: UITestCase {
         XCTAssertTrue(stopRecording.disappears(within: 3), "the take ends as the end moves")
         XCTAssertTrue(take(1).appears(within: 10), "the first take kept")
 
-        // Act: recording again, the loop's start marked inside it
+        // Act: paused and back at the loop's start, so the next take is
+        // in its first pass too, not one the loop wrapped into; then
+        // recording again, the loop's start marked inside it
+        backToTheLoopsStart()
         app.typeKey("r", modifierFlags: [])
         XCTAssertTrue(stopRecording.appears(within: 5), "recording again")
         // Recording a moment, so the take holds sound to keep.
@@ -285,6 +297,23 @@ final class LoopUITests: UITestCase {
         // Assert
         XCTAssertTrue(stopRecording.disappears(within: 3), "the take ends as the start moves")
         XCTAssertTrue(take(2).appears(within: 10), "the second take kept")
+
+        // Act: in the first pass again, a new loop dragged across the
+        // waveform from about 0:13 to 0:26
+        backToTheLoopsStart()
+        app.typeKey("r", modifierFlags: [])
+        XCTAssertTrue(stopRecording.appears(within: 5), "recording a third time")
+        // Recording a moment, so the take holds sound to keep.
+        sleep(2)
+        // The waveform, a slider to VoiceOver.
+        let waveform = app.sliders["Song position"]
+        waveform.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.5)).click(
+            forDuration: 0.1,
+            thenDragTo: waveform.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.5)))
+
+        // Assert
+        XCTAssertTrue(stopRecording.disappears(within: 3), "the take ends as a loop is dragged")
+        XCTAssertTrue(take(3).appears(within: 10), "the third take kept")
     }
 
     @MainActor
