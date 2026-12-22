@@ -145,9 +145,10 @@ struct LibraryCommands: Commands {
     }
 
     /// The song the window shows: where its person stands with it, checked,
-    /// to set as its row's menu and the player do. Dimmed with no song
-    /// chosen, nobody practicing, or a sheet showing, as a change of the
-    /// song behind it would be made unseen.
+    /// to set as its row's menu and the player do. Its items are dimmed
+    /// with no song chosen, nobody practicing, or a sheet showing, as a
+    /// change of the song behind it would be made unseen; its title stays
+    /// available, as the HIG asks of a submenu.
     private var statusMenu: some View {
         let song = library?.selectedSong
         return Menu("Song Status") {

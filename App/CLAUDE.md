@@ -12,8 +12,8 @@ anything that can be tested without a window belongs in
   more than a couple of files.
 - `App/UITests/` holds the XCUITest suite and its shared helpers
   (`FixtureLibrary.swift`, `UITestCase.swift`, `Waits.swift`,
-  `AccessibilityAudit.swift`, `EditMenu.swift`), with the steps
-  several suites of a feature share beside them (`SessionSteps.swift`,
+  `AccessibilityAudit.swift`, `EditMenu.swift`, `MenuBar.swift`), with
+  the steps several suites of a feature share beside them (`SessionSteps.swift`,
   `Session/ReviewSteps.swift`, `People/PeopleUITestSupport.swift`,
   `Learn/LearnSteps.swift`, `Player/Tempo/SongTempoSteps.swift`,
   `Import/ImportSteps.swift`, `Library/TrashSteps.swift`).
@@ -325,6 +325,15 @@ The root's binding references apply; these are the decisions already made:
   the menu bar (`.commands`). Space plays and pauses; `[` and `]` set the
   loop; arrow keys nudge speed. Page-turner pedals send key presses, so they
   work through the same shortcuts.
+- **A submenu's title stays available; its items dim.** The HIG asks it
+  (*Menus*, Submenus: a submenu "remains available even when its nested
+  menu items are unavailable", so people can open it and learn what it
+  holds), and AppKit keeps the title enabled whatever SwiftUI's
+  `.disabled` says: on a `Menu`, `.disabled` dims its items. So a
+  submenu lists its items while they're dimmed, never an empty menu
+  (`AddToSetlistMenu`), and a UI test reads them with it open
+  (`enabledItems(in:of:)`, "Song Status › Mastered"), never its title's
+  `isEnabled`, which on CI (2026-12-22) stayed true.
 - **SF Symbols and system colors** only; no hard-coded colors. Both
   appearances (light and dark) must work.
 - **Type has three roles, one face each**, so a person tells at a glance

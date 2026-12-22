@@ -4,7 +4,9 @@ import SwiftUI
 /// Add to Setlist, for a song: each of the person's setlists, then a new
 /// one with the song, which opens Setlists. In the song's row menu and in
 /// the File menu, as the HIG asks a context menu's commands to be in the
-/// menu bar too. Dimmed with no song, or one that can't play.
+/// menu bar too. Its items are dimmed with no song, or one that can't
+/// play, and still listed: a submenu's title stays available, as the HIG
+/// asks, so opening it shows what it would do, never an empty menu.
 struct AddToSetlistMenu: View {
     /// The song to add: the row's, or the one the window shows; nil with
     /// none chosen.
@@ -17,18 +19,24 @@ struct AddToSetlistMenu: View {
 
     var body: some View {
         Menu("Add to Setlist") {
-            if let song, let setlists {
-                ForEach(setlists.setlists) { setlist in
-                    Button(setlist.name) { setlists.append([song], to: setlist) }
-                }
-                if !setlists.setlists.isEmpty { Divider() }
-                Button("New Setlist with This Song") {
-                    setlists.add(named: "New Setlist", songs: [song])
-                    showSetlists()
-                }
+            ForEach(setlists?.setlists ?? []) { setlist in
+                Button(setlist.name) { add(to: setlist) }
             }
+            if setlists?.setlists.isEmpty == false { Divider() }
+            Button("New Setlist with This Song", action: addToNewSetlist)
         }
         .disabled(song?.isPlayable != true || setlists == nil)
+    }
+
+    private func add(to setlist: ListedSetlist) {
+        guard let song, let setlists else { return }
+        setlists.append([song], to: setlist)
+    }
+
+    private func addToNewSetlist() {
+        guard let song, let setlists else { return }
+        setlists.add(named: "New Setlist", songs: [song])
+        showSetlists()
     }
 }
 
