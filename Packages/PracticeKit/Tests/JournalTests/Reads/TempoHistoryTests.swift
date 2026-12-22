@@ -114,27 +114,43 @@ struct TempoHistoryTests {
         #expect(history.coldRuns[Self.song]?.map(\.bpm) == [70, 105, 140, 85])
     }
 
-    @Test func aNewerReadEndsTheOneInFlight() async throws {
+    /// Two windows on Progress for one person, as at a launch that
+    /// restores both: neither's read ends the other's.
+    @Test func twoReadsInFlightAtOnceBothFinish() async throws {
         // Arrange
         let practiced = try Self.journal(days: Array(0..<40))
         let (journal, sam) = (practiced.journal, practiced.sam)
-        var newer: Task<TempoHistory, any Error>?
+        var other: Task<TempoHistory, any Error>?
 
         // Act: a second read begins once the first has read a slice
-        await #expect(throws: CancellationError.self) {
-            try await journal.tempoHistory(
-                of: sam, before: Self.end, inARow: 5,
-                sessionsRead: { _ in
-                    guard newer == nil else { return }
-                    newer = Task {
-                        try await journal.tempoHistory(of: sam, before: Self.end, inARow: 5)
-                    }
-                })
-        }
-        let history = try await newer?.value
+        let history = try await journal.tempoHistory(
+            of: sam, before: Self.end, inARow: 5,
+            sessionsRead: { _ in
+                guard other == nil else { return }
+                other = Task {
+                    try await journal.tempoHistory(of: sam, before: Self.end, inARow: 5)
+                }
+            })
+        let otherHistory = try await other?.value
 
-        // Assert: the newer read goes on, whole
-        #expect(history?.coldRuns[Self.song]?.count == 40)
+        // Assert: each read whole
+        #expect(history.coldRuns[Self.song]?.count == 40)
+        #expect(otherHistory?.coldRuns[Self.song]?.count == 40)
+    }
+
+    /// A screen's newer read cancels the task of its older one, which
+    /// ends there.
+    @Test func aReadWhoseTaskIsCancelledEnds() async throws {
+        // Arrange
+        let practiced = try Self.journal(days: Array(0..<40))
+        let (journal, sam) = (practiced.journal, practiced.sam)
+        let read = Task { try await journal.tempoHistory(of: sam, before: Self.end, inARow: 5) }
+
+        // Act
+        read.cancel()
+
+        // Assert
+        await #expect(throws: CancellationError.self) { try await read.value }
     }
 
     @Test func aRemovalCarriedOnWithNobodyBeingRemovedLeavesTheReadAlone() async throws {
@@ -183,6 +199,43 @@ struct TempoHistoryTests {
         // Assert: one slice read, then the removal, which went through
         #expect(slices == 1)
         #expect(try journal.people().map(\.name) == ["Sam"])
+        #expect(try journal.rowCounts()["PracticeSession"] == 3)
+        let violations = try journal.invariantViolations()
+        #expect(violations == [])
+    }
+
+    /// Both of a person's reads in flight end before their removal
+    /// deletes a row.
+    @Test func aRemovalEndsBothReadsInFlightBeforeDeletingAnything() async throws {
+        // Arrange
+        let practiced = try Self.journal(days: Array(0..<40))
+        let (journal, sam) = (practiced.journal, practiced.sam)
+        var other: Task<TempoHistory, any Error>?
+        var removal: Task<Void, any Error>?
+
+        // Act: a second read begins once the first has read a slice, and
+        // Sam's removal once it has read another
+        await #expect(throws: CancellationError.self) {
+            try await journal.tempoHistory(
+                of: sam, before: Self.end, inARow: 5,
+                sessionsRead: { _ in
+                    guard other != nil else {
+                        other = Task {
+                            try await journal.tempoHistory(of: sam, before: Self.end, inARow: 5)
+                        }
+                        return
+                    }
+                    guard removal == nil else { return }
+                    #expect(throws: Never.self) { try journal.beginRemoving(sam) }
+                    removal = Task { try await journal.continueRemoval() }
+                })
+        }
+        await #expect(throws: CancellationError.self) { try await other?.value }
+        try await removal?.value
+
+        // Assert: both ended, then the removal went through
+        #expect(removal != nil)
+        #expect(try journal.people().map(\.name) == ["Alex"])
         #expect(try journal.rowCounts()["PracticeSession"] == 3)
         let violations = try journal.invariantViolations()
         #expect(violations == [])

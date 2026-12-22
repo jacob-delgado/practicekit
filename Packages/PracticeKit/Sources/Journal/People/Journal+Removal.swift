@@ -15,7 +15,7 @@ extension Journal {
             guard try context.fetchCount(left) > 1 else { throw Failure.lastPerson }
             context.insert(RemovedPerson(id: person.id, removedAt: date))
         }
-        for read in longReads.values { read.cancel() }
+        for read in longReads { read.cancel() }
     }
 
     /// Deletes everything of each person being removed, and then them: one
@@ -32,8 +32,8 @@ extension Journal {
         // Each window carries a removal on as it opens: a read is ended
         // only for someone being removed.
         guard try nextPersonBeingRemoved() != nil else { return }
-        // A long read in flight may hold the rows about to go: every
-        // reader's ends first.
+        // A long read in flight may hold the rows about to go: every one
+        // ends first.
         await cancelLongReads()
         while let person = try nextPersonBeingRemoved() {
             guard try await removeEverything(of: person) else { return }
