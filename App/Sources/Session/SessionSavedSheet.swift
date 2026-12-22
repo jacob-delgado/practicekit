@@ -26,19 +26,26 @@ struct SessionSavedSheet: View {
     /// nothing practiced.
     private var time: String {
         guard model.elapsed >= 60 else { return "Under a minute" }
-        let time = Duration.seconds(model.elapsed.rounded()).formatted(
-            .units(allowed: [.minutes, .seconds], width: .wide))
+        let time = Self.written(model.elapsed)
         return model.hasPlayedALoop ? "\(time) (time on loops counts)" : time
     }
 
-    /// "Stopped after 7 of 15 minutes.", and before a minute, not "0 of
-    /// 15", which reads as nothing practiced.
+    /// "Stopped after 7 minutes, 40 seconds of the 15 minutes planned.",
+    /// the time played as Time says it, so the two lines agree; before a
+    /// minute, not "0 of 15", which reads as nothing practiced.
     private var stopped: String {
         let planned = model.record.plannedMinutes
         guard model.elapsed >= 60 else {
             return "Stopped after less than a minute of the \(planned) planned."
         }
-        return "Stopped after \(Int((model.elapsed / 60).rounded())) of \(planned) minutes."
+        let minutes = Self.written(Double(planned) * 60)
+        return "Stopped after \(Self.written(model.elapsed)) of the \(minutes) planned."
+    }
+
+    /// `seconds` written out, to the second: "7 minutes, 40 seconds".
+    private static func written(_ seconds: TimeInterval) -> String {
+        Duration.seconds(seconds.rounded()).formatted(
+            .units(allowed: [.minutes, .seconds], width: .wide))
     }
 
     /// "Clean at 72 of 92 BPM", "Not clean, at full speed (92 BPM)", or
@@ -262,8 +269,11 @@ private struct ColdRunMilestoneLine: View {
     ) { $0.finish() }
 }
 
+// Not on a whole minute, so the two lines are seen to agree.
 #Preview("Stopped early") {
-    savedPreview(PreviewLibrary.practiced(), song: PreviewLibrary.typicalSong, minutes: 7) {
+    savedPreview(
+        PreviewLibrary.practiced(), song: PreviewLibrary.typicalSong, minutes: 7 + 40.0 / 60
+    ) {
         $0.askToStop()
         $0.stop()
     }
