@@ -238,7 +238,6 @@ final class ChordLane {
         if !chords.isRead { read() }
         do {
             let (corrected, edit) = try chords.correct(change)
-            changesHere += 1
             keep(corrected)
             return edit
         } catch {
@@ -249,12 +248,14 @@ final class ChordLane {
     }
 
     /// Keeps `timeline`, as the person corrected it, in the journal for
-    /// everyone; one that couldn't be saved is said in the window's
-    /// notice, with Try Again.
+    /// everyone, counted as this lane's change once saved, now or by Try
+    /// Again; one that couldn't be saved is said in the window's notice,
+    /// with Try Again.
     private func keep(_ timeline: ChordTimeline) {
         let (journal, song) = (journal, song)
-        let kept = problems.attempt(.notSaved("\(name)'s chords")) {
+        let kept = problems.attempt(.notSaved("\(name)'s chords")) { [weak self] in
             try journal.correctChords(timeline, of: song)
+            self?.changesHere += 1
         }
         if kept { problem = nil }
     }
