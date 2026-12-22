@@ -122,8 +122,9 @@ public struct ChordTimeline: Equatable, Sendable {
         /// The changes the edit took, merged away included.
         public let took: [Change]
 
-        /// What changed from `before` to `after`.
-        public init(from before: [Change], to after: [Change]) {
+        /// What changed from `before` to `after`: only
+        /// ``ChordTimeline/edit(_:)`` measures one, on the timeline it changes.
+        init(from before: [Change], to after: [Change]) {
             brought = after.filter { !before.contains($0) }
             took = before.filter { !after.contains($0) }
         }
