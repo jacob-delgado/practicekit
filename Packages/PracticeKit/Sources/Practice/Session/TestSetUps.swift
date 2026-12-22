@@ -249,13 +249,20 @@ public struct KeyMove: Equatable, Sendable {
     }
 
     /// What the set-up says of the capo it still holds once the person
-    /// moved Key, which is theirs then: "Keep your capo off for this
-    /// run." Nil while it holds Key, whose line says the capo
+    /// moved Key, which is theirs then, at `key`: where it is, not what to
+    /// do with it, and once the song's key is known, the shapes a guitar
+    /// in `tuning` plays behind it there, which needn't be the ones the
+    /// person practiced: "Your capo is still off for this run, so play B♭m
+    /// shapes." Nil while it holds Key, whose line says the capo
     /// (``movedSaid(playedIn:)``), and where it holds none.
-    public var capoHeldSaid: String? {
+    public func capoHeldSaid(withKeyAt key: KeyShift, playedIn tuning: GuitarTuning) -> String? {
         guard !holdsKey, let fret = capo?.held else { return nil }
-        return fret == 0
-            ? "Keep your capo off for this run." : "Keep your capo on fret \(fret) for this run."
+        let held =
+            fret == 0
+            ? "Your capo is still off for this run"
+            : "Your capo is still on fret \(fret) for this run"
+        let shapes = HeardKey(recorded: recorded, shift: key).shapes(behindCapo: fret, in: tuning)
+        return held + (shapes.map { ", so play \($0) shapes." } ?? ".")
     }
 
     /// What the coach says as Key and the capo are given back after the

@@ -132,7 +132,7 @@ struct ColdRunSetUp: View {
     private var offSaid: String? {
         let said = [
             player.offForTheTest.said(daysNeeded: daysNeeded),
-            player.keyMoveForTheTest?.capoHeldSaid,
+            player.capoHeldForTheTestSaid,
         ].compactMap(\.self)
         return said.isEmpty ? nil : said.joined(separator: " ")
     }
@@ -376,8 +376,9 @@ struct SetUpOnceMore: View {
     .padding()
 }
 
-#Preview("Today's cold run, Key moved back up, the capo still held off") {
+#Preview("Today's cold run in A minor, Key moved back up, the capo still held off") {
     let player = PlayerModel.preview()
+    player.likelyKey = ModalScale(home: PitchClass(9), mode: .aeolian)
     player.keyShift = .up(1)
     player.yourCapo = 1
     PlayerModel.setUpAsAStep(player, looping: nil)

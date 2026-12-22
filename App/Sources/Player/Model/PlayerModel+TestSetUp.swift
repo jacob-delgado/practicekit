@@ -162,8 +162,18 @@ extension PlayerModel {
                     + "guitar. " : ""
             return key + reason
         }
-        let said = [moved, why, keyMoveForTheTest?.capoHeldSaid].compactMap(\.self)
+        let said = [moved, why, capoHeldForTheTestSaid].compactMap(\.self)
         return said.isEmpty ? nil : said.joined(separator: " ")
+    }
+
+    /// The capo the step still holds once the person moved Key, said with
+    /// the shapes to play behind it at Key now, on their guitar as tuned,
+    /// the song's key as read now (``KeyMove/capoHeldSaid(withKeyAt:playedIn:)``);
+    /// nil while the step holds Key, or no capo.
+    var capoHeldForTheTestSaid: String? {
+        guard var move = keyMoveForTheTest else { return nil }
+        if let likelyKey { move.recorded = likelyKey }
+        return move.capoHeldSaid(withKeyAt: keyShift, playedIn: yourTuning)
     }
 
     /// Why Key sits away from the recording's key while it plays the
