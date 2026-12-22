@@ -2296,7 +2296,11 @@ suggestion the user takes is recorded.
   BPM, becomes 45 BPM, still 98% of full speed. All 38 runs and tempo
   goals on this song change to match.", or, with nothing chosen,
   "Choosing another tempo moves all 38 runs and tempo goals on this
-  song to match." With no tempo found, *Not Now*, and *Use Tempo* once
+  song to match." Before the count is read, or with nothing to move, a
+  choice says "Any runs and tempo goals on this song change to match: a
+  run at 75% of full speed stays at 75%.", true at any count, so the
+  note only ever changes into the numbered one, never goes. With no
+  tempo found, *Not Now*, and *Use Tempo* once
   one is tapped or typed.
   The journal keeps the song's tempo, the one found and the one
   confirmed (*The data model*), and a run of the song (the steps that
