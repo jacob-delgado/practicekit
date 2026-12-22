@@ -217,7 +217,7 @@ final class CoachUITests: UITestCase {
         app.startSession(song: "Song Unreadable")
 
         // Assert: it says so, and takes no cold run by button
-        XCTAssertTrue(app.staticTexts["Can't Play This Song"].appears(within: 10))
+        XCTAssertTrue(app.staticTexts["Can't Play “Song Unreadable”"].appears(within: 10))
         XCTAssertFalse(app.buttons["Clean"].isEnabled)
 
         // Act: Clean by key, as a page-turner pedal sends it, and as a

@@ -190,9 +190,10 @@ struct PlayerView: View {
             ProgressView("Loading the song…")
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         case .failed(let failure):
+            // Named: the toolbar's title is hidden.
             EmptyStateView(
-                title: "Can't Play This Song", symbol: "waveform.slash", message: failure.message,
-                actions: actions(for: failure))
+                title: "Can't Play “\(model.song.name)”", symbol: "waveform.slash",
+                message: failure.message, actions: actions(for: failure))
         case .ready:
             // Scrolled when it doesn't fit: below a short window's bar,
             // the controls would be out of reach.

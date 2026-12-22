@@ -15,7 +15,7 @@ final class CantPlayUITests: UITestCase {
         song.click()
 
         // Assert: and offers to import it again, with no mixer for it
-        XCTAssertTrue(app.staticTexts["Can't Play This Song"].appears(within: 10))
+        XCTAssertTrue(app.staticTexts["Can't Play “Song C”"].appears(within: 10))
         XCTAssertTrue(app.windows["Song C"].appears(within: 5), "the window titled for the song")
         XCTAssertTrue(app.buttons["Import Again…"].exists)
         XCTAssertFalse(app.buttons["Show Mixer"].exists)
@@ -47,7 +47,7 @@ final class CantPlayUITests: UITestCase {
 
         // Assert: where the files are, and importing it again, with no
         // mixer: the player was made for it, and its load failed
-        XCTAssertTrue(app.staticTexts["Can't Play This Song"].appears(within: 10))
+        XCTAssertTrue(app.staticTexts["Can't Play “Song Unreadable”"].appears(within: 10))
         XCTAssertTrue(app.buttons["Show in Finder"].exists)
         XCTAssertTrue(app.buttons["Import Again…"].exists)
         XCTAssertFalse(app.buttons["Show Mixer"].exists)
@@ -64,7 +64,7 @@ final class CantPlayUITests: UITestCase {
         song.click()
 
         // Assert: the files, and importing it again; not Sound settings
-        XCTAssertTrue(app.staticTexts["Can't Play This Song"].appears(within: 10))
+        XCTAssertTrue(app.staticTexts["Can't Play “Song Mismatched”"].appears(within: 10))
         XCTAssertTrue(app.buttons["Show in Finder"].exists)
         XCTAssertTrue(app.buttons["Import Again…"].exists)
         XCTAssertFalse(app.buttons["Open Sound Settings…"].exists)
@@ -83,7 +83,7 @@ final class CantPlayUITests: UITestCase {
         song.click()
 
         // Assert: Sound settings and Try Again, not a new import
-        XCTAssertTrue(app.staticTexts["Can't Play This Song"].appears(within: 10))
+        XCTAssertTrue(app.staticTexts["Can't Play “Song A”"].appears(within: 10))
         XCTAssertTrue(app.buttons["Open Sound Settings…"].exists)
         XCTAssertTrue(app.buttons["Try Again"].exists)
         XCTAssertFalse(app.buttons["Import Again…"].exists)

@@ -612,8 +612,10 @@ extension MainWindow {
                 .environment(setlistRun?.current?.id == song.id ? setlistRun : nil)
                 .id(song.id)
             } else {
+                // Named: the toolbar's title is hidden, and the sidebar
+                // may be put away.
                 EmptyStateView(
-                    title: "Can't Play This Song", symbol: "waveform.slash",
+                    title: "Can't Play “\(song.name)”", symbol: "waveform.slash",
                     message: Self.cantPlay,
                     actions: [.init(title: "Import Again…") { imports.chooseFile(of: song.name) }]
                 )
