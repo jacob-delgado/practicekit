@@ -148,7 +148,7 @@ extension TimingScreens {
         _ = try journal.lessonDays(for: person, in: week, calendar: calendar)
         try scaleFacts()
         _ = try journal.theoryLessonsDone(for: person)
-        let learnedAt = try journal.canPlayDates(for: person)
+        let learnedAt = try journal.songPlaces(for: person).canPlayDates
         _ = try journal.wholeReviews(
             ofSongs: learnedAt.mapValues { $0 }, for: person, before: now)
         for recent in try journal.recentSongs(of: person, before: now) {

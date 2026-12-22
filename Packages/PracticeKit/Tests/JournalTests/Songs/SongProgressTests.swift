@@ -300,7 +300,7 @@ struct SongProgressTests {
 
         // Act: mastered ten days later
         try journal.setStatus(.fullyLearned, of: songA, for: sam, at: Self.start + 864_000)
-        let since = try journal.statusDates(for: sam)
+        let since = try journal.songPlaces(for: sam).statusDates
 
         // Assert
         #expect(since == [songA: Self.start + 864_000])
@@ -317,7 +317,7 @@ struct SongProgressTests {
         try journal.setStatus(.fullyLearned, of: songA, for: sam, at: Self.start + 200)
 
         // Assert
-        #expect(try journal.canPlayDates(for: sam) == [songA: Self.start + 100])
+        #expect(try journal.songPlaces(for: sam).canPlayDates == [songA: Self.start + 100])
     }
 
     @Test func aSongMovedBackAndLearnedAgainCanBePlayedFromTheSecondTime() throws {
@@ -331,7 +331,7 @@ struct SongProgressTests {
         try journal.setStatus(.ableToPlay, of: songA, for: sam, at: Self.start + 200)
 
         // Assert: its playing before starts over
-        #expect(try journal.canPlayDates(for: sam) == [songA: Self.start + 200])
+        #expect(try journal.songPlaces(for: sam).canPlayDates == [songA: Self.start + 200])
     }
 
     @Test func revisitsCountFromTheFirstTimeThoughLearnedAgain() async throws {
@@ -357,11 +357,13 @@ struct SongProgressTests {
         try journal.setStatus(.workingOn, of: songB, for: sam, at: Self.start)
 
         // Act
-        let dates = try journal.canPlayDates(for: sam)
+        let places = try journal.songPlaces(for: sam)
 
-        // Assert: Today's learned songs are its songs, read in one fetch
-        #expect(Array(dates.keys) == [songA])
-        #expect(Set(dates.keys) == Set(try journal.statuses(for: sam).filter(\.value.canPlay).keys))
+        // Assert: Today's learned songs are its songs, read in one fetch,
+        // and the places' statuses are the statuses
+        #expect(Array(places.canPlayDates.keys) == [songA])
+        #expect(Set(places.canPlayDates.keys) == Set(places.statuses.filter(\.value.canPlay).keys))
+        #expect(places.statuses == (try journal.statuses(for: sam)))
     }
 
     @Test func aSongsCanPlayDateIsItsAloneAndNoneOnceMovedOut() throws {
@@ -378,6 +380,6 @@ struct SongProgressTests {
 
         // Assert: as Can Play's dates have them
         #expect(dates == [nil, Self.start + 100, nil])
-        #expect(dates[1] == (try journal.canPlayDates(for: sam))[songB])
+        #expect(dates[1] == (try journal.songPlaces(for: sam).canPlayDates)[songB])
     }
 }
