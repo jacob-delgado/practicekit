@@ -54,13 +54,15 @@ extension LibraryProblems {
         enum Redone: Hashable {
             /// As the library next opens: a session left open ending.
             case asTheLibraryOpens
+            /// As the journal next opens: a removal it left unfinished.
+            case asTheJournalOpens
             /// As the song next opens: the key heard in it.
             case asTheSongOpens
 
             /// When, said after the advice.
             var triedAgain: String {
                 switch self {
-                case .asTheLibraryOpens: Problem.triedAsItOpens
+                case .asTheLibraryOpens, .asTheJournalOpens: Problem.triedAsItOpens
                 case .asTheSongOpens:
                     "Otherwise, PracticeKit tries again the next time you open the song."
                 }
@@ -149,6 +151,13 @@ extension LibraryProblems {
         /// quitting loses nothing.
         public static func notDeleted(_ what: String) -> Problem {
             Problem(kind: .notDeleted(.asTheLibraryOpens), what: what)
+        }
+
+        /// `what`, kept in the journal, couldn't be deleted: "the practice
+        /// of people who were removed". The journal deletes it again as it
+        /// next opens, so quitting loses nothing.
+        public static func notDeleted(fromJournal what: String) -> Problem {
+            Problem(kind: .notDeleted(.asTheJournalOpens), what: what)
         }
 
         /// `what`, of `subject`, couldn't be deleted: "Sam's recorded
@@ -260,24 +269,29 @@ extension LibraryProblems {
             }
         }
 
-        /// What to do about it.
+        /// What to do about it, true of where its work was: a file beside
+        /// a song, the library's folder, or the journal, kept on the Mac.
         var advice: String {
             let canOpen =
-                "\(LibraryLocation.connectTheDrive) and that you can open the file in Finder"
+                "Check that you can open the file in Finder and, if your library is on an "
+                + "external drive, that it's connected"
             return switch kind {
             case .songFileNotRead, .songFileNotReadToChange: "\(canOpen), then click Try Again."
             case .refused(.isNotMade): "\(canOpen), click Try Again, then make your change again."
             case .refused(.lastsUntilLeft):
                 "\(canOpen), then click Try Again to put back what was saved."
-            case .notRead, .notListed:
-                "\(LibraryLocation.connectTheDrive), then try again."
+            case .notRead:
+                "Click Try Again. If that doesn't work, quit PracticeKit and open it again."
+            case .notListed: "\(LibraryLocation.checkTheFolder), then click Try Again."
             case .notSaved:
                 "\(Self.freeSpace), then click Try Again. Until then, PracticeKit keeps what "
                     + "wasn't saved while it's open."
             case .notTidied(let redone):
                 "\(Self.freeSpace), then click Try Again. \(redone.triedAgain)"
+            case .notDeleted(.asTheJournalOpens):
+                "Click Try Again. \(Redone.asTheJournalOpens.triedAgain)"
             case .notDeleted(let redone):
-                "\(LibraryLocation.connectTheDrive), then click Try Again. \(redone.triedAgain)"
+                "\(LibraryLocation.checkTheFolder), then click Try Again. \(redone.triedAgain)"
             case .other: "\(Self.freeSpace), then try again."
             }
         }

@@ -45,6 +45,14 @@ public struct LibraryLocation: Equatable, Sendable {
     /// disconnected, said wherever that may be why.
     public static let connectTheDrive = "Check that your library's drive is connected"
 
+    /// What to do when the library's folder can't be reached: it may be
+    /// on a drive that isn't connected, or one PracticeKit can't open,
+    /// and most libraries are on the Mac itself, so a drive is named only
+    /// as an if.
+    public static let checkTheFolder =
+        "Check that you can open your library's folder in Finder and, if it's on an external "
+        + "drive, that it's connected"
+
     /// Whether the library's disk has a Trash: a network or some external
     /// disks have none, so what would go there stays. A disk's Trash is
     /// made on first use, so it is made here if it can be, as putting
