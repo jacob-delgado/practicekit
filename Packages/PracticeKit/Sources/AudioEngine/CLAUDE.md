@@ -52,10 +52,11 @@ applies.
     `SpokenWords`: `useBeats(atSeconds:)` and `use(_:)` set them only
     while empty);
   - one that is replaced stays alive until the audio side has moved past
-    it: `Handoff<Value>` keeps the value replaced one hand-off longer
-    (`TakeRecorder`'s capture), `PracticePlayer.use(_ takes:)` keeps each
-    `TakeList` until `takenGeneration` passes it, and `RigLooper` keeps
-    every groove bar it hands over;
+    it: `Handoff<Value>` keeps the value the audio side took last until
+    it has taken a later one, however many hand-offs come between its
+    callbacks (`TakeRecorder`'s capture), `PracticePlayer.use(_ takes:)`
+    keeps each `TakeList` until `takenGeneration` passes it, and
+    `RigLooper` keeps every groove bar it hands over;
   - a value copied every block holds nothing on the heap, so the copy
     retains and releases nothing. `PlaybackControl` and
     `MetronomeSettings` are checked (`_isPOD`, in
