@@ -10,7 +10,9 @@ public enum TabFit: Equatable, Sendable {
     /// Every string sounds `frets` from the song, higher when positive,
     /// leaving out whole octaves, which still play the song's notes:
     /// the capo at `capo` puts it right (nil where it would sit below the
-    /// nut or past fret 12), as does Key at `key` (nil past an octave).
+    /// nut, or above fret 7 and the person's own capo, as no advice asks a
+    /// capo higher, ``Capo/highestFret(withYoursOn:)``), as does Key at
+    /// `key` (nil past an octave).
     case off(frets: Int, capo: Int?, key: KeyShift?)
     /// The tab's strings are tuned to another pattern than the guitar's:
     /// `tuning`, where it is one the app names.
@@ -43,7 +45,8 @@ public enum TabFit: Equatable, Sendable {
         let capo = guitar.capo - nearest
         let key = KeyShift(semitones: shift.semitones + nearest)
         self = .off(
-            frets: nearest, capo: GuitarSetup.capoFrets.contains(capo) ? capo : nil,
+            frets: nearest,
+            capo: (0...Capo.highestFret(withYoursOn: guitar.capo)).contains(capo) ? capo : nil,
             key: KeyShift.playable.contains(key) ? key : nil)
     }
 
