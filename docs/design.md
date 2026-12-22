@@ -1321,8 +1321,8 @@ earlier day held 80 or faster, "That wasn't luck: 5 in a row at 80
 BPM.", then why it steps up, naming that day: "You also passed 80 on
 Monday, so next time: 85 BPM." ("yesterday" for the day before, a
 weekday within the week, a date before that), never past full speed;
-but when the last earlier day held in the last 90 days held faster than
-that step up, a day that started lower doesn't take the ladder down: "Next time: back to 89 BPM,
+but when the latest earlier day in the last 90 days that held a tempo
+held one faster than that step up, a day that started lower doesn't take the ladder down: "Next time: back to 89 BPM,
 where you left off."; at the top "That wasn't luck: 5 in a row at full
 speed." and "Next time: full speed (92 BPM) again." A tempo
 never breaks from its "BPM" across lines. The step's size goes unsaid:
