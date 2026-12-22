@@ -176,7 +176,8 @@ extension TimingScreens {
         guard let reviewed else { return }
         _ = try songHistory(of: reviewed)
         _ = try journal.reviews(
-            ofSong: reviewed, for: person, since: try journal.canPlayDates(for: person)[reviewed],
+            ofSong: reviewed, for: person,
+            since: try journal.canPlayDate(of: reviewed, for: person),
             before: now)
     }
 

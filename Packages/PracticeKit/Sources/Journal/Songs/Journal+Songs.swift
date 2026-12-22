@@ -28,6 +28,23 @@ extension Journal {
             uniquingKeysWith: { first, _ in first })
     }
 
+    /// When `song` came into Can play for `person`, as
+    /// ``canPlayDates(for:)`` has it; nil when it can't play, or isn't
+    /// known. One row, by its two links, where a session's start needs
+    /// one song's.
+    public func canPlayDate(of song: SongID, for person: Person) throws -> Date? {
+        guard let recordID = try existingRecord(of: song)?.persistentModelID else { return nil }
+        let personID = person.persistentModelID
+        var descriptor = FetchDescriptor<SongProgress>(
+            predicate: #Predicate {
+                $0.person.persistentModelID == personID && $0.song.persistentModelID == recordID
+            })
+        descriptor.fetchLimit = 1
+        return try context.fetch(descriptor).first.flatMap {
+            $0.status.canPlay ? ($0.cameIntoCanPlayAt ?? $0.changedAt) : nil
+        }
+    }
+
     /// Every song `person` has placed, through the person's own link,
     /// each row's song read in the same fetch: a song's identity is on
     /// its record, which would otherwise be faulted row by row.

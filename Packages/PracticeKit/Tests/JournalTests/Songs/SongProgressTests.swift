@@ -335,4 +335,21 @@ struct SongProgressTests {
         #expect(Array(dates.keys) == [songA])
         #expect(Set(dates.keys) == Set(try journal.statuses(for: sam).filter(\.value.canPlay).keys))
     }
+
+    @Test func aSongsCanPlayDateIsItsAloneAndNoneOnceMovedOut() throws {
+        // Arrange: Song A able to play, then back to working on; Song B
+        // able to play later
+        let journal = try Journal.inMemory(knowing: songA, songB)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        try journal.setStatus(.ableToPlay, of: songA, for: sam, at: Self.start)
+        try journal.setStatus(.ableToPlay, of: songB, for: sam, at: Self.start + 100)
+        try journal.setStatus(.workingOn, of: songA, for: sam, at: Self.start + 200)
+
+        // Act
+        let dates = try [songA, songB, SongID()].map { try journal.canPlayDate(of: $0, for: sam) }
+
+        // Assert: as Can Play's dates have them
+        #expect(dates == [nil, Self.start + 100, nil])
+        #expect(dates[1] == (try journal.canPlayDates(for: sam))[songB])
+    }
 }
