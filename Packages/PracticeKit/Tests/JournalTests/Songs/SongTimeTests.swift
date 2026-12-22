@@ -60,6 +60,34 @@ struct SongTimeTests {
         #expect(turnsEnded == 3)
     }
 
+    /// The turn of the read a play is kept in: once the sessions are read,
+    /// or between two slices of plays.
+    @Test(arguments: [1, 2])
+    func aPlayKeptWhileTheReadRunsIsInItsResultOnce(keptInTurn turn: Int) async throws {
+        // Arrange: a full slice of Sam's 2 s plays of Song A, and a pause
+        // landing in the read's turn `turn`: the 90 s play from 30,000 s
+        let journal = try Journal.inMemory(knowing: songA, songB)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        for index in 0..<1_000 {
+            try journal.recordPlay(
+                of: songA, for: sam, from: Self.start + Double(index) * 10, seconds: 2)
+        }
+        var turnsEnded = 0
+
+        // Act
+        let time = try await journal.time(
+            on: songA, for: sam,
+            between: {
+                turnsEnded += 1
+                guard turnsEnded == turn else { return }
+                try journal.recordPlay(of: songA, for: sam, from: Self.start + 30_000, seconds: 90)
+            })
+
+        // Assert: every play once, the one kept meanwhile too
+        #expect(time.playingSeconds == 1_000 * 2 + 90)
+        #expect(turnsEnded == 2)
+    }
+
     @Test func aRemovalBetweenSlicesEndsTheReadBeforeDeletingAnything() async throws {
         // Arrange
         let (journal, sam) = try Self.histories()
