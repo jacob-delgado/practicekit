@@ -113,12 +113,12 @@ final class ScaleStepUITests: UITestCase {
             ].exists)
     }
 
-    /// Along the way, Edit › Undo I Know This One ends with the step's
-    /// view: the only check of `ScaleView`'s glue into `UndoOffers`, whose
-    /// rules `UndoOffersTests` pins. Left offered, it would call into the
-    /// session's scale once the session had let it go. It is offered only
-    /// while the step takes a change: neither paused nor under the
-    /// session's summary.
+    /// Along the way, Edit › Undo I Know This One has its Redo, and ends
+    /// with the step's view: the only check of `ScaleView`'s glue into
+    /// `UndoOffers`, whose rules `UndoOffersTests` pins. Left offered, it
+    /// would call into the session's scale once the session had let it
+    /// go. It is offered only while the step takes a change: neither
+    /// paused nor under the session's summary.
     @MainActor
     func testIKnowThisOnePassesTheScaleAndCanBeUndone() throws {
         // Arrange: the scale step
@@ -151,9 +151,9 @@ final class ScaleStepUITests: UITestCase {
         // Assert
         XCTAssertTrue(know.appears(within: 5))
 
-        // Act: known again, then the session paused
-        know.click()
-        XCTAssertTrue(passed.appears(within: 5), "known again")
+        // Act: Edit › Redo, then the session paused
+        app.typeKey("z", modifierFlags: [.command, .shift])
+        XCTAssertTrue(passed.appears(within: 5), "Redo marks it known again")
         app.typeKey("p", modifierFlags: [.command, .option])
         XCTAssertTrue(
             app.groups["PlayerBar"].buttons["Resume Session"].appears(within: 5), "paused")
