@@ -205,6 +205,17 @@ struct PlayerView: View {
             .task(id: model.isPlaying) { await followPlayback() }
     }
 
+    /// The person's time with the song, `time` once read; a line kept for
+    /// it while it is first read, after the page shows, so nothing below
+    /// moves as it comes.
+    private func timeLine(_ time: SongTime?) -> some View {
+        ZStack(alignment: .topLeading) {
+            Text(" ").hidden().accessibilityHidden(true)
+            if let time { Text(Self.describe(time)).lineLimit(2) }
+        }
+        .font(.callout)
+    }
+
     @ViewBuilder
     private var content: some View {
         switch model.phase {
@@ -239,10 +250,8 @@ struct PlayerView: View {
                     }
                     Label(recording.text, systemImage: recording.symbol)
                         .font(.callout)
-                    if let time = songStatus?.times[model.song.id] {
-                        Text(Self.describe(time))
-                            .font(.callout)
-                            .lineLimit(2)
+                    if let songStatus, songStatus.person != nil {
+                        timeLine(songStatus.times[model.song.id])
                     }
                     KeyLine(model: model, learn: learn)
                 }
@@ -526,6 +535,18 @@ private struct FollowsPitchOfA: ViewModifier {
     NavigationStack {
         PlayerView(model: .preview(), learn: { _ in }, practice: {})
     }
+    .frame(width: 900, height: 640)
+}
+
+#Preview("A song, loaded, with the time spent on it") {
+    let library = PreviewLibrary.practiced()
+    let status = SongStatusModel(
+        for: library.person, journal: library.journal,
+        problems: library.problems.owned(by: nil))
+    return NavigationStack {
+        PlayerView(model: .preview(), learn: { _ in }, practice: {})
+    }
+    .environment(status)
     .frame(width: 900, height: 640)
 }
 
