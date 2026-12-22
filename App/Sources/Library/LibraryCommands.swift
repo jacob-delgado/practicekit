@@ -18,11 +18,16 @@ extension FocusedValues {
     /// Where the window in front's person stands with each song, for File
     /// › Song Status.
     @Entry var songStatus: SongStatusModel?
+    /// The window in front's way to rename a song, for File › Rename….
+    @Entry var songRename: SongRename?
 }
 
 /// File → New Setlist…, Import Songs…, Add Songs Again, Export Practice
-/// Mixes…, Song Status and Move to Trash… (Put Back for a song chosen in
-/// the Trash), beside New (HIG: "The menu bar").
+/// Mixes…, then for the song the window shows, Add to Setlist, Song
+/// Status, Rename… and Move to Trash… (Put Back for a song chosen in the
+/// Trash), beside New (HIG: "The menu bar"). A song row's menu has the
+/// same, and the HIG asks a context menu's commands to be in the menu
+/// bar too.
 struct LibraryCommands: Commands {
     /// The open journal, which a reply is taken into; nil while it isn't
     /// open.
@@ -34,6 +39,7 @@ struct LibraryCommands: Commands {
     @FocusedValue(\.songRemoval) private var songRemoval
     @FocusedValue(\.setlists) private var setlists
     @FocusedValue(\.songStatus) private var songStatus
+    @FocusedValue(\.songRename) private var songRename
     @Environment(\.openWindow) private var openWindow
 
     /// Whether the window in front shows a sheet: an export, a report
@@ -70,7 +76,21 @@ struct LibraryCommands: Commands {
             .disabled(exporter == nil || windowShowsASheet)
             Divider()
             // Nothing of a journal while it isn't open.
+            if let setlists {
+                AddToSetlistMenu(song: library?.selectedSong, setlists: setlists) {
+                    library?.selection = .setlists
+                }
+                .disabled(windowShowsASheet)
+            }
             if let songStatus { statusMenu(songStatus) }
+            if let songRename {
+                Button("Rename…") {
+                    SheetInFront.unlessShowing {
+                        if let song = library?.selectedSong { songRename.asked = song }
+                    }
+                }
+                .disabled(library?.selectedSong == nil || windowShowsASheet)
+            }
             // The song the window shows, or Put Back for one chosen in the
             // Trash, as Finder's File menu swaps them; dimmed while a field
             // types, as ⌘⌫ there deletes to the start of the line.
@@ -124,8 +144,7 @@ struct LibraryCommands: Commands {
     }
 
     /// The song the window shows: where its person stands with it, checked,
-    /// to set as its row's menu and the player do, since the HIG asks for a
-    /// context menu's commands in the menu bar too. Dimmed with no song
+    /// to set as its row's menu and the player do. Dimmed with no song
     /// chosen, or nobody practicing.
     private func statusMenu(_ songStatus: SongStatusModel) -> some View {
         let song = library?.selectedSong

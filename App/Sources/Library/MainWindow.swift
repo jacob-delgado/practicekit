@@ -398,17 +398,7 @@ extension MainWindow {
             Button("Import Again…") { imports.chooseFile(of: song.name) }
             Divider()
         }
-        Menu("Add to Setlist") {
-            ForEach(setlists.setlists) { setlist in
-                Button(setlist.name) { setlists.append([song], to: setlist) }
-            }
-            if !setlists.setlists.isEmpty { Divider() }
-            Button("New Setlist with This Song") {
-                setlists.add(named: "New Setlist", songs: [song])
-                library.selection = .setlists
-            }
-        }
-        .disabled(!song.isPlayable)
+        AddToSetlistMenu(song: song, setlists: setlists) { library.selection = .setlists }
         Divider()
         ForEach(SongProgress.Status.allCases, id: \.self) { status in
             Button {

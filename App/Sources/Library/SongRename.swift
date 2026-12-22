@@ -51,8 +51,8 @@ final class SongRename {
     }
 }
 
-/// Asks for a song's new title (``SongRename``), and says when it couldn't
-/// be saved.
+/// Asks for a song's new title (``SongRename``), from its row or File ›
+/// Rename…, and says when it couldn't be saved.
 struct AsksForSongTitle: ViewModifier {
     @Bindable var rename: SongRename
 
@@ -63,6 +63,7 @@ struct AsksForSongTitle: ViewModifier {
                     rename.rename(song, to: $0)
                 }
             }
+            .focusedSceneValue(\.songRename, rename)
             .alert("Couldn't Rename the Song", item: failure) { failed in
                 Button("Try Again") {
                     // On the next turn, once the alert has closed, so a

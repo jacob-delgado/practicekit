@@ -228,9 +228,11 @@ final class LibraryWindowUITests: UITestCase {
     }
 
     /// A song renamed from its row keeps its place, its practice and its
-    /// files: only its title changes, in the list and as it opens.
+    /// files: only its title changes, in the list and as it opens. Along
+    /// the way, the only check of File › Rename…, the row's in the menu
+    /// bar, as the HIG asks: it renames the song the window shows.
     @MainActor
-    func testASongRenamedFromItsRowIsListedByItsNewTitle() throws {
+    func testASongRenamedFromItsRowOrFileIsListedByItsNewTitle() throws {
         // Arrange: the sheet, asking with the song's title
         let app = FixtureLibrary(songs: ["Song A", "Song B"]).launch()
         let songs = app.outlines["Songs"]
@@ -256,5 +258,17 @@ final class LibraryWindowUITests: UITestCase {
         XCTAssertTrue(songs.staticTexts["Song A"].exists)
         songs.staticTexts["Harbor Road"].click()
         XCTAssertTrue(app.buttons["Play"].appears(within: 10))
+
+        // Act: File › Rename…, the song open
+        app.menuBars.menuBarItems["File"].click()
+        app.menuBars.menuItems["Rename…"].click()
+        XCTAssertTrue(sheet.staticTexts["Rename Song"].appears(within: 5), "File › Rename… asks")
+        XCTAssertEqual(field.value as? String, "Harbor Road", "the song the window shows")
+        field.click()
+        field.typeKey("a", modifierFlags: .command)
+        field.typeText("Night Drive\r")
+
+        // Assert
+        XCTAssertTrue(songs.staticTexts["Night Drive"].appears(within: 10), "renamed from File")
     }
 }
