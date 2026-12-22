@@ -84,30 +84,10 @@ final class ColdRunSetUpUITests: UITestCase {
     /// it back with Key (`PlayerModel.dropTheTestSetUp()`).
     @MainActor
     func testKeyComesBackAfterTheColdRunOnAPlayerOpenedAgain() throws {
-        // Arrange: Song 120 kept with Key up 1 fret, held at full speed
-        // yesterday, ten minutes on it; a capo for Key's shapes put on at
-        // the step after the cold run, which coming back holds off; then
-        // over to Play and back, which closes the step's player and opens
-        // another
-        let app = FixtureLibrary(songs: ["Song 120"], heldAtFullSpeed: ("Song 120", 120)).launch()
-        app.outlines["Songs"].staticTexts["Song 120"].click()
-        XCTAssertTrue(app.buttons["Raise Key"].appears(within: 10), "the song open")
-        ColdRunUITests.keyControl("Raise Key", in: app).click()
-        XCTAssertTrue(ColdRunUITests.keyUpOneFret(in: app).appears(within: 5), "Key up 1 fret")
-        app.outlines["Songs"].staticTexts["Today"].click()
-        app.startSession("10 min", song: "Song 120")
-        ColdRunUITests.goOnToTheSongsStep(in: app)
-        XCTAssertTrue(app.buttons["Bring the Guitar Back"].appears(within: 10), "set up")
-        XCTAssertFalse(ColdRunUITests.keyUpOneFret(in: app).exists, "Key at the song's own")
-        app.typeKey(.rightArrow, modifierFlags: .command)
-        let useCapo = app.buttons["Use Capo 1"].firstMatch
-        XCTAssertTrue(useCapo.appears(within: 5), "a capo offered for Key's shapes")
-        ColdRunUITests.keyControl("Use Capo 1", in: app).click()
-        app.typeKey(.leftArrow, modifierFlags: .command)
-        let moved =
-            "Key was up 1 fret (B♭ minor): the band plays in its own key, A minor, for this run. "
-            + "Take your capo off and play Am shapes."
-        XCTAssertTrue(ColdRunUITests.text(moved, in: app).appears(within: 10), "the capo held")
+        // Arrange: Key and the capo held for the cold run; then over to
+        // Play and back, which closes the step's player and opens another
+        let app = Self.holdKeyAndTheCapoForTheColdRun()
+        let moved = Self.keyAndCapoMoved
         app.goToPlay()
         app.outlines["Songs"].staticTexts["Today"].click()
         XCTAssertTrue(app.buttons["Clean"].appears(within: 10), "back on the cold run")
@@ -123,6 +103,24 @@ final class ColdRunSetUpUITests: UITestCase {
         let back = "Key is back up 1 fret (B♭ minor), as you had it: put your capo back on fret 1."
         XCTAssertTrue(
             ColdRunUITests.text(back, in: app).exists, "Key's return, its key named, the capo's")
+    }
+
+    /// Key moved by the person while the step holds it and the capo for
+    /// the cold run: the capo the step still holds is said beside what is
+    /// off. The only check of `SongSetUp`'s line of what is off saying
+    /// `KeyMove.capoHeldSaid`, whose words `KeyMoveWordsTests` pins.
+    @MainActor
+    func testKeyMovedInTheHoldSaysTheCapoStillHeld() throws {
+        // Arrange
+        let app = Self.holdKeyAndTheCapoForTheColdRun()
+
+        // Act: Key the person's own again
+        ColdRunUITests.keyControl("Raise Key", in: app).click()
+
+        // Assert
+        let held = ColdRunUITests.text(
+            beginning: "Key is up 1 fret", ending: "Keep your capo off for this run.", in: app)
+        XCTAssertTrue(held.appears(within: 5), "the capo still held, said beside what is off")
     }
 
     /// Key kept off the band's key, on a song the band played tuned down,
@@ -407,5 +405,44 @@ final class ColdRunSetUpUITests: UITestCase {
         return app.staticTexts.matching(
             NSPredicate(format: "label MATCHES %@ OR value MATCHES %@", time, time)
         ).firstMatch
+    }
+}
+
+/// The steps two of its tests share.
+extension ColdRunSetUpUITests {
+    /// Key's line as a cold run holds Key and the capo moved from Key up
+    /// 1 fret with a capo on fret 1.
+    fileprivate static let keyAndCapoMoved =
+        "Key was up 1 fret (B♭ minor): the band plays in its own key, A minor, for this run. "
+        + "Take your capo off and play Am shapes."
+
+    /// Song 120 kept with Key up 1 fret, held at full speed yesterday, ten
+    /// minutes on it; a capo for Key's shapes put on at the step after the
+    /// cold run, which coming back holds off, Key at the band's.
+    @MainActor
+    fileprivate static func holdKeyAndTheCapoForTheColdRun(
+        file: StaticString = #filePath, line: UInt = #line
+    ) -> XCUIApplication {
+        let app = FixtureLibrary(songs: ["Song 120"], heldAtFullSpeed: ("Song 120", 120)).launch()
+        app.outlines["Songs"].staticTexts["Song 120"].click()
+        let raiseKey = app.buttons["Raise Key"]
+        XCTAssertTrue(raiseKey.appears(within: 10), "the song open", file: file, line: line)
+        ColdRunUITests.keyControl("Raise Key", in: app).click()
+        let upOne = ColdRunUITests.keyUpOneFret(in: app)
+        XCTAssertTrue(upOne.appears(within: 5), "Key up 1 fret", file: file, line: line)
+        app.outlines["Songs"].staticTexts["Today"].click()
+        app.startSession("10 min", song: "Song 120")
+        ColdRunUITests.goOnToTheSongsStep(in: app)
+        let setUp = app.buttons["Bring the Guitar Back"]
+        XCTAssertTrue(setUp.appears(within: 10), "set up", file: file, line: line)
+        XCTAssertFalse(upOne.exists, "Key at the song's own", file: file, line: line)
+        app.typeKey(.rightArrow, modifierFlags: .command)
+        let useCapo = app.buttons["Use Capo 1"].firstMatch
+        XCTAssertTrue(useCapo.appears(within: 5), "a capo for Key's shapes", file: file, line: line)
+        ColdRunUITests.keyControl("Use Capo 1", in: app).click()
+        app.typeKey(.leftArrow, modifierFlags: .command)
+        let moved = ColdRunUITests.text(keyAndCapoMoved, in: app)
+        XCTAssertTrue(moved.appears(within: 10), "the capo held", file: file, line: line)
+        return app
     }
 }

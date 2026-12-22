@@ -233,6 +233,16 @@ public struct KeyMove: Equatable, Sendable {
         return said + " " + asked
     }
 
+    /// What the set-up says of the capo it still holds once the person
+    /// moved Key, which is theirs then: "Keep your capo off for this
+    /// run." Nil while it holds Key, whose line says the capo
+    /// (``movedSaid(playedIn:)``), and where it holds none.
+    public var capoHeldSaid: String? {
+        guard !holdsKey, let fret = capo?.held else { return nil }
+        return fret == 0
+            ? "Keep your capo off for this run." : "Keep your capo on fret \(fret) for this run."
+    }
+
     /// What the coach says as Key and the capo are given back after the
     /// run, of what is still held: "Key is back up 1 fret (B♭ minor), as
     /// you had it: put your capo back on fret 1."
