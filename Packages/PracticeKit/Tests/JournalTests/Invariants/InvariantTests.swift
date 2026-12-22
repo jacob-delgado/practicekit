@@ -239,6 +239,30 @@ struct InvariantTests {
         #expect(violations.map(\.rows) == [1, 1])
     }
 
+    @Test func aSongInCanPlayWithoutTheDateItCameIsFound() throws {
+        // Arrange: Sam's song Able to Play, and the date it came cleared
+        // from another context, which no journal write would do
+        let folder = try TemporaryFolder()
+        let journal = try Journal(storage: .folder(folder.journal))
+        let song = SongID()
+        try journal.know(song)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        try journal.setStatus(.ableToPlay, of: song, for: sam)
+        let other = ModelContext(
+            try ModelContainer(
+                for: Journal.schema,
+                configurations: ModelConfiguration(url: folder.file("journal.store"))))
+        let progress = try #require(try other.fetch(FetchDescriptor<SongProgress>()).first)
+        progress.setValue(forKey: \.cameIntoCanPlayAt, to: nil)
+        try other.save()
+
+        // Act
+        let violations = try journal.invariantViolations()
+
+        // Assert
+        #expect(violations.map(\.rule) == ["face SongProgress.cameIntoCanPlayAt"])
+    }
+
     /// Each aim a reviewer can suggest is kept as the suggestion's face
     /// allows, and so is the goal accepting it makes.
     @Test(arguments: [

@@ -29,7 +29,7 @@ extension Journal {
             })
         descriptor.fetchLimit = 1
         return try context.fetch(descriptor).first.flatMap {
-            $0.status.canPlay ? ($0.cameIntoCanPlayAt ?? $0.changedAt) : nil
+            $0.status.canPlay ? $0.cameIntoCanPlayAt : nil
         }
     }
 
@@ -46,8 +46,8 @@ extension Journal {
 
     /// Moves `song` to `status` for `person`, keeping when it first
     /// reached Can play; into Can play from outside it, notes when it came
-    /// (``SongPlaces/canPlayDates``). Moved within Can play, a song there since
-    /// before that was kept keeps the date it had: its last change.
+    /// (``SongPlaces/canPlayDates``), which its reviews count from. Moved
+    /// within Can play, it keeps that date.
     public func setStatus(
         _ status: SongProgress.Status, of song: SongID, for person: Person, at date: Date = .now
     ) throws {
@@ -72,12 +72,7 @@ extension Journal {
             return context.insert(
                 SongProgress(person: person, song: record, status: status, at: date))
         }
-        let couldPlay = progress.status.canPlay
-        if status.canPlay, couldPlay {
-            progress.cameIntoCanPlayAt = progress.cameIntoCanPlayAt ?? progress.changedAt
-        } else if status.canPlay {
-            progress.cameIntoCanPlayAt = date
-        }
+        if status.canPlay, !progress.status.canPlay { progress.cameIntoCanPlayAt = date }
         progress.statusValue = status.rawValue
         progress.changedAt = date
         if status.canPlay, progress.canPlaySince == nil { progress.canPlaySince = date }

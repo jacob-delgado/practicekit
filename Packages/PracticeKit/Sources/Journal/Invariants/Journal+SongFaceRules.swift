@@ -10,6 +10,7 @@ extension Journal {
             .face("tuning", of: SongRecord.self, tuningBroken),
             .face("tab", of: SongRecord.self, tabBroken),
             .face("state", of: SongRecord.self, stateBroken),
+            .face("cameIntoCanPlayAt", of: SongProgress.self, canPlayDateBroken),
             lyricsRemovedRule,
             chordsRule,
         ]
@@ -54,6 +55,13 @@ extension Journal {
                 Chord(symbol: symbol($0))?.symbol != symbol($0)
             }
         }
+    }
+
+    /// A song in Can play has the date it came into it, which its reviews
+    /// count from.
+    private static var canPlayDateBroken: [Predicate<SongProgress>] {
+        let canPlay = SongProgress.Status.allCases.filter(\.canPlay).map(\.rawValue)
+        return [#Predicate { canPlay.contains($0.statusValue) && $0.cameIntoCanPlayAt == nil }]
     }
 
     /// A song in the Trash says where its folder went there, and no other
