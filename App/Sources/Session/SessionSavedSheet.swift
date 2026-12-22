@@ -290,6 +290,8 @@ private struct ColdRunMilestoneLine: View {
             for: library.person, journal: library.journal,
             problems: library.problems.owned(by: nil))
         let journal = library.journal
+        // Heard as a window hears it, so Mark as Able to Play shows.
+        journal.onSongStatusChange = { [weak status] in status?.refresh() }
         if let person = library.person,
             let fullSpeed = song.tempo.fullSpeedBPM
         {
