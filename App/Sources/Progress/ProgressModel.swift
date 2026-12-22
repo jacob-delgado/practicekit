@@ -269,7 +269,8 @@ final class ProgressModel {
                 paced: sessions.paced, paces: figures.paces, bestTimes: figures.bestTimes,
                 calendar: calendar)
             + (try noticed(
-                reps: sessions.reps, lessonDays: Array(lessonDays), for: person, in: span))
+                reps: sessions.reps, lessonDays: lessonDays.map { DayNumber($0, in: calendar) },
+                for: person, in: span))
         return figures
     }
 
@@ -285,11 +286,10 @@ final class ProgressModel {
             calendar: calendar, each: { [journal] in sessions.add($0, from: journal) },
             sessionsRead: { [weak self] in self?.noteRead($0) })
         let played = try journal.countedPlaySeconds(for: person, in: span, calendar: calendar)
-        let minutes = Self.minutesByDay(
-            sessions,
-            playedSeconds: Dictionary(
-                uniqueKeysWithValues: played.map { ($0.key.start(in: calendar), $0.value) }))
-        figures.feelingsByWeek = Self.feelings(of: sessions.feelings, calendar: calendar)
+        let minutes = Self.minutesByDay(sessions, playedSeconds: played, calendar: calendar)
+        figures.feelingsByWeek = Self.feelings(
+            of: sessions.feelings.map { ($0.day.start(in: calendar), $0.feeling) },
+            calendar: calendar)
         figures.minutesPracticed = Int(minutes.map(\.practiced).reduce(0, +).rounded())
         figures.sessionCount = sessions.count
         figures.minutesByDay = minutes
@@ -298,14 +298,15 @@ final class ProgressModel {
     }
 
     /// Each day's minutes practiced, in `sessions` and the plays counted
-    /// on it (`playedSeconds`), and planned, newest first.
+    /// on it (`playedSeconds`), and planned, newest first, each day at its
+    /// start in `calendar`.
     private static func minutesByDay(
-        _ sessions: RangeFigures, playedSeconds: [Date: Double]
+        _ sessions: RangeFigures, playedSeconds: [DayNumber: Double], calendar: Calendar
     ) -> [DayMinutes] {
         Set(sessions.days.keys).union(playedSeconds.keys).sorted(by: >).map { day in
             let practiced = (sessions.days[day]?.seconds ?? 0) + (playedSeconds[day] ?? 0)
             return DayMinutes(
-                day: day, practiced: practiced / 60,
+                day: day.start(in: calendar), practiced: practiced / 60,
                 planned: Double(sessions.days[day]?.plannedMinutes ?? 0))
         }
     }
@@ -375,13 +376,13 @@ extension ProgressModel {
         }
     }
 
-    /// Rated sessions, by their start, counted by week and feeling, weeks
+    /// Rated sessions, by their day, counted by week and feeling, weeks
     /// oldest first.
     static func feelings(
-        of sessions: [(start: Date, feeling: PracticeSession.Feeling)], calendar: Calendar
+        of sessions: [(day: Date, feeling: PracticeSession.Feeling)], calendar: Calendar
     ) -> [WeekFeeling] {
         let rated = sessions.compactMap { session -> (Date, PracticeSession.Feeling)? in
-            guard let week = calendar.dateInterval(of: .weekOfYear, for: session.start)?.start
+            guard let week = calendar.dateInterval(of: .weekOfYear, for: session.day)?.start
             else { return nil }
             return (week, session.feeling)
         }

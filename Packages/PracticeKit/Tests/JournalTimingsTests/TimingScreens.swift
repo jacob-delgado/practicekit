@@ -241,8 +241,8 @@ extension TimingScreens {
             _ = screens.journal.heldTempoLines(
                 of: [session], inARow: Self.inARow, calendar: screens.calendar)
             _ = history.lines.days(
-                of: TempoLine(song: screens.song, sectionID: nil),
-                before: screens.calendar.startOfDay(for: screens.now))
+                of: TempoLine(song: screens.song, sectionID: nil), before: session,
+                in: screens.calendar)
         }
     }
 

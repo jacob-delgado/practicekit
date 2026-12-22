@@ -103,17 +103,20 @@ struct ComparisonTests {
     }
 
     /// The first comparison's day, for someone who practices each day from
-    /// today: 5 days of practice more than a week back and 3 in the last
-    /// week, as the floors ask.
+    /// today: 5 days of practice a week or more back and 3 in the last 7
+    /// days, as the floors ask.
     @Test(arguments: [
-        // A first practice today: five days from today on, then a week.
-        (practiced: [0], first: 12),
+        // A first practice today: five days from today on, then 7 days.
+        (practiced: [0], first: 11),
         // Five days two weeks back, and the last two: today, practicing.
         (practiced: [-14, -13, -12, -11, -10, -2, -1], first: 0),
-        // The last four days: one more, then a week.
-        (practiced: [-3, -2, -1, 0], first: 9),
+        // Five days up to a week back, the last of them in the 30 days
+        // before the last 7, and the last two: today.
+        (practiced: [-11, -10, -9, -8, -7, -2, -1], first: 0),
+        // The last four days: one more, then 7 days.
+        (practiced: [-3, -2, -1, 0], first: 8),
         // Only two months back, which no comparison reaches: from today.
-        (practiced: [-64, -63, -62, -61, -60], first: 12),
+        (practiced: [-64, -63, -62, -61, -60], first: 11),
     ])
     func theFirstComparisonComesOnceEachSpanCanHoldEnoughDays(
         practiced: [Int], first: Int

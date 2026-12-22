@@ -9,14 +9,15 @@ extension ProgressModel {
     /// Late nights, breaks, lessons and slowing down, from the `reps` in
     /// `interval`, when there is enough to say.
     func noticed(
-        reps: [Noticed.Rep], lessonDays: [Date], for person: Person, in interval: DateInterval
+        reps: [Noticed.Rep], lessonDays: [DayNumber], for person: Person,
+        in interval: DateInterval
     ) throws -> [String] {
         let slowDowns = try journal.helpTaken(for: person, in: interval)
             .filter(\.suggestion.isSlowingDown).map(\.at)
         return [
             Noticed.lateNights(reps, calendar: calendar),
-            Noticed.breaks(reps, calendar: calendar),
-            Noticed.lessons(reps, lessonDays: lessonDays, calendar: calendar),
+            Noticed.breaks(reps),
+            Noticed.lessons(reps, lessonDays: lessonDays),
             Noticed.slowingDown(reps, slowDowns: slowDowns),
         ].compactMap { $0 }
     }

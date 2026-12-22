@@ -61,9 +61,13 @@ extension Journal {
 }
 
 extension HeldTempoLines {
-    /// `line`'s days before `day`, the start of a day, oldest first: what
-    /// a step passing on `day` steps from.
-    public func days(of line: TempoLine, before day: Date) -> [DayTempo] {
-        days(of: line).filter { $0.day < day }
+    /// `line`'s days before the day `session` counts for, oldest first,
+    /// as `calendar`, the calendar the lines were read in, names them:
+    /// what a step passing in `session` steps from.
+    public func days(
+        of line: TempoLine, before session: PracticeSession, in calendar: Calendar
+    ) -> [DayTempo] {
+        let day = session.day.start(in: calendar)
+        return days(of: line).filter { $0.day < day }
     }
 }

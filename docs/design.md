@@ -2829,8 +2829,9 @@ suggestion the user takes is recorded.
   has the keys (arrows, Return), and Edit → Find… (⌘F) moves them to the
   search; a double click or *Choose* charts the
   line, and a search matching none says "Nothing matches".
-- **Are you getting better?** The last 7 days against the 30 days before
-  them, for best clean tempo (first: it answers the question most
+- **Are you getting better?** The last 7 days, today's included, against
+  the 30 days before them, whole days where the person is, each session
+  on the day it began where it began, for best clean tempo (first: it answers the question most
   directly), clean reps, cold runs clean, chord changes per minute and
   cards right first time. Best clean tempo takes each song, part, scale or
   change's tempo held for 5 clean runs in a row each day (the slowest of
@@ -2857,7 +2858,8 @@ suggestion the user takes is recorded.
 - **Totals:** practiced, the day streak (one day off a week; and the
   longest), sessions, songs by status, cards learned, lessons.
 - **Charts** (hover for values; a table view for each; a chart over
-  days runs along the range's whole days to today, over All from its
+  days runs along the range's whole days to today, each session on the
+  day it began where it began, over All from its
   first day charted and a week at least, marked by day, week or month
   as the span needs and labeled with dates, so one day is one narrow
   bar or dot under its date, never a day spread over clock hours): each day's
@@ -2981,7 +2983,9 @@ suggestion the user takes is recorded.
   memory since passing clean, as a miss from memory is kept alike).
 - **What we noticed:** plain findings, each with its evidence: what changed
   after slowing down, breaks versus cold runs, late nights, before and after a
-  lesson, and *Not enough yet* where the data is thin.
+  lesson, and *Not enough yet* where the data is thin. Breaks and lessons
+  count days as sessions do, a rep on its session's day, so a sitting past
+  midnight is one day of practice; late nights go by the clock.
 
 ### Theory and cards
 

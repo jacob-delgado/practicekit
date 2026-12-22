@@ -281,15 +281,21 @@ struct NoticedTests {
 
     private static let monday = Date(timeIntervalSince1970: 1_796_342_400)  // 2026-12-07 00:00 UTC
 
-    /// `count` reps at `hour` on `day` (days after Monday), the first
+    /// The day `offset` days after Monday.
+    private static func day(_ offset: Int) -> DayNumber {
+        DayNumber(monday + Double(offset) * 86_400, in: calendar)
+    }
+
+    /// `count` reps in a session on `day` (days after Monday), at `hour`
+    /// of it, past 24 for a sitting played past midnight, the first
     /// `clean` of them clean.
     private static func reps(
-        _ count: Int, clean: Int, day: Int = 0, hour: Int = 18, cold: Bool = false
+        _ count: Int, clean: Int, day: Int = 0, hour: Double = 18, cold: Bool = false
     ) -> [Noticed.Rep] {
         (0..<count).map { index in
             Noticed.Rep(
-                at: monday + Double(day) * 86_400 + Double(hour) * 3_600 + Double(index),
-                isClean: index < clean, isColdRun: cold)
+                at: monday + Double(day) * 86_400 + hour * 3_600 + Double(index),
+                day: Self.day(day), isClean: index < clean, isColdRun: cold)
         }
     }
 
@@ -324,12 +330,32 @@ struct NoticedTests {
         let apart = [5, 8, 11].flatMap { Self.reps(3, clean: 1, day: $0, cold: true) }
 
         // Act
-        let finding = Noticed.breaks(close + apart, calendar: Self.calendar)
+        let finding = Noticed.breaks(close + apart)
 
         // Assert: day 0 has no day before it, so it doesn't count
         #expect(
             finding
                 == "After two or more days off, 33% of your cold runs are clean, against 100% after a day or less (from 9 and 6 cold runs)."
+        )
+    }
+
+    @Test func aSittingPastMidnightIsOnePracticeDay() {
+        // Arrange: a sitting begun late on day 0, its cold runs before
+        // midnight and the rest after; cold runs on days 3 and 8, two or
+        // more days off, and on days 4 and 5, a day or less
+        let late =
+            Self.reps(3, clean: 3, hour: 23.75, cold: true) + Self.reps(5, clean: 5, hour: 24.25)
+        let apart = [3, 8].flatMap { Self.reps(3, clean: 1, day: $0, cold: true) }
+        let close = [4, 5].flatMap { Self.reps(3, clean: 3, day: $0, cold: true) }
+
+        // Act
+        let finding = Noticed.breaks(late + apart + close)
+
+        // Assert: day 3 comes after two days off, the late sitting being
+        // day 0's alone
+        #expect(
+            finding
+                == "After two or more days off, 33% of your cold runs are clean, against 100% after a day or less (from 6 and 6 cold runs)."
         )
     }
 
@@ -340,10 +366,26 @@ struct NoticedTests {
         let after = Self.reps(20, clean: 18, day: 9)
 
         // Act
-        let finding = Noticed.lessons(
-            before + after, lessonDays: [Self.monday + 7 * 86_400], calendar: Self.calendar)
+        let finding = Noticed.lessons(before + after, lessonDays: [Self.day(7)])
 
         // Assert
+        #expect(
+            finding
+                == "In the week after a lesson, 90% of your reps are clean, against 50% in the week before (from 20 and 20 reps)."
+        )
+    }
+
+    @Test func aSittingPastMidnightIntoALessonDayIsInTheWeekBefore() {
+        // Arrange: a lesson on day 7; 10 reps on day 3, 5 clean, and 10 in
+        // a sitting begun late on day 6 and played past midnight, 5 clean;
+        // 20 on day 9, 18 clean
+        let before = Self.reps(10, clean: 5, day: 3) + Self.reps(10, clean: 5, day: 6, hour: 24.25)
+        let after = Self.reps(20, clean: 18, day: 9)
+
+        // Act
+        let finding = Noticed.lessons(before + after, lessonDays: [Self.day(7)])
+
+        // Assert: the late sitting's reps are day 6's
         #expect(
             finding
                 == "In the week after a lesson, 90% of your reps are clean, against 50% in the week before (from 20 and 20 reps)."
@@ -355,12 +397,18 @@ struct NoticedTests {
         // before, 6 clean; 20 in the ten after, 16 clean; one an hour later
         let slowed = Self.monday + 18.5 * 3_600
         let before = (0..<20).map {
-            Noticed.Rep(at: slowed - 590 + Double($0) * 20, isClean: $0 < 6, isColdRun: false)
+            Noticed.Rep(
+                at: slowed - 590 + Double($0) * 20, day: Self.day(0), isClean: $0 < 6,
+                isColdRun: false)
         }
         let after = (0..<20).map {
-            Noticed.Rep(at: slowed + 10 + Double($0) * 20, isClean: $0 < 16, isColdRun: false)
+            Noticed.Rep(
+                at: slowed + 10 + Double($0) * 20, day: Self.day(0), isClean: $0 < 16,
+                isColdRun: false)
         }
-        let later = [Noticed.Rep(at: slowed + 3_600, isClean: false, isColdRun: false)]
+        let later = [
+            Noticed.Rep(at: slowed + 3_600, day: Self.day(0), isClean: false, isColdRun: false)
+        ]
 
         // Act
         let finding = Noticed.slowingDown(before + after + later, slowDowns: [slowed])

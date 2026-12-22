@@ -12,9 +12,11 @@ struct RangeFiguresTests {
     /// Monday, December 7, 2026, at 09:00 UTC: the range's first day.
     private static let monday = Date(timeIntervalSince1970: 1_796_634_000)
 
-    private static var calendar: Calendar {
+    private static var calendar: Calendar { Self.calendar("GMT") }
+
+    private static func calendar(_ zone: String) -> Calendar {
         var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = .gmt
+        calendar.timeZone = TimeZone(identifier: zone) ?? .gmt
         return calendar
     }
 
@@ -42,13 +44,15 @@ struct RangeFiguresTests {
             person = try journal.addPerson(named: "Ana", role: .student)
         }
 
-        /// A 20-minute session at `start`: a missed cold run, then `clean`
-        /// reps, its one step paced at 10 minutes, felt as `feeling`.
+        /// A 20-minute session at `start`, on the day `calendar` names: a
+        /// missed cold run, then `clean` reps, its one step paced at 10
+        /// minutes, felt as `feeling`.
         func session(
-            at start: Date, clean: [Bool], feeling: PracticeSession.Feeling?
+            at start: Date, clean: [Bool], feeling: PracticeSession.Feeling?,
+            calendar: Calendar = RangeFiguresTests.calendar
         ) throws -> PracticeSession {
             let session = try journal.startSession(
-                for: person, song: song, steps: [(.song, 10)], at: start)
+                for: person, song: song, steps: [(.song, 10)], at: start, calendar: calendar)
             let step = try #require(session.orderedSteps.first)
             try journal.recordRep(
                 clean: false, coldRun: true, tempo: .song(speed: 0.8), in: step, at: start + 30)
@@ -79,7 +83,7 @@ struct RangeFiguresTests {
         figures.add([second], from: ana.journal)
 
         // Assert: the week's two sessions
-        let monday = Self.calendar.startOfDay(for: Self.monday)
+        let monday = DayNumber(Self.monday, in: Self.calendar)
         #expect(figures.count == 2)
         #expect(figures.feelings.map(\.feeling) == [.aboutRight])
         #expect(figures.clean.map(\.share) == [0.75, 0])
@@ -114,7 +118,8 @@ struct RangeFiguresTests {
         // then a scale step on no one scale
         let ana = try Practicing()
         let session = try ana.journal.startSession(
-            for: ana.person, song: ana.song, steps: [(.song, 10), (.scale, 5)], at: Self.monday)
+            for: ana.person, song: ana.song, steps: [(.song, 10), (.scale, 5)], at: Self.monday,
+            calendar: Self.calendar)
         let song = try #require(session.orderedSteps.first)
         let scale = try #require(session.orderedSteps.last)
         let at = (1...6).map { Self.monday + Double($0 * 10) }
@@ -145,5 +150,32 @@ struct RangeFiguresTests {
         #expect(figures.clean.map(\.share) == [0.6])
         #expect(figures.itemReps.map(\.at) == [at[1], at[3], at[4], at[5]])
         #expect(figures.itemReps.map(\.item) == [.song(ana.song), .song(ana.song), nil, nil])
+    }
+
+    @Test func aSessionPastMidnightCountsOnTheDayItBegan() throws {
+        // Arrange: Ana lives in New York; she practiced in Los Angeles from
+        // 11:40 PM the Sunday before the week, 2:40 AM Monday in New York,
+        // and from 11:40 PM on Tuesday, 2:40 AM Wednesday there
+        let ana = try Practicing()
+        let losAngeles = Self.calendar("America/Los_Angeles")
+        let sundayLate = Date(timeIntervalSince1970: 1_796_629_200)
+        let tuesdayLate = Date(timeIntervalSince1970: 1_796_802_000)
+        let sessions = try [sundayLate, tuesdayLate].map {
+            try ana.session(at: $0, clean: [true], feeling: .aboutRight, calendar: losAngeles)
+        }
+        let mondayInNewYork = Date(timeIntervalSince1970: 1_796_619_600)
+        var figures = RangeFigures(
+            span: DateInterval(start: mondayInNewYork, duration: 7 * 86_400),
+            calendar: Self.calendar("America/New_York"))
+
+        // Act
+        figures.add(sessions, from: ana.journal)
+
+        // Assert: Tuesday's alone, on Tuesday, its reps too
+        let tuesday = DayNumber(tuesdayLate, in: losAngeles)
+        #expect(figures.count == 1)
+        #expect(Array(figures.days.keys) == [tuesday])
+        #expect(figures.feelings.map(\.day) == [tuesday])
+        #expect(figures.reps.map(\.day) == [tuesday, tuesday])
     }
 }

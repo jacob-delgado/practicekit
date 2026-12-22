@@ -3,6 +3,7 @@ import Foundation
 import Journal
 import Library
 import Practice
+import PracticeVocabulary
 
 /// Where a pass leaves the tempo (docs/design.md, *The method*).
 extension SessionModel {
@@ -78,7 +79,7 @@ extension SessionModel {
 
     /// Works out where the step's pass leaves its tempo: the best this
     /// session has held over the step's own stretch, against the best held
-    /// on each earlier day.
+    /// on each day before the session's.
     func noteLadder() {
         guard run.step.kind.chartsRuns, let line = stepLine else { return }
         let calendar = Calendar.current
@@ -91,8 +92,8 @@ extension SessionModel {
             guard let pass = StepPass(ofStepOn: line, in: held) else { return }
             ladders[step] = PracticeProgress.TempoLadder(
                 passedBPM: pass.bpm, earlierDays: try earlierBestDays(on: pass.line),
-                fullSpeedBPM: fullSpeed, today: session.startedAt, calendar: calendar,
-                rules: rules)
+                fullSpeedBPM: fullSpeed, today: session.day.start(in: calendar),
+                calendar: calendar, rules: rules)
         }
     }
 
@@ -102,9 +103,9 @@ extension SessionModel {
     /// mid-session. Read again if that read failed.
     private func earlierBestDays(on line: TempoLine) throws -> [PracticeProgress.TempoLadder.Day] {
         let history = try songHistoryBefore ?? readSongHistoryBefore(of: line.song)
-        return history.lines.days(
-            of: line, before: Calendar.current.startOfDay(for: record.startedAt)
-        ).map { PracticeProgress.TempoLadder.Day(day: $0.day, bpm: $0.bpm) }
+        return history.lines.days(of: line, before: record, in: .current).map {
+            PracticeProgress.TempoLadder.Day(day: $0.day, bpm: $0.bpm)
+        }
     }
 
     /// The tempo line the step's runs chart on: its part's, or the whole

@@ -1,3 +1,4 @@
+import Coaching
 import Foundation
 import Journal
 import Practice
@@ -6,22 +7,10 @@ import PracticeVocabulary
 /// Are you getting better? (docs/design.md, *Progress*): the last 7 days
 /// against the 30 before them, measure by measure, best clean tempo first.
 extension ProgressModel {
-    /// The last 7 days and the 30 before them.
-    private struct Spans {
-        let recent: DateInterval
-        let before: DateInterval
-    }
-
     /// The last 7 days against the 30 before them, whatever the range shown.
     func measuresOfGettingBetter(for person: Person, now: Date) throws -> [Measure] {
-        guard let weekAgo = calendar.date(byAdding: .day, value: -7, to: now),
-            let monthBefore = calendar.date(byAdding: .day, value: -37, to: now)
-        else { return [] }
-        let spans = Spans(
-            recent: DateInterval(start: weekAgo, end: now),
-            before: DateInterval(start: monthBefore, end: weekAgo))
-        let recent = try journal.sessions(for: person, in: spans.recent)
-        let before = try journal.sessions(for: person, in: spans.before)
+        guard let spans = GettingBetterSpans(endingOn: now, calendar: calendar) else { return [] }
+        let (recent, before) = try journal.sessions(for: person, in: spans)
         return [
             try bestCleanTempo(recent: recent, before: before),
             Self.cleanReps(recent: recent, before: before),
@@ -89,7 +78,7 @@ extension ProgressModel {
                 toStart: "A session on a song starts with one."))
     }
 
-    private func chordChanges(of person: Person, in spans: Spans) throws -> Measure {
+    private func chordChanges(of person: Person, in spans: GettingBetterSpans) throws -> Measure {
         // Each pair against its own earlier drills: a hard new pair is
         // slower, not a sign the old one slipped.
         func byChange(in span: DateInterval) throws -> [String: [Int]] {
@@ -110,7 +99,9 @@ extension ProgressModel {
             ))
     }
 
-    private func cardsRightFirstTime(of person: Person, in spans: Spans) throws -> Measure {
+    private func cardsRightFirstTime(
+        of person: Person, in spans: GettingBetterSpans
+    ) throws -> Measure {
         let comparison = Comparison(
             recent: try rightFirstTime(of: person, in: spans.recent),
             before: try rightFirstTime(of: person, in: spans.before))

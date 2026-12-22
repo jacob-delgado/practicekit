@@ -231,18 +231,23 @@ public enum Noticed {
     /// Smallest gap in clean share worth saying, in percentage points.
     public static let gap = 10
 
-    /// One rep: when, whether clean, and whether it was the cold run.
+    /// One rep: when, on which day, whether clean, and whether it was the
+    /// cold run.
     public struct Rep: Sendable {
         /// When it was played.
         public let at: Date
+        /// The day it counts for: its session's, the day that began where
+        /// it began.
+        public let day: DayNumber
         /// Whether it was clean.
         public let isClean: Bool
         /// Whether it was the step's first try, before warming up.
         public let isColdRun: Bool
 
-        /// A rep at `at`.
-        public init(at: Date, isClean: Bool, isColdRun: Bool) {
+        /// A rep at `at`, in a session on `day`.
+        public init(at: Date, day: DayNumber, isClean: Bool, isColdRun: Bool) {
             self.at = at
+            self.day = day
             self.isClean = isClean
             self.isColdRun = isColdRun
         }
@@ -264,17 +269,15 @@ public enum Noticed {
 
     /// Cold runs after two or more days off against after a day or less.
     /// A practice day is one with any rep; the first has no break to measure.
-    public static func breaks(_ reps: [Rep], calendar: Calendar = .current) -> String? {
-        let days = Set(reps.map { calendar.startOfDay(for: $0.at) }).sorted()
-        var daysSince: [Date: Int] = [:]
+    public static func breaks(_ reps: [Rep]) -> String? {
+        let days = Set(reps.map(\.day)).sorted()
+        var daysSince: [DayNumber: Int] = [:]
         for (earlier, day) in zip(days, days.dropFirst()) {
-            daysSince[day] = calendar.dateComponents([.day], from: earlier, to: day).day
+            daysSince[day] = day.rawValue - earlier.rawValue
         }
         let cold = reps.filter(\.isColdRun)
-        let apart = cold.filter { (daysSince[calendar.startOfDay(for: $0.at)] ?? 0) >= 3 }
-        let close = cold.filter {
-            (1...2).contains(daysSince[calendar.startOfDay(for: $0.at)] ?? 0)
-        }
+        let apart = cold.filter { (daysSince[$0.day] ?? 0) >= 3 }
+        let close = cold.filter { (1...2).contains(daysSince[$0.day] ?? 0) }
         guard let (apartShare, closeShare) = compare(apart, close, floor: coldRunFloor) else {
             return nil
         }
@@ -283,19 +286,13 @@ public enum Noticed {
     }
 
     /// The week after each lesson day against the week before it.
-    public static func lessons(
-        _ reps: [Rep], lessonDays: [Date], calendar: Calendar = .current
-    ) -> String? {
+    public static func lessons(_ reps: [Rep], lessonDays: [DayNumber]) -> String? {
         let warm = reps.filter { !$0.isColdRun }
         var before: [Rep] = []
         var after: [Rep] = []
-        for lesson in lessonDays.map(calendar.startOfDay) {
-            guard let weekBefore = calendar.date(byAdding: .day, value: -7, to: lesson),
-                let dayAfter = calendar.date(byAdding: .day, value: 1, to: lesson),
-                let weekAfter = calendar.date(byAdding: .day, value: 8, to: lesson)
-            else { continue }
-            before += warm.filter { $0.at >= weekBefore && $0.at < lesson }
-            after += warm.filter { $0.at >= dayAfter && $0.at < weekAfter }
+        for lesson in lessonDays.map(\.rawValue) {
+            before += warm.filter { (lesson - 7..<lesson).contains($0.day.rawValue) }
+            after += warm.filter { (lesson + 1..<lesson + 8).contains($0.day.rawValue) }
         }
         guard let (afterShare, beforeShare) = compare(after, before, floor: repFloor) else {
             return nil
