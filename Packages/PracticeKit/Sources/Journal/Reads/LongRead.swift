@@ -19,7 +19,15 @@ public struct SessionsRead: Equatable, Sendable {
     }
 }
 
-/// The journal's one long read in flight: a newer read or a removal
+/// Who reads at length. Each keeps one long read in flight: its newer
+/// read ends its older one, and leaves another reader's alone, so two
+/// windows on two screens of one person don't end each other's reads.
+enum LongReader: Hashable, CaseIterable {
+    /// Progress's tempo history and range figures.
+    case progress
+}
+
+/// A reader's one long read in flight: its newer read or a removal
 /// cancels it, then waits for its end.
 @MainActor
 final class LongRead {

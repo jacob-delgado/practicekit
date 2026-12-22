@@ -35,7 +35,7 @@ extension Journal {
         var overALoop = ColdRunsOverALoop()
         var songs = SongsByRecord()
         try await readSliceBySlice(
-            of: person, before: end, calendar: calendar,
+            as: .progress, SessionSlicing(of: person, before: end), calendar: calendar,
             each: { sessions in
                 // The slice's songs and reviewed songs, many to a fetch:
                 // its readers read each one's song.
