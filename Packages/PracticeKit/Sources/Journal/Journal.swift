@@ -65,6 +65,8 @@ public final class Journal {
     /// whatever changed it: a person setting it, or accepting a
     /// reviewer's suggestion. Set by whoever holds the journal, so every
     /// window shows the song where it now belongs, from this one place.
+    /// Whoever hears it may read or write: a write of theirs comes after
+    /// the one heard, and says only a status it changes itself.
     public var onSongStatusChange: (@MainActor () -> Void)?
     /// Whether the write under way changed a song's status.
     var changesAStatus = false
@@ -139,8 +141,11 @@ public final class Journal {
         assert(!isWriting, "A journal write called another")
         defer { changesAStatus = false }
         let result = try saving(work)
-        // Once the write is over, so whoever hears it may read, or write.
-        if changesAStatus { onSongStatusChange?() }
+        // Once the write is over, its flag cleared first: a write whoever
+        // hears it makes is then a write of its own, after this one.
+        let changedAStatus = changesAStatus
+        changesAStatus = false
+        if changedAStatus { onSongStatusChange?() }
         return result
     }
 
