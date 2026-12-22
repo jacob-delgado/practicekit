@@ -3564,8 +3564,8 @@ A report is one `.practicekit` file sent by AirDrop, Messages, Mail or Files.
   *File › Put Back* (⌘⌫, in place of *Move to Trash…*, as Finder's File
   menu swaps them) while the row is chosen, which shows "“Harbor Road”
   Is in the Trash", "Moved to the Trash yesterday. Put it back to
-  practice with it again. Emptying the Trash removes it for good; its
-  practice history is kept." ("just now" within the minute), with *Put
+  practice it again. Emptying the Trash removes it for good; its
+  practice history stays." ("just now" within the minute), with *Put
   Back*. Put Back moves the folder back into the library's Songs folder,
   then the history notes it, in one turn, and opens the song once the
   library read again lists it, the Trash's screen showing till then; a
