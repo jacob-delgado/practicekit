@@ -73,8 +73,10 @@ final class SongRemoval {
     /// The song waiting for the person to confirm.
     var asked: Asked?
     /// Why the last song confirmed, or put back, wasn't moved, to say so,
-    /// and what the person can do about it.
-    struct Problem: Equatable {
+    /// and what the person can do about it: each one said another, its
+    /// words alike or not, so the alert that showed one clears only it.
+    struct Problem: Equatable, Identifiable {
+        let id = UUID()
         let title: String
         let sentence: String
         /// What Try Again does; nil where trying again can't help.
@@ -382,8 +384,9 @@ struct ConfirmsSongRemoval: ViewModifier {
             ) { problem in
                 if let again = problem.tryAgain {
                     Button("Try Again") {
-                        // On the next turn, once the alert has let
-                        // `problem` go, so a second failure is said again.
+                        // On the next turn, once the alert has closed, so a
+                        // second failure opens one of its own; said sooner,
+                        // it stays all the same (`hasProblem`).
                         Task { removal.tryAgain(again) }
                     }
                 }
@@ -411,11 +414,14 @@ struct ConfirmsSongRemoval: ViewModifier {
         }
     }
 
+    /// Whether a problem is said; dismissed, the alert clears the one it
+    /// showed, and only it.
     private var hasProblem: Binding<Bool> {
-        Binding {
+        let shown = removal.problem?.id
+        return Binding {
             removal.problem != nil
         } set: {
-            if !$0 { removal.problem = nil }
+            if !$0 { removal.problem.dismiss(shown) }
         }
     }
 }
