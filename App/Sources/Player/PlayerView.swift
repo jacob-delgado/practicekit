@@ -175,7 +175,6 @@ struct PlayerView: View {
                 model.reportPlaying()
                 model.saveNow()
                 // Undo can't show what it changed once the song is closed.
-                undoManager?.removeAllActions(withTarget: model)
                 model.chordLane.undo.close()
                 model.tempoEditor?.close()
             }
