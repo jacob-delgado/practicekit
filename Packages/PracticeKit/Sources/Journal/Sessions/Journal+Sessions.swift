@@ -252,9 +252,17 @@ extension Journal {
     public func practiceDays(
         for person: Person, in interval: DateInterval, calendar: Calendar = .current
     ) throws -> [Date: JournalDay.Kind] {
-        var kinds = Dictionary(
-            uniqueKeysWithValues: try days(for: person, in: interval, calendar: calendar)
-                .map { ($0.day, $0.kind) })
+        try practiceDays(
+            in: try days(for: person, in: interval, calendar: calendar), for: person,
+            in: interval, calendar: calendar)
+    }
+
+    /// The practice days of `days`, `person`'s in `interval`, with their
+    /// lesson days, which are full.
+    func practiceDays(
+        in days: [JournalDay], for person: Person, in interval: DateInterval, calendar: Calendar
+    ) throws -> [Date: JournalDay.Kind] {
+        var kinds = Dictionary(uniqueKeysWithValues: days.map { ($0.day, $0.kind) })
         for lesson in try lessonDays(for: person, in: interval, calendar: calendar) {
             kinds[lesson] = .full
         }
