@@ -18,14 +18,15 @@ struct SessionSavedSheet: View {
     @State private var isAddingNote = false
     @FocusState private var isEditingNote: Bool
 
-    /// "12 min, 30 sec", and after a loop was played, "(time on loops
+    /// "12 minutes, 30 seconds", written out as the quiz's time is, and
+    /// after a loop was played, "(time on loops
     /// counts)": it counts as any other, which a student who spent it on
     /// one lick doubts. Under a minute, not "0 sec", which reads as
     /// nothing practiced.
     private var time: String {
         guard model.elapsed >= 60 else { return "Under a minute" }
         let time = Duration.seconds(model.elapsed.rounded()).formatted(
-            .units(allowed: [.minutes, .seconds]))
+            .units(allowed: [.minutes, .seconds], width: .wide))
         return model.hasPlayedALoop ? "\(time) (time on loops counts)" : time
     }
 
@@ -251,7 +252,7 @@ private struct ColdRunMilestoneLine: View {
 }
 
 #Preview("Stopped early") {
-    savedPreview(PreviewLibrary.practiced(), song: PreviewLibrary.typicalSong) {
+    savedPreview(PreviewLibrary.practiced(), song: PreviewLibrary.typicalSong, minutes: 7) {
         $0.askToStop()
         $0.stop()
     }
@@ -309,16 +310,17 @@ private struct ColdRunMilestoneLine: View {
     return savedPreview(library, song: PreviewLibrary.longTitleSong) { $0.finish() }
 }
 
-/// Session Saved after a 15-minute session on `song` with `drills`: a
-/// clean cold run, then a streak on the song's step, when there is one,
-/// played at the song's tempo with the guitar `guitar`; then `end` on the
-/// last step.
+/// Session Saved after a 15-minute session on `song` with `drills`,
+/// started `minutes` ago: a clean cold run, then a streak on the song's
+/// step, when there is one, played at the song's tempo with the guitar
+/// `guitar`; then `end` on the last step.
 @MainActor
 private func savedPreview(
     _ library: PreviewLibrary, song: Song?, guitar: GuitarPart = .heard,
-    drills: [Drill.Slot] = [.warmUp], end: (SessionModel) -> Void
+    drills: [Drill.Slot] = [.warmUp], minutes: Double = 14.5, end: (SessionModel) -> Void
 ) -> some View {
-    let flow = SessionFlow.preview(library, song: song, drills: drills)
+    let flow = SessionFlow.preview(
+        library, song: song, drills: drills, startedAt: .now.addingTimeInterval(-minutes * 60))
     if let session = flow.session {
         // The cold run where the plan has it, a step of its own or the
         // song's first; then the reps in the song's step.

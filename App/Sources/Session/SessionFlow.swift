@@ -41,13 +41,17 @@ final class SessionFlow {
     }
 
     /// Starts a session for `person` with the plan Today shows, of
-    /// `songs`, its steps telling `stepClick`: starting is approving it. A
+    /// `songs`, its steps telling `stepClick`, at `date` (a preview's
+    /// earlier, to show a summary's time): starting is approving it. A
     /// plan left showing past the hour after tuning, as suggested, is
     /// suggested again first, so it opens by tuning. A plan on a part
     /// removed in another window as it started doesn't start: Today reads
     /// the song again, and says so, for the person to see the plan and
     /// start again.
-    func start(person: Person?, today: TodayModel, songs: [Song], stepClick: any StepClick) {
+    func start(
+        person: Person?, today: TodayModel, songs: [Song], stepClick: any StepClick,
+        at date: Date = .now
+    ) {
         today.replan()
         guard let person, let draft = today.draft else {
             problem = "Choose who's practicing, what to work on and how long, then start."
@@ -65,7 +69,7 @@ final class SessionFlow {
                 targets: today.targets(songs: songs),
                 rules: today.rules,
                 playableSongs: Set(songs.filter(\.isPlayable).map(\.id)),
-                stepClick: stepClick)
+                stepClick: stepClick, at: date)
             today.sittingStarted()
             problem = nil
         } catch SessionPlan.Failure.tooShort(let minimum) {
@@ -125,18 +129,18 @@ final class SessionFlow {
 /// A session as previews show it.
 extension SessionFlow {
     /// A session started as Today starts one, for `library`'s person:
-    /// `minutes` on `song` with `drills`. When it can't start, ``problem``
-    /// says why.
+    /// `minutes` on `song` with `drills`, `startedAt` then. When it can't
+    /// start, ``problem`` says why.
     static func preview(
         _ library: PreviewLibrary, minutes: Int = 15, song: Song?,
-        drills: [Drill.Slot] = [.warmUp]
+        drills: [Drill.Slot] = [.warmUp], startedAt: Date = .now
     ) -> SessionFlow {
         let today = TodayModel.preview(
             library, length: .preset(minutes), song: song, drills: drills)
         let flow = SessionFlow(journal: library.journal)
         flow.start(
             person: library.person, today: today, songs: PreviewLibrary.songs,
-            stepClick: MetronomeModel(offline: true))
+            stepClick: MetronomeModel(offline: true), at: startedAt)
         return flow
     }
 }
