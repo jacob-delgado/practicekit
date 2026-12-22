@@ -7,12 +7,7 @@ public enum PracticeProgress {
     /// Whether `reps` (clean or not, in order) passed: the method's
     /// ``PracticeMethod/cleanInARow`` clean in a row.
     public static func passed(_ reps: [Bool]) -> Bool {
-        var run = 0
-        for isClean in reps {
-            run = isClean ? run + 1 : 0
-            if run >= PracticeMethod.cleanInARow { return true }
-        }
-        return false
+        PracticeMethod.holds(reps)
     }
 
     /// Whether an item is stuck: its last `rules.stuckDays` practice days,

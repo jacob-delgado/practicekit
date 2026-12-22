@@ -38,9 +38,17 @@ public enum RepCoverage: Hashable, Sendable {
 }
 
 extension RepCoverage {
-    /// What kind of coverage it is, as a rep keeps it.
-    enum Kind: String, CaseIterable {
-        case song, section, loop, click
+    /// What kind of coverage it is, as a rep keeps it: its raw value is
+    /// the stored format.
+    public enum Kind: String, CaseIterable, Sendable {
+        /// The whole song.
+        case song
+        /// A section, kept beside it.
+        case section
+        /// A plain loop.
+        case loop
+        /// The click alone.
+        case click
     }
 
     /// What kind of coverage it is.
@@ -86,34 +94,12 @@ extension SessionStep {
     /// song, in order: a run in a row is one stretch's, so a run over
     /// something else ends it, a plain loop over another passage too.
     var stretches: [Stretch] {
-        var stretches: [Stretch] = []
-        for rep in orderedReps {
-            let coverage = rep.covered
-            if let last = stretches.last, last.coverage == coverage,
-                coverage != .loop || Self.isSame(last.loop, rep.loop)
-            {
-                stretches[stretches.count - 1].reps.append(rep)
-            } else {
-                stretches.append(Stretch(coverage: coverage, loop: rep.loop, reps: [rep]))
-            }
-        }
-        return stretches
-    }
-
-    /// Whether a run over `later` goes on from one over `earlier`: the
-    /// same passage, or either kept without its loop.
-    private static func isSame(_ earlier: RepLoop?, _ later: RepLoop?) -> Bool {
-        guard let earlier, let later else { return true }
-        return earlier.isSame(as: later.seconds)
+        Stretches.split(orderedReps, coverage: \.covered, isLoop: { $0 == .loop }, loop: \.loop)
     }
 
     /// Reps played back to back over the same, and the loop the first was
     /// played over.
-    struct Stretch {
-        let coverage: RepCoverage
-        let loop: RepLoop?
-        var reps: [RepRecord]
-    }
+    typealias Stretch = Stretches.Stretch<RepRecord, RepCoverage>
 }
 
 extension Journal {
