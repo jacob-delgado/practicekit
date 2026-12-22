@@ -73,16 +73,19 @@ struct ChordLaneView: View {
         .lineLimit(1)
     }
 
-    /// The capo that makes the song's chords easiest, when there are
-    /// chords, the person's capo isn't there and the Key control doesn't
-    /// offer it already: "Easier with capo 3: G shapes."
+    /// The capo that makes the song's chords easier than the person's
+    /// does, when there are chords and the Key control doesn't offer it
+    /// already: "Easier with capo 3: G shapes.", or "Easier with no capo:
+    /// G shapes."
     @ViewBuilder private var easierCapo: some View {
-        if lane.hasChords, let easiest = model.easiestCapo, easiest.fret > 0,
-            easiest.fret != model.yourCapo, !model.offersBesideKey(capo: easiest.fret)
+        if lane.hasChords, let easier = model.easierCapo, !model.offersBesideKey(capo: easier.fret)
         {
             HStack {
-                Text("Easier with capo \(easiest.fret): \(easiest.shapes) shapes.")
-                Button("Use Capo \(easiest.fret)") { model.yourCapo = easiest.fret }
+                Text(
+                    easier.fret == 0
+                        ? "Easier with no capo: \(easier.shapes) shapes."
+                        : "Easier with capo \(easier.fret): \(easier.shapes) shapes.")
+                Button(PlayerModel.capoAction(easier.fret)) { model.yourCapo = easier.fret }
             }
             .font(.callout)
         }
@@ -407,9 +410,10 @@ struct ChordNameSheet: View {
     }
 #endif
 
-#Preview("Chords behind your capo at 2") {
+#Preview("Chords in G behind your capo at 2, easier with none") {
     let model = PlayerModel.preview().keepingChords(PlayerModel.previewChords)
     model.chordLane.beats = PlayerModel.previewBeats
+    model.likelyKey = ModalScale(home: PitchClass(7), mode: .ionian)
     model.yourCapo = 2
     return ChordLaneView(model: model)
         .frame(width: 720)

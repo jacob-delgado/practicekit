@@ -28,8 +28,10 @@ struct TuningSheet: View {
                                     ? "Easiest as it is: \(easiest.shapes) shapes, no capo."
                                     : "Easiest: capo \(easiest.fret), \(easiest.shapes) shapes.")
                             Spacer()
-                            if easiest.fret != model.yourCapo {
-                                Button("Use Capo \(easiest.fret)") { model.yourCapo = easiest.fret }
+                            if let easier = model.easierCapo {
+                                Button(PlayerModel.capoAction(easier.fret)) {
+                                    model.yourCapo = easier.fret
+                                }
                             }
                         }
                     }

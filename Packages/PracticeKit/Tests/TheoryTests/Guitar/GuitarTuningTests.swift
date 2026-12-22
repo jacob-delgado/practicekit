@@ -72,14 +72,14 @@ struct GuitarTuningTests {
 
     @Test(arguments: [
         (10, false, 3, 7), (0, false, 0, 0), (3, false, 1, 2), (5, true, 1, 4), (11, false, 4, 7),
-        (9, true, 0, 9),
+        (9, true, 0, 9), (9, false, 0, 9), (4, false, 0, 4),
     ])
     func theEasiestCapoGivesOpenShapes(tonic: Int, minor: Bool, fret: Int, shapes: Int) throws {
         // Act
         let advice = try #require(Capo.easiest(tonic: PitchClass(tonic), isMinor: minor))
 
         // Assert: B♭ is G shapes at capo 3, C needs none, E♭ is D at 1,
-        // F minor is Em at 1, B is G at 4, A minor needs none
+        // F minor is Em at 1, B is G at 4, A minor, A and E need none
         #expect(advice.fret == fret)
         #expect(advice.shapes.value == shapes)
     }
@@ -104,6 +104,56 @@ struct GuitarTuningTests {
         // Assert: B♭ major is G shapes at capo 3; A minor up a fret, Am at
         // 1; G Mixolydian and D Dorian need none; E♭ on a guitar a half
         // step down plays E shapes
+        #expect(advice.fret == fret)
+        #expect(advice.shapes == shapes)
+    }
+
+    /// The capo to move to from the person's, no capo among the frets
+    /// weighed: offered where its shapes are easier than the ones the
+    /// person's capo gives.
+    @Test(arguments: [
+        (7, false, 2, 0, 7), (0, false, 5, 0, 0), (10, false, 1, 3, 7), (4, true, 3, 0, 4),
+    ])
+    func aCapoEasierThanThePersonsIsOffered(
+        tonic: Int, minor: Bool, current: Int, fret: Int, shapes: Int
+    ) throws {
+        // Act
+        let advice = try #require(
+            Capo.easier(than: current, tonic: PitchClass(tonic), isMinor: minor))
+
+        // Assert: G behind capo 2 plays barre F shapes, easier with none;
+        // C behind capo 5 plays G shapes high up, easier as C; B♭ behind
+        // capo 1 plays A shapes, easier as G at 3; E minor behind capo 3
+        // plays barre C♯m shapes, easier with none
+        #expect(advice.fret == fret)
+        #expect(advice.shapes.value == shapes)
+    }
+
+    /// A capo as easy as the easiest is left where it is: an open key
+    /// needs none, and a capo whose shapes are as easy isn't moved.
+    @Test(arguments: [(7, false, 0), (9, false, 2), (4, false, 2), (10, false, 3), (9, true, 0)])
+    func aCapoAsEasyAsTheEasiestIsLeftWhereItIs(tonic: Int, minor: Bool, current: Int) {
+        // Act
+        let advice = Capo.easier(than: current, tonic: PitchClass(tonic), isMinor: minor)
+
+        // Assert: G with none; A behind capo 2, G shapes; E behind capo 2,
+        // D shapes; B♭ behind capo 3, G shapes; A minor with none
+        #expect(advice == nil)
+    }
+
+    /// The capo to offer for a key as shown: G major behind capo 2 is
+    /// easier with none, and A minor up a fret with no capo is easier at 1.
+    @Test(arguments: [
+        (ModalScale(home: PitchClass(7), mode: .ionian), KeyShift.none, 2, 0, "G"),
+        (ModalScale(home: PitchClass(9), mode: .aeolian), KeyShift.up(1), 0, 1, "Am"),
+    ])
+    func theCapoToOfferFollowsTheKey(
+        key: ModalScale, shift: KeyShift, current: Int, fret: Int, shapes: String
+    ) throws {
+        // Act
+        let advice = try #require(Capo.easier(than: current, for: key, movedBy: shift))
+
+        // Assert
         #expect(advice.fret == fret)
         #expect(advice.shapes == shapes)
     }

@@ -85,6 +85,46 @@ final class TuningUITests: UITestCase {
         XCTAssertFalse(shift.firstMatch.exists)
     }
 
+    /// A capo whose shapes are harder than the song's own is offered off,
+    /// in Tuning and Capo and in the chord lane: G behind capo 2 plays
+    /// barre F shapes. The only check of the offers' glue
+    /// (`PlayerModel.easierCapo`, read by `TuningSheet` and
+    /// `ChordLaneView`), whose rule
+    /// `GuitarTuningTests.aCapoEasierThanThePersonsIsOffered` pins.
+    @MainActor
+    func testACapoHarderThanTheSongsOwnShapesIsOfferedOff() throws {
+        // Arrange: Song Chorded, heard as G, its chords shown
+        let app = FixtureLibrary(songs: ["Song Chorded"]).launch()
+        app.outlines["Songs"].staticTexts["Song Chorded"].click()
+        XCTAssertTrue(app.buttons["Play"].appears(within: 10), "the song open")
+        app.typeKey("c", modifierFlags: [.command, .control])
+        app.buttons["Tuning and capo: Standard"].click()
+        XCTAssertTrue(app.sheets.firstMatch.appears(within: 10), "Tuning and Capo open")
+
+        // Act: a capo on the guitar's fret 2
+        app.sheets.buttons["Raise Your capo"].click()
+        app.sheets.buttons["Raise Your capo"].click()
+
+        // Assert: the sheet offers taking it off
+        XCTAssertTrue(app.sheets.buttons["Take Capo Off"].appears(within: 5), "off offered")
+
+        // Act: Done
+        app.sheets.buttons["Done"].click()
+
+        // Assert: the chord lane says why
+        let said = "Easier with no capo: G shapes."
+        let offer = app.staticTexts.matching(
+            NSPredicate(format: "label == %@ OR value == %@", said, said)
+        ).firstMatch
+        XCTAssertTrue(offer.appears(within: 5), said)
+
+        // Act: taken off
+        app.buttons["Take Capo Off"].click()
+
+        // Assert
+        XCTAssertTrue(offer.disappears(within: 5), "no offer once the capo is off")
+    }
+
     @MainActor
     func testTheBandsCapoGoesUpToTheTwelfthFret() throws {
         // Arrange
