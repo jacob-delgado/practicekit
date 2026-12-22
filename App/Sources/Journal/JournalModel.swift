@@ -1,3 +1,4 @@
+import Accessibility
 import Foundation
 import Journal
 import Library
@@ -34,6 +35,10 @@ final class JournalModel {
     @ObservationIgnored private let between: @MainActor () async -> Void
     /// Nothing read, before a first read: the month a first read reads.
     @ObservationIgnored private let unread: MonthRead
+    /// The first of the month last asked for: the one shown, or one being
+    /// read. A move steps from it and a refresh reads it, so a click
+    /// during a read counts and a refresh can't undo it.
+    @ObservationIgnored private var asked: Date
 
     /// `person`'s journal, showing the month of `now` once read, each part
     /// of a month's read in a turn of its own, ended by `between`.
@@ -48,6 +53,7 @@ final class JournalModel {
         unread = MonthRead(
             person: person?.id,
             month: Calendar.current.dateInterval(of: .month, for: now)?.start ?? now)
+        asked = unread.month
     }
 
     /// Whether the month shown has been read: before, the page shows its
@@ -106,9 +112,9 @@ final class JournalModel {
         monthRead.days.first { calendar.isDate($0.day, inSameDayAs: date) }
     }
 
-    /// Reads the month shown again.
+    /// Reads the month last asked for again.
     func refresh() {
-        load(month)
+        load(asked)
     }
 
     /// Reads `month`, the first of a month, and shows it once all of it is
@@ -116,10 +122,11 @@ final class JournalModel {
     /// month shown. The read's first part runs at once, in the caller's
     /// turn.
     private func load(_ month: Date) {
+        asked = month
         loading?.cancel()
         guard let person, let interval = calendar.dateInterval(of: .month, for: month)
         else {
-            shown = .read(MonthRead(person: person?.id, month: month))
+            show(MonthRead(person: person?.id, month: month))
             return
         }
         loading = Task.immediate { [weak self] in
@@ -127,10 +134,11 @@ final class JournalModel {
         }
     }
 
-    /// Shows the month `offset` months from the one shown;
-    /// if it can't be read, the month shown stays, and Try Again reads it.
+    /// Shows the month `offset` months from the one last asked for, which
+    /// a read under way may not show yet; if it can't be read, the month
+    /// shown stays, and Try Again reads it.
     func showMonth(_ offset: Int) {
-        load(calendar.date(byAdding: .month, value: offset, to: month) ?? month)
+        load(calendar.date(byAdding: .month, value: offset, to: asked) ?? asked)
     }
 
     func isLessonDay(_ date: Date) -> Bool {
@@ -177,18 +185,31 @@ final class JournalModel {
 /// between parts is left out, never read.
 extension JournalModel {
     /// Reads `month`, the first of the month `interval`, for `person`;
-    /// Try Again reads it anew.
+    /// Try Again reads it anew. A month that can't be read is asked for no
+    /// more: the month shown stays, and a move steps from it.
     private func read(_ month: Date, for person: Person, in interval: DateInterval) async {
         let problem = LibraryProblems.Problem.notRead("this month's practice")
         let readAgain: @MainActor () -> Void = { [weak self] in self?.load(month) }
-        await problems.attempt(problem, beginAgain: readAgain) { [self] in
+        let isRead = await problems.attempt(problem, beginAgain: readAgain) { [self] in
             do {
-                shown = .read(try await read(month, for: person, in: interval, now: .now))
+                show(try await read(month, for: person, in: interval, now: .now))
             } catch is CancellationError {
                 // A newer read, or a removal, took over: the month shown
                 // stays.
             }
         }
+        if !isRead, !Task.isCancelled { asked = self.month }
+    }
+
+    /// Shows `read`, and says its month to VoiceOver when it is another
+    /// month than the one shown: the title changes silently.
+    private func show(_ read: MonthRead) {
+        let moved = read.month != month
+        shown = .read(read)
+        guard moved else { return }
+        AccessibilityNotification.Announcement(
+            read.month.formatted(.dateTime.month(.wide).year())
+        ).post()
     }
 
     /// `person`'s practice in `month`, the first of the month `interval`,
