@@ -113,6 +113,10 @@ final class ScaleStepUITests: UITestCase {
             ].exists)
     }
 
+    /// Along the way, Edit › Undo I Know This One ends with the step's
+    /// view: the only check of `ScaleView`'s glue into `UndoOffers`, whose
+    /// rules `UndoOffersTests` pins. Left offered, it would call into the
+    /// session's scale once the session had let it go.
     @MainActor
     func testIKnowThisOnePassesTheScaleAndCanBeUndone() throws {
         // Arrange: the scale step
@@ -144,6 +148,18 @@ final class ScaleStepUITests: UITestCase {
 
         // Assert
         XCTAssertTrue(know.appears(within: 5))
+
+        // Act: known again, then the session stopped and its summary closed
+        know.click()
+        XCTAssertTrue(passed.appears(within: 5), "known again")
+        app.stopSession()
+        app.sheets.buttons["Done"].click()
+        XCTAssertTrue(
+            app.staticTexts["How long do you plan to practice?"].appears(within: 10),
+            "back on Today, the step gone")
+
+        // Assert: nothing left to undo
+        XCTAssertFalse(app.offersUndo(), "Undo I Know This One went with the step")
     }
 
     @MainActor
@@ -352,5 +368,19 @@ final class ScaleStepUITests: UITestCase {
         // Assert: reviewed once it is up, with nothing to count
         let reviewed = app.staticTexts.matching(NSPredicate(format: "value == 'Reviewed.'"))
         XCTAssertTrue(reviewed.firstMatch.appears(within: 30))
+    }
+}
+
+extension XCUIApplication {
+    /// Whether Edit › Undo is offered, read with the menu open, as its
+    /// items are checked as it opens.
+    @MainActor
+    fileprivate func offersUndo(file: StaticString = #filePath, line: UInt = #line) -> Bool {
+        menuBars.menuBarItems["Edit"].click()
+        let undo = menuItems["undo:"]
+        XCTAssertTrue(undo.appears(within: 5), "Edit opens", file: file, line: line)
+        let isOffered = undo.isEnabled
+        typeKey(.escape, modifierFlags: [])
+        return isOffered
     }
 }

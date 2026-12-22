@@ -60,6 +60,11 @@ struct ScaleView: View {
                 model.isChoosing = false
             }
         }
+        .onAppear { model.undo.open(on: undoManager) }
+        .onChange(of: undoManager) { _, undoManager in model.undo.open(on: undoManager) }
+        // Undo can't show what it changed once the step has gone, and the
+        // session that holds the model may go with it.
+        .onDisappear { model.undo.close() }
     }
 
     private func header(_ step: ScaleStep) -> some View {
@@ -314,14 +319,11 @@ extension ScaleView {
     /// Marks the scale known, which Edit › Undo can take back.
     fileprivate func know() {
         model.know()
-        undoManager?.registerUndo(withTarget: model) { model in
-            MainActor.assumeIsolated { model.undoKnown() }
-        }
-        undoManager?.setActionName("I Know This One")
+        model.undo.offer("I Know This One") { [weak model] in model?.undoKnown() }
     }
 
     fileprivate func undoKnown() {
-        undoManager?.removeAllActions(withTarget: model)
+        model.undo.withdraw()
         model.undoKnown()
     }
 }
