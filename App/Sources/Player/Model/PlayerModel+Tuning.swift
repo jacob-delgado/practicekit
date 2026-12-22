@@ -82,14 +82,17 @@ extension PlayerModel {
     /// move, which the button beside the line makes, called easier where
     /// it isn't the easiest, as the chord lane calls it: a capo up to the
     /// 7th is moved only to shapes as easy as its own or easier, so a
-    /// song in A behind capo 7 reads "Easier with capo 2: G shapes."
-    /// Where none is and the person's capo isn't the easiest, which the
-    /// advice leaves on, that capo and its shapes: "Keep your capo on
-    /// fret 2: G shapes." Nil where ``easiestCapo`` is.
+    /// song in A behind capo 7 reads "Easier with capo 2: G shapes.";
+    /// and after it, what the move leaves where the person's capo is the
+    /// band's (``bandsPartLeft``). Where none is and the person's capo
+    /// isn't the easiest, which the advice leaves on, that capo and its
+    /// shapes: "Keep your capo on fret 2: G shapes." Nil where
+    /// ``easiestCapo`` is.
     var easiestCapoSaid: String? {
         guard let easiest = easiestCapo else { return nil }
         if let easier = easierCapo {
-            return easier.fret == easiest.fret ? Self.easiest(easier) : Self.easier(easier)
+            let move = easier.fret == easiest.fret ? Self.easiest(easier) : Self.easier(easier)
+            return [move, bandsPartLeft].compactMap(\.self).joined(separator: " ")
         }
         if yourCapo != easiest.fret, let key = keyAdvisedIn,
             let shapes = HeardKey(recorded: key, shift: keyShift)
@@ -112,6 +115,19 @@ extension PlayerModel {
         capo.fret == 0
             ? "Easier with no capo: \(capo.shapes) shapes."
             : "Easier with capo \(capo.fret): \(capo.shapes) shapes."
+    }
+
+    /// What a move of the person's capo leaves where it is the band's,
+    /// whose shapes a tab or chord sheet of the record writes: the
+    /// record's own part, played there. "The record's part is played at
+    /// capo 7." Nil with no capo, one of the person's own, or Key shifted,
+    /// where the band's fret no longer plays along with the song: the note
+    /// goes with the chord lane's offer (Key unshifted), never with Key's
+    /// row's (Key shifted).
+    private var bandsPartLeft: String? {
+        guard yourCapo > 0, keyShift == .none, !songTuning.playsOwnShapes(capo: yourCapo)
+        else { return nil }
+        return "The record's part is played at capo \(yourCapo)."
     }
 
     /// The easier capo beside the Key control, while the key is shifted.
