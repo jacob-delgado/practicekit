@@ -139,7 +139,7 @@ struct GuitarTuningTests {
     /// capo costs a fret or two: a teacher never takes it off.
     @Test(arguments: [
         (7, false, 0), (9, false, 2), (4, false, 2), (10, false, 3), (9, true, 0), (0, false, 5),
-        (2, true, 5), (9, true, 5), (4, false, 4),
+        (2, true, 5), (9, true, 5), (4, false, 4), (7, false, 12),
     ])
     func aCapoAsEasyAsTheEasiestIsLeftWhereItIs(tonic: Int, minor: Bool, current: Int) {
         // Act
@@ -149,7 +149,9 @@ struct GuitarTuningTests {
         // D shapes; B♭ behind capo 3, G shapes; A minor with none; C behind
         // capo 5, G shapes, which miss C's barre F; D minor behind capo 5,
         // Am shapes, which miss its barre Gm and B♭; A minor behind capo
-        // 5, Em shapes, which miss its F; E behind capo 4, C shapes
+        // 5, Em shapes, which miss its F; E behind capo 4, C shapes; G
+        // behind capo 12, its own shapes, which a capo that high costs
+        // nothing to leave on
         #expect(advice == nil)
     }
 
