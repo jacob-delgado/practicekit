@@ -1,4 +1,5 @@
 import Foundation
+import PracticeVocabulary
 
 /// What one step of a session came to, as the journal and a report say
 /// it: a song step's first run, its reps after the cold run over its own
@@ -288,17 +289,19 @@ extension Journal {
     /// actor: about 3 ms a session on a decade's history.
     public static let sessionsTalliedAPart = 8
 
-    /// What each step of `person`'s finished sessions with `ids`, begun
-    /// in `interval`, came to, by session and then by the step's order,
-    /// as ``tally(of:calendar:)`` says it. Read afresh by id, so a
-    /// session no longer kept is left out, never read: a page reads a
-    /// few sessions at a time, with its turn ended between.
+    /// What each step of `person`'s finished sessions with `ids`, on the
+    /// days that begin in `interval` in `calendar` (``days(for:in:calendar:)``),
+    /// came to, by session and then by the step's order, as
+    /// ``tally(of:calendar:)`` says it. Read afresh by id, so a session no
+    /// longer kept is left out, never read: a page reads a few sessions
+    /// at a time, with its turn ended between.
     public func tallies(
         ofSessions ids: [UUID], of person: Person, in interval: DateInterval,
         calendar: Calendar = .current
     ) throws -> [UUID: [Int: StepTally]] {
+        let days = DayNumber.rawValues(beginningIn: interval, in: calendar)
         let sessions = try Self.withReps(
-            SessionsWanted(of: person, in: interval).oldestFirst(withIDs: ids), in: context)
+            SessionsWanted(of: person, days: days).oldestFirst(withIDs: ids), in: context)
         let read = try tallyReads(
             for: sessions.flatMap(\.orderedSteps), of: person, calendar: calendar)
         var tallies: [UUID: [Int: StepTally]] = [:]

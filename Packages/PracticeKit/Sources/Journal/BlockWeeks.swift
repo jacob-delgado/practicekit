@@ -86,9 +86,7 @@ public struct BlockWeek: Equatable, Sendable {
     /// practice still to be counted in.
     public func daysToCome(at date: Date, calendar: Calendar = .current) -> Int {
         let daysIn =
-            calendar.dateComponents(
-                [.day], from: calendar.startOfDay(for: start), to: calendar.startOfDay(for: date)
-            ).day ?? 0
+            DayNumber(date, in: calendar).rawValue - DayNumber(start, in: calendar).rawValue
         return min(max(6 - daysIn, 0), 7)
     }
 }
@@ -100,7 +98,9 @@ extension Journal {
     static let blockWeeksAPart = 4
 
     /// Every week of the block `date` falls in, from its first, weeks
-    /// counted from the person's first session like ``blockPosition``.
+    /// counted from the day of the person's first session like
+    /// ``blockPosition``, each session and play counted as practice on
+    /// the day it counts for.
     /// Empty before they first practiced. A week met the goal when it had
     /// `goalDays` practice days, short ones included. A song's tempo is
     /// the one held for `inARow` clean runs in a row of the whole song, as
@@ -120,19 +120,13 @@ extension Journal {
             let reading = readingContext()
             // The first session as one row, as blockPosition reads it, not
             // every session to take the first.
-            guard
-                let first = try reading.fetch(
-                    Self.firstSessionWanted(of: person, before: .distantFuture)
-                ).first?.startedAt,
+            guard let first = try reading.fetch(Self.firstSessionWanted(of: person)).first?.day,
                 let position = Self.blockPosition(
-                    of: date, from: first, blockWeeks: blockWeeks, calendar: calendar),
-                let start = calendar.date(
-                    byAdding: .day, value: (position.block - 1) * blockWeeks * 7,
-                    to: calendar.startOfDay(for: first))
+                    of: DayNumber(date, in: calendar), from: first, blockWeeks: blockWeeks)
             else { return [] }
             let block = BlockReading(
-                person: person, firstDay: start, goalDays: goalDays, inARow: inARow,
-                calendar: calendar, reading: reading)
+                person: person, firstDay: first.rawValue + (position.block - 1) * blockWeeks * 7,
+                goalDays: goalDays, inARow: inARow, calendar: calendar, reading: reading)
             var weeks: [BlockWeek] = []
             for part in stride(from: 0, to: blockWeeks, by: Self.blockWeeksAPart) {
                 if part > 0 { try await between() }
@@ -182,44 +176,43 @@ extension Journal {
 @MainActor
 private struct BlockReading {
     let person: Person
-    /// The block's first day.
-    let firstDay: Date
+    /// The block's first day, a ``DayNumber`` raw value.
+    let firstDay: Int
     let goalDays: Int
     let inARow: Int
     let calendar: Calendar
     let reading: ModelContext
 
     /// The block's weeks `numbers`, counted from 0, read afresh in three
-    /// fetches: their sessions with their steps and reps, their plays
-    /// counted as practice, and their lessons.
+    /// fetches by their days: their sessions with their steps and reps,
+    /// their plays counted as practice, and their lessons.
     func weeks(_ numbers: Range<Int>) throws -> [BlockWeek] {
-        let weeks = numbers.compactMap { index -> (Int, DateInterval)? in
-            guard let start = calendar.date(byAdding: .day, value: index * 7, to: firstDay),
-                let end = calendar.date(byAdding: .day, value: 7, to: start)
-            else { return nil }
-            return (index, DateInterval(start: start, end: end))
+        let weeks = numbers.compactMap { index -> (Int, DayNumber)? in
+            DayNumber(rawValue: firstDay + index * 7).map { (index, $0) }
         }
-        guard let first = weeks.first?.1.start, let last = weeks.last?.1.end else { return [] }
-        let span = DateInterval(start: first, end: last)
+        guard let first = weeks.first?.1.rawValue, let last = weeks.last?.1.rawValue else {
+            return []
+        }
+        let span = first..<last + 7
         let sessions = try Journal.withReps(
-            SessionsWanted(of: person, in: span).oldestFirst(), in: reading)
-        let plays = try reading.fetch(Journal.countedPlaysWanted(of: person, in: span))
-        let lessons = try reading.fetch(
-            Journal.lessonsWanted(of: person, in: span, calendar: calendar))
-        return weeks.map { index, week in
-            let days = Journal.days(
-                of: sessions.filter { week.start <= $0.startedAt && $0.startedAt < week.end },
-                plays: plays.filter { week.start <= $0.startedAt && $0.startedAt < week.end },
-                calendar: calendar)
-            let lessonDays = lessons.map { $0.day.start(in: calendar) }
-                .filter { week.start <= $0 && $0 < week.end }
-            return self.week(index + 1, from: week.start, days: days, lessonDays: Set(lessonDays))
+            SessionsWanted(of: person, days: span).oldestFirst(), in: reading)
+        let plays = try reading.fetch(Journal.countedPlaysWanted(of: person, days: span))
+        let lessons = try reading.fetch(Journal.lessonsWanted(of: person, days: span))
+        return weeks.map { index, start in
+            let days = start.rawValue..<start.rawValue + 7
+            let journalDays = Journal.days(
+                of: sessions.filter { days.contains($0.dayValue) },
+                plays: plays.filter { days.contains($0.dayValue) }, calendar: calendar)
+            let lessonDays = lessons.map(\.day).filter { days.contains($0.rawValue) }
+            return week(
+                index + 1, from: start.start(in: calendar), days: journalDays,
+                lessonDays: Set(lessonDays))
         }
     }
 
     /// Week `number`, beginning on `start`: `days` and `lessonDays`.
     private func week(
-        _ number: Int, from start: Date, days: [JournalDay], lessonDays: Set<Date>
+        _ number: Int, from start: Date, days: [JournalDay], lessonDays: Set<DayNumber>
     ) -> BlockWeek {
         let practice = Journal.practiceDays(in: days, lessonDays: lessonDays)
         let full = practice.values.filter { $0 == .full }.count

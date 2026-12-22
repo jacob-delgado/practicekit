@@ -235,8 +235,8 @@ final class ProgressModel {
                 .domain.lowerBound
         let span = DateInterval(start: start, end: now)
         let (history, sessions) = try await readSessions(into: &figures, for: person, in: span)
-        let practiced = Array(try journal.practiceDays(for: person, in: all).keys)
-        figures.streak = Streak.days(practiced: Set(practiced), today: now, calendar: calendar)
+        let practiced = Set(try journal.practiceDays(for: person, in: all, calendar: calendar).keys)
+        figures.streak = Streak.days(practiced: practiced, today: DayNumber(now, in: calendar))
         let lessonDays = try journal.lessonDays(for: person, in: span, calendar: calendar)
         figures.lessons = lessonDays.count
         // Song places, read once for the groups and the chart's Can Play
@@ -259,7 +259,8 @@ final class ProgressModel {
         figures.bestTimes = bestTimes(of: sessions.itemReps)
         figures.measures = try measuresOfGettingBetter(for: person, now: now)
         figures.firstComparison = Self.firstComparison(
-            after: practiced, now: now, measures: figures.measures, calendar: calendar)
+            after: practiced.map { $0.start(in: calendar) }, now: now,
+            measures: figures.measures, calendar: calendar)
         figures.hasNothingYet =
             figures.streak.longest == 0 && !hasDrilledAChange && figures.cards.boxes.isEmpty
             && figures.quizDays == 0 && figures.songsByStatus.isEmpty && figures.scaleStages.isEmpty
@@ -283,10 +284,11 @@ final class ProgressModel {
             of: person, before: span.end, inARow: AppSettings.rules.cleanToPass,
             calendar: calendar, each: { [journal] in sessions.add($0, from: journal) },
             sessionsRead: { [weak self] in self?.noteRead($0) })
+        let played = try journal.countedPlaySeconds(for: person, in: span, calendar: calendar)
         let minutes = Self.minutesByDay(
             sessions,
-            playedSeconds: try journal.countedPlaySeconds(
-                for: person, in: span, calendar: calendar))
+            playedSeconds: Dictionary(
+                uniqueKeysWithValues: played.map { ($0.key.start(in: calendar), $0.value) }))
         figures.feelingsByWeek = Self.feelings(of: sessions.feelings, calendar: calendar)
         figures.minutesPracticed = Int(minutes.map(\.practiced).reduce(0, +).rounded())
         figures.sessionCount = sessions.count

@@ -98,35 +98,29 @@ public enum GettingBetter {
 /// Days in a row by the method's rule: one day off a week is fine, and a
 /// second within seven days of it ends the run.
 public enum Streak {
-    /// The current run of practice days and the longest ever; both count
-    /// practice days, not calendar days. Today isn't missed until it ends.
+    /// The current run of practice days and the longest ever, as of
+    /// `today`; both count practice days, not calendar days. Today isn't
+    /// missed until it ends.
     public static func days(
-        practiced: Set<Date>, today: Date, calendar: Calendar = .current
+        practiced: Set<DayNumber>, today: DayNumber
     ) -> (current: Int, longest: Int) {
-        let days = Set(practiced.map { calendar.startOfDay(for: $0) })
-        let today = calendar.startOfDay(for: today)
-        guard var day = days.min() else { return (0, 0) }
+        let days = Set(practiced.map(\.rawValue))
+        guard let first = days.min(), first <= today.rawValue else { return (0, 0) }
         var run = 0
         var longest = 0
-        var lastMissed: Date?
-        while day <= today {
+        var lastMissed: Int?
+        for day in first...today.rawValue {
             if days.contains(day) {
                 run += 1
                 longest = max(longest, run)
-            } else if day < today, run > 0 {
-                if let lastMissed, Self.days(from: lastMissed, to: day, calendar) < 7 {
+            } else if day < today.rawValue, run > 0 {
+                if let lastMissed, day - lastMissed < 7 {
                     run = 0
                 }
                 lastMissed = run > 0 ? day : nil
             }
-            guard let next = calendar.date(byAdding: .day, value: 1, to: day) else { break }
-            day = next
         }
         return (run, longest)
-    }
-
-    private static func days(from start: Date, to end: Date, _ calendar: Calendar) -> Int {
-        calendar.dateComponents([.day], from: start, to: end).day ?? 0
     }
 }
 

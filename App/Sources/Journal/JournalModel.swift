@@ -97,10 +97,10 @@ final class JournalModel {
         return Array(symbols[first...] + symbols[..<first])
     }
 
-    /// Every day with practice or a quiz, newest first.
+    /// Every day with practice or a quiz, newest first: a practice day
+    /// as the journal counts it, at its start here.
     var entryDates: [Date] {
-        Set(monthRead.days.map { calendar.startOfDay(for: $0.day) } + monthRead.quizzes.keys)
-            .sorted(by: >)
+        Set(monthRead.days.map(\.day) + monthRead.quizzes.keys).sorted(by: >)
     }
 
     /// The quiz taken on `date`'s day, if any.
@@ -249,7 +249,9 @@ extension JournalModel {
             await between()
             try Task.checkCancellation()
             let some = Array(ids[part..<min(part + Journal.sessionsTalliedAPart, ids.count)])
-            for (id, tallies) in try journal.tallies(ofSessions: some, of: person, in: interval) {
+            for (id, tallies) in try journal.tallies(
+                ofSessions: some, of: person, in: interval, calendar: calendar)
+            {
                 read.details[id] = SessionDetails(
                     ending: endings[id] ?? .finished, tallies: tallies)
             }
@@ -257,7 +259,7 @@ extension JournalModel {
         await between()
         read.blockWeeks = try await journal.blockWeeks(
             for: person, at: now, blockWeeks: rules.blockWeeks, goalDays: rules.weeklyDays,
-            inARow: rules.cleanToPass, between: between)
+            inARow: rules.cleanToPass, calendar: calendar, between: between)
         read.blockDaysToCome = read.blockWeeks.reduce(into: [:]) {
             $0[$1.number] = $1.daysToCome(at: now, calendar: calendar)
         }
@@ -271,7 +273,7 @@ extension JournalModel {
         of month: Date, for person: Person, in interval: DateInterval, now: Date
     ) throws -> MonthRead {
         var read = MonthRead(person: person.id, month: month)
-        read.days = try journal.days(for: person, in: interval)
+        read.days = try journal.days(for: person, in: interval, calendar: calendar)
         read.quizzes = try Dictionary(
             QuizScoring.days(
                 from: QuizRecords.answers(in: journal, for: person, during: interval)
@@ -297,7 +299,8 @@ extension JournalModel {
             let episodes = try journal.help(in: session)
             if !episodes.isEmpty { read.help[session.id] = episodes }
         }
-        read.block = try journal.blockPosition(for: person, at: now, blockWeeks: rules.blockWeeks)
+        read.block = try journal.blockPosition(
+            for: person, at: now, blockWeeks: rules.blockWeeks, calendar: calendar)
         return read
     }
 

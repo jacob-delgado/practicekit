@@ -334,9 +334,12 @@ final class TodayModel {
             days: (0..<7).compactMap {
                 calendar.date(byAdding: .day, value: $0, to: interval.start)
             },
-            practice: try journal.practiceDays(for: person, in: interval),
+            practice: Dictionary(
+                uniqueKeysWithValues: try journal.practiceDays(
+                    for: person, in: interval, calendar: calendar
+                ).map { ($0.key.start(in: calendar), $0.value) }),
             firstPracticeDay: try journal.firstPracticeDay(
-                of: person, before: now, calendar: calendar),
+                of: person, before: now, calendar: calendar)?.start(in: calendar),
             today: today)
         lessonDays = try journal.lessonDays(for: person, in: interval, calendar: calendar)
         let scales = try journal.scaleFacts(for: person, rules: rules)
