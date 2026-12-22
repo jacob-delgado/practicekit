@@ -37,6 +37,7 @@ struct SetlistsView: View {
             Divider()
             detail.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
+        .navigationTitle("Setlists")
         .task { model.refresh() }
         .onChange(of: model.isAskingForNewSetlist, initial: true) { _, isAsking in
             guard isAsking else { return }

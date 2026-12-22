@@ -173,7 +173,8 @@ final class QuizUITests: UITestCase {
     /// one question ends the day's quiz, the nine not reached counted as
     /// missed and no second start offered; the results list the questions
     /// above the ratings, and a first day's charts say "Not enough yet"
-    /// once a section; the results pass the audit.
+    /// once a section; the results pass the audit. Along the way, the
+    /// window is titled for the screen it shows.
     @MainActor
     func testLeavingAfterOneQuestionEndsTheDaysQuizAndEachStepPassesTheAudit() throws {
         // Arrange
@@ -181,6 +182,7 @@ final class QuizUITests: UITestCase {
         let app = openQuiz()
 
         // Act & Assert: the start, a question, then it answered
+        XCTAssertTrue(app.windows["Daily Quiz"].appears(within: 5), "the window titled Daily Quiz")
         try app.auditAccessibility()
         app.buttons["Start Today's Quiz"].click()
         XCTAssertTrue(app.buttons["quiz-right-choice"].appears(within: 5))
