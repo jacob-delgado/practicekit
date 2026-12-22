@@ -2,6 +2,7 @@ import Coaching
 import Journal
 import Library
 import Practice
+import PracticeVocabulary
 import SwiftUI
 
 /// Session saved: what happened, then how it felt (docs/design.md,
@@ -102,11 +103,14 @@ struct SessionSavedSheet: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 6) {
-                GridRow {
+                // On the first line's baseline, as the rows below: after a
+                // loop, the time wraps.
+                GridRow(alignment: .firstTextBaseline) {
                     Text("Time")
                     // The values take the rest of the width, so a long one
                     // wraps there rather than squeezing its label.
-                    Text(time).frame(maxWidth: .infinity, alignment: .leading)
+                    Text(time).fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 // Only a song has a cold run: the first play of the day. A
                 // later sitting's is its first run, an ordinary rep.
@@ -245,6 +249,13 @@ private struct ColdRunMilestoneLine: View {
     }
 }
 
+#Preview("Finished, after a loop") {
+    savedPreview(
+        PreviewLibrary.practiced(), song: PreviewLibrary.typicalSong,
+        repsOver: .section(id: SectionID(), name: "Chorus", loop: 40...60)
+    ) { $0.finish() }
+}
+
 #Preview("Finished, the cold run apart from the song's changes") {
     savedPreview(
         PreviewLibrary.practiced(), song: PreviewLibrary.typicalSong, drills: [.warmUp, .changes]
@@ -312,12 +323,13 @@ private struct ColdRunMilestoneLine: View {
 
 /// Session Saved after a 15-minute session on `song` with `drills`,
 /// started `minutes` ago: a clean cold run, then a streak on the song's
-/// step, when there is one, played at the song's tempo with the guitar
-/// `guitar`; then `end` on the last step.
+/// step over `stretch`, when there is one, played at the song's tempo
+/// with the guitar `guitar`; then `end` on the last step.
 @MainActor
 private func savedPreview(
     _ library: PreviewLibrary, song: Song?, guitar: GuitarPart = .heard,
-    drills: [Drill.Slot] = [.warmUp], minutes: Double = 14.5, end: (SessionModel) -> Void
+    drills: [Drill.Slot] = [.warmUp], minutes: Double = 14.5,
+    repsOver stretch: PlayedStretch = .wholeSong, end: (SessionModel) -> Void
 ) -> some View {
     let flow = SessionFlow.preview(
         library, song: song, drills: drills, startedAt: .now.addingTimeInterval(-minutes * 60))
@@ -335,6 +347,12 @@ private func savedPreview(
                 tempoBPM: fullSpeed, fullSpeedBPM: fullSpeed, guitar: guitar))
         session.record(.clean)
         if let reps = session.kinds.lastIndex(of: .song) { session.go(to: reps) }
+        if stretch != .wholeSong {
+            session.previewShows(
+                HowPlayed(
+                    tempoBPM: fullSpeed, fullSpeedBPM: fullSpeed, guitar: guitar,
+                    covering: stretch))
+        }
         for rep in [Rep.miss, .clean, .clean, .clean] { session.record(rep) }
         session.go(to: session.kinds.count - 1)
         end(session)
