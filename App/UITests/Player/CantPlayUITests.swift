@@ -67,7 +67,7 @@ final class CantPlayUITests: UITestCase {
         XCTAssertTrue(app.staticTexts["Can't Play “Song Mismatched”"].appears(within: 10))
         XCTAssertTrue(app.buttons["Show in Finder"].exists)
         XCTAssertTrue(app.buttons["Import Again…"].exists)
-        XCTAssertFalse(app.buttons["Open Sound Settings…"].exists)
+        XCTAssertFalse(app.buttons["Open Sound Settings"].exists)
     }
 
     @MainActor
@@ -84,7 +84,7 @@ final class CantPlayUITests: UITestCase {
 
         // Assert: Sound settings and Try Again, not a new import
         XCTAssertTrue(app.staticTexts["Can't Play “Song A”"].appears(within: 10))
-        XCTAssertTrue(app.buttons["Open Sound Settings…"].exists)
+        XCTAssertTrue(app.buttons["Open Sound Settings"].exists)
         XCTAssertTrue(app.buttons["Try Again"].exists)
         XCTAssertFalse(app.buttons["Import Again…"].exists)
     }

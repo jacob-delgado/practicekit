@@ -135,7 +135,7 @@ final class PlayUITests: UITestCase {
         app.buttons["Turn Amp On"].click()
 
         // Assert: not playing to silence, and the way to allow it
-        XCTAssertTrue(app.buttons["Open Privacy Settings…"].appears(within: 5))
+        XCTAssertTrue(app.buttons["Open Privacy Settings"].appears(within: 5))
         XCTAssertFalse(app.buttons["Turn Amp Off"].exists)
     }
 

@@ -124,7 +124,7 @@ final class LooperUITests: UITestCase {
 
         // Assert: Play says why, and the looper is still to start, as
         // nothing plays to loop over
-        XCTAssertTrue(app.buttons["Open Privacy Settings…"].appears(within: 5))
+        XCTAssertTrue(app.buttons["Open Privacy Settings"].appears(within: 5))
         XCTAssertTrue(app.buttons["Start Looper"].exists)
         XCTAssertFalse(app.buttons["Stop Looper"].exists)
     }
