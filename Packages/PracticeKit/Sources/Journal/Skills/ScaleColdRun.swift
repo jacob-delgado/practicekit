@@ -86,13 +86,22 @@ extension Journal {
             FetchDescriptor<ScaleColdRun>(
                 predicate: #Predicate { $0.progress.person.persistentModelID == id },
                 sortBy: [SortDescriptor(\.playedAt)]))
-        return Dictionary(
-            grouping: runs.map {
-                ColdRunPlayed(
-                    scaleID: $0.progress.scaleID, at: $0.playedAt, isClean: $0.isClean,
-                    relearnedPart: $0.relearnedPart)
-            },
-            by: \.scaleID)
+        return Dictionary(grouping: runs.map(ColdRunPlayed.init), by: \.scaleID)
+    }
+
+    /// Every run from memory of `person`'s that slipped, putting a part of
+    /// its scale's gate back to pass again, oldest first: one fetch of
+    /// those runs alone, where reading every run to find them read years
+    /// of clean checks for nothing.
+    public func scaleSlips(for person: Person) throws -> [ColdRunPlayed] {
+        let id = person.persistentModelID
+        return try context.fetch(
+            FetchDescriptor<ScaleColdRun>(
+                predicate: #Predicate {
+                    $0.progress.person.persistentModelID == id && $0.relearnedPart != nil
+                },
+                sortBy: [SortDescriptor(\.playedAt)])
+        ).map(ColdRunPlayed.init)
     }
 
     /// `person`'s progress on `scaleID`, which a run from memory needs.
@@ -101,5 +110,14 @@ extension Journal {
             throw Failure.scaleNotStarted
         }
         return progress
+    }
+}
+
+extension ColdRunPlayed {
+    /// `run`'s values.
+    init(_ run: ScaleColdRun) {
+        self.init(
+            scaleID: run.progress.scaleID, at: run.playedAt, isClean: run.isClean,
+            relearnedPart: run.relearnedPart)
     }
 }
