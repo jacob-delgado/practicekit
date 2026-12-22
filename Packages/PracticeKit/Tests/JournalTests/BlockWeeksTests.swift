@@ -21,7 +21,9 @@ struct BlockWeeksTests {
         return journal
     }
 
-    private static let monday = Date(timeIntervalSince1970: 1_796_342_400)  // 2026-12-07 00:00 UTC
+    /// Friday, December 4, 2026, 00:00 UTC, which these tests call Monday.
+
+    private static let monday = Date(timeIntervalSince1970: 1_796_342_400)
     private static let day = 86_400.0
 
     private static var calendar: Calendar {
@@ -571,16 +573,16 @@ struct BlockWeekFigureTests {
         (-3.0, 7), (0.5, 6), (3.5, 3), (6.5, 0), (9.0, 0),
     ])
     func aWeeksDaysToComeAreThoseAfterToday(daysIn: Double, toCome: Int) {
-        // Arrange: a week from Monday, in UTC
+        // Arrange: a week from Friday, December 4, in UTC
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = .gmt
-        let monday = Date(timeIntervalSince1970: 1_796_342_400)
+        let friday = Date(timeIntervalSince1970: 1_796_342_400)
         let week = BlockWeek(
-            number: 2, start: monday, fullDays: 0, shortDays: 0, practicedScales: false,
+            number: 2, start: friday, fullDays: 0, shortDays: 0, practicedScales: false,
             songs: [:], metGoal: false)
 
         // Act
-        let days = week.daysToCome(at: monday + daysIn * 86_400, calendar: calendar)
+        let days = week.daysToCome(at: friday + daysIn * 86_400, calendar: calendar)
 
         // Assert: today is one of the days past, a week ahead all to come
         #expect(days == toCome)

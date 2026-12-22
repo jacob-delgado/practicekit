@@ -11,7 +11,8 @@ private let songA = SongID()
 /// the song, and only over what passes the step.
 @MainActor
 struct CleanRunTests {
-    private static let monday = Date(timeIntervalSince1970: 1_796_342_400)  // 2026-12-07 00:00 UTC
+    /// Friday, December 4, 2026, 00:00 UTC, which these tests call Monday.
+    private static let monday = Date(timeIntervalSince1970: 1_796_342_400)
 
     /// A rep: clean or missed, the cold run or not, at a tempo, over what
     /// of the song.

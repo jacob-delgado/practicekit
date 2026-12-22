@@ -10,7 +10,8 @@ private let songB = SongID()
 
 @MainActor
 struct SessionTests {
-    private static let monday = Date(timeIntervalSince1970: 1_796_342_400)  // 2026-12-07 00:00 UTC
+    /// Friday, December 4, 2026, 00:00 UTC, which these tests call Monday.
+    private static let monday = Date(timeIntervalSince1970: 1_796_342_400)
 
     private static var calendar: Calendar {
         var calendar = Calendar(identifier: .gregorian)

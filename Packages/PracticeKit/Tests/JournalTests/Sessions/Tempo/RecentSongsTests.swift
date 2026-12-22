@@ -11,7 +11,8 @@ private let songC = SongID()
 /// only: what Today's reviews play through, and where each was left off.
 @MainActor
 struct RecentSongsTests {
-    private static let monday = Date(timeIntervalSince1970: 1_796_342_400)  // 2026-12-07 00:00 UTC
+    /// Friday, December 4, 2026, 00:00 UTC, which these tests call Monday.
+    private static let monday = Date(timeIntervalSince1970: 1_796_342_400)
     private static let day: TimeInterval = 86_400
 
     private static var calendar: Calendar {
