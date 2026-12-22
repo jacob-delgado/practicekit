@@ -276,8 +276,11 @@ final class CoachUITests: UITestCase {
             ]
             .exists)
 
-        // Act: point at today on Progress's chart of the song
+        // Act: point at today on Progress's chart of the song, once the
+        // sidebar the mixer had put away is back as the session closes
         app.sheets.buttons["Done"].click()
+        XCTAssertTrue(
+            app.outlines["Songs"].satisfies(within: 5) { $0.isHittable }, "the sidebar back")
         app.outlines["Songs"].staticTexts["Progress"].click()
         let title = "Fastest 5 clean runs in a row: Song 120"
         XCTAssertTrue(app.staticTexts[title].appears(within: 10))
