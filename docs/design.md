@@ -2051,7 +2051,9 @@ suggestion the user takes is recorded.
   journal decides, as another window may have changed them since; a
   change made there since stays, and ends Undo and Redo here. While a
   draft is found, "Finding chords…" and a spinner stand in Find Chords'
-  place, and "No chords yet…" stays where there were none. Chords all
+  place, and where there were none, the lane says "No chords yet: a
+  first draft is being found from the sound.", not asking for a chord,
+  as one added then would make the draft be refused. Chords all
   taken out, by Remove or by Undo, read as none: the lane says "No
   chords yet…" again, with no easier capo, and Find Chords asks
   nothing. A draft refused for chords changed while it was found says
