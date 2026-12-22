@@ -1,6 +1,7 @@
 import XCTest
 
 final class PlayUITests: UITestCase {
+    /// Along the way, the window is titled for the page it shows.
     @MainActor
     func testThePedalboardTurnsPedalsOnAndPassesTheAudit() throws {
         // Arrange
@@ -16,6 +17,7 @@ final class PlayUITests: UITestCase {
         // Assert
         XCTAssertEqual(drive.value as? Int, 1)
         XCTAssertTrue(app.sliders["Gain"].exists, "each knob is a slider to VoiceOver")
+        XCTAssertTrue(app.windows["Play"].exists, "the window titled Play")
         try app.auditAccessibility()
     }
 
