@@ -230,10 +230,13 @@ struct RunThroughOutcome: View {
             session.answer(.ended(.stopped))
         } prepared: { library in
             stoppedReview(of: PreviewLibrary.typicalSong, in: library)
-            status = SongStatusModel(
+            let model = SongStatusModel(
                 for: library.person, journal: library.journal,
                 problems: library.problems.owned(by: nil))
-            status?.refresh()
+            // Heard as a window hears it, so Move to Working On shows.
+            library.journal.onSongStatusChange = { [weak model] in model?.refresh() }
+            model.refresh()
+            status = model
         }
         .focusedSceneValue(\.player, PlayerModel.preview())
         .environment(status)
