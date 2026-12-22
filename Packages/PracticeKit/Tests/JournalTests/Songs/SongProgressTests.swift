@@ -214,7 +214,7 @@ struct SongProgressTests {
         #expect(try journal.songPracticedLast(for: alex, among: [songA, songB]) == songA)
     }
 
-    @Test func timeOnASongSplitsPracticeFromJustPlaying() throws {
+    @Test func timeOnASongSplitsPracticeFromJustPlaying() async throws {
         // Arrange
         let journal = try Journal.inMemory(knowing: songA, songB)
         let sam = try journal.addPerson(named: "Sam", role: .student)
@@ -229,14 +229,14 @@ struct SongProgressTests {
         try journal.finish(other, at: Self.start + 4_900, pausedSeconds: 0)
 
         // Act
-        let time = try journal.time(on: songA, for: sam)
+        let time = try await journal.time(on: songA, for: sam)
 
         // Assert
         #expect(time.practiceSeconds == 600)
         #expect(time.playingSeconds == 180)
     }
 
-    @Test func comingBackAfterCanPlayIsARevisit() throws {
+    @Test func comingBackAfterCanPlayIsARevisit() async throws {
         // Arrange
         let journal = try Journal.inMemory(knowing: songA, songB)
         let sam = try journal.addPerson(named: "Sam", role: .student)
@@ -249,13 +249,13 @@ struct SongProgressTests {
         try journal.recordPlay(of: songA, for: sam, from: Self.start + 2 * 86_400, seconds: 60)
 
         // Assert: counted from the first time it could be played
-        #expect(try journal.time(on: songA, for: sam).revisits == 2)
+        #expect(try await journal.time(on: songA, for: sam).revisits == 2)
     }
 
     /// A pause adds its play to the time the player holds, which reads
     /// nothing at play or pause: the sum must be what a read would say.
     @Test(arguments: [(1_500.0, false), (3_000.0, false), (3_000.0, true)])
-    func aPlayAddedToTheTimeHeldIsWhatAFreshReadSays(began: Double, counted: Bool) throws {
+    func aPlayAddedToTheTimeHeldIsWhatAFreshReadSays(began: Double, counted: Bool) async throws {
         // Arrange: Sam's session on the song and a play of it, then Can
         // Play; his time on it as the player read it
         let journal = try Journal.inMemory(knowing: songA, songB)
@@ -265,7 +265,7 @@ struct SongProgressTests {
         try journal.finish(session, at: Self.start + 600, pausedSeconds: 0)
         try journal.recordPlay(of: songA, for: sam, from: Self.start + 1_000, seconds: 120)
         try journal.setStatus(.ableToPlay, of: songA, for: sam, at: Self.start + 2_000)
-        let held = try journal.time(on: songA, for: sam)
+        let held = try await journal.time(on: songA, for: sam)
 
         // Act: a play kept at a pause, begun before Can Play or after it,
         // and counted as practice or not
@@ -275,12 +275,12 @@ struct SongProgressTests {
         let added = held.adding(play)
 
         // Assert
-        #expect(added == (try journal.time(on: songA, for: sam)))
+        #expect(added == (try await journal.time(on: songA, for: sam)))
         #expect(added.revisits == (began > 2_000 ? 1 : 0))
         #expect(added.canPlaySince == Self.start + 2_000)
     }
 
-    @Test func aMomentOfPlayingIsNotRecorded() throws {
+    @Test func aMomentOfPlayingIsNotRecorded() async throws {
         // Arrange
         let journal = try Journal.inMemory(knowing: songA, songB)
         let sam = try journal.addPerson(named: "Sam", role: .student)
@@ -289,7 +289,7 @@ struct SongProgressTests {
         try journal.recordPlay(of: songA, for: sam, from: Self.start, seconds: 0.4)
 
         // Assert
-        #expect(try journal.time(on: songA, for: sam).playingSeconds == 0)
+        #expect(try await journal.time(on: songA, for: sam).playingSeconds == 0)
     }
 
     @Test func eachStatusSaysWhenItWasReached() throws {
@@ -334,7 +334,7 @@ struct SongProgressTests {
         #expect(try journal.canPlayDates(for: sam) == [songA: Self.start + 200])
     }
 
-    @Test func revisitsCountFromTheFirstTimeThoughLearnedAgain() throws {
+    @Test func revisitsCountFromTheFirstTimeThoughLearnedAgain() async throws {
         // Arrange: played the day after it could be, then moved back
         let journal = try Journal.inMemory(knowing: songA, songB)
         let sam = try journal.addPerson(named: "Sam", role: .student)
@@ -346,7 +346,7 @@ struct SongProgressTests {
         try journal.setStatus(.ableToPlay, of: songA, for: sam, at: Self.start + 3 * 86_400)
 
         // Assert
-        #expect(try journal.time(on: songA, for: sam).revisits == 1)
+        #expect(try await journal.time(on: songA, for: sam).revisits == 1)
     }
 
     @Test func canPlaysDatesNameEverySongThatCanPlayAndNoOther() throws {

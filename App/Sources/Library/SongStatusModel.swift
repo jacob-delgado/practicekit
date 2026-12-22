@@ -14,6 +14,8 @@ final class SongStatusModel {
     private(set) var since: [SongID: Date] = [:]
     /// The person's time with each song read so far.
     private(set) var times: [SongID: SongTime] = [:]
+    /// The reads of time Try Again has asked for.
+    private var timeReadAttempts = 0
     /// The song that can play the person spent time with last, as last
     /// read (``readPracticedLast(among:)``).
     private(set) var practicedLastID: SongID?
@@ -79,19 +81,30 @@ final class SongStatusModel {
         let song: SongID
         let person: UUID?
         let status: SongProgress.Status?
+        /// Try Again after a read failed reads again too.
+        let attempt: Int
     }
 
     /// When the person's time with `song` is read again.
     func timeRead(of song: Song) -> TimeRead {
-        TimeRead(song: song.id, person: person?.id, status: status(of: song))
+        TimeRead(
+            song: song.id, person: person?.id, status: status(of: song), attempt: timeReadAttempts)
     }
 
-    /// Reads the person's time with `song` into ``times``.
-    func readTime(on song: Song) {
+    /// Reads the person's time with `song` into ``times``, a slice at a
+    /// time: it shows once all of it is read.
+    func readTime(on song: Song) async {
         guard let person else { return }
         let songID = song.id
-        problems.attempt(.notRead("your time with this song")) { [self] in
-            times[songID] = try journal.time(on: songID, for: person)
+        let problem = LibraryProblems.Problem.notRead("your time with this song")
+        let readAgain: @MainActor () -> Void = { [weak self] in self?.timeReadAttempts += 1 }
+        await problems.attempt(problem, beginAgain: readAgain) { [self] in
+            do {
+                times[songID] = try await journal.time(on: songID, for: person)
+            } catch is CancellationError {
+                // The player closed or moved on, or a removal began: the
+                // time shown stays until a read that takes over ends.
+            }
         }
     }
 

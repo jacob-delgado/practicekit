@@ -84,7 +84,7 @@ struct PlayTimeTests {
         #expect(try journal.days(for: sam, in: Self.day).first?.practicedSeconds == 540)
     }
 
-    @Test func aCountedPlayOfASongIsItsPracticeNotItsPlaying() throws {
+    @Test func aCountedPlayOfASongIsItsPracticeNotItsPlaying() async throws {
         // Arrange
         let journal = try Journal.inMemory(knowing: songA, songB, songC)
         let sam = try journal.addPerson(named: "Sam", role: .student)
@@ -96,7 +96,7 @@ struct PlayTimeTests {
         try journal.countAsPractice(play)
 
         // Assert
-        let time = try journal.time(on: songA, for: sam)
+        let time = try await journal.time(on: songA, for: sam)
         #expect(time.practiceSeconds == 180)
         #expect(time.playingSeconds == 60)
     }

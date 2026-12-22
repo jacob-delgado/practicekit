@@ -87,11 +87,21 @@ struct TimingScreens {
                 Screen(name: "A library reload", scene: ana, rowsRead: nil) {
                     try $0.one { try $0.libraryReload() }
                 },
-                Screen(name: "Play and pause", scene: ana, rowsRead: nil) { screens in
-                    let held = try screens.journal.time(on: screens.song, for: screens.person)
-                    return try screens.one { try $0.playAndPause(adding: held) }
-                },
-            ]
+            ] + player(ana)
+    }
+
+    /// The player's screens timed, in the table's order, for `scene`'s
+    /// person and song.
+    static func player(_ scene: Scene) -> [Screen] {
+        [
+            Screen(name: "The player's open", scene: scene, rowsRead: nil) {
+                try await $0.playerOpen()
+            },
+            Screen(name: "Play and pause", scene: scene, rowsRead: nil) { screens in
+                let held = try await screens.journal.time(on: screens.song, for: screens.person)
+                return try screens.one { try $0.playAndPause(adding: held) }
+            },
+        ]
     }
 
     /// The scales as the scale path reads them, with the newest runs its
@@ -104,6 +114,23 @@ struct TimingScreens {
     func one(_ reads: (Self) throws -> Void) throws -> Turns {
         let clock = ContinuousClock()
         return Turns(each: [JournalTimings.milliseconds(try clock.measure { try reads(self) })])
+    }
+
+    /// The turns `reads` held the main actor, each ended where it calls
+    /// the `between` it is handed, which yields as the app's reads do.
+    func turns(
+        _ reads: @MainActor (_ between: @MainActor () async -> Void) async throws -> Void
+    ) async throws -> Turns {
+        let clock = ContinuousClock()
+        var turns = Turns()
+        var turnBegan = clock.now
+        try await reads {
+            turns.each.append(JournalTimings.milliseconds(clock.now - turnBegan))
+            await Task.yield()
+            turnBegan = clock.now
+        }
+        turns.each.append(JournalTimings.milliseconds(clock.now - turnBegan))
+        return turns
     }
 }
 
@@ -223,16 +250,17 @@ extension TimingScreens {
     /// The tempo sheet's count of what a correction moves, after it
     /// opens (`TempoCorrector.moves(ofSong:)`): each part a turn.
     func tempoSheet() async throws -> Turns {
-        let clock = ContinuousClock()
-        var turns = Turns()
-        var turnBegan = clock.now
-        _ = try await journal.tempoMoves(ofSong: song) {
-            turns.each.append(JournalTimings.milliseconds(clock.now - turnBegan))
-            await Task.yield()
-            turnBegan = clock.now
+        try await turns { between in
+            _ = try await journal.tempoMoves(ofSong: song, between: between)
         }
-        turns.each.append(JournalTimings.milliseconds(clock.now - turnBegan))
-        return turns
+    }
+
+    /// The player's time on its song as it opens, a slice at a time
+    /// (App/Sources/Library/SongStatusModel.swift, `readTime`).
+    func playerOpen() async throws -> Turns {
+        try await turns { between in
+            _ = try await journal.time(on: song, for: person, between: between)
+        }
     }
 
     /// A Space press to play, then one to pause, after the player read
@@ -268,14 +296,11 @@ extension TimingScreens {
 /// few weeks a turn.
 extension TimingScreens {
     func journalMonth() async throws -> Turns {
-        let clock = ContinuousClock()
-        var turns = Turns()
-        var turnBegan = clock.now
-        func endTurn() async {
-            turns.each.append(JournalTimings.milliseconds(clock.now - turnBegan))
-            await Task.yield()
-            turnBegan = clock.now
-        }
+        try await turns { endTurn in try await journalMonth(endingTurnsWith: endTurn) }
+    }
+
+    /// The Journal page's three parts, `endTurn` between them.
+    private func journalMonth(endingTurnsWith endTurn: () async -> Void) async throws {
         let month = calendar.dateInterval(of: .month, for: now) ?? DateInterval()
         let days = try journal.days(for: person, in: month)
         _ = try journal.quizAnswers(for: person, in: month, calendar: calendar)
@@ -298,7 +323,5 @@ extension TimingScreens {
         _ = try await journal.blockWeeks(
             for: person, at: now, blockWeeks: Self.blockWeeks, goalDays: Self.weeklyDays,
             inARow: Self.inARow, between: endTurn)
-        turns.each.append(JournalTimings.milliseconds(clock.now - turnBegan))
-        return turns
     }
 }
