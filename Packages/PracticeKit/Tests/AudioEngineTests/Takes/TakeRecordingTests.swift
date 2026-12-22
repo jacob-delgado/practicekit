@@ -44,6 +44,43 @@ struct TakeRecordingTests {
         #expect(take.samples.count == samples.count - early)
     }
 
+    /// Counted in from the loop's start, ten seconds in: the take is
+    /// placed from the count-in's first click, four seconds before, and
+    /// what the input heard then answers none of the song.
+    @Test(arguments: [1.0, 0.5])
+    func aTakeCountedInMidwayKeepsWhatAnswersTheSongFromWhereItCameIn(speed: Double) {
+        // Arrange: a second of playing, its first quarter second in the
+        // count-in to song frame 441,000
+        let samples = (0..<44_100).map(Float.init)
+        let early = 11_024
+        let countedInTo = 441_000
+        let recorded = Take(
+            samples: samples, sourceStart: countedInTo - Int(Double(early) * speed), speed: speed)
+
+        // Act
+        let take = recorded.starting(at: countedInTo)
+
+        // Assert: it starts where the song came in, on the sample that
+        // answers it
+        #expect(take.sourceStart == countedInTo)
+        #expect(take.samples.first == Float(early))
+        #expect(take.samples.count == samples.count - early)
+        #expect(take.id == recorded.id)
+    }
+
+    @Test func aTakeBegunAfterTheSongCameInKeepsAllOfIt() {
+        // Arrange: Record pressed as the count-in ended, its first sample
+        // after the song came in
+        let recorded = Take(samples: [0.1, 0.2, 0.3], sourceStart: 441_100, speed: 1)
+
+        // Act
+        let take = recorded.starting(at: 441_000)
+
+        // Assert
+        #expect(take.sourceStart == 441_100)
+        #expect(take.samples == [0.1, 0.2, 0.3])
+    }
+
     @Test func aRecordingStartsWhereTheSongIs() throws {
         // Arrange: offline, a second into the song
         let rate = 44_100.0
