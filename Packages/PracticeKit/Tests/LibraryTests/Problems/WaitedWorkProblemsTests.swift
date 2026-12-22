@@ -8,6 +8,26 @@ import Testing
 @MainActor
 struct WaitedWorkProblemsTests {
     private struct DriveGone: Error {}
+    /// What a journal that closed throws, as the journal's own failures
+    /// stand for here.
+    private struct JournalClosed: Error {}
+
+    /// Holds work begun away from the test until the test opens it.
+    @MainActor
+    private final class Gate {
+        private(set) var isWaiting = false
+        private var continuation: CheckedContinuation<Void, Never>?
+
+        func wait() async {
+            isWaiting = true
+            await withCheckedContinuation { continuation = $0 }
+        }
+
+        func open() {
+            continuation?.resume()
+            continuation = nil
+        }
+    }
 
     /// A window's list of songs, read through `problems`: each read fails
     /// while `fails` says so, and Try Again begins a read as the window
@@ -44,6 +64,38 @@ struct WaitedWorkProblemsTests {
         func finished() async -> Bool {
             await latest?.value ?? false
         }
+    }
+
+    /// Work holds the journal it began under, as a removal's deletion
+    /// does across its waits: one that closes, the next opening while it
+    /// waits, leaves it nothing to do, so its failure there goes, never
+    /// kept for a Try Again that would hand it to the journal that closed.
+    @Test func waitedWorkBegunUnderAJournalThatClosedGoesWhenItFails() async {
+        // Arrange: the removal's deletion, waiting
+        let problems = LibraryProblems { $0 is JournalClosed ? .other : nil }
+        problems.journalOpened()
+        let gate = Gate()
+        let beginAgain: @MainActor () -> Void = {}
+        let deletion = Task {
+            await problems.attempt(
+                .notDeleted(fromJournal: "the practice of people who were removed"),
+                beginAgain: beginAgain
+            ) {
+                await gate.wait()
+                throw JournalClosed()
+            }
+        }
+        while !gate.isWaiting { await Task.yield() }
+
+        // Act: the journal closes and the next opens, then the work fails
+        problems.journalClosed()
+        problems.journalOpened()
+        gate.open()
+        _ = await deletion.value
+
+        // Assert
+        #expect(problems.message == nil)
+        #expect(!problems.canTryAgain)
     }
 
     @Test func waitedWorkThatFailsIsSaid() async {
