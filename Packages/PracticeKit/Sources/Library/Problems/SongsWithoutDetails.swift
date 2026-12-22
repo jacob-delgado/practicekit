@@ -12,9 +12,10 @@ public struct SongsWithoutDetails: Equatable, Sendable {
     public enum Phase: Equatable, Sendable {
         /// Offering Add Again: not tried, or the last try added every one.
         case offered
-        /// Adding `total` songs again, `done` of them so far, `notAdded` of
-        /// those left without details, until done or stopped.
-        case adding(done: Int, total: Int, notAdded: Int)
+        /// Adding `total` songs again, `left` still to hand out, `done` of
+        /// them so far, `notAdded` of those left without details, until
+        /// done or stopped.
+        case adding(left: [SongFolderFound], done: Int, total: Int, notAdded: Int)
         /// The last try left some, whose tracks couldn't be read.
         case someNotAdded
         /// Put away by the person while it named `named`: it stays away
@@ -63,7 +64,7 @@ public struct SongsWithoutDetails: Equatable, Sendable {
     public var sentence: String {
         let one = folders.count == 1
         switch phase {
-        case .adding(let done, let total, _):
+        case .adding(_, let done, let total, _):
             return total == 1
                 ? "Adding a song again…" : "Adding \(min(done + 1, total)) of \(total) songs again…"
         case .someNotAdded:
@@ -87,7 +88,7 @@ public struct SongsWithoutDetails: Equatable, Sendable {
 
     /// How far Add Again has got, 0 to 1, while it adds; nil otherwise.
     public var progress: Double? {
-        guard case .adding(let done, let total, _) = phase, total > 0 else { return nil }
+        guard case .adding(_, let done, let total, _) = phase, total > 0 else { return nil }
         return Double(done) / Double(total)
     }
 
@@ -116,34 +117,58 @@ public struct SongsWithoutDetails: Equatable, Sendable {
         }
     }
 
-    /// Begins Add Again on every folder found, returned for the caller to
-    /// add. Refused while it adds already, or with none found.
-    public mutating func beginAdding() throws(Refusal) -> [SongFolderFound] {
+    /// Begins Add Again on every folder found, each handed out in turn
+    /// (``nextToAdd()``). Refused while it adds already, or with none
+    /// found.
+    public mutating func beginAdding() throws(Refusal) {
         if case .adding = phase { throw .adding }
         guard !folders.isEmpty else { throw .noneToAdd }
-        phase = .adding(done: 0, total: folders.count, notAdded: 0)
-        return folders
+        phase = .adding(left: folders, done: 0, total: folders.count, notAdded: 0)
+    }
+
+    /// The next song for Add Again to add, or nil once none is left. One
+    /// listed meanwhile, by another window's Add Again, is passed over
+    /// and counted as added: the read that listed it no longer names it,
+    /// and its tracks aren't read again. Refused unless it is adding.
+    public mutating func nextToAdd() throws(Refusal) -> SongFolderFound? {
+        guard case .adding(var left, var done, let total, let notAdded) = phase else {
+            throw .notAdding
+        }
+        while let folder = left.first {
+            left.removeFirst()
+            if names(folder.id) {
+                phase = .adding(left: left, done: done, total: total, notAdded: notAdded)
+                return folder
+            }
+            done += 1
+        }
+        phase = .adding(left: [], done: done, total: total, notAdded: notAdded)
+        return nil
     }
 
     /// Add Again added the song `id`, which is listed now, so no longer
     /// named here. Refused unless it is adding.
     public mutating func added(_ id: SongID) throws(Refusal) {
-        guard case .adding(let done, let total, let notAdded) = phase else { throw .notAdding }
+        guard case .adding(let left, let done, let total, let notAdded) = phase else {
+            throw .notAdding
+        }
         folders.removeAll { $0.id == id }
-        phase = .adding(done: done + 1, total: total, notAdded: notAdded)
+        phase = .adding(left: left, done: done + 1, total: total, notAdded: notAdded)
     }
 
     /// Add Again couldn't add one, as its tracks couldn't be read: it
     /// stays named, to try again. Refused unless it is adding.
     public mutating func couldNotAdd() throws(Refusal) {
-        guard case .adding(let done, let total, let notAdded) = phase else { throw .notAdding }
-        phase = .adding(done: done + 1, total: total, notAdded: notAdded + 1)
+        guard case .adding(let left, let done, let total, let notAdded) = phase else {
+            throw .notAdding
+        }
+        phase = .adding(left: left, done: done + 1, total: total, notAdded: notAdded + 1)
     }
 
     /// Add Again ended: the notice goes once it added every one, and says
     /// so otherwise. Refused unless it is adding.
     public mutating func finished() throws(Refusal) {
-        guard case .adding(_, _, let notAdded) = phase else { throw .notAdding }
+        guard case .adding(_, _, _, let notAdded) = phase else { throw .notAdding }
         phase = notAdded == 0 ? .offered : .someNotAdded
     }
 

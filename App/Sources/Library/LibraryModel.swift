@@ -177,9 +177,8 @@ final class LibraryModel {
     /// can't be read is left, said so, to try again. Stop, or the window
     /// closing, gives up the rest (``stopAddingAgain()``).
     func addAgain() {
-        let folders: [SongFolderFound]
         do {
-            folders = try withoutDetails.beginAdding()
+            try withoutDetails.beginAdding()
         } catch {
             // The notice offers Add Again only when it applies.
             return Mistake.report("Add Again was refused: \(error)")
@@ -187,10 +186,23 @@ final class LibraryModel {
         addingAgain = Task { [weak self] in
             // The model held for one song at a time, so a window that
             // closes lets it go between them.
-            for folder in folders where !Task.isCancelled {
+            while !Task.isCancelled, let folder = self?.nextToAddAgain() {
                 await self?.add(folder)
             }
             self?.endAddingAgain()
+        }
+    }
+
+    /// The next song for Add Again to add, nil once none is left: one
+    /// another window listed meanwhile is passed over
+    /// (`SongsWithoutDetails.nextToAdd()`).
+    private func nextToAddAgain() -> SongFolderFound? {
+        do {
+            return try withoutDetails.nextToAdd()
+        } catch {
+            // Only Add Again's task asks, while it adds.
+            Mistake.report("Add Again ended while it handed out songs: \(error)")
+            return nil
         }
     }
 
@@ -204,9 +216,7 @@ final class LibraryModel {
     /// changed, so each lists it; or leaves it named, said, unless Add
     /// Again was given up as its tracks were read.
     private func add(_ folder: SongFolderFound) async {
-        // Listed since Add Again began, by another window's: its tracks
-        // aren't read again, and it counts as added, as it is.
-        let added = withoutDetails.names(folder.id) ? await addOne(folder) : true
+        let added = await addOne(folder)
         do {
             if added {
                 try withoutDetails.added(folder.id)

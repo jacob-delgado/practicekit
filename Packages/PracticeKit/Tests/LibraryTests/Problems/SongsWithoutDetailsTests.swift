@@ -60,10 +60,9 @@ struct SongsWithoutDetailsTests {
         notice.found(found)
 
         // Act: begun
-        let adding = try notice.beginAdding()
+        try notice.beginAdding()
 
         // Assert
-        #expect(adding == found)
         #expect(notice.sentence == "Adding 1 of 3 songs again…")
         #expect(notice.progress == 0)
         #expect(!notice.canAddAgain)
@@ -90,7 +89,7 @@ struct SongsWithoutDetailsTests {
         var notice = SongsWithoutDetails()
         let found = Self.folders(2)
         notice.found(found)
-        _ = try notice.beginAdding()
+        try notice.beginAdding()
         try notice.added(found[0].id)
 
         // Act
@@ -114,7 +113,7 @@ struct SongsWithoutDetailsTests {
         var notice = SongsWithoutDetails()
         let found = Self.folders(4)
         notice.found(found)
-        _ = try notice.beginAdding()
+        try notice.beginAdding()
         try notice.added(found[0].id)
         try notice.couldNotAdd()
 
@@ -158,6 +157,7 @@ struct SongsWithoutDetailsTests {
         // Act & Assert
         #expect(throws: SongsWithoutDetails.Refusal.noneToAdd) { try notice.beginAdding() }
         #expect(throws: SongsWithoutDetails.Refusal.notAdding) { try notice.added(SongID()) }
+        #expect(throws: SongsWithoutDetails.Refusal.notAdding) { try notice.nextToAdd() }
         #expect(throws: SongsWithoutDetails.Refusal.notAdding) { try notice.finished() }
         #expect(throws: SongsWithoutDetails.Refusal.notAdding) { try notice.stopped() }
     }
@@ -166,7 +166,7 @@ struct SongsWithoutDetailsTests {
         // Arrange
         var notice = SongsWithoutDetails()
         notice.found(Self.folders(1))
-        _ = try notice.beginAdding()
+        try notice.beginAdding()
 
         // Act & Assert
         #expect(throws: SongsWithoutDetails.Refusal.adding) { try notice.beginAdding() }
@@ -181,7 +181,7 @@ struct SongsWithoutDetailsTests {
         var notice = SongsWithoutDetails()
         let folders = Self.folders(2)
         notice.found(folders)
-        _ = try notice.beginAdding()
+        try notice.beginAdding()
 
         // Act
         notice.found([folders[1]])
@@ -189,5 +189,34 @@ struct SongsWithoutDetailsTests {
         // Assert
         #expect(!notice.names(folders[0].id))
         #expect(notice.names(folders[1].id))
+    }
+
+    /// Add Again hands out the songs one at a time, passing over one
+    /// another window's Add Again listed meanwhile, counted as added, so
+    /// its tracks aren't read again; then none.
+    @Test func addAgainPassesOverASongListedMeanwhile() throws {
+        // Arrange
+        var notice = SongsWithoutDetails()
+        let folders = Self.folders(3)
+        notice.found(folders)
+        try notice.beginAdding()
+        let first = try notice.nextToAdd()
+        try notice.added(folders[0].id)
+
+        // Act: the second listed by another window, as the read after
+        // its Add Again finds
+        notice.found([folders[2]])
+        let next = try notice.nextToAdd()
+
+        // Assert
+        #expect(first == folders[0])
+        #expect(next == folders[2])
+        #expect(notice.sentence == "Adding 3 of 3 songs again…")
+
+        // Act: the last added
+        try notice.added(folders[2].id)
+
+        // Assert: none left
+        #expect(try notice.nextToAdd() == nil)
     }
 }
