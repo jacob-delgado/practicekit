@@ -22,15 +22,16 @@ struct PracticeReportTests {
     /// F major in position 3, by its id in the scale path.
     private static let fMajor = "5-major-3"
 
-    /// A journal with Sam's two sessions on Monday and Tuesday.
-    private static func journal() throws -> (Journal, Person) {
+    /// A journal with Sam's two sessions on Monday and Tuesday, each
+    /// begun where `calendar` names its day.
+    private static func journal(calendar: Calendar = .current) throws -> (Journal, Person) {
         let journal = try Journal.inMemory(knowing: [basketCase: "Basket Case", songA: "Song A"])
         let sam = try journal.addPerson(named: "Sam", role: .student)
         for day in 0..<2 {
             let start = monday + Double(day) * 86_400
             let session = try journal.startSession(
                 for: sam, song: basketCase,
-                steps: [(.song, 10)], at: start)
+                steps: [(.song, 10)], at: start, calendar: calendar)
             let step = try #require(session.orderedSteps.first)
             try journal.recordRep(
                 clean: true, coldRun: false, tempo: .unmeasured, in: step, at: start + 60)
@@ -46,7 +47,7 @@ struct PracticeReportTests {
 
     @Test func aReportCarriesTheWeekBySongNameWithPrivateNotesLeftOut() throws {
         // Arrange
-        let (journal, sam) = try Self.journal()
+        let (journal, sam) = try Self.journal(calendar: Self.calendar)
         let folder = FileManager.default.temporaryDirectory.appending(
             path: "Report-\(UUID().uuidString).practicekit")
         defer { try? FileManager.default.removeItem(at: folder) }

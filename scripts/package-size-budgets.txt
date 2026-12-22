@@ -23,3 +23,12 @@ App/UITests 32 cohesive
 # that closed (JournalProblems). Every file tests how a problem is said
 # or put right, mirroring Sources/Library/Problems.
 Packages/PracticeKit/Tests/LibraryTests/Problems 14
+
+# One suite per part of a report, as the package keeps one per type or
+# behavior: the report made and read back, its file, the days chosen and
+# offered to share, and each thing a review reads of it (a session's
+# heading, ending, feeling, help and step lines, the summary, the tempo
+# trend, the takes and the days each session counts for). Every file
+# tests the report itself; its replies and review window have folders of
+# their own.
+Packages/PracticeKit/Tests/ReportsTests 13

@@ -126,6 +126,18 @@ extension Journal {
         try context.fetch(SessionsWanted(of: person, in: interval).oldestFirst())
     }
 
+    /// The finished sessions of `person` that count for the days that
+    /// begin within `interval` where `calendar` names them, each the day
+    /// it began where it began, oldest first.
+    public func sessions(
+        for person: Person, onDaysIn interval: DateInterval, calendar: Calendar
+    ) throws -> [PracticeSession] {
+        try context.fetch(
+            SessionsWanted(
+                of: person, days: DayNumber.rawValues(beginningIn: interval, in: calendar)
+            ).oldestFirst())
+    }
+
     /// `person`'s finished sessions on `song` begun in `interval`, oldest
     /// first: one song's history, read through its own sessions, never
     /// the person's whole.
@@ -167,25 +179,33 @@ extension Journal {
         Self.heldTempoLines(of: sessions, inARow: inARow, calendar: calendar)
     }
 
-    /// The tempo each of `person`'s finished sessions in `interval` began
-    /// from, by session: its song's, held for `inARow` clean runs in a row
-    /// of the whole song, on the latest day held before the session
-    /// started, as ``heldTempoLines(for:in:inARow:calendar:)`` reads
-    /// the sessions before it, each on its own day. None for a session
-    /// without a song, or whose song wasn't held before it. The history is
-    /// read once, however many sessions.
+    /// The tempo each of `person`'s finished sessions on the days that
+    /// begin within `interval` where `calendar` names them began from, by
+    /// session: its song's, held for `inARow` clean runs in a row of the
+    /// whole song, as ``heldTempoLines(for:in:inARow:calendar:)`` holds
+    /// it, on the latest day held before, by the day each session counts
+    /// for: the fastest of the sessions begun earlier on its own day, else
+    /// the latest earlier day's. Sessions begun at the same moment hold
+    /// nothing before each other. None for a session without a song, or
+    /// whose song wasn't held before it. The history is read once, however
+    /// many sessions.
     public func lastHeldTempos(
-        for person: Person, in interval: DateInterval, inARow: Int
+        for person: Person, onDaysIn interval: DateInterval, inARow: Int, calendar: Calendar
     ) throws -> [UUID: Int] {
-        let history = try sessions(
-            for: person, in: DateInterval(start: .distantPast, end: interval.end))
+        let days = DayNumber.rawValues(beginningIn: interval, in: calendar)
+        let history = try context.fetch(
+            SessionsWanted(
+                of: person,
+                days: DayNumber.rawValues(
+                    beginningIn: DateInterval(start: .distantPast, end: interval.end),
+                    in: calendar)
+            ).oldestFirst())
         var lines = HeldTempoLines.Builder()
         var lastHeld: [UUID: Int] = [:]
-        // Sessions begun at the same moment hold nothing before each other.
-        let byStart = Dictionary(grouping: history, by: \.startedAt)
+        let byStart = Dictionary(grouping: history) { Begun(day: $0.day, at: $0.startedAt) }
         for start in byStart.keys.sorted() {
             let together = byStart[start] ?? []
-            for session in together where start >= interval.start {
+            for session in together where days.contains(session.dayValue) {
                 lastHeld[session.id] = session.songID.flatMap { lines.latestHeld(ofSong: $0) }
             }
             for session in together {
@@ -193,6 +213,16 @@ extension Journal {
             }
         }
         return lastHeld
+    }
+
+    /// When a session began: the day it counts for, then the moment.
+    private struct Begun: Hashable, Comparable {
+        let day: DayNumber
+        let at: Date
+
+        static func < (first: Begun, second: Begun) -> Bool {
+            (first.day, first.at) < (second.day, second.at)
+        }
     }
 
     private static func heldTempoLines(

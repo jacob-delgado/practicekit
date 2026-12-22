@@ -30,13 +30,14 @@ struct ReportSessionHeadingTests {
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try journal.startSession(
             for: sam, song: songA, steps: [(.song, 10)],
-            at: monday)
+            at: monday, calendar: calendar)
         try journal.end(session, as: ending, at: monday + 420, pausedSeconds: 0, stepSeconds: [])
         if let feeling { try journal.rate(session, feeling: feeling, note: "") }
         try journal.keep(songA, titled: "Song A", atFullSpeed: fullSpeed)
         if let retitled { try journal.setTitle(retitled, ofSong: songA) }
         return try PracticeReport.make(
-            from: journal, for: sam, in: DateInterval(start: monday, duration: 86_400),
+            from: journal, for: sam,
+            in: DateInterval(start: calendar.startOfDay(for: monday), duration: 86_400),
             calendar: calendar)
     }
 

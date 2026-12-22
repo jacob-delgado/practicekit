@@ -3519,7 +3519,8 @@ A report is one `.practicekit` file sent by AirDrop, Messages, Mail or Files.
   too hard, 3 about right"), so a teacher sees the stretch before its
   days. A report keeps the person's time zone, and its days, dates and
   times are theirs, so a reviewer elsewhere reads the days they
-  practiced on; one from before it was kept reads in the reviewer's. Then *Tempo
+  practiced on, each session on the day it began where it began, as the
+  journal counts it; one from before it was kept reads in the reviewer's. Then *Tempo
   Held for 5 Clean in a Row, Each Day* gives each song's tempo held for
   the person's clean runs in a row of the whole song on each day it held
   one, at the slowest of them, as Progress charts it (one lucky run would
@@ -3835,8 +3836,9 @@ shape still changes, and a backup's format would change with it.
 
 A `.practicekit` file is a folder package: `report.json` (a version number,
 the person, the date range, the records above for that range, each with its
-UUID, the person's time zone, which names its days, and each session
-song's confirmed sections, by identity and name) and
+UUID, the person's time zone, which names its days, each session's day,
+the day it began where it began, at its start in that time zone, and each
+session song's confirmed sections, by identity and name) and
 `recordings/`. A reply is the same format holding `Comment`
 (on a session, a day, or with neither, all the report's days), `Goal`
 (source teacher; in words, or a tempo or clean streak on a song by name
