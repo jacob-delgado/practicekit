@@ -145,9 +145,13 @@ public enum Capo {
 
     /// The capo fret to move to from `current`, the person's (0 for none),
     /// and its shapes, for a song in `tonic`: the easiest, where its shapes
-    /// are easier than the ones `current` gives, both weighed alike. Nil
-    /// where `current` is as easy, or no fret to 7 helps: a song in A
-    /// behind capo 2 plays G shapes, as easy as A's with no capo.
+    /// are easier than the ones `current` gives, both weighed alike. No
+    /// capo is offered only where the song's own shapes rank easier than
+    /// the capo's, or as easy with the capo at fret 7 or higher: a teacher
+    /// never takes off a capo whose shapes are easier. Nil where `current`
+    /// is as easy, or no fret to 7 helps: a song in A behind capo 2 plays
+    /// G shapes, as easy as A's with no capo, and a song in C behind capo
+    /// 5 plays G shapes, easier than C's.
     public static func easier(
         than current: Int, tonic: PitchClass, isMinor: Bool
     ) -> (fret: Int, shapes: PitchClass)? {
@@ -155,7 +159,20 @@ public enum Capo {
             let bestCost = cost(ofFret: best.fret, tonic: tonic, isMinor: isMinor)
         else { return nil }
         let currentCost = cost(ofFret: current, tonic: tonic, isMinor: isMinor) ?? .max
-        return bestCost < currentCost ? best : nil
+        guard bestCost < currentCost else { return nil }
+        return best.fret > 0 || takingOffHelps(capo: current, tonic: tonic, isMinor: isMinor)
+            ? best : nil
+    }
+
+    /// Whether a song in `tonic` is worth taking a capo on `fret` off for:
+    /// its own shapes rank easier than the capo's, or the capo sits at
+    /// fret 7 or higher, where it cramps the frets, and they rank as easy.
+    private static func takingOffHelps(capo fret: Int, tonic: PitchClass, isMinor: Bool) -> Bool {
+        guard let own = place(ofShapes: tonic, isMinor: isMinor) else { return false }
+        guard let capos = place(ofShapes: PitchClass(tonic.value - fret), isMinor: isMinor) else {
+            return true
+        }
+        return own < capos || (fret >= frets.upperBound && own <= capos)
     }
 
     /// How hard a song in `tonic` is to play behind a capo on `fret`, 0
@@ -163,11 +180,16 @@ public enum Capo {
     /// and for a capo, one to put it on and one for each fret up, where it
     /// cramps the frets more. Nil where the shapes aren't open ones.
     private static func cost(ofFret fret: Int, tonic: PitchClass, isMinor: Bool) -> Int? {
-        let open = isMinor ? openMinors : openMajors
-        guard let place = open.firstIndex(of: PitchClass(tonic.value - fret).value) else {
+        guard let place = place(ofShapes: PitchClass(tonic.value - fret), isMinor: isMinor) else {
             return nil
         }
         return place + (fret == 0 ? 0 : 1 + fret)
+    }
+
+    /// The place of a key's shapes among the open keys, easiest first; nil
+    /// where they aren't open ones.
+    private static func place(ofShapes key: PitchClass, isMinor: Bool) -> Int? {
+        (isMinor ? openMinors : openMajors).firstIndex(of: key.value)
     }
 }
 
