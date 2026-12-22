@@ -331,10 +331,7 @@ extension MainWindow {
             ForEach(songStatus.groups(of: library.songs), id: \.title) { group in
                 Section(group.title) {
                     ForEach(group.songs) { song in
-                        // In a stack of its own, tagged there: a row of
-                        // this file's type crashes the list in a preview
-                        // (App/CLAUDE.md, *Previews*).
-                        HStack { songRow(song) }
+                        SongRow(song: song)
                             .tag(SidebarItem.song(song.id))
                             .contextMenu { songMenu(song) }
                     }
@@ -388,31 +385,6 @@ extension MainWindow {
             open: { song in library.selection = .song(song.id) })
         models.personal.setlistRun = run
         run.start()
-    }
-
-    /// A song's row, its whole name in its help where the sidebar cuts it
-    /// short. A song that can't play says so: its icon a crossed-out note,
-    /// and in words in its help and to VoiceOver, which can't see the icon.
-    private func songRow(_ song: Song) -> some View {
-        // No color override: forcing a text color defeats the system's
-        // selected-row style (dark text on blue fails contrast).
-        Label {
-            Text(song.name)
-        } icon: {
-            // The crossed-out note at the sidebar's own symbol size, not
-            // shrunk into a cover's square.
-            if song.isPlayable {
-                CoverArtView(url: song.coverArt, fallbackSymbol: "music.note", size: 18)
-            } else {
-                Image(systemName: "music.note.slash").frame(width: 18)
-            }
-        }
-        .help(
-            song.isPlayable
-                ? song.name
-                : "\(song.name) can't play: its separated tracks are missing. Choose Import Again… in its menu to play it."
-        )
-        .accessibilityValue(song.isPlayable ? "" : "Can't play")
     }
 
     /// A song row's menu: import it again if it can't play, add it to a
