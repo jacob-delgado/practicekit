@@ -134,7 +134,9 @@ private struct TabFitNote: View {
         // A bass part is read for its own sake, not played on the guitar.
         case .fits, .otherInstrument:
             EmptyView()
-        case .off(let frets, let capo, let key):
+        case .off(let frets, let fitting, let key):
+            // No capo for the run's Key while a step holds it.
+            let capo = model.offersACapo ? fitting : nil
             HStack {
                 Text(Self.sentence(frets: frets, capo: capo, key: key, yourCapo: model.yourCapo))
                 Spacer()

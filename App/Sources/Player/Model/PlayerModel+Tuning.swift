@@ -48,13 +48,21 @@ extension PlayerModel {
         keyShift = songTuning.retunedShift(capo: yourCapo)
     }
 
+    /// Whether advice may offer a capo: not while a session's step holds
+    /// Key, which is the run's, not the person's.
+    var offersACapo: Bool { keptKey == nil }
+
+    /// The key the capo advice is for: the one Key shows, as chosen or
+    /// else as its chords and sound suggest, so the advice never
+    /// contradicts it; the sound's guess alone only until that key is
+    /// read.
+    private var keyAdvisedIn: ModalScale? { likelyKey ?? keyGuess?.scale }
+
     /// The capo fret and open shapes that make the song as heard now
-    /// easiest on the person's guitar as tuned, if its key is known: the
-    /// key Key shows, as chosen or else as its chords and sound suggest,
-    /// so the advice never contradicts it; the sound's guess alone only
-    /// until that key is read.
+    /// easiest on the person's guitar as tuned, if its key is known
+    /// (``keyAdvisedIn``). None while a step holds Key (``offersACapo``).
     var easiestCapo: (fret: Int, shapes: String)? {
-        guard let key = likelyKey ?? keyGuess?.scale else { return nil }
+        guard offersACapo, let key = keyAdvisedIn else { return nil }
         return Capo.easiest(
             for: key, movedBy: keyShift, shapesOffset: yourTuning.shapesOffset ?? 0)
     }
@@ -62,10 +70,10 @@ extension PlayerModel {
     /// The capo to offer, easier on the person's guitar as tuned than
     /// theirs is now, no capo among the frets weighed
     /// (``Capo/easier(than:for:movedBy:shapesOffset:)``); nil while theirs
-    /// is as easy, or the key isn't known. None while a session's step
-    /// holds Key: that Key is the run's, not the person's.
+    /// is as easy, or the key isn't known. None while a step holds Key
+    /// (``offersACapo``).
     var easierCapo: (fret: Int, shapes: String)? {
-        guard keptKey == nil, let key = likelyKey ?? keyGuess?.scale else { return nil }
+        guard offersACapo, let key = keyAdvisedIn else { return nil }
         return Capo.easier(
             than: yourCapo, for: key, movedBy: keyShift,
             shapesOffset: yourTuning.shapesOffset ?? 0)
