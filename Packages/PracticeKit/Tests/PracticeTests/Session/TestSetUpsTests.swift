@@ -450,11 +450,13 @@ struct KeyMoveWordsTests {
         #expect(said.hasSuffix("for this run. " + asked))
     }
 
+    /// A move that keeps the person's shapes says so; one that takes the
+    /// capo off as no fret keeps them says they won't fit.
     @Test(arguments: [
         (CapoMove.unknown, ""),
-        (.moved(from: 1, to: 0), " Take your capo off first."),
-        (.moved(from: 3, to: 2), " Move your capo to fret 2 first."),
-        (.off(from: 1), " Take your capo off first."),
+        (.moved(from: 1, to: 0), " Take your capo off and play the same shapes."),
+        (.moved(from: 3, to: 2), " Move your capo to fret 2 and play the same shapes."),
+        (.off(from: 1), " Take your capo off. The same shapes won't fit."),
     ])
     func theSongsKeyUnknownAsksOnlyTheCapoMoveKnown(capo: CapoMove, asked: String) {
         // Arrange: no shapes to name until the song's key is read

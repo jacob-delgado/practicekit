@@ -276,15 +276,18 @@ public enum CapoMove: Equatable, Sendable {
     }
 
     /// What the set-up asks of the capo, naming the `shapes` to play
-    /// there when the song's key is known: until then the capo's move
-    /// alone, and nothing with none known.
+    /// there when the song's key is known; until then the capo's move and
+    /// whether the person's shapes still fit; nothing with none known.
     fileprivate func asked(playing shapes: String?) -> String? {
-        let playing = shapes.map { " and play \($0) shapes." } ?? " first."
-        return switch self {
-        case .unknown: shapes.map { "For this run, play \($0) shapes with no capo." }
-        case .moved(_, 0), .off: "Take your capo off" + playing
-        case .moved(_, let to): "Move your capo to fret \(to)" + playing
+        let move: String
+        switch self {
+        case .unknown: return shapes.map { "For this run, play \($0) shapes with no capo." }
+        case .moved(_, 0), .off: move = "Take your capo off"
+        case .moved(_, let to): move = "Move your capo to fret \(to)"
         }
+        if let shapes { return move + " and play \(shapes) shapes." }
+        guard case .off = self else { return move + " and play the same shapes." }
+        return move + ". The same shapes won't fit."
     }
 
     /// What Key's return asks of the capo: with none known, only if one
