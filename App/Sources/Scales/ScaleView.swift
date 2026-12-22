@@ -81,7 +81,7 @@ struct ScaleView: View {
     /// again if the step still shows its Undo.
     private func openUndo(on undoManager: UndoManager?) {
         model.undo.open(on: undoManager)
-        if case .passed(_, _, .some) = model.mode { offerUndoKnown() }
+        Self.offerUndoKnown(on: model)
     }
 
     private func header(_ step: ScaleStep) -> some View {
@@ -338,11 +338,29 @@ extension ScaleView {
     /// Marks the scale known, which Edit › Undo can take back.
     fileprivate func know() {
         model.know()
-        offerUndoKnown()
+        Self.offerUndoKnown(on: model)
     }
 
-    private func offerUndoKnown() {
-        model.undo.offer("I Know This One") { [weak model] in model?.undoKnown() }
+    /// Offers Edit › Undo I Know This One on `model` while it shows the
+    /// scale marked known, not when marking it couldn't be saved; once
+    /// undone, Edit › Redo, which marks it known again and offers the
+    /// Undo anew.
+    private static func offerUndoKnown(on model: ScaleModel) {
+        guard case .passed(_, _, .some) = model.mode else { return }
+        model.undo.offer("I Know This One") { [weak model] in
+            guard let model, case .passed(let known, _, .some) = model.mode else { return }
+            model.undoKnown()
+            // Not undone (its save failed, which the step says): nothing
+            // to redo.
+            guard case .learning = model.mode else { return }
+            model.undo.offer("I Know This One") { [weak model] in
+                // Only the scale undone: one chosen since isn't Redo's to mark.
+                guard let model, case .learning(let shown, _) = model.mode, shown == known
+                else { return }
+                model.know()
+                offerUndoKnown(on: model)
+            }
+        }
     }
 
     fileprivate func undoKnown() {
