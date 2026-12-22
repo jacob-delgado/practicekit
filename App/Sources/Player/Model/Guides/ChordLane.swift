@@ -223,23 +223,16 @@ final class ChordLane {
         }
     }
 
-    /// Corrects the chords with `change`, none yet starting empty, and
-    /// keeps them in the journal for everyone; not until they are read, as
-    /// keeping the few shown would remove the rest. What it changed, as
-    /// read: an Edit measured before a read here would bring every chord
-    /// the read found, and its Undo would take them all out. Nil while
-    /// unread.
+    /// Corrects the chords with `change` and keeps them in the journal for
+    /// everyone; not until they are read, as keeping the few shown would
+    /// remove the rest. What it changed, measured on the chords read
+    /// (`JournalRead.correct(_:)`); nil while unread.
     private func correct(_ change: (inout ChordTimeline) -> Void) -> ChordTimeline.Edit? {
         if !chords.isRead { read() }
-        var edit: ChordTimeline.Edit?
         do {
-            let corrected = try chords.change { timeline in
-                var corrected = timeline ?? ChordTimeline(source: .added)
-                edit = corrected.edit(change)
-                timeline = corrected
-            }
+            let (corrected, edit) = try chords.correct(change)
             corrections += 1
-            keep(corrected ?? ChordTimeline())
+            keep(corrected)
             return edit
         } catch {
             // Unread: the read that failed is said in the window's notice,
