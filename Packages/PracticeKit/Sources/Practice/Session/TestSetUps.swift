@@ -158,10 +158,11 @@ public struct KeyMove: Equatable, Sendable {
     /// person's `own` Key and the capo the player knows on their guitar,
     /// 0 for none known; `bandsKey` gives the band's key on the guitar
     /// with a capo on a fret. Key goes to the band's key, and a capo known
-    /// moves the frets Key moved, keeping the person's shapes; where no
-    /// fret keeps them, or keeping them would move the band's key, the
-    /// capo comes off, and Key goes to the band's key without one. Nil
-    /// when Key plays the band's key already.
+    /// moves the frets Key moved, keeping the person's shapes, or an
+    /// octave from there, the lower first, where that is off the neck or
+    /// would move the band's key; where no fret keeps them, the capo comes
+    /// off, and Key goes to the band's key without one. Nil when Key plays
+    /// the band's key already.
     public static func forTheTest(
         own: KeyShift, capo: Int, recorded: ModalScale? = nil,
         bandsKey: (_ capo: Int) -> KeyShift
@@ -175,8 +176,8 @@ public struct KeyMove: Equatable, Sendable {
             move.capo = .unknown
             return move
         }
-        let fret = capo - move.frets
-        if GuitarSetup.capoFrets.contains(fret), bands.isTheBandsKey(matching: bandsKey(fret)) {
+        let keeping = Self.fretsKeepingTheShapes(onFret: capo - move.frets)
+        if let fret = keeping.first(where: { bands.isTheBandsKey(matching: bandsKey($0)) }) {
             move.capo = .moved(from: capo, to: fret)
             return move
         }
@@ -199,6 +200,14 @@ public struct KeyMove: Equatable, Sendable {
 
     /// The frets Key moved down to the band's key; up when negative.
     private var frets: Int { own.semitones - bands.semitones }
+
+    /// The frets a capo goes on that play the shapes a capo on `fret`
+    /// does, which may be off the neck, the lowest first: a fret an octave
+    /// from another plays them an octave higher or lower.
+    private static func fretsKeepingTheShapes(onFret fret: Int) -> [Int] {
+        let lowest = (fret % 12 + 12) % 12
+        return [lowest, lowest + 12].filter(GuitarSetup.capoFrets.contains)
+    }
 
     /// What the set-up says of it, then what it asks of the capo, with
     /// the shapes a guitar in `tuning` plays there once the song's key is
