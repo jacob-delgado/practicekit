@@ -92,3 +92,54 @@ extension Journal {
         return DayTempo(day: day, bpm: bpm)
     }
 }
+
+/// What a person played of one song in its recent days, as Today reads
+/// the chosen song: each session's facts, copied once for every fold, the
+/// lines they held, and what reads them.
+public struct RecentSongPractice: Equatable, Sendable {
+    /// Each of its finished sessions' facts, oldest first.
+    public let sessions: [SessionFacts]
+    /// The tempos it held for clean runs in a row: the whole song's line
+    /// and each of its sections'.
+    public let lines: HeldTempoLines
+    /// The song's tempo now, which the facts' speeds read against; nil
+    /// for a song the journal doesn't know.
+    public let tempo: SongTempo?
+    /// Its sections' names now, retired ones too, by identity.
+    public let sectionNames: [SectionID: String]
+    /// The tempo it was last played at, in its own step.
+    public let lastTempoBPM: Int?
+}
+
+extension Journal {
+    /// What `person` played of `song` in `interval`, held for `inARow`
+    /// clean runs in a row: its own finished sessions, with their steps
+    /// and reps in two fetches, in a context of its own that never saves,
+    /// each copied once into facts that its lines and its momentum both
+    /// read. Its sections are named as the song names them now, from the
+    /// song's few sections, never from every rep.
+    public func recentPractice(
+        ofSong song: SongID, for person: Person, in interval: DateInterval, inARow: Int,
+        calendar: Calendar = .current
+    ) throws -> RecentSongPractice {
+        guard let record = try existingRecord(of: song) else {
+            return RecentSongPractice(
+                sessions: [], lines: HeldTempoLines(songs: [:], sections: [:]), tempo: nil,
+                sectionNames: [:], lastTempoBPM: nil)
+        }
+        let reading = ModelContext(container)
+        reading.autosaveEnabled = false
+        let wanted = SessionsWanted(of: person, onSong: record.persistentModelID, in: interval)
+        let sessions = try Self.withReps(wanted.oldestFirst(), in: reading)
+        let facts = sessions.map { SessionFacts($0, song: song, calendar: calendar) }
+        let (tempo, names) = (record.tempo, record.sectionNames)
+        var lines = HeldTempoLines.Builder()
+        for session in facts {
+            Self.hold(session, at: tempo, sectionNames: { names }, in: &lines, inARow: inARow)
+        }
+        return RecentSongPractice(
+            sessions: facts, lines: lines.lines, tempo: tempo, sectionNames: names,
+            // Oldest first, so the last with a tempo is the latest.
+            lastTempoBPM: sessions.compactMap(\.songTempoBPM).last)
+    }
+}

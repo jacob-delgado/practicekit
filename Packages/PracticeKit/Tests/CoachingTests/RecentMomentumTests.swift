@@ -107,7 +107,7 @@ struct RecentMomentumTests {
 
     @Test @MainActor func fromTheJournalItReadsAtTheSongsTempoNowAndNamesItsSections() throws {
         // Arrange: six days of the chorus alone at 60% of a song confirmed
-        // at 120 BPM
+        // at 120 BPM, the chorus renamed Hook since
         let journal = try Journal(storage: .inMemory)
         let song = SongID()
         try journal.begin(
@@ -119,7 +119,7 @@ struct RecentMomentumTests {
         let chorus = SongSection(name: "Chorus", start: 0, end: 10)
         try journal.setSections(SongSections([chorus]), of: song)
         let person = try journal.addPerson(named: "Ana", role: .student)
-        let sessions = try (0..<6).map { day in
+        for day in 0..<6 {
             let start = Self.monday + Double(day) * 86_400
             let session = try journal.startSession(
                 for: person, song: song, steps: [(.song, 10)], at: start)
@@ -130,15 +130,22 @@ struct RecentMomentumTests {
                     covering: .section(id: chorus.id, name: "Chorus"), in: step,
                     at: start + Double(rep) * 60)
             }
-            return session
+            try journal.finish(session, at: start + 600, pausedSeconds: 0)
         }
+        var hook = chorus
+        hook.name = "Hook"
+        try journal.setSections(SongSections([hook]), of: song)
 
         // Act
+        let practice = try journal.recentPractice(
+            ofSong: song, for: person,
+            in: DateInterval(start: Self.monday, end: Self.monday + 7 * 86_400), inARow: 5,
+            calendar: Self.calendar)
         let momentum = SongMomentum(
-            recent: sessions, calendar: Self.calendar, rules: PracticeRules())
+            recent: practice, calendar: Self.calendar, rules: PracticeRules())
 
         // Assert
         #expect(
-            momentum == .stuck(StuckTempo(bpm: 72, section: .init(id: chorus.id, name: "Chorus"))))
+            momentum == .stuck(StuckTempo(bpm: 72, section: .init(id: chorus.id, name: "Hook"))))
     }
 }

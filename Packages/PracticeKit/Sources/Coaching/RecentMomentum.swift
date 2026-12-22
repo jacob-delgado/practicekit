@@ -4,16 +4,14 @@ import Practice
 import PracticeVocabulary
 
 extension SongMomentum {
-    /// A song's momentum (docs/design.md, *Today*) from `sessions`, its
-    /// own of the last days as the journal keeps them, each counting on
-    /// the day it started by `calendar`.
-    public init(recent sessions: [PracticeSession], calendar: Calendar, rules: PracticeRules) {
+    /// A song's momentum (docs/design.md, *Today*) from `practice`, its
+    /// own sessions of the recent days as the journal reads them
+    /// (``Journal/Journal/recentPractice(ofSong:for:in:inARow:calendar:)``),
+    /// each counting on the day it started by `calendar`, a section named
+    /// as the song names it now.
+    public init(recent practice: RecentSongPractice, calendar: Calendar, rules: PracticeRules) {
         self.init(
-            recent: sessions.map { SessionFacts($0, calendar: calendar) },
-            at: sessions.lazy.compactMap(\.songTempo).first,
-            sectionNames: sessions.reduce(into: [:]) { names, session in
-                names.merge(session.sectionNames) { _, now in now }
-            },
+            recent: practice.sessions, at: practice.tempo, sectionNames: practice.sectionNames,
             calendar: calendar, rules: rules)
     }
 

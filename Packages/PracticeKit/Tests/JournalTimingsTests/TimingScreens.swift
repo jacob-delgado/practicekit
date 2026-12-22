@@ -1,3 +1,4 @@
+import Coaching
 import Foundation
 import Journal
 import Practice
@@ -169,21 +170,20 @@ extension TimingScreens {
         }
     }
 
-    /// Today's chosen song: played earlier today, its lines, and whether
-    /// it is stuck (`checkProgress(of:for:in:now:)`, by Coaching's
-    /// `SongMomentum(recent:calendar:rules:)`, whose rep reads these
-    /// stand for).
+    /// Today's chosen song: played earlier today, its lines, where it was
+    /// left off and whether it is stuck, as
+    /// `checkProgress(of:for:in:now:)` reads them.
     private func checkProgress() throws {
         _ = try journal.hasPlayedColdRun(
             ofSong: song, for: person, onDayOf: now, calendar: calendar)
-        let days = PracticeMethod.recentWindow(endingAt: now, calendar: calendar)
-        let recent = try journal.sessions(
-            for: person, onSong: song, in: days ?? DateInterval(start: now, end: now))
-        _ = journal.heldTempoLines(of: recent, inARow: Self.inARow, calendar: calendar)
-        _ = journal.stretches(in: recent)
-        for session in recent {
-            for step in session.orderedSteps { _ = step.orderedReps.map(\.isClean) }
-        }
+        guard let recent = PracticeMethod.recentWindow(endingAt: now, calendar: calendar)
+        else { return }
+        let practice = try journal.recentPractice(
+            ofSong: song, for: person, in: recent, inARow: Self.inARow, calendar: calendar)
+        _ = PracticeProgress.leftOffBPM(
+            held: (practice.lines.songs[song] ?? []).map { ($0.day, $0.bpm) },
+            lastPlayedBPM: practice.lastTempoBPM, today: now, calendar: calendar)
+        _ = SongMomentum(recent: practice, calendar: calendar, rules: PracticeRules())
     }
 }
 
