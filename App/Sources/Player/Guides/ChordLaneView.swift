@@ -21,10 +21,13 @@ struct ChordLaneView: View {
             if lane.hasChords, let timeline = lane.timeline {
                 ChordBlocks(model: model, timeline: timeline, naming: $naming)
             } else {
-                // Shown while a draft is found too: still true, and its
-                // line kept, the waveform below doesn't move up, then down.
+                // Shown while a draft is found too, so the waveform below
+                // doesn't move up, then down; then it says only that, as a
+                // chord added meanwhile would make the draft be refused.
                 Text(
-                    "No chords yet: find a first draft from the sound, or add them as the song plays."
+                    lane.isFinding
+                        ? "No chords yet: a first draft is being found from the sound."
+                        : "No chords yet: find a first draft from the sound, or add them as the song plays."
                 )
             }
             easierCapo
