@@ -1,0 +1,142 @@
+import Coaching
+import Foundation
+import Journal
+import Practice
+import PracticeVocabulary
+import Testing
+
+/// Today's momentum of the chosen song, from its recent sessions: getting
+/// faster by its best clean runs, or with no tempo, by its passes.
+struct RecentMomentumTests {
+    /// 2026-12-07 09:00 UTC.
+    private static let monday = Date(timeIntervalSince1970: 1_796_634_000)
+    private static let tempo = SongTempo(foundBPM: 100)
+    private static let chorus = SectionID()
+
+    private static var calendar: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC") ?? .gmt
+        return calendar
+    }
+
+    /// A session on day `day` after Monday, of `steps`.
+    private static func session(day: Int, _ steps: [StepFacts]) -> SessionFacts {
+        SessionFacts(
+            id: UUID(), startedAt: monday + Double(day) * 86_400, song: SongID(), steps: steps)
+    }
+
+    /// A step of `step` with `count` reps clean or not at `speed`, over
+    /// `section` or the whole song.
+    private static func step(
+        _ step: MethodStep = .song, count: Int = 5, clean: Bool = true, speed: Double?,
+        over section: SectionID? = nil
+    ) -> StepFacts {
+        let rep = RepFacts(
+            songSpeed: speed, metronomeBPM: step.kind.playsSong ? nil : 80, isClean: clean,
+            playedAt: monday, day: monday, coverage: section == nil ? .song : .section,
+            coveredSection: section)
+        return StepFacts(step: step, reps: Array(repeating: rep, count: count))
+    }
+
+    private static func momentum(_ sessions: [SessionFacts]) -> SongMomentum {
+        SongMomentum(
+            recent: sessions, at: tempo, sectionNames: [chorus: "Chorus"], calendar: calendar,
+            rules: PracticeRules())
+    }
+
+    @Test func aSongGettingFasterIsMoving() {
+        // Arrange: a clean run each day, faster each day
+        let sessions = (0..<6).map {
+            Self.session(day: $0, [Self.step(speed: 0.7 + 0.02 * Double($0))])
+        }
+
+        // Act
+        let momentum = Self.momentum(sessions)
+
+        // Assert
+        #expect(momentum == .moving)
+    }
+
+    @Test func aSongNoFasterForTheStuckDaysIsStuckAtItsBestCleanRunColdOrNot() {
+        // Arrange: six days at 80, the first day's best a clean cold run
+        var first = Self.step(speed: 0.8)
+        first.reps[0] = RepFacts(
+            songSpeed: 0.8, isClean: true, isColdRun: true, playedAt: Self.monday, day: Self.monday,
+            coverage: .song)
+        let sessions =
+            [Self.session(day: 0, [first])]
+            + (1..<6).map { Self.session(day: $0, [Self.step(speed: 0.8)]) }
+
+        // Act
+        let momentum = Self.momentum(sessions)
+
+        // Assert
+        #expect(momentum == .stuck(StuckTempo(bpm: 80, section: nil)))
+    }
+
+    @Test func aSectionAloneNoFasterIsStuckNamedForIt() {
+        // Arrange: six days of the chorus alone at 60
+        let sessions = (0..<6).map {
+            Self.session(day: $0, [Self.step(speed: 0.6, over: Self.chorus)])
+        }
+
+        // Act
+        let momentum = Self.momentum(sessions)
+
+        // Assert
+        #expect(
+            momentum == .stuck(StuckTempo(bpm: 60, section: .init(id: Self.chorus, name: "Chorus")))
+        )
+    }
+
+    @Test func withNoTempoAStepsPassOnAnyOfTheLastDaysKeepsItMoving() {
+        // Arrange: five days unmeasured without a pass, then the same with
+        // a scale step passed on the fifth
+        let missed = (0..<5).map { Self.session(day: $0, [Self.step(clean: false, speed: nil)]) }
+        var scalePassed = missed
+        scalePassed[4].steps.append(Self.step(.scale, speed: nil))
+
+        // Act
+        let momenta = [missed, scalePassed].map(Self.momentum)
+
+        // Assert: as Today reads it, any step's pass that day counts
+        #expect(momenta == [.stuck(nil), .moving])
+    }
+
+    @Test @MainActor func fromTheJournalItReadsAtTheSongsTempoNowAndNamesItsSections() throws {
+        // Arrange: six days of the chorus alone at 60% of a song confirmed
+        // at 120 BPM
+        let journal = try Journal(storage: .inMemory)
+        let song = SongID()
+        try journal.begin(
+            FoundSong(
+                id: song, title: "Harbor Road", recordingSeconds: 180, stemsID: UUID(),
+                foundTempoBPM: 100))
+        try journal.finish(song)
+        try journal.confirmTempo(120, ofSong: song)
+        let chorus = SongSection(name: "Chorus", start: 0, end: 10)
+        try journal.setSections(SongSections([chorus]), of: song)
+        let person = try journal.addPerson(named: "Ana", role: .student)
+        let sessions = try (0..<6).map { day in
+            let start = Self.monday + Double(day) * 86_400
+            let session = try journal.startSession(
+                for: person, song: song, steps: [(.song, 10)], at: start)
+            let step = try #require(session.orderedSteps.first)
+            for rep in 1...5 {
+                try journal.recordRep(
+                    clean: true, coldRun: false, tempo: .song(speed: 0.6),
+                    covering: .section(id: chorus.id, name: "Chorus"), in: step,
+                    at: start + Double(rep) * 60)
+            }
+            return session
+        }
+
+        // Act
+        let momentum = SongMomentum(
+            recent: sessions, calendar: Self.calendar, rules: PracticeRules())
+
+        // Assert
+        #expect(
+            momentum == .stuck(StuckTempo(bpm: 72, section: .init(id: chorus.id, name: "Chorus"))))
+    }
+}
