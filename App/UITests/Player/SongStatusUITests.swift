@@ -5,7 +5,7 @@ final class SongStatusUITests: UITestCase {
     /// menu's in the menu bar, as the HIG asks: it sets the status of the
     /// song chosen through `SongStatusModel.set`, as the row's does; and,
     /// with Settings in front, it stays in File dimmed, as Add to Setlist
-    /// and Rename… do, rather than leave the menu's shape changed.
+    /// and Rename Song… do, rather than leave the menu's shape changed.
     @MainActor
     func testASongMovesToTheGroupChosenForIt() throws {
         // Arrange
@@ -41,7 +41,7 @@ final class SongStatusUITests: UITestCase {
         app.menuBars.menuBarItems["File"].click()
 
         // Assert: the song's items there, dimmed
-        for item in ["Add to Setlist", "Song Status", "Rename…"] {
+        for item in ["Add to Setlist", "Song Status", "Rename Song…"] {
             let menuItem = app.menuBars.menuItems[item]
             XCTAssertTrue(menuItem.appears(within: 5), "File keeps \(item)")
             XCTAssertFalse(menuItem.isEnabled, "\(item) is dimmed over Settings")

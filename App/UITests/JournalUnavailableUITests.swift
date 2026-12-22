@@ -11,7 +11,7 @@ final class JournalUnavailableUITests: UITestCase {
     /// A file stands where the journal's folder goes, in the app's folder.
     /// Also checks that Settings shows the screen too, and that File has
     /// no Who's Practicing, nor the song's Add to Setlist, Song Status or
-    /// Rename…, while the journal is shut.
+    /// Rename Song…, while the journal is shut.
     @MainActor
     func testAJournalThatCantOpenShowsTheJournalScreenEverywhere() throws {
         // Arrange
@@ -39,7 +39,7 @@ final class JournalUnavailableUITests: UITestCase {
         app.menuBars.menuBarItems["File"].click()
         XCTAssertTrue(app.menuItems["New Window"].appears(within: 5), "the File menu opens")
         XCTAssertFalse(app.menuItems["Who's Practicing"].exists, "File has no people to choose")
-        for item in ["Add to Setlist", "Song Status", "Rename…"] {
+        for item in ["Add to Setlist", "Song Status", "Rename Song…"] {
             XCTAssertFalse(app.menuItems[item].exists, "File has no \(item)")
         }
         app.typeKey(.escape, modifierFlags: [])

@@ -159,7 +159,7 @@ final class ExportUITests: UITestCase {
         let app = openExportSheet()
         let sheets = [
             "New Setlist…", "Import Songs…", "Export Practice Mixes…", "Add to Setlist",
-            "Song Status", "Rename…", "Move to Trash…", "Share Practice Report…",
+            "Song Status", "Rename Song…", "Move to Trash…", "Share Practice Report…",
         ]
         let enabledInFile = { () -> [String] in
             app.menuBars.menuBarItems["File"].click()

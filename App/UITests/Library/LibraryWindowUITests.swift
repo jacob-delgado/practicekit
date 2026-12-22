@@ -229,8 +229,9 @@ final class LibraryWindowUITests: UITestCase {
 
     /// A song renamed from its row keeps its place, its practice and its
     /// files: only its title changes, in the list and as it opens. Along
-    /// the way, the only check of File › Rename…, the row's in the menu
-    /// bar, as the HIG asks: it renames the song the window shows.
+    /// the way, the only check of File › Rename Song…, the row's Rename…
+    /// in the menu bar, as the HIG asks: it renames the song the window
+    /// shows.
     @MainActor
     func testASongRenamedFromItsRowOrFileIsListedByItsNewTitle() throws {
         // Arrange: the sheet, asking with the song's title
@@ -259,10 +260,11 @@ final class LibraryWindowUITests: UITestCase {
         songs.staticTexts["Harbor Road"].click()
         XCTAssertTrue(app.buttons["Play"].appears(within: 10))
 
-        // Act: File › Rename…, the song open
+        // Act: File › Rename Song…, the song open
         app.menuBars.menuBarItems["File"].click()
-        app.menuBars.menuItems["Rename…"].click()
-        XCTAssertTrue(sheet.staticTexts["Rename Song"].appears(within: 5), "File › Rename… asks")
+        app.menuBars.menuItems["Rename Song…"].click()
+        XCTAssertTrue(
+            sheet.staticTexts["Rename Song"].appears(within: 5), "File › Rename Song… asks")
         XCTAssertEqual(field.value as? String, "Harbor Road", "the song the window shows")
         field.click()
         field.typeKey("a", modifierFlags: .command)
