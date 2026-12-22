@@ -82,20 +82,38 @@ final class SetlistUITests: UITestCase {
         XCTAssertTrue(app.staticTexts["75%"].appears(within: 10), "75% kept")
     }
 
+    /// Along the way, the only check of File › Add to Setlist, the row's
+    /// menu's in the menu bar, as the HIG asks: it adds the song the
+    /// window shows, as the row's does.
     @MainActor
-    func testASongCanStartASetlistFromItsMenu() throws {
+    func testASongCanStartASetlistFromItsMenuAndJoinOneFromFile() throws {
         // Arrange
-        let app = FixtureLibrary(songs: ["Song A"]).launch()
-        let song = app.outlines["Songs"].staticTexts["Song A"]
+        let app = FixtureLibrary(songs: ["Song A", "Song B"]).launch()
+        let sidebar = app.outlines["Songs"]
+        let song = sidebar.staticTexts["Song A"]
         XCTAssertTrue(song.appears(within: 10))
 
-        // Act
+        // Act: the row's menu, not File's of the same name
         song.rightClick()
-        app.menuItems["Add to Setlist"].hover()
-        app.menuItems["New Setlist with This Song"].click()
+        sidebar.menuItems["Add to Setlist"].hover()
+        sidebar.menuItems["New Setlist with This Song"].click()
 
         // Assert
         XCTAssertTrue(text(app, containing: "1, Song A").appears(within: 5))
+
+        // Act: Song B chosen, then File › Add to Setlist › New Setlist
+        sidebar.staticTexts["Song B"].click()
+        XCTAssertTrue(app.buttons["Play"].appears(within: 10), "Song B opens")
+        app.menuBars.menuBarItems["File"].click()
+        app.menuBars.menuItems["Add to Setlist"].click()
+        let setlist = app.menuBars.menuItems["New Setlist"]
+        XCTAssertTrue(setlist.appears(within: 5), "Add to Setlist opens")
+        setlist.click()
+        sidebar.staticTexts["Setlists"].click()
+
+        // Assert: second in the setlist
+        XCTAssertTrue(
+            text(app, containing: "2, Song B").appears(within: 5), "File › Add to Setlist adds it")
     }
 
     @MainActor
