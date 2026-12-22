@@ -31,6 +31,21 @@ the journal keeps in the product's words.
 - **`Journal.schemaVersion` goes up by one** when the fingerprint changes,
   or when a stored enum loses or renames a raw value, which a store still
   holding the old value couldn't read.
+- **Each version is recorded**, in
+  [`journal.versions.txt`](../Packages/PracticeKit/Tests/JournalTests/Shape/journal.versions.txt)
+  beside the listing: its fingerprint and its stored enums' raw values.
+  `just journal-shape` appends an entry when the version is raised, and
+  otherwise rewrites the newest: on a branch it follows the code, as its
+  version hasn't shipped. `JournalShapeTests` fails, saying what to do,
+  until the newest entry is `Journal.schemaVersion`'s, with the listing's
+  fingerprint and raw values, and each version follows the one before by
+  one.
+- **A version on main is frozen.** A version lands when it reaches main;
+  then `scripts/check-journal-versions.sh` (`just lint`, and CI against
+  the pull request's base) refuses any change to its entry but a raw
+  value added. A layout changed, or a raw value removed or renamed, at a
+  version on main needs a new version: raise `Journal.schemaVersion`, put
+  back the entry main has, then run `just journal-shape`.
 - **An index reaches only a new store.** SwiftData never adds an index to a
   store that exists, nor drops one, so a new index is a change of layout.
 

@@ -11,13 +11,18 @@ maps the rest.
 - **One `Schema`, no migrations** (`Shape/Journal+Schema.swift`): every
   model is listed in `Journal.schema`, and a journal of another shape is
   never migrated. A new model goes in that list.
-- **A change of shape is a diff.** Run `just journal-shape` after changing
-  a model, and commit `Tests/JournalTests/Shape/journal.shape.txt` with it;
-  `JournalShapeTests` fails until they match. Raise
+- **A change of shape is a diff.** Run `just journal-shape` after
+  changing a model, and commit `Tests/JournalTests/Shape/journal.shape.txt`
+  and `journal.versions.txt` with it; `JournalShapeTests` fails until
+  they match. A version's entry follows the code until it reaches main;
+  there it is frozen, and `just lint` (`scripts/check-journal-versions.sh`)
+  refuses a change to it but a raw value added. So raise
   `Journal.schemaVersion` when the listing's fingerprint changes, or a
-  stored enum loses or renames a raw value; a column that stores an enum's
-  raw value is a string named `…Value` and goes in `storedEnums`, so the
-  listing shows its values (`JournalShapeTests` finds one left out).
+  stored enum loses or renames a raw value, at a version on main, put
+  back main's entry, and run `just journal-shape` again. A column that
+  stores an enum's raw value is a string named `…Value` and goes in
+  `storedEnums`, so the listing shows its values (`JournalShapeTests`
+  finds one left out).
 - **A column is a plain value**: `Bool`, `Int`, `Double`, `String`,
   `Date`, `UUID`, `Data` and the like, optional or in an array, never a
   struct SwiftData encodes. The listing names such a struct alone, so a

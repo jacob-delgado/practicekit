@@ -106,11 +106,15 @@ test-scripts:
     for test in scripts/*_test.sh scripts/release/*_test.sh; do PATH="/bin:${PATH}" /bin/bash "${test}"; done
 
 # The listing is the journal's shape, committed so a change of shape shows
-# as its diff; JournalShapeTests fails until it is written again.
+# as its diff; JournalShapeTests fails until it is written again. Its
+# version's entry in journal.versions.txt beside it is written too: appended
+# when Journal.schemaVersion is raised, else rewritten, as the newest follows
+# the code until it reaches main (lint-journal-versions keeps main's). Not
+# --quiet, which would drop the sentence a version skipped fails with.
 #
-# Write the journal's shape listing (Tests/JournalTests/Shape/journal.shape.txt)
+# Write the journal's shape listing and its version's entry (Tests/JournalTests/Shape/)
 journal-shape:
-    JOURNAL_SHAPE_WRITE=1 swift test --package-path {{ package }} --quiet --filter JournalShapeTests/theCommittedListingIsTheJournalsShape
+    JOURNAL_SHAPE_WRITE=1 swift test --package-path {{ package }} --filter 'JournalShapeTests/(theCommittedListingIsTheJournalsShape|theRecordOfVersionsEndsAtTheJournalsShape)'
 
 # Seeds a decade's journal once per journal and seed version in
 # tmp/journal-timings (minutes), then times each screen's journal reads on a
@@ -165,7 +169,7 @@ test-ui-coverage folder:
     scripts/check-app-coverage.sh {{ app_coverage_min_lines }} "{{ folder }}"/*.json
 
 # Every linter (each lint-* recipe)
-lint: lint-format lint-swiftlint lint-testshape lint-testplan lint-privacy lint-filelength lint-packagesize lint-previews lint-shell lint-yaml lint-actions lint-markdown lint-toml lint-typos lint-xcode lint-just
+lint: lint-format lint-swiftlint lint-testshape lint-testplan lint-privacy lint-filelength lint-packagesize lint-journal-versions lint-previews lint-shell lint-yaml lint-actions lint-markdown lint-toml lint-typos lint-xcode lint-just
 
 # swift-format, as a check
 lint-format:
@@ -194,6 +198,14 @@ lint-filelength:
 # Directories within their file budgets
 lint-packagesize:
     scripts/check-package-size.sh
+
+# A journal version on main keeps its entry, but for raw values added.
+# Compared with origin/main, or the main JOURNAL_VERSIONS_BASE names, as CI
+# sets it (ci.yml).
+#
+# Each journal version on main keeps its entry (journal.versions.txt)
+lint-journal-versions:
+    scripts/check-journal-versions.sh
 
 # Every app file that declares a View has a #Preview
 lint-previews:

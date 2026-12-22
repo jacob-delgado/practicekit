@@ -1,0 +1,31 @@
+# Each journal version, written by `just journal-shape`: an entry appended when
+# Journal.schemaVersion is raised, and the newest rewritten until it reaches
+# main. An entry on main stays as it landed, but for raw values added
+# (scripts/check-journal-versions.sh).
+
+version 26
+fingerprint fedb3e7d7583fe63ac550d90e66be25fdab5718cf5d06faf0a4b814c7622783b
+enum Goal.itemKindValue: song, section, scale, change
+enum Goal.kindValue: tempo, streak, time, text
+enum Goal.sourceValue: person, teacher, suggested
+enum HelpShown.reasonValue: missesInARow, stuck, tense
+enum HelpTaken.suggestionValue: slowDownBy, slowDownUntilClean, smallerLoop, justTheHardPart, hearItFirst, findWhatBreaks, leastPressure, dropYourShoulders, slowDown, stopForPain
+enum LessonDay.feelingValue: tooHard, aboutRight, tooEasy
+enum Person.roleValue: student, teacher
+enum PracticeSession.endingValue: finished, stopped, interrupted
+enum PracticeSession.feelingValue: tooHard, aboutRight, tooEasy
+enum QuizAnswer.outcomeValue: right, wrong, unanswered
+enum RepRecord.coverageValue: song, section, loop, click
+enum ReportSuggestion.answerValue: pending, accepted, declined
+enum ReportSuggestion.goalKindValue: tempo, streak, time, text
+enum ReportSuggestion.itemKindValue: song, section, scale, change
+enum ReportSuggestion.kindValue: goal, status
+enum ReportSuggestion.statusValue: wantToLearn, workingOn, ableToPlay, fullyLearned
+enum RunThroughRecord.kindValue: review, playThrough
+enum RunThroughRecord.missValue: clean, missed, keptGoing, stopped
+enum SessionStep.stepValue: tune, hearIt, coldRun, song, putBackTogether, partMissedMost, review, eyesClosed, warmUp, scale, scaleFromMemory, chordChanges, rest
+enum SongProgress.statusValue: wantToLearn, workingOn, ableToPlay, fullyLearned
+enum SongRecord.chosenKeyModeValue: lydian, ionian, mixolydian, dorian, aeolian, phrygian, locrian
+enum SongRecord.guitarTuningValue: standard, halfStepDown, wholeStepDown, cSharpStandard, bStandard, dropD, dropCSharp, dropC, openG, openD, openE, openA, openC, dadgad
+enum SongRecord.heardKeyModeValue: lydian, ionian, mixolydian, dorian, aeolian, phrygian, locrian
+enum SongRecord.stateValue: importing, ready, inTrash

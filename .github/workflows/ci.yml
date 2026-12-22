@@ -89,11 +89,23 @@ jobs:
     runs-on: xcode-27
     timeout-minutes: 30
     steps:
+      # The whole history (some 30 MB), so just lint's
+      # check-journal-versions.sh has the main it compares with.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0
       - uses: ./.github/actions/setup-macos
+      # A journal version is frozen once on main. The main to compare with:
+      # a pull request's base (its merge's first parent); for a push to
+      # main, main before it (a rebase merge pushes several commits at once,
+      # so not HEAD^1); else origin/main.
       - run: just lint
+        env:
+          JOURNAL_VERSIONS_BASE: >-
+            ${{ github.event_name == 'pull_request' && 'HEAD^1'
+            || github.event_name == 'push' && github.event.before
+            || 'origin/main' }}
       - run: just test-cover
       - run: swift test --package-path Tools/TestShape --quiet
       - run: just test-scripts
