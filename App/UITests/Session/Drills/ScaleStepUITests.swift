@@ -50,6 +50,35 @@ final class ScaleStepUITests: UITestCase {
         XCTAssertTrue(passed.firstMatch.appears(within: 5))
     }
 
+    /// Edit's Undo and Redo of I Know This One go with the scale they
+    /// were for: on another they would do nothing.
+    @MainActor
+    func testAnotherScaleChosenTakesIKnowThisOnesRedoAway() throws {
+        // Arrange: A minor pentatonic marked known, then Edit › Undo
+        let app = FixtureLibrary(songs: ["Song A"]).launch()
+        app.startSession(song: nil, drills: ["Scale"])
+        let know = app.buttons["I Know This One"]
+        XCTAssertTrue(know.appears(within: 5))
+        know.click()
+        XCTAssertTrue(app.buttons["Undo"].appears(within: 5), "known")
+        app.typeKey("z", modifierFlags: .command)
+        XCTAssertTrue(know.appears(within: 5), "undone")
+        XCTAssertTrue(app.isEditItemEnabled("redo:"), "Redo offered")
+
+        // Act: G major instead
+        app.buttons["Choose Scale…"].click()
+        let homes = app.sheets.radioGroups.matching(identifier: "Key")
+        XCTAssertTrue(homes.firstMatch.appears(within: 5))
+        homes.radioButtons["G"].firstMatch.click()
+        app.chooseType("Major")
+        app.sheets.buttons["Choose"].click()
+        XCTAssertTrue(app.staticTexts["G major"].appears(within: 5))
+
+        // Assert: neither offered for G major
+        XCTAssertFalse(app.isEditItemEnabled("redo:"), "no Redo for another scale")
+        XCTAssertFalse(app.isEditItemEnabled("undo:"), "no Undo for another scale")
+    }
+
     @MainActor
     func testTheStepCanWorkOnAnotherScale() throws {
         // Arrange: the path's first scale

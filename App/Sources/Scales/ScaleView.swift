@@ -348,14 +348,14 @@ extension ScaleView {
     private static func offerUndoKnown(on model: ScaleModel) {
         guard case .passed(_, _, .some) = model.mode else { return }
         model.undo.offer("I Know This One") { [weak model] in
-            guard let model, case .passed(let known, _, .some) = model.mode else { return }
+            guard let model, case .passed(let undoneStep, _, .some) = model.mode else { return }
             model.undoKnown()
             // Not undone (its save failed, which the step says): nothing
             // to redo.
             guard case .learning = model.mode else { return }
             model.undo.offer("I Know This One") { [weak model] in
                 // Only the scale undone: one chosen since isn't Redo's to mark.
-                guard let model, case .learning(let shown, _) = model.mode, shown == known
+                guard let model, case .learning(let shown, _) = model.mode, shown == undoneStep
                 else { return }
                 model.know()
                 offerUndoKnown(on: model)
