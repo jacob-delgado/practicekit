@@ -17,9 +17,13 @@ struct JournalProblemsTests {
     private struct DiskFull: Error {}
 
     private static let speed = URL(filePath: "/Library/Songs/Harbor Road/practice.json")
-    private static let refused =
-        "PracticeKit couldn't save this change, and trying again won't help. Everything saved "
-        + "before it is safe."
+
+    /// A refused change said as `couldnt`, what couldn't be done, names
+    /// it: in every window, and after another failure's Try Again,
+    /// "this change" would point at nothing, or at the Try Again.
+    private static func refused(_ couldnt: String) -> String {
+        "\(couldnt), and trying again won't help. Everything saved before it is safe."
+    }
 
     /// Problems that tell the journal's failures by ``JournalClosed`` and
     /// ``RefusedAsInvalid``.
@@ -229,8 +233,8 @@ struct JournalProblemsTests {
         // Act
         problems.redoWaitingSave(of: Self.speed, keeping: 0.75) { throw RefusedAsInvalid() }
 
-        // Assert
-        #expect(problems.message == Self.refused)
+        // Assert: never "Still", as nothing tries it again
+        #expect(problems.message == Self.refused("Couldn't save Harbor Road's speed"))
     }
 
     /// A read Try Again began anew on a screen of the journal that closed
@@ -262,10 +266,27 @@ struct JournalProblemsTests {
 
         // Assert
         #expect(!worked)
-        #expect(problems.message == Self.refused)
+        #expect(problems.message == Self.refused("Couldn't save your goal"))
         #expect(!problems.canTryAgain)
         #expect(problems.canDismiss)
         #expect(problems.toShowInFinder.isEmpty)
+    }
+
+    /// Work the person didn't do, refused, is named as what it was: a
+    /// removal the journal left unfinished.
+    @Test func aDeletionRefusedAsInvalidIsNamed() {
+        // Arrange
+        let problems = Self.problems()
+
+        // Act
+        problems.attempt(.notDeleted(fromJournal: "the practice of people who were removed")) {
+            throw RefusedAsInvalid()
+        }
+
+        // Assert
+        #expect(
+            problems.message
+                == Self.refused("Couldn't delete the practice of people who were removed"))
     }
 
     @Test func quitAsksNothingOfAChangeRefusedAsInvalid() {
@@ -310,8 +331,9 @@ struct JournalProblemsTests {
         diskFull = false
         problems.tryAgain()
 
-        // Assert: the refused change said, never tried again
-        #expect(problems.message == Self.refused)
+        // Assert: the refused change said by name, so it doesn't read as
+        // the Try Again that worked, never tried again
+        #expect(problems.message == Self.refused("Couldn't save your goal"))
         #expect(!problems.canTryAgain)
         #expect(refusedTries == 1)
     }
