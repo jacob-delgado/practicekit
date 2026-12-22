@@ -60,6 +60,9 @@ final class ChordsUITests: UITestCase {
         XCTAssertEqual(app.staticTexts["Chord now"].value as? String, "G")
     }
 
+    /// Also: Edit › Undo Add Chord on a song that had none leaves none,
+    /// said as before, with nothing for Find Chords to ask about
+    /// (`ChordTimelineTests.aChordAddedThenUndoneLeavesNoOnesWork`).
     @MainActor
     func testAChordAddedByKeyStartsAtThePlayPosition() throws {
         // Arrange
@@ -74,6 +77,16 @@ final class ChordsUITests: UITestCase {
         let chord = blocks(app).matching(NSPredicate(format: "label BEGINSWITH 'Am7,'")).firstMatch
         XCTAssertTrue(chord.appears(within: 5))
         XCTAssertEqual(app.staticTexts["Chord now"].value as? String, "Am7")
+
+        // Act: Edit › Undo Add Chord
+        app.typeKey("z", modifierFlags: .command)
+
+        // Assert: no chords, as before
+        XCTAssertTrue(
+            app.staticTexts[
+                "No chords yet: find a first draft from the sound, or add them as the song plays."
+            ].appears(within: 5), "the lane says there are none")
+        XCTAssertTrue(app.buttons["Find Chords"].exists, "Find Chords has nothing to ask about")
     }
 
     @MainActor

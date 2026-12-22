@@ -39,9 +39,10 @@ public struct ChordTimeline: Equatable, Sendable {
     /// work without asking.
     public private(set) var source = Source.found
 
-    /// Whether a person changed them, found or added: a new draft
-    /// replaces their work only once they say so.
-    public var isChangedByAPerson: Bool { source != .found }
+    /// Whether a person changed them, found or added, and any are left: a
+    /// new draft replaces their work only once they say so. None left is
+    /// no one's work to lose, however they went.
+    public var isChangedByAPerson: Bool { source != .found && !changes.isEmpty }
 
     /// The changes given, by time, from `source`.
     public init(changes: [Change] = [], source: Source = .found) {

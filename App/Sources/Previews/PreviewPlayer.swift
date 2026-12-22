@@ -107,7 +107,7 @@ extension PlayerModel {
         let (journal, id) = (journal, song.id)
         problems.attempt(.couldNot("keep the preview's chords")) {
             if chords.source != .added { try journal.keepFoundChords(chords.changes, of: id) }
-            if chords.isChangedByAPerson { try journal.correctChords(chords, of: id) }
+            if chords.source != .found { try journal.correctChords(chords, of: id) }
         }
         chordLane.read()
         return self
