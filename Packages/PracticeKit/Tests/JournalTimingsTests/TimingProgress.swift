@@ -1,3 +1,4 @@
+import Coaching
 import Foundation
 import Journal
 import PracticeVocabulary
@@ -15,15 +16,11 @@ extension TimingScreens {
         let clock = ContinuousClock()
         var turns = Turns()
         var turnBegan = clock.now
+        var rangeFigures = RangeFigures(span: span, calendar: calendar)
         _ = try await journal.tempoHistory(
             of: person, before: now, inARow: Self.inARow, calendar: calendar,
             each: { [journal] sessions in
-                for session in sessions {
-                    _ = session.pacedSteps
-                    guard span.contains(session.startedAt) else { continue }
-                    _ = session.orderedSteps.flatMap(\.orderedReps).map(\.isClean)
-                    _ = journal.stretches(in: [session])
-                }
+                rangeFigures.add(sessions, from: journal)
                 turns.each.append(JournalTimings.milliseconds(clock.now - turnBegan))
                 turnBegan = clock.now
             })
