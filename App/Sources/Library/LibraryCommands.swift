@@ -18,13 +18,13 @@ extension FocusedValues {
     /// Where the window in front's person stands with each song, for File
     /// › Song Status.
     @Entry var songStatus: SongStatusModel?
-    /// The window in front's way to rename a song, for File › Rename….
+    /// The window in front's way to rename a song, for File › Rename Song….
     @Entry var songRename: SongRename?
 }
 
 /// File → New Setlist…, Import Songs…, Add Songs Again, Export Practice
 /// Mixes…, then for the song the window shows, Add to Setlist, Song
-/// Status, Rename… and Move to Trash… (Put Back for a song chosen in the
+/// Status, Rename Song… and Move to Trash… (Put Back for a song chosen in the
 /// Trash), beside New (HIG: "The menu bar"). A song row's menu has the
 /// same, and the HIG asks a context menu's commands to be in the menu
 /// bar too.
@@ -83,7 +83,9 @@ struct LibraryCommands: Commands {
                 }
                 .disabled(windowShowsASheet)
                 statusMenu
-                Button("Rename…") {
+                // Named for what it renames, as File holds more than songs;
+                // the row's menu, on the song, says "Rename…".
+                Button("Rename Song…") {
                     SheetInFront.unlessShowing {
                         if let song = library?.selectedSong { songRename?.asked = song }
                     }

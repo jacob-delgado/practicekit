@@ -51,8 +51,8 @@ final class SongRename {
     }
 }
 
-/// Asks for a song's new title (``SongRename``), from its row or File ›
-/// Rename…, and says when it couldn't be saved.
+/// Asks for a song's new title (``SongRename``), from its row's Rename…
+/// or File › Rename Song…, and says when it couldn't be saved.
 struct AsksForSongTitle: ViewModifier {
     @Bindable var rename: SongRename
 
