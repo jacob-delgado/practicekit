@@ -13,20 +13,21 @@ struct SongsWithoutDetailsTests {
         }
     }
 
-    @Test(arguments: [
-        (
-            1,
-            "A song in your library isn't listed: PracticeKit no longer has its details. Add "
-                + "Again lists it with its tracks; its sections, chords and lyrics, and any key, "
-                + "tempo, tuning or capo you set, need setting up again."
-        ),
-        (
-            3,
-            "3 songs in your library aren't listed: PracticeKit no longer has their details. "
-                + "Add Again lists them with their tracks; their sections, chords and lyrics, "
-                + "and any key, tempo, tuning or capo you set, need setting up again."
-        ),
-    ])
+    /// What the notice says of one song found without details.
+    private static let oneFound: String =
+        "A song in your library isn't listed: PracticeKit no longer has its details. Add "
+        + "Again lists it with its tracks. Its name comes back only from a mix you "
+        + "exported; its sections, chords and lyrics, and any key, tempo, tuning or capo "
+        + "you set, need setting up again."
+
+    /// What the notice says of three songs found without details.
+    private static let threeFound: String =
+        "3 songs in your library aren't listed: PracticeKit no longer has their details. "
+        + "Add Again lists them with their tracks. Their names come back only from "
+        + "mixes you exported; their sections, chords and lyrics, and any key, tempo, "
+        + "tuning or capo you set, need setting up again."
+
+    @Test(arguments: [(1, oneFound), (3, threeFound)])
     func songsFoundWithoutDetailsAreOfferedToAddAgain(count: Int, sentence: String) {
         // Arrange
         var notice = SongsWithoutDetails()

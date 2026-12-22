@@ -75,14 +75,17 @@ public struct SongsWithoutDetails: Equatable, Sendable {
                     + "couldn't be read. Check that you can open their folders in Finder, then "
                     + "click Add Again."
         case .offered, .putAway:
+            // A name comes back only from a mix export wrote
+            // (`SongFoundAgain`), which most people never made.
             return one
                 ? "A song in your library isn't listed: PracticeKit no longer has its details. "
-                    + "Add Again lists it with its tracks; its sections, chords and lyrics, and "
-                    + "any key, tempo, tuning or capo you set, need setting up again."
+                    + "Add Again lists it with its tracks. Its name comes back only from a mix "
+                    + "you exported; its sections, chords and lyrics, and any key, tempo, tuning "
+                    + "or capo you set, need setting up again."
                 : "\(folders.count) songs in your library aren't listed: PracticeKit no longer "
-                    + "has their details. Add Again lists them with their tracks; their "
-                    + "sections, chords and lyrics, and any key, tempo, tuning or capo you set, "
-                    + "need setting up again."
+                    + "has their details. Add Again lists them with their tracks. Their names "
+                    + "come back only from mixes you exported; their sections, chords and "
+                    + "lyrics, and any key, tempo, tuning or capo you set, need setting up again."
         }
     }
 
