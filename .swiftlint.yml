@@ -138,8 +138,9 @@ custom_rules:
   # dot, a comment, or a modifier's argument carried on ('"', ')', '+').
   # Each line is taken whole and never given back (*+): a chain that
   # could be split at every dot made the match backtrack for minutes.
-  # A label: argument, a title string, a modifier whose closure or
-  # argument runs on in a line starting otherwise, and the name given
+  # A label: argument, a title string, anything else on .labelsHidden()'s
+  # line, the name on a line a modifier starts, a modifier whose closure
+  # or argument runs on in a line starting otherwise, and the name given
   # before .labelsHidden() go unchecked (App/CLAUDE.md, Accessibility).
   label_named_twice:
     name: Hidden label named again
