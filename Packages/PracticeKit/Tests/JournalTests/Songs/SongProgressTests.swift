@@ -17,6 +17,19 @@ struct SongProgressTests {
         var heard = 0
     }
 
+    /// The store's next save fails with `failure`, then saves go through.
+    private final class Store {
+        var failure: (any Error)?
+
+        func save() throws {
+            guard let failure else { return }
+            self.failure = nil
+            throw failure
+        }
+    }
+
+    private struct DiskFull: Error {}
+
     /// A journal with a suggestion waiting for Sam's answer.
     private struct Suggested {
         let journal: Journal
@@ -90,6 +103,65 @@ struct SongProgressTests {
 
         // Assert
         #expect(holder.heard == 1)
+    }
+
+    /// A status write whose work throws (a song another window removed)
+    /// leaves nothing for the next write, which changes no status, to
+    /// announce.
+    @Test func aStatusWriteThatThrowsLeavesTheNextWriteUnheard() throws {
+        // Arrange
+        let journal = try Journal.inMemory(knowing: songA)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let holder = Holder()
+        journal.onSongStatusChange = { holder.heard += 1 }
+        #expect(throws: (any Error).self) {
+            try journal.setStatus(.workingOn, of: SongID(), for: sam)
+        }
+
+        // Act
+        try journal.addPerson(named: "Lee", role: .student)
+
+        // Assert
+        #expect(holder.heard == 0)
+    }
+
+    /// A status save the store refuses as invalid is undone, and nobody
+    /// hears of it: a change is announced only once saved.
+    @Test func aStatusSaveRefusedIsNotHeard() throws {
+        // Arrange
+        let store = Store()
+        let journal = try Journal(storage: .inMemory, beforeSaving: { try store.save() })
+        try journal.know(songA)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let holder = Holder()
+        journal.onSongStatusChange = { holder.heard += 1 }
+        store.failure = NSError(domain: NSCocoaErrorDomain, code: 1570)
+
+        // Act & Assert
+        #expect(throws: Journal.Failure.notSaved) {
+            try journal.setStatus(.workingOn, of: songA, for: sam)
+        }
+        #expect(holder.heard == 0)
+        #expect(try journal.statuses(for: sam).isEmpty)
+    }
+
+    /// A status save that closes the journal, as on a full disk, is
+    /// heard by nobody: the journal's screen says what was lost.
+    @Test func aStatusSaveThatClosesTheJournalIsNotHeard() throws {
+        // Arrange
+        let store = Store()
+        let journal = try Journal(storage: .inMemory, beforeSaving: { try store.save() })
+        try journal.know(songA)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let holder = Holder()
+        journal.onSongStatusChange = { holder.heard += 1 }
+        store.failure = DiskFull()
+
+        // Act & Assert
+        #expect(throws: Journal.Failure.closed) {
+            try journal.setStatus(.workingOn, of: songA, for: sam)
+        }
+        #expect(holder.heard == 0)
     }
 
     @Test func aSuggestedStatusDeclinedChangesNoStatusAndSaysNothing() throws {
