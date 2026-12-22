@@ -31,6 +31,14 @@ add() {
   git -C "${dir}" add "${path}"
 }
 
+# commit commits every tracked change in a repository, as a fixed author, so
+# the fixture never depends on the machine's git identity or signing.
+#   commit <repo-dir> <message>
+commit() {
+  git -C "$1" -c user.name=Test -c user.email=test@example.com \
+    -c commit.gpgsign=false commit -qam "$2"
+}
+
 # expect runs the gate against a repository and budget file and compares the
 # exit status to pass or fail.
 #   expect <pass|fail> <name> <repo-dir> <budget-file> [default-max]
@@ -164,6 +172,54 @@ add "${ignored}" "Sources/X/B.swift"
 printf 'Scratch.swift\n' >"${ignored}/.gitignore"
 printf 'x\n' >"${ignored}/Sources/X/Scratch.swift"
 expect pass "an ignored file does not count" "${ignored}" "${empty_budgets}" 2
+
+# A file moved but not yet staged counts once, where it now is: the commit
+# `git add -A` makes holds it there and no longer where it was.
+moved="$(repo moved)"
+add "${moved}" "Sources/X/A.swift"
+add "${moved}" "Sources/X/B.swift"
+mv "${moved}/Sources/X/A.swift" "${moved}/Sources/X/Renamed.swift"
+expect_output pass "a file moved but not yet staged counts once" \
+  "$(printf '%-46s %4d / %-4d (default)' Sources/X 2 12)" \
+  env PACKAGE_SIZE_ROOT="${moved}" PACKAGE_SIZE_BUDGETS="${empty_budgets}" "${check}" --list
+
+# A conflicted file counts once, though the index holds it once per side
+# while the merge is stopped.
+conflicted="$(repo conflicted)"
+add "${conflicted}" "Sources/X/A.swift"
+commit "${conflicted}" base
+git -C "${conflicted}" checkout -qb theirs
+printf 'theirs\n' >"${conflicted}/Sources/X/A.swift"
+commit "${conflicted}" theirs
+git -C "${conflicted}" checkout -q -
+printf 'ours\n' >"${conflicted}/Sources/X/A.swift"
+commit "${conflicted}" ours
+if git -C "${conflicted}" -c rerere.enabled=false merge -q theirs >/dev/null 2>&1; then
+  echo "check-package-size_test: the conflict's fixture merged cleanly" >&2
+  exit 1
+fi
+expect_output pass "a conflicted file counts once" \
+  "$(printf '%-46s %4d / %-4d (default)' Sources/X 1 12)" \
+  env PACKAGE_SIZE_ROOT="${conflicted}" PACKAGE_SIZE_BUDGETS="${empty_budgets}" "${check}" --list
+
+# --committed measures the commit checked out, what a push sends: a file
+# staged or new beside it is in no pushed commit, so it never refuses a push.
+pushed="$(repo pushed)"
+add "${pushed}" "Sources/X/A.swift"
+add "${pushed}" "Sources/X/B.swift"
+commit "${pushed}" base
+add "${pushed}" "Sources/X/Staged.swift"
+printf 'x\n' >"${pushed}/Sources/X/New.swift"
+expect_exit pass "a file not committed does not fail the committed count" \
+  env PACKAGE_SIZE_ROOT="${pushed}" PACKAGE_SIZE_BUDGETS="${empty_budgets}" \
+  DEFAULT_MAX_FILES=2 "${check}" --committed
+
+# The committed count still refuses a pushed commit that over-fills a
+# directory.
+expect_output fail "the committed count refuses a directory over its budget" \
+  "Sources/X holds 2 files" \
+  env PACKAGE_SIZE_ROOT="${pushed}" PACKAGE_SIZE_BUDGETS="${empty_budgets}" \
+  DEFAULT_MAX_FILES=1 "${check}" --committed
 
 # A repository with nothing counted fails rather than passing on nothing.
 emptyrepo="$(repo emptyrepo)"

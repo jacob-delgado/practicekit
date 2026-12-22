@@ -60,7 +60,9 @@ pre-push:
     - name: file-length
       run: scripts/check-file-length.sh
     - name: package-size
-      run: scripts/check-package-size.sh
+      # The commit pushed, not the working tree: a new file no pushed
+      # commit holds must not refuse the push (just check counts it).
+      run: scripts/check-package-size.sh --committed
     # Launching the app (just check-launch) is left to CI, which runs it
     # before every UI test shard: a push waits only on lint and unit tests.
 

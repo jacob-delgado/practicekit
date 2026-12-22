@@ -3,8 +3,9 @@
 # Fail if a source directory holds more files than its declared budget.
 #
 # Usage:
-#   scripts/check-package-size.sh          # the gate
-#   scripts/check-package-size.sh --list   # every directory, count, budget, kind
+#   scripts/check-package-size.sh              # the gate, on the working tree
+#   scripts/check-package-size.sh --committed  # the gate, on the commit checked out
+#   scripts/check-package-size.sh --list       # every directory, count, budget, kind
 #
 # Cohesion is the rule a human applies; this is the mechanical backstop under
 # it. Every number lives in scripts/package-size-budgets.txt next to the reason
@@ -20,10 +21,14 @@
 #   feature subfolder is the sanctioned remedy — counting recursively would
 #   make the fix a no-op.
 #
-#   `git ls-files`, NEVER `find`. Measures what is committed or staged, and
-#   what is new and not yet staged, so a gate run before `git add` sees the
-#   files the commit will add; what .gitignore excludes never counts, so a
-#   scratch file in tmp/ or a build's output does not fail the gate.
+#   GIT'S FILES, NEVER `find`. The gate measures the working tree as
+#   `git add -A` would commit it: what is committed or staged and what is new,
+#   less what is deleted or moved away and not yet staged, a conflicted file
+#   once. So a gate run before `git add` sees the commit to come, and what
+#   .gitignore excludes never counts: a scratch file in tmp/ or a build's
+#   output does not fail the gate. --committed measures the commit checked
+#   out instead, which is what a push of the branch sends, so the pre-push
+#   hook never refuses a push over a file no pushed commit holds.
 #
 #   SOURCE AND TESTS. Swift tests live in their own Tests/ and UITests/
 #   directories rather than beside their subject, so each test directory is a
@@ -66,13 +71,15 @@ readonly history_file="scripts/package-size-budget-history.md"
 : "${DEFAULT_MAX_FILES:=12}"
 
 usage() {
-  sed -n '3,6p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//' >&2
+  sed -n '3,8p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//' >&2
 }
 
 mode="gate"
+measured="working-tree"
 case "${1:-}" in
   "") ;;
   --list) mode="list" ;;
+  --committed) measured="committed" ;;
   *)
     usage
     exit 2
@@ -91,10 +98,36 @@ if [[ ! -f "${budget_file}" ]]; then
   exit 2
 fi
 
+# git_in runs git on the repository measured, printing paths as they are.
+git_in() {
+  git -C "${repo_root}" -c core.quotePath=false "$@"
+}
+
+# working_tree_files prints the files a commit made by `git add -A` would
+# hold. comm wants both lists sorted alike, hence the one collation.
+working_tree_files() {
+  local listed gone
+  listed="$(git_in ls-files --cached --others --exclude-standard --deduplicate | LC_ALL=C sort)"
+  gone="$(git_in ls-files --deleted --deduplicate | LC_ALL=C sort)"
+  LC_ALL=C comm -23 <(printf '%s\n' "${listed}") <(printf '%s\n' "${gone}") | sed '/^$/d'
+}
+
+# committed_files prints the files in the commit checked out.
+committed_files() {
+  git_in ls-tree -r --name-only HEAD
+}
+
+if [[ "${measured}" == "committed" ]]; then
+  files="$(committed_files)"
+else
+  files="$(working_tree_files)"
+fi
+readonly files
+
 counts="$(
-  git -C "${repo_root}" -c core.quotePath=false ls-files --cached --others --exclude-standard \
-    -- '*.swift' '*.c' '*.cpp' '*.h' \
+  printf '%s\n' "${files}" \
     | awk -F/ '
+      !/\.(swift|c|cpp|h)$/ { next }
       /^spikes\// { next }
       /(^|\/)ThirdParty\// { next }
       {
