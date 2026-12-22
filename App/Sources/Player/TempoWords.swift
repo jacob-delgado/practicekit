@@ -313,17 +313,18 @@ struct TempoWords {
 
     /// What the correction chosen does to the runs: the best clean run's
     /// tempo before and after, in the slider's terms, once `moves` is
-    /// read; with nothing chosen, what choosing would move.
+    /// read; until then, or with none to move, words true at any count,
+    /// so the note only ever changes into the numbered one; with nothing
+    /// chosen, what choosing would move.
     private func moveNote(_ moves: TempoCorrector.Moves?) -> String? {
         let everything = "runs and tempo goals on this song"
         guard let choice else {
             guard let moves, moves.moved > 0 else { return nil }
             return "Choosing another tempo moves all \(moves.moved) \(everything) to match."
         }
-        guard let moves else {
-            return "All \(everything) change to match: a run at 75% of full speed stays at 75%."
+        guard let moves, moves.moved > 0 else {
+            return "Any \(everything) change to match: a run at 75% of full speed stays at 75%."
         }
-        guard moves.moved > 0 else { return nil }
         let all = "All \(moves.moved) \(everything) change to match."
         guard let speed = moves.bestCleanSpeed, let old = tempo.fullSpeed,
             let new = tempo.tempo(of: choice),

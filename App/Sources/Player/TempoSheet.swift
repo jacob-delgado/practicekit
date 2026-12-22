@@ -369,7 +369,8 @@ extension TempoSheet {
     }
 
     /// Reads what a correction moves, in parts as the sheet shows, so it
-    /// opens at once with the note in words, numbers to come. One that
+    /// opens at once with the note in words, numbers to come: with a
+    /// choice made, words true at any count, never taken back. One that
     /// can't be read, or a sheet closed first, leaves the note saying it
     /// without numbers: the correction still works, and saying why would
     /// only get in the way.
