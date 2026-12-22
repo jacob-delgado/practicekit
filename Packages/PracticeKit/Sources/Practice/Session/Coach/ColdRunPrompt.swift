@@ -1,3 +1,5 @@
+import Foundation
+
 /// What a step's cold run asks for: the song named, not warming up, as
 /// it comes right after the warm-up, which warms the hands and not the
 /// song; on a step on one part, the part, and where its loop comes into
@@ -25,6 +27,20 @@ public enum ColdRunPrompt {
         let tempo = leftOffBPM.map { " Play it at \($0) BPM, where you left off." } ?? ""
         return toCount(song: song, over: loop) + tempo
             + " A miss is normal: it shows what to work on today."
+    }
+
+    /// What a run of the whole song counted in from `start` seconds into
+    /// it, `songSeconds` long, says where too little of the song is left
+    /// for it to count (``PlayedSinceLastRun/wholeSongShare``): "From 1:30
+    /// this run isn't the whole song, so it won't count. Go back to the
+    /// start to count in from the top." Nil where enough is left.
+    public static func notTheWholeSong(from start: Double, of songSeconds: Double) -> String? {
+        guard songSeconds - start < PlayedSinceLastRun.wholeSongShare * songSeconds else {
+            return nil
+        }
+        let clock = Duration.seconds(Int(max(start, 0))).formatted(.time(pattern: .minuteSecond))
+        return "From \(clock) this run isn't the whole song, so it won't count. "
+            + "Go back to the start to count in from the top."
     }
 
     /// What to do on losing your place in a cold run of `part`, or of the

@@ -1,7 +1,9 @@
+import Accessibility
 import AppKit
 import AudioEngine
 import Foundation
 import Library
+import Practice
 import SwiftUI
 
 /// Recording the person playing along with the song, and the takes kept
@@ -127,6 +129,7 @@ extension PlayerModel {
         } catch {
             return Self.nothingToDo(error)
         }
+        runCountedInFrom = start
         // Played before the input starts, so the take is placed by a block
         // after the seek to the top.
         play(fromSeconds: start, countingIn: countIn(from: start, on: player), on: player)
@@ -154,7 +157,22 @@ extension PlayerModel {
         // Played before the input starts, so the take is placed by a block
         // after the seek.
         play(fromSeconds: start, countingIn: countIn(from: start, on: player), on: player)
-        if move == .runCountsInAgain { startTheRunsInput(on: player) }
+        guard move == .runCountsInAgain else { return }
+        runCountedInFrom = start
+        if let notWhole = runNotTheWholeSongSaid {
+            AccessibilityNotification.Announcement(notWhole).post()
+        }
+        startTheRunsInput(on: player)
+    }
+
+    /// What the coach says of the run's take counted in too far into the
+    /// song to count as a run of the whole song, with no loop
+    /// (``ColdRunPrompt/notTheWholeSong(from:of:)``): a click in the
+    /// count-in counts it in from there, and nothing else would say why
+    /// the run didn't count. Nil otherwise.
+    var runNotTheWholeSongSaid: String? {
+        guard playback.isTheRun, loop == nil else { return nil }
+        return ColdRunPrompt.notTheWholeSong(from: runCountedInFrom, of: durationSeconds)
     }
 
     /// Starts the input of the run's take, its song just played: recorded
