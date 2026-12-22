@@ -146,4 +146,41 @@ struct QuizDayTests {
         #expect(try journal.quizDay(for: alex, on: Self.noon, calendar: Self.calendar) != nil)
     }
 
+    @Test func aMonthsAnswersAreEveryAnswerOnItsDays() throws {
+        // Arrange: Sam's quizzes on the last day of the month before, the
+        // month's first and last days and the next month's first, and
+        // Alex's in the month
+        let journal = try Journal(storage: .inMemory)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let alex = try journal.addPerson(named: "Alex", role: .student)
+        let month = try #require(Self.calendar.dateInterval(of: .month, for: Self.noon))
+        let days = [
+            month.start - 43_200, month.start + 43_200, month.end - 43_200, month.end + 43_200,
+        ]
+        for (index, day) in days.enumerated() {
+            let quiz = try #require(
+                try journal.startQuiz(for: sam, at: day, calendar: Self.calendar))
+            try journal.record(Self.answer(order: 0), in: quiz)
+            try journal.record(
+                Self.answer(order: 1, outcome: index.isMultiple(of: 2) ? .right : .wrong), in: quiz)
+            try journal.endQuiz(quiz, early: false, at: day + 300)
+        }
+        let alexs = try #require(
+            try journal.startQuiz(for: alex, at: Self.noon, calendar: Self.calendar))
+        try journal.record(Self.answer(order: 0), in: alexs)
+        let everything = DateInterval(start: .distantPast, end: .distantFuture)
+        let every = try journal.quizAnswers(for: sam, in: everything, calendar: Self.calendar)
+
+        // Act
+        let monthsAnswers = try journal.quizAnswers(for: sam, in: month, calendar: Self.calendar)
+
+        // Assert: the month's two quiz days, by day then order
+        let inMonth = every.filter {
+            let day = $0.quizDay.day.start(in: Self.calendar)
+            return month.start <= day && day < month.end
+        }
+        #expect(monthsAnswers.map(\.id) == inMonth.map(\.id))
+        #expect(monthsAnswers.map(\.order) == [0, 1, 0, 1])
+        #expect(Set(monthsAnswers.map { $0.quizDay.day }).count == 2)
+    }
 }

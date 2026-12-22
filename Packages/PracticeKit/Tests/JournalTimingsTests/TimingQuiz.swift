@@ -48,17 +48,19 @@ extension TimingScreens {
     }
 
     /// The Journal page's quiz days in its month (`read(_:for:from:in:now:)`):
-    /// every answer, summed by day, then the month's kept.
+    /// the month's answers, summed by day.
     func journalMonthsQuizzes() throws {
         let month = calendar.dateInterval(of: .month, for: now) ?? DateInterval()
-        _ = QuizScoring.days(from: try quizRecords()).filter { month.contains($0.day) }
+        _ = QuizScoring.days(from: try quizRecords(during: month)).filter { month.contains($0.day) }
     }
 
-    /// Every answer `person` has given, in the order asked
-    /// (App/Sources/Quiz/QuizRecords.swift, `all(in:for:)`).
-    private func quizRecords() throws -> [QuizAnswerRecord] {
-        let all = DateInterval(start: .distantPast, end: .distantFuture)
-        return try journal.quizAnswers(for: person, in: all, calendar: calendar).compactMap {
+    /// The answers `person` gave on the days that begin in `interval`, in
+    /// the order asked (App/Sources/Quiz/QuizRecords.swift,
+    /// `answers(in:for:during:)`); every answer by default.
+    private func quizRecords(
+        during interval: DateInterval = DateInterval(start: .distantPast, end: .distantFuture)
+    ) throws -> [QuizAnswerRecord] {
+        try journal.quizAnswers(for: person, in: interval, calendar: calendar).compactMap {
             guard let topic = QuizTopic(rawValue: $0.topic), let rank = QuizRank(rawValue: $0.rank)
             else { return nil }
             return QuizAnswerRecord(

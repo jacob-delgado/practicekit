@@ -194,13 +194,17 @@ extension Journal {
         let id = person.persistentModelID
         let days = DayNumber.rawValues(beginningIn: interval, in: calendar)
         let (first, end) = (days.lowerBound, days.upperBound)
-        // One fetch of the answers, not each day's answers in turn: one
-        // fault a day made ten years of quizzes take 1.7 s, against 0.9.
+        // The days through their (person, day) index, then their answers
+        // by the days' ids: a predicate across the link to the day reads
+        // every answer in the household to find a month's.
+        let quizDays = try context.fetchIdentifiers(
+            FetchDescriptor<QuizDay>(
+                predicate: #Predicate {
+                    $0.person.persistentModelID == id && $0.dayValue >= first
+                        && $0.dayValue < end
+                }))
         var descriptor = FetchDescriptor<QuizAnswer>(
-            predicate: #Predicate {
-                $0.quizDay.person.persistentModelID == id && $0.quizDay.dayValue >= first
-                    && $0.quizDay.dayValue < end
-            },
+            predicate: #Predicate { quizDays.contains($0.quizDay.persistentModelID) },
             sortBy: [SortDescriptor(\.quizDay.dayValue), SortDescriptor(\.order)])
         // Each answer's day with it: faulted one by one, a decade's days
         // took a third of the read.

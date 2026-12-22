@@ -100,9 +100,11 @@ final class JournalModel {
         var read = MonthRead(person: person.id, month: month)
         read.days = try journal.days(for: person, in: interval)
         read.quizzes = try Dictionary(
-            QuizScoring.days(from: QuizRecords.all(in: journal, for: person))
-                .filter { interval.contains($0.day) }
-                .map { (calendar.startOfDay(for: $0.day), $0) },
+            QuizScoring.days(
+                from: QuizRecords.answers(in: journal, for: person, during: interval)
+            )
+            .filter { interval.contains($0.day) }
+            .map { (calendar.startOfDay(for: $0.day), $0) },
             uniquingKeysWith: { first, _ in first })
         let lessons = try journal.lessons(for: person, in: interval, calendar: calendar)
         read.lessonDays = Set(lessons.map { $0.day.start(in: calendar) })
