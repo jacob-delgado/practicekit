@@ -7,6 +7,9 @@ import PracticeVocabulary
 /// supplies. Every decision about the values (what has no speed, what a
 /// rep that didn't say covered, which steps play the song) is a fold's
 /// (`RepFolds.swift`), where one implementation serves every reader.
+/// The adapter copies only the steps that play the song, by the folds'
+/// own rule: no fold reads another, and a history's scales, drills and
+/// reviews, copied for nothing, slowed every reader of a whole history.
 public struct SessionFacts: Equatable, Sendable {
     /// The session's identity.
     public var id: UUID
@@ -14,7 +17,8 @@ public struct SessionFacts: Equatable, Sendable {
     public var startedAt: Date
     /// The song it worked on; nil for one on no song.
     public var song: SongID?
-    /// Its steps, in order.
+    /// Its steps, in order: from a session in the journal, those that
+    /// play its song (``StepFacts/playsTheSessionsSong``).
     public var steps: [StepFacts]
 
     /// A session `id` begun at `startedAt` on `song`, of `steps` in order.
@@ -93,18 +97,19 @@ public struct RepFacts: Equatable, Sendable {
 }
 
 extension SessionFacts {
-    /// `session`'s stored values, each rep counting for its day as
-    /// `calendar` starts it.
+    /// `session`'s stored values in the steps that play its song, each
+    /// rep counting for its day as `calendar` starts it.
     public init(_ session: PracticeSession, calendar: Calendar) {
         self.init(session, song: session.songID, calendar: calendar)
     }
 
-    /// `session`'s stored values, its song `song` as read already, each
-    /// rep counting for its day as `calendar` starts it.
+    /// `session`'s stored values in the steps that play its song, `song`
+    /// as read already, each rep counting for its day as `calendar`
+    /// starts it: none for a session on no song.
     init(_ session: PracticeSession, song: SongID?, calendar: Calendar) {
         var days = DayStarts(calendar: calendar)
         var steps: [StepFacts] = []
-        for step in session.orderedSteps {
+        for step in session.orderedSteps where song != nil && step.playsTheSessionsSong {
             var reps: [RepFacts] = []
             for rep in step.orderedReps {
                 reps.append(RepFacts(rep, day: days.start(of: rep.playedAt)))

@@ -16,33 +16,59 @@ struct SessionFactsTests {
         return calendar
     }
 
-    @Test func aSpeedOfNoneAndARepThatDidNotSayReachTheFoldAsStored() throws {
-        // Arrange: a song step's rep kept at a speed of 0, and a scale
-        // step's rep, which says nothing of the song
+    @Test func aSpeedOfNoneReachesTheFoldAsStored() throws {
+        // Arrange: a song step's rep kept at a speed of 0
         let song = SongID()
         let journal = try Journal.inMemory(knowing: song)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try journal.startSession(
-            for: sam, song: song, steps: [(.song, 10), (.scale, 5)], at: Self.monday)
-        let steps = session.orderedSteps
+            for: sam, song: song, steps: [(.song, 10)], at: Self.monday)
         try journal.recordRep(
-            clean: true, coldRun: false, tempo: .song(speed: 0), in: steps[0], at: Self.monday)
-        try journal.recordRep(
-            clean: true, coldRun: false, tempo: .metronome(bpm: 80), in: steps[1],
-            at: Self.monday + 60)
+            clean: true, coldRun: false, tempo: .song(speed: 0), in: session.orderedSteps[0],
+            at: Self.monday)
 
         // Act
         let facts = SessionFacts(session, calendar: Self.calendar)
 
-        // Assert: as stored; the fold reads no speed, and the step's part
+        // Assert: as stored; the fold reads no speed
         let songRep = try #require(facts.steps.first?.reps.first)
-        let scaleRep = try #require(facts.steps.last?.reps.first)
         #expect(songRep.songSpeed == 0 && songRep.speed == nil)
         #expect(songRep.coverage == .song)
         #expect(songRep.day == Self.calendar.startOfDay(for: Self.monday))
-        #expect(scaleRep.coverage == nil && scaleRep.metronomeBPM == 80)
-        #expect(facts.steps.last?.covered(scaleRep) == .wholeSong)
-        #expect(facts.steps.map(\.playsTheSessionsSong) == [true, false])
+    }
+
+    @Test func theFactsHoldOnlyTheStepsThatPlayTheSessionsSong() throws {
+        // Arrange: a session on a song with a rep in steps of every kind
+        // that keeps one, and a session on no song
+        let song = SongID()
+        let journal = try Journal.inMemory(knowing: song)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let kinds: [MethodStep] = [
+            .hearIt, .coldRun, .song, .warmUp, .scale, .eyesClosed, .chordChanges,
+            .partMissedMost, .putBackTogether,
+        ]
+        let onTheSong = try journal.startSession(
+            for: sam, song: song, steps: kinds.map { ($0, 5) }, at: Self.monday)
+        let onNoSong = try journal.startSession(
+            for: sam, song: nil, steps: [(.scale, 5), (.song, 5)], at: Self.monday + 3_600)
+        for (order, step) in (onTheSong.orderedSteps + onNoSong.orderedSteps).enumerated() {
+            try journal.recordRep(
+                clean: true, coldRun: false, tempo: .unmeasured, in: step,
+                at: Self.monday + Double(order))
+        }
+
+        // Act
+        let facts = SessionFacts(onTheSong, calendar: Self.calendar)
+        let noSong = SessionFacts(onNoSong, calendar: Self.calendar)
+
+        // Assert: the song's own steps, with their reps; none of a session
+        // on no song
+        #expect(
+            facts.steps.map(\.step) == [
+                .coldRun, .song, .eyesClosed, .partMissedMost, .putBackTogether,
+            ])
+        #expect(facts.steps.map(\.reps.count) == [1, 1, 1, 1, 1])
+        #expect(noSong.steps.isEmpty)
     }
 
     @Test func aRepThatDidNotSayCoversItsStepsPart() {

@@ -42,9 +42,19 @@ extension Journal {
         let wanted = SessionsWanted(
             of: person, onSong: recordID, in: DateInterval(start: .distantPast, end: date))
         let sessions = try Self.withReps(wanted.oldestFirst(), in: reading)
+        var lines = HeldTempoLines.Builder()
+        var coldRuns = ColdRunsByDay()
+        for session in sessions {
+            // One copy of the session serves both folds.
+            let facts = SessionFacts(session, song: song, calendar: calendar)
+            let tempo = session.song?.tempo
+            if let tempo {
+                Self.hold(facts, of: session, at: tempo, in: &lines, inARow: inARow)
+            }
+            coldRuns.add(facts, at: tempo)
+        }
         return SongHistory(
-            lines: heldTempoLines(of: sessions, inARow: inARow, calendar: calendar),
-            coldRuns: coldRuns(of: sessions, calendar: calendar)[song] ?? [],
+            lines: lines.lines, coldRuns: coldRuns.points[song] ?? [],
             // Oldest first, so the last with a tempo is the latest.
             lastTempoBPM: sessions.compactMap(\.songTempoBPM).last)
     }
