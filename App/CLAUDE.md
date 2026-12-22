@@ -337,9 +337,15 @@ The root's binding references apply; these are the decisions already made:
   An `.accessibilityLabel` added to it is joined on, so VoiceOver reads
   "Song volume, Song volume" and a query for the name finds nothing.
   SwiftLint's `label_named_twice` refuses a label closure
-  (`{ Text("Tempo") }`) hidden and named again with the same words. It
-  doesn't see a `label:` argument, a title string (`Picker("Type",
-  …)`) or other words joined on, so look for those yourself.
+  (`{ Text("Tempo") }`) hidden and named again with the same words,
+  the name coming after `.labelsHidden()` with only one-line modifiers,
+  comments and arguments carried on (a line starting `"`, `)` or `+`)
+  between. It doesn't see a `label:` argument, a title string
+  (`Picker("Type", …)`), other words joined on, a modifier between
+  whose closure or argument runs on in a line starting otherwise
+  (`.onHover { over in`, a ternary `isOver ? "a" : "b"` on its own
+  line), or the name given before `.labelsHidden()`, so look for those
+  yourself.
 - A container the user moves through is a labeled container
   (`.accessibilityElement(children: .contain)` plus a label), applied after
   layout modifiers like `.frame`, which otherwise wrap it in an unlabeled
