@@ -91,6 +91,7 @@ struct TrashedSongScreen: View {
                 message: Self.message(movedAt: song.since, now: context.date),
                 actions: [.init(title: "Put Back", perform: putBack)])
         }
+        .navigationTitle(song.title)
     }
 
     /// "Moved to the Trash yesterday. Put it back…", the move said as

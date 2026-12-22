@@ -16,7 +16,8 @@ final class TrashUITests: UITestCase {
     /// passes the audit; Edit › Undo puts it back; moved again, its Trash
     /// row shows when it went, and that emptying the Trash removes its
     /// takes, and ⌘⌫ there puts it back and opens it in the player; so
-    /// does Edit › Undo with its Trash row chosen.
+    /// does Edit › Undo with its Trash row chosen. Along the way, the
+    /// window is titled for the song in the Trash.
     @MainActor
     func testASongMovedToTheTrashIsPutBackByUndoAndByItsRow() throws {
         // Arrange
@@ -57,6 +58,7 @@ final class TrashUITests: UITestCase {
         XCTAssertTrue(
             moved.element(boundBy: 0).appears(within: 10),
             "it says when it went, and that its takes go with it")
+        XCTAssertTrue(app.windows["Song B"].appears(within: 5), "the window titled for the song")
         try app.auditAccessibility()
 
         // Act: File › Put Back's ⌘⌫

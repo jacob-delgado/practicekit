@@ -3,6 +3,7 @@ import XCTest
 /// A song that can't load or reach the speakers, or what plays along on
 /// Play that can't, says why and offers a way on.
 final class CantPlayUITests: UITestCase {
+    /// The window is titled for the song that can't play.
     @MainActor
     func testASongWhoseTracksWereDeletedOffersToImportItAgain() throws {
         // Arrange
@@ -15,6 +16,7 @@ final class CantPlayUITests: UITestCase {
 
         // Assert: and offers to import it again, with no mixer for it
         XCTAssertTrue(app.staticTexts["Can't Play This Song"].appears(within: 10))
+        XCTAssertTrue(app.windows["Song C"].appears(within: 5), "the window titled for the song")
         XCTAssertTrue(app.buttons["Import Again…"].exists)
         XCTAssertFalse(app.buttons["Show Mixer"].exists)
     }
