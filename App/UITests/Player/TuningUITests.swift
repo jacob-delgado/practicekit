@@ -86,10 +86,10 @@ final class TuningUITests: UITestCase {
     }
 
     /// A capo whose shapes are harder than the song's own is offered off,
-    /// in Tuning and Capo and in the chord lane: G behind capo 2 plays
-    /// barre F shapes. The only check of the offers' glue
-    /// (`PlayerModel.easierCapo`, read by `TuningSheet` and
-    /// `ChordLaneView`), whose rule
+    /// in Tuning and Capo and in the chord lane, in the same words: G
+    /// behind capo 2 plays barre F shapes. The only check of the offers'
+    /// glue (`PlayerModel.easierCapo`, read by `TuningSheet` and
+    /// `ChordLaneView`, and `PlayerModel.easiestCapoSaid`), whose rule
     /// `GuitarTuningTests.aCapoEasierThanThePersonsIsOffered` pins.
     @MainActor
     func testACapoHarderThanTheSongsOwnShapesIsOfferedOff() throws {
@@ -105,8 +105,13 @@ final class TuningUITests: UITestCase {
         app.sheets.buttons["Raise Your capo"].click()
         app.sheets.buttons["Raise Your capo"].click()
 
-        // Assert: the sheet offers taking it off
+        // Assert: the sheet offers taking it off, in the chord lane's words
         XCTAssertTrue(app.sheets.buttons["Take Capo Off"].appears(within: 5), "off offered")
+        let easiest = "Easiest with no capo: G shapes."
+        XCTAssertTrue(
+            app.sheets.staticTexts.matching(
+                NSPredicate(format: "label == %@ OR value == %@", easiest, easiest)
+            ).firstMatch.exists, easiest)
 
         // Act: Done
         app.sheets.buttons["Done"].click()
