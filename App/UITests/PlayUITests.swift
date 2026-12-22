@@ -285,6 +285,7 @@ final class PlayUITests: UITestCase {
         app.outlines["Songs"].staticTexts["Play"].click()
         XCTAssertTrue(app.buttons["Pedals…"].appears(within: 5))
         app.buttons["Pedals…"].click()
+        XCTAssertTrue(app.sheets.staticTexts["Pedals"].appears(within: 5), "titled, as a sheet is")
         let assign = app.sheets.buttons["Assign a pedal to Next step"]
         XCTAssertTrue(assign.appears(within: 5))
         assign.click()

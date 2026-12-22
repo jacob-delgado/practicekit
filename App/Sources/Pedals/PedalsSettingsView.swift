@@ -42,7 +42,8 @@ struct PedalAssignments: View {
                 }
             }
         } header: {
-            Text("Pedals")
+            // Not "Pedals": the sheet and the Settings tab above it say so.
+            Text("What each pedal does")
         }
         Section("MIDI devices") {
             if model.devices.isEmpty {

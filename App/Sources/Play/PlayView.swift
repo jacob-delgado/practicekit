@@ -235,13 +235,15 @@ struct PlayView: View {
 }
 
 /// What each pedal does, from Play's Pedals…: the same assignments as
-/// Settings › Pedals.
+/// Settings › Pedals, titled as every sheet is.
 private struct PedalsSheet: View {
     let model: PedalsModel
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        VStack(spacing: 0) {
+        VStack(alignment: .leading, spacing: 0) {
+            Text("Pedals").sheetTitleStyle()
+                .padding([.top, .horizontal], TempoSheet.formInset)
             Form { PedalAssignments(model: model) }
                 .formStyle(.grouped)
             HStack {
