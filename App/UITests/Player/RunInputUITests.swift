@@ -2,8 +2,8 @@ import XCTest
 
 /// A run for the teacher and its input: one whose input can't start, as
 /// when the guitar is unplugged, stays paused, saying why, and what
-/// played over it before Play plays on; one moved in its count-in is
-/// counted in again, recorded on.
+/// played over it before Play plays on; one moved, or its loop changed,
+/// in its count-in is counted in again, recorded on.
 final class RunInputUITests: UITestCase {
     /// The text that says `said` in `app`.
     @MainActor
@@ -48,12 +48,14 @@ final class RunInputUITests: UITestCase {
     }
 
     /// The only check that the player counts a run in again when it is
-    /// moved in its count-in (`PlayerModel.seek` calling
-    /// `SongPlayback.movedCountingIn`), whose rule
+    /// moved, or its loop changed, in its count-in (`PlayerModel.seek`
+    /// calling `SongPlayback.movedCountingIn`, and its `applyLoop`
+    /// calling `SongPlayback.loopChangedCountingIn`), whose rules
     /// `SongPlaybackRunTests.movingInTheRunsCountInCountsItInAgainRecorded`
-    /// pins. Along the way, the run so counted in is kept as it's marked.
+    /// and `changingTheLoopInTheRunsCountInCountsItInAgainRecorded` pin.
+    /// Along the way, the run so counted in is kept as it's marked.
     @MainActor
-    func testMovingInTheRunsCountInCountsItInAgainStillRecording() throws {
+    func testMovingOrLoopingInTheRunsCountInCountsItInAgainStillRecording() throws {
         // Arrange: the run for the teacher armed, Play counting it in
         let app = ColdRunUITests.setUpForAColdRunThatCanCount()
         app.checkBoxes["Record this run for your teacher"].click()
@@ -62,6 +64,17 @@ final class RunInputUITests: UITestCase {
         app.typeKey(" ", modifierFlags: [])
         let stopRecording = app.buttons["Stop Recording"]
         XCTAssertTrue(stopRecording.appears(within: 5), "counted in, recording")
+
+        // Act: in the two bars counted in, moved on by a click on the
+        // waveform, then a loop set from the top to there with ]
+        let waveform = app.descendants(matching: .any).matching(
+            NSPredicate(format: "label == %@", "What you hear waveform")
+        ).firstMatch
+        waveform.coordinate(withNormalizedOffset: CGVector(dx: 0.6, dy: 0.5)).click()
+        app.typeKey("]", modifierFlags: [])
+
+        // Assert: counted in again, from the loop's start
+        XCTAssertTrue(stopRecording.stays(for: 1), "the run's take not dropped by the new loop")
 
         // Act: moved in the two bars counted in, before the song comes in
         app.buttons["Back to Loop Start"].click()

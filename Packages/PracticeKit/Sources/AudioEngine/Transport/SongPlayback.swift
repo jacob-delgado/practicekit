@@ -251,20 +251,35 @@ extension SongPlayback {
     public mutating func loopChanged() -> TakeEnding {
         movedElsewhere()
     }
+
+    /// The loop changed while the song was counted in, none of it heard
+    /// yet: it counts in again from where it stands, as at a move
+    /// (``movedCountingIn()``). The run's take is recorded again from the
+    /// new count-in's first click, answering the new loop's first pass,
+    /// which the passes heard so far fall to; any other take ends there,
+    /// as ``loopChanged()`` says.
+    public mutating func loopChangedCountingIn() -> MoveCountingIn {
+        guard case .playing(.run(let pass)) = self else {
+            return loopChanged() == .takeEnds ? .takeEnds : .noTake
+        }
+        self = .playing(.run(pass.countedAgain))
+        return .runCountsInAgain
+    }
 }
 
 extension SongPlayback {
-    /// What a move in the count-in does to what is recorded along.
+    /// What a move or a change of the loop in the count-in does to what
+    /// is recorded along.
     public enum MoveCountingIn: Equatable, Sendable {
         /// Nothing is recorded: the song counts in again from where it
-        /// moved.
+        /// moved, or stands.
         case noTake
         /// The take being recorded ended: the caller stops the input and
         /// keeps what it heard, and the song counts in again.
         case takeEnds
         /// The run's take begins again: the caller stops the input,
         /// keeping nothing, plays the song counted in from where it moved,
-        /// and starts the input again; if it can't, undoes this
+        /// or stands, and starts the input again; if it can't, undoes this
         /// (``runFailedToStart()``).
         case runCountsInAgain
     }

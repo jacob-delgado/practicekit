@@ -29,9 +29,11 @@ public enum RecordingAlong: Equatable, Sendable {
     public enum Pass: Equatable, Sendable {
         /// The pass playing as the take began, counted from 0.
         case playing(Int)
-        /// The loop's first time again: the take began once the loop had
-        /// played its last time, `played` of them, and Play's seek to the
-        /// loop's start, which counts them again, is still to be taken up.
+        /// The loop's first time again: the take began as the loop's
+        /// passes were to be counted again, `played` of them heard so far,
+        /// and what counts them again is still to be taken up: Play's seek
+        /// to the loop's start once it played its last time, or a new loop
+        /// in a count-in.
         case firstAgain(after: Int)
 
         /// The pass a take begun now answers, the loop having played
@@ -46,8 +48,7 @@ public enum RecordingAlong: Equatable, Sendable {
         /// times, or where it ends. A count that rises has moved on from
         /// the pass, which ended at the loop's end; one that falls was
         /// counted again by a seek or a new loop the take didn't start,
-        /// unless it is Play's seek to the loop's start that the take
-        /// awaits.
+        /// unless the take awaits it (``firstAgain(after:)``).
         func afterLoop(played passes: Int) -> Following {
             switch self {
             case .playing(let pass) where passes == pass: .answers(self)
@@ -57,6 +58,18 @@ public enum RecordingAlong: Equatable, Sendable {
             case .firstAgain(let played) where passes < played: .answers(.playing(passes))
             case .firstAgain: .ends(.atTheLoopsEnd)
             }
+        }
+
+        /// The pass a take begun again in a count-in answers once the loop
+        /// changes under it, before any of the song is heard: the new
+        /// loop's first, which the passes heard so far fall to.
+        var countedAgain: Pass {
+            let heard =
+                switch self {
+                case .playing(let pass): pass
+                case .firstAgain(let played): played
+                }
+            return heard == 0 ? .playing(0) : .firstAgain(after: heard)
         }
 
         /// A take's pass once the loop has played on: still the one it
