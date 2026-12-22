@@ -146,18 +146,29 @@ final class JournalModel {
     }
 
     /// Marks `date` as a lesson day, or unmarks it, as the journal has it:
-    /// today can be changed with another month showing.
+    /// today can be changed with another month showing. Once saved it
+    /// shows at once; the month read again confirms it.
     func toggleLesson(_ date: Date) {
         guard let person else { return }
         let day = calendar.startOfDay(for: date)
         problems.attempt(.notSaved("the lesson day", of: day)) { [self] in
             let isLesson = try journal.lesson(on: date, for: person, calendar: calendar) == nil
             try journal.setLessonDay(isLesson, on: date, for: person, calendar: calendar)
+            let isToday = calendar.isDateInToday(day)
+            showSaved {
+                if isLesson {
+                    $0.markLesson(on: day, isToday: isToday)
+                } else {
+                    $0.unmarkLesson(on: day, isToday: isToday)
+                }
+            }
             refresh()
         }
     }
 
-    /// Saves how hard the lesson on `date` felt, keeping its note.
+    /// Saves how hard the lesson on `date` felt, keeping its note, which
+    /// makes it a lesson day. Once saved it shows at once; the month read
+    /// again confirms it.
     func rateLesson(_ date: Date, _ feeling: PracticeSession.Feeling) {
         guard let person else { return }
         let day = calendar.startOfDay(for: date)
@@ -165,8 +176,18 @@ final class JournalModel {
             let note = try journal.lesson(on: date, for: person, calendar: calendar)?.note ?? ""
             try journal.rateLesson(
                 on: date, for: person, feeling: feeling, note: note, calendar: calendar)
+            showSaved { $0.rateLesson(on: day, feeling, isToday: calendar.isDateInToday(day)) }
             refresh()
         }
+    }
+
+    /// Shows a change just saved in the month shown, with no wait for the
+    /// month's read: a click answered at once. Before a first read there
+    /// is no month shown to change.
+    private func showSaved(_ change: (inout MonthRead) -> Void) {
+        guard case .read(var read) = shown else { return }
+        change(&read)
+        shown = .read(read)
     }
 
     /// How the lesson on `date` felt, if it was rated.
@@ -341,6 +362,30 @@ struct MonthRead {
     /// The scale worked on in each week that practiced scales, by week
     /// number, with its gate's parts passed by the week's end.
     var blockScales: [Int: GateProgress] = [:]
+}
+
+extension MonthRead {
+    /// `day`, the start of a day, marked a lesson day, as saved. `isToday`
+    /// says whether it is today.
+    mutating func markLesson(on day: Date, isToday: Bool) {
+        lessonDays.insert(day)
+        if isToday { isLessonToday = true }
+    }
+
+    /// `day`, the start of a day, no longer a lesson day, as saved: its
+    /// rating goes with it. `isToday` says whether it is today.
+    mutating func unmarkLesson(on day: Date, isToday: Bool) {
+        lessonDays.remove(day)
+        lessonFeelings[day] = nil
+        if isToday { isLessonToday = false }
+    }
+
+    /// The lesson on `day`, the start of a day, rated `feeling`, as saved,
+    /// which makes it a lesson day. `isToday` says whether it is today.
+    mutating func rateLesson(on day: Date, _ feeling: PracticeSession.Feeling, isToday: Bool) {
+        markLesson(on: day, isToday: isToday)
+        lessonFeelings[day] = feeling
+    }
 }
 
 /// How a session ended and what its steps were, as the journal shows them.
