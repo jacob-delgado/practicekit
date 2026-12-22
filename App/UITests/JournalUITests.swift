@@ -148,6 +148,35 @@ final class JournalUITests: UITestCase {
         XCTAssertFalse(cell.label.hasSuffix("lesson day"))
     }
 
+    /// Previous Month clicked twice in a row goes back two months: the
+    /// second click counts while the first's month is still read, and
+    /// steps from the month asked for, not the one still shown.
+    @MainActor
+    func testPreviousMonthClickedTwiceGoesBackTwoMonths() throws {
+        // Arrange: the journal open on this month
+        let app = FixtureLibrary(songs: ["Song A"]).launch()
+        XCTAssertTrue(
+            app.staticTexts["How long do you plan to practice?"].appears(within: 10))
+        app.outlines["Songs"].staticTexts["Journal"].click()
+        XCTAssertTrue(Self.text(Self.month(0), in: app).appears(within: 10))
+
+        // Act
+        app.buttons["Previous Month"].click()
+        app.buttons["Previous Month"].click()
+
+        // Assert
+        XCTAssertTrue(
+            Self.text(Self.month(-2), in: app).appears(within: 10), "both clicks count")
+    }
+
+    /// The title of the month `offset` months from this one.
+    private static func month(_ offset: Int) -> String {
+        let calendar = Calendar.current
+        let first = calendar.dateInterval(of: .month, for: .now)?.start ?? .now
+        let month = calendar.date(byAdding: .month, value: offset, to: first) ?? first
+        return month.formatted(.dateTime.month(.wide).year())
+    }
+
     /// A slow-down taken is kept as a share of the song's full speed,
     /// read back in BPM at its tempo: on a song whose tempo is known, the
     /// words the coach offered (`SessionModel.take`). With none known,

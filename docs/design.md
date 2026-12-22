@@ -2748,7 +2748,11 @@ suggestion the user takes is recorded.
   Today to plan one. Before a month's first read is done, the page
   shows its title alone, as Progress does: never a month not read,
   whose empty rings and sentence would say no practice to someone with
-  a history.
+  a history. *Previous Month* and *Next Month* step from the month last
+  asked for, not the one still showing, so every click counts while a
+  month is read, and a refresh reads the month asked for; VoiceOver
+  says the new month once it shows, as the title changes silently. A
+  month that can't be read is asked for no more: the one showing stays.
 
 ### Progress
 
