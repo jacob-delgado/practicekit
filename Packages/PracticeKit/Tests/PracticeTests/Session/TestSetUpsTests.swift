@@ -267,13 +267,21 @@ struct KeyMoveForTheTestTests {
         #expect(move == KeyMove(own: own, bands: .none, capo: moved))
     }
 
-    @Test(arguments: [(KeyShift.up(3), 1), (.down(3), 10)])
-    func aCapoKnownComesOffWhereNoFretKeepsTheShapes(own: KeyShift, capo: Int) {
-        // Act: below the nut, past the last fret a capo goes
+    /// Key's frets would put the capo below the nut, or past the last
+    /// fret a capo goes: the fret an octave away keeps the shapes.
+    @Test(arguments: [
+        (KeyShift.up(3), 1, CapoMove.moved(from: 1, to: 10)),
+        (.down(3), 10, .moved(from: 10, to: 1)),
+        (.down(2), 10, .moved(from: 10, to: 0)),
+    ])
+    func theCapoKnownMovesAnOctaveWhereKeysFretIsOffTheNeck(
+        own: KeyShift, capo: Int, moved: CapoMove
+    ) {
+        // Act
         let move = KeyMove.forTheTest(own: own, capo: capo, bandsKey: Self.standard)
 
         // Assert
-        #expect(move == KeyMove(own: own, bands: .none, capo: .off(from: capo)))
+        #expect(move == KeyMove(own: own, bands: .none, capo: moved))
     }
 
     @Test func noCapoKnownLeavesItToThePerson() {
@@ -310,13 +318,13 @@ struct KeyMoveForTheTestTests {
         #expect(move == KeyMove(own: .up(3), bands: .up(1), capo: .unknown))
     }
 
-    @Test func aCapoOffGoesToTheBandsKeyOnTheGuitarWithout() {
+    @Test func aCapoKnownMovesAnOctaveUpOnASongTunedDown() {
         // Act: up 2 frets with capo 1, on a song tuned down: the shapes
         // would need the capo below the nut
         let move = KeyMove.forTheTest(own: .up(2), capo: 1, bandsKey: Self.halfStepDown)
 
-        // Assert: the band's shapes, with no capo
-        #expect(move == KeyMove(own: .up(2), bands: .up(1), capo: .off(from: 1)))
+        // Assert: the recording's key, its capo of one's own an octave up
+        #expect(move == KeyMove(own: .up(2), bands: .none, capo: .moved(from: 1, to: 11)))
     }
 
     @Test func aCapoThatWouldMoveTheBandsKeyComesOff() {
@@ -334,12 +342,13 @@ struct KeyMoveForTheTestTests {
     }
 
     @Test func aCapoOffWhereKeyIsTheBandsWithoutOneGoesToTheRecordings() {
-        // Arrange: a song tuned down a whole step, whose shapes Key up 2
-        // frets plays with no capo
-        let wholeStepDown: (Int) -> KeyShift = { $0 == 0 ? .up(2) : .none }
+        // Arrange: a song tuned down a whole step and played on the band's
+        // capo 1: up 3 frets plays its shapes there, up 2 with no capo
+        let bandsCapo: (Int) -> KeyShift = { [0: .up(2), 1: .up(3)][$0] ?? .none }
 
-        // Act: up 2 frets with capo 1
-        let move = KeyMove.forTheTest(own: .up(2), capo: 1, bandsKey: wholeStepDown)
+        // Act: up 2 frets on capo 1, whose shapes capo 2 would keep at a
+        // key that is no longer the band's
+        let move = KeyMove.forTheTest(own: .up(2), capo: 1, bandsKey: bandsCapo)
 
         // Assert: Key moved, as the set-up says it is
         #expect(move == KeyMove(own: .up(2), bands: .none, capo: .off(from: 1)))
