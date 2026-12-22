@@ -19,7 +19,7 @@ struct TodayView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
-                Text("Today").font(.pageTitle)
+                Text("Today").pageTitleStyle()
                 workOn
                 if model.isSongStuck { notMoving }
                 length

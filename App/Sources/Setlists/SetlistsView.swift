@@ -68,7 +68,7 @@ struct SetlistsView: View {
 
     private var list: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Setlists").font(.pageTitle).padding([.top, .horizontal], 16)
+            Text("Setlists").pageTitleStyle().padding([.top, .horizontal], 16)
             List(model.setlists, selection: $model.selectedID) { setlist in
                 Text(setlist.name).tag(setlist.id)
                     .contextMenu {
@@ -237,7 +237,7 @@ private struct AddSongsSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Add Songs").font(.sheetTitle)
+            Text("Add Songs").sheetTitleStyle()
             List(songs) { song in
                 Toggle(
                     song.name,

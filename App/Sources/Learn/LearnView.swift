@@ -28,7 +28,7 @@ struct LearnView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
-                Text("Theory and Cards").font(.pageTitle)
+                Text("Theory and Cards").pageTitleStyle()
                 TheoryLayout(panelMinimumWidth: Self.panelMinimumWidth) {
                     circle; panelColumn; card
                 }

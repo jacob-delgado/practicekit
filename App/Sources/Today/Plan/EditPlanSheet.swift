@@ -55,7 +55,7 @@ struct EditPlanSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Edit Plan").font(.sheetTitle)
+            Text("Edit Plan").sheetTitleStyle()
             Text(title(draft.totalMinutes))
                 .font(.headline).monospacedDigit()
                 .accessibilityAddTraits(.updatesFrequently)

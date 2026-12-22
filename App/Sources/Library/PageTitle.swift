@@ -1,24 +1,39 @@
 import SwiftUI
 
-// Type has three roles, one face each (App/CLAUDE.md, *Type*): a screen's
-// own title is the serif, and only here does SwiftLint's
-// serif_only_in_titles let it be written.
+// Type has three roles, one face each (App/CLAUDE.md, *Type*), and each
+// is one modifier on a title's Text, setting its face and the heading
+// VoiceOver moves by together. The fonts are this file's alone, so no
+// title takes the look without the heading; and only here does
+// SwiftLint's serif_only_in_titles let the serif be written.
 extension Font {
+    fileprivate static let pageTitle = Font.system(.largeTitle, design: .serif, weight: .bold)
+    fileprivate static let paneTitle = Font.system(.title, design: .serif, weight: .bold)
+    fileprivate static let sheetTitle = Font.title2.bold()
+}
+
+extension Text {
     /// A page's title, in New York, Apple's serif, as in the approved
     /// design: it marks where you are; everything else stays in the system
-    /// font.
-    static let pageTitle = Font.system(.largeTitle, design: .serif, weight: .bold)
+    /// font. A heading, which VoiceOver moves to (VO-Command-H) and lists
+    /// in the rotor's Headings.
+    func pageTitleStyle() -> some View {
+        font(.pageTitle).accessibilityAddTraits(.isHeader)
+    }
 
     /// The title of a pane inside a page (the song in the player, a key or
     /// mode opened in Learn, a setlist opened in Setlists) or of a window
     /// that isn't a page (the Review window's person's practice): New
-    /// York, a size under a page's.
-    static let paneTitle = Font.system(.title, design: .serif, weight: .bold)
+    /// York, a size under a page's, and a heading.
+    func paneTitleStyle() -> some View {
+        font(.paneTitle).accessibilityAddTraits(.isHeader)
+    }
 
     /// Every sheet's title, in the system font: a sheet is presented over a
     /// screen, as the Mac's own dialogs are, so it never takes the serif
-    /// that marks where you are.
-    static let sheetTitle = Font.title2.bold()
+    /// that marks where you are. A heading all the same.
+    func sheetTitleStyle() -> some View {
+        font(.sheetTitle).accessibilityAddTraits(.isHeader)
+    }
 }
 
 /// A screen's title with its controls (a range, a rig, a button or two):
@@ -37,11 +52,15 @@ struct PageHeader<Accessory: View>: View {
 
     var body: some View {
         TitleAndAccessory(spacing: 16) {
-            Text(title)
-                .font(role == .page ? .pageTitle : .paneTitle)
-                .lineLimit(2)
-                .accessibilityAddTraits(.isHeader)
+            titleText.lineLimit(2)
             HStack { accessory }
+        }
+    }
+
+    @ViewBuilder private var titleText: some View {
+        switch role {
+        case .page: Text(title).pageTitleStyle()
+        case .pane: Text(title).paneTitleStyle()
         }
     }
 }
@@ -174,6 +193,17 @@ struct FlowLayout: Layout {
         if !current.indices.isEmpty { rows.append(current) }
         return rows
     }
+}
+
+#Preview("The three title roles") {
+    VStack(alignment: .leading, spacing: 16) {
+        Text("Today").pageTitleStyle()
+        Text("Harbor Road").paneTitleStyle()
+        Text("Session Saved").sheetTitleStyle()
+        Text("Everything else is in the system's text styles.")
+    }
+    .padding()
+    .frame(width: 420, alignment: .leading)
 }
 
 #Preview("Title beside its controls") {

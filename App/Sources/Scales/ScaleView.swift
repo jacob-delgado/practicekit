@@ -40,7 +40,7 @@ struct ScaleView: View {
                             // Only its name, as the check before a step's
                             // own work: the lines about a mode's notes
                             // would give the run away.
-                            Text("From memory: \(step.title)").font(.pageTitle)
+                            Text("From memory: \(step.title)").pageTitleStyle()
                         }
                     }
                 }
@@ -93,7 +93,7 @@ struct ScaleView: View {
         ]
         return VStack(alignment: .leading, spacing: 4) {
             HStack(alignment: .firstTextBaseline) {
-                Text(step.scale.name.capitalizedFirst).font(.pageTitle)
+                Text(step.scale.name.capitalizedFirst).pageTitleStyle()
                 Spacer()
                 // A recall plays the scale the day worked on.
                 if model.job == .work { chooseButton }
@@ -279,7 +279,7 @@ struct ScaleView: View {
         case .review(let step, let minute, let coldRun):
             ReviewMinuteView(model: model, step: step, minute: minute, coldRun: coldRun)
         case .pathDone(let review):
-            Text("Every scale on the path is passed.").font(.pageTitle)
+            Text("Every scale on the path is passed.").pageTitleStyle()
             Text(
                 "Each \(Self.weekday(model.reviewDay)), this step is a minute's review of the one you played longest ago."
             )

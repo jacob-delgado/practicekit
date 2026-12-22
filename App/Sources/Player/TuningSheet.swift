@@ -14,8 +14,7 @@ struct TuningSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text("Tuning and Capo").font(.sheetTitle)
-                .accessibilityAddTraits(.isHeader)
+            Text("Tuning and Capo").sheetTitleStyle()
                 .padding(.horizontal, TempoSheet.formInset)
             // What the person does first, then how to play along; how the
             // song was recorded, which a novice rarely knows, folded below.

@@ -70,7 +70,7 @@ struct ModePanel: View {
     }
 
     private var title: some View {
-        Text(modal.name).font(.paneTitle)
+        Text(modal.name).paneTitleStyle()
     }
 
     private var feel: some View {

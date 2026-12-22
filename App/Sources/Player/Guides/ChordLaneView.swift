@@ -320,7 +320,7 @@ struct ChordNameSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text(title).font(.sheetTitle)
+            Text(title).sheetTitleStyle()
             // No sample chord in the field: "Am7" there read as the answer.
             TextField("Chord", text: $symbol)
                 .onSubmit(commit)

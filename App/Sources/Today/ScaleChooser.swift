@@ -88,7 +88,7 @@ struct ScaleChooser: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Choose Scale").font(.sheetTitle)
+            Text("Choose Scale").sheetTitleStyle()
             // The one-click choices first, then any scale.
             quickPicks
             Divider()

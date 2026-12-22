@@ -50,7 +50,7 @@ private struct KeyChooser: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text("Choose the Song's Key").font(.sheetTitle)
+            Text("Choose the Song's Key").sheetTitleStyle()
             Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 12, verticalSpacing: 16) {
                 GridRow {
                     Text("Home note").gridColumnAlignment(.trailing)

@@ -192,7 +192,7 @@ struct SessionView: View {
     /// place, and Import Again… to have them back.
     private func toTheClick(_ focus: SongFocus, startingAt bpm: Int) -> some View {
         VStack(spacing: 12) {
-            Text(model.stepTitle).font(.pageTitle)
+            Text(model.stepTitle).pageTitleStyle()
             Image(systemName: "metronome")
                 .font(.title)
                 .accessibilityHidden(true)
@@ -224,7 +224,7 @@ struct SessionView: View {
     /// The step's title and what to do, where its screen is the person's.
     private func instructions(_ sentence: String) -> some View {
         VStack(spacing: 12) {
-            Text(model.stepTitle).font(.pageTitle)
+            Text(model.stepTitle).pageTitleStyle()
             Text(sentence)
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: 420)
@@ -243,7 +243,7 @@ struct SessionView: View {
         clickAt: (bpm: Int, fullSpeed: Int)? = nil
     ) -> some View {
         VStack(spacing: 12) {
-            Text(model.stepTitle).font(.pageTitle)
+            Text(model.stepTitle).pageTitleStyle()
             Image(systemName: "exclamationmark.triangle")
                 .font(.title)
                 .accessibilityHidden(true)
@@ -481,7 +481,7 @@ private struct FocusedStep: View {
 
     var body: some View {
         VStack(spacing: 12) {
-            Text(model.stepTitle).font(.pageTitle)
+            Text(model.stepTitle).pageTitleStyle()
             StepCountdown(remaining: model.stepRemaining, mayRunOver: model.stepMayRunOver)
                 .font(.system(size: 64, weight: .light))
             PausedBanner(model: model)

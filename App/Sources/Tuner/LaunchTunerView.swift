@@ -21,7 +21,7 @@ struct LaunchTunerView: View {
 
     var body: some View {
         VStack(spacing: 24) {
-            Text("Tune Up").font(.pageTitle)
+            Text("Tune Up").pageTitleStyle()
             TunerView(model: model) {
                 do throws(LaunchTunerScreen.Refusal) {
                     try screen.usingOwnTuner()

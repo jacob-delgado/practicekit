@@ -216,7 +216,7 @@ struct PersonSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text(title).font(.sheetTitle)
+            Text(title).sheetTitleStyle()
             Form {
                 LabeledContent("Name") {
                     TextField("Name", text: $name, prompt: Text("First name or nickname"))

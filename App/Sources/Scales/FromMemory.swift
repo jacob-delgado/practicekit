@@ -12,7 +12,7 @@ struct ScaleCheckView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("From memory: \(step.title)").font(.pageTitle)
+            Text("From memory: \(step.title)").pageTitleStyle()
             Text(
                 "Play it once up and down from memory, one note per click at \(step.reviewPart.tempoBPM ?? 80) BPM, then press Clean or Miss."
             )
