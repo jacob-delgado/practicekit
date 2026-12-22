@@ -73,8 +73,9 @@ package's Journal module, where its transitions are tested).
   (`JournalHost.startNewJournal`), which the host refuses where this
   build doesn't offer it (`offersNewJournal`), whatever asks. The
   screen says "practice history", never "journal", the Journal page's
-  word. A journal that started afresh is said once over the main window
-  (`StartedFreshAlert`, from the host's `notice`).
+  word. A journal that started afresh, or a library's own journal from
+  builds before, is said once over the main window (`StartedFreshAlert`,
+  from the host's `notice`), each in words of its own.
 - **A failed save closes the journal** (the Journal module's
   `CLAUDE.md`, *Writes and reads*); the host hears it (`onClose`),
   sorts it by what stands in the way of the journal's folder
