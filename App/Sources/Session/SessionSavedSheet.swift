@@ -19,14 +19,14 @@ struct SessionSavedSheet: View {
     @State private var isAddingNote = false
     @FocusState private var isEditingNote: Bool
 
-    /// "12 minutes, 30 seconds", written out as the quiz's time is, and
-    /// after a loop was played, "(time on loops
+    /// "12 minutes, 30 seconds" practiced, tuning left out, written out as
+    /// the quiz's time is, and after a loop was played, "(time on loops
     /// counts)": it counts as any other, which a student who spent it on
     /// one lick doubts. Under a minute, not "0 sec", which reads as
     /// nothing practiced.
     private var time: String {
-        guard model.elapsed >= 60 else { return "Under a minute" }
-        let time = Self.written(model.elapsed)
+        guard model.practicedSeconds >= 60 else { return "Under a minute" }
+        let time = Self.written(model.practicedSeconds)
         return model.hasPlayedALoop ? "\(time) (time on loops counts)" : time
     }
 
@@ -35,11 +35,11 @@ struct SessionSavedSheet: View {
     /// minute, not "0 of 15", which reads as nothing practiced.
     private var stopped: String {
         let planned = model.record.plannedMinutes
-        guard model.elapsed >= 60 else {
+        guard model.practicedSeconds >= 60 else {
             return "Stopped after less than a minute of the \(planned) planned."
         }
         let minutes = Self.written(Double(planned) * 60)
-        return "Stopped after \(Self.written(model.elapsed)) of the \(minutes) planned."
+        return "Stopped after \(Self.written(model.practicedSeconds)) of the \(minutes) planned."
     }
 
     /// `seconds` written out, to the second: "7 minutes, 40 seconds".
@@ -343,13 +343,14 @@ private func savedPreview(
     drills: [Drill.Slot] = [.warmUp], minutes: Double = 14.5,
     repsOver stretch: PlayedStretch = .wholeSong, end: (SessionModel) -> Void
 ) -> some View {
-    let flow = SessionFlow.preview(
-        library, song: song, drills: drills, startedAt: .now.addingTimeInterval(-minutes * 60))
+    let startedAt = Date.now.addingTimeInterval(-minutes * 60)
+    let flow = SessionFlow.preview(library, song: song, drills: drills, startedAt: startedAt)
     if let session = flow.session {
         // The cold run where the plan has it, a step of its own or the
-        // song's first; then the reps in the song's step.
+        // song's first, from the start, so the minutes are practice and
+        // none tuning; then the reps in the song's step.
         let practiced = session.kinds.firstIndex(of: .song) ?? session.kinds.firstIndex(of: .warmUp)
-        session.go(to: practiced ?? 0)
+        session.go(to: practiced ?? 0, at: startedAt)
         // The preview's player loads no song, so how it plays is told
         // here, on the step that shows it, as the player tells it: at
         // full speed.

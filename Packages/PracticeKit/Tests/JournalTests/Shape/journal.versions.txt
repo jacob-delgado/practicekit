@@ -4,7 +4,7 @@
 # (scripts/check-journal-versions.sh).
 
 version 26
-fingerprint fedb3e7d7583fe63ac550d90e66be25fdab5718cf5d06faf0a4b814c7622783b
+fingerprint f2e2d24a748814a12d7a9a889e3cb05e315b1334b2bd84de8f4ab1158b879e13
 enum Goal.itemKindValue: song, section, scale, change
 enum Goal.kindValue: tempo, streak, time, text
 enum Goal.sourceValue: person, teacher, suggested

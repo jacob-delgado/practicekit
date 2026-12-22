@@ -28,7 +28,8 @@ struct ReportFeelingTests {
             for: sam, song: songA, steps: [(.song, 10)],
             at: monday)
         try journal.end(
-            session, as: .finished, at: monday + 300, pausedSeconds: 0, stepSeconds: [])
+            session, as: .finished, at: monday + 300,
+            measured: .init(pausedSeconds: 0, tuningSeconds: 0, stepSeconds: []))
         try journal.rate(session, feeling: feeling, note: "")
         try journal.rateLesson(on: monday, for: sam, feeling: feeling, note: "")
         try PracticeReport.make(from: journal, for: sam, in: week).write(to: package)

@@ -15,6 +15,27 @@ extension PracticeSession {
         case running
         case ended(Ending, at: Date)
     }
+
+    /// What a session's run measured by its end: the seconds it spent
+    /// paused and tuning, and each step's time for pacing.
+    public struct Measured: Equatable, Sendable {
+        /// Seconds paused.
+        public var pausedSeconds: Double
+        /// Seconds in its Tune steps, pauses left out, which its practiced
+        /// time leaves out.
+        public var tuningSeconds: Double
+        /// Each step's time, by its order, for pacing: nil for a step never
+        /// entered or cut short, which isn't paced; empty to pace none.
+        public var stepSeconds: [Double?]
+
+        /// `pausedSeconds` paused, `tuningSeconds` tuning, and each step's
+        /// `stepSeconds`.
+        public init(pausedSeconds: Double, tuningSeconds: Double, stepSeconds: [Double?]) {
+            self.pausedSeconds = pausedSeconds
+            self.tuningSeconds = tuningSeconds
+            self.stepSeconds = stepSeconds
+        }
+    }
 }
 
 extension SongTimeChange {
@@ -101,25 +122,26 @@ extension Journal {
         }
     }
 
-    /// Ends `session` as `ending` at `date`, in one save: its end, the
-    /// seconds it spent paused, how it ended, and each step's time where it
-    /// is known (nil for a step never entered or cut short, which isn't
-    /// paced; none with an empty list). A session ends once: ended again,
-    /// it throws ``Failure/sessionEnded`` and stays as it ended. Once kept,
-    /// tells of the time it added to its song (``songTimeChanged``).
+    /// Ends `session` as `ending` at `date`, in one save: its end, how it
+    /// ended, and what its run `measured`, the seconds it spent paused and
+    /// tuning and each step's time where it is known. A session ends once:
+    /// ended again, it throws ``Failure/sessionEnded`` and stays as it
+    /// ended. Once kept, tells of the time it added to its song
+    /// (``songTimeChanged``).
     public func end(
         _ session: PracticeSession, as ending: PracticeSession.Ending, at date: Date,
-        pausedSeconds: Double, stepSeconds: [Double?]
+        measured: PracticeSession.Measured
     ) throws {
         try write {
             guard session.endedAt == nil else { throw Failure.sessionEnded }
             session.endedAt = date
             session.endingValue = ending.rawValue
-            session.pausedSeconds = pausedSeconds
-            guard !stepSeconds.isEmpty else { return }
+            session.pausedSeconds = measured.pausedSeconds
+            session.tuningSeconds = measured.tuningSeconds
+            let paced = measured.stepSeconds
+            guard !paced.isEmpty else { return }
             for step in session.orderedSteps {
-                step.actualSeconds =
-                    stepSeconds.indices.contains(step.order) ? stepSeconds[step.order] : nil
+                step.actualSeconds = paced.indices.contains(step.order) ? paced[step.order] : nil
             }
         }
         tellOf(SongTimeChange(endOf: session).map { [$0] } ?? [])
@@ -142,10 +164,11 @@ extension Journal {
     /// Ends every session started before `cutoff` that never ended (the app
     /// quit or crashed mid-session) as interrupted, at the last moment it
     /// shows activity: a step entered or left, a rep, or its start. What
-    /// was practiced counts; no step is paced. They end oldest first, by
-    /// their starts, as sessions ended one at a time would. Returns how many
-    /// it ended, once kept telling of the time each added to its song, in
-    /// that order (``songTimeChanged``).
+    /// was practiced counts, its tuning the span of its Tune steps
+    /// (``PracticeSession/tuningSeconds``); no step is paced. They end
+    /// oldest first, by their starts, as sessions ended one at a time
+    /// would. Returns how many it ended, once kept telling of the time each
+    /// added to its song, in that order (``songTimeChanged``).
     @discardableResult
     public func endUnfinishedSessions(startedBefore cutoff: Date) throws -> Int {
         let ended = try write {
@@ -162,6 +185,8 @@ extension Journal {
                 let last = times.max() ?? session.startedAt
                 session.endedAt = last
                 session.endingValue = PracticeSession.Ending.interrupted.rawValue
+                session.tuningSeconds = session.tuningByItsSteps(
+                    endingAt: last, pausedSeconds: session.pausedSeconds)
             }
             return open
         }

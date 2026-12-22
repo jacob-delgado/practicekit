@@ -18,8 +18,8 @@ struct PacedStepsTests {
 
         // Act: tuning took 2:05, the song 2:40
         try journal.end(
-            session, as: .finished, at: Self.noon + 285, pausedSeconds: 0,
-            stepSeconds: [125, 160])
+            session, as: .finished, at: Self.noon + 285,
+            measured: .init(pausedSeconds: 0, tuningSeconds: 125, stepSeconds: [125, 160]))
 
         // Assert
         #expect(
@@ -39,8 +39,8 @@ struct PacedStepsTests {
 
         // Act
         try journal.end(
-            session, as: .finished, at: Self.noon + 100, pausedSeconds: 0,
-            stepSeconds: [100, nil])
+            session, as: .finished, at: Self.noon + 100,
+            measured: .init(pausedSeconds: 0, tuningSeconds: 100, stepSeconds: [100, nil]))
 
         // Assert: none while it ran; then tuning alone
         #expect(running.isEmpty)

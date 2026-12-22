@@ -17,6 +17,10 @@ extension SessionModel {
     /// Whether this is the last step, where the session finishes and saves.
     var isOnLastStep: Bool { run.isOnLastStep }
 
+    /// Seconds practiced, tuning and pauses left out: the session's, once
+    /// its end is kept; until then the run's clock.
+    var practicedSeconds: Double { record.practicedSeconds ?? elapsed }
+
     /// Asks to stop: time stands still until the person answers.
     func askToStop() {
         let date = Date.now
@@ -68,7 +72,7 @@ extension SessionModel {
     }
 
     /// Writes the ended run to the journal: the step left, how it ended, the
-    /// time paused and each paced step's time, in one save.
+    /// time paused and tuning, and each paced step's time, in one save.
     private func end(at date: Date) {
         guard case .ended(let ending, let endedAt) = run.state else { return }
         now = date
@@ -77,11 +81,13 @@ extension SessionModel {
         let left = record.orderedSteps[run.index]
         let paused = run.paused(at: endedAt)
         let paced = run.pacedSeconds
+        let tuning = run.tuningSeconds
         problems.attempt(.notSaved("the end of the session")) { [journal, record] in
             try journal.leave(left, at: endedAt)
             try journal.end(
                 record, as: PracticeSession.Ending(rawValue: ending.rawValue) ?? .finished,
-                at: endedAt, pausedSeconds: paused, stepSeconds: paced)
+                at: endedAt,
+                measured: .init(pausedSeconds: paused, tuningSeconds: tuning, stepSeconds: paced))
         }
         longestCleanRun = journal.longestCleanRun(in: record, passingAt: rules.cleanToPass)
         wakeLock.hold(false)

@@ -878,7 +878,7 @@ shift every later layer; tempo and length lock once a loop exists.
   now", then a next step), with **Mark as Able to Play** while
   it's neither that nor Mastered, which once pressed says "Marked as Able
   to Play"; whether it stopped early ("Stopped after 7 of 15 minutes", or
-  "after less than a minute of the 15 planned"), total time ("Under a
+  "after less than a minute of the 15 planned"), time practiced, tuning left out ("Under a
   minute", not "0 sec"; "12 min, 30 sec", and after a run over a loop,
   "(time on loops counts)", as a student who spent the time on one lick
   doubts it counted), cold run (or a later sitting's first
@@ -3811,7 +3811,7 @@ verdicts and charts are derived from them, never stored as the truth.
 | `Rig` | slot, name, blocks and their settings, cabinet, mic | `Person` |
 | `SongRigPlan` | section → rig, switching mode (automatic or pedal) | `Person`, `Song` |
 | `PedalMapping` | device, input (left, right, both, long press), action | `Person` |
-| `Session` | planned minutes (its steps'), started, ended and how (finished, stopped early, or interrupted: app or window closed, person removed), paused time, plan template, rating, note | `Person` |
+| `Session` | planned minutes (its steps'), started, ended and how (finished, stopped early, or interrupted: app or window closed, person removed), paused time, time tuning, plan template, rating, note; its practiced time is its time less its pauses and its tuning, as tuning isn't practice (a session that only tuned practiced none), the one figure the day's minutes, the streak, the Journal, Progress, Session Saved and reports count | `Person` |
 | `Step` | the step of the method (its kind follows), planned minutes, actual start and end, time taken without pauses, what it worked on (a part, a scale, a chord change, a warm-up exercise, a review's song); its words ("F major, position 3") are composed as it is read | `Session` |
 | `PlayTime` | song or rig, minutes, counted as practice or not, revisit flag | `Person` |
 | `Rep` | clean or miss, cold run flag, tempo, timestamp; played with the guitar part silent and drums, bass and vocals all heard (off for playing along, muted, its fader all the way down, or the other three soloed; only the drums soloed isn't one) or heard; how far Key moved the song from its recorded key, in semitones, up when positive (a run a half step up isn't the song in the band's key; none means the band's key, as recorded or moved just for the song's tuning on the person's guitar); what a rep of a step on the session's song covered: the whole song, a section (named as it is now), a plain loop, or the click alone; the loop a rep over a section or a plain loop was played over (its start and end in seconds of the song, and how far an edge can move and still be that loop, a bar), as a section's edges can move later and a plain loop has no other record of where it was; and whether it was a run once more after a review's run through | `Step` or `PlayTime` |

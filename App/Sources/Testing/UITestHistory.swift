@@ -160,7 +160,7 @@ import PracticeVocabulary
                 ReviewRun.Rating(kind: .review, ending: .stopped), ofRunAt: runAt, in: step)
             try journal.end(
                 session, as: .finished, at: session.startedAt.addingTimeInterval(4 * 60),
-                pausedSeconds: 0, stepSeconds: [4 * 60])
+                measured: .init(pausedSeconds: 0, tuningSeconds: 0, stepSeconds: [4 * 60]))
         }
 
         /// Records `person` playing `song` on each of the six
@@ -237,7 +237,7 @@ import PracticeVocabulary
             }
             try journal.end(
                 session, as: .finished, at: session.startedAt.addingTimeInterval(15 * 60),
-                pausedSeconds: 0, stepSeconds: [15 * 60])
+                measured: .init(pausedSeconds: 0, tuningSeconds: 0, stepSeconds: [15 * 60]))
         }
     }
 #endif

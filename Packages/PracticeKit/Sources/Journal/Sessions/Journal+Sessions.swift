@@ -104,9 +104,13 @@ extension Journal {
     }
 
     /// Ends `session` as finished at `date` with the seconds it spent
-    /// paused, pacing no step.
+    /// paused, pacing no step; with no run to measure its tuning, the span
+    /// of its Tune steps.
     public func finish(_ session: PracticeSession, at date: Date, pausedSeconds: Double) throws {
-        try end(session, as: .finished, at: date, pausedSeconds: pausedSeconds, stepSeconds: [])
+        let tuning = session.tuningByItsSteps(endingAt: date, pausedSeconds: pausedSeconds)
+        try end(
+            session, as: .finished, at: date,
+            measured: .init(pausedSeconds: pausedSeconds, tuningSeconds: tuning, stepSeconds: []))
     }
 
     /// Records how `session` felt and the person's note.

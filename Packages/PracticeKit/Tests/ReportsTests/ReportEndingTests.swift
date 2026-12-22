@@ -29,7 +29,8 @@ struct ReportEndingTests {
             for: sam, song: songA, steps: [(.song, 10)],
             at: monday)
         try journal.end(
-            session, as: ending, at: monday + 300, pausedSeconds: 0, stepSeconds: [])
+            session, as: ending, at: monday + 300,
+            measured: .init(pausedSeconds: 0, tuningSeconds: 0, stepSeconds: []))
         try PracticeReport.make(from: journal, for: sam, in: week).write(to: package)
     }
 

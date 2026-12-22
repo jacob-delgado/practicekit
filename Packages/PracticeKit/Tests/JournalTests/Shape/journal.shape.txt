@@ -151,6 +151,7 @@ model PracticeSession
   note: String
   pausedSeconds: Double
   startedAt: Date
+  tuningSeconds: Double
 
 model QuizAnswer
   -- owner: person's own

@@ -132,7 +132,8 @@ struct PracticeReportTests {
             steps: [.init(step: .scale, minutes: 5, item: .scale(id: Self.fMajor))],
             at: Self.monday)
         try journal.end(
-            session, as: .stopped, at: Self.monday + 120, pausedSeconds: 0, stepSeconds: [nil])
+            session, as: .stopped, at: Self.monday + 120,
+            measured: .init(pausedSeconds: 0, tuningSeconds: 0, stepSeconds: [nil]))
 
         // Act
         let report = try PracticeReport.make(from: journal, for: sam, in: Self.week)
