@@ -316,8 +316,9 @@ The root's binding references apply; these are the decisions already made:
   whether they are on a page or in a dialog over it:
   - a screen's own title is New York, Apple's serif, and nothing else is:
     `Font.pageTitle` for a page, `Font.paneTitle` for a pane inside one
-    (the song in the player, a key or mode opened in Learn) or for a
-    window that isn't a page (the Review window);
+    (the song in the player, a key or mode opened in Learn, a setlist
+    opened in Setlists) or for a window that isn't a page (the Review
+    window);
   - everything presented over or beside a screen (sheets, alerts,
     confirmation dialogs, popovers, menus, Settings, the sidebar and the
     toolbar) is the system font, as the Mac's own dialogs are, and a

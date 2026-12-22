@@ -10,8 +10,9 @@ extension Font {
     static let pageTitle = Font.system(.largeTitle, design: .serif, weight: .bold)
 
     /// The title of a pane inside a page (the song in the player, a key or
-    /// mode opened in Learn) or of a window that isn't a page (the Review
-    /// window's person's practice): New York, a size under a page's.
+    /// mode opened in Learn, a setlist opened in Setlists) or of a window
+    /// that isn't a page (the Review window's person's practice): New
+    /// York, a size under a page's.
     static let paneTitle = Font.system(.title, design: .serif, weight: .bold)
 
     /// Every sheet's title, in the system font: a sheet is presented over a
@@ -25,13 +26,19 @@ extension Font {
 /// they don't, so on a small window (a 13-inch laptop's) the title is never
 /// squeezed to a letter a line.
 struct PageHeader<Accessory: View>: View {
+    /// What the title names: a page, or a pane inside one.
+    enum Role {
+        case page, pane
+    }
+
     let title: String
+    var role = Role.page
     @ViewBuilder let accessory: Accessory
 
     var body: some View {
         TitleAndAccessory(spacing: 16) {
             Text(title)
-                .font(.pageTitle)
+                .font(role == .page ? .pageTitle : .paneTitle)
                 .lineLimit(2)
                 .accessibilityAddTraits(.isHeader)
             HStack { accessory }

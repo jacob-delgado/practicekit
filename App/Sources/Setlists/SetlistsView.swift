@@ -124,9 +124,7 @@ private struct SetlistDetail: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                Text(setlist.name).font(.title2.weight(.semibold))
-                Spacer()
+            PageHeader(title: setlist.name, role: .pane) {
                 Button("Rename…", action: rename)
                 Button("Add Songs…", systemImage: "plus") { adding = true }
                 Button("Play at Full Speed") { play(.full) }
