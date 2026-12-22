@@ -242,6 +242,7 @@ final class SetlistUITests: UITestCase {
         XCTAssertTrue(app.buttons["Play"].exists, "still paused")
     }
 
+    /// Along the way, the window is titled for the screen it shows.
     @MainActor
     func testSetlistsPassTheAccessibilityAudit() throws {
         // Arrange
@@ -250,6 +251,7 @@ final class SetlistUITests: UITestCase {
         XCTAssertTrue(text(app, containing: "1, Song A").appears(within: 5))
 
         // Act & Assert
+        XCTAssertTrue(app.windows["Setlists"].appears(within: 5), "the window titled Setlists")
         try app.auditAccessibility()
     }
 

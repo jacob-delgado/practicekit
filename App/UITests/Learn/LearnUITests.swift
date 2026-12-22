@@ -50,12 +50,16 @@ final class LearnUITests: UITestCase {
         XCTAssertTrue(app.buttons["G flat major, also written F sharp major"].exists)
     }
 
+    /// Along the way, the window is titled for the screen it shows.
     @MainActor
     func testTheLearnPagePassesTheAccessibilityAudit() throws {
         // Arrange
         let app = openLearn()
 
         // Act & Assert
+        XCTAssertTrue(
+            app.windows["Theory and Cards"].appears(within: 5), "the window titled Theory and Cards"
+        )
         let screenshot = XCTAttachment(screenshot: app.windows.firstMatch.screenshot())
         screenshot.name = "learn"
         screenshot.lifetime = .keepAlways

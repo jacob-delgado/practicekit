@@ -67,6 +67,7 @@ struct LearnView: View {
             }
             .padding(24)
         }
+        .navigationTitle("Theory and Cards")
         // The page's two views, switched where a Mac app switches views:
         // the toolbar, and the View menu.
         .toolbar {

@@ -24,6 +24,7 @@ struct QuizView: View {
             .frame(maxWidth: 760, alignment: .leading)
             .frame(maxWidth: .infinity)
         }
+        .navigationTitle("Daily Quiz")
         // Before the first frame, not after it as a task would: otherwise the
         // Start screen shows for a moment before today's results replace it.
         .onAppear { model.refresh() }
