@@ -154,9 +154,9 @@ final class TrashUITests: UITestCase {
 
     /// With the Trash section folded, as a person may have left it, a
     /// song moved there leaves the library's rows and the header counts
-    /// it, as Mail's sidebar counts a folded mailbox, as the heading's
-    /// value, in words VoiceOver reads ("1 song"), its name staying
-    /// "Trash"; the sidebar passes the audit. The fold is the
+    /// it, as Notes counts the notes in a folder: the heading's value, in
+    /// words VoiceOver reads ("1 song"), its name staying "Trash"; the
+    /// sidebar passes the audit. The fold is the
     /// section's own (`TrashSection`, `AppSettings.showsTrash`), given at
     /// launch as the person's setting.
     @MainActor
