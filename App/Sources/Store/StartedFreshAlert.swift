@@ -30,20 +30,30 @@ struct StartedFreshAlert: ViewModifier {
 }
 
 extension StartedFreshNotices.Notice {
-    /// What happened, as the notice's title: one event, whatever its
-    /// cause, said as a sentence.
-    fileprivate var title: String { "PracticeKit started a new practice history." }
+    /// What happened, as the notice's title, said as a sentence: a new
+    /// history, after a change of shape; a library's history this
+    /// version can't read, which claims no new start, as it is said
+    /// whenever such a library is first opened, perhaps long after this
+    /// version's history started (a library chosen in Settings, or the
+    /// launch after a change of shape's notice).
+    fileprivate var title: String {
+        switch self {
+        case .newShape: "PracticeKit started a new practice history."
+        case .keptInLibrary: "PracticeKit can't read this library's practice history."
+        }
+    }
 
-    /// Why, all that starts again, where the earlier history and the
-    /// takes recorded stay, and what to do: true of what this version
-    /// keeps where. A new journal holds one person, named for the Mac's
-    /// user (`PeopleModel.load`), with an ID of their own, so takes kept
-    /// in each song's folder by an earlier person's ID
-    /// (`TakeFiles.folder(recordedBy:in:)`) are listed for no one; the
+    /// Why, what the earlier history held, where it and the takes
+    /// recorded stay, and what to do: true of what this version keeps
+    /// where. A new journal holds one person, named for the Mac's user
+    /// (`PeopleModel.load`), with an ID of their own, so takes kept in
+    /// each song's folder, inside the library's, by an earlier person's
+    /// ID (`TakeFiles.folder(recordedBy:in:)`) are listed for no one; the
     /// rest, setlists and what was set of each song included, were the
     /// earlier journal's. A change of shape sets the journal aside in the
-    /// app's own folder on this Mac; a library's own journal stays in the
-    /// library's folder, wherever that is.
+    /// app's own folder on this Mac, and its new history starts at that
+    /// open; a library's own journal stays in the library's folder,
+    /// wherever that is, and says nothing of this version's history.
     fileprivate var sentence: String {
         switch self {
         case .newShape:
@@ -52,10 +62,13 @@ extension StartedFreshNotices.Notice {
                 + "folders, but PracticeKit can't show them again. Click Add Again at the "
                 + "bottom of the window to list your songs. " + Self.addPeople
         case .keptInLibrary:
-            "This version keeps practice history and songs in a new way, \(Self.startsAgain) "
-                + "The earlier history and its takes stay in your library folder, but "
-                + "PracticeKit can't show them again. To practice your songs again, import "
-                + "their original song files: click Import Songs. " + Self.addPeople
+            "This library holds a practice history from an earlier version, which this "
+                + "version can't read: the people who practiced with it, their streaks, goals, "
+                + "progress and recorded takes, its setlists, and its songs' sections, chords "
+                + "and lyrics, and any key, tempo, tuning or capo set for them. That history "
+                + "and its takes stay in this library's folder, but PracticeKit can't show "
+                + "them. To practice its songs, import their original song files: click "
+                + "Import Songs. " + Self.addPeople
         }
     }
 

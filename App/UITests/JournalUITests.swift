@@ -235,8 +235,8 @@ final class JournalUITests: UITestCase {
     }
 
     /// A library that keeps a journal of its own, as builds before kept
-    /// it, is said at launch (`StartedFreshNotices`' rule), and OK closes
-    /// it.
+    /// it, is said at launch (`StartedFreshNotices`' rule), with no claim
+    /// of a new start, and OK closes it.
     @MainActor
     func testALibraryKeepingItsOwnJournalIsSaid() throws {
         // Arrange
@@ -247,17 +247,19 @@ final class JournalUITests: UITestCase {
         let app = library.launch()
 
         // Assert: said, for the library's journal
-        let notice = Self.text("PracticeKit started a new practice history.", in: app)
-        XCTAssertTrue(notice.appears(within: 10), "the launch says practice starts fresh")
+        let notice = Self.text("PracticeKit can't read this library's practice history.", in: app)
+        XCTAssertTrue(notice.appears(within: 10), "the launch says the library's history is unread")
         XCTAssertTrue(
             Self.text(
-                "This version keeps practice history and songs in a new way, "
-                    + Self.startsAgain + "The earlier history and its takes stay in your "
-                    + "library folder, but PracticeKit can't show them again. To practice your "
-                    + "songs again, import their original song files: click Import Songs. "
-                    + Self.addPeople, in: app
+                "This library holds a practice history from an earlier version, which this "
+                    + "version can't read: the people who practiced with it, their streaks, "
+                    + "goals, progress and recorded takes, its setlists, and its songs' "
+                    + "sections, chords and lyrics, and any key, tempo, tuning or capo set for "
+                    + "them. That history and its takes stay in this library's folder, but "
+                    + "PracticeKit can't show them. To practice its songs, import their "
+                    + "original song files: click Import Songs. " + Self.addPeople, in: app
             )
-            .exists, "it says why, all that starts again, and what to do")
+            .exists, "it says what the history held, where it stays, and what to do")
 
         // Act: OK
         app.buttons["OK"].click()
@@ -266,7 +268,7 @@ final class JournalUITests: UITestCase {
         XCTAssertTrue(notice.disappears(within: 5), "OK closes it")
     }
 
-    /// What the started-fresh notices say starts again.
+    /// What the change of shape's notice says starts again.
     private static let startsAgain =
         "so PracticeKit started a new practice history today: the people who practice here, "
         + "their streaks, goals, progress and recorded takes, your setlists, and your songs' "
