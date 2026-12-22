@@ -46,7 +46,10 @@ struct SessionView: View {
                 }
                 main
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            // The player's floor beside the steps, the mixer beside it
+            // (PlayerView.minimumWidth); one fixed width, whatever the step
+            // shows, so the window's split view never follows its content.
+            .frame(minWidth: PlayerView.minimumWidth, maxWidth: .infinity, maxHeight: .infinity)
         }
         .navigationTitle("Session")
         .toolbar { controls }

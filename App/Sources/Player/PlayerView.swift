@@ -110,16 +110,11 @@ struct PlayerView: View {
 
     var body: some View {
         content
-            // A minimum width that is the same whatever shows inside: one
-            // that followed what fits (the status control's variants,
-            // wrapping text) changed the size the split view gave the
-            // player, and the two resized each other until AppKit stopped
-            // the app (seen on CI's 1024-point screen). With none, the
-            // mixer opening beside a session's steps left a sliver.
-            .frame(
-                minWidth: Self.minimumWidth, maxWidth: .infinity, minHeight: 0,
-                maxHeight: .infinity
-            )
+            // No minimum size of its own: what fits inside (the status
+            // control's variants, wrapping text) must never change the size
+            // the split view gives the player, or the two resize each other
+            // until AppKit stops the app (seen on CI's 1024-point screen).
+            .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
             .navigationTitle(model.song.name)
             .toolbar { toolbar }
             .modifier(SetlistPlayback(model: model))
@@ -492,10 +487,13 @@ extension PlayerView {
 }
 
 extension PlayerView {
-    /// The narrowest the player goes, the mixer beside it: room for its
-    /// title, its status and a Show checkbox a line. A floor, not the aim:
-    /// beside a session's steps, the sidebar put away, it has about 320
-    /// points at CI's first window size.
+    /// The narrowest a session lays the player out beside its steps, the
+    /// mixer beside it: room for its title, its status and a Show checkbox
+    /// a line. A floor, not the aim: there, the sidebar put away, it has
+    /// about 320 points at CI's first window size. The session sets it,
+    /// not the player: in the library the player is the split view's own
+    /// column, where a minimum of its own stalled the app on CI as the
+    /// mixer opened.
     static let minimumWidth: CGFloat = 240
 
     /// Whether the mixer shows: as the owner keeps it, else as the player
