@@ -103,9 +103,9 @@ struct ChangeDrillTests {
         try journal.recordChanges(20, of: "G→D", in: nil, for: sam, at: Self.monday)
 
         // Act
-        let samAfter = try journal.hasDrilledAChange(sam, before: Self.monday + 1)
-        let samBefore = try journal.hasDrilledAChange(sam, before: Self.monday)
-        let alexAfter = try journal.hasDrilledAChange(alex, before: Self.monday + 1)
+        let samAfter = try journal.hasDrilledAChange(for: sam, before: Self.monday + 1)
+        let samBefore = try journal.hasDrilledAChange(for: sam, before: Self.monday)
+        let alexAfter = try journal.hasDrilledAChange(for: alex, before: Self.monday + 1)
 
         // Assert
         #expect(samAfter)

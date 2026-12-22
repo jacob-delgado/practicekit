@@ -235,8 +235,11 @@ final class ProgressModel {
         figures.streak = Streak.days(practiced: Set(practiced), today: now, calendar: calendar)
         let lessonDays = try journal.lessonDays(for: person, in: span, calendar: calendar)
         figures.lessons = lessonDays.count
-        figures.songsByStatus = Self.byStatus(try journal.statuses(for: person))
-        figures.tempo = try readTempo(history, for: person, in: span)
+        // Song places, read once for the groups and the chart's Can Play
+        // days.
+        let places = try journal.songPlaces(for: person)
+        figures.songsByStatus = Self.byStatus(places.statuses)
+        figures.tempo = readTempo(history, canPlay: places.canPlayDates, in: span)
         figures.scaleStages = Self.scaleStages(
             try journal.scaleFacts(for: person, rules: AppSettings.rules))
         figures.cards = try Self.cardTally(of: person, in: journal)
@@ -246,7 +249,7 @@ final class ProgressModel {
         try readQuiz(into: &figures, for: person, from: journal, start: start)
         figures.changeDays = Self.changeDays(
             try journal.changeHistory(for: person, in: span), calendar: calendar)
-        let hasDrilledAChange = try journal.hasDrilledAChange(person, before: now)
+        let hasDrilledAChange = try journal.hasDrilledAChange(for: person, before: now)
         figures.paces = StepPace.counts(
             sessions.paced.map { ($0.plannedSeconds, $0.actualSeconds) })
         figures.bestTimes = bestTimes(of: sessions.itemReps)
@@ -327,12 +330,12 @@ final class ProgressModel {
         session.orderedSteps.flatMap(\.orderedReps)
     }
 
-    /// The tempo chart for `person` over `interval` from their `history`,
-    /// ever, charting the line charted now if it still has a day in the
-    /// range.
+    /// The tempo chart over `interval` from a person's `history`, ever,
+    /// and when each song they can play came into Can play, charting the
+    /// line charted now if it still has a day in the range.
     private func readTempo(
-        _ history: TempoHistory, for person: Person, in interval: DateInterval
-    ) throws -> TempoChart {
+        _ history: TempoHistory, canPlay: [SongID: Date], in interval: DateInterval
+    ) -> TempoChart {
         // The history is every day's, whatever the range: how far past
         // full speed a song is takes every day, and the range is a part
         // of it.
@@ -340,7 +343,7 @@ final class ProgressModel {
         let read = TempoChart.Read(
             held: history.held, coldRuns: history.coldRuns,
             coldRunsOverALoop: history.coldRunsOverALoop,
-            canPlay: try journal.canPlayDates(for: person), firstDay: firstDay)
+            canPlay: canPlay, firstDay: firstDay)
         return TempoChart(read, charting: figures.tempo.line, calendar: calendar)
     }
 

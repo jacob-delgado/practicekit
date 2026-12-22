@@ -10,26 +10,14 @@ extension Journal {
             uniquingKeysWith: { first, _ in first })
     }
 
-    /// When each song `person` has placed reached its status: for
-    /// "Mastered November 20".
-    public func statusDates(for person: Person) throws -> [SongID: Date] {
-        Dictionary(
-            try progress(of: person).map { ($0.songID, $0.changedAt) },
-            uniquingKeysWith: { first, _ in first })
-    }
-
-    /// When each song `person` can play came into Can play: from outside
-    /// it, the latest time; moved within it, when it first came.
-    public func canPlayDates(for person: Person) throws -> [SongID: Date] {
-        Dictionary(
-            try progress(of: person).filter(\.status.canPlay).map {
-                ($0.songID, $0.cameIntoCanPlayAt ?? $0.changedAt)
-            },
-            uniquingKeysWith: { first, _ in first })
+    /// Where `person` has placed each song, its status and its dates, in
+    /// one read of their rows.
+    public func songPlaces(for person: Person) throws -> SongPlaces {
+        SongPlaces(try progress(of: person))
     }
 
     /// When `song` came into Can play for `person`, as
-    /// ``canPlayDates(for:)`` has it; nil when it can't play, or isn't
+    /// ``SongPlaces/canPlayDates`` has it; nil when it can't play, or isn't
     /// known. One row, by its two links, where a session's start needs
     /// one song's.
     public func canPlayDate(of song: SongID, for person: Person) throws -> Date? {
@@ -58,7 +46,7 @@ extension Journal {
 
     /// Moves `song` to `status` for `person`, keeping when it first
     /// reached Can play; into Can play from outside it, notes when it came
-    /// (``canPlayDates(for:)``). Moved within Can play, a song there since
+    /// (``SongPlaces/canPlayDates``). Moved within Can play, a song there since
     /// before that was kept keeps the date it had: its last change.
     public func setStatus(
         _ status: SongProgress.Status, of song: SongID, for person: Person, at date: Date = .now

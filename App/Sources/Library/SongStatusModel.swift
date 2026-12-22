@@ -40,8 +40,9 @@ final class SongStatusModel {
             return
         }
         problems.attempt(.notRead("your songs' progress")) { [self] in
-            statuses = try journal.statuses(for: person)
-            since = try journal.statusDates(for: person)
+            let places = try journal.songPlaces(for: person)
+            statuses = places.statuses
+            since = places.statusDates
         }
     }
 

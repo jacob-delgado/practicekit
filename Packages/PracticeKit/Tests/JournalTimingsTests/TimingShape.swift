@@ -124,8 +124,9 @@ extension Scene {
         history = HistoryRows(
             sessions: sessions.count, steps: steps.count,
             reps: steps.reduce(0) { $0 + $1.orderedReps.count })
-        let learnedAt = try journal.canPlayDates(for: person)
-        let learned = try journal.statuses(for: person).filter(\.value.canPlay).keys
+        let places = try journal.songPlaces(for: person)
+        let learnedAt = places.canPlayDates
+        let learned = places.statuses.filter(\.value.canPlay).keys
         let since = Dictionary(uniqueKeysWithValues: learned.map { ($0, learnedAt[$0]) })
         reviewed = try Self.reviewedNext(of: person, since: since, on: song, at: now, in: journal)
         walked = try Self.walked(of: person, since: since, at: now, in: journal)

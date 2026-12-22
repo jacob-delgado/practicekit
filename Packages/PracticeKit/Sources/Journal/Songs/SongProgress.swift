@@ -54,6 +54,37 @@ public final class SongProgress {
     public var songID: SongID { song.songID }
 }
 
+/// Where a person has placed each song: each one's status and when it
+/// reached it, and when each they can play came into Can play.
+public struct SongPlaces: Equatable, Sendable {
+    /// The status of every song they placed.
+    public let statuses: [SongID: SongProgress.Status]
+    /// When each song they placed reached its status: for "Mastered
+    /// November 20".
+    public let statusDates: [SongID: Date]
+    /// When each song they can play came into Can play: from outside it,
+    /// the latest time; moved within it, when it first came.
+    public let canPlayDates: [SongID: Date]
+
+    /// The places `rows`, one person's, say: a song's first row where
+    /// there are more.
+    init(_ rows: [SongProgress]) {
+        var statuses: [SongID: SongProgress.Status] = [:]
+        var statusDates: [SongID: Date] = [:]
+        var canPlayDates: [SongID: Date] = [:]
+        for row in rows {
+            let song = row.songID
+            guard statuses[song] == nil else { continue }
+            statuses[song] = row.status
+            statusDates[song] = row.changedAt
+            if row.status.canPlay { canPlayDates[song] = row.cameIntoCanPlayAt ?? row.changedAt }
+        }
+        self.statuses = statuses
+        self.statusDates = statusDates
+        self.canPlayDates = canPlayDates
+    }
+}
+
 /// Time spent playing a song outside a session: playing, not practice,
 /// unless the person counts it.
 @Model
