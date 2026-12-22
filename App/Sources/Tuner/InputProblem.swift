@@ -31,10 +31,10 @@ enum InputProblem: Equatable {
             URL(
                 string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone"
             )
-            .map { ("Open Privacy Settings…", $0) }
+            .map { ("Open Privacy Settings", $0) }
         case .noInput:
             URL(string: "x-apple.systempreferences:com.apple.preference.sound?input")
-                .map { ("Open Sound Settings…", $0) }
+                .map { ("Open Sound Settings", $0) }
         case .inputStopped:
             nil
         }

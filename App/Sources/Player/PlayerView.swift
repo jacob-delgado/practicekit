@@ -460,7 +460,7 @@ extension PlayerView {
             return [
                 tryAgain,
                 EmptyStateView.Action(
-                    title: "Open Sound Settings…", perform: SoundSettingsButton.open),
+                    title: "Open Sound Settings", perform: SoundSettingsButton.open),
             ]
         }
     }

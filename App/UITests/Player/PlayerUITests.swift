@@ -250,7 +250,7 @@ final class PlayerUITests: UITestCase {
         app.typeKey("r", modifierFlags: [])
 
         // Assert: not recording silence, and the way to allow it
-        XCTAssertTrue(app.buttons["Open Privacy Settings…"].appears(within: 5))
+        XCTAssertTrue(app.buttons["Open Privacy Settings"].appears(within: 5))
         XCTAssertFalse(app.buttons["Stop Recording"].exists)
     }
 

@@ -5,7 +5,7 @@ import SwiftUI
 /// sound output won't start: the action beside every problem that says so.
 struct SoundSettingsButton: View {
     var body: some View {
-        Button("Open Sound Settings…", action: Self.open)
+        Button("Open Sound Settings", action: Self.open)
     }
 
     /// Opens System Settings at Sound's output.
