@@ -99,7 +99,9 @@ public final class TempoCorrector {
 
     /// What a correction of `song`'s tempo changes as it reads, said
     /// before one is chosen: everyone's best clean run on it, and how many
-    /// runs and tempo goals read anew.
+    /// runs and tempo goals read anew. Counted in parts with the app free
+    /// between them, so a run kept meanwhile may be counted in part: the
+    /// figures guide the choice, and saving one reads none of them.
     public struct Moves: Equatable {
         /// The best clean run's share of full speed; nil with no clean
         /// run.

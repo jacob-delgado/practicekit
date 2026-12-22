@@ -40,9 +40,12 @@ extension Journal {
     /// far it has come after each slice; between slices the main actor
     /// runs anything else. It reads in a context of its own that never
     /// saves, so it changes nothing, and each slice is fetched afresh, so
-    /// a row deleted between slices is never read. A session handed to
-    /// `each` is good only during that call: keep values, never the
-    /// session. Throws `CancellationError` once its task is cancelled or
+    /// a row deleted between slices is never read, and a write landing
+    /// between them shows in part: in a slice still to come, never in one
+    /// read. What it reads is as of its start, give or take the writes
+    /// made meanwhile; a reader reads again to see them whole. A session
+    /// handed to `each` is good only during that call: keep values, never
+    /// the session. Throws `CancellationError` once its task is cancelled or
     /// `person`'s removal begins.
     func readSliceBySlice(
         of person: Person, before end: Date, calendar: Calendar,
