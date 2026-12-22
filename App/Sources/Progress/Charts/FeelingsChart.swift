@@ -7,14 +7,15 @@ import SwiftUI
 /// listed for anyone who would rather read them.
 struct FeelingsChart: View {
     let weeks: [ProgressModel.WeekFeeling]
+    /// What it says with no weeks to draw.
+    var whenEmpty = Self.toStart
+
+    /// What fills it, for someone who has rated none.
+    static let toStart =
+        "Say how a session felt as you finish it: each week's sessions show here by how hard they felt."
 
     var body: some View {
-        ChartCard(
-            title: "How sessions felt",
-            whatFillsIt: weeks.isEmpty
-                ? "Say how a session felt as you finish it: each week's sessions show here by how hard they felt."
-                : nil
-        ) {
+        ChartCard(title: "How sessions felt", whatFillsIt: weeks.isEmpty ? whenEmpty : nil) {
             Chart(weeks) { week in
                 // Weeks as names, so the chart and VoiceOver say "Week of
                 // November 29", not a span of dates.

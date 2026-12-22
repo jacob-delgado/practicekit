@@ -66,7 +66,8 @@ struct PracticeProgressView: View {
                 BestTempoChart(model: model, songs: songs, names: names) { model.refresh() }
                 MinutesChart(
                     days: model.minutesByDay,
-                    axis: model.dayAxis(for: model.minutesByDay.map(\.day)))
+                    axis: model.dayAxis(for: model.minutesByDay.map(\.day)),
+                    whenEmpty: model.emptyRange("No practice", toStart: MinutesChart.toStart))
                 ChartCard(title: "Clean reps by session", whatFillsIt: cleanRepsFillIt) {
                     Chart(model.cleanBySession) { session in
                         LineMark(
@@ -89,7 +90,11 @@ struct PracticeProgressView: View {
                 ChartCard(
                     title: "Steps on time",
                     whatFillsIt: model.paces.isEmpty
-                        ? "Finish a step of a session: whether it ended early, on time or over its minutes shows here."
+                        ? model.emptyRange(
+                            "No steps finished",
+                            toStart:
+                                "Finish a step of a session: whether it ended early, on time or over its minutes shows here."
+                        )
                         : nil
                 ) {
                     // Each pace's name just above its bar, as in StagesChart:
@@ -121,7 +126,10 @@ struct PracticeProgressView: View {
                             Self.name(pace), value: steps == 1 ? "1 step" : "\(steps) steps")
                     }
                 }
-                FeelingsChart(weeks: model.feelingsByWeek)
+                FeelingsChart(
+                    weeks: model.feelingsByWeek,
+                    whenEmpty: model.emptyRange(
+                        "No sessions said how they felt", toStart: FeelingsChart.toStart))
                 ChangesChart(
                     days: model.changeDays, axis: model.dayAxis(for: model.changeDays.map(\.day)))
                 CardsChart(tally: model.cards, rightFirstTime: model.cardsRightFirstTime)
@@ -344,6 +352,17 @@ private struct Total: View {
     .frame(width: 900, height: 900)
 }
 
+#Preview("A week without practice, after practice before it") {
+    let library = PreviewLibrary.empty()
+    library.practice(.warmUp, minutes: 15, at: .now.addingTimeInterval(-20 * 86_400))
+    return ProgressPreview(library, over: .week) { model in
+        PracticeProgressView(
+            model: model, songs: PreviewLibrary.songs, names: PreviewLibrary.names,
+            startSession: {})
+    }
+    .frame(width: 900, height: 900)
+}
+
 #Preview("No practice yet") {
     ProgressPreview(.empty()) { model in
         PracticeProgressView(
@@ -360,15 +379,19 @@ struct ProgressPreview<Content: View>: View {
     /// The tempo line charted once read, as a person would choose it;
     /// nil for the one the chart picks.
     let line: TempoLine?
+    /// The range read, as a person would choose it.
+    let range: ProgressModel.Range
     let content: (ProgressModel) -> Content
     @State private var model: ProgressModel?
 
     init(
         _ library: PreviewLibrary, charting line: TempoLine? = nil,
+        over range: ProgressModel.Range = .month,
         @ViewBuilder content: @escaping (ProgressModel) -> Content
     ) {
         self.library = library
         self.line = line
+        self.range = range
         self.content = content
     }
 
@@ -377,7 +400,7 @@ struct ProgressPreview<Content: View>: View {
             if let model { content(model) } else { Color.clear }
         }
         .task {
-            let read = await ProgressModel.preview(library)
+            let read = await ProgressModel.preview(library, over: range)
             if let line { read.chart(line) }
             model = read
         }

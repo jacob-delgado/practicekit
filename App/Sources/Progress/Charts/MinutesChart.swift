@@ -10,15 +10,16 @@ struct MinutesChart: View {
     let days: [ProgressModel.DayMinutes]
     /// The range's days, along the bottom.
     let axis: DayAxis
+    /// What it says with no days to draw.
+    var whenEmpty = Self.toStart
     @State private var hovered: Date?
 
+    /// What fills it, for someone who has practiced none.
+    static let toStart =
+        "Finish a session: the minutes you practiced each day show here, against the minutes you planned."
+
     var body: some View {
-        ChartCard(
-            title: "Minutes a day",
-            whatFillsIt: days.isEmpty
-                ? "Finish a session: the minutes you practiced each day show here, against the minutes you planned."
-                : nil
-        ) {
+        ChartCard(title: "Minutes a day", whatFillsIt: days.isEmpty ? whenEmpty : nil) {
             Chart {
                 ForEach(days) { day in
                     BarMark(

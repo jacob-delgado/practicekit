@@ -2777,7 +2777,12 @@ suggestion the user takes is recorded.
   empty charts. A timed minute of changes counts at once, before its
   session ends, as its chart already draws it. Otherwise a chart
   with too little to draw says what fills it, and how far there is to go
-  where it needs more than one ("1 of 2 sessions so far").
+  where it needs more than one ("1 of 2 sessions so far"). A chart of the
+  range's sessions with none in a range that has a bound, for someone
+  who has practiced, says the range had none instead ("No steps
+  finished in the last 7 days.", "No practice in the last 30 days.",
+  "No sessions said how they felt in the last 12 weeks."): explaining a
+  chart to someone who has used it for years reads as a history lost.
 - Filters: time range (week, 30 days, 12-week block, all; each that
   many whole days, today among them), at the head
   of the totals and charts it governs, below *Are you getting better?*,
