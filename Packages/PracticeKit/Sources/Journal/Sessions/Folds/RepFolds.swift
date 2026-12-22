@@ -184,7 +184,7 @@ extension SessionFacts {
 extension StretchCoverage {
     /// Whether it makes a line: the whole song, or a section; a plain
     /// loop or the click alone makes none.
-    public var makesALine: Bool { self == .wholeSong || section != nil }
+    var makesALine: Bool { self == .wholeSong || section != nil }
 
     /// The section; nil for anything else.
     public var section: SectionID? {
