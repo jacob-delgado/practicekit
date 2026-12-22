@@ -21,12 +21,9 @@ struct TuningSheet: View {
             Form {
                 Section("Your guitar") {
                     capoPicker("Your capo", selection: $model.yourCapo)
-                    if let easiest = model.easiestCapo {
+                    if let easiest = model.easiestCapoSaid {
                         HStack {
-                            Text(
-                                easiest.fret == 0
-                                    ? "Easiest as it is: \(easiest.shapes) shapes, no capo."
-                                    : "Easiest: capo \(easiest.fret), \(easiest.shapes) shapes.")
+                            Text(easiest)
                             Spacer()
                             if let easier = model.easierCapo {
                                 Button(PlayerModel.capoAction(easier.fret)) {
