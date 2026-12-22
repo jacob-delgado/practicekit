@@ -13,8 +13,9 @@ import Testing
 @Suite(.serialized, .enabled(if: timingsFolder != nil))
 struct JournalTimings {
     static let folder = timingsFolder
-    /// The bar a screen's wait is held to, on the main actor.
-    static let barMilliseconds = 50.0
+    /// The bar each wait on the main actor is held to: a screen's
+    /// longest read turn, and the write after its reads.
+    nonisolated static let barMilliseconds = 50.0
     /// How many runs each figure is the least, or the median, of.
     static let runs = 5
 
@@ -29,6 +30,14 @@ struct JournalTimings {
         let longestTurn: Double
         let warm: Double
         let writeAfter: Double
+
+        /// The waits over the bar: "turn", "write", both or neither. The
+        /// write after is a wait too: a read that leaves models in the
+        /// writing context slows every save after it.
+        var overTheBar: String {
+            [("turn", longestTurn), ("write", writeAfter)]
+                .filter { $0.1 > JournalTimings.barMilliseconds }.map(\.0).joined(separator: ", ")
+        }
     }
 
     @Test func eachScreensReadsOnAPersonWhoWorksOneSongForYears() async throws {
@@ -160,6 +169,8 @@ struct JournalTimings {
             "Cold: a fresh context on a cold file, a fresh APFS clone of the seed, as at the "
                 + "day's first launch; its longest turn is the least run's. Warm: the same "
                 + "context, read again.",
+            "Over the bar: the longest turn (\"turn\") or the write after (\"write\") over "
+                + "\(Int(barMilliseconds)) ms, each a wait on the main actor.",
         ]
         lines +=
             shape.said + [
@@ -171,10 +182,9 @@ struct JournalTimings {
         for row in rows {
             let figures = [row.cold, row.coldMedian, row.longestTurn, row.warm, row.writeAfter]
                 .map { String(format: "%.1f", $0) }
-            let over = row.longestTurn > barMilliseconds ? "yes" : ""
             lines.append(
                 "| \(row.screen) | \(row.rowsRead ?? "") | \(figures.joined(separator: " | ")) "
-                    + "| \(over) |")
+                    + "| \(row.overTheBar) |")
         }
         let table = lines.joined(separator: "\n")
         print(table)

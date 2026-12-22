@@ -195,9 +195,10 @@ maps the rest.
   reads in a release build, each run on a fresh APFS clone of the seed:
   cold (a fresh context on a cold file, as the day's first launch), then
   warm (the same context), with the write after it; the least and the
-  median, and the load. A screen's main-actor wait aims at 50 ms or
-  less for that person. A screen whose reads change changes there too,
-  so the table stays the app's.
+  median, and the load. A screen's main-actor waits, its longest turn
+  and the write after it, each aim at 50 ms or less for that person;
+  the table flags each over it. A screen whose reads change changes
+  there too, so the table stays the app's.
 - **No predicate crosses an optional to-one partway along a key path.**
   `$0.step.session.song` makes Core Data join the whole path with
   `LEFT OUTER JOIN` and scan the base table, growing with the whole
