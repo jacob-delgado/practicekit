@@ -146,22 +146,24 @@ extension PlayerModel {
     /// moved from the person's own by the step, and the capo with it, the
     /// song's key and the shapes to play on the person's guitar as tuned
     /// named once read; then why the band's key needs it, and what that
-    /// asks of the guitar.
+    /// asks of the guitar; and the capo the step still holds once the
+    /// person moved Key.
     var keyForTheTestSaid: String? {
-        var said = keyMoveForTheTest.flatMap { move -> String? in
+        let moved = keyMoveForTheTest.flatMap { move -> String? in
             guard move.holdsKey else { return nil }
             var named = move
             if let likelyKey { named.recorded = likelyKey }
             return named.movedSaid(playedIn: yourTuning)
         }
-        if let reason = bandsKeyReason {
+        let why = bandsKeyReason.map { reason in
             let key =
-                said == nil
+                moved == nil
                 ? "Key is \(keyShift.saidAsMoved(recorded: likelyKey)), the band's key on your "
                     + "guitar. " : ""
-            said = [said, key + reason].compactMap(\.self).joined(separator: " ")
+            return key + reason
         }
-        return said
+        let said = [moved, why, keyMoveForTheTest?.capoHeldSaid].compactMap(\.self)
+        return said.isEmpty ? nil : said.joined(separator: " ")
     }
 
     /// Why Key sits away from the recording's key while it plays the

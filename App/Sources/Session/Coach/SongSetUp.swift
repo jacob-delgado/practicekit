@@ -127,8 +127,15 @@ struct ColdRunSetUp: View {
         return "Your mix has \(leftOut): " + needed.prefix(1).lowercased() + needed.dropFirst()
     }
 
-    /// What is off for the run, said; nil with nothing off.
-    private var offSaid: String? { player.offForTheTest.said(daysNeeded: daysNeeded) }
+    /// What is off for the run, said, then the capo the step still holds
+    /// once the person moved Key; nil with neither.
+    private var offSaid: String? {
+        let said = [
+            player.offForTheTest.said(daysNeeded: daysNeeded),
+            player.keyMoveForTheTest?.capoHeldSaid,
+        ].compactMap(\.self)
+        return said.isEmpty ? nil : said.joined(separator: " ")
+    }
 
     /// The line `shown` puts in place of the set-up, as VoiceOver hears it.
     private func said(_ shown: Shown) -> String? {
@@ -360,6 +367,21 @@ struct SetUpOnceMore: View {
     PlayerModel.setUpAsAStep(player, looping: nil)
     player.keyShift = .up(1)
     player.speed = 0.8
+    return ColdRunSetUp(
+        player: player, day: nil, daysNeeded: 2, held: player.testSetUpHeld,
+        setUp: PlayerModel.setUpAsAStep,
+        turnGuitarOff: PlayerModel.guitarOffAsAStep
+    )
+    .frame(width: 244, alignment: .leading)
+    .padding()
+}
+
+#Preview("Today's cold run, Key moved back up, the capo still held off") {
+    let player = PlayerModel.preview()
+    player.keyShift = .up(1)
+    player.yourCapo = 1
+    PlayerModel.setUpAsAStep(player, looping: nil)
+    player.keyShift = .up(1)
     return ColdRunSetUp(
         player: player, day: nil, daysNeeded: 2, held: player.testSetUpHeld,
         setUp: PlayerModel.setUpAsAStep,

@@ -469,6 +469,30 @@ struct KeyMoveWordsTests {
         #expect(said == "Key was up 1 fret: the band plays in its own key for this run." + asked)
     }
 
+    /// Key moved by the person as the step held it: the capo the step
+    /// still holds is said, until the run gives it back.
+    @Test(arguments: [
+        (CapoMove.moved(from: 1, to: 0), "Keep your capo off for this run."),
+        (.moved(from: 3, to: 2), "Keep your capo on fret 2 for this run."),
+        (.off(from: 1), "Keep your capo off for this run."),
+    ])
+    func theCapoStillHeldOnceKeyIsThePersonsIsSaid(capo: CapoMove, said: String) {
+        // Arrange
+        let move = KeyMove(own: .up(1), bands: .none, capo: capo, holdsKey: false)
+
+        // Act & Assert
+        #expect(move.capoHeldSaid == said)
+    }
+
+    @Test(arguments: [
+        KeyMove(own: .up(1), bands: .none, capo: .moved(from: 1, to: 0)),
+        KeyMove(own: .up(1), bands: .none, capo: .unknown, holdsKey: false),
+    ])
+    func theCapoAloneIsntSaidWhileKeyIsHeldOrWithNoneKnown(move: KeyMove) {
+        // Act & Assert: Key's line says the capo while Key is held
+        #expect(move.capoHeldSaid == nil)
+    }
+
     @Test func anOctaveAsksNothingOfTheGuitar() throws {
         // Arrange
         let move = KeyMove(own: .up(12), bands: .none, recorded: try Self.aMinor)
