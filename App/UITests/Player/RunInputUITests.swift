@@ -52,8 +52,10 @@ final class RunInputUITests: UITestCase {
     /// calling `SongPlayback.movedCountingIn`, and its `applyLoop`
     /// calling `SongPlayback.loopChangedCountingIn`), whose rules
     /// `SongPlaybackRunTests.movingInTheRunsCountInCountsItInAgainRecorded`
-    /// and `changingTheLoopInTheRunsCountInCountsItInAgainRecorded` pin.
-    /// Along the way, the run so counted in is kept as it's marked.
+    /// and `changingTheLoopInTheRunsCountInCountsItInAgainRecorded` pin:
+    /// moved to the song's middle, it comes in there, not from the top.
+    /// Along the way, the run so counted in is kept as it's marked, from
+    /// where the song came in.
     @MainActor
     func testMovingOrLoopingInTheRunsCountInCountsItInAgainStillRecording() throws {
         // Arrange: the run for the teacher armed, Play counting it in
@@ -65,31 +67,36 @@ final class RunInputUITests: UITestCase {
         let stopRecording = app.buttons["Stop Recording"]
         XCTAssertTrue(stopRecording.appears(within: 5), "counted in, recording")
 
-        // Act: in the two bars counted in, moved on by a click on the
-        // waveform, then a loop set from the top to there with ]
-        let waveform = app.descendants(matching: .any).matching(
-            NSPredicate(format: "label == %@", "What you hear waveform")
-        ).firstMatch
-        waveform.coordinate(withNormalizedOffset: CGVector(dx: 0.6, dy: 0.5)).click()
+        // Act: in the two bars counted in, moved near the end, then a loop
+        // set from the top to there with ]
+        let position = app.sliders["Song position"]
+        position.adjust(toNormalizedSliderPosition: 0.9)
         app.typeKey("]", modifierFlags: [])
 
         // Assert: counted in again, from the loop's start
         XCTAssertTrue(stopRecording.stays(for: 1), "the run's take not dropped by the new loop")
 
-        // Act: moved in the two bars counted in, before the song comes in
-        app.buttons["Back to Loop Start"].click()
+        // Act: moved to the song's middle, in the loop, in the two bars
+        // counted in again
+        position.adjust(toNormalizedSliderPosition: 0.5)
 
-        // Assert: counted in again, the run recorded on into the song
+        // Assert: counted in again, the run recorded on into the song from
+        // the middle of the 64-second song, not from the top, which would
+        // take half a minute to get there
         XCTAssertTrue(stopRecording.stays(for: 1), "the run's take not dropped by the move")
-        XCTAssertTrue(
-            ColdRunUITests.playheadIntoTheSong(in: app).appears(within: 20), "into the song")
+        let middle = "0:3[0-6]"
+        let fromTheMiddle = app.staticTexts.matching(
+            NSPredicate(format: "label MATCHES %@ OR value MATCHES %@", middle, middle)
+        ).firstMatch
+        XCTAssertTrue(fromTheMiddle.appears(within: 15), "into the song from its middle")
         XCTAssertTrue(stopRecording.exists, "the run recorded into the song")
 
         // Act: the run is marked
         app.typeKey(.return, modifierFlags: [])
 
-        // Assert: its take kept for the report
-        let take = app.checkBoxes.matching(NSPredicate(format: "label BEGINSWITH 'Take 1, from '"))
-        XCTAssertTrue(take.firstMatch.appears(within: 10), "the run's take kept")
+        // Assert: its take kept for the report, from where it came in
+        let take = app.checkBoxes.matching(
+            NSPredicate(format: "label BEGINSWITH 'Take 1, from 0:3'"))
+        XCTAssertTrue(take.firstMatch.appears(within: 10), "the run's take kept, from the middle")
     }
 }
