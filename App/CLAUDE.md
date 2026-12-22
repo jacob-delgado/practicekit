@@ -81,6 +81,10 @@ package's Journal module, where its transitions are tested).
   sorts it by what stands in the way of the journal's folder
   (`Journal.whyUnavailable(in:)`), and every window shows the journal
   screen until Try Again opens it afresh. Nothing reloads in place.
+  The banner forgets what failed in the journal that closed, and what
+  failed elsewhere that, tried again under the next journal, fails in
+  one (`LibraryProblems.journalClosed()`): work holds the journal it
+  was given, the one that closed.
 - **The host holds `journal.lock`** in the app's own folder for as
   long as the app runs, so a second copy says the journal is open
   elsewhere instead of opening it.
