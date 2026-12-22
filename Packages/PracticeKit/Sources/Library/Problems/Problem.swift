@@ -271,28 +271,31 @@ extension LibraryProblems {
 
         /// What to do about it, true of where its work was: a file beside
         /// a song, the library's folder, or the journal, kept on the Mac.
+        /// Each step is a sentence of its own.
         var advice: String {
+            // Show in Finder shows beside each, selecting the file.
             let canOpen =
-                "Check that you can open the file in Finder and, if your library is on an "
-                + "external drive, that it's connected"
+                "Click Show in Finder and check that you can open the file it selects. If your "
+                + "library is on an external drive, check that the drive is connected."
+            let folder = LibraryLocation.checkTheFolder
             return switch kind {
-            case .songFileNotRead, .songFileNotReadToChange: "\(canOpen), then click Try Again."
-            case .refused(.isNotMade): "\(canOpen), click Try Again, then make your change again."
+            case .songFileNotRead, .songFileNotReadToChange: "\(canOpen) Then click Try Again."
+            case .refused(.isNotMade):
+                "\(canOpen) Then click Try Again, and make your change again."
             case .refused(.lastsUntilLeft):
-                "\(canOpen), then click Try Again to put back what was saved."
+                "\(canOpen) Then click Try Again to put back what was saved."
             case .notRead:
                 "Click Try Again. If that doesn't work, quit PracticeKit and open it again."
-            case .notListed: "\(LibraryLocation.checkTheFolder), then click Try Again."
+            case .notListed: "\(folder) Then click Try Again."
             case .notSaved:
-                "\(Self.freeSpace), then click Try Again. Until then, PracticeKit keeps what "
+                "\(Self.freeSpace) Then click Try Again. Until then, PracticeKit keeps what "
                     + "wasn't saved while it's open."
             case .notTidied(let redone):
-                "\(Self.freeSpace), then click Try Again. \(redone.triedAgain)"
+                "\(Self.freeSpace) Then click Try Again. \(redone.triedAgain)"
             case .notDeleted(.asTheJournalOpens):
                 "Click Try Again. \(Redone.asTheJournalOpens.triedAgain)"
-            case .notDeleted(let redone):
-                "\(LibraryLocation.checkTheFolder), then click Try Again. \(redone.triedAgain)"
-            case .other: "\(Self.freeSpace), then try again."
+            case .notDeleted(let redone): "\(folder) Then click Try Again. \(redone.triedAgain)"
+            case .other: "\(Self.freeSpace) Then try again."
             }
         }
     }
@@ -300,11 +303,12 @@ extension LibraryProblems {
 
 /// A failure said as its owner's.
 extension LibraryProblems.Problem {
-    /// What to check when work that writes fails: a drive named only as an
-    /// if, as most libraries are on the Mac itself.
+    /// What to check when work that writes fails, in whole sentences: a
+    /// drive named only as an if, as most libraries are on the Mac itself.
+    /// A caller adds what to click.
     static let freeSpace =
-        "Check that your Mac has free space and, if your library is on an external drive, "
-        + "that it's connected"
+        "Check that your Mac has free space. If your library is on an external drive, check "
+        + "that the drive is connected."
 
     /// What the library does with work it goes on with as it next opens.
     static let triedAsItOpens = "Otherwise, PracticeKit tries again the next time it opens."

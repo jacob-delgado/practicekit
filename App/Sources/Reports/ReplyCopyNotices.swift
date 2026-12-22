@@ -39,7 +39,7 @@ struct ReplyCopyNotices: View {
     /// What to check before trying again when a copy couldn't be read:
     /// the copies are kept in the library's folder, which may be out of
     /// reach.
-    private static let checkTheFolder = "\(LibraryLocation.checkTheFolder), then click Try Again."
+    private static let checkTheFolder = "\(LibraryLocation.checkTheFolder) Then click Try Again."
 
     /// Whether either copy couldn't be read.
     private var isACopyUnread: Bool { sent == .notRead || written == .notRead }

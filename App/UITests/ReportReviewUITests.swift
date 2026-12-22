@@ -95,8 +95,9 @@ final class ReportReviewUITests: UITestCase {
         let tryAgain = review.buttons.matching(NSPredicate(format: "label == 'Try Again'"))
         XCTAssertEqual(tryAgain.count, 1, "one Try Again")
         let drive =
-            "Check that you can open your library's folder in Finder and, if it's on an external "
-            + "drive, that it's connected, then click Try Again."
+            "Check that your library's folder opens in Finder (Settings › Library › Show in "
+            + "Finder). If it's on an external drive, check that the drive is connected. Then "
+            + "click Try Again."
         let checkTheDrive = review.staticTexts.matching(
             NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", drive, drive))
         XCTAssertEqual(checkTheDrive.count, 1, "the drive to check, said once")

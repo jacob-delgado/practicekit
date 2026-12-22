@@ -66,8 +66,8 @@ extension LibraryProblems {
             + unsaved.filter { !$0.isPlainSave }.map { $0.sentence(practicing: practicing) }
         return LeavingQuestion.Lost(
             said.joined(separator: " ")
-                + " \(leaving.ifNow), \(Self.whatIsLost(of: unsaved)). \(Problem.freeSpace), "
-                + "then click Try Again.",
+                + " \(leaving.ifNow), \(Self.whatIsLost(of: unsaved)). \(Problem.freeSpace) "
+                + "Then click Try Again.",
             ids: Set(unsaved.map(\.id)))
     }
 

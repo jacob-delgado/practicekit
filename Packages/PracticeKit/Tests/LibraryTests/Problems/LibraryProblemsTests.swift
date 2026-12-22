@@ -33,9 +33,9 @@ struct LibraryProblemsTests {
         #expect(!worked)
         #expect(
             problems.message
-                == "Couldn't save your goal. Check that your Mac has free space and, if your "
-                + "library is on an external drive, that it's connected, then click Try Again. "
-                + "Until then, PracticeKit keeps what wasn't saved while it's open.")
+                == "Couldn't save your goal. Check that your Mac has free space. If your library "
+                + "is on an external drive, check that the drive is connected. Then click Try "
+                + "Again. Until then, PracticeKit keeps what wasn't saved while it's open.")
         #expect(problems.canTryAgain)
     }
 
@@ -86,9 +86,9 @@ struct LibraryProblemsTests {
         // Assert
         #expect(
             problems.message
-                == "Couldn't list your songs. Check that you can open your library's folder in "
-                + "Finder and, if it's on an external drive, that it's connected, then click Try "
-                + "Again.")
+                == "Couldn't list your songs. Check that your library's folder opens in Finder "
+                + "(Settings › Library › Show in Finder). If it's on an external drive, check "
+                + "that the drive is connected. Then click Try Again.")
     }
 
     @Test func otherWorkSaysWhatCouldNotBeDone() {
@@ -404,9 +404,10 @@ extension LibraryProblemsTests {
         // Assert
         #expect(
             problems.message
-                == "Couldn't delete Sam's recorded takes. Check that you can open your library's "
-                + "folder in Finder and, if it's on an external drive, that it's connected, then "
-                + "click Try Again. Otherwise, PracticeKit tries again the next time it opens.")
+                == "Couldn't delete Sam's recorded takes. Check that your library's folder opens "
+                + "in Finder (Settings › Library › Show in Finder). If it's on an external drive, "
+                + "check that the drive is connected. Then click Try Again. Otherwise, "
+                + "PracticeKit tries again the next time it opens.")
         #expect(problems.canTryAgain)
     }
 
@@ -442,9 +443,10 @@ extension LibraryProblemsTests {
         #expect(
             problems.message
                 == "Sam is removed, but PracticeKit couldn't reach your library to delete "
-                + "Sam's recorded takes. Check that you can open your library's folder in Finder "
-                + "and, if it's on an external drive, that it's connected, then click Try Again. "
-                + "Otherwise, PracticeKit tries again the next time it opens.")
+                + "Sam's recorded takes. Check that your library's folder opens in Finder "
+                + "(Settings › Library › Show in Finder). If it's on an external drive, check "
+                + "that the drive is connected. Then click Try Again. Otherwise, PracticeKit "
+                + "tries again the next time it opens.")
     }
 
     /// The folder of a removed person's takes of a song that couldn't be
