@@ -22,6 +22,11 @@ public struct PracticeReport: Codable, Equatable, Sendable {
         public let id: UUID
         /// When it started.
         public let startedAt: Date
+        /// When it ended: as it was finished or stopped, or, for one the
+        /// app didn't end, the last moment it showed activity. The takes
+        /// of its song recorded from its start to its end are heard under
+        /// it.
+        public let endedAt: Date
         /// The day it counts for, the day it began where it began, at its
         /// start in the report's calendar.
         public let day: Date
@@ -84,8 +89,8 @@ public struct PracticeReport: Codable, Equatable, Sendable {
         }
 
         private enum CodingKeys: String, CodingKey {
-            case id, startedAt, day, plannedMinutes, practicedMinutes, practicedSeconds, song,
-                songID, steps
+            case id, startedAt, endedAt, day, plannedMinutes, practicedMinutes,
+                practicedSeconds, song, songID, steps
             case note, fullSpeedBPM, help, heldBPM, sections
             case savedFeeling = "feeling"
             case savedEnding = "ending"
@@ -382,8 +387,10 @@ public struct PracticeReport: Codable, Equatable, Sendable {
             for: person, onDaysIn: interval, inARow: cleanInARow, calendar: calendar)
         report.sessions = try sessions.map { session in
             let day = session.day.start(in: calendar)
+            // Finished, as read: one still running is left out.
+            let endedAt = session.endedAt ?? session.startedAt
             return Session(
-                id: session.id, startedAt: session.startedAt, day: day,
+                id: session.id, startedAt: session.startedAt, endedAt: endedAt, day: day,
                 plannedMinutes: session.plannedMinutes,
                 practicedMinutes: Int(((session.practicedSeconds ?? 0) / 60).rounded()),
                 practicedSeconds: session.practicedSeconds ?? 0,

@@ -220,24 +220,24 @@ final class ReportReviewUITests: UITestCase {
     }
 
     /// A session on Song 120 at full speed, the cold run and five clean,
-    /// which felt about right; then a take of it recorded.
+    /// with a take of it recorded before it ends, which felt about right.
+    /// A take is heard under the session it was recorded in.
     @MainActor
-    private func practiceSong120ThenRecordATake() -> XCUIApplication {
+    private func practiceSong120RecordingATake() -> XCUIApplication {
         let app = FixtureLibrary(songs: ["Song 120"]).launch()
         app.startSession("5 min", song: "Song 120")
         XCTAssertTrue(app.buttons["Clean"].appears(within: 10))
         app.buttons["Clean"].click()
         for _ in 0..<5 { app.typeKey(.return, modifierFlags: []) }
-        app.finishSession()
-        app.sheets.radioButtons["About Right"].click()
-        app.sheets.buttons["Done"].click()
-        app.outlines["Songs"].staticTexts["Song 120"].click()
-        XCTAssertTrue(app.buttons["Record"].appears(within: 10))
         app.typeKey("r", modifierFlags: [])
         XCTAssertTrue(app.buttons["Stop Recording"].appears(within: 5))
         // Recording a moment, so the take holds sound to keep.
         sleep(2)
         app.typeKey("r", modifierFlags: [])
+        XCTAssertTrue(app.buttons["Record"].appears(within: 5))
+        app.finishSession()
+        app.sheets.radioButtons["About Right"].click()
+        app.sheets.buttons["Done"].click()
         return app
     }
 
@@ -247,7 +247,7 @@ final class ReportReviewUITests: UITestCase {
     @MainActor
     func testAReviewerSeesTheSessionsAndHearsTheTakes() throws {
         // Arrange
-        let app = practiceSong120ThenRecordATake()
+        let app = practiceSong120RecordingATake()
 
         // Act: this week's report, opened for review
         app.menuBars.menuBarItems["File"].click()

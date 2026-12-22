@@ -91,6 +91,34 @@ struct ReportSessionDaysTests {
         #expect(report.day(of: take) == Self.monday)
     }
 
+    /// A sitting begun at 11:55 PM Monday in New York, where the report
+    /// names days, runs past its midnight: a take ten minutes in is heard
+    /// under it, and reviewed on Monday, the day it began.
+    @Test func aTakeInASittingPastMidnightIsHeardUnderItOnItsDay() throws {
+        // Arrange
+        let (journal, sam) = try Self.journal([
+            Sitting(
+                start: Self.monday + 23 * 3_600 + 55 * 60, zone: "America/New_York", bpm: 80,
+                note: "midnight")
+        ])
+        var report = try PracticeReport.make(
+            from: journal, for: sam, in: DateInterval(start: Self.monday, duration: 3 * Self.day),
+            cleanInARow: 5, calendar: Self.newYork)
+        let sitting = try #require(report.sessions.first)
+        let take = PracticeReport.Recording(
+            song: "Song A", recordedAt: sitting.startedAt + 600, speed: 1)
+        report.recordings = [take]
+
+        // Act
+        let heard = report.recordings(of: sitting)
+
+        // Assert: under it, on Monday, and none on its own
+        #expect(heard == [take])
+        #expect(report.recordingsOutsideSessions() == [])
+        #expect(report.day(of: take) == Self.monday)
+        #expect(report.daysToReview() == [Self.monday])
+    }
+
     @Test func itsDayIsCountedOnceInTheSummary() throws {
         // Arrange
         let report = try Self.report()
