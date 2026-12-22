@@ -18,7 +18,7 @@ struct ChordLaneView: View {
         VStack(alignment: .leading, spacing: 6) {
             header
             actions
-            if let timeline = lane.timeline {
+            if let timeline = lane.timeline, !timeline.changes.isEmpty {
                 ChordBlocks(model: model, timeline: timeline, naming: $naming)
             } else if !lane.isFinding {
                 Text(
@@ -123,10 +123,12 @@ struct ChordLaneView: View {
 
     /// Find Chords, by where the chords came from: "Again" once chords
     /// were found, and the ellipsis where it asks before replacing a
-    /// person's.
+    /// person's. With none to show, as the lane says, plain.
     private var findTitle: String {
-        switch lane.timeline?.source {
-        case nil: "Find Chords"
+        guard let timeline = lane.timeline, !timeline.changes.isEmpty else {
+            return "Find Chords"
+        }
+        return switch timeline.source {
         case .found: "Find Chords Again"
         case .corrected: "Find Chords Again…"
         case .added: "Find Chords…"
@@ -365,6 +367,13 @@ struct ChordNameSheet: View {
     let added = ChordTimeline(changes: PlayerModel.previewChords.changes, source: .added)
     let model = PlayerModel.preview().keepingChords(added)
     model.chordLane.beats = PlayerModel.previewBeats
+    return ChordLaneView(model: model)
+        .frame(width: 720)
+        .padding()
+}
+
+#Preview("A chord added, then undone") {
+    let model = PlayerModel.preview().keepingChords(ChordTimeline(source: .added))
     return ChordLaneView(model: model)
         .frame(width: 720)
         .padding()

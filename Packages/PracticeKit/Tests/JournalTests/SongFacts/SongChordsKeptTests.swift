@@ -135,10 +135,37 @@ struct SongChordsKeptTests {
         // Act
         try journal.correctChords(timeline, of: harborRoad, at: Self.noon + 60)
 
-        // Assert: the person's work, none, still asked about before a draft
+        // Assert: still as a person left them, none
         let kept = try #require(try journal.chordTimeline(of: harborRoad))
         #expect(kept.changes.isEmpty)
         #expect(kept.source == .added)
+    }
+
+    /// Chords a person took out, every one, are no one's work: a draft
+    /// found replaces none, so it is kept unasked.
+    @Test(arguments: [ChordTimeline.Source.corrected, .added])
+    func aDraftFoundIsKeptWhereAPersonTookEveryChordOut(source: ChordTimeline.Source) throws {
+        // Arrange: chords found or added by hand, then every one removed
+        let journal = try Journal.inMemory(knowing: harborRoad)
+        if source == .corrected {
+            try journal.keepFoundChords(try Self.changes("G", "D"), of: harborRoad, at: Self.noon)
+        } else {
+            var added = ChordTimeline(source: .added)
+            added.add(try Self.chord("C"), at: 0)
+            try journal.correctChords(added, of: harborRoad, at: Self.noon)
+        }
+        var emptied = try #require(try journal.chordTimeline(of: harborRoad))
+        while !emptied.changes.isEmpty { emptied.remove(0) }
+        try journal.correctChords(emptied, of: harborRoad, at: Self.noon + 60)
+
+        // Act
+        try journal.keepFoundChords(
+            try Self.changes("A", "E", "D"), of: harborRoad, at: Self.noon + 120)
+
+        // Assert
+        let kept = try #require(try journal.chordTimeline(of: harborRoad))
+        #expect(kept == ChordTimeline(changes: try Self.changes("A", "E", "D")))
+        #expect(try journal.invariantViolations() == [])
     }
 
     /// A draft found replaces a person's chords only once they said it

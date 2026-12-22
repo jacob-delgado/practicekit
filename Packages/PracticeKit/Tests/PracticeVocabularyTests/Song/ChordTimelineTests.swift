@@ -260,6 +260,21 @@ struct ChordTimelineTests {
         #expect(timeline.changes == read)
     }
 
+    /// A chord added to a song with none, then undone, leaves none: no
+    /// one's work for a new draft to ask about.
+    @Test func aChordAddedThenUndoneLeavesNoOnesWork() {
+        // Arrange: a song with no chords
+        var timeline = ChordTimeline(source: .added)
+        let adding = timeline.edit { $0.add(Self.chord("Am7"), at: 0) }
+
+        // Act
+        timeline.undo(adding)
+
+        // Assert
+        #expect(timeline.changes.isEmpty)
+        #expect(!timeline.isChangedByAPerson)
+    }
+
     /// Intro 0–8, verse 8–24, chorus 24–40, verse 40–56.
     private static let sections = SongSections([
         SongSection(name: "Intro", start: 0, end: 8), SongSection(name: "Verse", start: 8, end: 24),

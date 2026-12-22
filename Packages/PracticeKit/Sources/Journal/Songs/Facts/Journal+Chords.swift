@@ -39,6 +39,11 @@ extension Journal {
     /// the journal has no record of.
     public func chordTimeline(of song: SongID) throws -> ChordTimeline? {
         guard let record = try existingRecord(of: song) else { return nil }
+        return Self.chordTimeline(of: record)
+    }
+
+    /// `record`'s chords in time, as ``chordTimeline(of:)`` reads them.
+    private static func chordTimeline(of record: SongRecord) -> ChordTimeline? {
         let rows = record.timeline ?? []
         guard let source = record.chordsSource ?? (rows.isEmpty ? nil : .found) else { return nil }
         return ChordTimeline(changes: rows.compactMap(\.change), source: source)
@@ -48,7 +53,8 @@ extension Journal {
     /// `date`, none included, in place of the chords found before,
     /// returning what it replaced, for Edit › Undo
     /// (``restoreChords(before:of:)``). Throws ``Failure/chordsChanged``
-    /// while it has chords a person changed, found or added, which only
+    /// while it has chords a person changed, found or added, and any are
+    /// left (``ChordTimeline/isChangedByAPerson``), which only
     /// ``replaceChords(withFound:of:at:)`` replaces, and
     /// ``Failure/songUnknown`` for a song not ready.
     @discardableResult
@@ -56,7 +62,9 @@ extension Journal {
         _ found: [ChordTimeline.Change], of song: SongID, at date: Date = .now
     ) throws -> ChordsReplaced {
         try replacing(song) { record in
-            guard record.chordsCorrectedAt == nil else { throw Failure.chordsChanged }
+            guard Self.chordTimeline(of: record)?.isChangedByAPerson != true else {
+                throw Failure.chordsChanged
+            }
             keepFound(found, in: record, at: date)
         }
     }
