@@ -191,6 +191,7 @@ final class LayoutUITests: UITestCase {
     }
 
     /// Every element under `snapshot`, depth first.
+    @MainActor
     private static func elements(in snapshot: any XCUIElementSnapshot) -> [any XCUIElementSnapshot]
     {
         snapshot.children.flatMap { [$0] + elements(in: $0) }
