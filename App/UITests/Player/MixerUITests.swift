@@ -2,7 +2,7 @@ import XCTest
 
 /// The mixer's No guitar switch: the guitar part off for playing it
 /// yourself, and back; the mixer shown from the View menu; and a
-/// session's steps giving way to it.
+/// session's steps giving way to it, and keeping it open.
 final class MixerUITests: UITestCase {
     /// In a session at the window's first size, ⌥⌘I shows the mixer and
     /// the steps give way to it, the coach's Clean over the player, which
@@ -40,6 +40,30 @@ final class MixerUITests: UITestCase {
         // Assert
         XCTAssertTrue(app.switches["No guitar"].disappears(within: 5), "the mixer hidden")
         XCTAssertTrue(cleanInThePanel.appears(within: 5), "the steps' panel back")
+    }
+
+    /// The mixer opened on the cold run stays open on the next step, the
+    /// same song's practice, as an inspector keeps its state in a window.
+    /// The only check that `SessionModel.go(to:)` leaves
+    /// `SessionModel.showsMixer` as it was.
+    @MainActor
+    func testTheMixerStaysOpenOnTheNextStep() throws {
+        // Arrange: Song 120's cold run, the mixer shown
+        let app = FixtureLibrary(songs: ["Song 120"], heldAtFullSpeed: ("Song 120", 120)).launch()
+        app.startSession("10 min", song: "Song 120")
+        ColdRunUITests.goOnToTheSongsStep(in: app)
+        let coldRun = app.buttons["Bring the Guitar Back"]
+        XCTAssertTrue(coldRun.appears(within: 10), "the cold run's step")
+        app.typeKey("i", modifierFlags: [.option, .command])
+        let noGuitar = app.switches["No guitar"]
+        XCTAssertTrue(noGuitar.appears(within: 5), "the mixer shown")
+
+        // Act: on to the song's practice
+        app.typeKey(.rightArrow, modifierFlags: .command)
+
+        // Assert
+        XCTAssertTrue(coldRun.disappears(within: 5), "on the next step")
+        XCTAssertTrue(noGuitar.stays(for: 2), "the mixer still open")
     }
 
     /// View › Show Mixer opens it, and ⌥⌘I, the item's key, closes it:
