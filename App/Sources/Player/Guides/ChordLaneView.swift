@@ -416,6 +416,34 @@ struct ChordNameSheet: View {
         .padding()
 }
 
+#Preview("Chords a capo makes easier") {
+    let model = PlayerModel.preview().keepingChords(chordsInBFlat)
+    model.chordLane.beats = PlayerModel.previewBeats
+    model.likelyKey = ModalScale(home: PitchClass(10), mode: .ionian)
+    return ChordLaneView(model: model)
+        .frame(width: 720)
+        .padding()
+}
+
+#Preview("No chords yet, in a key a capo makes easier") {
+    let model = PlayerModel.preview()
+    model.likelyKey = ModalScale(home: PitchClass(10), mode: .ionian)
+    return ChordLaneView(model: model)
+        .frame(width: 720)
+        .padding()
+}
+
+/// The sample chords moved up to B♭ (B♭, F, Gm and E♭), whose easiest
+/// shapes are G's behind capo 3.
+@MainActor private var chordsInBFlat: ChordTimeline {
+    let up = KeyShift(semitones: 3)
+    return ChordTimeline(
+        changes: PlayerModel.previewChords.changes.map {
+            ChordTimeline.Change(time: $0.time, chord: $0.chord.transposed(by: up))
+        },
+        source: .corrected)
+}
+
 #Preview("Add a chord") {
     ChordNameSheet(naming: .add(at: 48), initial: "") { _ in }
 }
