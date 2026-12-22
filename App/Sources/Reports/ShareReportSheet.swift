@@ -284,9 +284,10 @@ struct ReportDraft {
     }
 }
 
-/// Each day's notes, a switch a day to keep them private, scrolling past
-/// a few days: a switch a day put the sheet's buttons below a laptop's
-/// screen once weeks of notes were chosen.
+/// Each day's notes, a switch a day to keep them private, as tall as
+/// they are up to a few days, then scrolling: a switch a day put the
+/// sheet's buttons below a laptop's screen once weeks of notes were
+/// chosen.
 private struct NotesToShare: View {
     let notes: [DaysToShare.DayNotes]
     @Binding var privateDays: Set<Date>
@@ -310,6 +311,9 @@ private struct NotesToShare: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .frame(maxHeight: 240)
+        // At its notes' height up to the frame's: left to the sheet, the
+        // scroll view showed a sliver of the first day.
+        .fixedSize(horizontal: false, vertical: true)
         .scrollBounceBehavior(.basedOnSize)
     }
 
