@@ -55,11 +55,16 @@ struct TrashHeader: View {
                 Text(songs, format: .number)
                     .monospacedDigit()
                     // The sidebar shows its fold control here while the
-                    // pointer is over the header; VoiceOver still reads it.
+                    // pointer is over the header.
                     .opacity(isPointedAt ? 0 : 1)
-                    .accessibilityLabel(songs == 1 ? "1 song" : "\(songs) songs")
+                    .accessibilityHidden(true)
             }
         }
+        // The count is the heading's value, not part of its name. SwiftUI
+        // merges the header into one heading whose name joins its texts'
+        // ("Trash, 1 song"), and drops a text the pointer has hidden; as
+        // the value, it stays "Trash", read "Trash, 1 song", pointer or not.
+        .accessibilityValue(isFolded ? (songs == 1 ? "1 song" : "\(songs) songs") : "")
         .onHover { isPointedAt = $0 }
     }
 }
