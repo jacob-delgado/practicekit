@@ -113,7 +113,7 @@ struct ChordLaneView: View {
             }
             Spacer()
             if lane.isFinding {
-                ProgressView().controlSize(.small)
+                FindingChords()
             } else {
                 Button(findTitle, action: findDraft)
                     .help("A first draft from the guitar and bass, to correct by ear")
@@ -204,6 +204,19 @@ struct ChordLaneView: View {
             timeline.changes.indices.contains(index)
         else { return "" }
         return model.shapesKey.name(of: timeline.changes[index].chord)
+    }
+}
+
+/// What shows in Find Chords' place while a draft is found, which takes
+/// seconds: a spinner named for what it waits on, on screen and for
+/// VoiceOver.
+private struct FindingChords: View {
+    var body: some View {
+        HStack(spacing: 6) {
+            ProgressView().controlSize(.small)
+            Text("Finding chords…")
+        }
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -377,6 +390,17 @@ struct ChordNameSheet: View {
     return ChordLaneView(model: model)
         .frame(width: 720)
         .padding()
+}
+
+#Preview("Finding chords") {
+    // The lane's row while a draft is found, which takes seconds.
+    HStack {
+        Button("Add Chord Here…") {}
+        Spacer()
+        FindingChords()
+    }
+    .frame(width: 720)
+    .padding()
 }
 
 #Preview("Chords behind your capo at 2") {
