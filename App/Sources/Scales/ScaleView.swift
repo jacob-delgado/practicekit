@@ -261,7 +261,9 @@ struct ScaleView: View {
                 Text(heldRun)
             }
             Button("I Know This One", action: know)
-                .help("Mark the whole scale passed, if you can play it already. You can undo this.")
+                .help(
+                    "Mark the whole scale passed, if you can play it already. Undo takes it back "
+                        + "until you leave this step.")
             if let stretch = model.pathStretch {
                 ScalePathCard(stretch: stretch)
             }
