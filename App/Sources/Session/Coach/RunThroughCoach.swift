@@ -250,7 +250,10 @@ struct RunThroughOutcome: View {
         guard let person = library.person else { return }
         let lastWeek = Date.now.addingTimeInterval(-7 * 86_400)
         library.problems.attempt(.notSaved("the preview's earlier review")) {
-            // Learned before it, so the review counts.
+            // Learned before it, so the review counts: moved out first,
+            // as the preview library learned it today.
+            try journal.setStatus(
+                .workingOn, of: song.id, for: person, at: lastWeek - 2 * 86_400)
             try journal.setStatus(
                 .ableToPlay, of: song.id, for: person, at: lastWeek - 86_400)
             let session = try journal.startSession(
