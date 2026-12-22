@@ -21,8 +21,8 @@ struct QuitProblemsTests {
         #expect(
             problems.lost(by: .quitting)?.said
                 == "Couldn't save Harbor Road's mix and speed. If you quit now, the change is "
-                + "lost. Check that your Mac has free space and, if your library is on an "
-                + "external drive, that it's connected, then click Try Again.")
+                + "lost. Check that your Mac has free space. If your library is on an external "
+                + "drive, check that the drive is connected. Then click Try Again.")
     }
 
     @Test func aSaveThatFailedIsLostByChoosingAnotherLibrary() {
@@ -33,8 +33,9 @@ struct QuitProblemsTests {
         #expect(
             problems.lost(by: .choosingAnotherLibrary)?.said
                 == "Couldn't save Harbor Road's mix and speed. If you choose another library "
-                + "now, the change is lost. Check that your Mac has free space and, if your "
-                + "library is on an external drive, that it's connected, then click Try Again.")
+                + "now, the change is lost. Check that your Mac has free space. If your library "
+                + "is on an external drive, check that the drive is connected. Then click Try "
+                + "Again.")
     }
 
     @Test func eachSongIsNamedOnceWithWhatOfItWasntSaved() {
@@ -59,8 +60,8 @@ struct QuitProblemsTests {
             problems.lost(by: .quitting)?.said
                 == "Couldn't save Song A's key name, speed and key setting. If you quit now, "
                 + "Song A opens next time as it was before these changes. Check that your Mac "
-                + "has free space and, if your library is on an external drive, that it's "
-                + "connected, then click Try Again.")
+                + "has free space. If your library is on an external drive, check that the "
+                + "drive is connected. Then click Try Again.")
         #expect(
             problems.message?.hasPrefix(
                 "Couldn't save Song A's key name, speed and key setting. Check") == true)
@@ -130,8 +131,9 @@ struct QuitProblemsTests {
         #expect(problems.lost(by: .quitting) == nil)
         #expect(
             problems.message
-                == "Couldn't save Song A's key name. Check that your Mac has free space and, if your "
-                + "library is on an external drive, that it's connected, then click Try Again. "
+                == "Couldn't save Song A's key name. Check that your Mac has free space. If your "
+                + "library is on an external drive, check that the drive is connected. Then "
+                + "click Try Again. "
                 + "Otherwise, PracticeKit tries again the next time you open the song.")
     }
 
@@ -156,9 +158,9 @@ struct QuitProblemsTests {
         #expect(
             problems.message
                 == "Couldn't save the session left open when PracticeKit last quit. Check that "
-                + "your Mac has free space and, if your library is on an external drive, that "
-                + "it's connected, then click Try Again. Otherwise, PracticeKit tries again the "
-                + "next time it opens.")
+                + "your Mac has free space. If your library is on an external drive, check that "
+                + "the drive is connected. Then click Try Again. Otherwise, PracticeKit tries "
+                + "again the next time it opens.")
     }
 
     @Test func aSaveThatFailedAndWasDismissedIsStillLostAtQuit() {

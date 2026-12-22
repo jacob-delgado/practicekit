@@ -29,9 +29,9 @@ struct SongFileProblemsTests {
         #expect(
             problems.message
                 == "Couldn't read the song's sections to save a change to it; what was saved is "
-                + "still in the song's folder. Check that you can open the file in Finder and, "
-                + "if your library is on an external drive, that it's connected, then click Try "
-                + "Again.")
+                + "still in the song's folder. Click Show in Finder and check that you can open "
+                + "the file it selects. If your library is on an external drive, check that the "
+                + "drive is connected. Then click Try Again.")
         #expect(problems.canTryAgain)
         #expect(problems.toShowInFinder == [Self.sections])
     }

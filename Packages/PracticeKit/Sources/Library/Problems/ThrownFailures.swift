@@ -141,7 +141,7 @@ extension LibraryProblems {
         func advice(for problem: Problem) -> String {
             switch cause {
             case .libraryNotReached:
-                return "\(LibraryLocation.checkTheFolder), then click Try Again. "
+                return "\(LibraryLocation.checkTheFolder) Then click Try Again. "
                     + Problem.triedAsItOpens
             case .foldersLeft(let left):
                 let selects = left.count > 1 ? "each folder it selects" : "the folder it selects"
