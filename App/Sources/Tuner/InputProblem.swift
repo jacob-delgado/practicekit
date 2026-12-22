@@ -17,9 +17,9 @@ enum InputProblem: Equatable {
         case .microphoneNotAllowed:
             "PracticeKit can't hear your guitar: it isn't allowed to use the microphone."
         case .noInput:
-            "No sound input is connected. Plug in your audio interface, or choose an input in Sound settings."
+            "No sound input is connected. Connect your guitar to your Mac, or choose a microphone in Sound settings."
         case .inputStopped:
-            "Your guitar's sound stopped. Check that your audio interface is connected, then choose Turn Amp On."
+            "Your guitar's sound stopped. Check that your guitar is still connected to your Mac, then choose Turn Amp On."
         }
     }
 
