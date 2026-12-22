@@ -18,12 +18,9 @@ public struct SongFacts: Equatable, Sendable {
     /// How far the recording sits from A440, in semitones, positive
     /// sharp; nil when it wasn't measured.
     public var recordingTuningSemitones: Double?
-    /// Names the folder of the song's separated tracks, `stems-<id>/`.
+    /// Names the folder of the song's separated tracks, `stems-<id>/`,
+    /// whose files keep the gain they were stored at.
     public var stemsID: UUID
-    /// The gain, in decibels, the tracks `stemsID` names were stored at:
-    /// 24-bit FLAC can't hold a separated stem's peaks above full scale,
-    /// so the four were scaled down together, and playback undoes it.
-    public var stemsGainDB: Double
     /// The song's tempo: found in the recording, and confirmed by a
     /// person.
     public var tempo: SongTempo
@@ -38,7 +35,7 @@ public struct SongFacts: Equatable, Sendable {
     /// A song's facts, as given.
     public init(
         title: String, artist: String? = nil, album: String? = nil, recordingSeconds: Double,
-        recordingTuningSemitones: Double? = nil, stemsID: UUID, stemsGainDB: Double = 0,
+        recordingTuningSemitones: Double? = nil, stemsID: UUID,
         tempo: SongTempo = SongTempo(), key: SongKey = SongKey(),
         tuning: SongTuning = SongTuning(), tab: AdoptedTab? = nil
     ) {
@@ -48,7 +45,6 @@ public struct SongFacts: Equatable, Sendable {
         self.recordingSeconds = recordingSeconds
         self.recordingTuningSemitones = recordingTuningSemitones
         self.stemsID = stemsID
-        self.stemsGainDB = stemsGainDB
         self.tempo = tempo
         self.key = key
         self.tuning = tuning
@@ -75,8 +71,6 @@ public struct FoundSong: Equatable, Sendable {
     public var recordingTuningSemitones: Double?
     /// The folder of the new tracks, `stems-<id>/`.
     public var stemsID: UUID
-    /// The gain, in decibels, those tracks were stored at.
-    public var stemsGainDB: Double
     /// The tempo found in the recording, in BPM; nil when none was.
     public var foundTempoBPM: Double?
 
@@ -84,7 +78,7 @@ public struct FoundSong: Equatable, Sendable {
     public init(
         id: SongID, title: String, artist: String? = nil, album: String? = nil,
         recordingSeconds: Double, recordingTuningSemitones: Double? = nil, stemsID: UUID,
-        stemsGainDB: Double = 0, foundTempoBPM: Double? = nil
+        foundTempoBPM: Double? = nil
     ) {
         self.id = id
         self.title = title
@@ -93,7 +87,6 @@ public struct FoundSong: Equatable, Sendable {
         self.recordingSeconds = recordingSeconds
         self.recordingTuningSemitones = recordingTuningSemitones
         self.stemsID = stemsID
-        self.stemsGainDB = stemsGainDB
         self.foundTempoBPM = foundTempoBPM
     }
 
@@ -104,6 +97,6 @@ public struct FoundSong: Equatable, Sendable {
             id: id, title: facts.title, artist: facts.artist, album: facts.album,
             recordingSeconds: facts.recordingSeconds,
             recordingTuningSemitones: facts.recordingTuningSemitones, stemsID: facts.stemsID,
-            stemsGainDB: facts.stemsGainDB, foundTempoBPM: facts.tempo.foundBPM)
+            foundTempoBPM: facts.tempo.foundBPM)
     }
 }

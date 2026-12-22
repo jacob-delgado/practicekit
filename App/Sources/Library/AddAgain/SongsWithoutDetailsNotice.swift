@@ -1,3 +1,4 @@
+import Audio
 import Library
 import PracticeVocabulary
 import SwiftUI
@@ -73,13 +74,13 @@ struct SongsWithoutDetailsNotice: View {
     /// What Add Again brings back, and what it can't: only what is heard
     /// in the tracks comes back (`SongFoundAgain`), the key as the song
     /// opens (`PlayerModel.keep(heard:)`), and a name from a mix export
-    /// tagged or named.
+    /// tagged or named. Tracks that play quieter are said in the notice's
+    /// sentence, as only some songs' are.
     private static let addAgainHelp: String =
-        "Lists each song again with its separated tracks, which may play a little quieter "
-        + "than before. Its tempo and key, and how far the recording is from A = 440 Hz, are "
-        + "heard again. Its name comes from a mix you exported; without one, it's called “A "
-        + "song without a name” followed by its length, for you to rename. A key, tempo, "
-        + "tuning or capo you set needs setting again."
+        "Lists each song again with its separated tracks. Its tempo and key, and how far the "
+        + "recording is from A = 440 Hz, are heard again. Its name comes from a mix you "
+        + "exported; without one, it's called “A song without a name” followed by its length, "
+        + "for you to rename. A key, tempo, tuning or capo you set needs setting again."
 
     /// Add Again, Show in Finder where the sentence asks, and Dismiss, or
     /// how far Add Again has got
@@ -109,16 +110,22 @@ struct SongsWithoutDetailsNotice: View {
 }
 
 /// The notice across a window `width` wide, `count` songs found without
-/// details, after `then` has had its way with it.
+/// details, `keepingNoGain` of them with tracks made by an earlier
+/// PracticeKit, after `then` has had its way with it.
 @MainActor
 private func noticePreview(
-    _ count: Int, width: CGFloat = 760,
+    _ count: Int, keepingNoGain: Int = 0, width: CGFloat = 760,
     then: (inout SongsWithoutDetails) throws -> Void = { _ in }
 ) -> some View {
     var notice = SongsWithoutDetails()
+    let folder = URL(filePath: "/Music/PracticeKit/Songs/x")
+    let tracks = folder.appending(path: "stems-x")
     notice.found(
-        (0..<count).map { _ in
-            SongFolderFound(id: SongID(), folder: URL(filePath: "/Music/PracticeKit/Songs/x"))
+        (0..<count).map { index in
+            let gain = index < keepingNoGain ? nil : Decibels(-1.5)
+            return SongFolderFound(
+                id: SongID(), folder: folder,
+                completeStems: [UUID(): StemFiles(in: tracks, storedGain: gain)])
         })
     do {
         try then(&notice)
@@ -141,6 +148,14 @@ private func noticePreview(
 
 #Preview("Three songs without details, in a narrow window") {
     noticePreview(3, width: 480)
+}
+
+#Preview("A song whose tracks an earlier PracticeKit made") {
+    noticePreview(1, keepingNoGain: 1)
+}
+
+#Preview("Three songs, two with tracks an earlier PracticeKit made, in a narrow window") {
+    noticePreview(3, keepingNoGain: 2, width: 480)
 }
 
 #Preview("Adding three songs again, one added") {

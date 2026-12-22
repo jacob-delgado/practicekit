@@ -169,10 +169,14 @@ no longer keeps:
   its tracks are deleted.
 - `recordingTuningSemitones`: how far from A = 440 Hz the recording was
   found, when it was measured.
-- `stemsID` and `stemsGainDB`: which `stems-<stemsID>` folder of the
-  song's plays, and how far its four tracks were scaled down together as
-  they were written, which playback undoes. Both change in one write, as
-  tracks made again replace the old.
+- `stemsID`: which `stems-<stemsID>` folder of the song's plays,
+  changed in one write as tracks made again replace the old. How far its
+  four tracks were scaled down together as they were written, which
+  playback and export undo, is not here but in the tracks' own tags
+  (*Files beside the store*, *Songs*): kept in the journal until schema
+  26, it went with every journal set aside, and tracks already scaled
+  can't give it back, so each song added again played quieter by its
+  headroom, and so did its exports.
 - `tempo` (`SongTempo`): the tempo found in the recording as it was
   imported (`foundTempoBPM`), and the one a person confirmed in Song
   Tempo (`confirmedTempoBPM`), kept apart: the confirmed is the song's
@@ -717,7 +721,13 @@ plays.
   section identity, its `chords.json` only the shape chosen to play
   each chord, by chord symbol, and its `tab.json` only the part of the
   tab chosen, with the `tabID` it was chosen from, so a tab adopted since
-  shows its first part.
+  shows its first part. Each track keeps the gain it was stored at in its
+  own FLAC tags, a comment `PRACTICEKIT_STORED_GAIN=-1.234 dB` set as the
+  track is written (`StemFiles.tag(_:storedAt:)`), which a scan reads:
+  it goes wherever the tracks go, so a song added again after its
+  journal was set aside plays as loud as before. Tracks written before
+  schema 26 have no such tag and play a little quieter, said where Add
+  Again finds them, until their song's file is imported again.
 
 ## A second context
 

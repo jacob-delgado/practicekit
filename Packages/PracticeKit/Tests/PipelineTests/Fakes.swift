@@ -6,13 +6,16 @@ import Pipeline
 import PracticeVocabulary
 import Synchronization
 
-/// Splits a song into four quieter copies of itself, counting its calls.
+/// Splits a song into four copies of itself, a quarter as loud unless
+/// `scaledBy` says otherwise, counting its calls.
 final class FakeSeparator: StemSeparating {
     private let calls = Mutex(0)
     private let failure: (any Error)?
+    private let scale: Float
 
-    init(failing failure: (any Error)? = nil) {
+    init(failing failure: (any Error)? = nil, scaledBy scale: Float = 0.25) {
         self.failure = failure
+        self.scale = scale
     }
 
     var callCount: Int { calls.withLock { $0 } }
@@ -24,10 +27,10 @@ final class FakeSeparator: StemSeparating {
         if let failure { throw failure }
         progress(0.5)
         progress(1)
-        let quarter = audio.channels.map { $0.map { $0 / 4 } }
+        let scaled = audio.channels.map { $0.map { $0 * scale } }
         return Dictionary(
             uniqueKeysWithValues: Stem.allCases.map {
-                ($0, AudioSamples(channels: quarter, sampleRate: audio.sampleRate))
+                ($0, AudioSamples(channels: scaled, sampleRate: audio.sampleRate))
             })
     }
 }

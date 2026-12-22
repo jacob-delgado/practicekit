@@ -7,10 +7,12 @@ import PracticeVocabulary
 
 /// What Add Again finds of a song in the library the journal has no
 /// record of, as after a fresh start: its newest whole tracks, measured,
-/// their tempo and tuning heard again, and its name from its mixes. Their
-/// gain was kept only in the journal, and tracks already scaled can't
-/// give it back, so they play at none: the four keep their balance, and
-/// the song plays as much quieter as its headroom was.
+/// their tempo and tuning heard again, and its name from its mixes. The
+/// gain they were stored at is in their own tags, which a scan reads
+/// (``StemFiles/storedGain``), so the song plays as loud as before. Tracks
+/// written before PracticeKit kept it there keep none: the four keep
+/// their balance, and the song plays as much quieter as its headroom
+/// was, until its file is imported again.
 public enum SongFoundAgain {
     /// Why a song's folder can't be added again.
     public enum Failure: Error, Equatable {
@@ -24,10 +26,9 @@ public enum SongFoundAgain {
     /// what reading them throws when they can't be read.
     @concurrent
     public static func found(in folder: SongFolderFound) async throws -> FoundSong {
-        guard let (stemsID, tracks) = newest(folder.completeStems) else {
+        guard let (stemsID, stems) = newest(folder.completeStems) else {
             throw Failure.noTracks
         }
-        let stems = StemFiles(in: tracks, storedGain: Decibels(0))
         let named = await name(fromMixesIn: SongFolder.mixes(in: folder.folder))
         let seconds = try AudioFile.durationSeconds(of: stems.url(for: .drums))
         let mix = try mixed(stems)
@@ -48,11 +49,12 @@ public enum SongFoundAgain {
         return "\(Song.untitled) (\(length))"
     }
 
-    /// The newest of `stems`, folders of whole tracks by the ID each is
-    /// named for, by when each was made: tracks made again replace the old
-    /// only once whole, so the newest whole are the ones that played.
-    private static func newest(_ stems: [UUID: URL]) -> (UUID, URL)? {
-        stems.max { made($0.value) < made($1.value) }.map { ($0.key, $0.value) }
+    /// The newest of `stems`, whole sets of tracks by the ID each one's
+    /// folder is named for, by when each folder was made: tracks made
+    /// again replace the old only once whole, so the newest whole are the
+    /// ones that played.
+    private static func newest(_ stems: [UUID: StemFiles]) -> (UUID, StemFiles)? {
+        stems.max { made($0.value.folder) < made($1.value.folder) }.map { ($0.key, $0.value) }
     }
 
     /// When `folder` was made; long ago when that can't be read.

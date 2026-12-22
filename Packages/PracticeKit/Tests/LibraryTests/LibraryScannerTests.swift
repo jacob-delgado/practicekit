@@ -58,14 +58,16 @@ struct LibraryScannerTests {
         #expect(scan.songs(knowing: folder.facts).first?.isPlayable == true)
     }
 
-    @Test func aSongPlaysTheTracksTheJournalNamesAtTheirGain() throws {
+    /// The gain the tracks were stored at is read from their tags, so a
+    /// song found again with no record of it plays as loud as before.
+    @Test func aSongPlaysTheTracksTheJournalNamesAtTheGainTheirTagsKeep() throws {
         // Arrange: other whole tracks, and tracks half made, beside the
         // song's own
         let folder = try TemporaryFolder()
         defer { folder.remove() }
-        let id = try folder.writeSong(title: "Song", gainDB: -2.5)
-        try folder.writeStems(
-            in: "\(folder.songPath(id))/stems-\(UUID().uuidString)", fileExtension: "flac")
+        let id = try folder.writeSong(title: "Song", storedGain: Decibels(-2.5))
+        try folder.writeTracks(
+            in: "\(folder.songPath(id))/stems-\(UUID().uuidString)", storedGain: Decibels(-1))
         try folder.write(at: "\(folder.songPath(id))/stems-\(UUID().uuidString)/drums.flac")
         let named = try #require(folder.facts[id]).stemsID
 
@@ -78,6 +80,27 @@ struct LibraryScannerTests {
             stems.url(for: .vocals).deletingLastPathComponent().lastPathComponent
                 == "stems-\(named.uuidString)")
         #expect(stems.storedGain == Decibels(-2.5))
+    }
+
+    /// Tracks whose drums can't be read are listed whole, keeping no
+    /// gain, for opening them to say they can't be read, never hidden as
+    /// if deleted.
+    @Test func tracksWhoseDrumsCantBeReadAreListedKeepingNoGain() throws {
+        // Arrange
+        let folder = try TemporaryFolder()
+        defer { folder.remove() }
+        let id = try folder.writeSong(title: "Song", storedGain: Decibels(-2.5))
+        let stemsID = try #require(folder.facts[id]).stemsID
+        try folder.write(
+            "not audio", at: "\(folder.songPath(id))/stems-\(stemsID.uuidString)/drums.flac")
+
+        // Act
+        let songs = try folder.songs()
+
+        // Assert
+        let song = try #require(songs.first)
+        #expect(song.isPlayable)
+        #expect(song.stems?.storedGain == nil)
     }
 
     @Test func aSongWhoseNamedTracksAreGoneHasNoneThoughOthersAreThere() throws {

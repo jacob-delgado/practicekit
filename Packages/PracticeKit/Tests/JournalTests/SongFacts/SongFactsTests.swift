@@ -14,8 +14,7 @@ struct SongFactsTests {
     private static func harborRoad(_ id: SongID, stemsID: UUID = UUID()) -> FoundSong {
         FoundSong(
             id: id, title: "Harbor Road", artist: "The Tide", album: "Low Water",
-            recordingSeconds: 214.5, recordingTuningSemitones: -0.18, stemsID: stemsID,
-            stemsGainDB: -2.5)
+            recordingSeconds: 214.5, recordingTuningSemitones: -0.18, stemsID: stemsID)
     }
 
     @Test func aSongBegunIsListedOnceItsImportFinishes() throws {
@@ -35,8 +34,7 @@ struct SongFactsTests {
             try journal.songs(withIDs: [song]) == [
                 song: SongFacts(
                     title: "Harbor Road", artist: "The Tide", album: "Low Water",
-                    recordingSeconds: 214.5, recordingTuningSemitones: -0.18, stemsID: stemsID,
-                    stemsGainDB: -2.5)
+                    recordingSeconds: 214.5, recordingTuningSemitones: -0.18, stemsID: stemsID)
             ])
     }
 
@@ -109,16 +107,14 @@ struct SongFactsTests {
         try journal.updateFound(
             FoundSong(
                 id: song, title: "Harbor Road", album: "Low Water (Deluxe)",
-                recordingSeconds: 214.4, recordingTuningSemitones: 0.02, stemsID: newStems,
-                stemsGainDB: -3))
+                recordingSeconds: 214.4, recordingTuningSemitones: 0.02, stemsID: newStems))
 
         // Assert: the title is the person's; the artist the file lacked is kept
         #expect(
             try journal.songs(withIDs: [song])[song]
                 == SongFacts(
                     title: "Harbor Road (live)", artist: "The Tide", album: "Low Water (Deluxe)",
-                    recordingSeconds: 214.4, recordingTuningSemitones: 0.02, stemsID: newStems,
-                    stemsGainDB: -3))
+                    recordingSeconds: 214.4, recordingTuningSemitones: 0.02, stemsID: newStems))
     }
 
     @Test func aSongTheJournalDoesntKnowCantBeUpdatedOrRenamed() throws {

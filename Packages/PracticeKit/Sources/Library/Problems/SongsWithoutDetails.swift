@@ -77,7 +77,8 @@ public struct SongsWithoutDetails: Equatable, Sendable {
         case .offered, .putAway:
             // A name comes back only from a mix export wrote
             // (`SongFoundAgain`), which most people never made.
-            return one
+            let found =
+                one
                 ? "A song in your library isn't listed: PracticeKit no longer has its details. "
                     + "Add Again lists it with its tracks. Its name comes back only from a mix "
                     + "you exported; its sections, chords and lyrics, and any key, tempo, tuning "
@@ -86,6 +87,31 @@ public struct SongsWithoutDetails: Equatable, Sendable {
                     + "has their details. Add Again lists them with their tracks. Their names "
                     + "come back only from mixes you exported; their sections, chords and "
                     + "lyrics, and any key, tempo, tuning or capo you set, need setting up again."
+            return quieter.map { "\(found) \($0)" } ?? found
+        }
+    }
+
+    /// What the notice says of the songs found whose tracks keep no gain,
+    /// written before PracticeKit kept it with them: they play quieter,
+    /// as nothing else knows how much, until their files are imported
+    /// again. Nil when every one keeps it.
+    private var quieter: String? {
+        let count = folders.count(where: \.keepsNoGain)
+        guard count > 0 else { return nil }
+        guard folders.count > 1 else {
+            return "Its tracks were made by an earlier PracticeKit, so it will play a little "
+                + "quieter until you import its file again."
+        }
+        switch count {
+        case 1:
+            return "One of them has tracks made by an earlier PracticeKit, so it will play a "
+                + "little quieter until you import its file again."
+        case folders.count:
+            return "Their tracks were made by an earlier PracticeKit, so they will play a little "
+                + "quieter until you import their files again."
+        default:
+            return "\(count) of them have tracks made by an earlier PracticeKit, so they will "
+                + "play a little quieter until you import their files again."
         }
     }
 
@@ -188,5 +214,15 @@ public struct SongsWithoutDetails: Equatable, Sendable {
     public mutating func putAway() throws(Refusal) {
         if case .adding = phase { throw .adding }
         phase = .putAway(named: Set(folders.map(\.id)))
+    }
+}
+
+extension SongFolderFound {
+    /// Whether the folder's tracks keep no gain, written before PracticeKit
+    /// kept it with them: it has whole tracks, and none keeps it. Tagging
+    /// began at once, so a folder where any set keeps it has its newest
+    /// keep it too, the set Add Again lists it with.
+    fileprivate var keepsNoGain: Bool {
+        !completeStems.isEmpty && completeStems.values.allSatisfy { $0.storedGain == nil }
     }
 }

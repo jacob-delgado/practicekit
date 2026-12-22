@@ -5,12 +5,11 @@ import Library
 import PracticeVocabulary
 
 /// Stores a song's four stems the way the library reads them: 24-bit FLAC in
-/// a folder of the song's tracks, returning the gain applied, for the
-/// journal to keep.
+/// a folder of the song's tracks, each keeping the gain applied in its tags.
 ///
 /// 24-bit FLAC cannot hold peaks above full scale, which separated stems can
 /// have, so all four are scaled down together to stay half a decibel below
-/// full scale. Playback undoes the gain (``StemFiles/storedGain``).
+/// full scale. Playback undoes the gain (``StemFiles/gainToUndo``).
 public enum StemWriter {
     /// Why stems could not be written.
     public enum Failure: Error, Equatable {
@@ -23,10 +22,12 @@ public enum StemWriter {
     /// The loudest a stored sample may be, in dB below full scale.
     public static let ceiling = Decibels(-0.5)
 
-    /// Writes `stems` into `folder` and returns the gain applied. Files are
-    /// written beside their final names and moved into place last, so a
-    /// half-written set never looks complete. `written` hears each stem
-    /// as its file is done, for an import to show them appearing.
+    /// Writes `stems` into `folder`, each file tagged with the gain
+    /// applied (``StemFiles/tag(_:storedAt:)``), and returns the gain.
+    /// Files are written beside their final names and moved into place
+    /// last, so a half-written set never looks complete. `written` hears
+    /// each stem as its file is done, for an import to show them
+    /// appearing.
     public static func write(
         _ stems: [Stem: AudioSamples], to folder: URL, written: (Stem) -> Void = { _ in }
     ) throws -> Decibels {
@@ -38,7 +39,9 @@ public enum StemWriter {
         let factor = Float(pow(10, gain.value / 20))
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         for (stem, audio) in ordered {
-            try writeFLAC(audio, scaledBy: factor, as: stem, to: partURL(stem, in: folder))
+            let part = partURL(stem, in: folder)
+            try writeFLAC(audio, scaledBy: factor, as: stem, to: part)
+            try StemFiles.tag(part, storedAt: gain)
             written(stem)
         }
         for (stem, _) in ordered {
