@@ -260,7 +260,10 @@ extension PlayerControls {
     /// than the person's does, or taking it off where the key's own
     /// shapes are easier: said here, not only in the Tuning sheet, at
     /// `capoOffer`. Key's value is never cut short: the sentence wraps
-    /// instead, under Key.
+    /// instead, under Key. Key's buttons keep their place in the view
+    /// as the offer comes, goes or changes, so pressing Raise Key or
+    /// Lower Key leaves them focused; a change of the grid chosen
+    /// (``body``) still builds them again.
     @ViewBuilder private func key(capoOffer: CapoOfferPlace) -> some View {
         let shift = PlusMinus(
             "Key", value: $model.keyShift, in: KeyShift.playable,
@@ -268,31 +271,39 @@ extension PlayerControls {
             text: model.heardKey.shown, spoken: model.heardKey.spoken, minWidth: 80
         )
         .fixedSize()
-        if let capo = model.capoForTheKey {
-            let said = Text(
-                capo.fret == 0
-                    ? "Or play \(capo.shapes) shapes with no capo"
-                    : "Or capo \(capo.fret) and play \(capo.shapes) shapes")
-            let use = Button(PlayerModel.capoAction(capo.fret)) { model.yourCapo = capo.fret }
-                .fixedSize()
-            switch capoOffer {
-            case .besideKey:
-                HStack(spacing: 12) {
-                    shift
-                    said
-                    use
-                }
-                .fixedSize()
-            case .underKey:
-                VStack(alignment: .leading, spacing: 6) {
-                    shift
-                    said.fixedSize(horizontal: false, vertical: true)
-                    use
+        switch capoOffer {
+        case .besideKey:
+            HStack(spacing: 12) {
+                shift
+                if let capo = model.capoForTheKey {
+                    capoSaid(capo)
+                    useCapo(capo)
                 }
             }
-        } else {
-            shift
+            .fixedSize()
+        case .underKey:
+            VStack(alignment: .leading, spacing: 6) {
+                shift
+                if let capo = model.capoForTheKey {
+                    capoSaid(capo).fixedSize(horizontal: false, vertical: true)
+                    useCapo(capo)
+                }
+            }
         }
+    }
+
+    /// "Or capo 1 and play Am shapes", "Or play G shapes with no capo".
+    private func capoSaid(_ capo: (fret: Int, shapes: String)) -> Text {
+        Text(
+            capo.fret == 0
+                ? "Or play \(capo.shapes) shapes with no capo"
+                : "Or capo \(capo.fret) and play \(capo.shapes) shapes")
+    }
+
+    /// Use Capo 1, or Take Capo Off.
+    private func useCapo(_ capo: (fret: Int, shapes: String)) -> some View {
+        Button(PlayerModel.capoAction(capo.fret)) { model.yourCapo = capo.fret }
+            .fixedSize()
     }
 
     /// The song's tempo, its full speed, and the way to Song Tempo: to
