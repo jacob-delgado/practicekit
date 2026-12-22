@@ -159,7 +159,7 @@ final class ScaleStepUITests: UITestCase {
             "back on Today, the step gone")
 
         // Assert: nothing left to undo
-        XCTAssertFalse(app.offersUndo(), "Undo I Know This One went with the step")
+        XCTAssertFalse(app.isEditItemEnabled("undo:"), "Undo I Know This One went with the step")
     }
 
     @MainActor
@@ -368,19 +368,5 @@ final class ScaleStepUITests: UITestCase {
         // Assert: reviewed once it is up, with nothing to count
         let reviewed = app.staticTexts.matching(NSPredicate(format: "value == 'Reviewed.'"))
         XCTAssertTrue(reviewed.firstMatch.appears(within: 30))
-    }
-}
-
-extension XCUIApplication {
-    /// Whether Edit › Undo is offered, read with the menu open, as its
-    /// items are checked as it opens.
-    @MainActor
-    fileprivate func offersUndo(file: StaticString = #filePath, line: UInt = #line) -> Bool {
-        menuBars.menuBarItems["Edit"].click()
-        let undo = menuItems["undo:"]
-        XCTAssertTrue(undo.appears(within: 5), "Edit opens", file: file, line: line)
-        let isOffered = undo.isEnabled
-        typeKey(.escape, modifierFlags: [])
-        return isOffered
     }
 }

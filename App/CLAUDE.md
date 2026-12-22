@@ -12,8 +12,8 @@ anything that can be tested without a window belongs in
   more than a couple of files.
 - `App/UITests/` holds the XCUITest suite and its shared helpers
   (`FixtureLibrary.swift`, `UITestCase.swift`, `Waits.swift`,
-  `AccessibilityAudit.swift`), with the steps several suites of a
-  feature share beside them (`SessionSteps.swift`,
+  `AccessibilityAudit.swift`, `EditMenu.swift`), with the steps
+  several suites of a feature share beside them (`SessionSteps.swift`,
   `Session/ReviewSteps.swift`, `People/PeopleUITestSupport.swift`,
   `Learn/LearnSteps.swift`, `Player/Tempo/SongTempoSteps.swift`,
   `Import/ImportSteps.swift`, `Library/TrashSteps.swift`).

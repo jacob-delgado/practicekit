@@ -111,7 +111,7 @@ final class TrashUITests: UITestCase {
         // move's ended as it was put back
         XCTAssertTrue(app.listsInTheTrashOnly("Song B"), "Undo Put Back moves it again")
         XCTAssertFalse(app.buttons["Move to Trash"].exists, "unasked")
-        XCTAssertFalse(isEditItemEnabled("undo:", in: app), "nothing more to undo")
+        XCTAssertFalse(app.isEditItemEnabled("undo:"), "nothing more to undo")
 
         // Act: Edit › Redo Put Back
         clickEditItem("redo:", in: app)
@@ -203,17 +203,6 @@ final class TrashUITests: UITestCase {
         XCTAssertTrue(item.appears(within: 5), "Edit opens", file: file, line: line)
         XCTAssertTrue(item.isEnabled, "\(action) is offered", file: file, line: line)
         item.click()
-    }
-
-    /// Whether the Edit menu offers the item for `action`, read with the
-    /// menu open, as its items are checked as it opens.
-    @MainActor
-    private func isEditItemEnabled(_ action: String, in app: XCUIApplication) -> Bool {
-        app.menuBars.menuBarItems["Edit"].click()
-        let item = app.menuItems[action]
-        let isEnabled = item.appears(within: 5) && item.isEnabled
-        app.typeKey(.escape, modifierFlags: [])
-        return isEnabled
     }
 
     /// Moves Song B to the Trash from its row's menu, confirming.
