@@ -22,8 +22,8 @@ final class TakeRecorder {
     private var startAnchor: TakeAnchor?
     /// Where the count-in the take began in brings the song in, and where
     /// the take is kept from. The take is placed from its first sample,
-    /// the count-in's first click, but what it heard before its last beat
-    /// is left out.
+    /// the count-in's first click, but what it heard before it is kept
+    /// from (``CountedIn/keptFrom``) is left out.
     private var countedIn = CountedIn.none
 
     init(engine: AVAudioEngine) {
