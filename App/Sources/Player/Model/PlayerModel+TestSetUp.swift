@@ -151,7 +151,7 @@ extension PlayerModel {
     var keyForTheTestSaid: String? {
         let moved = keyMoveForTheTest.flatMap { move -> String? in
             guard move.holdsKey else { return nil }
-            var named = move
+            var named = move.naming(theirCapoOn: yourCapo)
             if let likelyKey { named.recorded = likelyKey }
             return named.movedSaid(playedIn: yourTuning)
         }

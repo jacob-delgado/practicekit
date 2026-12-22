@@ -447,6 +447,35 @@ struct KeyMoveWordsTests {
         #expect(said.hasSuffix("for this run." + asked))
     }
 
+    /// Where the move holds no capo, the shapes behind the person's own as
+    /// the player knows it: one they set as Key was held, or none, as on a
+    /// player opened again, which knows no capo.
+    @Test(arguments: [
+        (1, " Play G♯m shapes with your capo on fret 1."),
+        (0, " For this run, play Am shapes with no capo."),
+    ])
+    func aMoveHoldingNoCapoNamesTheShapesBehindTheirs(fret: Int, asked: String) throws {
+        // Arrange
+        let move = KeyMove(own: .up(2), bands: .none, recorded: try Self.aMinor)
+
+        // Act
+        let said = move.naming(theirCapoOn: fret).movedSaid(playedIn: .standard)
+
+        // Assert
+        #expect(said.hasSuffix("for this run." + asked))
+    }
+
+    @Test func anOctaveNamesNoCapoOfTheirs() throws {
+        // Arrange
+        let move = KeyMove(own: .up(12), bands: .none, recorded: try Self.aMinor)
+
+        // Act
+        let named = move.naming(theirCapoOn: 1)
+
+        // Assert
+        #expect(named == move)
+    }
+
     @Test func noCapoKnownNamesTheShapesToPlayWithoutOne() throws {
         // Arrange
         let move = KeyMove(own: .up(2), bands: .none, recorded: try Self.aMinor, capo: .unknown)

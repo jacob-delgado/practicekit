@@ -200,6 +200,18 @@ public struct KeyMove: Equatable, Sendable {
         return left.holdsKey || left.capo != nil ? left : nil
     }
 
+    /// The move as said where it holds no capo, the person's own on `fret`
+    /// as the player knows it, 0 for none: the set-up names the shapes to
+    /// play behind it ("Play G♯m shapes with your capo on fret 1."), or
+    /// with none, the shapes to play without one. As it is where it holds
+    /// a capo, or moves Key an octave, which asks nothing of the capo.
+    public func naming(theirCapoOn fret: Int) -> KeyMove {
+        guard capo == nil, !frets.isMultiple(of: 12) else { return self }
+        var named = self
+        named.capo = fret == 0 ? .unknown : .theirs(on: fret)
+        return named
+    }
+
     /// The frets Key moved down to the band's key; up when negative.
     private var frets: Int { own.semitones - bands.semitones }
 
@@ -231,7 +243,7 @@ public struct KeyMove: Equatable, Sendable {
                 + "on your guitar."
         }
         let shapes = HeardKey(recorded: recorded, shift: bands)
-            .shapes(behindCapo: capo?.held ?? 0, in: tuning)
+            .shapes(behindCapo: capo.map { $0.held ?? $0.own } ?? 0, in: tuning)
         guard let asked = capo?.asked(playing: shapes) else { return said }
         return said + " " + asked
     }
@@ -270,12 +282,15 @@ public enum CapoMove: Equatable, Sendable {
     /// high up the neck keeps the shapes: the set-up names the shapes to
     /// play without it.
     case off(from: Int)
+    /// The person's own on fret `on`, which the run doesn't hold and
+    /// leaves where it is: the set-up names the shapes to play behind it.
+    case theirs(on: Int)
 
-    /// The capo the run holds the player's at; nil with none known, which
-    /// it leaves as it is.
+    /// The capo the run holds the player's at; nil with none known, or
+    /// the person's own, which it leaves as it is.
     public var held: Int? {
         switch self {
-        case .unknown: nil
+        case .unknown, .theirs: nil
         case .moved(_, let to): to
         case .off: 0
         }
@@ -285,7 +300,7 @@ public enum CapoMove: Equatable, Sendable {
     public var own: Int {
         switch self {
         case .unknown: 0
-        case .moved(let from, _), .off(let from): from
+        case .moved(let from, _), .off(let from), .theirs(let from): from
         }
     }
 
@@ -296,6 +311,8 @@ public enum CapoMove: Equatable, Sendable {
         let move: String
         switch self {
         case .unknown: return shapes.map { "For this run, play \($0) shapes with no capo." }
+        case .theirs(let fret):
+            return shapes.map { "Play \($0) shapes with your capo on fret \(fret)." }
         case .moved(_, 0), .off: move = "Take your capo off"
         case .moved(_, let to): move = "Move your capo to fret \(to)"
         }
@@ -305,12 +322,14 @@ public enum CapoMove: Equatable, Sendable {
     }
 
     /// What Key's return asks of the capo: with none known, only if one
-    /// came off, as the set-up named shapes without one.
-    fileprivate var givenBack: String {
+    /// came off, as the set-up named shapes without one; nothing of the
+    /// person's own, left where it was.
+    fileprivate var givenBack: String? {
         switch self {
         case .unknown: "if you took your capo off for the run, put it back on"
         case .moved(let from, 0), .off(let from): "put your capo back on fret \(from)"
         case .moved(let from, _): "move your capo back to fret \(from)"
+        case .theirs: nil
         }
     }
 }
