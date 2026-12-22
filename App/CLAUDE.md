@@ -371,15 +371,19 @@ The root's binding references apply; these are the decisions already made:
   control hidden and named again, whatever its label's form or words:
   the name after `.labelsHidden()`, on its line or a line of its own,
   with only lines that start with a modifier, a comment or an argument
-  carried on (`"`, `)` or `+`) between, up to an
-  `.accessibilityElement`, past which the name is a container's own. It
+  carried on (`"`, `)` or `+`) between, up to a line holding an
+  `.accessibilityElement` (`.frame(width: 80).accessibilityElement(…)`
+  too), past which the name is a container's own. It
   doesn't see anything else on `.labelsHidden()`'s line
   (`.labelsHidden().frame(width: 80)`, a comment), the name on a line a
   modifier starts (`.frame(width: 80).accessibilityLabel(…)`), a
   modifier between whose closure or argument runs on in a line starting
   otherwise (`.onHover { over in`, a ternary `isOver ? "a" : "b"` on its
   own line), or the name given before `.labelsHidden()`, so look for
-  those yourself.
+  those yourself. It wrongly refuses a name given to a view the
+  control is an argument of, as the `)` closing the argument on a line
+  of its own carries the scan on: build the control apart from the
+  argument.
 - A container the user moves through is a labeled container
   (`.accessibilityElement(children: .contain)` plus a label), applied after
   layout modifiers like `.frame`, which otherwise wrap it in an unlabeled
