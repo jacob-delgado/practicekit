@@ -1,6 +1,9 @@
 import XCTest
 
 final class SongStatusUITests: UITestCase {
+    /// Along the way, the only check of File › Song Status, the row's
+    /// menu's in the menu bar, as the HIG asks: it sets the status of the
+    /// song chosen through `SongStatusModel.set`, as the row's does.
     @MainActor
     func testASongMovesToTheGroupChosenForIt() throws {
         // Arrange
@@ -8,12 +11,26 @@ final class SongStatusUITests: UITestCase {
         let sidebar = app.outlines["Songs"]
         XCTAssertTrue(sidebar.staticTexts["Song A"].appears(within: 10))
 
-        // Act: right-click Song A and choose Working On
+        // Act: right-click Song A and choose Working On, the row's item,
+        // not File's of the same name
         sidebar.staticTexts["Song A"].rightClick()
-        app.menuItems["Working On"].click()
+        sidebar.menuItems["Working On"].click()
 
         // Assert: a Working On group now holds it
         XCTAssertTrue(sidebar.staticTexts["Working On"].appears(within: 5))
+
+        // Act: Song B chosen, then File › Song Status › Mastered
+        sidebar.staticTexts["Song B"].click()
+        XCTAssertTrue(app.buttons["Play"].appears(within: 10), "Song B opens")
+        app.menuBars.menuBarItems["File"].click()
+        app.menuBars.menuItems["Song Status"].click()
+        let fullyLearned = app.menuBars.menuItems["Mastered"]
+        XCTAssertTrue(fullyLearned.appears(within: 5), "Song Status opens")
+        fullyLearned.click()
+
+        // Assert: a Can Play group now holds it
+        XCTAssertTrue(
+            sidebar.staticTexts["Can Play"].appears(within: 5), "File › Song Status sets it")
     }
 
     @MainActor

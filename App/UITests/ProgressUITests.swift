@@ -185,7 +185,7 @@ final class ProgressUITests: UITestCase {
         let sidebar = app.outlines["Songs"]
         XCTAssertTrue(sidebar.staticTexts["Song A"].appears(within: 10))
         sidebar.staticTexts["Song A"].rightClick()
-        app.menuItems["Working On"].click()
+        sidebar.menuItems["Working On"].click()
 
         // Act
         sidebar.staticTexts["Progress"].click()
