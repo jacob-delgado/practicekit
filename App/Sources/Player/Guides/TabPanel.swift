@@ -423,18 +423,23 @@ private struct LoopBarsSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             Text("Loop Bars").font(.title2.bold())
-            LabeledContent("From bar") {
-                PlusMinus(
-                    "From bar", value: $first, in: 1...bars,
-                    names: .init(fewer: "Earlier Start", more: "Later Start"), text: "\(first)",
-                    minWidth: 28)
+            // Columns, as a Mac form lines its labels up: two rows of
+            // their own each set their − and + by their label's length.
+            Form {
+                LabeledContent("From bar") {
+                    PlusMinus(
+                        "From bar", value: $first, in: 1...bars,
+                        names: .init(fewer: "Earlier Start", more: "Later Start"),
+                        text: "\(first)", minWidth: 28)
+                }
+                LabeledContent("To bar") {
+                    PlusMinus(
+                        "To bar", value: $last, in: first...bars,
+                        names: .init(fewer: "Earlier End", more: "Later End"), text: "\(last)",
+                        minWidth: 28)
+                }
             }
-            LabeledContent("To bar") {
-                PlusMinus(
-                    "To bar", value: $last, in: first...bars,
-                    names: .init(fewer: "Earlier End", more: "Later End"), text: "\(last)",
-                    minWidth: 28)
-            }
+            .formStyle(.columns)
             HStack {
                 Spacer()
                 Button("Cancel", role: .cancel) { dismiss() }
