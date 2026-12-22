@@ -93,8 +93,8 @@ final class MixerUITests: UITestCase {
         let app = FixtureLibrary(songs: ["Song 120"], heldAtFullSpeed: ("Song 120", 120)).launch()
         app.startSession("10 min", song: "Song 120")
         ColdRunUITests.goOnToTheSongsStep(in: app)
-        let coldRun = app.buttons["Bring the Guitar Back"]
-        XCTAssertTrue(coldRun.appears(within: 10), "the cold run's step")
+        let coldRun = ColdRunUITests.text(ColdRunUITests.setUpLine, in: app)
+        XCTAssertTrue(coldRun.appears(within: 10), "the cold run's step, set up")
         app.typeKey("i", modifierFlags: [.option, .command])
         let noGuitar = app.switches["No guitar"]
         XCTAssertTrue(noGuitar.appears(within: 5), "the mixer shown")
