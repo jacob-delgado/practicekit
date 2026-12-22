@@ -79,6 +79,23 @@ extension PlayerModel {
             shapesOffset: yourTuning.shapesOffset ?? 0)
     }
 
+    /// Tuning and Capo's line of the easiest capo: "Easiest: capo 3, G
+    /// shapes.", or where none is easier than the person's, which the
+    /// advice leaves on, that capo and its shapes: "Keep your capo on fret
+    /// 2: G shapes." Nil where ``easiestCapo`` is.
+    var easiestCapoSaid: String? {
+        guard let easiest = easiestCapo else { return nil }
+        if easierCapo == nil, yourCapo != easiest.fret, let key = keyAdvisedIn,
+            let shapes = HeardKey(recorded: key, shift: keyShift)
+                .shapes(behindCapo: yourCapo, in: yourTuning)
+        {
+            return "Keep your capo on fret \(yourCapo): \(shapes) shapes."
+        }
+        return easiest.fret == 0
+            ? "Easiest as it is: \(easiest.shapes) shapes, no capo."
+            : "Easiest: capo \(easiest.fret), \(easiest.shapes) shapes."
+    }
+
     /// The easier capo beside the Key control, while the key is shifted.
     var capoForTheKey: (fret: Int, shapes: String)? {
         keyShift == .none ? nil : easierCapo
