@@ -12,8 +12,16 @@ private let songC = SongID()
 
 @MainActor
 struct PlayTimeTests {
+    /// 2026-12-04 00:00 UTC.
     private static let start = Date(timeIntervalSince1970: 1_796_342_400)
-    private static let day = DateInterval(start: start - 3_600, duration: 86_400)
+    /// The day of `start`, in UTC.
+    private static let day = DateInterval(start: start, duration: 86_400)
+
+    private static var utc: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .gmt
+        return calendar
+    }
 
     @Test func freePlayIsPlayingNotAPracticeDay() throws {
         // Arrange
@@ -21,11 +29,12 @@ struct PlayTimeTests {
         let sam = try journal.addPerson(named: "Sam", role: .student)
 
         // Act: twenty minutes on Play, no song
-        try journal.recordPlay(of: nil, for: sam, from: Self.start, seconds: 1_200)
+        try journal.recordPlay(
+            of: nil, for: sam, from: Self.start, seconds: 1_200, calendar: Self.utc)
 
         // Assert
-        #expect(try journal.practiceDays(for: sam, in: Self.day).isEmpty)
-        #expect(try journal.days(for: sam, in: Self.day).isEmpty)
+        #expect(try journal.practiceDays(for: sam, in: Self.day, calendar: Self.utc).isEmpty)
+        #expect(try journal.days(for: sam, in: Self.day, calendar: Self.utc).isEmpty)
     }
 
     @Test func playCountedAsPracticeMakesAPracticeDay() throws {
@@ -33,14 +42,15 @@ struct PlayTimeTests {
         let journal = try Journal.inMemory(knowing: songA, songB, songC)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let play = try #require(
-            try journal.recordPlay(of: nil, for: sam, from: Self.start, seconds: 720))
+            try journal.recordPlay(
+                of: nil, for: sam, from: Self.start, seconds: 720, calendar: Self.utc))
 
         // Act
         try journal.countAsPractice(play)
 
         // Assert: a full day (ten minutes or more) from the counted play alone
-        let days = try journal.days(for: sam, in: Self.day)
-        #expect(try journal.practiceDays(for: sam, in: Self.day).count == 1)
+        let days = try journal.days(for: sam, in: Self.day, calendar: Self.utc)
+        #expect(try journal.practiceDays(for: sam, in: Self.day, calendar: Self.utc).count == 1)
         #expect(days.count == 1)
         #expect(days.first?.practicedSeconds == 720)
         #expect(days.first?.kind == .full)
@@ -50,12 +60,12 @@ struct PlayTimeTests {
         // Arrange: two days of play, one play not counted
         let journal = try Journal.inMemory(knowing: songA, songB, songC)
         let sam = try journal.addPerson(named: "Sam", role: .student)
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = .gmt
+        let calendar = Self.utc
         let nextDay = Self.start + 86_400
         for (from, seconds) in [(Self.start, 720.0), (Self.start + 1_000, 300), (nextDay, 120)] {
             let play = try #require(
-                try journal.recordPlay(of: nil, for: sam, from: from, seconds: seconds))
+                try journal.recordPlay(
+                    of: nil, for: sam, from: from, seconds: seconds, calendar: calendar))
             if seconds != 300 { try journal.countAsPractice(play) }
         }
         let twoDays = DateInterval(start: Self.start, duration: 2 * 86_400)
@@ -64,7 +74,10 @@ struct PlayTimeTests {
         let played = try journal.countedPlaySeconds(for: sam, in: twoDays, calendar: calendar)
 
         // Assert
-        #expect(played == [Self.start: 720, nextDay: 120])
+        #expect(
+            played == [
+                DayNumber(Self.start, in: calendar): 720, DayNumber(nextDay, in: calendar): 120,
+            ])
     }
 
     @Test func aCountedPlayAddsToTheSessionsThatDay() throws {
@@ -72,16 +85,19 @@ struct PlayTimeTests {
         let journal = try Journal.inMemory(knowing: songA, songB, songC)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try journal.startSession(
-            for: sam, song: songA, steps: [(.song, 5)], at: Self.start)
+            for: sam, song: songA, steps: [(.song, 5)], at: Self.start, calendar: Self.utc)
         try journal.finish(session, at: Self.start + 300, pausedSeconds: 0)
         let play = try #require(
-            try journal.recordPlay(of: nil, for: sam, from: Self.start + 600, seconds: 240))
+            try journal.recordPlay(
+                of: nil, for: sam, from: Self.start + 600, seconds: 240, calendar: Self.utc))
 
         // Act
         try journal.countAsPractice(play)
 
         // Assert
-        #expect(try journal.days(for: sam, in: Self.day).first?.practicedSeconds == 540)
+        #expect(
+            try journal.days(for: sam, in: Self.day, calendar: Self.utc).first?.practicedSeconds
+                == 540)
     }
 
     @Test func aCountedPlayOfASongIsItsPracticeNotItsPlaying() async throws {

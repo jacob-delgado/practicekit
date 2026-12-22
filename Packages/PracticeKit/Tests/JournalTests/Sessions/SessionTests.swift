@@ -23,7 +23,12 @@ struct SessionTests {
     ) throws -> PracticeSession {
         try journal.startSession(
             for: person, song: songA,
-            steps: [(.tune, 1), (.song, 9)], at: date)
+            steps: [(.tune, 1), (.song, 9)], at: date, calendar: calendar)
+    }
+
+    /// The day `date` falls on in UTC.
+    private static func day(_ date: Date) -> DayNumber {
+        DayNumber(date, in: calendar)
     }
 
     @Test func aSessionKeepsItsPlannedStepsInOrder() throws {
@@ -92,7 +97,7 @@ struct SessionTests {
             calendar: Self.calendar)
 
         // Assert
-        #expect(Set(days.keys) == [Self.monday, Self.monday + 2 * day])
+        #expect(Set(days.keys) == [Self.day(Self.monday), Self.day(Self.monday + 2 * day)])
     }
 
     /// The first day is read as one row of each kind, however long the
@@ -115,11 +120,13 @@ struct SessionTests {
             try Self.start(journal, sam, at: at(sessionDay)), at: at(sessionDay) + 600,
             pausedSeconds: 0)
         let play = try #require(
-            try journal.recordPlay(of: songA, for: sam, from: at(playDay), seconds: 900))
+            try journal.recordPlay(
+                of: songA, for: sam, from: at(playDay), seconds: 900, calendar: Self.calendar))
         try journal.countAsPractice(play)
         try journal.setLessonDay(true, on: at(lessonDay), for: sam, calendar: Self.calendar)
         _ = try Self.start(journal, sam, at: at(1))
-        try journal.recordPlay(of: songA, for: sam, from: at(1), seconds: 900)
+        try journal.recordPlay(
+            of: songA, for: sam, from: at(1), seconds: 900, calendar: Self.calendar)
         try journal.finish(
             try Self.start(journal, alex, at: at(0)), at: at(0) + 600, pausedSeconds: 0)
 
@@ -128,7 +135,7 @@ struct SessionTests {
             of: sam, before: Self.monday + 5 * day, calendar: Self.calendar)
 
         // Assert
-        #expect(first == Self.monday + 2 * day)
+        #expect(first == Self.day(Self.monday + 2 * day))
         #expect(
             try journal.firstPracticeDay(
                 of: sam, before: Self.monday + 2 * day,
@@ -183,7 +190,7 @@ struct SessionTests {
             calendar: Self.calendar)
 
         // Assert
-        #expect(days == [Self.monday: .short])
+        #expect(days == [Self.day(Self.monday): .short])
     }
 
     @Test func aLessonDayIsAFullPracticeDay() throws {
@@ -205,7 +212,8 @@ struct SessionTests {
             calendar: Self.calendar)
 
         // Assert
-        #expect(days == [Self.monday + day: .full, Self.monday + 2 * day: .full])
+        #expect(
+            days == [Self.day(Self.monday + day): .full, Self.day(Self.monday + 2 * day): .full])
     }
 
     @Test func removingAPersonRemovesTheirSessionsStepsAndRepsAlone() async throws {

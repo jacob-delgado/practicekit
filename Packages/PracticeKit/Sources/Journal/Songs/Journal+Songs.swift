@@ -121,31 +121,28 @@ extension Journal {
         }
     }
 
-    /// The seconds `person` counted as practice from playing in
-    /// `interval`, by the day each play began in `calendar`.
+    /// The seconds `person` counted as practice from playing on the days
+    /// that begin in `interval` in `calendar`, by the day each play counts
+    /// for, where it began.
     public func countedPlaySeconds(
         for person: Person, in interval: DateInterval, calendar: Calendar = .current
-    ) throws -> [Date: Double] {
-        try countedPlays(for: person, in: interval).reduce(into: [:]) { days, play in
-            days[calendar.startOfDay(for: play.startedAt), default: 0] += play.seconds
-        }
+    ) throws -> [DayNumber: Double] {
+        let days = DayNumber.rawValues(beginningIn: interval, in: calendar)
+        return try context.fetch(Self.countedPlaysWanted(of: person, days: days))
+            .reduce(into: [:]) { seconds, play in seconds[play.day, default: 0] += play.seconds }
     }
 
-    /// `person`'s plays in `interval` that they counted as practice.
-    func countedPlays(for person: Person, in interval: DateInterval) throws -> [PlayTime] {
-        try context.fetch(Self.countedPlaysWanted(of: person, in: interval))
-    }
-
-    /// The fetch of `person`'s plays in `interval` that they counted as
-    /// practice, oldest first, in whichever context reads.
+    /// The fetch of `person`'s plays they counted as practice that count
+    /// for `days`, ``DayNumber`` raw values, oldest first, through their
+    /// (person, day) index, in whichever context reads.
     static func countedPlaysWanted(
-        of person: Person, in interval: DateInterval
+        of person: Person, days: Range<Int>
     ) -> FetchDescriptor<PlayTime> {
-        let (start, end, personID) = (interval.start, interval.end, person.persistentModelID)
+        let (first, end, personID) = (days.lowerBound, days.upperBound, person.persistentModelID)
         return FetchDescriptor<PlayTime>(
             predicate: #Predicate {
-                $0.person.persistentModelID == personID && $0.countsAsPractice
-                    && $0.startedAt >= start && $0.startedAt < end
+                $0.person.persistentModelID == personID && $0.dayValue >= first
+                    && $0.dayValue < end && $0.countsAsPractice
             },
             sortBy: [SortDescriptor(\.startedAt)])
     }

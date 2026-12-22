@@ -105,98 +105,89 @@ struct GettingBetterTests {
 }
 
 struct StreakTests {
-    private static var calendar: Calendar {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = TimeZone(identifier: "UTC") ?? .gmt
-        return calendar
+    /// Day `number` of the streak's days, from November 25, 2026: the
+    /// days count on past the month's end.
+    private static func day(_ number: Int) throws -> DayNumber {
+        try #require(DayNumber(rawValue: 9_458 + number))
     }
 
-    private static func day(_ number: Int) -> Date {
-        Date(timeIntervalSince1970: Double(number) * 86_400 + 3_600)
+    /// The streak of the days `practiced` as of day `today`.
+    private static func streak(
+        _ practiced: [Int], today: Int
+    ) throws -> (current: Int, longest: Int) {
+        Streak.days(practiced: Set(try practiced.map(day)), today: try day(today))
     }
 
-    @Test func missingOneDayKeepsTheRun() {
+    @Test func missingOneDayKeepsTheRun() throws {
         // Act: days 1, 2, 4, 5 (3 missed), today is 5
-        let streak = Streak.days(
-            practiced: [Self.day(1), Self.day(2), Self.day(4), Self.day(5)], today: Self.day(5),
-            calendar: Self.calendar)
+        let streak = try Self.streak([1, 2, 4, 5], today: 5)
 
         // Assert: four practice days in a row by the rule
         #expect(streak.current == 4 && streak.longest == 4)
     }
 
-    @Test func missingTwoDaysEndsIt() {
+    @Test func missingTwoDaysEndsIt() throws {
         // Act: days 1, 2, then 5, 6
-        let streak = Streak.days(
-            practiced: [Self.day(1), Self.day(2), Self.day(5), Self.day(6)], today: Self.day(6),
-            calendar: Self.calendar)
+        let streak = try Self.streak([1, 2, 5, 6], today: 6)
 
         // Assert
         #expect(streak.current == 2 && streak.longest == 2)
     }
 
-    @Test func practicingEveryOtherDayEndsTheRunAtItsSecondMiss() {
+    @Test func practicingEveryOtherDayEndsTheRunAtItsSecondMiss() throws {
         // Act: days 1, 3, 5 and 7; 2 and 4 missed within a week, then 6
-        let streak = Streak.days(
-            practiced: [Self.day(1), Self.day(3), Self.day(5), Self.day(7)], today: Self.day(7),
-            calendar: Self.calendar)
+        let streak = try Self.streak([1, 3, 5, 7], today: 7)
 
         // Assert: 1 and 3, ended by the miss on 4; then 5 and 7
         #expect(streak.current == 2 && streak.longest == 2)
     }
 
-    @Test func oneDayOffAWeekKeepsTheRun() {
+    @Test func oneDayOffAWeekKeepsTheRun() throws {
         // Act: days 1 to 14 but 3 and 10, a week apart
-        let practiced = (1...14).filter { $0 != 3 && $0 != 10 }.map(Self.day)
-        let streak = Streak.days(
-            practiced: Set(practiced), today: Self.day(14), calendar: Self.calendar)
+        let streak = try Self.streak((1...14).filter { $0 != 3 && $0 != 10 }, today: 14)
 
         // Assert
         #expect(streak.current == 12 && streak.longest == 12)
     }
 
-    @Test func twoDaysOffInAWeekEndTheRun() {
+    @Test func twoDaysOffInAWeekEndTheRun() throws {
         // Act: days 1 to 10 but 3 and 8, five days apart
-        let practiced = (1...10).filter { $0 != 3 && $0 != 8 }.map(Self.day)
-        let streak = Streak.days(
-            practiced: Set(practiced), today: Self.day(10), calendar: Self.calendar)
+        let streak = try Self.streak((1...10).filter { $0 != 3 && $0 != 8 }, today: 10)
 
         // Assert: 1, 2, 4, 5, 6 and 7, ended on 8; then 9 and 10
         #expect(streak.current == 2 && streak.longest == 6)
     }
 
-    @Test func todayIsNotMissedBeforeItEnds() {
+    @Test func todayIsNotMissedBeforeItEnds() throws {
         // Act: days 1 and 2 practiced, 3 missed, today 4 not yet
-        let streak = Streak.days(
-            practiced: [Self.day(1), Self.day(2)], today: Self.day(4), calendar: Self.calendar)
+        let streak = try Self.streak([1, 2], today: 4)
 
         // Assert
         #expect(streak.current == 2)
     }
 
-    @Test func aRunLongPastIsOnlyTheLongest() {
+    @Test func aRunLongPastIsOnlyTheLongest() throws {
         // Act
-        let streak = Streak.days(
-            practiced: [Self.day(1), Self.day(2), Self.day(3)], today: Self.day(10),
-            calendar: Self.calendar)
+        let streak = try Self.streak([1, 2, 3], today: 10)
 
         // Assert
         #expect(streak.current == 0 && streak.longest == 3)
     }
 
-    @Test func twoSessionsOnOneDayCountOnce() {
+    @Test func practiceOnlyAfterTodayIsNoStreak() throws {
         // Act
-        let streak = Streak.days(
-            practiced: [Self.day(1), Self.day(1) + 7_200], today: Self.day(1),
-            calendar: Self.calendar)
+        let streak = try Self.streak([2], today: 1)
 
         // Assert
-        #expect(streak.current == 1)
+        #expect(streak == (0, 0))
     }
 
-    @Test func noPracticeIsNoStreak() {
-        // Act & Assert
-        #expect(Streak.days(practiced: [], today: Self.day(1), calendar: Self.calendar) == (0, 0))
+    @Test func noPracticeIsNoStreak() throws {
+        // Act
+        let streak = try Self.streak([], today: 1)
+
+        // Assert
+        #expect(streak == (0, 0))
     }
 }
 

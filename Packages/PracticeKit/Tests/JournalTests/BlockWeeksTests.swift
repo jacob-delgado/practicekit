@@ -38,7 +38,7 @@ struct BlockWeeksTests {
         reps: Int = 5, kind: MethodStep = .song, song: SongID = songA, coldRun: Bool = false
     ) throws {
         let session = try journal.startSession(
-            for: person, song: song, steps: [(kind, 10)], at: date)
+            for: person, song: song, steps: [(kind, 10)], at: date, calendar: calendar)
         let step = try #require(session.orderedSteps.first)
         try journal.enter(step, at: date)
         if let bpm {
@@ -123,7 +123,7 @@ struct BlockWeeksTests {
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try journal.startSession(
             for: sam, song: nil, steps: [(.warmUp, 5), (.scale, 5)],
-            at: Self.monday)
+            at: Self.monday, calendar: Self.calendar)
         let warmUp = try #require(session.orderedSteps.first)
         try journal.enter(warmUp, at: Self.monday)
         try journal.finish(session, at: Self.monday + 120, pausedSeconds: 0)
@@ -175,7 +175,7 @@ struct BlockWeeksTests {
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try journal.startSession(
             for: sam, song: songA, steps: [(.song, 10)],
-            at: Self.monday)
+            at: Self.monday, calendar: Self.calendar)
         let step = try #require(session.orderedSteps.first)
         for (offset, bpm) in [100, 80, 80, 80, 80].enumerated() {
             try journal.recordRep(
@@ -226,7 +226,7 @@ struct BlockWeeksTests {
                 .init(
                     step: .song, minutes: 10, item: .section(id: chorus.id))
             ],
-            at: Self.monday + 3_600)
+            at: Self.monday + 3_600, calendar: Self.calendar)
         let step = try #require(session.orderedSteps.first)
         try journal.enter(step, at: Self.monday + 3_600)
         for rep in 0..<5 {
@@ -258,7 +258,7 @@ struct BlockWeeksTests {
             let session = try journal.startSession(
                 for: sam, song: songA,
                 steps: [.init(step: .song, minutes: 10, item: .section(id: part.id))],
-                at: Self.monday + offset)
+                at: Self.monday + offset, calendar: Self.calendar)
             let step = try #require(session.orderedSteps.first)
             try journal.enter(step, at: Self.monday + offset)
             for rep in 0..<5 {

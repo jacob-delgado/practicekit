@@ -9,14 +9,21 @@ public struct JournalDay: Identifiable {
         case full, short
     }
 
-    /// The day, at its start.
+    /// The day, at its start in the calendar that read it.
     public let day: Date
+    /// The day, as the journal counts it.
+    let number: DayNumber
     /// The sessions finished that day, oldest first.
     public let sessions: [PracticeSession]
     /// Playing that day the person counted as practice, oldest first.
     public let countedPlays: [PlayTime]
 
-    init(day: Date, sessions: [PracticeSession], countedPlays: [PlayTime] = []) {
+    /// The day `number`, starting at `day` in the calendar that read it.
+    init(
+        _ number: DayNumber, startingAt day: Date, sessions: [PracticeSession],
+        countedPlays: [PlayTime] = []
+    ) {
+        self.number = number
         self.day = day
         self.sessions = sessions
         self.countedPlays = countedPlays
@@ -99,104 +106,100 @@ public struct BlockPosition: Equatable, Sendable {
 }
 
 extension Journal {
-    /// The days in `interval` on which `person` practiced, newest first.
+    /// The days that begin in `interval` in `calendar` on which `person`
+    /// practiced, newest first: each session and play counted as practice
+    /// on the day it counts for, where it began, read through their
+    /// (person, day) indexes, so a session begun abroad is on its own day
+    /// whichever day its start falls on here.
     public func days(
         for person: Person, in interval: DateInterval, calendar: Calendar = .current
     ) throws -> [JournalDay] {
-        Self.days(
-            of: try sessions(for: person, in: interval),
-            plays: try countedPlays(for: person, in: interval), calendar: calendar)
+        let days = DayNumber.rawValues(beginningIn: interval, in: calendar)
+        return Self.days(
+            of: try context.fetch(SessionsWanted(of: person, days: days).oldestFirst()),
+            plays: try context.fetch(Self.countedPlaysWanted(of: person, days: days)),
+            calendar: calendar)
     }
 
-    /// `sessions` and `plays` counted as practice, by the day each began,
-    /// newest first.
+    /// `sessions` and `plays` counted as practice, by the day each counts
+    /// for, newest first, each day starting where `calendar` starts it.
     static func days(
         of sessions: [PracticeSession], plays: [PlayTime], calendar: Calendar
     ) -> [JournalDay] {
-        let sessions = Dictionary(grouping: sessions) { calendar.startOfDay(for: $0.startedAt) }
-        let plays = Dictionary(grouping: plays) { calendar.startOfDay(for: $0.startedAt) }
-        return Set(sessions.keys).union(plays.keys)
-            .map {
-                JournalDay(day: $0, sessions: sessions[$0] ?? [], countedPlays: plays[$0] ?? [])
-            }
-            .sorted { $0.day > $1.day }
+        let sessions = Dictionary(grouping: sessions, by: \.day)
+        let plays = Dictionary(grouping: plays, by: \.day)
+        return Set(sessions.keys).union(plays.keys).sorted(by: >).map {
+            JournalDay(
+                $0, startingAt: $0.start(in: calendar), sessions: sessions[$0] ?? [],
+                countedPlays: plays[$0] ?? [])
+        }
     }
 
-    /// The start of the first day `person` practiced before `date`: their
-    /// first finished session's, play counted as practice's or lesson
-    /// day's, whichever came first; nil before any. One row of each,
-    /// however long their history.
+    /// The first day `person` practiced among the days that begin before
+    /// `date` in `calendar`: their first finished session's, play counted
+    /// as practice's or lesson day's, whichever came first; nil before
+    /// any. One row of each, however long their history.
     public func firstPracticeDay(
         of person: Person, before date: Date, calendar: Calendar = .current
-    ) throws -> Date? {
+    ) throws -> DayNumber? {
+        let end = DayNumber.rawValues(
+            beginningIn: DateInterval(start: .distantPast, end: date), in: calendar
+        ).upperBound
         let personID = person.persistentModelID
         var play = FetchDescriptor<PlayTime>(
             predicate: #Predicate {
                 $0.person.persistentModelID == personID && $0.countsAsPractice
-                    && $0.startedAt < date
-            },
-            sortBy: [SortDescriptor(\.startedAt)])
-        play.fetchLimit = 1
-        let lessonsEnd = DayNumber.rawValues(
-            beginningIn: DateInterval(start: .distantPast, end: date), in: calendar
-        ).upperBound
-        var lesson = FetchDescriptor<LessonDay>(
-            predicate: #Predicate {
-                $0.person.persistentModelID == personID && $0.dayValue < lessonsEnd
+                    && $0.dayValue < end
             },
             sortBy: [SortDescriptor(\.dayValue)])
+        play.fetchLimit = 1
+        var lesson = FetchDescriptor<LessonDay>(
+            predicate: #Predicate { $0.person.persistentModelID == personID && $0.dayValue < end },
+            sortBy: [SortDescriptor(\.dayValue)])
         lesson.fetchLimit = 1
-        let starts = [
-            try firstSession(of: person, before: date)?.startedAt,
-            try context.fetch(play).first?.startedAt,
+        return [
+            try context.fetch(Self.firstSessionWanted(of: person, before: end)).first?.day,
+            try context.fetch(play).first?.day, try context.fetch(lesson).first?.day,
         ]
-        .compactMap { $0.map(calendar.startOfDay(for:)) }
-        return
-            (starts + [try context.fetch(lesson).first?.day.start(in: calendar)].compactMap { $0 })
-            .min()
+        .compactMap(\.self).min()
     }
 
-    /// `person`'s first finished session begun before `date`.
-    func firstSession(of person: Person, before date: Date) throws -> PracticeSession? {
-        try context.fetch(Self.firstSessionWanted(of: person, before: date)).first
-    }
-
-    /// The fetch of `person`'s first finished session begun before
-    /// `date`, one row, in whichever context reads.
+    /// The fetch of `person`'s first finished session by its day, of the
+    /// days before `end`, a ``DayNumber`` raw value (every day kept when
+    /// nil), one row, in whichever context reads.
     static func firstSessionWanted(
-        of person: Person, before date: Date
+        of person: Person, before end: Int? = nil
     ) -> FetchDescriptor<PracticeSession> {
-        let personID = person.persistentModelID
+        let (personID, end) = (person.persistentModelID, end ?? .max)
         var first = FetchDescriptor<PracticeSession>(
             predicate: #Predicate {
-                $0.person.persistentModelID == personID && $0.startedAt < date
+                $0.person.persistentModelID == personID && $0.dayValue < end
                     && $0.endedAt != nil
             },
-            sortBy: [SortDescriptor(\.startedAt)])
+            sortBy: [SortDescriptor(\.dayValue), SortDescriptor(\.startedAt)])
         first.fetchLimit = 1
         return first
     }
 
-    /// Where `date` falls in `person`'s blocks of `blockWeeks` weeks, or nil
-    /// before they first practiced.
+    /// Where `date` falls in `person`'s blocks of `blockWeeks` weeks,
+    /// counted from the day of their first session, or nil before they
+    /// first practiced.
     public func blockPosition(
         for person: Person, at date: Date, blockWeeks: Int, calendar: Calendar = .current
     ) throws -> BlockPosition? {
-        guard let first = try firstSession(of: person, before: .distantFuture) else { return nil }
+        guard let first = try context.fetch(Self.firstSessionWanted(of: person)).first?.day
+        else { return nil }
         return Self.blockPosition(
-            of: date, from: first.startedAt, blockWeeks: blockWeeks, calendar: calendar)
+            of: DayNumber(date, in: calendar), from: first, blockWeeks: blockWeeks)
     }
 
-    /// Where `date` falls in blocks of `blockWeeks` weeks counted from the
-    /// day of `first`, or nil before it.
+    /// Where `day` falls in blocks of `blockWeeks` weeks counted from
+    /// `first`, or nil before it.
     static func blockPosition(
-        of date: Date, from first: Date, blockWeeks: Int, calendar: Calendar
+        of day: DayNumber, from first: DayNumber, blockWeeks: Int
     ) -> BlockPosition? {
         guard blockWeeks > 0 else { return nil }
-        let start = calendar.startOfDay(for: first)
-        let days =
-            calendar.dateComponents([.day], from: start, to: calendar.startOfDay(for: date)).day
-            ?? 0
+        let days = day.rawValue - first.rawValue
         guard days >= 0 else { return nil }
         let weeks = days / 7
         return BlockPosition(block: weeks / blockWeeks + 1, week: weeks % blockWeeks + 1)

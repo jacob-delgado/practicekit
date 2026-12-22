@@ -265,23 +265,24 @@ extension Journal {
         .map { ($0.day, $0.tempo) }
     }
 
-    /// The days in `interval` that count as practice for `person`, each at
-    /// the start of its day, and whether it was full or short: a day with a
-    /// finished session, however short, or playing counted as practice; and
-    /// a lesson day, which is full.
+    /// The days that begin in `interval` in `calendar` and count as
+    /// practice for `person`, and whether each was full or short: a day
+    /// with a finished session, however short, or playing counted as
+    /// practice, each on the day it counts for; and a lesson day, which is
+    /// full.
     public func practiceDays(
         for person: Person, in interval: DateInterval, calendar: Calendar = .current
-    ) throws -> [Date: JournalDay.Kind] {
+    ) throws -> [DayNumber: JournalDay.Kind] {
         Self.practiceDays(
             in: try days(for: person, in: interval, calendar: calendar),
-            lessonDays: try lessonDays(for: person, in: interval, calendar: calendar))
+            lessonDays: Set(try lessons(for: person, in: interval, calendar: calendar).map(\.day)))
     }
 
     /// The practice days of `days`, with `lessonDays`, which are full.
     static func practiceDays(
-        in days: [JournalDay], lessonDays: Set<Date>
-    ) -> [Date: JournalDay.Kind] {
-        var kinds = Dictionary(uniqueKeysWithValues: days.map { ($0.day, $0.kind) })
+        in days: [JournalDay], lessonDays: Set<DayNumber>
+    ) -> [DayNumber: JournalDay.Kind] {
+        var kinds = Dictionary(uniqueKeysWithValues: days.map { ($0.number, $0.kind) })
         for lesson in lessonDays { kinds[lesson] = .full }
         return kinds
     }

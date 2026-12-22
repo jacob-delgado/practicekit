@@ -108,7 +108,8 @@ public enum QuizScoring {
         _ days: [Day], today: Date, calendar: Calendar = .current
     ) -> Streak {
         let run = Practice.Streak.days(
-            practiced: Set(days.map(\.day)), today: today, calendar: calendar)
+            practiced: Set(days.map { DayNumber($0.day, in: calendar) }),
+            today: DayNumber(today, in: calendar))
         return Streak(
             current: run.current, longest: run.longest,
             perfect: days.filter { $0.score == 10 }.count)

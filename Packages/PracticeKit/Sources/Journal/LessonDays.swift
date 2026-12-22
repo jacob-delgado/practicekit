@@ -81,9 +81,13 @@ extension Journal {
     static func lessonsWanted(
         of person: Person, in interval: DateInterval, calendar: Calendar
     ) -> FetchDescriptor<LessonDay> {
-        let id = person.persistentModelID
-        let days = DayNumber.rawValues(beginningIn: interval, in: calendar)
-        let (first, end) = (days.lowerBound, days.upperBound)
+        lessonsWanted(of: person, days: DayNumber.rawValues(beginningIn: interval, in: calendar))
+    }
+
+    /// The fetch of `person`'s lessons on `days`, ``DayNumber`` raw
+    /// values, oldest first, in whichever context reads.
+    static func lessonsWanted(of person: Person, days: Range<Int>) -> FetchDescriptor<LessonDay> {
+        let (id, first, end) = (person.persistentModelID, days.lowerBound, days.upperBound)
         return FetchDescriptor<LessonDay>(
             predicate: #Predicate {
                 $0.person.persistentModelID == id && $0.dayValue >= first && $0.dayValue < end

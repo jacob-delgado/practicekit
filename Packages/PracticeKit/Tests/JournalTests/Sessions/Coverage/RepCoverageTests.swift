@@ -41,7 +41,7 @@ struct RepCoverageTests {
     ) throws {
         let date = noon + Double(day) * Self.day
         let session = try journal.startSession(
-            for: person, song: songA, steps: [plan], at: date)
+            for: person, song: songA, steps: [plan], at: date, calendar: Self.calendar)
         let step = try #require(session.orderedSteps.first)
         for (offset, (bpm, coverage)) in zip(bpms, covering).enumerated() {
             try journal.recordRep(
