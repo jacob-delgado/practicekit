@@ -112,12 +112,12 @@ struct GuitarTuningTests {
     }
 
     /// The capo to move to from the person's, no capo among the frets
-    /// weighed: offered where its shapes are easier than the ones the
-    /// person's capo gives, and no capo only where the song's own shapes
-    /// are easier than the capo's.
+    /// weighed: the easiest of the moves whose shapes rank easier than
+    /// the ones the person's capo gives, on, off or along the neck alike.
     @Test(arguments: [
         (7, false, 2, 0, 7), (10, false, 1, 3, 7), (4, true, 3, 0, 4), (2, false, 2, 0, 2),
         (4, true, 7, 0, 4), (7, false, 7, 0, 7), (9, false, 5, 0, 9), (2, true, 0, 5, 9),
+        (0, false, 10, 5, 7), (9, false, 7, 2, 7), (4, false, 4, 2, 2),
     ])
     func aCapoEasierThanThePersonsIsOffered(
         tonic: Int, minor: Bool, current: Int, fret: Int, shapes: Int
@@ -132,18 +132,21 @@ struct GuitarTuningTests {
         // capo 2 plays C shapes, easier as D; E minor behind capo 7 plays
         // Am shapes and G behind capo 7 C shapes, easier as their own; A
         // behind capo 5 plays E shapes, easier as A; D minor with none
-        // plays barre Gm and B♭, easier as Am at 5
+        // plays barre Gm and B♭, easier as Am at 5; C behind capo 10
+        // plays D shapes, easier as G at 5, no capo's C ranking no easier;
+        // A behind capo 7 plays D shapes and E behind capo 4 C shapes,
+        // easier as G at 2 and D at 2
         #expect(advice.fret == fret)
         #expect(advice.shapes.value == shapes)
     }
 
-    /// A capo as easy as the easiest is left where it is: an open key
-    /// needs none, and a capo whose shapes are as easy isn't moved; nor is
-    /// one whose open shapes are easier than the song's own, though a
-    /// capo costs a fret or two: a teacher never takes it off.
+    /// A capo whose shapes rank as easy as any move's is left where it
+    /// is: an open key needs none, and a capo whose shapes are as easy or
+    /// easier isn't moved, though another fret costs less: a teacher
+    /// never moves it, on, off or along the neck.
     @Test(arguments: [
         (7, false, 0), (9, false, 2), (4, false, 2), (10, false, 3), (9, true, 0), (0, false, 5),
-        (2, true, 5), (9, true, 5), (4, false, 4), (7, false, 12),
+        (2, true, 5), (9, true, 5), (7, false, 12), (1, false, 6), (5, false, 10),
     ])
     func aCapoAsEasyAsTheEasiestIsLeftWhereItIs(tonic: Int, minor: Bool, current: Int) {
         // Act
@@ -153,9 +156,9 @@ struct GuitarTuningTests {
         // D shapes; B♭ behind capo 3, G shapes; A minor with none; C behind
         // capo 5, G shapes, which miss C's barre F; D minor behind capo 5,
         // Am shapes, which miss its barre Gm and B♭; A minor behind capo
-        // 5, Em shapes, which miss its F; E behind capo 4, C shapes; G
-        // behind capo 12, its own shapes, which a capo that high costs
-        // nothing to leave on
+        // 5, Em shapes, which miss its F; G behind capo 12, its own
+        // shapes; C♯ behind capo 6 and F behind capo 10, G shapes, which
+        // capo 1's C and capo 3's D shapes rank no easier than
         #expect(advice == nil)
     }
 
