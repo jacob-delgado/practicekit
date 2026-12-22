@@ -108,4 +108,42 @@ struct RangeFiguresTests {
         // Assert
         #expect(figures.paced.count == 2)
     }
+
+    @Test func eachRepCountsOnceInOrderAndALoopsRepsForNoItem() throws {
+        // Arrange: a song step with a cold run and a rep over a plain loop,
+        // then a scale step on no one scale
+        let ana = try Practicing()
+        let session = try ana.journal.startSession(
+            for: ana.person, song: ana.song, steps: [(.song, 10), (.scale, 5)], at: Self.monday)
+        let song = try #require(session.orderedSteps.first)
+        let scale = try #require(session.orderedSteps.last)
+        let at = (1...6).map { Self.monday + Double($0 * 10) }
+        try ana.journal.recordRep(
+            clean: false, coldRun: true, tempo: .unmeasured, in: song, at: at[0])
+        try ana.journal.recordRep(
+            clean: true, coldRun: false, tempo: .unmeasured, in: song, at: at[1])
+        try ana.journal.recordRep(
+            clean: false, coldRun: false, tempo: .unmeasured, covering: .loop,
+            over: RepLoop(seconds: 30...40, leeway: 2), in: song, at: at[2])
+        try ana.journal.recordRep(
+            clean: true, coldRun: false, tempo: .unmeasured, in: song, at: at[3])
+        try ana.journal.recordRep(
+            clean: true, coldRun: false, tempo: .unmeasured, in: scale, at: at[4])
+        try ana.journal.recordRep(
+            clean: false, coldRun: false, tempo: .unmeasured, in: scale, at: at[5])
+        try ana.journal.end(
+            session, as: .finished, at: Self.monday + 900, pausedSeconds: 0, stepSeconds: [])
+        var figures = RangeFigures(span: Self.week, calendar: Self.calendar)
+
+        // Act
+        figures.add([session], from: ana.journal)
+
+        // Assert
+        #expect(figures.reps.map(\.at) == at)
+        #expect(figures.reps.map(\.isClean) == [false, true, false, true, true, false])
+        #expect(figures.reps.map(\.isColdRun) == [true, false, false, false, false, false])
+        #expect(figures.clean.map(\.share) == [0.6])
+        #expect(figures.itemReps.map(\.at) == [at[1], at[3], at[4], at[5]])
+        #expect(figures.itemReps.map(\.item) == [.song(ana.song), .song(ana.song), nil, nil])
+    }
 }
