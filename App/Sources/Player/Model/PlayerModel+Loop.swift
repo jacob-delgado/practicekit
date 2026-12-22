@@ -112,24 +112,28 @@ extension PlayerModel {
 
     /// Hands the loop to the audio thread, in frames: a take being
     /// recorded ends where the loop changes, and is kept
-    /// (``SongPlayback/loopChanged()``). In the count-in, the song counts
-    /// in again from where it stands, the run's take recorded on
+    /// (``SongPlayback/loopChanged()``), before the loop is handed over,
+    /// as a move ends it before the song moves. In the count-in, the song
+    /// counts in again from where it stands, the run's take recorded on
     /// (``SongPlayback/loopChangedCountingIn()``).
     private func applyLoop() {
         let range = loop
         guard let player else { return }
         applyLoopRest()
-        let handed = player.loop
-        player.loop = range.map {
-            Int($0.lowerBound * player.sampleRate)..<Int($0.upperBound * player.sampleRate)
+        let frames = range.map {
+            player.playable(
+                Int($0.lowerBound * player.sampleRate)..<Int($0.upperBound * player.sampleRate))
         }
-        guard player.loop != handed else { return }
-        if player.isCountingIn {
-            return countInAgain(
-                fromSeconds: positionSeconds, on: player,
-                after: changePlayback { $0.loopChangedCountingIn() })
+        guard frames != player.loop else { return }
+        guard player.isCountingIn else {
+            if changePlayback({ $0.loopChanged() }) == .takeEnds { keepTake(from: player) }
+            player.loop = frames
+            return
         }
-        if changePlayback({ $0.loopChanged() }) == .takeEnds { keepTake(from: player) }
+        player.loop = frames
+        countInAgain(
+            fromSeconds: positionSeconds, on: player,
+            after: changePlayback { $0.loopChangedCountingIn() })
     }
 
     /// Settings for every song's loop, in the Playback menu.

@@ -176,10 +176,11 @@ public final class PracticePlayer {
     /// The fewest frames a loop plays; a shorter one is lengthened.
     public static let shortestLoop = PracticeRenderer.shortestLoop
 
-    /// The looped range in frames, if any; at least ``shortestLoop`` long.
+    /// The looped range in frames, if any; at least ``shortestLoop`` long
+    /// (``playable(_:)``).
     public var loop: Range<Int>? {
         get { control.loop }
-        set { control.loop = newValue.map { PracticeRenderer.playable($0, in: length) } }
+        set { control.loop = newValue.map(playable) }
     }
 
     /// Frames of rest after each pass of the loop.
@@ -411,6 +412,15 @@ public final class PracticePlayer {
             remaining -= Int(buffer.frameLength)
         }
         return AudioSamples(channels: channels, sampleRate: format.sampleRate)
+    }
+}
+
+extension PracticePlayer {
+    /// `loop` as ``loop`` holds it once handed over: at least
+    /// ``shortestLoop`` frames, ending no later than the song. Known
+    /// before it is handed over, so a take can end first.
+    public func playable(_ loop: Range<Int>) -> Range<Int> {
+        PracticeRenderer.playable(loop, in: length)
     }
 }
 
