@@ -143,14 +143,14 @@ private func noticePreview(
 
 #Preview("Adding three songs again, one added") {
     noticePreview(3) { notice in
-        let adding = try notice.beginAdding()
-        try notice.added(adding[0].id)
+        try notice.beginAdding()
+        if let first = try notice.nextToAdd() { try notice.added(first.id) }
     }
 }
 
 #Preview("Two songs not added, their tracks unreadable") {
     noticePreview(2) { notice in
-        _ = try notice.beginAdding()
+        try notice.beginAdding()
         try notice.couldNotAdd()
         try notice.couldNotAdd()
         try notice.finished()
