@@ -1,4 +1,5 @@
 import Controllers
+import Journal
 import SwiftUI
 
 extension FocusedValues {
@@ -14,11 +15,14 @@ extension FocusedValues {
     @Entry var songRemoval: SongRemoval?
     /// The window in front's setlists, for File › New Setlist….
     @Entry var setlists: SetlistsModel?
+    /// Where the window in front's person stands with each song, for File
+    /// › Song Status.
+    @Entry var songStatus: SongStatusModel?
 }
 
 /// File → New Setlist…, Import Songs…, Add Songs Again, Export Practice
-/// Mixes… and Move to Trash… (Put Back for a song chosen in the Trash),
-/// beside New (HIG: "The menu bar").
+/// Mixes…, Song Status and Move to Trash… (Put Back for a song chosen in
+/// the Trash), beside New (HIG: "The menu bar").
 struct LibraryCommands: Commands {
     /// The open journal, which a reply is taken into; nil while it isn't
     /// open.
@@ -29,6 +33,7 @@ struct LibraryCommands: Commands {
     @FocusedValue(\.reportSharing) private var reportSharing
     @FocusedValue(\.songRemoval) private var songRemoval
     @FocusedValue(\.setlists) private var setlists
+    @FocusedValue(\.songStatus) private var songStatus
     @Environment(\.openWindow) private var openWindow
 
     /// Whether the window in front shows a sheet: an export, a report
@@ -64,6 +69,8 @@ struct LibraryCommands: Commands {
             .keyboardShortcut("e", modifiers: .command)
             .disabled(exporter == nil || windowShowsASheet)
             Divider()
+            // Nothing of a journal while it isn't open.
+            if let songStatus { statusMenu(songStatus) }
             // The song the window shows, or Put Back for one chosen in the
             // Trash, as Finder's File menu swaps them; dimmed while a field
             // types, as ⌘⌫ there deletes to the start of the line.
@@ -114,5 +121,25 @@ struct LibraryCommands: Commands {
                 .keyboardShortcut("]", modifiers: .command)
                 .disabled(library?.history.canGoForward != true)
         }
+    }
+
+    /// The song the window shows: where its person stands with it, checked,
+    /// to set as its row's menu and the player do, since the HIG asks for a
+    /// context menu's commands in the menu bar too. Dimmed with no song
+    /// chosen, or nobody practicing.
+    private func statusMenu(_ songStatus: SongStatusModel) -> some View {
+        let song = library?.selectedSong
+        return Menu("Song Status") {
+            ForEach(SongProgress.Status.allCases, id: \.self) { status in
+                Toggle(
+                    SongStatusModel.title(status),
+                    isOn: Binding {
+                        song.map { songStatus.status(of: $0) == status } ?? false
+                    } set: { chosen in
+                        if chosen, let song { songStatus.set(status, for: song) }
+                    })
+            }
+        }
+        .disabled(song == nil || songStatus.person == nil)
     }
 }

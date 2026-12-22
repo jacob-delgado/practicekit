@@ -180,6 +180,7 @@ struct MainWindow: View {
         // Tuned at launch in any window, this window's plan replans.
         .onChange(of: tuner?.launchTunedAt, initial: true) { models.launchTunedAt = $1 }
         .focusedSceneValue(\.library, library)
+        .focusedSceneValue(\.songStatus, songStatus)
         .toolbar {
             ToolbarItemGroup(placement: .navigation) {
                 Button("Back", systemImage: "chevron.backward") { library.goBack() }
