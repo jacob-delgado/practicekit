@@ -136,8 +136,7 @@ struct PlayerView: View {
             // past one made in another window.
             .onChange(of: corrector?.corrections.count) { heard, _ in
                 model.tempoEditor?.endUndo(
-                    ifChangedElsewhereAfter: heard ?? 0, ofSong: model.song.id,
-                    on: undoManager)
+                    ifChangedElsewhereAfter: heard ?? 0, ofSong: model.song.id)
             }
             .onChange(of: librarySong) { _, song in
                 if let song { model.song = song }
@@ -178,9 +177,7 @@ struct PlayerView: View {
                 // Undo can't show what it changed once the song is closed.
                 undoManager?.removeAllActions(withTarget: model)
                 model.chordLane.undo.close()
-                if let editor = model.tempoEditor {
-                    undoManager?.removeAllActions(withTarget: editor)
-                }
+                model.tempoEditor?.close()
             }
             .onReceive(NotificationCenter.default.publisher(for: .songWillBeRemoved)) { note in
                 if note.object as? Song.ID == model.song.id { model.stopForRemoval() }
