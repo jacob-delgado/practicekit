@@ -84,18 +84,20 @@ extension Journal {
     }
 
     /// Records `seconds` of `person` playing `song` outside a session (nil
-    /// for free play on Play, with no song). Returns the record, or nil for
-    /// under a second, which is not kept. Once kept, tells of the time it
-    /// added to its song (``songTimeChanged``).
+    /// for free play on Play, with no song), on the day of `start` in
+    /// `calendar`'s time zone. Returns the record, or nil for under a
+    /// second, which is not kept. Once kept, tells of the time it added to
+    /// its song (``songTimeChanged``).
     @discardableResult
     public func recordPlay(
-        of song: SongID?, for person: Person, from start: Date, seconds: Double
+        of song: SongID?, for person: Person, from start: Date, seconds: Double,
+        calendar: Calendar = .current
     ) throws -> PlayTime? {
         let kept: PlayTime? = try write {
             guard seconds >= 1 else { return nil }
             let play = PlayTime(
                 person: person, song: try song.map(record(of:)), startedAt: start,
-                seconds: seconds)
+                seconds: seconds, in: calendar)
             context.insert(play)
             return play
         }

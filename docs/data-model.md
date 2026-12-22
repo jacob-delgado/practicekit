@@ -77,7 +77,8 @@ One guided practice session: what was planned, when it ran, how it ended
 (finished, stopped early, or interrupted: the app or window closed, the
 person removed) and how it felt. How it ended is set exactly when its end
 is. Its planned minutes are its steps', and its time and every streak are
-worked out from its steps and reps, never stored.
+worked out from its steps and reps, never stored. It keeps the day it
+counts for, in the time zone it began in.
 
 ### `SessionStep`
 
@@ -312,7 +313,8 @@ name a retired section, which history goes on naming.
 ### `PlayTime`
 
 Time spent playing a song outside a session, or playing freely with no
-song: playing, not practice, unless the person counts it.
+song: playing, not practice, unless the person counts it. It keeps the
+day it counts for, in the time zone it began in.
 
 ### `SongProgress`
 
@@ -523,6 +525,7 @@ changes.
 | `ScaleProgress.passedAt` | the gate's decision when it passed; which parts a gate asks for is code |
 | `QuizAnswer.topic`, `rank` | what the quiz asked then; the bank's ranks are tuned between versions |
 | `dayValue` on `Goal`, `QuizDay`, `LessonDay` | the calendar day it counted for, in the time zone then; no time kept beside it gives that day back after a move between time zones. It is a `DayNumber`, a count of days from 2001-01-01, taken from the day's date at midnight in a fixed GMT calendar, so daylight saving never shortens or lengthens a day |
+| `PracticeSession.dayValue`, `PlayTime.dayValue` | the day it counts for, in the time zone it began in. Grouping by today's time zone would move old practice after travel. |
 
 ## Rules a journal keeps
 
@@ -531,7 +534,8 @@ each rule below with fetches alone, in a context of its own, and returns
 each rule rows break, with how many. Tests run it. Every Debug launch
 runs `openingInvariantViolations()`, the same less the rules that walk a
 history row by row in memory (the orders and positions, a section's
-song, a chord's spelling), which take seconds on a decade of practice.
+song, a chord's spelling, a session's day), which take seconds on a
+decade of practice.
 Each rule has a line here by the name the check gives it
 (`InvariantTests` checks).
 
@@ -651,6 +655,13 @@ plays.
   plays (a review's, the song reviewed).
 - `song RunThroughRecord.part` and `song RunThroughRecord.slippedPart`:
   a run through's parts are of the song its step reviews.
+
+**Days.** A session's day is where it began: the day it keeps lies
+within the days its start falls on somewhere, from UTC−12 to UTC+14.
+Each walks rows, and leaves out a person being removed.
+
+- `day PracticeSession.dayValue`: a session's day.
+- `day PlayTime.dayValue`: a play's day, by the same rule.
 
 **People.** A row about another row of the journal is its person's.
 

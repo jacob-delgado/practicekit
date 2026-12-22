@@ -56,14 +56,16 @@ extension SessionStep {
 
 extension Journal {
     /// Starts a session for `person` on `song` with its planned steps, in
-    /// one save. It is planned for their minutes. A part not of `song`
-    /// is refused (``Failure/sectionUnknown``).
+    /// one save, on the day of `date` in `calendar`'s time zone. It is
+    /// planned for their minutes. A part not of `song` is refused
+    /// (``Failure/sectionUnknown``).
     public func startSession(
-        for person: Person, song: SongID?, steps: [SessionStep.Plan], at date: Date
+        for person: Person, song: SongID?, steps: [SessionStep.Plan], at date: Date,
+        calendar: Calendar = .current
     ) throws -> PracticeSession {
         return try write {
             let session = PracticeSession(
-                person: person, song: try song.map(record(of:)), startedAt: date)
+                person: person, song: try song.map(record(of:)), startedAt: date, in: calendar)
             context.insert(session)
             for (order, plan) in steps.enumerated() {
                 let step = SessionStep(

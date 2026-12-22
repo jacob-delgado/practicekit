@@ -7,7 +7,7 @@ import SwiftData
 /// steps and reps.
 @Model
 public final class PracticeSession {
-    #Index<PracticeSession>([\.person, \.startedAt])
+    #Index<PracticeSession>([\.person, \.startedAt], [\.person, \.dayValue])
 
     /// How hard a session, a song or a lesson felt: about right is hard
     /// but doable, some runs clean and some not, which is where practice
@@ -38,6 +38,9 @@ public final class PracticeSession {
     var song: SongRecord?
     /// When the session started.
     public internal(set) var startedAt = Date.now
+    /// The day it counts for, as a ``DayNumber`` raw value: the day it
+    /// began, in the time zone it began in.
+    var dayValue: Int
     /// When it ended; nil while it runs.
     public internal(set) var endedAt: Date?
     /// How it ended, as an ``Ending`` raw value: set exactly when
@@ -59,12 +62,18 @@ public final class PracticeSession {
     @Relationship(deleteRule: .cascade, inverse: \HelpTaken.session)
     var helpTaken: [HelpTaken]? = []
 
-    /// A session for `person` on `song`.
-    init(person: Person, song: SongRecord?, startedAt: Date) {
+    /// A session for `person` on `song`, begun at `startedAt` on its day
+    /// in `calendar`'s time zone.
+    init(person: Person, song: SongRecord?, startedAt: Date, in calendar: Calendar) {
         self.person = person
         self.song = song
         self.startedAt = startedAt
+        dayValue = DayNumber(startedAt, in: calendar).rawValue
     }
+
+    /// The day it counts for: the day it began, in the time zone it began
+    /// in, wherever it is read after.
+    public var day: DayNumber { DayNumber(kept: dayValue) }
 
     /// The minutes the person said they would practice: their steps'.
     public var plannedMinutes: Int { (steps ?? []).map(\.plannedMinutes).reduce(0, +) }
