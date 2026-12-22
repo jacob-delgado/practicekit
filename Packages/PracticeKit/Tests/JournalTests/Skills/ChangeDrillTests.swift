@@ -94,4 +94,22 @@ struct ChangeDrillTests {
                 ChangeMinute(change: "G→D", count: 31, at: noon + 86_400),
             ])
     }
+
+    @Test func whetherSomeoneHadDrilledAChangeIsTheirsAloneAndBeforeTheMoment() throws {
+        // Arrange: Sam's one minute, on Monday
+        let journal = try Journal.inMemory(knowing: otherSong, songA, songB, theSong)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let alex = try journal.addPerson(named: "Alex", role: .student)
+        try journal.recordChanges(20, of: "G→D", in: nil, for: sam, at: Self.monday)
+
+        // Act
+        let samAfter = try journal.hasDrilledAChange(sam, before: Self.monday + 1)
+        let samBefore = try journal.hasDrilledAChange(sam, before: Self.monday)
+        let alexAfter = try journal.hasDrilledAChange(alex, before: Self.monday + 1)
+
+        // Assert
+        #expect(samAfter)
+        #expect(!samBefore)
+        #expect(!alexAfter)
+    }
 }

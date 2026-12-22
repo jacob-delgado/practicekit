@@ -43,7 +43,8 @@ extension TimingScreens {
         _ = try journal.cardAnswers(for: person, in: span)
         let everything = DateInterval(start: .distantPast, end: .distantFuture)
         _ = try journal.quizAnswers(for: person, in: everything, calendar: calendar)
-        _ = try journal.changeHistory(for: person, in: all)
+        _ = try journal.changeHistory(for: person, in: span)
+        _ = try journal.hasDrilledAChange(person, before: now)
         try measuresOfGettingBetter()
         _ = try journal.helpTaken(for: person, in: span)
     }
