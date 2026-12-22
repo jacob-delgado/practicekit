@@ -53,3 +53,49 @@ struct FollowsRemoval: ViewModifier {
             .focusedSceneValue(\.songRemoval, removal)
     }
 }
+
+/// Files dropped on the window go to Import, and while they are dragged
+/// over it the window shows it will take them: the HIG asks a drop's
+/// destination to say so before the drop, which "Drop Songs Here" can't
+/// where Import isn't showing.
+struct TakesDroppedSongs: ViewModifier {
+    let queue: ([URL]) -> Void
+    @State private var isTargeted = false
+
+    func body(content: Content) -> some View {
+        content
+            .dropDestination(for: URL.self) { files, _ in
+                queue(files)
+                return true
+            } isTargeted: {
+                isTargeted = $0
+            }
+            .overlay {
+                if isTargeted { DropHighlight() }
+            }
+    }
+}
+
+/// The window's edge in the accent color, the mark of a drop's
+/// destination: drawn over the window without taking its clicks, and
+/// left out of what VoiceOver reads, which says a drop itself.
+struct DropHighlight: View {
+    var body: some View {
+        ConcentricRectangle(corners: .concentric(minimum: 10), isUniform: true)
+            .stroke(.tint, lineWidth: 3)
+            .padding(3)
+            .ignoresSafeArea()
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+    }
+}
+
+#Preview("Files dragged over the window") {
+    EmptyStateView(
+        title: "Drop Songs Here", symbol: "square.and.arrow.down",
+        message:
+            "Drag songs (M4A, MP3, WAV, FLAC, AIFF) or videos (MOV, MP4) into this window, or click Import Songs."
+    )
+    .frame(width: 760, height: 560)
+    .overlay { DropHighlight() }
+}
