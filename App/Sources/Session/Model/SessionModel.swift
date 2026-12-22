@@ -110,8 +110,8 @@ final class SessionModel {
     /// inspector keeps its state in a window.
     private var mixerKeptOpen = false
     /// Whether the step's player shows its mixer: kept open across the
-    /// steps, shown only while a step plays a song. The steps give way to
-    /// it as in Focus, so the player keeps its room.
+    /// steps, shown only while a step plays a song. The window puts its
+    /// sidebar away for it, as for Focus, so the player keeps its room.
     var showsMixer: Bool {
         get { mixerKeptOpen && stepSongPlayability == .playable }
         set { mixerKeptOpen = newValue }

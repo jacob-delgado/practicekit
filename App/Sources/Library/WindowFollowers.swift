@@ -34,6 +34,61 @@ struct FollowsSession: ViewModifier {
     }
 }
 
+/// The window's sidebar put away while its session needs the width, in
+/// Focus or while the step's player shows its mixer, as Focus always
+/// did; the steps and their coach stay where they are. As the session
+/// stops needing it, the sidebar is as the person left it.
+struct SidebarGivesWay: ViewModifier {
+    let session: SessionModel?
+    @Binding var columns: NavigationSplitViewVisibility
+    @State private var hold = SidebarHold.persons
+
+    func body(content: Content) -> some View {
+        content
+            .onChange(of: sessionNeedsTheRoom) { _, needs in
+                (hold, columns) = needs ? hold.puttingAway(columns) : hold.givingBack(columns)
+            }
+            .onChange(of: columns) { _, shown in hold = hold.personShows(shown) }
+    }
+
+    private var sessionNeedsTheRoom: Bool {
+        session?.isFocused == true || session?.showsMixer == true
+    }
+}
+
+/// Whose the sidebar's columns are: the person's, or the session's while
+/// it has the sidebar away, keeping the person's to give back.
+private enum SidebarHold {
+    case persons
+    case putAway(restoring: NavigationSplitViewVisibility)
+
+    /// Put away for the session, the person's `shown` kept to give back.
+    func puttingAway(
+        _ shown: NavigationSplitViewVisibility
+    ) -> (Self, NavigationSplitViewVisibility) {
+        switch self {
+        case .persons: (.putAway(restoring: shown), .detailOnly)
+        case .putAway: (self, .detailOnly)
+        }
+    }
+
+    /// Given back as the person left it; as `shown` where it was theirs.
+    func givingBack(
+        _ shown: NavigationSplitViewVisibility
+    ) -> (Self, NavigationSplitViewVisibility) {
+        switch self {
+        case .persons: (self, shown)
+        case .putAway(let own): (.persons, own)
+        }
+    }
+
+    /// The person's again once they show the sidebar the session put
+    /// away: that is their choice now, kept as the session lets it go.
+    func personShows(_ shown: NavigationSplitViewVisibility) -> Self {
+        if case .putAway = self, shown != .detailOnly { .persons } else { self }
+    }
+}
+
 /// Moving songs to the Trash from the window, asked as everywhere, for its
 /// sidebar and the File menu; a song going to the Trash from anywhere
 /// closes here first, so nothing of it is written after its folder has

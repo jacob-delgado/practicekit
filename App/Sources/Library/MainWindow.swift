@@ -115,10 +115,7 @@ struct MainWindow: View {
             .environment(models)
             .environment(tempoCorrector)
             .environment(scaleListener)
-            // Focus puts the sidebar away; leaving Focus brings it back.
-            .onChange(of: session?.isFocused) { _, focused in
-                columns = focused == true ? .detailOnly : .all
-            }
+            .modifier(SidebarGivesWay(session: session, columns: $columns))
     }
 
     /// The columns and the bar below them, with the first part of the
