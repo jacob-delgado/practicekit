@@ -16,16 +16,11 @@ public enum ColdRunPrompt {
     }
 
     /// The cold run of the song called `song`, or over `loop` of one of
-    /// its parts, where it can't count: at `leftOffBPM`, where the song was
+    /// its parts, where it can't count: at `leftOff`, where the song was
     /// left off, when that is known, which is what a cold run tests; and
     /// that a miss is normal, before one can feel like failing.
-    public static func toPractice(
-        song: String, over loop: PartLoop?, leftOffBPM: Int?
-    )
-        -> String
-    {
-        let tempo = leftOffBPM.map { " Play it at \($0) BPM, where you left off." } ?? ""
-        return toCount(song: song, over: loop) + tempo
+    public static func toPractice(song: String, over loop: PartLoop?, leftOff: LeftOff?) -> String {
+        toCount(song: song, over: loop) + (leftOff.map(asked) ?? "")
             + " A miss is normal: it shows what to work on today."
     }
 
@@ -44,6 +39,18 @@ public enum ColdRunPrompt {
         let clock = Duration.seconds(Int(max(start, 0))).formatted(.time(pattern: .minuteSecond))
         return "From \(clock) a clean run won't count as the whole song. "
             + "Go back to the start to count in from the top."
+    }
+
+    /// The tempo a cold run asks for: " Play it at 72 BPM, where you left
+    /// off."; after a break, " It's been a while: try it at 80 BPM, the
+    /// last tempo you held."
+    private static func asked(_ leftOff: LeftOff) -> String {
+        let ask =
+            switch leftOff.source {
+            case .heldLately, .playedLately: "Play it"
+            case .heldBeforeABreak: "It's been a while: try it"
+            }
+        return " \(ask) at \(leftOff.bpm) BPM, \(leftOff.why)."
     }
 
     /// What to do on losing your place in a cold run of `part`, or of the

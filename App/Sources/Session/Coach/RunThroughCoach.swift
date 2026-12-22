@@ -26,11 +26,13 @@ struct RunThroughCoach: View {
                         model.setUpForTheTest(on: $0, looping: $1)
                     }
                 } else if let part = model.reviewPart {
-                    LoopPart(player: player, part: part, bpm: model.runThroughLeftOffBPM) {
+                    LoopPart(player: player, part: part, bpm: model.runThroughLeftOff?.bpm) {
                         model.forgetPlayed(on: $0)
                     }
-                } else if let bpm = model.runThroughLeftOffBPM {
-                    LeftOffTempo(player: player, bpm: bpm) { model.forgetPlayed(on: $0) }
+                } else if let leftOff = model.runThroughLeftOff {
+                    LeftOffTempo(player: player, bpm: leftOff.bpm, why: leftOff.why) {
+                        model.forgetPlayed(on: $0)
+                    }
                 }
             }
             if let warning = model.wholeRunLoopWarning {

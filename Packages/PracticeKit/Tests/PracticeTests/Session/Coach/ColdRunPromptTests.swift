@@ -19,7 +19,7 @@ struct ColdRunPromptTests {
         let loop = PartLoop(over: chorus, barSeconds: 2, songSeconds: 180)
 
         // Act
-        let prompt = ColdRunPrompt.toPractice(song: "Song Parts", over: loop, leftOffBPM: nil)
+        let prompt = ColdRunPrompt.toPractice(song: "Song Parts", over: loop, leftOff: nil)
 
         // Assert
         #expect(
@@ -29,7 +29,8 @@ struct ColdRunPromptTests {
 
     @Test func aColdRunOfTheWholeSongAsksForWhereItWasLeftOff() {
         // Act
-        let prompt = ColdRunPrompt.toPractice(song: "Harbor Road", over: nil, leftOffBPM: 72)
+        let prompt = ColdRunPrompt.toPractice(
+            song: "Harbor Road", over: nil, leftOff: LeftOff(bpm: 72, source: .heldLately))
 
         // Assert
         #expect(
@@ -104,6 +105,20 @@ struct ColdRunPromptTests {
 
         // Assert
         #expect(said == nil)
+    }
+
+    /// After a break, where it was left off is no longer true: it asks for
+    /// the last tempo held, and says why.
+    @Test func aColdRunAfterABreakAsksForTheLastTempoHeld() {
+        // Act
+        let prompt = ColdRunPrompt.toPractice(
+            song: "Harbor Road", over: nil, leftOff: LeftOff(bpm: 80, source: .heldBeforeABreak))
+
+        // Assert
+        #expect(
+            prompt == "Cold run first: play Harbor Road once, before practicing it. It's been a "
+                + "while: try it at 80 BPM, the last tempo you held. A miss is normal: it shows "
+                + "what to work on today.")
     }
 
     @Test func aColdRunThatCanCountLeavesTheRestToItsSetUp() {

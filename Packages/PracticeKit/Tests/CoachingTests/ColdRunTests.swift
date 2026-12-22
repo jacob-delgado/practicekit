@@ -16,10 +16,10 @@ struct ColdRunTests {
         let song = SongPracticed(held: [DayTempo(day: Self.yesterday, bpm: 110)])
 
         // Act
-        let bpm = song.coldRunBPM(fullSpeedBPM: 120, on: Self.today)
+        let leftOff = song.coldRunLeftOff(fullSpeedBPM: 120, on: Self.today)
 
         // Assert
-        #expect(bpm == 110)
+        #expect(leftOff == LeftOff(bpm: 110, source: .heldLately))
     }
 
     @Test func aColdRunAfterFullSpeedWasHeldAsksForFullSpeedEvenAfterASlowerDay() {
@@ -29,41 +29,65 @@ struct ColdRunTests {
         ])
 
         // Act
-        let bpm = song.coldRunBPM(fullSpeedBPM: 120, on: Self.today)
+        let leftOff = song.coldRunLeftOff(fullSpeedBPM: 120, on: Self.today)
 
         // Assert
-        #expect(bpm == nil)
+        #expect(leftOff == nil)
     }
 
     @Test func aSongOnlyPlayedHasNoTempoForItsColdRun() {
         // Arrange
-        let song = SongPracticed(lastTempoBPM: 100)
+        let song = SongPracticed(lastPlayed: DayTempo(day: Self.yesterday, bpm: 100))
 
         // Act
-        let bpm = song.coldRunBPM(fullSpeedBPM: 120, on: Self.today)
+        let leftOff = song.coldRunLeftOff(fullSpeedBPM: 120, on: Self.today)
 
         // Assert: a cold run tests what holds
-        #expect(bpm == nil)
-        #expect(song.leftOffBPM(on: Self.today) == 100)
+        #expect(leftOff == nil)
+        #expect(song.leftOff(on: Self.today) == LeftOff(bpm: 100, source: .playedLately))
     }
 
     @Test func aTempoHeldLongerAgoThanTheRecentDaysIsNotWhereItWasLeftOff() {
         // Arrange: held at 110, 90 days before today, the day before the
         // recent days; played at 96 since
         let longAgo = Self.today.addingTimeInterval(-90 * 86_400)
-        let song = SongPracticed(held: [DayTempo(day: longAgo, bpm: 110)], lastTempoBPM: 96)
+        let song = SongPracticed(
+            held: [DayTempo(day: longAgo, bpm: 110)],
+            lastPlayed: DayTempo(day: Self.yesterday, bpm: 96))
         let played = HowPlayed(tempoBPM: 100, fullSpeedBPM: 120)
 
         // Act
-        let coldRun = song.coldRunBPM(fullSpeedBPM: 120, on: Self.today)
+        let coldRun = song.coldRunLeftOff(fullSpeedBPM: 120, on: Self.today)
         let slower = song.slowerThanLeftOff(played, on: Self.today)
-        let leftOff = song.leftOffBPM(on: Self.today)
+        let leftOff = song.leftOff(on: Self.today)
 
         // Assert: the cold run asks for no tempo held then; the song was
         // left off where last played
         #expect(coldRun == nil)
         #expect(slower == nil)
-        #expect(leftOff == 96)
+        #expect(leftOff == LeftOff(bpm: 96, source: .playedLately))
+    }
+
+    /// 100 days ago it held 80, then tried 85: back after the break, the
+    /// cold run asks for the last tempo held, and a slower run says it.
+    @Test func afterABreakTheColdRunAsksForTheLastTempoHeld() throws {
+        // Arrange
+        let away = Self.today.addingTimeInterval(-100 * 86_400)
+        let song = SongPracticed(
+            held: [DayTempo(day: away, bpm: 80)], lastPlayed: DayTempo(day: away, bpm: 85))
+        let played = HowPlayed(tempoBPM: 70, fullSpeedBPM: 100)
+
+        // Act
+        let coldRun = song.coldRunLeftOff(fullSpeedBPM: 100, on: Self.today)
+        let slower = try #require(song.slowerThanLeftOff(played, on: Self.today))
+        let said = FirstRunSaid(.miss, played: played, as: .coldRun, slower: slower)
+
+        // Assert
+        #expect(coldRun == LeftOff(bpm: 80, source: .heldBeforeABreak))
+        #expect(
+            said.line
+                == "Cold run: not clean, at 70 of 100 BPM; the last tempo you held was 80 BPM. "
+                + "Work back up from 70.")
     }
 
     @Test func aCleanColdRunSlowerThanWhereTheSongWasLeftOffSaysWhere() throws {

@@ -72,6 +72,9 @@ struct RecentSongPracticeTests {
         #expect(practice.lines.sections == lines.sections.filter { $0.key == Self.songA })
         #expect(practice.lines.fastest == lines.fastest.filter { $0.key.song == Self.songA })
         #expect(practice.sectionNames == [chorus.id: "Hook"])
-        #expect(practice.lastTempoBPM == 70)
+        #expect(
+            practice.lastPlayed
+                == DayTempo(day: Self.calendar.startOfDay(for: Self.monday + 3 * Self.day), bpm: 70)
+        )
     }
 }

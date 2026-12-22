@@ -2,7 +2,7 @@ import Foundation
 import PracticeVocabulary
 import Testing
 
-/// The recent days (docs/design.md, *Song steps*): 90 whole days ending
+/// The recent days (docs/design.md, *Coach per step*): 90 whole days ending
 /// with today's, whatever the time of day and however the clocks change.
 struct RecentWindowTests {
     private static func calendar(_ zone: String) -> Calendar {
