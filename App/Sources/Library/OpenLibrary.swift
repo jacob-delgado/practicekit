@@ -1,4 +1,5 @@
 import Foundation
+import Journal
 import Library
 
 /// The library the app has open: one for every window and Settings, so a
@@ -9,7 +10,7 @@ final class OpenLibrary {
     let location: LibraryLocation
     /// What couldn't be done with the library or the journal, said in every
     /// window.
-    let problems = LibraryProblems()
+    let problems = LibraryProblems { $0 is Journal.Failure }
 
     private static var open: OpenLibrary?
 

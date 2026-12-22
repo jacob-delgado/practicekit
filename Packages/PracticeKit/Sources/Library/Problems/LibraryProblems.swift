@@ -53,6 +53,8 @@ public final class LibraryProblems {
         /// when its caller keeps it: a screen opened on the subject again
         /// shows it.
         var unsaved: (any Sendable)?
+        /// Whether its work failed in the journal, as what it threw says.
+        var failedInJournal = false
 
         func sentence(practicing: Owner?) -> String {
             worded?.sentence(again: isAgain)
@@ -60,6 +62,11 @@ public final class LibraryProblems {
         }
 
         var advice: String { worded?.advice(for: problem) ?? problem.advice }
+
+        /// Whether its work went through the journal: a read of it, or work
+        /// that failed there. Its work holds that journal, so once the
+        /// journal closes nothing can do it.
+        var isJournals: Bool { failedInJournal || problem.kind == .notRead }
 
         /// Whether it is a save that failed, which Try Again makes.
         var isFailedSave: Bool { problem.kind == .notSaved }
@@ -132,8 +139,18 @@ public final class LibraryProblems {
     /// What was done, each said until dismissed, after the files set aside.
     private var told: [Told] = []
 
-    /// Nothing has gone wrong.
-    public init() {}
+    /// Whether an error work threw is one of the journal's.
+    private let isJournalFailure: @MainActor (any Error) -> Bool
+    /// Whether the journal is closed, from a failed save until it opens
+    /// again: what fails in it meanwhile isn't kept.
+    @ObservationIgnored private var isJournalClosed = false
+
+    /// Nothing has gone wrong. `isJournalFailure` says whether an error
+    /// work threw is one of the journal's, which Library can't name, as
+    /// the journal is kept in a module of its own.
+    public init(isJournalFailure: @escaping @MainActor (any Error) -> Bool = { _ in false }) {
+        self.isJournalFailure = isJournalFailure
+    }
 
     /// What to tell the person, or nil when all is well: the latest
     /// failure, by when each first failed, and what to do about it (work
@@ -257,11 +274,37 @@ public final class LibraryProblems {
         // A read for someone not practicing read into screens nobody sees.
         if problem.isRead, let owner = problem.owner, owner != practicing { return }
         if let owner = problem.owner, removedOwners.contains(owner.id) { return }
-        keep(
-            Failed(
-                id: id, firstFailed: earlier?.firstFailed ?? countFailure(), problem: problem,
-                work: work, worded: error as? any WordedFailure,
-                isAgain: earlier != nil))
+        let failedInJournal = isJournalFailure(error)
+        // Nothing can do it: the journal's screen says what it lost.
+        if isJournalClosed, failedInJournal || problem.kind == .notRead { return }
+        var item = Failed(
+            id: id, firstFailed: earlier?.firstFailed ?? countFailure(), problem: problem,
+            work: work, worded: error as? any WordedFailure, isAgain: earlier != nil)
+        item.failedInJournal = failedInJournal
+        keep(item)
+    }
+
+    /// The journal closed on a failed save: forgets its reads and the
+    /// work that failed in it, which holds the journal that closed, and
+    /// keeps none that fails there until a journal opens. What failed
+    /// with a file beside a song, or the library, stays.
+    public func journalClosed() {
+        isJournalClosed = true
+        forgetJournals()
+    }
+
+    /// A journal opened: forgets what failed in the one before, which
+    /// this one never does.
+    public func journalOpened() {
+        isJournalClosed = false
+        forgetJournals()
+    }
+
+    private func forgetJournals() {
+        if failed.contains(where: \.isJournals) { failed.removeAll(where: \.isJournals) }
+        if begunAgain.values.contains(where: \.isJournals) {
+            begunAgain = begunAgain.filter { !$0.value.isJournals }
+        }
     }
 
     /// Counts a failure said for the first time: the latest yet.
