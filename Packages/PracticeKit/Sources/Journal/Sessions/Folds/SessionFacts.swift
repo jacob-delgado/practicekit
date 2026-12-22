@@ -96,6 +96,12 @@ extension SessionFacts {
     /// `session`'s stored values, each rep counting for its day as
     /// `calendar` starts it.
     public init(_ session: PracticeSession, calendar: Calendar) {
+        self.init(session, song: session.songID, calendar: calendar)
+    }
+
+    /// `session`'s stored values, its song `song` as read already, each
+    /// rep counting for its day as `calendar` starts it.
+    init(_ session: PracticeSession, song: SongID?, calendar: Calendar) {
         var days = DayStarts(calendar: calendar)
         var steps: [StepFacts] = []
         for step in session.orderedSteps {
@@ -105,7 +111,7 @@ extension SessionFacts {
             }
             steps.append(StepFacts(step: step.step, part: step.itemSection?.sectionID, reps: reps))
         }
-        self.init(id: session.id, startedAt: session.startedAt, song: session.songID, steps: steps)
+        self.init(id: session.id, startedAt: session.startedAt, song: song, steps: steps)
     }
 }
 
