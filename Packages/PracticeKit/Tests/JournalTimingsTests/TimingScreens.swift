@@ -263,8 +263,7 @@ extension TimingScreens {
     func journalMonth() throws {
         let month = calendar.dateInterval(of: .month, for: now) ?? DateInterval()
         let days = try journal.days(for: person, in: month)
-        let everything = DateInterval(start: .distantPast, end: .distantFuture)
-        _ = try journal.quizAnswers(for: person, in: everything, calendar: calendar)
+        _ = try journal.quizAnswers(for: person, in: month, calendar: calendar)
         _ = try journal.lessons(for: person, in: month, calendar: calendar)
         _ = try journal.lesson(on: now, for: person, calendar: calendar)
         _ = try journal.comments(for: person)

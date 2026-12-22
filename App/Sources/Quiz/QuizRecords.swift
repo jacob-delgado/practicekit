@@ -8,9 +8,19 @@ enum QuizRecords {
     /// Every answer `person` has given, in the order asked.
     @MainActor
     static func all(in journal: Journal, for person: Person) throws -> [QuizAnswerRecord] {
-        let all = DateInterval(start: .distantPast, end: .distantFuture)
+        try answers(
+            in: journal, for: person, during: DateInterval(start: .distantPast, end: .distantFuture)
+        )
+    }
+
+    /// The answers `person` gave on the days that begin in `interval`, in
+    /// the order asked.
+    @MainActor
+    static func answers(
+        in journal: Journal, for person: Person, during interval: DateInterval
+    ) throws -> [QuizAnswerRecord] {
         let calendar = Calendar.current
-        let answers = try journal.quizAnswers(for: person, in: all, calendar: calendar)
+        let answers = try journal.quizAnswers(for: person, in: interval, calendar: calendar)
         return answers.compactMap { answer in
             guard let topic = QuizTopic(rawValue: answer.topic),
                 let rank = QuizRank(rawValue: answer.rank)
