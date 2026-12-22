@@ -93,7 +93,7 @@ struct TrashedSongScreen: View {
             now.timeIntervalSince(moved) < 60
             ? "just now" : moved.formatted(.relative(presentation: .named))
         return "Moved to the Trash \(when). Put it back to practice it again. Emptying the "
-            + "Trash removes it for good; its practice history is kept."
+            + "Trash removes it for good; its practice history stays."
     }
 }
 
