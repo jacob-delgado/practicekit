@@ -2745,7 +2745,10 @@ suggestion the user takes is recorded.
 
 - **An empty month** says "No practice this month yet. Sessions you
   finish appear here.", with **Start Today's Session**, which goes to
-  Today to plan one.
+  Today to plan one. Before a month's first read is done, the page
+  shows its title alone, as Progress does: never a month not read,
+  whose empty rings and sentence would say no practice to someone with
+  a history.
 
 ### Progress
 

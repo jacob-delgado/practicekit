@@ -10,8 +10,17 @@ import Quiz
 @Observable
 @dynamicMemberLookup
 final class JournalModel {
-    /// The month shown and everything in it, read whole for one person.
-    private(set) var monthRead: MonthRead
+    /// What the page shows: nothing but its title before the month's
+    /// first read, never a month not read, which would say no practice to
+    /// someone with a history; then the month read whole.
+    enum Shown {
+        case notRead
+        /// The month shown and everything in it, read whole for one
+        /// person.
+        case read(MonthRead)
+    }
+
+    private(set) var shown = Shown.notRead
     var expanded: Set<Date> = []
     let rules = PracticeRules()
     private let journal: Journal
@@ -21,14 +30,36 @@ final class JournalModel {
     let person: Person?
     /// The read of a month under way, if one is: a newer one cancels it.
     @ObservationIgnored private var loading: Task<Void, Never>?
+    /// What ends the main actor's turn between the read's parts.
+    @ObservationIgnored private let between: @MainActor () async -> Void
+    /// Nothing read, before a first read: the month a first read reads.
+    @ObservationIgnored private let unread: MonthRead
 
-    init(for person: Person?, journal: Journal, problems: PersonProblems, now: Date = .now) {
+    /// `person`'s journal, showing the month of `now` once read, each part
+    /// of a month's read in a turn of its own, ended by `between`.
+    init(
+        for person: Person?, journal: Journal, problems: PersonProblems, now: Date = .now,
+        between: @escaping @MainActor () async -> Void = { await Task.yield() }
+    ) {
         self.person = person
         self.journal = journal
         self.problems = problems
-        monthRead = MonthRead(
+        self.between = between
+        unread = MonthRead(
             person: person?.id,
             month: Calendar.current.dateInterval(of: .month, for: now)?.start ?? now)
+    }
+
+    /// Whether the month shown has been read: before, the page shows its
+    /// title alone.
+    var isRead: Bool {
+        if case .read = shown { true } else { false }
+    }
+
+    /// The month shown, or nothing read before a first read.
+    private var monthRead: MonthRead {
+        guard case .read(let read) = shown else { return unread }
+        return read
     }
 
     /// A part of the month shown, by name: `days` is `monthRead.days`.
@@ -82,15 +113,16 @@ final class JournalModel {
 
     /// Reads `month`, the first of a month, and shows it once all of it is
     /// read, in place of a read under way. A read that fails keeps the
-    /// month shown.
+    /// month shown. The read's first part runs at once, in the caller's
+    /// turn.
     private func load(_ month: Date) {
         loading?.cancel()
         guard let person, let interval = calendar.dateInterval(of: .month, for: month)
         else {
-            monthRead = MonthRead(person: person?.id, month: month)
+            shown = .read(MonthRead(person: person?.id, month: month))
             return
         }
-        loading = Task { [weak self] in
+        loading = Task.immediate { [weak self] in
             await self?.read(month, for: person, in: interval)
         }
     }
@@ -151,7 +183,7 @@ extension JournalModel {
         let readAgain: @MainActor () -> Void = { [weak self] in self?.load(month) }
         await problems.attempt(problem, beginAgain: readAgain) { [self] in
             do {
-                monthRead = try await read(month, for: person, in: interval, now: .now)
+                shown = .read(try await read(month, for: person, in: interval, now: .now))
             } catch is CancellationError {
                 // A newer read, or a removal, took over: the month shown
                 // stays.
@@ -172,7 +204,7 @@ extension JournalModel {
             uniquingKeysWith: { first, _ in first })
         let ids = sessions.map(\.id)
         for part in stride(from: 0, to: ids.count, by: Journal.sessionsTalliedAPart) {
-            await Task.yield()
+            await between()
             try Task.checkCancellation()
             let some = Array(ids[part..<min(part + Journal.sessionsTalliedAPart, ids.count)])
             for (id, tallies) in try journal.tallies(ofSessions: some, of: person, in: interval) {
@@ -180,10 +212,10 @@ extension JournalModel {
                     ending: endings[id] ?? .finished, tallies: tallies)
             }
         }
-        await Task.yield()
+        await between()
         read.blockWeeks = try await journal.blockWeeks(
             for: person, at: now, blockWeeks: rules.blockWeeks, goalDays: rules.weeklyDays,
-            inARow: rules.cleanToPass)
+            inARow: rules.cleanToPass, between: between)
         read.blockDaysToCome = read.blockWeeks.reduce(into: [:]) {
             $0[$1.number] = $1.daysToCome(at: now, calendar: calendar)
         }
@@ -299,20 +331,34 @@ struct SessionDetails: Equatable {
 }
 
 extension JournalModel {
-    /// A model read for `library`'s person, showing the month that held
-    /// ten days ago: the middle of the preview journal's three weeks.
-    /// `setUp` then acts on it as a person would, its read again awaited.
+    /// A model for `library`'s person, showing the month that held ten
+    /// days ago, the middle of the preview journal's three weeks, read
+    /// before the first frame, which a static render draws: its reads end
+    /// no turn. `setUp` then acts on it as a person would.
     static func preview(
         _ library: PreviewLibrary, setUp: (JournalModel) -> Void = { _ in }
-    ) async -> JournalModel {
-        let tenDaysAgo = Calendar.current.date(byAdding: .day, value: -10, to: .now) ?? .now
-        let model = JournalModel(
-            for: library.person, journal: library.journal,
-            problems: library.problems.owned(by: nil), now: tenDaysAgo)
+    ) -> JournalModel {
+        let model = preview(library, between: {})
         model.refresh()
-        await model.loading?.value
         setUp(model)
-        await model.loading?.value
         return model
+    }
+
+    /// A model for `library`'s person, as the page first shows it: its
+    /// read ends a turn between parts, as the app's does, so a static
+    /// render draws the page before the month is read.
+    static func unread(_ library: PreviewLibrary) -> JournalModel {
+        preview(library, between: { await Task.yield() })
+    }
+
+    /// A model for `library`'s person, showing the month that held ten
+    /// days ago once read, its read's turns ended by `between`.
+    private static func preview(
+        _ library: PreviewLibrary, between: @escaping @MainActor () async -> Void
+    ) -> JournalModel {
+        let tenDaysAgo = Calendar.current.date(byAdding: .day, value: -10, to: .now) ?? .now
+        return JournalModel(
+            for: library.person, journal: library.journal,
+            problems: library.problems.owned(by: nil), now: tenDaysAgo, between: between)
     }
 }

@@ -35,32 +35,40 @@ struct JournalView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 Text("Journal").pageTitleStyle()
-                calendar(scroller)
-                VStack(alignment: .leading, spacing: 8) {
-                    Text(blockText).font(.headline)
-                    if !model.blockWeeks.isEmpty {
-                        BlockView(
-                            weeks: model.blockWeeks, daysToCome: model.blockDaysToCome,
-                            scales: model.blockScales,
-                            current: model.block?.week, goalDays: model.rules.weeklyDays,
-                            inARow: model.rules.cleanToPass, names: names)
-                    }
-                }
-                daysHeader
-                // A reviewer's word on a stretch of days, above those days.
-                ForEach(model.periodComments, id: \.comment.id) {
-                    PeriodCommentCallout(heading: $0.heading(), text: $0.comment.text)
-                }
-                if model.entryDates.isEmpty {
-                    // An empty month says what fills it, and goes there.
-                    Text("No practice this month yet. Sessions you finish appear here.")
-                    Button("Start Today's Session", action: startSession)
-                } else {
-                    ForEach(model.entryDates, id: \.self, content: entry)
-                }
+                // Before the month is read, the title alone: an empty
+                // month would say no practice to someone with a history.
+                if model.isRead { month(scroller) }
             }
             .padding(24)
             .frame(maxWidth: 680, alignment: .leading)
+        }
+    }
+
+    /// The month read: its calendar, the block, and its days.
+    @ViewBuilder
+    private func month(_ scroller: ScrollViewProxy) -> some View {
+        calendar(scroller)
+        VStack(alignment: .leading, spacing: 8) {
+            Text(blockText).font(.headline)
+            if !model.blockWeeks.isEmpty {
+                BlockView(
+                    weeks: model.blockWeeks, daysToCome: model.blockDaysToCome,
+                    scales: model.blockScales,
+                    current: model.block?.week, goalDays: model.rules.weeklyDays,
+                    inARow: model.rules.cleanToPass, names: names)
+            }
+        }
+        daysHeader
+        // A reviewer's word on a stretch of days, above those days.
+        ForEach(model.periodComments, id: \.comment.id) {
+            PeriodCommentCallout(heading: $0.heading(), text: $0.comment.text)
+        }
+        if model.entryDates.isEmpty {
+            // An empty month says what fills it, and goes there.
+            Text("No practice this month yet. Sessions you finish appear here.")
+            Button("Start Today's Session", action: startSession)
+        } else {
+            ForEach(model.entryDates, id: \.self, content: entry)
         }
     }
 
@@ -478,35 +486,44 @@ private struct QuizDayRow: View {
 }
 
 #Preview("A month of practice") {
-    JournalPreview(.practiced())
+    JournalView(model: .preview(.practiced()), names: PreviewLibrary.names, startSession: {})
         .frame(width: 760, height: 900)
 }
 
 #Preview("A month of practice, dark") {
-    JournalPreview(.practiced())
+    JournalView(model: .preview(.practiced()), names: PreviewLibrary.names, startSession: {})
         .frame(width: 760, height: 900)
         .preferredColorScheme(.dark)
 }
 
-#Preview("Every day open") {
-    JournalPreview(.practiced()) { $0.expandAll() }
+#Preview("Before the month is read") {
+    JournalView(model: .unread(.practiced()), names: PreviewLibrary.names, startSession: {})
         .frame(width: 760, height: 900)
 }
 
+#Preview("Every day open") {
+    JournalView(
+        model: .preview(.practiced()) { $0.expandAll() }, names: PreviewLibrary.names,
+        startSession: {}
+    )
+    .frame(width: 760, height: 900)
+}
+
 #Preview("A lesson day, rated, open") {
-    JournalPreview(.practiced()) { model in
+    let model = JournalModel.preview(.practiced()) { model in
         if let day = model.entryDates.first {
             model.rateLesson(day, .aboutRight)
         }
         model.expandAll()
     }
-    .frame(width: 760, height: 900)
+    return JournalView(model: model, names: PreviewLibrary.names, startSession: {})
+        .frame(width: 760, height: 900)
 }
 
 #Preview("A teacher's comment on two weeks") {
     let library = PreviewLibrary.practiced()
     addCommentOnTwoWeeks(to: library)
-    return JournalPreview(library)
+    return JournalView(model: .preview(library), names: PreviewLibrary.names, startSession: {})
         .frame(width: 760, height: 900)
 }
 
@@ -529,33 +546,8 @@ private func addCommentOnTwoWeeks(to library: PreviewLibrary) {
 }
 
 #Preview("No practice yet") {
-    JournalPreview(.empty())
+    JournalView(model: .preview(.empty()), names: PreviewLibrary.names, startSession: {})
         .frame(width: 760, height: 900)
-}
-
-/// The Journal page for `library`'s person once its month is read, and
-/// `setUp` has acted on it, for previews: a model's read ends after the
-/// first frame.
-struct JournalPreview: View {
-    let library: PreviewLibrary
-    let setUp: (JournalModel) -> Void
-    @State private var model: JournalModel?
-
-    init(_ library: PreviewLibrary, setUp: @escaping (JournalModel) -> Void = { _ in }) {
-        self.library = library
-        self.setUp = setUp
-    }
-
-    var body: some View {
-        Group {
-            if let model {
-                JournalView(model: model, names: PreviewLibrary.names, startSession: {})
-            } else {
-                Color.clear
-            }
-        }
-        .task { model = await JournalModel.preview(library, setUp: setUp) }
-    }
 }
 
 extension VerticalAlignment {
