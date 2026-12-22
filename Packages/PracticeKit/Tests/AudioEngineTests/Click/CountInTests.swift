@@ -332,6 +332,51 @@ struct CountInPlanTests {
         #expect(countIn.firstClick == 0)
     }
 
+    /// Counted in to 2.25 s: its last click is on the song's beat at 2 s,
+    /// where a take is kept from, so a strum or a lead-in note played on
+    /// that beat is the part's, at any speed.
+    @Test(arguments: [1.0, 0.5])
+    func itsLastClickIsOnTheSongsBeatBeforeWhereTheSongComesIn(speed: Double) throws {
+        // Arrange
+        let countIn = try #require(
+            CountIn(
+                bars: 2, before: Self.clicks(from: 1), of: ClickBar(beats: 4), from: 2.25,
+                outputFramesPerSecond: Self.rate / speed, loudAs: SongClickSetting()))
+
+        // Act
+        let lastClick = countIn.songFrame(ofLastClickCountingInTo: 99_225, atSpeed: speed)
+
+        // Assert
+        #expect(lastClick == 88_200)
+    }
+
+    /// From a beat, its last click is the beat before.
+    @Test func fromABeatItsLastClickIsTheBeatBefore() throws {
+        // Arrange
+        let countIn = try #require(
+            CountIn(
+                bars: 2, before: Self.clicks(from: 1), of: ClickBar(beats: 4), from: 2.5,
+                outputFramesPerSecond: Self.rate, loudAs: SongClickSetting()))
+
+        // Act
+        let lastClick = countIn.songFrame(ofLastClickCountingInTo: 110_250, atSpeed: 1)
+
+        // Assert
+        #expect(lastClick == 88_200)
+    }
+
+    @Test func aCountInWithNoClicksKeepsFromWhereTheSongComesIn() {
+        // Arrange: a count-in only holding the song
+        let countIn = CountIn(
+            clicks: 0, firstClick: 0, spacing: 1, beatsPerBar: 1, songStarts: 10_000)
+
+        // Act
+        let lastClick = countIn.songFrame(ofLastClickCountingInTo: 99_225, atSpeed: 1)
+
+        // Assert
+        #expect(lastClick == 99_225)
+    }
+
     @Test(arguments: [0, 1])
     func noCountInWithoutTwoClicksToTimeIt(clickCount: Int) {
         // Arrange

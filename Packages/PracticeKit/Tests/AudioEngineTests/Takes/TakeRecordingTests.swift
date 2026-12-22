@@ -7,6 +7,13 @@ import Testing
 
 @MainActor
 struct TakeRecordingTests {
+    /// `seconds` of a 440 Hz string ringing at 0.5, at 44.1 kHz.
+    private static func ringing(seconds: Double) -> [Float] {
+        (0..<Int(seconds * 44_100)).map {
+            Float(0.5 * sin(2 * Double.pi * 440 * Double($0) / 44_100))
+        }
+    }
+
     @Test func aTakeAt48kHzBecomesTheSongsRateWithItsPitchKept() {
         // Arrange: one second of A440 from an interface at 48 kHz
         let tone = (0..<48_000).map { Float(sin(2 * Double.pi * 440 * Double($0) / 48_000)) }
@@ -44,28 +51,68 @@ struct TakeRecordingTests {
         #expect(take.samples.count == samples.count - early)
     }
 
-    /// Counted in from the loop's start, ten seconds in: the take is
-    /// placed from the count-in's first click, four seconds before, and
-    /// what the input heard then answers none of the song.
-    @Test(arguments: [1.0, 0.5])
-    func aTakeCountedInMidwayKeepsWhatAnswersTheSongFromWhereItCameIn(speed: Double) {
-        // Arrange: a second of playing, its first quarter second in the
-        // count-in to song frame 441,000
-        let samples = (0..<44_100).map(Float.init)
-        let early = 11_024
-        let countedInTo = 441_000
-        let recorded = Take(
-            samples: samples, sourceStart: countedInTo - Int(Double(early) * speed), speed: speed)
+    /// From the top, the count-in before the song is left out at the
+    /// song's first frame, where the guitar may still ring: the take
+    /// fades in from silence there, so it doesn't start with a click.
+    @Test func aTakeBegunBeforeTheSongFadesInWhereItIsCut() {
+        // Arrange: a string ringing at 0.5, cut near its peak
+        let ringing = Self.ringing(seconds: 1)
 
         // Act
-        let take = recorded.starting(at: countedInTo)
+        let take = Take(samples: ringing, sourceStart: -11_050, speed: 1, fadingInOver: 441)
 
-        // Assert: it starts where the song came in, on the sample that
-        // answers it
-        #expect(take.sourceStart == countedInTo)
+        // Assert: from silence, as played once the fade is done
+        #expect(take.sourceStart == 0)
+        #expect(take.samples.first == 0)
+        #expect(Array(take.samples[441...]) == Array(ringing[(11_050 + 441)...]))
+    }
+
+    /// Counted in from the loop's start, ten seconds in: the take is
+    /// placed from the count-in's first click, four seconds before, and
+    /// what the input heard before the frame it is kept from answers none
+    /// of the song.
+    @Test(arguments: [1.0, 0.5])
+    func aTakeCountedInMidwayKeepsWhatAnswersTheSongFromWhereItIsKept(speed: Double) {
+        // Arrange: a second of playing, its first quarter second before
+        // song frame 441,000
+        let samples = (0..<44_100).map(Float.init)
+        let early = 11_024
+        let keptFrom = 441_000
+        let recorded = Take(
+            samples: samples, sourceStart: keptFrom - Int(Double(early) * speed), speed: speed)
+
+        // Act
+        let take = recorded.starting(at: keptFrom, fadingInOver: 0)
+
+        // Assert: it starts there, on the sample that answers it
+        #expect(take.sourceStart == keptFrom)
         #expect(take.samples.first == Float(early))
         #expect(take.samples.count == samples.count - early)
         #expect(take.id == recorded.id)
+    }
+
+    /// Cut where the guitar still rings, a take would start mid-waveform,
+    /// with a click: it fades in from silence over the frames asked, 10 ms
+    /// of the song's, and is as played from there.
+    @Test(arguments: [1.0, 0.5])
+    func aTakeCutWhereTheGuitarRingsFadesIn(speed: Double) {
+        // Arrange: a string ringing at 0.5, cut near its peak
+        let ringing = Self.ringing(seconds: 1)
+        let early = 11_050
+        let recorded = Take(
+            samples: ringing, sourceStart: 441_000 - Int(Double(early) * speed), speed: speed)
+
+        // Act
+        let take = recorded.starting(at: 441_000, fadingInOver: 441)
+
+        // Assert: from silence, each sample of the fade as far up as it
+        // has come, then as played
+        let played = Array(ringing.dropFirst(early))
+        let faded = (0..<441).map { played[$0] * Float($0) / 441 }
+        #expect(take.samples.count == played.count)
+        #expect(take.samples.first == 0)
+        #expect(zip(take.samples[..<441], faded).allSatisfy { abs($0 - $1) < 1e-6 })
+        #expect(Array(take.samples[441...]) == Array(played[441...]))
     }
 
     @Test func aTakeBegunAfterTheSongCameInKeepsAllOfIt() {
@@ -74,7 +121,7 @@ struct TakeRecordingTests {
         let recorded = Take(samples: [0.1, 0.2, 0.3], sourceStart: 441_100, speed: 1)
 
         // Act
-        let take = recorded.starting(at: 441_000)
+        let take = recorded.starting(at: 441_000, fadingInOver: 441)
 
         // Assert
         #expect(take.sourceStart == 441_100)
@@ -116,13 +163,31 @@ struct TakeRecordingTests {
         let loopEnd = 1_000 + Int(22_050 * speed)
 
         // Act
-        let take = recorded.ending(at: loopEnd)
+        let take = recorded.ending(at: loopEnd, fadingOutOver: 0)
 
         // Assert: what answers the song up to the loop's end, and no more
         #expect(take.sourceRange == 1_000..<loopEnd)
         #expect(take.samples.count == 22_050)
         #expect(take.samples.last == 22_049)
         #expect(take.id == recorded.id)
+    }
+
+    /// Ended at the loop's end where the guitar rings on, a take would
+    /// stop mid-waveform, with a click: it fades out to silence over the
+    /// frames asked.
+    @Test func aTakeEndedWhereTheGuitarRingsFadesOut() {
+        // Arrange: a string ringing at 0.5, ended at its peak
+        let ringing = Self.ringing(seconds: 1)
+        let recorded = Take(samples: ringing, sourceStart: 0, speed: 1)
+
+        // Act
+        let take = recorded.ending(at: 22_075, fadingOutOver: 441)
+
+        // Assert: as played, then falling to silence at its end
+        #expect(take.samples.count == 22_075)
+        #expect(Array(take.samples[..<21_634]) == Array(ringing[..<21_634]))
+        #expect(take.samples.last == 0)
+        #expect(abs(take.samples[21_854]) < abs(ringing[21_854]))
     }
 
     @Test func aTakeTheLoopMovedOnFromEndsAtTheLoopsEnd() throws {

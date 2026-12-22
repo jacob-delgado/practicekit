@@ -17,11 +17,17 @@ public final class Take: Sendable, Identifiable {
     /// A take of `samples`, recorded at `speed` from song frame
     /// `sourceStart`. One begun before the song, as one recorded from a
     /// count-in's first click is, keeps only what answers the song: from
-    /// the sample played against its first frame.
-    public init(samples: [Float], sourceStart: Int, speed: Double, id: UUID = UUID()) {
+    /// the sample played against its first frame, faded in from silence
+    /// over `fadeFrames`, so a string still ringing there doesn't start
+    /// it with a click.
+    public init(
+        samples: [Float], sourceStart: Int, speed: Double, fadingInOver fadeFrames: Int = 0,
+        id: UUID = UUID()
+    ) {
         let early = sourceStart < 0 ? Int((Double(-sourceStart) / speed).rounded()) : 0
         self.id = id
-        self.samples = Array(samples.dropFirst(early))
+        let kept = Array(samples.dropFirst(early))
+        self.samples = early > 0 ? Self.fadedIn(kept, over: fadeFrames) : kept
         self.sourceStart = max(0, sourceStart)
         self.speed = speed
     }
@@ -32,22 +38,45 @@ public final class Take: Sendable, Identifiable {
     }
 
     /// The take up to song frame `end`: what answers the song from there
-    /// on, as a take recorded past its loop's end has, left out.
-    public func ending(at end: Int) -> Take {
+    /// on, as a take recorded past its loop's end has, left out, and what
+    /// is kept faded out to silence over its last `fadeFrames`, so a
+    /// string ringing on doesn't end it with a click.
+    public func ending(at end: Int, fadingOutOver fadeFrames: Int) -> Take {
         let kept = max(0, frame(answering: end))
+        guard kept < samples.count else { return self }
         return Take(
-            samples: Array(samples.prefix(kept)), sourceStart: sourceStart, speed: speed, id: id)
+            samples: Self.fadedOut(Array(samples.prefix(kept)), over: fadeFrames),
+            sourceStart: sourceStart, speed: speed, id: id)
     }
 
-    /// The take from song frame `start` on: what it heard before then,
-    /// as one counted in to the song midway heard the count-in, answers
-    /// none of the song, and is left out. One begun after `start` is kept
-    /// whole.
-    public func starting(at start: Int) -> Take {
+    /// The take from song frame `start` on, faded in from silence over
+    /// `fadeFrames`: what it heard before then answers none of the song,
+    /// as the count-in before its last beat, and is left out. One begun
+    /// after `start` is kept whole.
+    public func starting(at start: Int, fadingInOver fadeFrames: Int) -> Take {
         let early = frame(answering: start)
         guard early > 0 else { return self }
         return Take(
-            samples: Array(samples.dropFirst(early)), sourceStart: start, speed: speed, id: id)
+            samples: Self.fadedIn(Array(samples.dropFirst(early)), over: fadeFrames),
+            sourceStart: start, speed: speed, id: id)
+    }
+
+    /// `samples` rising from silence over their first `frames`.
+    private static func fadedIn(_ samples: [Float], over frames: Int) -> [Float] {
+        var faded = samples
+        for index in 0..<min(max(frames, 0), faded.count) {
+            faded[index] *= Float(index) / Float(frames)
+        }
+        return faded
+    }
+
+    /// `samples` falling to silence over their last `frames`.
+    private static func fadedOut(_ samples: [Float], over frames: Int) -> [Float] {
+        var faded = samples
+        for fromTheEnd in 0..<min(max(frames, 0), faded.count) {
+            faded[faded.count - 1 - fromTheEnd] *= Float(fromTheEnd) / Float(frames)
+        }
+        return faded
     }
 
     /// The take's frame that answers song frame `source`.

@@ -287,8 +287,7 @@ public final class PracticePlayer {
             offlineTakeStart = position
             return
         }
-        let songStart = isCountingIn ? control.seek?.frame ?? 0 : 0
-        do { try recorder.start(channel: channel, countedInTo: songStart) } catch { throw .noInput }
+        do { try recorder.start(channel: channel, countedIn: takeCountIn) } catch { throw .noInput }
     }
 
     /// Moves what was recorded so far off the input thread; call it often
@@ -416,6 +415,15 @@ public final class PracticePlayer {
 }
 
 extension PracticePlayer {
+    /// Where a take begun now answers the song, in the count-in under way:
+    /// the song comes in at its seek, and the take is kept from its last
+    /// beat, where a pickup is played. ``CountedIn/none`` with none.
+    private var takeCountIn: CountedIn {
+        guard isCountingIn, let seek = control.seek else { return .none }
+        let lastBeat = seek.countIn?.songFrame(ofLastClickCountingInTo: seek.frame, atSpeed: speed)
+        return CountedIn(songComesIn: seek.frame, keptFrom: max(0, lastBeat ?? seek.frame))
+    }
+
     /// `loop` as ``loop`` holds it once handed over: at least
     /// ``shortestLoop`` frames, ending no later than the song. Known
     /// before it is handed over, so a take can end first.
