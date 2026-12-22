@@ -6,22 +6,34 @@ public struct CountedIn: Equatable, Sendable {
     public let songComesIn: Int
     /// The song frame the take is kept from: the count-in's last beat,
     /// where a pickup or an early strum is played, or where the song comes
-    /// in, if that is sooner.
+    /// in, if that is sooner, or where an earlier take heard along ends in
+    /// that beat, if that is later.
     public let keptFrom: Int
 
     /// A take begun with no count-in under way.
     public static let none = CountedIn(songComesIn: 0, keptFrom: 0)
 
     /// A take begun in `countIn`, counting in to song frame `entry` at
-    /// `speed`: kept from the count-in's last click, on the song's grid,
-    /// but never from after the song came in. A count-in counts in to the
-    /// first beat found at or after the entry, so where that beat is more
-    /// than one away (an intro with no steady beat, a stretch with none
-    /// found), its last clicks play over the song, and what was played
-    /// from the entry on is the person's.
-    public init(_ countIn: CountIn, to entry: Int, atSpeed speed: Double) {
+    /// `speed`, with `takes` played along: kept from the count-in's last
+    /// click, on the song's grid, but never from after the song came in,
+    /// nor from before the end of an earlier take that plays along at
+    /// `speed` and ends in that beat.
+    ///
+    /// A count-in counts in to the first beat found at or after the
+    /// entry, so where that beat is more than one away (an intro with no
+    /// steady beat, a stretch with none found), its last clicks play over
+    /// the song, and what was played from the entry on is the person's.
+    /// Where takes overlap, the later is heard, so a take kept from the
+    /// last beat would cover an earlier one's last strum, ringing into
+    /// that beat, with what the input heard over the click.
+    public init(
+        _ countIn: CountIn, to entry: Int, atSpeed speed: Double, alongWith takes: TakeList
+    ) {
         let lastBeat = countIn.songFrame(ofLastClickCountingInTo: entry, atSpeed: speed)
-        self.init(songComesIn: entry, keptFrom: max(0, min(entry, lastBeat)))
+        let beatBefore = max(0, min(entry, lastBeat))
+        let earlierEnd = takes.latestEnd(atSpeed: speed, within: beatBefore..<entry)
+        self.init(
+            songComesIn: entry, keptFrom: min(entry, max(beatBefore, earlierEnd ?? beatBefore)))
     }
 
     private init(songComesIn: Int, keptFrom: Int) {
@@ -39,7 +51,7 @@ public struct Recording: Sendable {
     private let sourceStart: Int
     private let speed: Double
     /// Where a take begun in a count-in answers the song: what it heard
-    /// before the count-in's last beat answers none of it.
+    /// before it is kept from answers none of it.
     private let countedIn: CountedIn
     /// The song frame the take ends at, where it was recorded past.
     private var end: Int?
@@ -91,5 +103,14 @@ public struct Recording: Sendable {
             sourceStart: sourceStart, speed: speed, fadingInOver: fade
         ).starting(at: countedIn.keptFrom, fadingInOver: fade)
         return end.map { take.ending(at: $0, fadingOutOver: fade) } ?? take
+    }
+}
+
+extension TakeList {
+    /// The latest end among the takes that play along at `speed` and
+    /// cover some of `frames`; nil where none does.
+    fileprivate func latestEnd(atSpeed speed: Double, within frames: Range<Int>) -> Int? {
+        takes.filter { $0.fits(speed: speed) && $0.sourceRange.overlaps(frames) }
+            .map(\.sourceRange.upperBound).max()
     }
 }

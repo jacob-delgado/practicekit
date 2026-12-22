@@ -16,6 +16,8 @@ struct CountedInTakeTests {
     private static let entry = 441_000
     /// A beat of the song, half a second, in its frames.
     private static let beat = 22_050
+    /// No takes played along.
+    private static let noTakes = TakeList([])
 
     /// The song's beats found every half second from `first` seconds.
     private static func beats(from first: Double, count: Int) -> [Double] {
@@ -48,7 +50,7 @@ struct CountedInTakeTests {
         return Recording(
             samples: [Float](repeating: 0.5, count: max(heard, 0)), sampleRate: rate,
             songRate: rate, sourceStart: entry - countInFrames, speed: speed,
-            countedIn: CountedIn(countIn, to: entry, atSpeed: speed))
+            countedIn: CountedIn(countIn, to: entry, atSpeed: speed, alongWith: Self.noTakes))
     }
 
     @Test(arguments: [1.0, 0.5])
@@ -57,7 +59,7 @@ struct CountedInTakeTests {
         let countIn = try Self.countIn(atSpeed: speed)
 
         // Act
-        let countedIn = CountedIn(countIn, to: Self.entry, atSpeed: speed)
+        let countedIn = CountedIn(countIn, to: Self.entry, atSpeed: speed, alongWith: Self.noTakes)
 
         // Assert: the song comes in at the entry, and the take is kept
         // from the beat before, where a pickup is played
@@ -150,7 +152,7 @@ struct CountedInTakeTests {
             to: 0, overBeatsAt: Self.beats(from: firstBeat, count: 40))
 
         // Act
-        let countedIn = CountedIn(countIn, to: 0, atSpeed: 1)
+        let countedIn = CountedIn(countIn, to: 0, atSpeed: 1, alongWith: Self.noTakes)
 
         // Assert
         #expect(countedIn.keptFrom == 0)
@@ -164,7 +166,7 @@ struct CountedInTakeTests {
         let countIn = try Self.countIn(to: 25, overBeatsAt: Self.gappedBeats)
 
         // Act
-        let countedIn = CountedIn(countIn, to: Self.gapEntry, atSpeed: 1)
+        let countedIn = CountedIn(countIn, to: Self.gapEntry, atSpeed: 1, alongWith: Self.noTakes)
 
         // Assert
         #expect(countedIn.keptFrom == Self.gapEntry)
@@ -191,4 +193,38 @@ struct CountedInTakeTests {
     private static let gappedBeats = beats(from: 0, count: 41) + beats(from: 30, count: 20)
     /// 25 s into the song, in the stretch with no beats.
     private static let gapEntry = 1_102_500
+
+    /// A take begun in the count-in, after an earlier take played along at
+    /// its speed whose end falls in the count-in's last beat (a verse's
+    /// last strum ringing, before the chorus counted in), is kept from
+    /// where the earlier take ends: the later take is heard where takes
+    /// overlap, and would cover that strum with the count-in's click. One
+    /// that reaches past the entry is heard to it; a take at another
+    /// speed, which doesn't play along, or one apart from the beat, keeps
+    /// the beat.
+    @Test(arguments: [
+        (5.0, 9.8, 1.0, entry - 8_820),
+        (9.6, 9.8, 1.0, entry - 8_820),
+        (5.0, 12.0, 1.0, entry),
+        (5.0, 9.8, 0.5, entry - beat),
+        (5.0, 9.4, 1.0, entry - beat),
+        (10.2, 12.0, 1.0, entry - beat),
+    ])
+    func aTakeIsKeptFromNoEarlierThanAnEarlierTakesEndInItsBeat(
+        earlierFrom start: Double, to end: Double, atSpeed earlierSpeed: Double, keptFrom: Int
+    ) throws {
+        // Arrange
+        let countIn = try Self.countIn()
+        let earlier = Take(
+            samples: [Float](
+                repeating: 0.5, count: Int(((end - start) * Self.rate / earlierSpeed).rounded())),
+            sourceStart: Int((start * Self.rate).rounded()), speed: earlierSpeed)
+
+        // Act
+        let countedIn = CountedIn(
+            countIn, to: Self.entry, atSpeed: 1, alongWith: TakeList([earlier]))
+
+        // Assert
+        #expect(countedIn.keptFrom == keptFrom)
+    }
 }
