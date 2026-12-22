@@ -119,13 +119,14 @@ history, so PracticeKit started a new practice history today: the
 people who practice here, their streaks, goals, progress and recorded
 takes, your setlists, and your songs' sections, chords and lyrics, and
 any key, tempo, tuning or capo you set, all start again. The earlier
-history stays on this Mac and its takes stay in your library folder,
-but PracticeKit can't show them again. Click Add Again at the bottom of
-the window to list your songs. Anyone else who practices here can be
-added again: click the name at the top of the sidebar, then Add a
-Person." (*Songs*, *Songs PracticeKit has no details for*), saying what
-starts again, as an empty Journal and a streak of none would otherwise
-read as a fault. Show in Finder shows the journal set aside last. For a
+history stays on this Mac and its takes stay in the library folder
+they were recorded in, but PracticeKit can't show them again. Click
+Add Again at the bottom of the window to list your songs. Anyone else
+who practices here can be added again: click the name at the top of
+the sidebar, then Add a Person." (*Songs*, *Songs PracticeKit has no
+details for*), saying what starts again, as an empty Journal and a
+streak of none would otherwise read as a fault. Show in Finder shows
+the journal set aside last. For a
 library that keeps a journal of its own, as builds before this one kept
 it (`.practicekit/journal.store`), checked at launch and at each library
 opened, once ever, as the library keeps it until the person removes it,

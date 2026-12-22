@@ -208,8 +208,9 @@ final class JournalUITests: UITestCase {
             Self.text(
                 "This version can't read your earlier practice history, "
                     + Self.startsAgain + "The earlier history stays on this Mac and its takes "
-                    + "stay in your library folder, but PracticeKit can't show them again. Click "
-                    + "Add Again at the bottom of the window to list your songs. "
+                    + "stay in the library folder they were recorded in, but PracticeKit can't "
+                    + "show them again. Click Add Again at the bottom of the window to list your "
+                    + "songs. "
                     + Self.addPeople,
                 in: app
             )
