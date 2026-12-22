@@ -44,7 +44,7 @@ extension Journal {
                 }
                 for session in sessions {
                     let song = songs[session.song]
-                    let facts = SessionFacts(session, song: song?.id, calendar: calendar)
+                    let facts = SessionFacts(session, song: song?.id)
                     let tempo = song?.tempo
                     if let tempo {
                         Self.hold(
@@ -58,7 +58,8 @@ extension Journal {
             },
             sessionsRead: sessionsRead)
         return TempoHistory(
-            held: held.lines, coldRuns: coldRuns.points, coldRunsOverALoop: overALoop.days)
+            held: held.lines(in: calendar), coldRuns: coldRuns.points(in: calendar),
+            coldRunsOverALoop: overALoop.days(in: calendar))
     }
 
     /// The records of `sessions`' songs and of the songs their steps

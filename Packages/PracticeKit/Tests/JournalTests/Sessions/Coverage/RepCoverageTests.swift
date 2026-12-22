@@ -67,7 +67,7 @@ struct RepCoverageTests {
         let journal = try Self.journal()
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try journal.startSession(
-            for: sam, song: songA, steps: [(.song, 10)], at: Self.noon)
+            for: sam, song: songA, steps: [(.song, 10)], at: Self.noon, calendar: Self.calendar)
         let step = try #require(session.orderedSteps.first)
         let loop = RepLoop(seconds: 30...45, leeway: 2)
 
@@ -89,7 +89,7 @@ struct RepCoverageTests {
         let journal = try Self.journal()
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try journal.startSession(
-            for: sam, song: songA, steps: [(.review, 10)], at: Self.noon)
+            for: sam, song: songA, steps: [(.review, 10)], at: Self.noon, calendar: Self.calendar)
         let step = try #require(session.orderedSteps.first)
 
         // Act
@@ -299,7 +299,7 @@ struct RepCoverageTests {
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try journal.startSession(
             for: sam, song: songA,
-            steps: [.init(step: .song, minutes: 10)], at: Self.noon)
+            steps: [.init(step: .song, minutes: 10)], at: Self.noon, calendar: Self.calendar)
         let step = try #require(session.orderedSteps.first)
         try journal.recordRep(
             clean: true, coldRun: true, tempo: .song(atBPM: 100), covering: .loop, in: step,
@@ -337,7 +337,7 @@ struct RepCoverageTests {
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try journal.startSession(
             for: sam, song: songA,
-            steps: [.init(step: .song, minutes: 10)], at: Self.noon)
+            steps: [.init(step: .song, minutes: 10)], at: Self.noon, calendar: Self.calendar)
         let step = try #require(session.orderedSteps.first)
         try journal.recordRep(
             clean: true, coldRun: true, tempo: .song(atBPM: 100), guitar: .silent,

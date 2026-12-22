@@ -31,7 +31,7 @@ struct HeldTempoEachDayTests {
         let journal = try Journal.inMemory(knowing: song)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try journal.startSession(
-            for: sam, song: song, steps: [(.song, 10)], at: start)
+            for: sam, song: song, steps: [(.song, 10)], at: start, calendar: calendar)
         let step = try #require(session.orderedSteps.first)
         for (index, rep) in played.enumerated() {
             try journal.recordRep(
@@ -47,10 +47,10 @@ struct HeldTempoEachDayTests {
             [60, 62, 64, 66, 68, 90].map { Played(bpm: $0) }, from: Self.monday)
 
         // Act
-        let held = Journal.heldTempoEachDay(of: reps, inARow: 5, calendar: Self.calendar)
+        let held = Journal.heldTempoEachDay(of: reps, inARow: 5)
 
         // Assert: the best five held at 62, not the lucky 90
-        #expect(held == [Self.monday: 62])
+        #expect(held == [DayNumber(Self.monday, in: Self.calendar): 62])
     }
 
     @Test func aMissStartsTheCountAgainAndAColdRunIsLeftAside() throws {
@@ -62,9 +62,9 @@ struct HeldTempoEachDayTests {
         let reps = try Self.reps(played, from: tuesday)
 
         // Act
-        let held = Journal.heldTempoEachDay(of: reps, inARow: 5, calendar: Self.calendar)
+        let held = Journal.heldTempoEachDay(of: reps, inARow: 5)
 
         // Assert
-        #expect(held == [tuesday: 72])
+        #expect(held == [DayNumber(tuesday, in: Self.calendar): 72])
     }
 }

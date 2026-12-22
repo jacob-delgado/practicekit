@@ -3,10 +3,11 @@ import PracticeVocabulary
 
 /// A session as the folds read it: its stored fields copied as values,
 /// and nothing worked out from them. No model, no section's name and no
-/// calendar, but the day each rep counts for, which the adapter
-/// supplies. Every decision about the values (what has no speed, what a
-/// rep that didn't say covered, which steps play the song) is a fold's
-/// (`RepFolds.swift`), where one implementation serves every reader.
+/// calendar: every fold counts the session's reps on its day, the day it
+/// counts for, which no rep has apart from it. Every decision about the
+/// values (what has no speed, what a rep that didn't say covered, which
+/// steps play the song) is a fold's (`RepFolds.swift`), where one
+/// implementation serves every reader.
 /// The adapter copies only the steps that play the song, by the folds'
 /// own rule: no fold reads another, and a history's scales, drills and
 /// reviews, copied for nothing, slowed every reader of a whole history.
@@ -15,16 +16,21 @@ public struct SessionFacts: Equatable, Sendable {
     public var id: UUID
     /// When it started.
     public var startedAt: Date
+    /// The day it counts for, where it began: its reps' day, past
+    /// midnight too.
+    public var day: DayNumber
     /// The song it worked on; nil for one on no song.
     public var song: SongID?
     /// Its steps, in order: from a session in the journal, those that
     /// play its song (``StepFacts/playsTheSessionsSong``).
     public var steps: [StepFacts]
 
-    /// A session `id` begun at `startedAt` on `song`, of `steps` in order.
-    public init(id: UUID, startedAt: Date, song: SongID?, steps: [StepFacts]) {
+    /// A session `id` begun at `startedAt`, counting for `day`, on
+    /// `song`, of `steps` in order.
+    public init(id: UUID, startedAt: Date, day: DayNumber, song: SongID?, steps: [StepFacts]) {
         self.id = id
         self.startedAt = startedAt
+        self.day = day
         self.song = song
         self.steps = steps
     }
@@ -66,8 +72,6 @@ public struct RepFacts: Equatable, Sendable {
     public var keyShiftSemitones: Int
     /// When it was played.
     public var playedAt: Date
-    /// The day it counts for, at its start, as the adapter supplies it.
-    public var day: Date
     /// What it said it covered, as kept; nil when it didn't say, which a
     /// fold reads as its step's part.
     public var coverage: RepCoverage.Kind?
@@ -76,10 +80,10 @@ public struct RepFacts: Equatable, Sendable {
     /// The loop it was played over, as kept.
     public var loop: RepLoop?
 
-    /// A rep with these stored values, counting for `day`.
+    /// A rep with these stored values.
     public init(
         songSpeed: Double? = nil, metronomeBPM: Int? = nil, isClean: Bool, isColdRun: Bool = false,
-        isGuitarOff: Bool = false, keyShiftSemitones: Int = 0, playedAt: Date, day: Date,
+        isGuitarOff: Bool = false, keyShiftSemitones: Int = 0, playedAt: Date,
         coverage: RepCoverage.Kind? = nil, coveredSection: SectionID? = nil, loop: RepLoop? = nil
     ) {
         self.songSpeed = songSpeed
@@ -89,7 +93,6 @@ public struct RepFacts: Equatable, Sendable {
         self.isGuitarOff = isGuitarOff
         self.keyShiftSemitones = keyShiftSemitones
         self.playedAt = playedAt
-        self.day = day
         self.coverage = coverage
         self.coveredSection = coveredSection
         self.loop = loop
@@ -97,65 +100,35 @@ public struct RepFacts: Equatable, Sendable {
 }
 
 extension SessionFacts {
-    /// `session`'s stored values in the steps that play its song, each
-    /// rep counting for its day as `calendar` starts it.
-    public init(_ session: PracticeSession, calendar: Calendar) {
-        self.init(session, song: session.songID, calendar: calendar)
+    /// `session`'s stored values in the steps that play its song, on its
+    /// day.
+    public init(_ session: PracticeSession) {
+        self.init(session, song: session.songID)
     }
 
     /// `session`'s stored values in the steps that play its song, `song`
-    /// as read already, each rep counting for its day as `calendar`
-    /// starts it: none for a session on no song.
-    init(_ session: PracticeSession, song: SongID?, calendar: Calendar) {
-        var days = DayStarts(calendar: calendar)
-        var steps: [StepFacts] = []
-        for step in session.orderedSteps where song != nil && step.playsTheSessionsSong {
-            var reps: [RepFacts] = []
-            for rep in step.orderedReps {
-                reps.append(RepFacts(rep, day: days.start(of: rep.playedAt)))
-            }
-            steps.append(StepFacts(step: step.step, part: step.itemSection?.sectionID, reps: reps))
+    /// as read already, on its day: none for a session on no song.
+    init(_ session: PracticeSession, song: SongID?) {
+        let steps = session.orderedSteps.compactMap { step -> StepFacts? in
+            guard song != nil, step.playsTheSessionsSong else { return nil }
+            return StepFacts(
+                step: step.step, part: step.itemSection?.sectionID,
+                reps: step.orderedReps.map(RepFacts.init))
         }
-        self.init(id: session.id, startedAt: session.startedAt, song: song, steps: steps)
+        self.init(
+            id: session.id, startedAt: session.startedAt, day: session.day, song: song,
+            steps: steps)
     }
 }
 
 extension RepFacts {
-    /// `rep`'s stored values, counting for `day`.
-    init(_ rep: RepRecord, day: Date) {
+    /// `rep`'s stored values.
+    init(_ rep: RepRecord) {
         self.init(
             songSpeed: rep.songSpeed, metronomeBPM: rep.metronomeBPM, isClean: rep.isClean,
             isColdRun: rep.isColdRun, isGuitarOff: rep.isGuitarOff,
-            keyShiftSemitones: rep.keyShiftSemitones, playedAt: rep.playedAt, day: day,
+            keyShiftSemitones: rep.keyShiftSemitones, playedAt: rep.playedAt,
             coverage: rep.coverageValue.flatMap(RepCoverage.Kind.init(rawValue:)),
             coveredSection: rep.coveredSection?.sectionID, loop: rep.loop)
-    }
-
-    /// `rep`'s stored values, counting for its day as `calendar` starts
-    /// it.
-    init(_ rep: RepRecord, calendar: Calendar) {
-        self.init(rep, day: calendar.startOfDay(for: rep.playedAt))
-    }
-}
-
-/// The start of each date's day, as a calendar starts it, worked out once
-/// a day: a session's reps are nearly all on one day, and working it out
-/// for each of a decade's reps cost a long read tens of milliseconds.
-struct DayStarts {
-    let calendar: Calendar
-    private var last: DateInterval?
-
-    init(calendar: Calendar) {
-        self.calendar = calendar
-    }
-
-    /// The start of `date`'s day.
-    mutating func start(of date: Date) -> Date {
-        if let last, date >= last.start, date < last.end { return last.start }
-        guard let day = calendar.dateInterval(of: .day, for: date) else {
-            return calendar.startOfDay(for: date)
-        }
-        last = day
-        return day.start
     }
 }

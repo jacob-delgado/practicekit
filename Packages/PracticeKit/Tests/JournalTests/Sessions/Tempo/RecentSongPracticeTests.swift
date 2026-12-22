@@ -28,7 +28,7 @@ struct RecentSongPracticeTests {
     ) throws {
         let start = monday + Double(days) * day
         let session = try journal.startSession(
-            for: person, song: song, steps: [(.song, 10)], at: start)
+            for: person, song: song, steps: [(.song, 10)], at: start, calendar: calendar)
         let step = try #require(session.orderedSteps.first)
         for (minute, bpm) in tempos.enumerated() {
             try journal.recordRep(
@@ -58,13 +58,17 @@ struct RecentSongPracticeTests {
         var hook = chorus
         hook.name = "Hook"
         try journal.setSections(SongSections([hook]), of: Self.songA)
-        let week = DateInterval(start: Self.monday, end: Self.monday + 7 * Self.day)
+        let monday = DayNumber(Self.monday, in: Self.calendar)
+        let sunday = try #require(DayNumber(rawValue: monday.rawValue + 6))
+        let week = DateInterval(
+            start: monday.start(in: Self.calendar), duration: 7 * Self.day)
         let lines = try journal.heldTempoLines(
             for: sam, in: week, inARow: 2, calendar: Self.calendar)
 
         // Act
         let practice = try journal.recentPractice(
-            ofSong: Self.songA, for: sam, in: week, inARow: 2, calendar: Self.calendar)
+            ofSong: Self.songA, for: sam, days: monday...sunday, inARow: 2,
+            calendar: Self.calendar)
 
         // Assert
         #expect(practice.sessions.map(\.song) == [Self.songA, Self.songA])

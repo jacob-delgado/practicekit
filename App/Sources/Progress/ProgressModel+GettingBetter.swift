@@ -138,12 +138,12 @@ extension ProgressModel {
     /// Each item's fastest tempo held for the method's clean runs in a
     /// row, cold runs aside, on each day of `sessions`.
     private func heldTempos(in sessions: [PracticeSession]) -> [PracticeItem: [Int]] {
-        var held: [PracticeItem: [Date: Int]] = [:]
+        var held: [PracticeItem: [DayNumber: Int]] = [:]
         for session in sessions {
             for (item, reps) in journal.itemReps(of: session) {
                 guard let item else { continue }
                 let days = Journal.heldTempoEachDay(
-                    of: reps, inARow: AppSettings.rules.cleanToPass, calendar: calendar)
+                    of: reps, inARow: AppSettings.rules.cleanToPass)
                 held[item, default: [:]].merge(days, uniquingKeysWith: max)
             }
         }

@@ -17,20 +17,16 @@ public enum PracticeMethod {
     /// says where the person is with it: whether it is moving, the tempo
     /// it was left off at and a section ahead of it. A tempo held longer
     /// ago than that isn't where they left off. Every reader takes the
-    /// days from ``recentWindow(endingAt:calendar:)``.
+    /// days from ``recentWindow(endingOn:)``.
     public static let recentDays = 90
 
-    /// The recent days as of `now`: the ``recentDays`` whole days by
-    /// `calendar` ending with `now`'s own, from midnight of the day
-    /// `recentDays - 1` days before it, up to `now`. On December 9 the
-    /// 90 days begin at midnight on September 11: all of that day counts,
-    /// whatever the time now, and nothing of September 10. Nil only where
-    /// `calendar` can't count back that far.
-    public static func recentWindow(endingAt now: Date, calendar: Calendar) -> DateInterval? {
-        let today = calendar.startOfDay(for: now)
-        guard let start = calendar.date(byAdding: .day, value: 1 - recentDays, to: today)
-        else { return nil }
-        return DateInterval(start: start, end: now)
+    /// The recent days as of `today`: the ``recentDays`` whole days ending
+    /// with it, today's among them. On December 9 the 90 days begin on
+    /// September 11: all of that day counts, whatever the time now, and
+    /// nothing of September 10. Nil only where they would begin before
+    /// the days kept.
+    public static func recentWindow(endingOn today: DayNumber) -> ClosedRange<DayNumber>? {
+        DayNumber(rawValue: today.rawValue + 1 - recentDays).map { $0...today }
     }
 }
 

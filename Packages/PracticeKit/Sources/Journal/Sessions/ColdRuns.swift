@@ -122,19 +122,22 @@ extension Journal {
     public func coldRuns(
         for person: Person, in interval: DateInterval, calendar: Calendar = .current
     ) throws -> [SongID: [ColdRunPoint]] {
-        coldRuns(of: try sessions(for: person, in: interval), calendar: calendar)
+        let days = DayNumber.rawValues(beginningIn: interval, in: calendar)
+        return coldRuns(
+            of: try context.fetch(SessionsWanted(of: person, days: days).oldestFirst()),
+            calendar: calendar)
     }
 
     /// `sessions`' cold runs, as ``coldRuns(for:in:calendar:)`` reads
-    /// them, by song.
+    /// them, by song, each day starting where `calendar` starts it.
     public func coldRuns(
         of sessions: [PracticeSession], calendar: Calendar = .current
     ) -> [SongID: [ColdRunPoint]] {
         var cold = ColdRunsByDay()
         for session in sessions {
-            cold.add(SessionFacts(session, calendar: calendar), at: session.song?.tempo)
+            cold.add(SessionFacts(session), at: session.song?.tempo)
         }
-        return cold.points
+        return cold.points(in: calendar)
     }
 
 }
@@ -144,23 +147,24 @@ extension Journal {
 /// on the song's line, but a day to say so for, rather than say nothing.
 /// One to the click alone is neither.
 struct ColdRunsOverALoop {
-    private var looped: [SongID: Set<Date>] = [:]
-    private var whole: [SongID: Set<Date>] = [:]
+    private var looped: [SongID: Set<DayNumber>] = [:]
+    private var whole: [SongID: Set<DayNumber>] = [:]
 
-    /// Each song's such days, in order.
-    var days: [SongID: [Date]] {
+    /// Each song's such days, in order, each starting where `calendar`
+    /// starts it.
+    func days(in calendar: Calendar) -> [SongID: [Date]] {
         looped.reduce(into: [:]) { days, entry in
             let apart = entry.value.subtracting(whole[entry.key] ?? []).sorted()
-            if !apart.isEmpty { days[entry.key] = apart }
+            if !apart.isEmpty { days[entry.key] = apart.map { $0.start(in: calendar) } }
         }
     }
 
-    /// Adds the days of `session`'s cold runs.
+    /// Adds `session`'s day, by what its cold runs were over.
     mutating func add(_ session: SessionFacts) {
         guard let song = session.song else { return }
-        let days = session.coldRunDays
-        whole[song, default: []].formUnion(days.wholeSong)
-        looped[song, default: []].formUnion(days.aPart)
+        let over = session.coldRunsOver
+        if over.wholeSong { whole[song, default: []].insert(session.day) }
+        if over.aPart { looped[song, default: []].insert(session.day) }
     }
 }
 
@@ -168,24 +172,35 @@ struct ColdRunsOverALoop {
 /// session at a time, as ``Journal/coldRuns(for:in:calendar:)`` reads
 /// them.
 struct ColdRunsByDay {
-    private var days: [SongID: [Date: ColdRunPoint]] = [:]
-
-    /// Each song's points, oldest first.
-    var points: [SongID: [ColdRunPoint]] {
-        days.mapValues { days in days.values.sorted { $0.day < $1.day } }
+    /// A day's cold run: the rep, read at its song's tempo then.
+    private struct ColdRun {
+        let rep: RepFacts
+        let bpm: Int
     }
 
-    /// Adds `session`'s cold runs of its whole song with a tempo, read
-    /// at `tempo`, its song's.
-    mutating func add(_ session: SessionFacts, at tempo: SongTempo?) {
-        guard let song = session.song else { return }
-        for rep in session.wholeSongColdRuns {
-            guard let bpm = rep.speed.flatMap({ tempo?.bpm(atSpeed: $0) }) else { continue }
-            // The day's first, should a day hold two.
-            guard days[song]?[rep.day] == nil else { continue }
-            days[song, default: [:]][rep.day] = ColdRunPoint(
-                day: rep.day, bpm: bpm, isClean: rep.isClean,
-                guitar: rep.isGuitarOff ? .silent : .heard, keyShifted: rep.keyShiftSemitones != 0)
+    private var days: [SongID: [DayNumber: ColdRun]] = [:]
+
+    /// Each song's points, oldest first, each day starting where
+    /// `calendar` starts it.
+    func points(in calendar: Calendar) -> [SongID: [ColdRunPoint]] {
+        days.mapValues { days in
+            days.sorted { $0.key < $1.key }.map { day, run in
+                ColdRunPoint(
+                    day: day.start(in: calendar), bpm: run.bpm, isClean: run.rep.isClean,
+                    guitar: run.rep.isGuitarOff ? .silent : .heard,
+                    keyShifted: run.rep.keyShiftSemitones != 0)
+            }
         }
+    }
+
+    /// Adds `session`'s cold run of its whole song with a tempo, read at
+    /// `tempo`, its song's, on its day.
+    mutating func add(_ session: SessionFacts, at tempo: SongTempo?) {
+        guard let song = session.song, let rep = session.wholeSongColdRun,
+            let bpm = rep.speed.flatMap({ tempo?.bpm(atSpeed: $0) }),
+            // The day's first, should a day hold two.
+            days[song]?[session.day] == nil
+        else { return }
+        days[song, default: [:]][session.day] = ColdRun(rep: rep, bpm: bpm)
     }
 }

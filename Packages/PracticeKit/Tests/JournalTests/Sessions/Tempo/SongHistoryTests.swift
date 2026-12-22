@@ -27,7 +27,7 @@ struct SongHistoryTests {
     ) throws {
         let start = monday + Double(days) * day + hours * 3_600
         let session = try journal.startSession(
-            for: person, song: song, steps: [(.song, 10)], at: start)
+            for: person, song: song, steps: [(.song, 10)], at: start, calendar: Self.calendar)
         let step = try #require(session.orderedSteps.first)
         for (minute, bpm) in tempos.flatMap({ [$0, $0] }).enumerated() {
             try journal.recordRep(

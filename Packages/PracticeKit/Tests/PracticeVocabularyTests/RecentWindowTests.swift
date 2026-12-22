@@ -23,17 +23,30 @@ struct RecentWindowTests {
     func theRecentDaysAreNinetyWholeDaysEndingWithTodays(zone: String) throws {
         // Arrange: 18:00 on Wednesday, December 9, 2026
         let calendar = Self.calendar(zone)
-        let now = try Self.date(2026, 12, 9, hour: 18, in: calendar)
+        let today = DayNumber(try Self.date(2026, 12, 9, hour: 18, in: calendar), in: calendar)
 
         // Act
-        let recent = try #require(PracticeMethod.recentWindow(endingAt: now, calendar: calendar))
+        let recent = try #require(PracticeMethod.recentWindow(endingOn: today))
 
-        // Assert: from midnight on September 11, the 90th day back
-        // counting today, up to now
-        #expect(recent.start == (try Self.date(2026, 9, 11, in: calendar)))
-        #expect(recent.end == now)
-        let days = try #require(
-            calendar.dateComponents([.day], from: recent.start, to: now).day)
-        #expect(days + 1 == PracticeMethod.recentDays)
+        // Assert: from September 11, the 90th day back counting today,
+        // through today
+        #expect(
+            recent.lowerBound == DayNumber(try Self.date(2026, 9, 11, in: calendar), in: calendar))
+        #expect(recent.upperBound == today)
+        #expect(
+            recent.upperBound.rawValue - recent.lowerBound.rawValue + 1
+                == PracticeMethod.recentDays)
+    }
+
+    @Test func noRecentDaysBeginBeforeTheDaysKept() throws {
+        // Arrange: the 89th day kept, January 1, 1900 the first
+        let calendar = Self.calendar("GMT")
+        let today = DayNumber(try Self.date(1900, 3, 30, in: calendar), in: calendar)
+
+        // Act
+        let recent = PracticeMethod.recentWindow(endingOn: today)
+
+        // Assert
+        #expect(recent == nil)
     }
 }

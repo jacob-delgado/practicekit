@@ -58,8 +58,7 @@ extension TimingScreens {
         ] {
             for session in try journal.sessions(for: person, in: span) {
                 for stretch in journal.stretches(in: [session]) {
-                    _ = Journal.heldTempoEachDay(
-                        of: stretch.reps, inARow: Self.inARow, calendar: calendar)
+                    _ = Journal.heldTempoEachDay(of: stretch.reps, inARow: Self.inARow)
                 }
             }
             _ = try journal.changeHistory(for: person, in: span)

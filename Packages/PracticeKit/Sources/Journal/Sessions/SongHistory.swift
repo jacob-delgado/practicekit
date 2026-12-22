@@ -45,7 +45,7 @@ extension Journal {
         var coldRuns = ColdRunsByDay()
         for session in sessions {
             // One copy of the session serves both folds.
-            let facts = SessionFacts(session, song: song, calendar: calendar)
+            let facts = SessionFacts(session, song: song)
             let tempo = session.song?.tempo
             if let tempo {
                 Self.hold(
@@ -55,7 +55,7 @@ extension Journal {
             coldRuns.add(facts, at: tempo)
         }
         return SongHistory(
-            lines: lines.lines, coldRuns: coldRuns.points[song] ?? [],
+            lines: lines.lines(in: calendar), coldRuns: coldRuns.points(in: calendar)[song] ?? [],
             lastPlayed: .lastPlayed(in: sessions, calendar: calendar))
     }
 }

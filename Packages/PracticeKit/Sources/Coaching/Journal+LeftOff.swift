@@ -16,14 +16,15 @@ extension Journal {
         calendar: Calendar = .current
     ) throws -> LeftOff? {
         let lastPlayed = recent.lastPlayed
+        // Every day kept, through today's.
+        let ever = DayNumber(.distantPast, in: calendar)...DayNumber(now, in: calendar)
         let held =
             PracticeProgress.isABreak(
                 sinceLastPlayedOn: lastPlayed?.day, today: now, calendar: calendar)
             ? try heldTempo(
-                ofSong: recent.song, for: person, in: DateInterval(start: .distantPast, end: now),
-                inARow: inARow, calendar: calendar)
+                ofSong: recent.song, for: person, days: ever, inARow: inARow, calendar: calendar)
             : try heldTempo(
-                ofSong: recent.song, for: person, before: now, inARow: inARow, calendar: calendar)
+                ofSong: recent.song, for: person, asOf: now, inARow: inARow, calendar: calendar)
         return PracticeProgress.leftOff(
             held: held.map { [($0.day, $0.bpm)] } ?? [],
             lastPlayed: lastPlayed.map { ($0.day, $0.bpm) }, today: now, calendar: calendar)

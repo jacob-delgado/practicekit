@@ -108,16 +108,19 @@ public struct HeldTempoLines: Equatable, Sendable {
         sections[line.song]?.first { $0.id == line.sectionID }?.name
     }
 
-    /// Collects the best tempo held each day, line by line.
+    /// Collects the best tempo held each day, line by line, each on the
+    /// day its session counts for.
     struct Builder {
-        private var songs: [SongID: [Date: Int]] = [:]
-        private var sections: [SongID: [SectionID: [Date: Int]]] = [:]
+        private var songs: [SongID: [DayNumber: Int]] = [:]
+        private var sections: [SongID: [SectionID: [DayNumber: Int]]] = [:]
         private var names: [TempoLine: String] = [:]
-        private var fastest: [TempoLine: [Date: Int]] = [:]
+        private var fastest: [TempoLine: [DayNumber: Int]] = [:]
 
         /// `bpm` was held on `day` over `coverage` of `song`; a section is
         /// named as it was in the latest held.
-        mutating func hold(_ bpm: Int, on day: Date, over coverage: RepCoverage, of song: SongID) {
+        mutating func hold(
+            _ bpm: Int, on day: DayNumber, over coverage: RepCoverage, of song: SongID
+        ) {
             switch coverage {
             case .wholeSong:
                 songs[song, default: [:]][day] = max(songs[song]?[day] ?? bpm, bpm)
@@ -132,7 +135,9 @@ public struct HeldTempoLines: Equatable, Sendable {
 
         /// A clean run alone at `bpm` was played on `day` over `coverage`
         /// of `song`: the day's fastest is kept.
-        mutating func play(_ bpm: Int, on day: Date, over coverage: RepCoverage, of song: SongID) {
+        mutating func play(
+            _ bpm: Int, on day: DayNumber, over coverage: RepCoverage, of song: SongID
+        ) {
             let line: TempoLine
             switch coverage {
             case .wholeSong: line = TempoLine(song: song, sectionID: nil)
@@ -149,24 +154,28 @@ public struct HeldTempoLines: Equatable, Sendable {
         }
 
         /// The latest day `song`'s whole was held; nil before it was.
-        func latestDayHeld(ofSong song: SongID) -> Date? {
+        func latestDayHeld(ofSong song: SongID) -> DayNumber? {
             songs[song]?.keys.max()
         }
 
-        var lines: HeldTempoLines {
-            HeldTempoLines(
-                songs: songs.mapValues(Self.days),
+        /// The lines, each day starting where `calendar` starts it.
+        func lines(in calendar: Calendar) -> HeldTempoLines {
+            let days = { (days: [DayNumber: Int]) in Self.days(days, in: calendar) }
+            return HeldTempoLines(
+                songs: songs.mapValues(days),
                 sections: Dictionary(
-                    uniqueKeysWithValues: sections.map { ($0.key, sectionLines(of: $0.key)) }),
-                fastest: fastest.mapValues(Self.days))
+                    uniqueKeysWithValues: sections.map {
+                        ($0.key, sectionLines(of: $0.key, in: calendar))
+                    }),
+                fastest: fastest.mapValues(days))
         }
 
         /// `song`'s sections with a line, in the order their lines start.
-        private func sectionLines(of song: SongID) -> [SectionTempos] {
+        private func sectionLines(of song: SongID, in calendar: Calendar) -> [SectionTempos] {
             (sections[song] ?? [:]).map { id, days in
                 SectionTempos(
                     id: id, name: names[TempoLine(song: song, sectionID: id)] ?? "",
-                    days: Self.days(days))
+                    days: Self.days(days, in: calendar))
             }
             .sorted {
                 ($0.days.first?.day ?? .distantPast, $0.id.text) < (
@@ -175,8 +184,11 @@ public struct HeldTempoLines: Equatable, Sendable {
             }
         }
 
-        private static func days(_ days: [Date: Int]) -> [DayTempo] {
-            days.sorted { $0.key < $1.key }.map { DayTempo(day: $0.key, bpm: $0.value) }
+        /// `days`, oldest first, each starting where `calendar` starts it.
+        private static func days(_ days: [DayNumber: Int], in calendar: Calendar) -> [DayTempo] {
+            days.sorted { $0.key < $1.key }.map {
+                DayTempo(day: $0.key.start(in: calendar), bpm: $0.value)
+            }
         }
     }
 }

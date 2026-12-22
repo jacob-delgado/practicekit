@@ -59,6 +59,11 @@ public struct DayNumber: RawRepresentable, Hashable, Comparable, Sendable {
         return first..<end
     }
 
+    /// The raw values of `days`, for a read of them.
+    package static func rawValues(of days: ClosedRange<DayNumber>) -> Range<Int> {
+        days.lowerBound.rawValue..<days.upperBound.rawValue + 1
+    }
+
     /// The raw values of the days of the calendar year of the day
     /// `rawValue`.
     package static func rawValues(ofYearOf rawValue: Int) -> Range<Int> {

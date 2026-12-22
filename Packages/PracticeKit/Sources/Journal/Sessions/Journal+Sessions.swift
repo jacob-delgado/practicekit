@@ -152,8 +152,10 @@ extension Journal {
         for person: Person, in interval: DateInterval, inARow: Int,
         calendar: Calendar = .current
     ) throws -> HeldTempoLines {
-        Self.heldTempoLines(
-            of: try sessions(for: person, in: interval), inARow: inARow, calendar: calendar)
+        let days = DayNumber.rawValues(beginningIn: interval, in: calendar)
+        return Self.heldTempoLines(
+            of: try context.fetch(SessionsWanted(of: person, days: days).oldestFirst()),
+            inARow: inARow, calendar: calendar)
     }
 
     /// `sessions`' tempo held for `inARow` clean runs in a row, each day,
@@ -169,12 +171,11 @@ extension Journal {
     /// from, by session: its song's, held for `inARow` clean runs in a row
     /// of the whole song, on the latest day held before the session
     /// started, as ``heldTempoLines(for:in:inARow:calendar:)`` reads
-    /// the sessions before it. None for a session without a song, or whose
-    /// song wasn't held before it. The history is read once, however many
-    /// sessions.
+    /// the sessions before it, each on its own day. None for a session
+    /// without a song, or whose song wasn't held before it. The history is
+    /// read once, however many sessions.
     public func lastHeldTempos(
-        for person: Person, in interval: DateInterval, inARow: Int,
-        calendar: Calendar = .current
+        for person: Person, in interval: DateInterval, inARow: Int
     ) throws -> [UUID: Int] {
         let history = try sessions(
             for: person, in: DateInterval(start: .distantPast, end: interval.end))
@@ -188,7 +189,7 @@ extension Journal {
                 lastHeld[session.id] = session.songID.flatMap { lines.latestHeld(ofSong: $0) }
             }
             for session in together {
-                Self.hold(session, in: &lines, inARow: inARow, calendar: calendar)
+                Self.hold(session, in: &lines, inARow: inARow)
             }
         }
         return lastHeld
@@ -199,28 +200,28 @@ extension Journal {
     ) -> HeldTempoLines {
         var lines = HeldTempoLines.Builder()
         for session in sessions {
-            hold(session, in: &lines, inARow: inARow, calendar: calendar)
+            hold(session, in: &lines, inARow: inARow)
         }
-        return lines.lines
+        return lines.lines(in: calendar)
     }
 
     /// Adds to `lines` each tempo `session` held for `inARow` clean runs
-    /// in a row.
+    /// in a row, on its day.
     static func hold(
-        _ session: PracticeSession, in lines: inout HeldTempoLines.Builder, inARow: Int,
-        calendar: Calendar
+        _ session: PracticeSession, in lines: inout HeldTempoLines.Builder, inARow: Int
     ) {
         guard let tempo = session.song?.tempo else { return }
         hold(
-            SessionFacts(session, calendar: calendar), at: tempo,
+            SessionFacts(session), at: tempo,
             sectionNames: { session.song?.sectionNames ?? [:] }, in: &lines, inARow: inARow)
     }
 
     /// Adds to `lines` each tempo `facts` held for `inARow` clean runs in
-    /// a row, and each clean run's, read at `tempo`: its sections named
-    /// as its song names them now, by `sectionNames`, asked only once a
-    /// section is met. The song's few sections name them, not the
-    /// session's every rep: a long read holds thousands of sessions.
+    /// a row, and each clean run's, read at `tempo`, on the session's
+    /// day: its sections named as its song names them now, by
+    /// `sectionNames`, asked only once a section is met. The song's few
+    /// sections name them, not the session's every rep: a long read holds
+    /// thousands of sessions.
     static func hold(
         _ facts: SessionFacts, at tempo: SongTempo, sectionNames: () -> [SectionID: String],
         in lines: inout HeldTempoLines.Builder, inARow: Int
@@ -245,24 +246,21 @@ extension Journal {
     /// Each day's fastest tempo held for `inARow` clean runs in a row of
     /// `reps`, played back to back, each run at its slowest rep, cold runs
     /// aside: the method's measure, which one lucky run would overstate.
+    /// Each rep is on its session's day, past midnight too.
     public static func heldTempoEachDay(
-        of reps: [RepRecord], inARow: Int, calendar: Calendar = .current
-    ) -> [Date: Int] {
-        Dictionary(heldTempos(of: reps, inARow: inARow, calendar: calendar), uniquingKeysWith: max)
+        of reps: [RepRecord], inARow: Int
+    ) -> [DayNumber: Int] {
+        Dictionary(grouping: reps) { $0.step.session.day }.compactMapValues {
+            heldTempos(of: $0, inARow: inARow).max()
+        }
     }
 
     /// The tempo each run of `inARow` clean warm reps of `reps`, reps of
-    /// one step in the order played, held, by the day it ended
-    /// (``HeldRuns``).
-    static func heldTempos(
-        of reps: [RepRecord], inARow: Int, calendar: Calendar
-    ) -> [(Date, Int)] {
+    /// one step in the order played, held (``HeldRuns``).
+    static func heldTempos(of reps: [RepRecord], inARow: Int) -> [Int] {
         let songTempo = reps.first?.songTempo
         return HeldRuns.held(
-            of: reps.map { RepFacts($0, calendar: calendar) }, inARow: inARow,
-            tempo: { $0.bpm(on: songTempo) }
-        )
-        .map { ($0.day, $0.tempo) }
+            of: reps.map(RepFacts.init), inARow: inARow, tempo: { $0.bpm(on: songTempo) })
     }
 
     /// The days that begin in `interval` in `calendar` and count as

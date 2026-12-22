@@ -6,26 +6,26 @@ import PracticeVocabulary
 extension SongMomentum {
     /// A song's momentum (docs/design.md, *Today*) from `practice`, its
     /// own sessions of the recent days as the journal reads them
-    /// (``Journal/Journal/recentPractice(ofSong:for:in:inARow:calendar:)``),
-    /// each counting on the day it started by `calendar`, a section named
-    /// as the song names it now.
-    public init(recent practice: RecentSongPractice, calendar: Calendar, rules: PracticeRules) {
+    /// (``Journal/Journal/recentPractice(ofSong:for:days:inARow:calendar:)``),
+    /// each on the day it counts for, a section named as the song names it
+    /// now.
+    public init(recent practice: RecentSongPractice, rules: PracticeRules) {
         self.init(
             recent: practice.sessions, at: practice.tempo, sectionNames: practice.sectionNames,
-            calendar: calendar, rules: rules)
+            rules: rules)
     }
 
     /// A song's momentum from `recent`, its sessions of the last days,
-    /// each counting on the day it started by `calendar`: by each day's
+    /// each on the day it counts for, where it began: by each day's
     /// best clean run of the whole song and of each section played alone,
     /// cold runs included, read at `tempo`; with no tempo recorded, by
     /// whether a step on the song passed that day. A section stuck is
     /// named by `sectionNames`.
     public init(
         recent: [SessionFacts], at tempo: SongTempo?, sectionNames: [SectionID: String],
-        calendar: Calendar, rules: PracticeRules
+        rules: PracticeRules
     ) {
-        let byDay = Dictionary(grouping: recent) { calendar.startOfDay(for: $0.startedAt) }
+        let byDay = Dictionary(grouping: recent, by: \.day)
         let days = byDay.keys.sorted().map { MomentumDay(byDay[$0] ?? [], at: tempo) }
         let sections = Set(days.flatMap(\.bestOfSection.keys))
         let verdict = PracticeProgress.tempo(

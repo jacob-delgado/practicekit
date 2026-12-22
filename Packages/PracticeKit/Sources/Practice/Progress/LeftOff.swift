@@ -48,7 +48,7 @@ extension PracticeProgress {
     /// day, in any order, and `lastPlayed`, the day it was last played and
     /// the tempo then: the latest tempo held in the recent days ending
     /// `today`
-    /// (``PracticeVocabulary/PracticeMethod/recentWindow(endingAt:calendar:)``);
+    /// (``PracticeVocabulary/PracticeMethod/recentWindow(endingOn:)``);
     /// else the tempo last played at in them; else, after a break, the
     /// last tempo held before it; else none. A tempo held longer ago isn't
     /// where the song is now, and one only tried before a break is never
@@ -73,9 +73,10 @@ extension PracticeProgress {
     public static func heldLately(
         _ held: [(day: Date, bpm: Int)], today: Date, calendar: Calendar = .current
     ) -> Int? {
-        guard let recent = PracticeMethod.recentWindow(endingAt: today, calendar: calendar)
+        guard let recent = PracticeMethod.recentWindow(endingOn: DayNumber(today, in: calendar))
         else { return nil }
-        return held.filter { $0.day >= recent.start }.max { $0.day < $1.day }?.bpm
+        return held.filter { DayNumber($0.day, in: calendar) >= recent.lowerBound }
+            .max { $0.day < $1.day }?.bpm
     }
 
     /// Whether a song last played on `day`, nil if never, was left a break
@@ -84,8 +85,8 @@ extension PracticeProgress {
         sinceLastPlayedOn day: Date?, today: Date, calendar: Calendar = .current
     ) -> Bool {
         guard let day else { return true }
-        guard let recent = PracticeMethod.recentWindow(endingAt: today, calendar: calendar)
+        guard let recent = PracticeMethod.recentWindow(endingOn: DayNumber(today, in: calendar))
         else { return false }
-        return day < recent.start
+        return DayNumber(day, in: calendar) < recent.lowerBound
     }
 }

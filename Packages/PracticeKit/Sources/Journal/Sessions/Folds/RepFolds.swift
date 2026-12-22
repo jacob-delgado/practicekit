@@ -87,16 +87,15 @@ extension StepFacts {
 /// its slowest rep, which one lucky rep would overstate.
 public enum HeldRuns {
     /// The tempo each run of `inARow` clean warm reps of `reps`, in the
-    /// order played, held, by the day its last rep counts for: the
-    /// slowest of its `tempo`s. Cold runs are left aside; a miss, or a
-    /// clean rep with no tempo, starts the count again. None for an
-    /// `inARow` under 1.
+    /// order played, held: the slowest of its `tempo`s. Cold runs are
+    /// left aside; a miss, or a clean rep with no tempo, starts the count
+    /// again. None for an `inARow` under 1.
     public static func held<Tempo: Comparable>(
         of reps: [RepFacts], inARow: Int, tempo: (RepFacts) -> Tempo?
-    ) -> [(day: Date, tempo: Tempo)] {
+    ) -> [Tempo] {
         guard inARow > 0 else { return [] }
         var run: [Tempo] = []
-        var held: [(day: Date, tempo: Tempo)] = []
+        var held: [Tempo] = []
         for rep in reps where !rep.isColdRun {
             guard rep.isClean, let played = tempo(rep) else {
                 run = []
@@ -104,7 +103,7 @@ public enum HeldRuns {
             }
             run = Array((run + [played]).suffix(inARow))
             if run.count == inARow, let slowest = run.min() {
-                held.append((rep.day, slowest))
+                held.append(slowest)
             }
         }
         return held
@@ -115,8 +114,8 @@ public enum HeldRuns {
 public struct LineSpeed: Equatable, Sendable {
     /// The section; nil for the whole song.
     public let section: SectionID?
-    /// The day it counts for.
-    public let day: Date
+    /// The day it counts for: its session's.
+    public let day: DayNumber
     /// The speed, a share of full speed.
     public let speed: Double
 }
@@ -128,56 +127,56 @@ extension SessionFacts {
     }
 
     /// Each speed it held for `inARow` clean warm reps in a row of the
-    /// whole song or a section, stretch by stretch of the steps that
-    /// play its song: a plain loop or the click alone holds none.
+    /// whole song or a section, on its day, stretch by stretch of the
+    /// steps that play its song: a plain loop or the click alone holds
+    /// none.
     public func heldSpeeds(inARow: Int) -> [LineSpeed] {
         songSteps.flatMap(\.stretches).flatMap { stretch -> [LineSpeed] in
             guard stretch.coverage.makesALine else { return [] }
             return HeldRuns.held(of: stretch.reps, inARow: inARow, tempo: \.speed).map {
-                LineSpeed(section: stretch.coverage.section, day: $0.day, speed: $0.tempo)
+                LineSpeed(section: stretch.coverage.section, day: day, speed: $0)
             }
         }
     }
 
-    /// Each clean warm rep's speed over the whole song or a section, in
-    /// the steps that play its song: the day's fastest, which the held
-    /// line never shows as its own.
+    /// Each clean warm rep's speed over the whole song or a section, on
+    /// its day, in the steps that play its song: the day's fastest, which
+    /// the held line never shows as its own.
     public var cleanSpeeds: [LineSpeed] {
         songSteps.flatMap(\.stretches).flatMap { stretch -> [LineSpeed] in
             guard stretch.coverage.makesALine else { return [] }
             return stretch.reps.filter { $0.isClean && !$0.isColdRun }.compactMap { rep in
-                rep.speed.map {
-                    LineSpeed(section: stretch.coverage.section, day: rep.day, speed: $0)
-                }
+                rep.speed.map { LineSpeed(section: stretch.coverage.section, day: day, speed: $0) }
             }
         }
     }
 
-    /// Its first cold run of the whole song with a speed each day, in
-    /// the steps that play its song.
-    public var wholeSongColdRuns: [RepFacts] {
-        var days: Set<Date> = []
-        return songSteps.flatMap { step in
-            step.reps.filter { $0.isColdRun && step.covered($0) == .wholeSong && $0.speed != nil }
+    /// Its first cold run of the whole song with a speed, in the steps
+    /// that play its song: its day's, past midnight too.
+    public var wholeSongColdRun: RepFacts? {
+        songSteps.lazy.flatMap { step in
+            step.reps.lazy.filter {
+                $0.isColdRun && step.covered($0) == .wholeSong && $0.speed != nil
+            }
         }
-        .filter { days.insert($0.day).inserted }
+        .first
     }
 
-    /// The days of its cold runs over the whole song, and over a section
-    /// or a loop, in the steps that play its song; one to the click alone
-    /// is neither.
-    public var coldRunDays: (wholeSong: Set<Date>, aPart: Set<Date>) {
-        var days: (wholeSong: Set<Date>, aPart: Set<Date>) = ([], [])
+    /// Whether it played a cold run over the whole song, and over a
+    /// section or a loop, in the steps that play its song; one to the
+    /// click alone is neither.
+    public var coldRunsOver: (wholeSong: Bool, aPart: Bool) {
+        var over = (wholeSong: false, aPart: false)
         for step in songSteps {
             for rep in step.reps where rep.isColdRun {
                 switch step.covered(rep) {
-                case .wholeSong: days.wholeSong.insert(rep.day)
-                case .section, .loop: days.aPart.insert(rep.day)
+                case .wholeSong: over.wholeSong = true
+                case .section, .loop: over.aPart = true
                 case .clickAlone: continue
                 }
             }
         }
-        return days
+        return over
     }
 }
 

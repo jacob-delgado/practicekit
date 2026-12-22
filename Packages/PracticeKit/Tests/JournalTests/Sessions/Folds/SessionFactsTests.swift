@@ -22,19 +22,19 @@ struct SessionFactsTests {
         let journal = try Journal.inMemory(knowing: song)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try journal.startSession(
-            for: sam, song: song, steps: [(.song, 10)], at: Self.monday)
+            for: sam, song: song, steps: [(.song, 10)], at: Self.monday, calendar: Self.calendar)
         try journal.recordRep(
             clean: true, coldRun: false, tempo: .song(speed: 0), in: session.orderedSteps[0],
             at: Self.monday)
 
         // Act
-        let facts = SessionFacts(session, calendar: Self.calendar)
+        let facts = SessionFacts(session)
 
-        // Assert: as stored; the fold reads no speed
+        // Assert: as stored, on the session's day; the fold reads no speed
         let songRep = try #require(facts.steps.first?.reps.first)
         #expect(songRep.songSpeed == 0 && songRep.speed == nil)
         #expect(songRep.coverage == .song)
-        #expect(songRep.day == Self.calendar.startOfDay(for: Self.monday))
+        #expect(facts.day == DayNumber(Self.monday, in: Self.calendar))
     }
 
     @Test func theFactsHoldOnlyTheStepsThatPlayTheSessionsSong() throws {
@@ -58,8 +58,8 @@ struct SessionFactsTests {
         }
 
         // Act
-        let facts = SessionFacts(onTheSong, calendar: Self.calendar)
-        let noSong = SessionFacts(onNoSong, calendar: Self.calendar)
+        let facts = SessionFacts(onTheSong)
+        let noSong = SessionFacts(onNoSong)
 
         // Assert: the song's own steps, with their reps; none of a session
         // on no song
@@ -77,12 +77,11 @@ struct SessionFactsTests {
         let part = SectionID()
         let other = SectionID()
         let reps = [
-            RepFacts(isClean: true, playedAt: Self.monday, day: Self.monday),
-            RepFacts(isClean: true, playedAt: Self.monday, day: Self.monday, coverage: .loop),
-            RepFacts(isClean: true, playedAt: Self.monday, day: Self.monday, coverage: .section),
+            RepFacts(isClean: true, playedAt: Self.monday),
+            RepFacts(isClean: true, playedAt: Self.monday, coverage: .loop),
+            RepFacts(isClean: true, playedAt: Self.monday, coverage: .section),
             RepFacts(
-                isClean: true, playedAt: Self.monday, day: Self.monday, coverage: .section,
-                coveredSection: other),
+                isClean: true, playedAt: Self.monday, coverage: .section, coveredSection: other),
         ]
         let step = StepFacts(step: .partMissedMost, part: part, reps: reps)
 
@@ -102,29 +101,27 @@ struct SessionFactsTests {
         // whole song and five clean runs at 0.8, on a song or on none
         let reps =
             [
-                RepFacts(
-                    songSpeed: 0.8, isClean: true, isColdRun: true, playedAt: Self.monday,
-                    day: Self.monday)
+                RepFacts(songSpeed: 0.8, isClean: true, isColdRun: true, playedAt: Self.monday)
             ]
             + (1...5).map { minute in
                 RepFacts(
-                    songSpeed: 0.8, isClean: true, playedAt: Self.monday + Double(minute) * 60,
-                    day: Self.monday)
+                    songSpeed: 0.8, isClean: true, playedAt: Self.monday + Double(minute) * 60)
             }
         let facts = SessionFacts(
-            id: UUID(), startedAt: Self.monday, song: onASong ? SongID() : nil,
+            id: UUID(), startedAt: Self.monday, day: DayNumber(Self.monday, in: Self.calendar),
+            song: onASong ? SongID() : nil,
             steps: [StepFacts(step: .review, reps: reps), StepFacts(step: .hearIt, reps: reps)])
 
         // Act
         let held = facts.heldSpeeds(inARow: 5)
         let clean = facts.cleanSpeeds
-        let coldRuns = facts.wholeSongColdRuns
-        let coldRunDays = facts.coldRunDays
+        let coldRun = facts.wholeSongColdRun
+        let coldRunsOver = facts.coldRunsOver
 
         // Assert: none of another step's runs counts as the song's
         #expect(held.isEmpty)
         #expect(clean.isEmpty)
-        #expect(coldRuns.isEmpty)
-        #expect(coldRunDays.wholeSong.isEmpty && coldRunDays.aPart.isEmpty)
+        #expect(coldRun == nil)
+        #expect(!coldRunsOver.wholeSong && !coldRunsOver.aPart)
     }
 }

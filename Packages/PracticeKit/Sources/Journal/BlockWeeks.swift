@@ -141,21 +141,16 @@ extension Journal {
     /// leaving, and the best tempo they held for `inARow` clean runs in a
     /// row over the whole song, as their reps say, by the song each
     /// step's session works on.
-    fileprivate static func songs(
-        in steps: [SessionStep],
-        inARow: Int, calendar: Calendar
-    ) -> [SongID: SongWeek] {
+    fileprivate static func songs(in steps: [SessionStep], inARow: Int) -> [SongID: SongWeek] {
         var weeks: [SongID: SongWeek] = [:]
         for step in steps {
             guard let song = step.session.songID else { continue }
             let stretches = step.stretches
             let held = stretches.filter { $0.coverage == .wholeSong }
-                .flatMap { heldTempos(of: $0.reps, inARow: inARow, calendar: calendar) }
-                .map { $0.1 }
+                .flatMap { heldTempos(of: $0.reps, inARow: inARow) }
             let sections = stretches.compactMap { stretch -> HeldSection? in
                 guard case .section(_, let name) = stretch.coverage,
-                    let bpm = heldTempos(of: stretch.reps, inARow: inARow, calendar: calendar)
-                        .map({ $0.1 }).max()
+                    let bpm = heldTempos(of: stretch.reps, inARow: inARow).max()
                 else { return nil }
                 return HeldSection(name: name, bpm: bpm)
             }
@@ -222,8 +217,7 @@ private struct BlockReading {
             // Planned isn't practiced.
             practicedScales: steps.contains { $0.kind == .scale && $0.wasReached },
             songs: Journal.songs(
-                in: steps.filter { $0.playsTheSessionsSong && $0.wasReached },
-                inARow: inARow, calendar: calendar),
+                in: steps.filter { $0.playsTheSessionsSong && $0.wasReached }, inARow: inARow),
             metGoal: goalDays > 0 && practice.count >= goalDays)
     }
 }
