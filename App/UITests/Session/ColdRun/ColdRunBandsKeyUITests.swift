@@ -45,7 +45,8 @@ final class ColdRunBandsKeyUITests: UITestCase {
         XCTAssertFalse(
             app.buttons.matching(capoOffer).firstMatch.exists, "no capo offered for the run's Key")
         let easier = NSPredicate(
-            format: "label BEGINSWITH 'Easier with' OR value BEGINSWITH 'Easier with'")
+            format: "label BEGINSWITH 'Easier with' OR value BEGINSWITH 'Easier with' "
+                + "OR label BEGINSWITH 'Easiest with' OR value BEGINSWITH 'Easiest with'")
         XCTAssertFalse(app.staticTexts.matching(easier).firstMatch.exists, "nor named")
 
         // Act: a capo of the person's own, put on in Tuning and Capo, then
