@@ -1,10 +1,23 @@
 import SwiftUI
 
+// Type has three roles, one face each (App/CLAUDE.md, *Type*): a screen's
+// own title is the serif, and only here does SwiftLint's
+// serif_only_in_titles let it be written.
 extension Font {
-    /// A screen's title, in New York, Apple's serif, as in the approved
+    /// A page's title, in New York, Apple's serif, as in the approved
     /// design: it marks where you are; everything else stays in the system
     /// font.
     static let pageTitle = Font.system(.largeTitle, design: .serif, weight: .bold)
+
+    /// The title of a pane inside a page (the song in the player, a key or
+    /// mode opened in Learn) or of a window that isn't a page (the Review
+    /// window's person's practice): New York, a size under a page's.
+    static let paneTitle = Font.system(.title, design: .serif, weight: .bold)
+
+    /// Every sheet's title, in the system font: a sheet is presented over a
+    /// screen, as the Mac's own dialogs are, so it never takes the serif
+    /// that marks where you are.
+    static let sheetTitle = Font.title2.bold()
 }
 
 /// A screen's title with its controls (a range, a rig, a button or two):

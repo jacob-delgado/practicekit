@@ -77,8 +77,7 @@ struct ShareReportSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("Share Practice Report")
-                .font(.system(.title2, design: .serif, weight: .bold))
+            Text("Share Practice Report").font(.sheetTitle)
             Text(
                 "Your sessions, steps and song statuses for these days. Songs go by name: the songs' own audio is never sent, only your recordings if you include them."
             )

@@ -239,7 +239,7 @@ private struct AddSongsSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Add Songs").font(.headline)
+            Text("Add Songs").font(.sheetTitle)
             List(songs) { song in
                 Toggle(
                     song.name,

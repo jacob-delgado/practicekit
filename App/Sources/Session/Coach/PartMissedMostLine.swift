@@ -73,7 +73,7 @@ struct ChoosePartSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Choose a Part").font(.headline)
+            Text("Choose a Part").font(.sheetTitle)
             Text("What would you like to work on for the rest of this step?")
                 .fixedSize(horizontal: false, vertical: true)
             Picker("Part", selection: $choice) {

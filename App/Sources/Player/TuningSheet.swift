@@ -14,7 +14,7 @@ struct TuningSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text("Tuning and Capo").font(.title2.weight(.semibold))
+            Text("Tuning and Capo").font(.sheetTitle)
                 .accessibilityAddTraits(.isHeader)
                 .padding(.horizontal, TempoSheet.formInset)
             // What the person does first, then how to play along; how the

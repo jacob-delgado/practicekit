@@ -150,6 +150,19 @@ custom_rules:
     included: '/App/Sources/'
     message: "Name the control by its hidden label alone: macOS joins an .accessibilityLabel to it, so VoiceOver reads both (App/CLAUDE.md, Accessibility)."
     severity: error
+  # Type has three roles, one face each: New York, Apple's serif, is only
+  # a screen's own title, so a person tells a page from a dialog over it
+  # at a glance; sheets and everything else are the system font
+  # (App/CLAUDE.md, Type has three roles). PageTitle.swift declares the
+  # serif titles' fonts; nothing else names the design.
+  serif_only_in_titles:
+    name: Serif outside a screen's title
+    regex: 'design:\s*\.serif\b|\.fontDesign\(\s*\.serif\b'
+    included: '/App/Sources/'
+    excluded: '/App/Sources/Library/PageTitle\.swift$'
+    excluded_match_kinds: *not_code
+    message: "New York is a screen's own title only: use Font.pageTitle or Font.paneTitle there, Font.sheetTitle for a sheet's title, and the system font elsewhere (App/CLAUDE.md, Type has three roles)."
+    severity: error
   # Only the journal touches its store: elsewhere a model is read through
   # its public faces and changed through a Journal function, so a write's
   # rules hold (Sources/Journal/CLAUDE.md, Models are read-only outside
