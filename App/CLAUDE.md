@@ -398,10 +398,17 @@ The root's binding references apply; these are the decisions already made:
   control hidden and named again, whatever its label's form or words:
   the name after `.labelsHidden()`, on its line or a line of its own,
   with only lines that start with a modifier, a comment or an argument
-  carried on (`"`, `)` or `+`) between, up to a line holding an
-  `.accessibilityElement` (`.frame(width: 80).accessibilityElement(…)`
-  too), past which the name is a container's own. It
-  doesn't see anything else on `.labelsHidden()`'s line
+  carried on (`"`, `)` or `+`) between, up to a line whose own chain
+  makes the view an element (`.accessibilityElement(…)`,
+  `.frame(width: 80).accessibilityElement(…)` or
+  `.overlay { Color.clear }.accessibilityElement(…)`), past which the
+  name is a container's own; never at one inside a closure (an
+  `.overlay`'s), a nested argument
+  (`.background(Color.clear.accessibilityElement())`), a string or a
+  comment. Before an element, an argument or closure holding
+  parentheses or braces of its own (`.frame(width: max(a, b))`) isn't
+  skipped, so the name is refused: put the element on a line of its
+  own. It doesn't see anything else on `.labelsHidden()`'s line
   (`.labelsHidden().frame(width: 80)`, a comment), the name on a line a
   modifier starts (`.frame(width: 80).accessibilityLabel(…)`), a
   modifier between whose closure or argument runs on in a line starting

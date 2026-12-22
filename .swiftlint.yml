@@ -146,7 +146,11 @@ custom_rules:
   # go unchecked (App/CLAUDE.md, Accessibility).
   label_named_twice:
     name: Hidden label named again
-    regex: '\.labelsHidden\(\)(?:\n[ \t]*+(?![^\n]*\.accessibilityElement\()(?:\.(?!accessibilityLabel\()|//|[")+])[^\n]*+)*+\s*\.accessibilityLabel\('
+    # The scan stops at a line whose chain makes the view an element, a
+    # modifier's own argument or one-line closure skipped when it holds no
+    # parentheses or braces of its own; never at one inside a closure, a
+    # nested argument, a string or a comment.
+    regex: '\.labelsHidden\(\)(?:\n[ \t]*+(?!(?:[^\n({/"]|\([^\n()]*\)|\{[^\n{}]*\})*\.accessibilityElement\()(?:\.(?!accessibilityLabel\()|//|[")+])[^\n]*+)*+\s*\.accessibilityLabel\('
     included: '/App/Sources/'
     message: "Name the control by its hidden label alone: macOS joins an .accessibilityLabel to it, so VoiceOver reads both (App/CLAUDE.md, Accessibility)."
     severity: error
