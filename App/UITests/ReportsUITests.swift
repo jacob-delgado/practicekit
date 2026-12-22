@@ -172,9 +172,10 @@ final class ReportsUITests: UITestCase {
     }
 
     /// A day's notes show what they say, so the person knows which to keep
-    /// private without remembering each by date; and Share… opens the
-    /// system's share menu on the report. Which notes are read is
-    /// DaysToShareTests'; the sheet showing them is the glue.
+    /// private without remembering each by date, and its switch is in
+    /// sight, not a sliver of it; and Share… opens the system's share menu
+    /// on the report. Which notes are read is DaysToShareTests'; the sheet
+    /// showing them is the glue.
     @MainActor
     func testAReportCanBeSharedThroughTheShareMenu() throws {
         // Arrange: a session today with a note
@@ -191,10 +192,11 @@ final class ReportsUITests: UITestCase {
         app.menuItems["Share Practice Report…"].click()
 
         // Assert: the note, saying what it says, to keep private or not
-        XCTAssertTrue(
-            app.sheets.checkBoxes.matching(
-                NSPredicate(format: "label CONTAINS 'Chorus change still slow'")
-            ).firstMatch.appears(within: 5))
+        let note = app.sheets.checkBoxes.matching(
+            NSPredicate(format: "label CONTAINS 'Chorus change still slow'")
+        ).firstMatch
+        XCTAssertTrue(note.appears(within: 5))
+        XCTAssertTrue(note.isHittable, "the note is in sight, not a sliver of it")
         let share = app.sheets.buttons["Share…"]
         XCTAssertTrue(share.isEnabled)
         // AppKit's own name for the share picker's popover. Not any menu:
