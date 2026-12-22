@@ -227,6 +227,9 @@ enum JournalSetUp: String {
     /// The first note of a song moved to the Trash is refused as invalid,
     /// the journal carrying on.
     case trashNoteRefused = "trash-note-refused"
+    /// The first status set of a song is refused as invalid, the journal
+    /// carrying on.
+    case statusRefused = "status-refused"
     /// It was kept in an earlier version, which the launch sets aside.
     case earlierVersion = "earlier-version"
     /// The library keeps a journal of its own, as builds before kept it.

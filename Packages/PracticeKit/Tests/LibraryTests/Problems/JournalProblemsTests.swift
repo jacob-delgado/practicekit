@@ -11,13 +11,25 @@ struct JournalProblemsTests {
     /// What a journal that closed throws, as the journal's own failures
     /// stand for here.
     private struct JournalClosed: Error {}
+    /// What the journal throws for a change it refused as invalid.
+    private struct RefusedAsInvalid: Error {}
     private struct DiskFull: Error {}
 
     private static let speed = URL(filePath: "/Library/Songs/Harbor Road/practice.json")
+    private static let refused =
+        "PracticeKit couldn't save this change, and trying again won't help. Everything saved "
+        + "before it is safe."
 
-    /// Problems that tell the journal's failures by ``JournalClosed``.
+    /// Problems that tell the journal's failures by ``JournalClosed`` and
+    /// ``RefusedAsInvalid``.
     private static func problems() -> LibraryProblems {
-        LibraryProblems { $0 is JournalClosed }
+        LibraryProblems { error in
+            switch error {
+            case is JournalClosed: .other
+            case is RefusedAsInvalid: .refusedAsInvalid
+            default: nil
+            }
+        }
     }
 
     @Test func aSaveThatFailedInTheJournalGoesAsItCloses() {
@@ -147,5 +159,99 @@ struct JournalProblemsTests {
 
         // Assert
         #expect(problems.message?.hasPrefix("Couldn't read your songs' keys ") == true)
+    }
+
+    /// A change the journal refused as invalid, which it would refuse
+    /// again: nothing can do it, and the journal carries on.
+    @Test func aChangeRefusedAsInvalidIsSaidWithoutTryAgain() {
+        // Arrange
+        let problems = Self.problems()
+
+        // Act
+        let worked = problems.attempt(.notSaved("your goal")) { throw RefusedAsInvalid() }
+
+        // Assert
+        #expect(!worked)
+        #expect(problems.message == Self.refused)
+        #expect(!problems.canTryAgain)
+        #expect(problems.canDismiss)
+        #expect(problems.toShowInFinder.isEmpty)
+    }
+
+    @Test func quitAsksNothingOfAChangeRefusedAsInvalid() {
+        // Arrange
+        let problems = Self.problems()
+        var tries = 0
+        problems.attempt(.notSaved("your goal")) {
+            tries += 1
+            throw RefusedAsInvalid()
+        }
+
+        // Act
+        let nothingLost = problems.saveBeforeLeaving()
+
+        // Assert
+        #expect(nothingLost)
+        #expect(!problems.wouldLoseSaves)
+        #expect(problems.lost(by: .quitting) == nil)
+        #expect(tries == 1)
+    }
+
+    /// The failed save is said first, as Try Again makes it; the refused
+    /// change once nothing else is.
+    @Test func tryAgainRedoesOnlyTheSaveThatFailedBesideARefusedChange() {
+        // Arrange
+        let problems = Self.problems()
+        var refusedTries = 0
+        var diskFull = true
+
+        // Act: a change refused, then a save that failed
+        problems.attempt(.notSaved("your goal")) {
+            refusedTries += 1
+            throw RefusedAsInvalid()
+        }
+        problems.attempt(.notSaved("your rep")) { if diskFull { throw DiskFull() } }
+
+        // Assert: the save that failed said, with Try Again
+        #expect(problems.message?.hasPrefix("Couldn't save your rep. ") == true)
+        #expect(problems.canTryAgain)
+
+        // Act: Try Again, the disk freed
+        diskFull = false
+        problems.tryAgain()
+
+        // Assert: the refused change said, never tried again
+        #expect(problems.message == Self.refused)
+        #expect(!problems.canTryAgain)
+        #expect(refusedTries == 1)
+    }
+
+    @Test func dismissForgetsAChangeRefusedAsInvalid() {
+        // Arrange
+        let problems = Self.problems()
+        problems.attempt(.notSaved("your goal")) { throw RefusedAsInvalid() }
+
+        // Act
+        problems.dismiss()
+
+        // Assert
+        #expect(problems.message == nil)
+        #expect(!problems.wouldLoseSaves)
+    }
+
+    /// A screen opened on a subject whose change was refused shows what
+    /// was saved, as nothing waits to save over it.
+    @Test func aChangeRefusedAsInvalidIsNoSaveWaiting() {
+        // Arrange
+        let problems = Self.problems()
+
+        // Act
+        problems.attempt(
+            .notSaved("speed", ofSong: "Harbor Road", subject: Self.speed), keeping: 0.75
+        ) { throw RefusedAsInvalid() }
+
+        // Assert
+        #expect(!problems.isSaveWaiting(of: Self.speed))
+        #expect(problems.unsaved(of: Self.speed) == nil)
     }
 }

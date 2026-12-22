@@ -7,7 +7,8 @@
     /// as it opens, and how it starts when a test asks
     /// (`PRACTICEKIT_UI_TEST_JOURNAL`): one that can't open (`unopenable`),
     /// a save that fails (`save-fails`), a Trash note refused
-    /// (`trash-note-refused`), one of an earlier version
+    /// (`trash-note-refused`), a song's status refused
+    /// (`status-refused`), one of an earlier version
     /// (`earlier-version`), or one the library keeps (`kept-in-library`).
     @MainActor
     enum UITestJournal {
@@ -74,6 +75,22 @@
         static func refuseTrashNoteIfAsked() throws {
             guard trashNoteRefused, !hasRefusedTrashNote else { return }
             hasRefusedTrashNote = true
+            throw Journal.Failure.notSaved
+        }
+
+        /// Whether the test asks for the first status set of a song to be
+        /// refused.
+        private static let statusRefused =
+            ProcessInfo.processInfo.environment["PRACTICEKIT_UI_TEST_JOURNAL"]
+            == "status-refused"
+        private static var hasRefusedStatus = false
+
+        /// Throws before the first status set of a song, when the test
+        /// asks, as the store refuses a save as invalid: the journal
+        /// carries on, and the next status goes through.
+        static func refuseStatusIfAsked() throws {
+            guard statusRefused, !hasRefusedStatus else { return }
+            hasRefusedStatus = true
             throw Journal.Failure.notSaved
         }
 

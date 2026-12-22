@@ -109,6 +109,14 @@ private func failedSave() -> LibraryProblems {
         .preferredColorScheme(.dark)
 }
 
+#Preview("A change the journal refused as invalid") {
+    let problems = LibraryProblems { _ in .refusedAsInvalid }
+    problems.attempt(.notSaved("your goal")) {
+        throw CocoaError(.validationMissingMandatoryProperty)
+    }
+    return bannerPreview(problems)
+}
+
 #Preview("A song's folder that couldn't be opened") {
     let problems = LibraryProblems()
     problems.attempt(.songsNotListed(by: "the preview")) {

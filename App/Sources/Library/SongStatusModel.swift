@@ -61,6 +61,9 @@ final class SongStatusModel {
         guard let person else { return }
         let songID = song.id
         problems.attempt(.notSaved("group", ofSong: song.name, subject: songID)) { [self] in
+            #if DEBUG
+                try UITestJournal.refuseStatusIfAsked()
+            #endif
             try journal.setStatus(status, of: songID, for: person)
             refresh()
         }
