@@ -569,10 +569,12 @@ the flow, and its doc comment lists what else it checks along the way.
   view hierarchy position.
 - Match a text's words by `label == %@ OR value == %@`, as macOS gives
   them as either; a subscript (`staticTexts[words]`) matches too, up to
-  128 characters. Take the query's `element(boundBy: 0)`, not its
-  `firstMatch`, for a title inside a group carrying the same words, as
-  `EmptyStateView`'s does: there `firstMatch` never exists though the
-  query's `count` is 1.
+  128 characters. For a heading, which every title is (its style makes
+  it one, *Type has three roles*, as `EmptyStateView`'s is), take the
+  predicate query's `element(boundBy: 0)`, or use the subscript, never
+  the query's `firstMatch`: there `firstMatch` never exists though the
+  query's `count` is 1. The scale step's title, in no group of its own,
+  showed it on CI (2026-12-22), as the empty state's had.
 - A new screen arrives with a UI test that reaches it and audits it.
 - Never assert on a state that lasts less than the wait: freeze it first
   (pause, stop, or step by key) and then read it. A clock reading that shows
