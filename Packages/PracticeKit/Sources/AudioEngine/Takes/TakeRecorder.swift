@@ -14,9 +14,10 @@ final class TakeRecorder {
     private let engine: AVAudioEngine
     private var sink: AVAudioSinkNode?
     private var capture: Capture?
-    /// The capture the input thread writes into. A capture replaced is
-    /// kept a start longer: the input thread may still hold it for one
-    /// callback, and must never be the one to free it.
+    /// The capture the input thread writes into. One it took is kept
+    /// until it has taken a later one, however many starts come between
+    /// its callbacks: it may still hold it, and must never be the one to
+    /// free it.
     private let slot = Handoff<Capture>()
     private var samples: [Float] = []
     private var startAnchor: TakeAnchor?
