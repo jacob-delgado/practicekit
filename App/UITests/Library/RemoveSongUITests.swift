@@ -118,8 +118,10 @@ final class RemoveSongUITests: UITestCase {
         // Act: moved
         app.buttons["Move to Trash"].click()
 
-        // Assert: closed, and gone from the list
+        // Assert: closed, and gone from the list, the window titled for
+        // the songs
         XCTAssertTrue(app.staticTexts["Choose a Song"].appears(within: 10))
+        XCTAssertTrue(app.windows["Songs"].appears(within: 5), "the window titled Songs")
         XCTAssertTrue(app.listsInTheTrashOnly("Song B"), "it's in the Trash, and only there")
         XCTAssertTrue(songs.staticTexts["Song A"].exists)
     }
