@@ -6,7 +6,7 @@ extension PracticeReport {
     /// review: the days practiced and the minutes against the plan, the
     /// cold runs clean, each chord change's first, best and last minute
     /// timed, and how the sessions felt. "Practiced on 4 days: 95 of 120
-    /// min", "Cold runs clean: 3 of 5", "Chord changes in a minute, G→C:
+    /// minutes", "Cold runs clean: 3 of 5", "Chord changes in a minute, G→C:
     /// first 18, best 22, last 19", "Felt: 1 too hard, 3 about right". A
     /// line with nothing to say is left out, and with no session, all.
     /// Days are the person's, in their time zone.
@@ -23,7 +23,7 @@ extension PracticeReport {
     }
 
     /// What a review says above `session`'s steps, its day named where
-    /// the person lives: "Monday, Dec 7: 22 of 30 min, Basket Case
+    /// the person lives: "Monday, Dec 7: 22 of 30 minutes, Basket Case
     /// (full speed 92 BPM), stopped early, felt about right".
     public func heading(of session: Session) -> String {
         let day = name(ofDay: session.startedAt)
@@ -39,11 +39,17 @@ extension PracticeReport {
         let felt = session.feeling.map {
             ", felt \($0.wordInSentence)"
         }
-        return
-            "\(day): \(session.practicedMinutes) of \(session.plannedMinutes) min\(song ?? "")\(ended)\(felt ?? "")"
+        let minutes = "\(session.practicedMinutes) of \(Self.minutes(session.plannedMinutes))"
+        return "\(day): \(minutes)\(song ?? "")\(ended)\(felt ?? "")"
     }
 
-    /// "Practiced on 4 days: 95 of 120 min", the seconds added before
+    /// `count` minutes, spelled out, as a sentence says them: "1 minute",
+    /// "30 minutes".
+    private static func minutes(_ count: Int) -> String {
+        "\(count) \(count == 1 ? "minute" : "minutes")"
+    }
+
+    /// "Practiced on 4 days: 95 of 120 minutes", the seconds added before
     /// they are rounded: four sittings of 7 min 30 s are 30 min, not 32.
     /// A session is never counted past a day, as a report from another
     /// Mac can say any number.
@@ -55,7 +61,8 @@ extension PracticeReport {
         let practiced = Int((seconds.reduce(0, +) / 60).rounded())
         let planned = sessions.map { Int(Self.withinADay(Double($0.plannedMinutes) * 60) / 60) }
             .reduce(0, +)
-        return "Practiced on \(days) \(days == 1 ? "day" : "days"): \(practiced) of \(planned) min"
+        return
+            "Practiced on \(days) \(days == 1 ? "day" : "days"): \(practiced) of \(Self.minutes(planned))"
     }
 
     /// `seconds`, no fewer than none and no more than a day's.

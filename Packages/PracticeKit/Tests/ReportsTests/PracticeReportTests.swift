@@ -312,7 +312,7 @@ struct PracticeReportTests {
 
         // Assert: what it says can't be read as a number to count by
         #expect(read.cleanInARow == 5)
-        #expect(read.summary().first == "Practiced on 2 days: 2880 of 2880 min")
+        #expect(read.summary().first == "Practiced on 2 days: 2880 of 2880 minutes")
         #expect(read.tempoTrends().isEmpty)
     }
 
