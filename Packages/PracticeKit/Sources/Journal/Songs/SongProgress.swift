@@ -93,4 +93,26 @@ public struct SongTime: Equatable, Sendable {
     public let playingSeconds: Double
     /// Sessions or plays after the song reached Can play.
     public let revisits: Int
+    /// When the song first reached Can play, which revisits count from;
+    /// nil before it has.
+    public let canPlaySince: Date?
+
+    /// The time with `play` added, as a read once `play` is kept would
+    /// say: its seconds as practice if counted so, else as playing, and a
+    /// revisit if it began after the song reached Can play. A screen
+    /// holding the time adds what it keeps so, rather than read it all
+    /// again.
+    public func adding(_ play: PlayTime) -> SongTime {
+        SongTime(
+            practiceSeconds: practiceSeconds + (play.countsAsPractice ? play.seconds : 0),
+            playingSeconds: playingSeconds + (play.countsAsPractice ? 0 : play.seconds),
+            revisits: revisits + (isRevisit(at: play.startedAt) ? 1 : 0),
+            canPlaySince: canPlaySince)
+    }
+
+    /// Whether time begun at `start` came back to the song after it
+    /// reached Can play.
+    func isRevisit(at start: Date) -> Bool {
+        canPlaySince.map { start > $0 } ?? false
+    }
 }
