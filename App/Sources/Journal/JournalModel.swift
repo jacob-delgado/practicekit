@@ -151,7 +151,7 @@ final class JournalModel {
         let passes = try journal.gatePartPasses(for: person).map {
             GatePass(scaleID: $0.scaleID, part: $0.part, at: $0.at)
         }
-        let slips = try journal.scaleColdRuns(for: person).values.joined().compactMap { run in
+        let slips = try journal.scaleSlips(for: person).compactMap { run in
             run.relearnedPart.map { GatePass(scaleID: run.scaleID, part: $0, at: run.at) }
         }
         return weeks.filter(\.practicedScales).reduce(into: [:]) { scales, week in

@@ -277,6 +277,6 @@ extension TimingScreens {
             for: person, at: now, blockWeeks: Self.blockWeeks, goalDays: Self.weeklyDays,
             inARow: Self.inARow)
         _ = try journal.gatePartPasses(for: person)
-        _ = try journal.scaleColdRuns(for: person)
+        _ = try journal.scaleSlips(for: person)
     }
 }

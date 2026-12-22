@@ -120,4 +120,27 @@ struct ScaleColdRunTests {
         #expect(try journal.rowCounts()["ScaleColdRun"] == 0)
     }
 
+    @Test func theSlipsAreTheRunsThatPutAPartBack() throws {
+        // Arrange: Sam's clean run, a miss and a slip of Am-1, and Alex's
+        // slip of it
+        let (journal, sam) = try Self.passed()
+        let alex = try journal.addPerson(named: "Alex", role: .student)
+        for part in Self.gate {
+            try journal.pass(part, of: "Am-1", allParts: Self.gate, for: alex, at: Self.monday)
+        }
+        try journal.recordColdRun(of: "Am-1", clean: true, for: sam, at: Self.monday + Self.aDay)
+        try journal.recordColdRun(
+            of: "Am-1", clean: false, for: sam, at: Self.monday + 2 * Self.aDay)
+        try journal.recordSlip(
+            of: "Am-1", relearning: "two", for: sam, at: Self.monday + 3 * Self.aDay)
+        try journal.recordSlip(of: "Am-1", relearning: "one", for: alex, at: Self.monday)
+
+        // Act
+        let slips = try journal.scaleSlips(for: sam)
+
+        // Assert: the slips among every run of Sam's
+        let everyRun = try journal.scaleColdRuns(for: sam).values.joined()
+        #expect(slips == everyRun.filter { $0.relearnedPart != nil })
+        #expect(slips.map(\.relearnedPart) == ["two"])
+    }
 }
