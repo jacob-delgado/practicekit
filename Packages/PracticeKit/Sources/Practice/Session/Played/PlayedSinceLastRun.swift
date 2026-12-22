@@ -102,10 +102,26 @@ public struct PlayedSinceLastRun: Equatable, Sendable {
     public func covered(by rep: Rep) -> PlayedStretch? {
         guard let most = runsStretch else { return nil }
         guard case .wholeSong = most.stretch, rep == .clean else { return most.stretch }
-        let heard = wholeSongPlayed.reduce(0) { $0 + $1.upperBound - $1.lowerBound }
-        if heard >= Self.wholeSongShare * songSeconds { return .wholeSong }
+        if coversTheWholeSong { return .wholeSong }
         guard let first = wholeSongPlayed.first, let last = wholeSongPlayed.last else { return nil }
         return .loop(LoopedPassage(seconds: first.lowerBound...last.upperBound, leeway: leeway))
+    }
+
+    /// Whether a clean run played on with no loop from `start` seconds to
+    /// the song's end can be the whole song's (``covered(by:)``): what was
+    /// played with no loop since the last run, with the rest of the song
+    /// from `start`, covers ``wholeSongShare`` of it.
+    public func cleanRunCanBeTheWholeSong(playingOnFrom start: Double) -> Bool {
+        var playedOn = self
+        playedOn.addWholeSong(min(max(0, start), songSeconds)...songSeconds)
+        return playedOn.coversTheWholeSong
+    }
+
+    /// Whether what was played with no loop covers ``wholeSongShare`` of
+    /// the song.
+    private var coversTheWholeSong: Bool {
+        let heard = wholeSongPlayed.reduce(0) { $0 + $1.upperBound - $1.lowerBound }
+        return heard >= Self.wholeSongShare * songSeconds
     }
 
     /// How the run sounded: the last pass over the stretch the run

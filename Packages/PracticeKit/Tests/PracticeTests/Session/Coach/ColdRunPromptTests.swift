@@ -37,25 +37,70 @@ struct ColdRunPromptTests {
                 + "72 BPM, where you left off. A miss is normal: it shows what to work on today.")
     }
 
+    /// What was played of a 3-minute song since the last run: `parts`,
+    /// in seconds, over `stretch`.
+    private static func played(
+        _ parts: [ClosedRange<Double>], over stretch: PlayedStretch = .wholeSong
+    ) -> PlayedSinceLastRun {
+        var played = PlayedSinceLastRun(songSeconds: 180, leeway: 2)
+        for part in parts {
+            played.played(
+                from: part.lowerBound, to: part.upperBound, over: stretch,
+                sounding: PlayedSound(tempoBPM: 120, guitarHeard: false))
+        }
+        return played
+    }
+
     /// Counted in past the song's first quarter, as a click in the
     /// count-in counts it in again from there, a run can't cover the three
-    /// quarters a run of the whole song needs: it says so as it counts in,
-    /// before the person plays on for a run that won't count.
-    @Test(arguments: [(90.0, "1:30"), (46.5, "0:46")])
-    func aRunCountedInPastTheFirstQuarterSaysItWontCount(from start: Double, said clock: String) {
+    /// quarters a clean run of the whole song needs: it says so as it
+    /// counts in, before the person plays on for a clean run that won't
+    /// count as one. So it is with a little of the song played since the
+    /// last run, with only what the run plays again, or with a loop.
+    @Test(arguments: [
+        (90.0, [], "1:30"), (46.5, [], "0:46"), (90.0, [0.0...30.0], "1:30"),
+        (90.0, [100.0...170.0], "1:30"),
+    ])
+    func aRunCountedInPastTheFirstQuarterSaysACleanRunWontCount(
+        from start: Double, after parts: [ClosedRange<Double>], said clock: String
+    ) {
+        // Arrange
+        let played = Self.played(parts)
+
         // Act
-        let said = ColdRunPrompt.notTheWholeSong(from: start, of: 180)
+        let said = ColdRunPrompt.notTheWholeSong(from: start, after: played)
 
         // Assert
         #expect(
-            said == "From \(clock) this run isn't the whole song, so it won't count. Go back to "
-                + "the start to count in from the top.")
+            said == "From \(clock) a clean run won't count as the whole song. Go back to the "
+                + "start to count in from the top.")
     }
 
-    @Test(arguments: [0.0, 45.0])
-    func aRunCountedInWithinTheFirstQuarterSaysNothing(from start: Double) {
+    @Test func aLoopPlayedBeforeTheRunLeavesItSaid() {
+        // Arrange
+        let played = Self.played(
+            [0.0...60.0], over: .loop(LoopedPassage(seconds: 0...60, leeway: 2)))
+
         // Act
-        let said = ColdRunPrompt.notTheWholeSong(from: start, of: 180)
+        let said = ColdRunPrompt.notTheWholeSong(from: 90, after: played)
+
+        // Assert
+        #expect(said != nil)
+    }
+
+    /// Within the first quarter, or later where the song played before
+    /// the run with no loop makes up the rest (the first minute played to
+    /// check the sound, then the run counted in from 1:30: a clean run
+    /// covers 2:30 of 3:00), a clean run can count: nothing is said.
+    @Test(arguments: [(0.0, []), (45.0, []), (90.0, [0.0...60.0]), (90.0, [0.0...45.0])])
+    func aRunThatCanCountAsTheWholeSongSaysNothing(
+        from start: Double, after parts: [ClosedRange<Double>]
+    ) {
+        // Arrange
+        let played = Self.played(parts)
+
+        // Act
+        let said = ColdRunPrompt.notTheWholeSong(from: start, after: played)
 
         // Assert
         #expect(said == nil)
