@@ -192,19 +192,33 @@ extension Journal {
         _ session: PracticeSession, in lines: inout HeldTempoLines.Builder, inARow: Int,
         calendar: Calendar
     ) {
-        guard let song = session.songID else { return }
-        for step in session.orderedSteps where step.playsTheSessionsSong {
-            for stretch in step.stretches where stretch.coverage != .loop {
-                for (day, bpm) in heldTempos(of: stretch.reps, inARow: inARow, calendar: calendar) {
-                    lines.hold(bpm, on: day, over: stretch.coverage, of: song)
-                }
-                for rep in stretch.reps where rep.isClean && !rep.isColdRun {
-                    guard let bpm = rep.tempoBPM else { continue }
-                    lines.play(
-                        bpm, on: calendar.startOfDay(for: rep.playedAt), over: stretch.coverage,
-                        of: song)
-                }
-            }
+        guard let tempo = session.song?.tempo else { return }
+        hold(
+            SessionFacts(session, calendar: calendar), of: session, at: tempo, in: &lines,
+            inARow: inARow)
+    }
+
+    /// Adds to `lines` each tempo `facts`, `session`'s, held for `inARow`
+    /// clean runs in a row, and each clean run's, read at `tempo`: its
+    /// sections named as `session` names them now.
+    static func hold(
+        _ facts: SessionFacts, of session: PracticeSession, at tempo: SongTempo,
+        in lines: inout HeldTempoLines.Builder, inARow: Int
+    ) {
+        guard let song = facts.song else { return }
+        var names: [SectionID: String]?
+        func coverage(_ section: SectionID?) -> RepCoverage {
+            guard let section else { return .wholeSong }
+            if names == nil { names = session.sectionNames }
+            return .section(id: section, name: names?[section] ?? "")
+        }
+        for held in facts.heldSpeeds(inARow: inARow) {
+            guard let bpm = tempo.bpm(atSpeed: held.speed) else { continue }
+            lines.hold(bpm, on: held.day, over: coverage(held.section), of: song)
+        }
+        for played in facts.cleanSpeeds {
+            guard let bpm = tempo.bpm(atSpeed: played.speed) else { continue }
+            lines.play(bpm, on: played.day, over: coverage(played.section), of: song)
         }
     }
 
@@ -217,25 +231,18 @@ extension Journal {
         Dictionary(heldTempos(of: reps, inARow: inARow, calendar: calendar), uniquingKeysWith: max)
     }
 
-    /// The tempo each run of `inARow` clean warm reps of `reps`, in the
-    /// order played, held, by the day it ended.
+    /// The tempo each run of `inARow` clean warm reps of `reps`, reps of
+    /// one step in the order played, held, by the day it ended
+    /// (``HeldRuns``).
     static func heldTempos(
         of reps: [RepRecord], inARow: Int, calendar: Calendar
     ) -> [(Date, Int)] {
-        guard inARow > 0 else { return [] }
-        var run: [RepRecord] = []
-        var held: [(Date, Int)] = []
-        for rep in reps where !rep.isColdRun {
-            guard rep.isClean, rep.tempoBPM != nil else {
-                run = []
-                continue
-            }
-            run = Array((run + [rep]).suffix(inARow))
-            if run.count == inARow, let slowest = run.compactMap(\.tempoBPM).min() {
-                held.append((calendar.startOfDay(for: rep.playedAt), slowest))
-            }
-        }
-        return held
+        let songTempo = reps.first?.songTempo
+        return HeldRuns.held(
+            of: reps.map { RepFacts($0, calendar: calendar) }, inARow: inARow,
+            tempo: { $0.bpm(on: songTempo) }
+        )
+        .map { ($0.day, $0.tempo) }
     }
 
     /// The days in `interval` that count as practice for `person`, each at
@@ -296,5 +303,20 @@ extension PracticeSession {
                 PacedStep(kind: step.kind, plannedSeconds: step.plannedSeconds, actualSeconds: $0)
             }
         }
+    }
+}
+
+extension PracticeSession {
+    /// Its sections' names now, by identity: its steps' parts, and the
+    /// sections its reps covered.
+    fileprivate var sectionNames: [SectionID: String] {
+        var names: [SectionID: String] = [:]
+        for step in steps ?? [] {
+            if let part = step.itemSection { names[part.sectionID] = part.name }
+            for rep in step.reps ?? [] {
+                if let section = rep.coveredSection { names[section.sectionID] = section.name }
+            }
+        }
+        return names
     }
 }

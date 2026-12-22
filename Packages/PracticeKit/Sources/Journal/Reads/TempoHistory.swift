@@ -36,9 +36,13 @@ extension Journal {
             of: person, before: end, calendar: calendar,
             each: { sessions in
                 for session in sessions {
-                    Self.hold(session, in: &held, inARow: inARow, calendar: calendar)
-                    coldRuns.add(session, calendar: calendar)
-                    overALoop.add(session, calendar: calendar)
+                    let facts = SessionFacts(session, calendar: calendar)
+                    let tempo = session.song?.tempo
+                    if let tempo {
+                        Self.hold(facts, of: session, at: tempo, in: &held, inARow: inARow)
+                    }
+                    coldRuns.add(facts, at: tempo)
+                    overALoop.add(facts)
                 }
                 try each(sessions)
             },

@@ -11,3 +11,19 @@ public enum PracticeMethod {
     /// or faster is at full speed, and one slower never is.
     public static let fullSpeed = 1.0
 }
+
+extension PracticeMethod {
+    /// Whether `cleanInOrder`, runs clean or not in the order played,
+    /// hold `inARow` clean in a row: the method's pass. Never with an
+    /// `inARow` under 1.
+    public static func holds(_ cleanInOrder: some Sequence<Bool>, inARow: Int = cleanInARow) -> Bool
+    {
+        guard inARow > 0 else { return false }
+        var run = 0
+        for isClean in cleanInOrder {
+            run = isClean ? run + 1 : 0
+            if run >= inARow { return true }
+        }
+        return false
+    }
+}
