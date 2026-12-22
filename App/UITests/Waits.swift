@@ -92,6 +92,23 @@ extension XCUIElement {
         return !went
     }
 
+    /// Whether `condition` holds of the element all through `seconds` from
+    /// `start`, looked at as `eventually` looks: `stays(for:)` and
+    /// `staysAway(for:since:)` for a state that reads more than whether
+    /// the element exists, such as a hidden sidebar, whose outline stays
+    /// in the tree out of reach (`{ !$0.exists || !$0.isHittable }`). The
+    /// condition reads `exists` before any other property, which fails
+    /// the test on an element that isn't there.
+    @MainActor
+    func keeps(
+        for seconds: TimeInterval, since start: ContinuousClock.Instant = .now,
+        _ condition: (XCUIElement) -> Bool
+    ) -> Bool {
+        let broke = eventually(until: start + .seconds(seconds)) { !condition(self) }
+        if broke { report("\(self) stopped holding the condition within the \(seconds) s") }
+        return !broke
+    }
+
     /// Whether the element exists and `condition` holds of it, or both come
     /// to within `timeout` seconds: `{ $0.isEnabled }`. Existence is checked
     /// first: reading a property of an element that isn't there fails the

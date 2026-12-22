@@ -550,8 +550,11 @@ the flow, and its doc comment lists what else it checks along the way.
     watch it for the time it would take to come,
     `staysAway(for:since:)`: a stopped minute until it would have ended,
     plus the few seconds a loaded runner runs late. That something isn't
-    dropped: `stays(for:)`, past the time it would go. These two are the
-    only waits meant to run to their end.
+    dropped: `stays(for:)`, past the time it would go. For a state that
+    reads more than whether it exists (a hidden sidebar's outline stays
+    in the tree, out of reach), `keeps(for:since:_:)` with the state.
+    These three are the only waits meant to run to their end; a positive
+    wait expected to fail would log "it didn't come" on a passing run.
   - Sleep only for time a test needs to pass (a take long enough to keep,
     taps half a second apart), and say so on the line above.
 - Click a control only once the screen has settled around it: a line

@@ -9,35 +9,33 @@ final class MixerUITests: UITestCase {
     /// panel and its coach stay where they are, and the player keeps its
     /// Show checkboxes in reach. Back to Play gives the sidebar back there,
     /// and Forward to the session puts it away again, the mixer kept open.
-    /// The sidebar comes back as ⌥⌘I hides the mixer. The only check of
+    /// The sidebar comes back as ⌥⌘I hides the mixer. Along the way, the
+    /// window gives back the person's own choice, not the sidebar: one
+    /// they hid stays hidden once the mixer is hidden again, and one they
+    /// show while the mixer has it away stays shown. The only check of
     /// the window's glue into the sidebar's rule (`SidebarGivesWay` reading
-    /// `SessionModel.mixerKeptOpen` and Today showing), whose rule
-    /// `SidebarHoldTests` pins, and of the player's minimum width.
+    /// `SessionModel.mixerKeptOpen` and Today showing, and the person's
+    /// sidebar toggle reaching its columns), whose rule `SidebarHoldTests`
+    /// pins, and of the player's minimum width.
     @MainActor
     func testTheMixerInASessionLeavesThePlayerRoom() throws {
-        // Arrange: a session on Song A's step, at the window's first size,
-        // started after a look at Play, which Back goes to
-        let app = FixtureLibrary(songs: ["Song A"]).launch()
-        app.goToPlay()
-        app.outlines["Songs"].staticTexts["Today"].click()
-        app.startSession(song: "Song A")
-        ColdRunUITests.goOnToTheSongsStep(in: app)
-        XCTAssertTrue(app.staticTexts["100%"].appears(within: 10), "the song loaded")
+        // Arrange: a session on Song A's step, at the window's first size
+        let app = sessionOnSongAsStepAfterAPlayLook()
         let sidebar = app.outlines["Songs"]
         XCTAssertTrue(sidebar.isHittable, "the sidebar shown")
         let cleanInThePanel = app.groups["Steps"].buttons["Clean"]
         XCTAssertTrue(cleanInThePanel.exists, "Clean in the steps' panel")
+        let noGuitar = app.switches["No guitar"]
+        let outOfReach: (XCUIElement) -> Bool = { !$0.exists || !$0.isHittable }
 
         // Act: the mixer shown
         app.typeKey("i", modifierFlags: [.option, .command])
 
         // Assert: the sidebar away, the steps' panel where it was, and the
         // player keeps its room
-        XCTAssertTrue(app.switches["No guitar"].appears(within: 5), "the mixer shown")
+        XCTAssertTrue(noGuitar.appears(within: 5), "the mixer shown")
         XCTAssertTrue(
-            eventually(within: 5, for: "the sidebar to go") {
-                !sidebar.exists || !sidebar.isHittable
-            },
+            eventually(within: 5, for: "the sidebar to go") { outOfReach(sidebar) },
             "the sidebar put away")
         XCTAssertTrue(cleanInThePanel.isHittable, "the steps' panel stays, Clean in it")
         for shown in ["Each instrument", "Lyrics"] {
@@ -57,54 +55,77 @@ final class MixerUITests: UITestCase {
         app.typeKey("]", modifierFlags: .command)
 
         // Assert: the mixer kept open, and the sidebar away again
-        XCTAssertTrue(app.switches["No guitar"].appears(within: 10), "the mixer open again")
+        XCTAssertTrue(noGuitar.appears(within: 10), "the mixer open again")
         XCTAssertTrue(
-            eventually(within: 5, for: "the sidebar to go again") {
-                !sidebar.exists || !sidebar.isHittable
-            },
+            eventually(within: 5, for: "the sidebar to go again") { outOfReach(sidebar) },
             "the sidebar put away again")
 
         // Act: the mixer hidden
         app.typeKey("i", modifierFlags: [.option, .command])
 
         // Assert
-        XCTAssertTrue(app.switches["No guitar"].disappears(within: 5), "the mixer hidden")
+        XCTAssertTrue(noGuitar.disappears(within: 5), "the mixer hidden")
         XCTAssertTrue(sidebar.satisfies(within: 5) { $0.isHittable }, "the sidebar back")
         XCTAssertTrue(cleanInThePanel.isHittable, "the steps' panel still there")
-    }
 
-    /// A sidebar the person hid stays hidden once the mixer, shown and
-    /// hidden in a session, is put away: the window gives back the
-    /// person's own choice, not the sidebar. The only check that
-    /// `SidebarGivesWay` keeps it.
-    @MainActor
-    func testTheMixerHiddenLeavesTheSidebarAsThePersonLeftIt() throws {
-        // Arrange: a session on Song A's step, the sidebar hidden
-        let app = FixtureLibrary(songs: ["Song A"]).launch()
-        app.startSession(song: "Song A")
-        ColdRunUITests.goOnToTheSongsStep(in: app)
-        XCTAssertTrue(app.staticTexts["100%"].appears(within: 10), "the song loaded")
+        // Act: the sidebar hidden by the person
         app.buttons["Hide Sidebar"].firstMatch.click()
-        let sidebar = app.outlines["Songs"]
+
+        // Assert
         XCTAssertTrue(
-            eventually(within: 5, for: "the sidebar to go") {
-                !sidebar.exists || !sidebar.isHittable
-            },
-            "the sidebar hidden")
+            eventually(within: 5, for: "the sidebar to go") { outOfReach(sidebar) },
+            "the sidebar hidden by the person")
 
         // Act: the mixer shown
         app.typeKey("i", modifierFlags: [.option, .command])
 
-        // Assert: shown
-        XCTAssertTrue(app.switches["No guitar"].appears(within: 5), "the mixer shown")
+        // Assert
+        XCTAssertTrue(noGuitar.appears(within: 5), "the mixer shown over the hidden sidebar")
+
+        // Act: the mixer hidden again
+        app.typeKey("i", modifierFlags: [.option, .command])
+
+        // Assert: the sidebar as the person left it, hidden, past the moment
+        // it would have come back
+        XCTAssertTrue(noGuitar.disappears(within: 5), "the mixer hidden again")
+        XCTAssertTrue(sidebar.keeps(for: 3, outOfReach), "the sidebar still hidden, as left")
+
+        // Act: the mixer shown once more
+        app.typeKey("i", modifierFlags: [.option, .command])
+
+        // Assert
+        XCTAssertTrue(noGuitar.appears(within: 5), "the mixer shown once more")
+
+        // Act: the sidebar shown by the person, the mixer beside it
+        app.buttons["Show Sidebar"].firstMatch.click()
+
+        // Assert
+        XCTAssertTrue(sidebar.satisfies(within: 5) { $0.isHittable }, "the sidebar shown")
+        XCTAssertTrue(noGuitar.exists, "the mixer still shown beside it")
 
         // Act: the mixer hidden
         app.typeKey("i", modifierFlags: [.option, .command])
 
-        // Assert: hidden, the sidebar as the person left it
-        XCTAssertTrue(app.switches["No guitar"].disappears(within: 5), "the mixer hidden")
-        XCTAssertFalse(
-            sidebar.satisfies(within: 2) { $0.isHittable }, "the sidebar still hidden, as left")
+        // Assert: the sidebar the person showed stays theirs
+        XCTAssertTrue(noGuitar.disappears(within: 5), "the mixer hidden")
+        XCTAssertTrue(
+            sidebar.keeps(for: 3) { $0.exists && $0.isHittable }, "the sidebar still shown")
+    }
+
+    /// A session on Song A's step, at the window's first size, started
+    /// after a look at Play, which Back goes to.
+    @MainActor
+    private func sessionOnSongAsStepAfterAPlayLook(
+        file: StaticString = #filePath, line: UInt = #line
+    ) -> XCUIApplication {
+        let app = FixtureLibrary(songs: ["Song A"]).launch()
+        app.goToPlay()
+        app.outlines["Songs"].staticTexts["Today"].click()
+        app.startSession(song: "Song A")
+        ColdRunUITests.goOnToTheSongsStep(in: app)
+        XCTAssertTrue(
+            app.staticTexts["100%"].appears(within: 10), "the song loaded", file: file, line: line)
+        return app
     }
 
     /// The mixer opened on the cold run stays open on the next step, the
