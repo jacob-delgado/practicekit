@@ -22,7 +22,8 @@ extension Journal {
 
     /// The journal's version, which goes up by one exactly when a build
     /// must not read the journals before it: its layout's fingerprint
-    /// changed, or a stored enum lost a raw value.
+    /// changed, or a stored enum lost a raw value. `just journal-shape`
+    /// records each in `Tests/JournalTests/Shape/journal.versions.txt`.
     public static let schemaVersion = 26
 
     /// The journal's shape, as `just journal-shape` lists it.

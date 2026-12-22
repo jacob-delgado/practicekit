@@ -25,6 +25,9 @@ pre-commit:
       # changed in Xcode's test plan editor.
       glob: ["Packages/PracticeKit/Package.swift", "TestPlans/*.xctestplan"]
       run: scripts/check-test-plan.sh
+    - name: journal-versions
+      glob: "Packages/PracticeKit/Tests/JournalTests/Shape/journal.versions.txt"
+      run: scripts/check-journal-versions.sh
     - name: previews
       # lefthook's * crosses folders: this is every Swift file in the app.
       glob: "App/Sources/*.swift"

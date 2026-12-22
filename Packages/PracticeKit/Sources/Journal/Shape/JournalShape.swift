@@ -41,6 +41,10 @@ public struct JournalShape: Sendable {
 
     /// The listing, line by line.
     public let lines: [String]
+    /// The version it is listed at.
+    public let version: Int
+    /// Each stored enum's raw values, by column ("Goal.kindValue").
+    public let rawValues: [String: [String]]
 
     /// The listing as one text, as committed.
     public var listing: String { lines.joined(separator: "\n") + "\n" }
@@ -70,6 +74,8 @@ public struct JournalShape: Sendable {
         }
         if !enumLines.isEmpty { lines += [""] + enumLines }
         self.lines = lines
+        self.version = version
+        rawValues = Dictionary(enums.map { ($0.column, $0.rawValues) }) { first, _ in first }
     }
 
     private static func isLayout(_ line: String) -> Bool {

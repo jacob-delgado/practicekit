@@ -12,6 +12,7 @@ import Testing
 struct JournalShapeTests {
     private static let folder = URL(filePath: #filePath).deletingLastPathComponent()
     private static let committed = folder.appending(path: "journal.shape.txt")
+    private static let versions = folder.appending(path: "journal.versions.txt")
     private static let dataModel = folder.appending(path: "../../../../../docs/data-model.md")
         .standardized
 
@@ -216,7 +217,161 @@ struct JournalShapeTests {
         #expect(first.listing != second.listing)
         #expect(first.fingerprint == second.fingerprint)
     }
+
+    /// The record's newest entry is the journal's version, with its
+    /// layout's fingerprint and its raw values, as `just journal-shape`
+    /// writes it; each version follows the one before by one. Once a
+    /// version is on main, scripts/check-journal-versions.sh keeps its
+    /// entry as it landed.
+    @Test func theRecordOfVersionsEndsAtTheJournalsShape() throws {
+        // Arrange: `just journal-shape` records a raised version, and
+        // rewrites the newest
+        let shape = Journal.shape
+        var record = try JournalVersions(
+            parsing: String(contentsOf: Self.versions, encoding: .utf8))
+        if ProcessInfo.processInfo.environment["JOURNAL_SHAPE_WRITE"] == "1" {
+            let recorded = record.recording(shape)
+            if recorded != record {
+                try recorded.text.write(to: Self.versions, atomically: true, encoding: .utf8)
+                record = recorded
+            }
+        }
+
+        // Act
+        let problems = record.problems(with: shape)
+
+        // Assert: each problem says what to do, as `just journal-shape`
+        // shows it
+        #expect(problems.map(\.description) == [])
+    }
+
+    /// On a branch the newest entry follows the code: a change at its
+    /// version, of layout or of raw values, leaves it out of date.
+    @Test(arguments: Change.allCases)
+    func aChangeAtTheNewestVersionLeavesItsEntryOutOfDate(_ change: Change) {
+        // Arrange
+        let record = JournalVersions().recording(Self.tunes(Self.plain, version: 1))
+            .recording(Self.tunes(Self.plain, version: 2))
+
+        // Act
+        let problems = record.problems(with: Self.tunes(change, version: 2))
+
+        // Assert
+        #expect(problems == [.outOfDate(version: 2)])
+    }
+
+    /// Recording a change at the newest version rewrites its entry, and
+    /// leaves the entries before it as they were.
+    @Test(arguments: Change.allCases)
+    func aChangeAtTheNewestVersionIsRecordedOverItsEntry(_ change: Change) {
+        // Arrange
+        let record = JournalVersions().recording(Self.tunes(Self.plain, version: 1))
+            .recording(Self.tunes(Self.plain, version: 2))
+        let changed = Self.tunes(change, version: 2)
+
+        // Act
+        let recorded = record.recording(changed)
+
+        // Assert
+        #expect(recorded.entries == [record.entries[0], JournalVersions.Entry(changed)])
+        #expect(recorded.problems(with: changed) == [])
+    }
+
+    @Test func aRaisedVersionIsRecordedAfterTheNewest() {
+        // Arrange
+        let record = JournalVersions().recording(Self.tunes(Self.plain, version: 1))
+        let raised = Self.tunes(Self.column, version: 2, moods: RenamedMood.self)
+
+        // Act
+        let recorded = record.recording(raised)
+
+        // Assert: the first as it was, and no problem
+        #expect(recorded.entries.map(\.version) == [1, 2])
+        #expect(recorded.entries.first == record.entries.first)
+        #expect(recorded.problems(with: raised) == [])
+    }
+
+    /// Versions go up by one, in the record and to the journal's: one
+    /// skipped, or gone down, is found, and never recorded.
+    @Test(arguments: [
+        ([1, 3], 3, [JournalVersions.Problem.skipped(to: 3, after: 1)]),
+        ([1, 2, 2], 2, [.wentDown(to: 2, after: 2)]),
+        ([1], 3, [.skipped(to: 3, after: 1)]),
+        ([1, 2], 1, [.wentDown(to: 1, after: 2)]),
+    ])
+    func aVersionSkippedOrGoneDownIsFound(
+        recorded: [Int], version: Int, found: [JournalVersions.Problem]
+    ) {
+        // Arrange
+        let record = JournalVersions(
+            recorded.map { JournalVersions.Entry(Self.tunes(Self.plain, version: $0)) })
+        let shape = Self.tunes(Self.plain, version: version)
+
+        // Act
+        let problems = record.recording(shape).problems(with: shape)
+
+        // Assert
+        #expect(problems == found)
+    }
+
+    @Test func aRecordReadsBackAsWritten() throws {
+        // Arrange
+        let record = JournalVersions().recording(Self.tunes(Self.plain, version: 1))
+            .recording(Self.tunes(Self.column, version: 2, moods: MoreMoods.self))
+
+        // Act
+        let read = try JournalVersions(parsing: record.text)
+
+        // Assert
+        #expect(read.entries.map(\.version) == [1, 2])
+        #expect(read == record)
+    }
+
+    @Test func aRecordWithALineItCantReadIsRefused() {
+        // Act & Assert: the line it couldn't read
+        let refusal = #expect(throws: JournalVersions.Unreadable.self) {
+            try JournalVersions(parsing: "version 1\nfingerprint\n")
+        }
+        #expect(refusal?.line == 2)
+    }
+
+    /// The plain tune and its takes, and the tune with a column more.
+    private static var plain: Schema { Schema([Plain.Tune.self, Plain.Take.self]) }
+    private static var column: Schema { Schema([Column.Tune.self, Column.Take.self]) }
+
+    /// A change of the plain tunes at a version: a column more, a raw
+    /// value renamed, or one added.
+    enum Change: CaseIterable, Sendable {
+        case layout, renamedRawValue, addedRawValue
+    }
+
+    /// The plain tunes at `version`, changed as `change` says.
+    private static func tunes(_ change: Change, version: Int) -> JournalShape {
+        switch change {
+        case .layout: tunes(column, version: version)
+        case .renamedRawValue: tunes(plain, version: version, moods: RenamedMood.self)
+        case .addedRawValue: tunes(plain, version: version, moods: MoreMoods.self)
+        }
+    }
+
+    /// `schema` at `version`, keeping a tune's mood as `Mood` names it.
+    private static func tunes(_ schema: Schema, version: Int) -> JournalShape {
+        tunes(schema, version: version, moods: Mood.self)
+    }
+
+    /// `schema` at `version`, keeping a tune's mood as one of `moods`.
+    private static func tunes<Moods: CaseIterable & RawRepresentable>(
+        _ schema: Schema, version: Int, moods: Moods.Type
+    ) -> JournalShape where Moods.RawValue == String {
+        JournalShape(schema: schema, version: version, enums: [.init("Tune.moodValue", moods)])
+    }
 }
+
+/// A tune's mood, as a column would keep its raw value; then with one
+/// renamed, and with one more.
+private enum Mood: String, CaseIterable { case calm, wild }
+private enum RenamedMood: String, CaseIterable { case calm, fierce }
+private enum MoreMoods: String, CaseIterable { case calm, wild, sad }
 
 // Seven small shapes, each a tune and its takes, differing from the plain
 // one in one way.
