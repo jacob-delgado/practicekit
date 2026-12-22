@@ -53,4 +53,48 @@ final class SongStatusUITests: UITestCase {
                 format: "label == %@ OR value == %@", "Mastered \(today)", "Mastered \(today)"))
         XCTAssertTrue(reached.firstMatch.appears(within: 5))
     }
+
+    /// The only check of the app telling a change the journal refused as
+    /// invalid from its other failures (`OpenLibrary`'s `journalFailure`,
+    /// whose rule `JournalProblemsTests` pins): the first status set is
+    /// refused, which the window says without Try Again, as trying again
+    /// can't help; Dismiss puts it away, and Quit asks nothing of it.
+    @MainActor
+    func testAStatusTheJournalRefusesIsSaidWithoutTryAgain() throws {
+        // Arrange
+        var library = FixtureLibrary(songs: ["Song A"])
+        library.journal = .statusRefused
+        let app = library.launch()
+        let sidebar = app.outlines["Songs"]
+        XCTAssertTrue(sidebar.staticTexts["Song A"].appears(within: 10))
+
+        // Act: Working On, refused
+        sidebar.staticTexts["Song A"].rightClick()
+        sidebar.menuItems["Working On"].click()
+
+        // Assert: said without Try Again, the song where it was
+        let banner = app.descendants(matching: .any)["Library problem"]
+        let refused = "PracticeKit couldn't save this change, and trying again won't help."
+        XCTAssertTrue(
+            banner.staticTexts.matching(
+                NSPredicate(
+                    format: "label BEGINSWITH %@ OR value BEGINSWITH %@", refused, refused)
+            ).firstMatch.appears(within: 5), "the window says the change wasn't saved")
+        XCTAssertFalse(banner.buttons["Try Again"].exists, "Try Again can't help")
+        XCTAssertFalse(sidebar.staticTexts["Working On"].exists, "the song's group is as it was")
+
+        // Act: Dismiss
+        banner.buttons["Dismiss"].click()
+
+        // Assert: put away
+        XCTAssertTrue(banner.disappears(within: 5), "Dismiss puts it away")
+
+        // Act: Quit
+        app.typeKey("q", modifierFlags: .command)
+
+        // Assert: it quits, asking nothing
+        XCTAssertTrue(
+            eventually(within: 10, for: "the app to quit") { app.state == .notRunning },
+            "nothing can save the refused change, so Quit asks nothing")
+    }
 }
