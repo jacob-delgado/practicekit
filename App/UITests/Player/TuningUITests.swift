@@ -116,9 +116,12 @@ final class TuningUITests: UITestCase {
         // Act: Done
         app.sheets.buttons["Done"].click()
 
-        // Assert: the chord lane says why, in the sheet's words
+        // Assert: the sheet gone, and the chord lane says why, in the
+        // sheet's words, found in the page so the sheet's line can't answer
+        XCTAssertTrue(app.sheets.firstMatch.disappears(within: 5), "Tuning and Capo closed")
         let said = "Easiest with no capo: G shapes."
-        let offer = app.staticTexts.matching(
+        let page = app.descendants(matching: .any)["Detail"].firstMatch
+        let offer = page.staticTexts.matching(
             NSPredicate(format: "label == %@ OR value == %@", said, said)
         ).firstMatch
         XCTAssertTrue(offer.appears(within: 5), said)
