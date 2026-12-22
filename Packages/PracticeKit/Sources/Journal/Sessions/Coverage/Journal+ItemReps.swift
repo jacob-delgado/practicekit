@@ -1,6 +1,4 @@
-import Coaching
-import Journal
-import Practice
+import Foundation
 import PracticeVocabulary
 
 extension Journal {
@@ -10,7 +8,9 @@ extension Journal {
     /// one of its sections is that section's, and one over a plain loop or
     /// to the click alone is left out, being neither the song's nor a
     /// section's.
-    func itemReps(of session: PracticeSession) -> [(item: PracticeItem?, reps: [RepRecord])] {
+    public func itemReps(
+        of session: PracticeSession
+    ) -> [(item: PracticeItem?, reps: [RepRecord])] {
         stretches(in: [session]).compactMap { group in
             switch group.coverage {
             case .section(let id, _):

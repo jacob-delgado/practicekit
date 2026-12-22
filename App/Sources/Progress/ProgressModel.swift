@@ -1,3 +1,4 @@
+import Coaching
 import Foundation
 import Journal
 import Library
@@ -77,12 +78,6 @@ final class ProgressModel {
         let practiced: Double
         let planned: Double
         var id: Date { day }
-    }
-
-    struct SessionClean: Identifiable {
-        let date: Date
-        let share: Double
-        var id: Date { date }
     }
 
     struct BestSlot: Identifiable {
@@ -266,8 +261,8 @@ final class ProgressModel {
     /// `figures`.
     private func readSessions(
         into figures: inout ProgressFigures, for person: Person, in span: DateInterval
-    ) async throws -> (TempoHistory, RangeSessions) {
-        var sessions = RangeSessions(span: span, calendar: calendar)
+    ) async throws -> (TempoHistory, RangeFigures) {
+        var sessions = RangeFigures(span: span, calendar: calendar)
         let history = try await journal.tempoHistory(
             of: person, before: span.end, inARow: AppSettings.rules.cleanToPass,
             calendar: calendar, each: { [journal] in sessions.add($0, from: journal) },
@@ -287,7 +282,7 @@ final class ProgressModel {
     /// Each day's minutes practiced, in `sessions` and the plays counted
     /// on it (`playedSeconds`), and planned, newest first.
     private static func minutesByDay(
-        _ sessions: RangeSessions, playedSeconds: [Date: Double]
+        _ sessions: RangeFigures, playedSeconds: [Date: Double]
     ) -> [DayMinutes] {
         Set(sessions.days.keys).union(playedSeconds.keys).sorted(by: >).map { day in
             let practiced = (sessions.days[day]?.seconds ?? 0) + (playedSeconds[day] ?? 0)
@@ -476,7 +471,7 @@ struct ProgressFigures {
     var lessons = 0
     var songsByStatus: [(SongProgress.Status, Int)] = []
     var minutesByDay: [ProgressModel.DayMinutes] = []
-    var cleanBySession: [ProgressModel.SessionClean] = []
+    var cleanBySession: [SessionClean] = []
     var paces: [StepPace: Int] = [:]
     var bestTimes: [ProgressModel.BestSlot] = []
     var feelingsByWeek: [ProgressModel.WeekFeeling] = []
