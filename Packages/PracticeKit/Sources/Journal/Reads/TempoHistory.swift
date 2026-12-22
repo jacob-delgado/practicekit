@@ -1,5 +1,6 @@
 import Foundation
 import PracticeVocabulary
+import SwiftData
 
 /// Each of a person's songs' tempos, ever: the tempos held, and the cold
 /// runs, as Progress's tempo chart reads them.
@@ -32,12 +33,19 @@ extension Journal {
         var held = HeldTempoLines.Builder()
         var coldRuns = ColdRunsByDay()
         var overALoop = ColdRunsOverALoop()
+        var songs = SongsByRecord()
         try await readSliceBySlice(
             of: person, before: end, calendar: calendar,
             each: { sessions in
+                // The slice's songs and reviewed songs, many to a fetch:
+                // its readers read each one's song.
+                if let reading = sessions.first?.modelContext {
+                    try songs.read(Self.songRecords(of: sessions), in: reading)
+                }
                 for session in sessions {
-                    let facts = SessionFacts(session, calendar: calendar)
-                    let tempo = session.song?.tempo
+                    let song = songs[session.song]
+                    let facts = SessionFacts(session, song: song?.id, calendar: calendar)
+                    let tempo = song?.tempo
                     if let tempo {
                         Self.hold(facts, of: session, at: tempo, in: &held, inARow: inARow)
                     }
@@ -49,5 +57,15 @@ extension Journal {
             sessionsRead: sessionsRead)
         return TempoHistory(
             held: held.lines, coldRuns: coldRuns.points, coldRunsOverALoop: overALoop.days)
+    }
+
+    /// The records of `sessions`' songs and of the songs their steps
+    /// reviewed.
+    private static func songRecords(of sessions: [PracticeSession]) -> [PersistentIdentifier] {
+        sessions.flatMap { session in
+            [session.song?.persistentModelID]
+                + (session.steps ?? []).map { $0.reviewedSong?.persistentModelID }
+        }
+        .compactMap(\.self)
     }
 }

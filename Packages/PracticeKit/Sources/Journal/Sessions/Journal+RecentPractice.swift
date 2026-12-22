@@ -48,8 +48,11 @@ extension Journal {
         descriptor.fetchLimit = count
         var songs: [SongID] = []
         var tempos: [SongID: Int] = [:]
-        for session in try context.fetch(descriptor) {
-            guard let song = session.songID else { continue }
+        let sessions = try context.fetch(descriptor)
+        var byRecord = SongsByRecord()
+        try byRecord.read(sessions.compactMap { $0.song?.persistentModelID }, in: context)
+        for session in sessions {
+            guard let song = byRecord[session.song]?.id else { continue }
             if !songs.contains(song) { songs.append(song) }
             if tempos[song] == nil, let bpm = session.songTempoBPM { tempos[song] = bpm }
         }
