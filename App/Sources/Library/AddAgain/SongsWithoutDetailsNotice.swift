@@ -71,12 +71,14 @@ struct SongsWithoutDetailsNotice: View {
     }
 
     /// What Add Again brings back, and what it can't: only what is heard
-    /// in the tracks comes back (`SongFoundAgain`).
+    /// in the tracks comes back (`SongFoundAgain`), the key as the song
+    /// opens (`PlayerModel.keep(heard:)`), and a name from a mix export
+    /// tagged or named.
     private static let addAgainHelp: String =
         "Lists each song again with its separated tracks, which may play a little quieter "
-        + "than before. Its tempo, and how far the recording is from A = 440 Hz, are heard "
-        + "again; its name comes from the newest mix you exported, if there is one; otherwise "
-        + "it's “A song without a name” and its length, for you to rename. A key, tempo, "
+        + "than before. Its tempo and key, and how far the recording is from A = 440 Hz, are "
+        + "heard again. Its name comes from a mix you exported; without one, it's called “A "
+        + "song without a name” followed by its length, for you to rename. A key, tempo, "
         + "tuning or capo you set needs setting again."
 
     /// Add Again, Show in Finder where the sentence asks, and Dismiss, or
