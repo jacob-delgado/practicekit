@@ -175,9 +175,13 @@ private struct Display: View {
                 }
             }
         } else if let player, player.durationSeconds > 0 {
-            Text(
-                "\(WaveformView.clock(player.positionSeconds)) of \(WaveformView.clock(player.durationSeconds))"
-            )
+            let position = WaveformView.clock(player.positionSeconds)
+            // The position alone where both don't fit, never a length cut
+            // mid-number: the strip above shows how far through it is.
+            ViewThatFits(in: .horizontal) {
+                Text("\(position) of \(WaveformView.clock(player.durationSeconds))")
+                Text(position)
+            }
         } else {
             // Fewer whole words where it doesn't fit, not "Choose a song in
             // the sidebar to…".
