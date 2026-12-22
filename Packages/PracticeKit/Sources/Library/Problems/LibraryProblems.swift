@@ -56,6 +56,9 @@ public final class LibraryProblems {
         /// How its work failed in the journal, as what it threw says; nil
         /// when it didn't.
         var journalFailure: JournalFailure?
+        /// The journal's opening its work was made under, counted, as work
+        /// holds the journal it was given (``journalClosed()``).
+        var opening: Int
 
         func sentence(practicing: Owner?) -> String {
             if isRefused {
@@ -73,7 +76,13 @@ public final class LibraryProblems {
         /// Whether its work went through the journal: a read of it, or work
         /// that failed there. Its work holds that journal, so once the
         /// journal closes nothing can do it.
-        var isJournals: Bool { journalFailure != nil || problem.kind == .notRead }
+        var isJournals: Bool { Self.isJournals(problem, journalFailure) }
+
+        /// Whether work said as `problem`, which failed in the journal as
+        /// `journalFailure` says, went through the journal.
+        static func isJournals(_ problem: Problem, _ journalFailure: JournalFailure?) -> Bool {
+            journalFailure != nil || problem.kind == .notRead
+        }
 
         /// Whether the journal refused its change as invalid: it would
         /// again, so nothing tries it again.
@@ -168,6 +177,8 @@ public final class LibraryProblems {
     /// Whether the journal is closed, from a failed save until it opens
     /// again: what fails in it meanwhile isn't kept.
     @ObservationIgnored private var isJournalClosed = false
+    /// How many times a journal has opened, the latest the one open now.
+    @ObservationIgnored private var journalOpenings = 0
 
     /// Nothing has gone wrong. `journalFailure` says how an error work
     /// threw failed in the journal, nil when it isn't one of the
@@ -303,28 +314,34 @@ public final class LibraryProblems {
         if problem.isRead, let owner = problem.owner, owner != practicing { return }
         if let owner = problem.owner, removedOwners.contains(owner.id) { return }
         let journalFailure = journalFailure(error)
-        // Nothing can do it: the journal's screen says what it lost.
-        if isJournalClosed, journalFailure != nil || problem.kind == .notRead { return }
-        var item = Failed(
-            id: id, firstFailed: earlier?.firstFailed ?? countFailure(), problem: problem,
-            work: work, worded: error as? any WordedFailure, isAgain: earlier != nil)
-        item.journalFailure = journalFailure
-        keep(item)
+        let opening = earlier?.opening ?? journalOpenings
+        // Nothing can do it: the journal's screen says what it lost, and
+        // work made under a journal since closed holds that journal.
+        let isClosed = isJournalClosed || opening < journalOpenings
+        if isClosed, Failed.isJournals(problem, journalFailure) { return }
+        keep(
+            Failed(
+                id: id, firstFailed: earlier?.firstFailed ?? countFailure(), problem: problem,
+                work: work, worded: error as? any WordedFailure, isAgain: earlier != nil,
+                journalFailure: journalFailure, opening: opening))
     }
 
     /// The journal closed on a failed save: forgets its reads and the
     /// work that failed in it, which holds the journal that closed, and
     /// keeps none that fails there until a journal opens. What failed
-    /// with a file beside a song, or the library, stays.
+    /// otherwise stays, but its work may write to the journal after (a
+    /// tab's file, then the journal's note of it): tried again under the
+    /// next journal, what fails in one failed in this one, and goes.
     public func journalClosed() {
         isJournalClosed = true
         forgetJournals()
     }
 
     /// A journal opened: forgets what failed in the one before, which
-    /// this one never does.
+    /// this one never does (``journalClosed()``).
     public func journalOpened() {
         isJournalClosed = false
+        journalOpenings += 1
         forgetJournals()
     }
 
@@ -360,7 +377,7 @@ public final class LibraryProblems {
         keep(
             Failed(
                 id: UUID(), firstFailed: countFailure(), problem: problem,
-                work: .atOnce(readAgain)))
+                work: .atOnce(readAgain), opening: journalOpenings))
     }
 
     /// Redoes every failed work said, the person's saves first, then the
@@ -455,7 +472,9 @@ extension LibraryProblems {
     ) {
         let subject = AnyHashable(subject)
         guard let index = failed.lastIndex(where: { $0.isWholeSave(of: subject) }) else { return }
-        let item = failed.remove(at: index)
+        var item = failed.remove(at: index)
+        // The screen's own work, made with the journal open now.
+        item.opening = journalOpenings
         if attempt(item.problem, work, retrying: item, keeping: unsaved) {
             retriesThatWorked += 1
         } else if let again = failed.firstIndex(where: { $0.id == item.id }) {

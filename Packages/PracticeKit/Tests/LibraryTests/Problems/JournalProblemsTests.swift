@@ -5,7 +5,8 @@ import Testing
 /// What failed in the journal, as it closes on a failed save and opens
 /// again: work that went through it holds the journal that closed, which
 /// never does another, so its failures go, and what failed with the files
-/// beside a song stays.
+/// beside a song stays, until tried again it fails in a journal: the one
+/// it holds, which closed.
 @MainActor
 struct JournalProblemsTests {
     /// What a journal that closed throws, as the journal's own failures
@@ -141,6 +142,95 @@ struct JournalProblemsTests {
         // Assert
         #expect(problems.message == nil)
         #expect(!problems.wouldLoseSaves)
+    }
+
+    /// A tab adopted on a full disk: its file is written first, so the
+    /// failure isn't the journal's and stays as the journal closes. Tried
+    /// again once another journal opened, its work writes the file, then
+    /// reaches the journal it was given, which closed.
+    @Test func aSaveThatFailedBeforeTheJournalButWritesToItGoesWhenTriedInTheNext() {
+        // Arrange
+        let problems = Self.problems()
+        var isFirst = true
+        problems.attempt(.notSaved("Harbor Road's tab")) {
+            if isFirst {
+                isFirst = false
+                throw DiskFull()
+            }
+            throw JournalClosed()
+        }
+        problems.journalClosed()
+        problems.journalOpened()
+
+        // Act
+        problems.tryAgain()
+
+        // Assert: nothing left that only the closed journal could do
+        #expect(problems.message == nil)
+        #expect(!problems.wouldLoseSaves)
+    }
+
+    /// A journal write whose own fetch threw something not the journal's
+    /// before the journal closed.
+    @Test func aJournalWriteThatThrewAnotherErrorGoesWhenTriedInTheNext() {
+        // Arrange
+        let problems = Self.problems()
+        var isFirst = true
+        problems.attempt(.notSaved("your goal")) {
+            if isFirst {
+                isFirst = false
+                throw DiskFull()
+            }
+            throw JournalClosed()
+        }
+        problems.journalClosed()
+        problems.journalOpened()
+
+        // Act
+        problems.tryAgain()
+
+        // Assert
+        #expect(problems.message == nil)
+        #expect(!problems.wouldLoseSaves)
+    }
+
+    /// Tried again in the next journal, a save beside the song that fails
+    /// beside it again is still said: only the journal that closed is out
+    /// of reach.
+    @Test func aSaveBesideTheSongTriedInTheNextJournalIsStillSaid() {
+        // Arrange
+        let problems = Self.problems()
+        problems.attempt(.notSaved("speed", ofSong: "Harbor Road", subject: Self.speed)) {
+            throw DiskFull()
+        }
+        problems.journalClosed()
+        problems.journalOpened()
+
+        // Act
+        problems.tryAgain()
+
+        // Assert
+        #expect(problems.message?.hasPrefix("Still couldn't save Harbor Road's speed. ") == true)
+        #expect(problems.wouldLoseSaves)
+    }
+
+    /// A screen opened on the subject again in the next journal saves
+    /// with work of its own, made with that journal: what the journal
+    /// refuses of it is said.
+    @Test func aWaitingSaveRedoneByAScreenOfTheNextJournalIsSaidWhenRefused() {
+        // Arrange
+        let problems = Self.problems()
+        problems.attempt(
+            .notSaved("speed", ofSong: "Harbor Road", subject: Self.speed), keeping: 0.75
+        ) { throw DiskFull() }
+        problems.journalClosed()
+        problems.journalOpened()
+
+        // Act
+        problems.redoWaitingSave(of: Self.speed, keeping: 0.75) { throw RefusedAsInvalid() }
+
+        // Assert
+        #expect(problems.message == Self.refused)
     }
 
     /// A read Try Again began anew on a screen of the journal that closed
