@@ -138,18 +138,20 @@ struct ChordLaneView: View {
     /// What Find Chords asks before a draft replaces a person's chords,
     /// naming them as they came: added by hand, or found and corrected,
     /// and that Edit › Undo brings them back, kept on one line as the
-    /// menu names it.
+    /// menu names it, while the song is open: Undo goes with it, and a
+    /// draft found once it has closed is let go
+    /// (`ChordLane.findDraftReplacingChanges`).
     private var replacing: ReplaceQuestion {
         if lane.timeline?.source == .added {
             ReplaceQuestion(
                 question: "Replace the chords you added?", answer: "Replace Chords",
                 message: "A first draft from the sound replaces the chords you added by hand. "
-                    + "Edit\u{00A0}›\u{00A0}Undo brings them back.")
+                    + "While this song is open, Edit\u{00A0}›\u{00A0}Undo brings them back.")
         } else {
             ReplaceQuestion(
                 question: "Replace your corrected chords?", answer: "Find Chords Again",
                 message: "A new draft from the sound replaces the chords you've corrected. "
-                    + "Edit\u{00A0}›\u{00A0}Undo brings them back.")
+                    + "While this song is open, Edit\u{00A0}›\u{00A0}Undo brings them back.")
         }
     }
 
