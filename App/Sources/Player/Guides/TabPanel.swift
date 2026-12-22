@@ -424,7 +424,7 @@ private struct LoopBarsSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text("Loop Bars").font(.title2.bold())
+            Text("Loop Bars").sheetTitleStyle()
             // Columns, as a Mac form lines its labels up: two rows of
             // their own each set their − and + by their label's length.
             Form {
