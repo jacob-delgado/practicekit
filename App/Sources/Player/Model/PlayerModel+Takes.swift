@@ -168,13 +168,17 @@ extension PlayerModel {
     }
 
     /// What the coach says of the run's take counted in too far into the
-    /// song to count as a run of the whole song, with no loop
-    /// (``ColdRunPrompt/notTheWholeSong(from:of:)``): a click in the
-    /// count-in counts it in from there, and nothing else would say why
-    /// the run didn't count. Nil otherwise.
+    /// song for a clean run to count as the whole song's, with no loop
+    /// (``ColdRunPrompt/notTheWholeSong(from:after:)``), after what this
+    /// player played since the last run: a click in the count-in counts
+    /// it in from there, and nothing else would say why the run didn't
+    /// count. Nil otherwise.
     var runNotTheWholeSongSaid: String? {
         guard playback.isTheRun, loop == nil else { return nil }
-        return ColdRunPrompt.notTheWholeSong(from: runCountedInFrom, of: durationSeconds)
+        return ColdRunPrompt.notTheWholeSong(
+            from: runCountedInFrom,
+            after: playedSinceRun
+                ?? PlayedSinceLastRun(songSeconds: durationSeconds, leeway: barSeconds))
     }
 
     /// Starts the input of the run's take, its song just played: recorded

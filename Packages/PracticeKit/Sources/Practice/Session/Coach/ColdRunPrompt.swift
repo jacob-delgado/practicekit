@@ -30,16 +30,19 @@ public enum ColdRunPrompt {
     }
 
     /// What a run of the whole song counted in from `start` seconds into
-    /// it, `songSeconds` long, says where too little of the song is left
-    /// for it to count (``PlayedSinceLastRun/wholeSongShare``): "From 1:30
-    /// this run isn't the whole song, so it won't count. Go back to the
-    /// start to count in from the top." Nil where enough is left.
-    public static func notTheWholeSong(from start: Double, of songSeconds: Double) -> String? {
-        guard songSeconds - start < PlayedSinceLastRun.wholeSongShare * songSeconds else {
-            return nil
-        }
+    /// it, after `played` since the last run, says where a clean run can't
+    /// count as the whole song's
+    /// (``PlayedSinceLastRun/cleanRunCanBeTheWholeSong(playingOnFrom:)``):
+    /// "From 1:30 a clean run won't count as the whole song. Go back to
+    /// the start to count in from the top." Nil where it can. A miss is
+    /// the whole song's however far it got, so only a clean run is
+    /// named.
+    public static func notTheWholeSong(
+        from start: Double, after played: PlayedSinceLastRun
+    ) -> String? {
+        guard !played.cleanRunCanBeTheWholeSong(playingOnFrom: start) else { return nil }
         let clock = Duration.seconds(Int(max(start, 0))).formatted(.time(pattern: .minuteSecond))
-        return "From \(clock) this run isn't the whole song, so it won't count. "
+        return "From \(clock) a clean run won't count as the whole song. "
             + "Go back to the start to count in from the top."
     }
 

@@ -47,10 +47,11 @@ final class RunInputUITests: UITestCase {
         XCTAssertTrue(bar.buttons["Stop the Click"].exists)
     }
 
-    /// The only check that the coach says a run counted in again past the
-    /// song's first quarter won't count (`PlayerModel.runNotTheWholeSongSaid`,
-    /// read by `CoachView`), whose rule
-    /// `ColdRunPromptTests.aRunCountedInPastTheFirstQuarterSaysItWontCount`
+    /// The only check that the coach says a clean run counted in again
+    /// past the song's first quarter won't count as the whole song
+    /// (`PlayerModel.runNotTheWholeSongSaid`, read by `CoachView`), whose
+    /// rule
+    /// `ColdRunPromptTests.aRunCountedInPastTheFirstQuarterSaysACleanRunWontCount`
     /// pins; moved back to the top in the count-in, it goes.
     @MainActor
     func testARunCountedInPastTheFirstQuarterSaysItWontCount() throws {
@@ -67,7 +68,7 @@ final class RunInputUITests: UITestCase {
         position.adjust(toNormalizedSliderPosition: 0.5)
 
         // Assert
-        let notWhole = "this run isn't the whole song, so it won't count"
+        let notWhole = "a clean run won't count as the whole song"
         let wontCount = app.staticTexts.matching(
             NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", notWhole, notWhole)
         ).firstMatch
