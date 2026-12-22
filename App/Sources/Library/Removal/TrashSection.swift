@@ -53,10 +53,12 @@ struct TrashHeader: View {
             Spacer()
             if isFolded {
                 // As a row's `.badge` draws its count: in its gray, which
-                // reads darker than the header's name, and where it sits,
-                // 18 points in from the header's end.
+                // reads darker than the header's name, in its weight, not
+                // the header's bold, and where it sits, 18 points in from
+                // the header's end.
                 Text(songs, format: .number)
                     .monospacedDigit()
+                    .fontWeight(.regular)
                     .foregroundStyle(.secondary)
                     .padding(.trailing, 18)
                     // The sidebar shows its fold control at the header's
