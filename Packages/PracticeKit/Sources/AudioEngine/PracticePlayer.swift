@@ -326,15 +326,11 @@ public final class PracticePlayer {
                 samples: [Float](repeating: 0, count: frames), sampleRate: sampleRate,
                 songRate: sampleRate, sourceStart: start, speed: speed)
         }
-        guard
-            var recording = recorder.stop(
-                anchor: anchor, inputLatency: engine.inputNode.presentationLatency,
-                outputLatency: engine.outputNode.presentationLatency, songRate: sampleRate)
-        else { return nil }
+        let recording = recorder.stop(
+            anchor: anchor, inputLatency: engine.inputNode.presentationLatency,
+            outputLatency: engine.outputNode.presentationLatency, songRate: sampleRate)
         guard let end else { return recording }
-        guard recording.songStart < end else { return nil }
-        recording.end = end
-        return recording
+        return recording?.ending(at: end)
     }
 
     /// Whether the song's click plays on while it is paused, from where
@@ -419,9 +415,10 @@ extension PracticePlayer {
     /// the song comes in at its seek, and the take is kept from its last
     /// beat, where a pickup is played. ``CountedIn/none`` with none.
     private var takeCountIn: CountedIn {
-        guard isCountingIn, let seek = control.seek else { return .none }
-        let lastBeat = seek.countIn?.songFrame(ofLastClickCountingInTo: seek.frame, atSpeed: speed)
-        return CountedIn(songComesIn: seek.frame, keptFrom: max(0, lastBeat ?? seek.frame))
+        guard isCountingIn, let seek = control.seek, let countIn = seek.countIn else {
+            return .none
+        }
+        return CountedIn(countIn, to: seek.frame, atSpeed: speed)
     }
 
     /// `loop` as ``loop`` holds it once handed over: at least
