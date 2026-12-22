@@ -151,8 +151,8 @@ extension PlayerModel {
         // A take ended in the count-in began in it, and holds none of the
         // song to keep.
         countInAgain(
-            fromSeconds: Double(countedInTo) / player.sampleRate, on: player,
-            after: changePlayback { $0.loopChangedCountingIn() })
+            fromFrame: countedInTo, on: player, after: changePlayback { $0.loopChangedCountingIn() }
+        )
         return nil
     }
 

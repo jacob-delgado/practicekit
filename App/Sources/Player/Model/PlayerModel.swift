@@ -213,7 +213,7 @@ final class PlayerModel {
     var takeProblem: String?
     /// Where the run's take was last counted in to, in seconds of the
     /// song: its top, its loop's start, or where it was moved in the
-    /// count-in (``countInAgain(fromSeconds:on:after:)``).
+    /// count-in (``countInAgain(fromFrame:on:after:)``).
     var runCountedInFrom = 0.0
     /// Counts the takes' loads, so only the latest one asked for lands.
     @ObservationIgnored var takesLoad = 0
@@ -475,11 +475,12 @@ extension PlayerModel {
     /// Moves the song to `seconds`, as the person asks: a take being
     /// recorded ends there. In the count-in, the song counts in again
     /// from there, the run's take recorded on
-    /// (``countInAgain(fromSeconds:on:after:)``).
+    /// (``countInAgain(fromFrame:on:after:)``).
     func seek(toSeconds seconds: Double) {
         if let player, player.isCountingIn {
             return countInAgain(
-                fromSeconds: seconds, on: player, after: changePlayback { $0.movedCountingIn() })
+                fromFrame: Int(seconds * player.sampleRate), on: player,
+                after: changePlayback { $0.movedCountingIn() })
         }
         endTakeAtSeek()
         seekForPlay(toSeconds: seconds)
@@ -493,17 +494,16 @@ extension PlayerModel {
         positionSeconds = clamped
     }
 
-    /// Plays `player` from `seconds` into the song after `countIn`'s
-    /// clicks, or at once without one; the transition that plays it is
-    /// the caller's.
-    func play(
-        fromSeconds seconds: Double, countingIn countIn: CountIn?, on player: PracticePlayer
-    ) {
-        let clamped = min(max(0, seconds), durationSeconds)
+    /// Plays `player` from song frame `frame` after `countIn`'s clicks,
+    /// or at once without one; the transition that plays it is the
+    /// caller's. In frames, so a count-in again to a loop's start lands on
+    /// the frame the loop starts at.
+    func play(fromFrame frame: Int, countingIn countIn: CountIn?, on player: PracticePlayer) {
+        let clamped = min(max(0, frame), Int(durationSeconds * player.sampleRate))
         // The jump, any count-in and Play in one change of the controls.
-        player.play(fromSeconds: clamped, countingIn: countIn)
+        player.play(fromFrame: clamped, countingIn: countIn)
         if countIn == nil { songClick.songPlays() } else { songClick.songCountedIn() }
-        positionSeconds = clamped
+        positionSeconds = Double(clamped) / player.sampleRate
     }
 
     /// Plays `player` from `start`, where Play's transition said, a bar

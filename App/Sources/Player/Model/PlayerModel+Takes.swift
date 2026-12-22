@@ -132,20 +132,21 @@ extension PlayerModel {
         runCountedInFrom = start
         // Played before the input starts, so the take is placed by a block
         // after the seek to the top.
-        play(fromSeconds: start, countingIn: countIn(from: start, on: player), on: player)
+        play(
+            fromFrame: Int(start * player.sampleRate), countingIn: countIn(from: start, on: player),
+            on: player)
         guard startTheRunsInput(on: player) else { return }
         playsOnItsBeats()
     }
 
-    /// Counts the song in again from `seconds`, moved there or changed
-    /// in its loop while it was counted in, as `move` said
+    /// Counts the song in again from song frame `frame`, moved there or
+    /// changed in its loop while it was counted in, as `move` said
     /// (``SongPlayback/movedCountingIn()``,
     /// ``SongPlayback/loopChangedCountingIn()``). The run's take is
     /// recorded again from the new count-in's first click, and any other
     /// take ends there and is kept.
     func countInAgain(
-        fromSeconds seconds: Double, on player: PracticePlayer,
-        after move: SongPlayback.MoveCountingIn
+        fromFrame frame: Int, on player: PracticePlayer, after move: SongPlayback.MoveCountingIn
     ) {
         switch move {
         case .noTake: break
@@ -153,12 +154,13 @@ extension PlayerModel {
         // None of the song was heard to keep.
         case .runCountsInAgain: _ = player.stopRecording()
         }
-        let start = min(max(0, seconds), durationSeconds)
+        let start = min(max(0, frame), Int(durationSeconds * player.sampleRate))
+        let seconds = Double(start) / player.sampleRate
         // Played before the input starts, so the take is placed by a block
         // after the seek.
-        play(fromSeconds: start, countingIn: countIn(from: start, on: player), on: player)
+        play(fromFrame: start, countingIn: countIn(from: seconds, on: player), on: player)
         guard move == .runCountsInAgain else { return }
-        runCountedInFrom = start
+        runCountedInFrom = seconds
         if let notWhole = runNotTheWholeSongSaid {
             AccessibilityNotification.Announcement(notWhole).post()
         }
