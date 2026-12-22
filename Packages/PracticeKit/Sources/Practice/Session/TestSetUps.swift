@@ -310,7 +310,7 @@ public enum CapoMove: Equatable, Sendable {
     fileprivate func asked(playing shapes: String?) -> String? {
         let move: String
         switch self {
-        case .unknown: return shapes.map { "For this run, play \($0) shapes with no capo." }
+        case .unknown: return shapes.map { "Play \($0) shapes with no capo." }
         case .theirs(let fret):
             return shapes.map { "Play \($0) shapes with your capo on fret \(fret)." }
         case .moved(_, 0), .off: move = "Take your capo off"

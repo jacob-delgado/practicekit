@@ -84,7 +84,7 @@ final class ReviewUITests: UITestCase {
         // Assert: Key's move said under the set-up
         let moved =
             "Key was up 2 frets (B minor): the band plays in its own key, A minor, for this run. "
-            + "For this run, play Am shapes with no capo."
+            + "Play Am shapes with no capo."
         XCTAssertTrue(ColdRunUITests.text(moved, in: app).appears(within: 10), "Key's move said")
 
         // Act: Miss
