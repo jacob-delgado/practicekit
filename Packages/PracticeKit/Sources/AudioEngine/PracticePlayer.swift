@@ -413,7 +413,8 @@ public final class PracticePlayer {
 extension PracticePlayer {
     /// Where a take begun now answers the song, in the count-in under way:
     /// the song comes in at its seek, and the take is kept from its last
-    /// beat, where a pickup is played. ``CountedIn/none`` with none.
+    /// beat, where a pickup is played, never after the song came in
+    /// (``CountedIn``). ``CountedIn/none`` with none.
     private var takeCountIn: CountedIn {
         guard isCountingIn, let seek = control.seek, let countIn = seek.countIn else {
             return .none

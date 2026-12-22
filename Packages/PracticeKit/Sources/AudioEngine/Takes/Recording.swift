@@ -5,17 +5,23 @@ public struct CountedIn: Equatable, Sendable {
     /// before it holds none of the song.
     public let songComesIn: Int
     /// The song frame the take is kept from: the count-in's last beat,
-    /// where a pickup or an early strum is played.
+    /// where a pickup or an early strum is played, or where the song comes
+    /// in, if that is sooner.
     public let keptFrom: Int
 
     /// A take begun with no count-in under way.
     public static let none = CountedIn(songComesIn: 0, keptFrom: 0)
 
     /// A take begun in `countIn`, counting in to song frame `entry` at
-    /// `speed`: kept from the count-in's last click, on the song's grid.
+    /// `speed`: kept from the count-in's last click, on the song's grid,
+    /// but never from after the song came in. A count-in counts in to the
+    /// first beat found at or after the entry, so where that beat is more
+    /// than one away (an intro with no steady beat, a stretch with none
+    /// found), its last clicks play over the song, and what was played
+    /// from the entry on is the person's.
     public init(_ countIn: CountIn, to entry: Int, atSpeed speed: Double) {
         let lastBeat = countIn.songFrame(ofLastClickCountingInTo: entry, atSpeed: speed)
-        self.init(songComesIn: entry, keptFrom: max(0, lastBeat))
+        self.init(songComesIn: entry, keptFrom: max(0, min(entry, lastBeat)))
     }
 
     private init(songComesIn: Int, keptFrom: Int) {

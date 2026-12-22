@@ -17,21 +17,31 @@ struct CountedInTakeTests {
     /// A beat of the song, half a second, in its frames.
     private static let beat = 22_050
 
-    /// Two bars of four counting in to ``entry`` at `speed`, on the song's
-    /// beats every half second.
-    private static func countIn(atSpeed speed: Double) throws -> CountIn {
-        let beats = ClickGrid.asFound.clicks(onBeatsAt: (0..<40).map { Double($0) * 0.5 })
-        return try #require(
+    /// The song's beats found every half second from `first` seconds.
+    private static func beats(from first: Double, count: Int) -> [Double] {
+        (0..<count).map { first + Double($0) * 0.5 }
+    }
+
+    /// Two bars of four counting in to `seconds` into the song at `speed`,
+    /// on its beats found at `beats` seconds, every half second from the
+    /// top unless said.
+    private static func countIn(
+        to seconds: Double = 10, atSpeed speed: Double = 1,
+        overBeatsAt beats: [Double] = beats(from: 0, count: 40)
+    ) throws -> CountIn {
+        try #require(
             CountIn(
-                bars: 2, before: beats, of: ClickBar(beats: 4), from: 10,
-                outputFramesPerSecond: rate / speed, loudAs: SongClickSetting()))
+                bars: 2, before: ClickGrid.asFound.clicks(onBeatsAt: beats),
+                of: ClickBar(beats: 4), from: seconds, outputFramesPerSecond: rate / speed,
+                loudAs: SongClickSetting()))
     }
 
     /// The input holding 0.5, a string ringing on, heard from `countIn`'s
     /// first click at `speed` until `songFrames` frames of the song after
-    /// it comes in (negative: before).
+    /// it comes in at song frame `entry` (negative: before).
     private static func recording(
-        _ songFrames: Int, countedIn countIn: CountIn, atSpeed speed: Double
+        _ songFrames: Int, countedIn countIn: CountIn, to entry: Int = entry,
+        atSpeed speed: Double
     ) -> Recording? {
         let countInFrames = Int((Double(countIn.songStarts) * speed).rounded())
         let heard = Int((Double(countInFrames + songFrames) / speed).rounded())
@@ -80,7 +90,7 @@ struct CountedInTakeTests {
     /// song came in: it heard the pickup's beat, but none of the song.
     @Test func aTakeStoppedBeforeTheSongCameInIsNone() throws {
         // Arrange
-        let countIn = try Self.countIn(atSpeed: 1)
+        let countIn = try Self.countIn()
 
         // Act
         let recording = Self.recording(-11_025, countedIn: countIn, atSpeed: 1)
@@ -102,7 +112,7 @@ struct CountedInTakeTests {
     /// beat before: the take's pass ended before the song came in.
     @Test func aTakeEndedAtTheLoopsEndBeforeTheSongCameInIsNone() throws {
         // Arrange: heard from the first click to a second into the song
-        let countIn = try Self.countIn(atSpeed: 1)
+        let countIn = try Self.countIn()
         let recording = try #require(Self.recording(44_100, countedIn: countIn, atSpeed: 1))
 
         // Act
@@ -116,7 +126,7 @@ struct CountedInTakeTests {
     /// guitar rings on: the take stops there, falling to silence.
     @Test func aTakeEndedAtTheLoopsEndAfterTheSongCameInFadesOutThere() throws {
         // Arrange: heard from the first click to a second into the song
-        let countIn = try Self.countIn(atSpeed: 1)
+        let countIn = try Self.countIn()
         let recording = try #require(Self.recording(44_100, countedIn: countIn, atSpeed: 1))
 
         // Act
@@ -127,4 +137,58 @@ struct CountedInTakeTests {
         #expect(take.samples.last == 0)
         #expect(take.samples[take.samples.count - 442] == 0.5)
     }
+
+    /// An intro with no beat found for a while: the count-in counts in to
+    /// the first, its last clicks played over the song, which comes in at
+    /// once from the top. The take keeps the song from where it came in,
+    /// never from a click after: what was played before it is the
+    /// person's intro.
+    @Test(arguments: [1.0, 10.0])
+    func aTakeFromTheTopIsKeptFromTheSongsStartWhateverItsFirstBeat(firstBeat: Double) throws {
+        // Arrange
+        let countIn = try Self.countIn(
+            to: 0, overBeatsAt: Self.beats(from: firstBeat, count: 40))
+
+        // Act
+        let countedIn = CountedIn(countIn, to: 0, atSpeed: 1)
+
+        // Assert
+        #expect(countedIn.keptFrom == 0)
+    }
+
+    /// Moved in the count-in to 25 s, in a stretch with no beats found
+    /// (from 20 s to 30 s): the clicks lead to the beat at 30 s, over the
+    /// song, which comes in at 25 s at once.
+    @Test func movedIntoAStretchWithNoBeatsATakeIsKeptFromWhereTheSongCameIn() throws {
+        // Arrange
+        let countIn = try Self.countIn(to: 25, overBeatsAt: Self.gappedBeats)
+
+        // Act
+        let countedIn = CountedIn(countIn, to: Self.gapEntry, atSpeed: 1)
+
+        // Assert
+        #expect(countedIn.keptFrom == Self.gapEntry)
+    }
+
+    /// Marked a miss at 27 s, before the count-in's last click over the
+    /// song at 29.5 s: the take keeps the two seconds played since the
+    /// song came in, not nothing.
+    @Test func aTakeStoppedBeforeALastClickOverTheSongKeepsWhatWasPlayed() throws {
+        // Arrange: counted in to 25 s, heard to 27 s
+        let countIn = try Self.countIn(to: 25, overBeatsAt: Self.gappedBeats)
+        let recording = try #require(
+            Self.recording(88_200, countedIn: countIn, to: Self.gapEntry, atSpeed: 1))
+
+        // Act
+        let take = recording.take()
+
+        // Assert
+        #expect(take.sourceStart == Self.gapEntry)
+        #expect(take.samples.count == 88_200)
+    }
+
+    /// Beats found to 20 s, then none until 30 s.
+    private static let gappedBeats = beats(from: 0, count: 41) + beats(from: 30, count: 20)
+    /// 25 s into the song, in the stretch with no beats.
+    private static let gapEntry = 1_102_500
 }
