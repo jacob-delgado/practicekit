@@ -207,8 +207,11 @@ final class JournalUITests: UITestCase {
         XCTAssertTrue(
             Self.text(
                 "This version can't read your earlier practice history, "
-                    + Self.startsAgain + "Click Add Again at the bottom of the window to list "
-                    + "your songs. " + Self.addPeople, in: app
+                    + Self.startsAgain + "The earlier history stays on this Mac and the takes "
+                    + "stay in your songs' folders, but PracticeKit can't show them again. Click "
+                    + "Add Again at the bottom of the window to list your songs. "
+                    + Self.addPeople,
+                in: app
             )
             .exists, "it says why, all that starts again, and what to do")
         XCTAssertTrue(app.buttons["Show in Finder"].exists, "it offers Show in Finder")
@@ -249,8 +252,10 @@ final class JournalUITests: UITestCase {
         XCTAssertTrue(
             Self.text(
                 "This version keeps practice history and songs in a new way, "
-                    + Self.startsAgain + "To practice your songs again, import their original "
-                    + "song files: click Import Songs…. " + Self.addPeople, in: app
+                    + Self.startsAgain + "The earlier history and its takes stay in your "
+                    + "library folder, but PracticeKit can't show them again. To practice your "
+                    + "songs again, import their original song files: click Import Songs. "
+                    + Self.addPeople, in: app
             )
             .exists, "it says why, all that starts again, and what to do")
 
@@ -261,18 +266,17 @@ final class JournalUITests: UITestCase {
         XCTAssertTrue(notice.disappears(within: 5), "OK closes it")
     }
 
-    /// What the started-fresh notices say starts again, and where the
-    /// earlier history is.
+    /// What the started-fresh notices say starts again.
     private static let startsAgain =
-        "so PracticeKit starts a new one today: the people who practice here, their streaks, "
-        + "goals and progress, your setlists, and your songs' sections, chords and lyrics all "
-        + "start again. The earlier history stays on this Mac, but PracticeKit can't show it "
+        "so PracticeKit started a new practice history today: the people who practice here, "
+        + "their streaks, goals, progress and recorded takes, your setlists, and your songs' "
+        + "sections, chords and lyrics, and any key, tempo, tuning or capo you set, all start "
         + "again. "
 
     /// How the started-fresh notices say people come back.
     private static let addPeople =
-        "Anyone else who practices here can be added again: click your name at the top of the "
-        + "sidebar, then Add a Person…."
+        "Anyone else who practices here can be added again: click the name at the top of the "
+        + "sidebar, then Add a Person."
 
     /// The text `words` in `element`, by its label or its value, as macOS
     /// gives a text either.
