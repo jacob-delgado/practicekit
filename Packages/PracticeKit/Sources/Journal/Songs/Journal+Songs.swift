@@ -146,50 +146,6 @@ extension Journal {
                 sortBy: [SortDescriptor(\.startedAt)]))
     }
 
-    /// The best clean run's share of full speed on `song`, of anyone's
-    /// runs of it; nil with none.
-    public func bestCleanSpeed(ofSong song: SongID) throws -> Double? {
-        try steps(playing: song).flatMap { $0.reps ?? [] }.filter(\.isClean).compactMap(\.songSpeed)
-            .max()
-    }
-
-    /// How many tempos a correction of `song` changes as they read: its
-    /// runs with a speed, and the tempo goals on it or one of its parts,
-    /// retired ones too.
-    public func tempoValuesMoved(bySong song: SongID) throws -> Int {
-        let runs = try steps(playing: song).flatMap { $0.reps ?? [] }
-        return runs.count { $0.songSpeed != nil } + (try tempoGoalCount(on: song))
-    }
-
-    /// The steps of anyone's sessions that played `song`: those on the
-    /// song of a session on it, and reviews of it in any session.
-    private func steps(playing song: SongID) throws -> [SessionStep] {
-        guard let recordID = try existingRecord(of: song)?.persistentModelID else { return [] }
-        let sessions = try sessions(on: song)
-        let reviews = try context.fetch(
-            FetchDescriptor<SessionStep>(
-                predicate: #Predicate { $0.reviewedSong?.persistentModelID == recordID }))
-        return sessions.flatMap(\.orderedSteps).filter(\.playsTheSessionsSong) + reviews
-    }
-
-    /// How many of anyone's tempo goals are kept as a speed on `song` or
-    /// one of its parts, retired parts included: counted through each
-    /// goal's own item links, so only the song's goals are read.
-    private func tempoGoalCount(on song: SongID) throws -> Int {
-        guard let recordID = try existingRecord(of: song)?.persistentModelID else { return 0 }
-        let sections = try context.fetchIdentifiers(
-            FetchDescriptor<SectionRecord>(
-                predicate: #Predicate { $0.song.persistentModelID == recordID }))
-        return try context.fetchCount(
-            FetchDescriptor<Goal>(
-                predicate: #Predicate {
-                    $0.targetSpeed != nil
-                        && ($0.itemSong?.persistentModelID == recordID
-                            || $0.itemSection.flatMap { sections.contains($0.persistentModelID) }
-                                == true)
-                }))
-    }
-
     /// The sessions of anyone on `song`.
     private func sessions(on song: SongID) throws -> [PracticeSession] {
         guard let recordID = try existingRecord(of: song)?.persistentModelID else { return [] }

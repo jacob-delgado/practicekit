@@ -174,6 +174,35 @@ final class TempoUITests: UITestCase {
     }
 
     @MainActor
+    func testTheNoteSaysWhatAChoiceMovesOnceTheRunsAreCounted() throws {
+        // Arrange: a clean cold run and five clean in a row at 120, the
+        // tempo found
+        let app = FixtureLibrary(songs: ["Song 120"]).launch()
+        app.startSession(song: "Song 120")
+        XCTAssertTrue(app.staticTexts["100%"].appears(within: 10), "its tempo known")
+        app.buttons["Clean"].click()
+        for _ in 0..<5 { app.typeKey(.return, modifierFlags: []) }
+        app.finishSession()
+        app.sheets.buttons["Done"].click()
+        app.openSong120().click()
+        let sheet = app.sheets.firstMatch
+        XCTAssertTrue(sheet.appears(within: 10))
+
+        // Act
+        sheet.chooseTempo(Song120Tempo.half)
+
+        // Assert: counted in parts after the sheet opened, the note gives
+        // the numbers
+        let said =
+            "Nothing is lost: your best clean run, 120 BPM, becomes 60 BPM, still 100% of full "
+            + "speed."
+        let note = sheet.staticTexts.matching(
+            NSPredicate(format: "label BEGINSWITH %@ OR value BEGINSWITH %@", said, said)
+        ).firstMatch
+        XCTAssertTrue(note.appears(within: 10), said)
+    }
+
+    @MainActor
     func testUndoPutsAChangedTempoAndItsRunsBack() throws {
         // Arrange: Song 120 halved
         let app = FixtureLibrary(songs: ["Song 120"]).launch()

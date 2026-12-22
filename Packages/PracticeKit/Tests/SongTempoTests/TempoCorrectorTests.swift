@@ -89,14 +89,14 @@ struct TempoCorrectorTests {
         #expect(song.tempos == [70, 84])
     }
 
-    @Test func whatACorrectionChangesIsSaidBeforeItIsChosen() throws {
+    @Test func whatACorrectionChangesIsSaidBeforeItIsChosen() async throws {
         // Arrange
         let song = try PlayedSong()
         defer { song.remove() }
         let corrector = TempoCorrector(journal: song.journal)
 
         // Act
-        let moves = try corrector.moves(ofSong: song.song)
+        let moves = try await corrector.moves(ofSong: song.song)
 
         // Assert
         #expect(moves == TempoCorrector.Moves(bestCleanSpeed: 84.0 / 184, moved: 2))

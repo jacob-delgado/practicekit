@@ -80,6 +80,7 @@ struct TempoSheet: View {
         // Done alone: Escape closes the sheet too.
         .onExitCommand(perform: canCancel ? nil : { dismiss() })
         .onAppear(perform: appear)
+        .task { await readMoves() }
         .onDisappear(perform: disappear)
         .onChange(of: model.hasBeats) { clickOn() }
         .onChange(of: chosenTempo, initial: true) { model.tempoTried = chosenTempo }
@@ -340,10 +341,8 @@ extension TempoSheet {
         }
     }
 
-    /// Turns the click on, to hear the tempo chosen against the song, and
-    /// reads what a correction would move.
+    /// Turns the click on, to hear the tempo chosen against the song.
     private func appear() {
-        readMoves()
         clickOn()
         switch before {
         case .tapped(let bpm, let choosesOwn):
@@ -369,13 +368,15 @@ extension TempoSheet {
         Click.endTryout(clickTryout, of: model, beside: metronome)
     }
 
-    /// Reads what a correction moves. One that can't be read leaves the
-    /// note saying it without numbers: the correction still works, and
-    /// saying why would only get in the way.
-    private func readMoves() {
-        guard moves == nil else { return }
+    /// Reads what a correction moves, in parts as the sheet shows, so it
+    /// opens at once with the note in words, numbers to come. One that
+    /// can't be read, or a sheet closed first, leaves the note saying it
+    /// without numbers: the correction still works, and saying why would
+    /// only get in the way.
+    private func readMoves() async {
+        guard moves == nil, let corrector else { return }
         do {
-            moves = try corrector?.moves(ofSong: model.song)
+            moves = try await corrector.moves(ofSong: model.song)
         } catch {
             moves = nil
         }

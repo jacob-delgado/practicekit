@@ -115,10 +115,12 @@ public final class TempoCorrector {
     }
 
     /// What a correction of `song`'s tempo changes.
-    public func moves(ofSong song: Song) throws -> Moves {
-        Moves(
-            bestCleanSpeed: try journal.bestCleanSpeed(ofSong: song.id),
-            moved: try journal.tempoValuesMoved(bySong: song.id))
+    public func moves(ofSong song: Song) async throws -> Moves {
+        let read = try await journal.tempoMoves(ofSong: song.id) {
+            await Task.yield()
+            try Task.checkCancellation()
+        }
+        return Moves(bestCleanSpeed: read.bestCleanSpeed, moved: read.moved)
     }
 
     /// Saves `saving`, the song's confirmed tempo. Undo can put the change
