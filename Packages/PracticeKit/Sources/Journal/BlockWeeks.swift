@@ -110,13 +110,13 @@ extension Journal {
     /// A long read: ``blockWeeksAPart`` weeks a part, each read afresh in
     /// a context of its own that never saves, with `between` run between
     /// parts, the main actor's turn (a yield, unless a caller times it).
-    /// Throws `CancellationError` once its task is cancelled or a removal
-    /// begins.
+    /// Throws `CancellationError` once its task is cancelled or their
+    /// removal begins.
     public func blockWeeks(
         for person: Person, at date: Date, blockWeeks: Int, goalDays: Int, inARow: Int,
         calendar: Calendar = .current, between: () async throws -> Void = { await Task.yield() }
     ) async throws -> [BlockWeek] {
-        try await readAtLength { read in
+        try await readAtLength(of: person) { read in
             let reading = ModelContext(container)
             reading.autosaveEnabled = false
             // The first session as one row, as blockPosition reads it, not
