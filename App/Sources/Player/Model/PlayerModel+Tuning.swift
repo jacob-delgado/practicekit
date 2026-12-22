@@ -63,20 +63,17 @@ extension PlayerModel {
     /// (``keyAdvisedIn``). None while a step holds Key (``offersACapo``).
     var easiestCapo: (fret: Int, shapes: String)? {
         guard offersACapo, let key = keyAdvisedIn else { return nil }
-        return Capo.easiest(
-            for: key, movedBy: keyShift, shapesOffset: yourTuning.shapesOffset ?? 0)
+        return Capo.easiest(for: key, movedBy: keyShift, in: yourTuning)
     }
 
     /// The capo to offer, easier on the person's guitar as tuned than
     /// theirs is now, no capo among the frets weighed
-    /// (``Capo/easier(than:for:movedBy:shapesOffset:)``); nil while theirs
+    /// (``Capo/easier(than:for:movedBy:in:)``); nil while theirs
     /// is as easy, or the key isn't known. None while a step holds Key
     /// (``offersACapo``).
     var easierCapo: (fret: Int, shapes: String)? {
         guard offersACapo, let key = keyAdvisedIn else { return nil }
-        return Capo.easier(
-            than: yourCapo, for: key, movedBy: keyShift,
-            shapesOffset: yourTuning.shapesOffset ?? 0)
+        return Capo.easier(than: yourCapo, for: key, movedBy: keyShift, in: yourTuning)
     }
 
     /// Tuning and Capo's line of the easiest capo: "Easiest: capo 3, G

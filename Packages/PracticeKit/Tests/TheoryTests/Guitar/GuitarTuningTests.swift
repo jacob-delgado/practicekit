@@ -89,18 +89,20 @@ struct GuitarTuningTests {
     /// or minor of its home, moved by Key, on a guitar whose shapes sound
     /// lower when it is tuned down.
     @Test(arguments: [
-        (ModalScale(home: PitchClass(10), mode: .ionian), KeyShift.none, 0, 3, "G"),
-        (ModalScale(home: PitchClass(9), mode: .aeolian), KeyShift.up(1), 0, 1, "Am"),
-        (ModalScale(home: PitchClass(7), mode: .mixolydian), KeyShift.none, 0, 0, "G"),
-        (ModalScale(home: PitchClass(2), mode: .dorian), KeyShift.none, 0, 5, "Am"),
-        (ModalScale(home: PitchClass(3), mode: .ionian), KeyShift.none, -1, 0, "E"),
+        (
+            ModalScale(home: PitchClass(10), mode: .ionian), KeyShift.none, GuitarTuning.standard,
+            3, "G"
+        ),
+        (ModalScale(home: PitchClass(9), mode: .aeolian), KeyShift.up(1), .standard, 1, "Am"),
+        (ModalScale(home: PitchClass(7), mode: .mixolydian), KeyShift.none, .standard, 0, "G"),
+        (ModalScale(home: PitchClass(2), mode: .dorian), KeyShift.none, .standard, 5, "Am"),
+        (ModalScale(home: PitchClass(3), mode: .ionian), KeyShift.none, .halfStepDown, 0, "E"),
     ])
     func theEasiestCapoFollowsTheKey(
-        key: ModalScale, shift: KeyShift, shapesOffset: Int, fret: Int, shapes: String
+        key: ModalScale, shift: KeyShift, tuning: GuitarTuning, fret: Int, shapes: String
     ) throws {
         // Act
-        let advice = try #require(
-            Capo.easiest(for: key, movedBy: shift, shapesOffset: shapesOffset))
+        let advice = try #require(Capo.easiest(for: key, movedBy: shift, in: tuning))
 
         // Assert: B♭ major is G shapes at capo 3; A minor up a fret, Am at
         // 1; G Mixolydian needs none, and D Dorian is Am shapes at 5; E♭
@@ -172,6 +174,21 @@ struct GuitarTuningTests {
         // Assert
         #expect(advice.fret == fret)
         #expect(advice.shapes == shapes)
+    }
+
+    /// An open tuning's shapes are its own, so no capo is advised for
+    /// standard's on it.
+    @Test func anOpenTuningGetsNoCapoAdvice() {
+        // Arrange: a song in B♭, which standard plays as G at capo 3
+        let key = ModalScale(home: PitchClass(10), mode: .ionian)
+
+        // Act
+        let easiest = Capo.easiest(for: key, movedBy: .none, in: .openG)
+        let easier = Capo.easier(than: 0, for: key, movedBy: .none, in: .openG)
+
+        // Assert
+        #expect(easiest == nil)
+        #expect(easier == nil)
     }
 
     /// Where to find a note heard in the song, lowest on the neck: a
