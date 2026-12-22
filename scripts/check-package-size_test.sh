@@ -147,6 +147,24 @@ exempt_budgets="${workdir}/exempt-budgets.txt"
 printf '# generated tree, not a concern budget\nApp/Generated exempt\n' >"${exempt_budgets}"
 expect pass "an exempt generated tree" "${exempt}" "${exempt_budgets}" 2
 
+# A new file not yet staged counts, so a gate run before `git add` sees the
+# files the commit will add.
+unstaged="$(repo unstaged)"
+add "${unstaged}" "Sources/X/A.swift"
+add "${unstaged}" "Sources/X/B.swift"
+printf 'x\n' >"${unstaged}/Sources/X/C.swift"
+expect_output fail "a new file not yet staged counts" "Sources/X holds 3 files" \
+  env PACKAGE_SIZE_ROOT="${unstaged}" PACKAGE_SIZE_BUDGETS="${empty_budgets}" \
+  DEFAULT_MAX_FILES=2 "${check}"
+
+# What .gitignore excludes never counts: a scratch file cannot fail the gate.
+ignored="$(repo ignored)"
+add "${ignored}" "Sources/X/A.swift"
+add "${ignored}" "Sources/X/B.swift"
+printf 'Scratch.swift\n' >"${ignored}/.gitignore"
+printf 'x\n' >"${ignored}/Sources/X/Scratch.swift"
+expect pass "an ignored file does not count" "${ignored}" "${empty_budgets}" 2
+
 # A repository with nothing counted fails rather than passing on nothing.
 emptyrepo="$(repo emptyrepo)"
 expect fail "a repository with no source files" "${emptyrepo}" "${empty_budgets}" 12
