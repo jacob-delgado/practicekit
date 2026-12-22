@@ -68,7 +68,8 @@ extension StartedFreshNotices.Notice {
                 + "and lyrics, and any key, tempo, tuning or capo set for them. That history "
                 + "and its takes stay in this library's folder, but PracticeKit can't show "
                 + "them. To practice its songs, import their original song files: click "
-                + "Import Songs. " + Self.addPeople
+                + "Import Songs. Anyone who practiced with it can be added, if they aren't "
+                + "already: click the name at the top of the sidebar, then Add a Person."
         }
     }
 
@@ -79,9 +80,11 @@ extension StartedFreshNotices.Notice {
         + "sections, chords and lyrics, and any key, tempo, tuning or capo you set, all start "
         + "again."
 
-    /// How the people who practice here come back: the name at the top
-    /// of the sidebar is the new history's one person's, the Mac
-    /// user's, whoever is reading.
+    /// After a change of shape, how the people who practice here come
+    /// back: the name at the top of the sidebar is the new history's one
+    /// person's, the Mac user's, whoever is reading. Not said of a
+    /// library's own journal, whose notice may show long after everyone
+    /// was added.
     private static let addPeople =
         "Anyone else who practices here can be added again: click the name at the top of the "
         + "sidebar, then Add a Person."

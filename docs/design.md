@@ -137,9 +137,10 @@ and its songs' sections, chords and lyrics, and any key, tempo, tuning
 or capo set for them. That history and its takes stay in this
 library's folder, but PracticeKit can't show them. To practice its
 songs, import their original song files: click Import Songs. Anyone
-else who practices here can be added again: click the name at the top
-of the sidebar, then Add a Person." It claims no new start, as it may
-show long after this version's history began: for a library chosen in
+who practiced with it can be added, if they aren't already: click the
+name at the top of the sidebar, then Add a Person." It claims no new
+start, and no one gone, as it may show long after this version's
+history began and everyone was added to it: for a library chosen in
 Settings, or at the launch after a change of shape's notice. That
 library's songs sit in folders named as songs were then, which the scan
 for songs without details doesn't read, so this never shows beside Add

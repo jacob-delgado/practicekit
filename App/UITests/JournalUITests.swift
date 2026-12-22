@@ -257,7 +257,9 @@ final class JournalUITests: UITestCase {
                     + "sections, chords and lyrics, and any key, tempo, tuning or capo set for "
                     + "them. That history and its takes stay in this library's folder, but "
                     + "PracticeKit can't show them. To practice its songs, import their "
-                    + "original song files: click Import Songs. " + Self.addPeople, in: app
+                    + "original song files: click Import Songs. Anyone who practiced with it "
+                    + "can be added, if they aren't already: click the name at the top of the "
+                    + "sidebar, then Add a Person.", in: app
             )
             .exists, "it says what the history held, where it stays, and what to do")
 
@@ -275,7 +277,7 @@ final class JournalUITests: UITestCase {
         + "sections, chords and lyrics, and any key, tempo, tuning or capo you set, all start "
         + "again. "
 
-    /// How the started-fresh notices say people come back.
+    /// How the change of shape's notice says people come back.
     private static let addPeople =
         "Anyone else who practices here can be added again: click the name at the top of the "
         + "sidebar, then Add a Person."
