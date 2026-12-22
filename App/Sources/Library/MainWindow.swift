@@ -571,7 +571,8 @@ extension MainWindow {
         "This song's separated tracks are missing. Importing the file it came from again makes "
         + "them anew and keeps its sections, chords, takes and practice."
 
-    /// A song's screen, titled for the song it shows, or "Songs" with none.
+    /// A song's screen, titled for the song it shows, or "Library", the
+    /// sidebar's name for this place, with none.
     @ViewBuilder
     private var songScreen: some View {
         if library.songs.isEmpty {
@@ -580,7 +581,7 @@ extension MainWindow {
                 message: "Drag songs into this window, or click Import Songs.",
                 actions: [.init(title: "Import Songs…", perform: imports.chooseFiles)]
             )
-            .navigationTitle("Songs")
+            .navigationTitle("Library")
         } else if let song = library.selectedSong {
             if let stems = song.stems {
                 PlayerView(
@@ -621,7 +622,7 @@ extension MainWindow {
                     "Pick a song from the sidebar to practice with it, or plan a session in Today.",
                 actions: noSongChosenActions
             )
-            .navigationTitle("Songs")
+            .navigationTitle("Library")
             .task(id: Set(library.songs.filter(\.isPlayable).map(\.id))) {
                 songStatus.readPracticedLast(among: library.songs)
             }
