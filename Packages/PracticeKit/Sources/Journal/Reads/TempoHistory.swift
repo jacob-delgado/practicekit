@@ -23,7 +23,8 @@ extension Journal {
     /// the app stays responsive however long the history. `each` gets
     /// each slice's sessions, good only during the call, to copy what
     /// else it needs; `sessionsRead` says how far it has come. Throws
-    /// `CancellationError` once its task is cancelled or a removal begins.
+    /// `CancellationError` once its task is cancelled or their removal
+    /// begins.
     public func tempoHistory(
         of person: Person, before end: Date, inARow: Int, calendar: Calendar = .current,
         each: ([PracticeSession]) throws -> Void = { _ in },
@@ -34,7 +35,7 @@ extension Journal {
         var overALoop = ColdRunsOverALoop()
         var songs = SongsByRecord()
         try await readSliceBySlice(
-            SessionSlicing(of: person, before: end), calendar: calendar,
+            of: person, before: end, calendar: calendar,
             each: { sessions in
                 // The slice's songs and reviewed songs, many to a fetch:
                 // its readers read each one's song.

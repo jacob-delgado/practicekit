@@ -53,7 +53,8 @@ public final class Journal {
     private var isWriting = false
     /// Whether ``continueRemoval()`` is running.
     var isContinuingRemoval = false
-    /// The long reads in flight, which a removal cancels and waits out.
+    /// The long reads in flight, each of one person's rows, which their
+    /// removal cancels and waits out.
     var longReads: [LongRead] = []
 
     /// Called once the journal has closed, on the main actor's next turn,

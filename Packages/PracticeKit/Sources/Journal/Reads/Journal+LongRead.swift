@@ -4,23 +4,29 @@ import SwiftData
 /// A read too long for one turn of the main actor, cut into slices (the
 /// Journal guide, *A read too long for one turn*).
 extension Journal {
-    /// Cancels every long read in flight, and returns once none is: one
-    /// that began meanwhile is cancelled too.
-    func cancelLongReads() async {
-        while let read = longReads.first {
-            for read in longReads { read.cancel() }
+    /// Cancels every long read in flight of the people with the IDs
+    /// `people`, and returns once none is: one that began meanwhile is
+    /// cancelled too. Another person's reads go on.
+    func cancelLongReads(of people: Set<UUID>) async {
+        while let read = longReads.first(where: { people.contains($0.person) }) {
+            for read in longReads where people.contains(read.person) { read.cancel() }
             await read.ended()
         }
     }
 
-    /// Runs `read` as a long read in flight, which a removal cancels and
-    /// waits out. Another read leaves it alone, so two windows reading
-    /// one person's screens, the same screen or two, don't end each
-    /// other's; a screen's newer read cancels its older one's task.
+    /// Runs `read`, of `person`'s rows, as a long read in flight, which
+    /// their removal cancels and waits out. Another read leaves it alone,
+    /// so two windows reading one person's screens, the same screen or
+    /// two, don't end each other's; a screen's newer read cancels its
+    /// older one's task. Nothing refuses a read begun for someone being
+    /// removed once their removal has waited out the reads before it:
+    /// each slice reads afresh, so it never reads a deleted row, though it
+    /// can show them half removed; the app has switched away from them by
+    /// then, so no screen of theirs asks.
     func readAtLength<Value>(
-        _ read: (LongRead) async throws -> Value
+        of person: Person, _ read: (LongRead) async throws -> Value
     ) async throws -> Value {
-        let longRead = LongRead()
+        let longRead = LongRead(of: person.id)
         longReads.append(longRead)
         defer {
             longReads.removeAll { $0 === longRead }
@@ -29,22 +35,23 @@ extension Journal {
         return try await read(longRead)
     }
 
-    /// As a long read, hands `each` the sessions of `slicing`'s,
-    /// a person's finished sessions begun before an end, a few at a time,
-    /// oldest first, and `sessionsRead` how far it has come after each
-    /// slice; between slices the main actor runs anything else. It reads
-    /// in a context of its own that never saves, so it changes nothing,
-    /// and each slice is fetched afresh, so a row deleted between slices
-    /// is never read. A session handed to `each` is good
-    /// only during that call: keep values, never the session. Throws
-    /// `CancellationError` once its task is cancelled or a removal begins.
+    /// As a long read, hands `each` `person`'s finished sessions begun
+    /// before `end`, a few at a time, oldest first, and `sessionsRead` how
+    /// far it has come after each slice; between slices the main actor
+    /// runs anything else. It reads in a context of its own that never
+    /// saves, so it changes nothing, and each slice is fetched afresh, so
+    /// a row deleted between slices is never read. A session handed to
+    /// `each` is good only during that call: keep values, never the
+    /// session. Throws `CancellationError` once its task is cancelled or
+    /// `person`'s removal begins.
     func readSliceBySlice(
-        _ slicing: SessionSlicing, calendar: Calendar,
+        of person: Person, before end: Date, calendar: Calendar,
         each: ([PracticeSession]) throws -> Void, sessionsRead: (SessionsRead) -> Void
     ) async throws {
-        try await readAtLength { read in
+        try await readAtLength(of: person) { read in
             try await readSliceBySlice(
-                slicing, calendar: calendar, read: read, each: each, sessionsRead: sessionsRead)
+                SessionSlicing(of: person, before: end), calendar: calendar, read: read,
+                each: each, sessionsRead: sessionsRead)
         }
     }
 

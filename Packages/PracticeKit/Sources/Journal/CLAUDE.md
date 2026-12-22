@@ -73,11 +73,11 @@ maps the rest.
   36 ms at most. A long read ends when its task is cancelled, as a
   screen's newer read cancels its older one's, never by another read:
   two windows can show one person's screens, the same one or two, and
-  read at once. The journal keeps every long read in flight:
-  `beginRemoving` cancels them all, and `continueRemoval`, with someone
-  being removed, waits for them all to end before its first delete;
-  with nobody, as each window opening carries a removal on, it leaves
-  the reads alone. Never a `@ModelActor` or a context
+  read at once. The journal keeps every long read in flight, each with
+  the person whose rows it reads: `beginRemoving` cancels that person's,
+  and `continueRemoval` waits for a person's to end before deleting
+  their rows. Another person's reads go on: they seek through their own
+  person's link and never reach the rows deleted. Never a `@ModelActor` or a context
   off the main actor: one made from main-actor code ran on the main
   thread, and one off it crashed when the writing context deleted what it
   read.

@@ -190,14 +190,23 @@ final class ProgressModel {
         }
         defer { showing.cancel() }
         let readAgain: @MainActor () -> Void = { [weak self] in self?.load(over: range) }
+        var endedByTheJournal = false
         await problems.attempt(.notRead("your progress"), beginAgain: readAgain) { [self] in
             do {
                 shown = .read(try await readFigures(for: person, over: range, now: .now))
+            } catch is CancellationError where Task.isCancelled {
+                // A newer read or the screen gone: the newer read shows,
+                // or nothing does, and the figures shown stay.
             } catch is CancellationError {
-                // A newer read, the screen gone or a removal took over:
-                // nothing went wrong, and the figures shown stay.
+                // Not this screen's: the journal ended the read, as a
+                // removal began. Read again while its person is still
+                // among the people, so the page neither stays on its
+                // title nor keeps the figures from before; the app has
+                // switched away from someone being removed.
+                endedByTheJournal = try journal.people().contains { $0.id == person.id }
             }
         }
+        if endedByTheJournal { load(over: range) }
     }
 
     /// Notes that the read under way has read `read`, shown once the read

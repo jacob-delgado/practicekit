@@ -184,14 +184,14 @@ extension Journal {
     /// their plays of it, read as a long read a slice at a time, with
     /// `between` after each slice (by default the main actor runs anything
     /// else there). Throws `CancellationError` once its task is cancelled
-    /// or a removal begins.
+    /// or their removal begins.
     public func time(
         on song: SongID, for person: Person,
         between: () async throws -> Void = { await Task.yield() }
     ) async throws -> SongTime {
         guard let record = try existingRecord(of: song) else { return SongTime() }
         let (personID, recordID) = (person.persistentModelID, record.persistentModelID)
-        return try await readAtLength { read in
+        return try await readAtLength(of: person) { read in
             let reading = SongTimeReading(of: personID, on: recordID, in: container)
             let since = SongTime(canPlaySince: try reading.canPlaySince())
             let practiced = try await since.adding(

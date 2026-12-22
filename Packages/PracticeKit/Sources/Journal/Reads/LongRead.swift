@@ -19,13 +19,20 @@ public struct SessionsRead: Equatable, Sendable {
     }
 }
 
-/// A long read in flight: a removal cancels it, then waits for its end.
-/// Its own task's cancellation ends it too, as a screen's newer read
-/// cancels its older one.
+/// A long read in flight, of one person's rows: their removal cancels it,
+/// then waits for its end. Its own task's cancellation ends it too, as a
+/// screen's newer read cancels its older one.
 @MainActor
 final class LongRead {
+    /// Whose rows it reads, by ``Person/id``.
+    let person: UUID
     private(set) var isCancelled = false
     private var waiting: [CheckedContinuation<Void, Never>] = []
+
+    /// A read of the rows of the person with the ID `person`.
+    init(of person: UUID) {
+        self.person = person
+    }
 
     /// Asks the read to stop before its next slice.
     func cancel() {
