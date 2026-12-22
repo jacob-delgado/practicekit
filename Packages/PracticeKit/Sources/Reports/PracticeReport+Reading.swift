@@ -158,21 +158,22 @@ extension PracticeReport {
     /// The days a review goes through: each with a session or a take, at
     /// its start, oldest first.
     public func daysToReview() -> [Date] {
-        let calendar = calendar
-        let moments = sessions.map(\.startedAt) + recordings.map(\.recordedAt)
-        return Set(moments.map { calendar.startOfDay(for: $0) }).sorted()
+        Set(sessions.map(\.day) + recordings.map(day(of:))).sorted()
     }
 
     /// The day `recording` is reviewed under, and a comment on a moment of
-    /// it filed under: one of `daysToReview()`.
+    /// it filed under: one of `daysToReview()`. A take heard under a
+    /// session is on that session's day; one on its own, on the day it
+    /// was recorded.
     public func day(of recording: Recording) -> Date {
-        calendar.startOfDay(for: recording.recordedAt)
+        let calendar = calendar
+        return session(of: recording, calendar: calendar)?.day
+            ?? calendar.startOfDay(for: recording.recordedAt)
     }
 
-    /// The sessions that began on `day`, in order.
+    /// The sessions on `day`, each the day it counts for, in order.
     public func sessions(on day: Date) -> [Session] {
-        let calendar = calendar
-        return sessions.filter { calendar.isDate($0.startedAt, inSameDayAs: day) }
+        sessions.filter { $0.day == day }
     }
 
     /// The takes heard under `session`: those of its song recorded that
@@ -190,7 +191,10 @@ extension PracticeReport {
     }
 
     /// The session `recording` is heard under: the last of its song that
-    /// began that day, at or before it.
+    /// began that day, at or before it. A take keeps no time zone, so
+    /// "that day" is the calendar day of both moments where the person
+    /// lives, as the report names days; the take is then reviewed on the
+    /// session's day.
     private func session(of recording: Recording, calendar: Calendar) -> Session? {
         sessions.filter { session in
             session.song == recording.song && session.startedAt <= recording.recordedAt
@@ -252,7 +256,7 @@ extension PracticeReport {
         }
         return bySong.sorted(by: Self.byTitle).compactMap { _, sessions in
             let sessions = sessions.sorted { $0.startedAt < $1.startedAt }
-            let days = Dictionary(grouping: sessions) { calendar.startOfDay(for: $0.startedAt) }
+            let days = Dictionary(grouping: sessions, by: \.day)
             let held = days.keys.sorted().compactMap { day in
                 days[day, default: []].compactMap(\.heldBPM).filter { $0 > 0 }.max().map {
                     TempoTrend.Day(day: day, bpm: $0)

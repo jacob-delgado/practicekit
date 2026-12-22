@@ -17,6 +17,12 @@ struct ReportStepLineTests {
 
     private static let monday = Date(timeIntervalSince1970: 1_796_040_000)
 
+    /// `count` days from Monday's start.
+    private static func days(_ count: Int) -> DateInterval {
+        DateInterval(
+            start: Calendar.current.startOfDay(for: monday), duration: Double(count) * 86_400)
+    }
+
     /// A report on one session of Song A whose song step had `reps`, the
     /// song's full speed 100 BPM.
     private static func report(ofReps reps: [Rep]) throws -> PracticeReport {
@@ -34,7 +40,7 @@ struct ReportStepLineTests {
         }
         try journal.finish(session, at: monday + 600, pausedSeconds: 0)
         return try PracticeReport.make(
-            from: journal, for: sam, in: DateInterval(start: monday, duration: 86_400))
+            from: journal, for: sam, in: days(1))
     }
 
     private static func clean(at tempo: Int?) -> Rep {
@@ -110,7 +116,7 @@ struct ReportStepLineTests {
 
         // Act
         let report = try PracticeReport.make(
-            from: journal, for: sam, in: DateInterval(start: Self.monday, duration: 86_400))
+            from: journal, for: sam, in: Self.days(1))
         let line = report.sessions.first?.steps.first?.line(cleanInARow: 5)
 
         // Assert
@@ -152,7 +158,7 @@ struct ReportStepLineTests {
 
         // Act
         let report = try PracticeReport.make(
-            from: journal, for: sam, in: DateInterval(start: Self.monday, duration: 86_400))
+            from: journal, for: sam, in: Self.days(1))
         let line = report.sessions.first?.steps.first?.line(cleanInARow: 5)
 
         // Assert
@@ -179,7 +185,7 @@ struct ReportStepLineTests {
 
         // Act
         let report = try PracticeReport.make(
-            from: journal, for: sam, in: DateInterval(start: Self.monday, duration: 86_400))
+            from: journal, for: sam, in: Self.days(1))
 
         // Assert
         #expect(
@@ -211,7 +217,7 @@ struct ReportStepLineTests {
 
         // Act
         let report = try PracticeReport.make(
-            from: journal, for: sam, in: DateInterval(start: Self.monday, duration: 2 * 86_400),
+            from: journal, for: sam, in: Self.days(2),
             cleanInARow: 5)
 
         // Assert: under it, a clean cold run would read as a success
@@ -247,7 +253,7 @@ struct ReportStepLineTests {
 
         // Act
         let report = try PracticeReport.make(
-            from: journal, for: sam, in: DateInterval(start: Self.monday, duration: 2 * 86_400),
+            from: journal, for: sam, in: Self.days(2),
             cleanInARow: 5)
 
         // Assert: each against what was held before it began, the report's

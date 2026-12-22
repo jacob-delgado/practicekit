@@ -12,9 +12,11 @@ public protocol DaysToShareSource {
     func lessonDays(
         for person: Person, in interval: DateInterval, calendar: Calendar
     ) throws -> Set<Date>
-    /// The finished sessions of `person` that started in `interval`,
-    /// oldest first.
-    func sessions(for person: Person, in interval: DateInterval) throws -> [PracticeSession]
+    /// The finished sessions of `person` that count for the days that
+    /// begin within `interval` in `calendar`, oldest first.
+    func sessions(
+        for person: Person, onDaysIn interval: DateInterval, calendar: Calendar
+    ) throws -> [PracticeSession]
 }
 
 extension Journal: DaysToShareSource {}
@@ -54,10 +56,10 @@ public struct DaysToShare: Equatable, Sendable {
         let resolved: ReportDays =
             if case .sinceLesson = days { .sinceLesson(lastLesson) } else { days }
         let interval = resolved.interval(at: now, calendar: calendar)
-        let sessions = try journal.sessions(for: person, in: interval)
+        let sessions = try journal.sessions(for: person, onDaysIn: interval, calendar: calendar)
         let byDay = Dictionary(
             grouping: sessions.filter { !$0.note.isEmpty },
-            by: { calendar.startOfDay(for: $0.startedAt) })
+            by: { $0.day.start(in: calendar) })
         return DaysToShare(
             lastLesson: lastLesson, hasSessions: !sessions.isEmpty,
             notes: byDay.keys.sorted().map { day in

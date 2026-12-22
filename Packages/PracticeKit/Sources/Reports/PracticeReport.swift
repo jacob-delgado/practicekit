@@ -22,6 +22,9 @@ public struct PracticeReport: Codable, Equatable, Sendable {
         public let id: UUID
         /// When it started.
         public let startedAt: Date
+        /// The day it counts for, the day it began where it began, at its
+        /// start in the report's calendar.
+        public let day: Date
         /// Minutes planned and practiced (pauses left out).
         public let plannedMinutes: Int, practicedMinutes: Int
         /// The seconds practiced, pauses left out, which add up where
@@ -81,8 +84,8 @@ public struct PracticeReport: Codable, Equatable, Sendable {
         }
 
         private enum CodingKeys: String, CodingKey {
-            case id, startedAt, plannedMinutes, practicedMinutes, practicedSeconds, song, songID,
-                steps
+            case id, startedAt, day, plannedMinutes, practicedMinutes, practicedSeconds, song,
+                songID, steps
             case note, fullSpeedBPM, help, heldBPM, sections
             case savedFeeling = "feeling"
             case savedEnding = "ending"
@@ -348,10 +351,11 @@ public struct PracticeReport: Codable, Equatable, Sendable {
         case savedTakenBack = "takenBack"
     }
 
-    /// A report on `person` for `interval`, naming each song by the title
-    /// the journal keeps, in the library or gone from it. Notes are left
-    /// out on the days in `privateDays` (start of day), and each song's
-    /// full speed and confirmed sections are the journal's.
+    /// A report on `person` for the days that begin within `interval`,
+    /// each session on the day it counts for, naming each song by the
+    /// title the journal keeps, in the library or gone from it. Notes are
+    /// left out on the days in `privateDays` (start of day), and each
+    /// song's full speed and confirmed sections are the journal's.
     @MainActor
     public static func make(
         from journal: Journal, for person: Person, in interval: DateInterval,
@@ -366,17 +370,18 @@ public struct PracticeReport: Codable, Equatable, Sendable {
         report.timeZone = calendar.timeZone.identifier
         report.cleanInARow = cleanInARow
         let names = SongNames(try journal.songTitles())
-        let sessions = try journal.sessions(for: person, in: interval)
+        let sessions = try journal.sessions(for: person, onDaysIn: interval, calendar: calendar)
         let songs = Set(sessions.compactMap(\.songID))
         let tempos = try journal.songs(withIDs: songs).mapValues(\.tempo)
         let sections = try journal.sections(ofSongs: songs).mapValues {
             $0.all.filter(\.isConfirmed).map { Part(id: $0.id, name: $0.name) }
         }
         let lastHeld = try journal.lastHeldTempos(
-            for: person, in: interval, inARow: cleanInARow)
+            for: person, onDaysIn: interval, inARow: cleanInARow, calendar: calendar)
         report.sessions = try sessions.map { session in
-            Session(
-                id: session.id, startedAt: session.startedAt,
+            let day = session.day.start(in: calendar)
+            return Session(
+                id: session.id, startedAt: session.startedAt, day: day,
                 plannedMinutes: session.plannedMinutes,
                 practicedMinutes: Int(((session.practicedSeconds ?? 0) / 60).rounded()),
                 practicedSeconds: session.practicedSeconds ?? 0,
@@ -388,8 +393,7 @@ public struct PracticeReport: Codable, Equatable, Sendable {
                     return shared
                 },
                 savedFeeling: session.feeling?.rawValue,
-                note: privateDays.contains(calendar.startOfDay(for: session.startedAt))
-                    ? "" : session.note,
+                note: privateDays.contains(day) ? "" : session.note,
                 savedEnding: session.ending?.rawValue,
                 fullSpeedBPM: session.songID.flatMap { tempos[$0]?.fullSpeedBPM },
                 help: try journal.help(in: session),

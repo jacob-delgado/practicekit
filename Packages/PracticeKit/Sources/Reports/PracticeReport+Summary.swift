@@ -26,7 +26,7 @@ extension PracticeReport {
     /// the person lives: "Monday, Dec 7: 22 of 30 minutes, Basket Case
     /// (full speed 92 BPM), stopped early, felt about right".
     public func heading(of session: Session) -> String {
-        let day = name(ofDay: session.startedAt)
+        let day = name(ofDay: session.day)
         let song = session.song.map { name in
             ", \(name)" + (session.fullSpeedBPM.map { " (full speed \($0) BPM)" } ?? "")
         }
@@ -54,7 +54,7 @@ extension PracticeReport {
     /// A session is never counted past a day, as a report from another
     /// Mac can say any number.
     private var practiceLine: String {
-        let days = Set(sessions.map { calendar.startOfDay(for: $0.startedAt) }).count
+        let days = Set(sessions.map(\.day)).count
         let seconds = sessions.map { session in
             Self.withinADay(session.practicedSeconds ?? Double(session.practicedMinutes) * 60)
         }

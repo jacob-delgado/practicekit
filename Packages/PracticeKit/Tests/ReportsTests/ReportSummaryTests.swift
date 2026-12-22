@@ -35,7 +35,8 @@ struct ReportSummaryTests {
     /// Saves `sitting` for `person`: a song step with its cold run, if it
     /// had one, and a clean rep, then a chord changes step.
     private static func practice(
-        _ sitting: Sitting, in journal: Journal, for person: Person
+        _ sitting: Sitting, in journal: Journal, for person: Person,
+        calendar: Calendar = Self.calendar
     )
         throws
     {
@@ -43,7 +44,7 @@ struct ReportSummaryTests {
         let session = try journal.startSession(
             for: person, song: songA,
             steps: [(.song, sitting.planned / 2), (.chordChanges, sitting.planned / 2)],
-            at: start)
+            at: start, calendar: calendar)
         let song = session.orderedSteps[0]
         if sitting.coldRun != .none {
             try journal.recordRep(
@@ -145,7 +146,7 @@ struct ReportSummaryTests {
         for sitting in 0..<4 {
             let start = Self.monday + Double(sitting) * 3_600
             let session = try journal.startSession(
-                for: sam, song: songA, steps: [(.song, 10)], at: start)
+                for: sam, song: songA, steps: [(.song, 10)], at: start, calendar: Self.calendar)
             try journal.finish(session, at: start + 450, pausedSeconds: 0)
         }
         let report = try PracticeReport.make(
@@ -168,12 +169,15 @@ struct ReportSummaryTests {
         for start in [Self.monday - 3 * 3_600, Self.monday + 3_600] {
             try Self.practice(
                 Sitting(start: start, planned: 10, practiced: 10, coldRun: .none), in: journal,
-                for: sam)
+                for: sam, calendar: calendar)
         }
 
-        // Act
+        // Act: the week from Monday's start in Auckland
         let report = try PracticeReport.make(
-            from: journal, for: sam, in: Self.week, calendar: calendar)
+            from: journal, for: sam,
+            in: DateInterval(
+                start: calendar.startOfDay(for: Self.monday - 3 * 3_600), duration: 7 * 86_400),
+            calendar: calendar)
 
         // Assert: two days, whatever the reviewer's time zone
         #expect(report.calendar.timeZone == auckland)

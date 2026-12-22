@@ -48,7 +48,7 @@ struct ReportTempoTrendTests {
             let start = monday + Double(day) * 86_400
             let session = try journal.startSession(
                 for: sam, song: songA,
-                steps: steps.map { ($0.step, 5) }, at: start)
+                steps: steps.map { ($0.step, 5) }, at: start, calendar: calendar)
             for (step, planned) in zip(session.orderedSteps, steps) {
                 for (offset, rep) in planned.reps.enumerated() {
                     try journal.recordRep(
@@ -62,7 +62,8 @@ struct ReportTempoTrendTests {
             try journal.finish(session, at: start + 600, pausedSeconds: 0)
         }
         return try PracticeReport.make(
-            from: journal, for: sam, in: DateInterval(start: monday, duration: 3 * 86_400),
+            from: journal, for: sam,
+            in: DateInterval(start: calendar.startOfDay(for: monday), duration: 3 * 86_400),
             cleanInARow: 5,
             calendar: calendar)
     }
@@ -79,7 +80,7 @@ struct ReportTempoTrendTests {
         for (offset, song) in [first, second].enumerated() {
             let start = Self.monday + Double(offset) * 3_600
             let session = try journal.startSession(
-                for: sam, song: song, steps: [(.song, 5)], at: start)
+                for: sam, song: song, steps: [(.song, 5)], at: start, calendar: Self.calendar)
             let step = try #require(session.orderedSteps.first)
             for rep in 1...5 {
                 try journal.recordRep(
@@ -89,7 +90,8 @@ struct ReportTempoTrendTests {
             try journal.finish(session, at: start + 600, pausedSeconds: 0)
         }
         let report = try PracticeReport.make(
-            from: journal, for: sam, in: DateInterval(start: Self.monday, duration: 86_400),
+            from: journal, for: sam,
+            in: DateInterval(start: Self.calendar.startOfDay(for: Self.monday), duration: 86_400),
             cleanInARow: 5, calendar: Self.calendar)
 
         // Act
