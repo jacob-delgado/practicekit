@@ -113,7 +113,7 @@ final class SongStatusUITests: UITestCase {
 
         // Assert: said without Try Again, the song where it was
         let banner = app.descendants(matching: .any)["Library problem"]
-        let refused = "PracticeKit couldn't save this change, and trying again won't help."
+        let refused = "Couldn't save Song A's status, and trying again won't help."
         XCTAssertTrue(
             banner.staticTexts.matching(
                 NSPredicate(

@@ -62,7 +62,12 @@ public final class LibraryProblems {
 
         func sentence(practicing: Owner?) -> String {
             if isRefused {
-                return "PracticeKit couldn't save this change, and trying again won't help."
+                // Named, as the banner shows in every window and stays: "this
+                // change" would point at nothing, or, after another's Try
+                // Again, at it. Never "Still", as nothing tries it again.
+                let couldnt = problem.sentence(again: false, practicing: practicing)
+                let named = couldnt.hasSuffix(".") ? String(couldnt.dropLast()) : couldnt
+                return "\(named), and trying again won't help."
             }
             return worded?.sentence(again: isAgain)
                 ?? problem.sentence(again: isAgain, practicing: practicing)
