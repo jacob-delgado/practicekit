@@ -357,7 +357,10 @@ extension MainWindow {
             // At the foot of the sidebar, as in the approved design; also
             // in the app menu with ⌘,.
             SettingsLink {
+                // The label color, as the person's name above: the glass
+                // draws a borderless button's own gray at 4.4:1.
                 Label("Settings…", systemImage: "gearshape")
+                    .foregroundStyle(Color.primary)
             }
             .buttonStyle(.borderless)
             .padding(.horizontal, 16)

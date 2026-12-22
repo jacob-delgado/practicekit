@@ -21,10 +21,11 @@ struct PersonMenu: View {
                 Avatar(person: model.current)
                 // One line, however long the name: the toolbar has no room
                 // for two, and the full name is in the label and the chooser.
-                // Primary, as a borderless button's gray is faint at body
-                // size.
+                // The label color itself, not the hierarchical primary, which
+                // the sidebar's glass draws vibrant: a gray at 4.2:1 in the
+                // light appearance, under the 4.5:1 body text needs.
                 Text(model.current?.name ?? "Nobody").lineLimit(1)
-                    .foregroundStyle(.primary)
+                    .foregroundStyle(Color.primary)
                 Image(systemName: "chevron.down").font(.caption).accessibilityHidden(true)
             }
         }

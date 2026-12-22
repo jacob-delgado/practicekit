@@ -321,7 +321,10 @@ The root's binding references apply; these are the decisions already made:
   description (the second `Text` of its label), a grouped form's footer
   and a `LabeledContent`'s value; give each `.foregroundStyle(.primary)`.
   A label's second `Text` is drawn small as well: give it `.font(.body)`
-  too. Red or green text is
+  too. On the sidebar's glass (its bars), the hierarchical `.primary`
+  keeps the glass's vibrancy and draws gray, 4.2:1 for the person's
+  name: give text there `Color.primary`, the label color itself, as
+  `PersonMenu` and the Settings… link do. Red or green text is
   fainter still: a problem or a success is `TintedIconLabel`, primary
   words behind a red or green symbol.
 - **A number stepped up and down is `PlusMinus`**: − and + buttons either
