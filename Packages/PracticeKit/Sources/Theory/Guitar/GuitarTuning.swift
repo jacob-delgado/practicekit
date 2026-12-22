@@ -122,7 +122,9 @@ public enum GuitarTuning: String, CaseIterable, Sendable, Codable {
 public enum Capo {
     /// Open-shape keys, easiest first: G, D and C have the most open chords.
     private static let openMajors: [Int] = [7, 2, 0, 9, 4]  // G D C A E
-    private static let openMinors: [Int] = [4, 9, 2]  // Em Am Dm
+    // Not Dm: its Gm and B♭ are barres, and capo 5 with Am shapes is the
+    // teacher's advice for it.
+    private static let openMinors: [Int] = [4, 9]  // Em Am
     /// The frets weighed: no capo, and up to the 7th, past which a capo
     /// cramps the frets too much to help.
     private static let frets = 0...7
