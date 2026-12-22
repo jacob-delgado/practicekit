@@ -34,21 +34,26 @@ struct SessionEndingTests {
         #expect(session.orderedSteps.map(\.actualSeconds) == [250, nil])
     }
 
-    @Test func finishingKeepsStepTimesAlreadyRecorded() throws {
-        // Arrange
+    @Test func aSessionEndsOnce() throws {
+        // Arrange: stopped at five minutes, its steps paced
         let journal = try Journal(storage: .inMemory)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try Self.session(journal, for: sam)
         try journal.end(
-            session, as: .stopped, at: Self.noon + 500, pausedSeconds: 0,
-            stepSeconds: [200, 300])
+            session, as: .stopped, at: Self.noon + 300, pausedSeconds: 20,
+            stepSeconds: [200, 80])
 
-        // Act
-        try journal.finish(session, at: Self.noon + 600, pausedSeconds: 0)
+        // Act & Assert
+        #expect(throws: Journal.Failure.sessionEnded) {
+            try journal.end(
+                session, as: .finished, at: Self.noon + 600, pausedSeconds: 0,
+                stepSeconds: [240, 360])
+        }
 
-        // Assert
-        #expect(session.orderedSteps.map(\.actualSeconds) == [200, 300])
-        #expect(session.state == .ended(.finished, at: Self.noon + 600))
+        // Assert: as it first ended
+        #expect(session.state == .ended(.stopped, at: Self.noon + 300))
+        #expect(session.pausedSeconds == 20)
+        #expect(session.orderedSteps.map(\.actualSeconds) == [200, 80])
     }
 
     /// The scale step planned on F major, after tuning.
@@ -185,5 +190,26 @@ struct SessionEndingTests {
         // Assert
         let practiced = SongTimeChange(person: sam.id, song: song, change: .practiced)
         #expect(told == [practiced, practiced])
+    }
+
+    @Test func theSessionsLeftOpenEndOldestFirst() throws {
+        // Arrange: Sam's sessions on three songs left open, begun at 40,
+        // 0 and 20 minutes past noon, in that order
+        let songs = [SongID(), SongID(), SongID()]
+        let journal = try Journal.inMemory(knowing: songs[0], songs[1], songs[2])
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        for (song, minutes) in zip(songs, [40.0, 0, 20]) {
+            _ = try journal.startSession(
+                for: sam, song: song, steps: [.init(step: .song, minutes: 10)],
+                at: Self.noon + minutes * 60)
+        }
+
+        // Act
+        let told = try SongTimeChange.told(on: songs) {
+            try journal.endUnfinishedSessions(startedBefore: Self.noon + 7_200)
+        }
+
+        // Assert: noon's first, then twenty past, then forty past
+        #expect(told.map(\.song) == [songs[1], songs[2], songs[0]])
     }
 }

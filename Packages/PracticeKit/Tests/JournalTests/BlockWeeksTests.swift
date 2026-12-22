@@ -34,10 +34,12 @@ struct BlockWeeksTests {
 
     /// A finished session on `song` at `date`, its one step of `kind`
     /// played all `minutes` of it, with `reps` clean reps at `bpm`, cold
-    /// runs if `coldRun`.
+    /// runs if `coldRun`, its step paced as `stepSeconds` says (not at all
+    /// by default).
     private static func practice(
         _ journal: Journal, _ person: Person, at date: Date, minutes: Double, bpm: Int? = nil,
-        reps: Int = 5, kind: MethodStep = .song, song: SongID = songA, coldRun: Bool = false
+        reps: Int = 5, kind: MethodStep = .song, song: SongID = songA, coldRun: Bool = false,
+        stepSeconds: [Double?] = []
     ) throws {
         let session = try journal.startSession(
             for: person, song: song, steps: [(kind, 10)], at: date, calendar: calendar)
@@ -51,7 +53,9 @@ struct BlockWeeksTests {
             }
         }
         try journal.leave(step, at: date + minutes * 60)
-        try journal.finish(session, at: date + minutes * 60, pausedSeconds: 0)
+        try journal.end(
+            session, as: .finished, at: date + minutes * 60, pausedSeconds: 0,
+            stepSeconds: stepSeconds)
     }
 
     @Test func eachWeekOfTheBlockCountsItsDaysAndKeepsItsBestTempo() async throws {
@@ -289,14 +293,8 @@ struct BlockWeeksTests {
         // Arrange: Song A's step open half an hour, 25 minutes of it paused
         let journal = try Self.journal()
         let sam = try journal.addPerson(named: "Sam", role: .student)
-        try Self.practice(journal, sam, at: Self.monday + 3_600, minutes: 30, bpm: 80)
-        let session = try #require(
-            try journal.sessions(
-                for: sam, in: DateInterval(start: .distantPast, end: .distantFuture)
-            ).first)
-        try journal.end(
-            session, as: .finished, at: Self.monday + 3_600 + 30 * 60, pausedSeconds: 0,
-            stepSeconds: [300])
+        try Self.practice(
+            journal, sam, at: Self.monday + 3_600, minutes: 30, bpm: 80, stepSeconds: [300])
 
         // Act
         let weeks = try await journal.blockWeeks(

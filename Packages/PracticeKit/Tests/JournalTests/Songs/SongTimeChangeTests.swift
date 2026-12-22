@@ -64,10 +64,19 @@ extension SongTimeChange {
     /// so another test's song is never this one's.
     @MainActor
     static func told(on song: SongID, during act: () throws -> Void) rethrows -> [SongTimeChange] {
+        try told(on: [song], during: act)
+    }
+
+    /// The changes to a time with any of `songs` the journal tells of, in
+    /// the order told, from the moment it is called until `act` returns.
+    @MainActor
+    static func told(
+        on songs: [SongID], during act: () throws -> Void
+    ) rethrows -> [SongTimeChange] {
         var told: [SongTimeChange] = []
         let listening = NotificationCenter.default.publisher(for: Journal.songTimeChanged)
             .compactMap { $0.object as? SongTimeChange }
-            .filter { $0.song == song }
+            .filter { songs.contains($0.song) }
             .sink { told.append($0) }
         defer { listening.cancel() }
         try act()
