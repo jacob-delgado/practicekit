@@ -4,14 +4,16 @@ import SwiftData
 
 extension Journal {
     /// Starts a session for `person` on `song` with its planned steps,
-    /// each a step of the method and its minutes, on its session's song.
+    /// each a step of the method and its minutes, on its session's song,
+    /// on the day of `date` in `calendar`'s time zone.
     public func startSession(
         for person: Person, song: SongID?, steps: [(step: MethodStep, minutes: Int)],
-        at date: Date
+        at date: Date, calendar: Calendar = .current
     ) throws -> PracticeSession {
         try startSession(
             for: person, song: song,
-            steps: steps.map { SessionStep.Plan(step: $0.step, minutes: $0.minutes) }, at: date)
+            steps: steps.map { SessionStep.Plan(step: $0.step, minutes: $0.minutes) }, at: date,
+            calendar: calendar)
     }
 
     /// Records that `step` is being practiced from `date` (its first start is

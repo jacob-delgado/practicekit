@@ -14,8 +14,8 @@ struct InvariantRule {
     /// The natural keys it keeps, which the shape listing notes.
     var keys: [NaturalKey] = []
     /// Whether it walks a history row by row in memory (an order, a
-    /// section's song, a chord's spelling): seconds on a decade of
-    /// practice, so a Debug launch leaves it to tests.
+    /// section's song, a chord's spelling, a session's day): seconds on a
+    /// decade of practice, so a Debug launch leaves it to tests.
     var walksRows = false
     let brokenRows: @MainActor (ModelContext) throws -> Int
 

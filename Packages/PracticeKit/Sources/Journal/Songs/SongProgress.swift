@@ -89,7 +89,7 @@ public struct SongPlaces: Equatable, Sendable {
 /// unless the person counts it.
 @Model
 public final class PlayTime {
-    #Index<PlayTime>([\.person, \.startedAt])
+    #Index<PlayTime>([\.person, \.startedAt], [\.person, \.dayValue])
 
     /// The identity.
     public internal(set) var id = UUID()
@@ -99,21 +99,33 @@ public final class PlayTime {
     var song: SongRecord?
     /// When the playing started.
     public internal(set) var startedAt = Date.now
+    /// The day it counts for, as a ``DayNumber`` raw value: the day it
+    /// began, in the time zone it began in.
+    var dayValue: Int
     /// Seconds played.
     public internal(set) var seconds = 0.0
     /// Whether the person counted it as practice.
     public internal(set) var countsAsPractice = false
 
-    /// `seconds` of `person` playing `song` from `startedAt`.
-    init(person: Person, song: SongRecord?, startedAt: Date, seconds: Double) {
+    /// `seconds` of `person` playing `song` from `startedAt`, on its day in
+    /// `calendar`'s time zone.
+    init(
+        person: Person, song: SongRecord?, startedAt: Date, seconds: Double,
+        in calendar: Calendar
+    ) {
         self.person = person
         self.song = song
         self.startedAt = startedAt
         self.seconds = seconds
+        dayValue = DayNumber(startedAt, in: calendar).rawValue
     }
 
     /// The song played; nil for free play.
     public var songID: SongID? { song?.songID }
+
+    /// The day it counts for: the day it began, in the time zone it began
+    /// in, wherever it is read after.
+    public var day: DayNumber { DayNumber(kept: dayValue) }
 }
 
 /// How much time a person has spent on a song, computed from the journal.

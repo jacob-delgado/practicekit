@@ -88,8 +88,8 @@ struct InvariantTests {
 
     /// A Debug launch checks the rules that count rows as the journal
     /// opens, and leaves to tests those that walk a history row by row
-    /// (an order, a section's song, a chord's spelling), seconds on a
-    /// decade of practice.
+    /// (an order, a section's song, a chord's spelling, a session's day),
+    /// seconds on a decade of practice.
     @Test func theRulesWalkingHistoryRowByRowAreLeftOutAtOpen() {
         // Act
         let atOpen = Set(Journal.openingInvariantRuleNames)
@@ -97,7 +97,7 @@ struct InvariantTests {
         // Assert
         let walking = Journal.invariantRuleNames.filter {
             $0.hasPrefix("order ") || $0.hasPrefix("position ") || $0.hasPrefix("song ")
-                || $0.hasSuffix(".chord")
+                || $0.hasPrefix("day ") || $0.hasSuffix(".chord")
         }
         #expect(!walking.isEmpty)
         #expect(atOpen.isDisjoint(with: walking))
@@ -139,6 +139,56 @@ struct InvariantTests {
         // Assert
         let violations = try journal.invariantViolations()
         #expect(violations.map(\.rule) == ["face RunThroughRecord.rep"])
+    }
+
+    /// A session's day, and a play's, is one its start falls on
+    /// somewhere, from UTC-12 to UTC+14. One kept by a calendar in a time
+    /// zone no place keeps, the app's mistake, is found here.
+    @Test(arguments: [(-12, 11, false), (14, 11, false), (18, 8, true), (-18, 16, true)])
+    func aDayItsStartFallsOnNowhereIsFound(
+        hoursFromGMT: Int, hourInGMT: Int, isFound: Bool
+    ) throws {
+        // Arrange: a calendar that many hours from GMT, that hour on 2026-12-04 in GMT
+        let journal = try Journal(storage: .inMemory)
+        let song = SongID()
+        try journal.know(song)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try #require(TimeZone(secondsFromGMT: hoursFromGMT * 3_600))
+        let moment = Date(timeIntervalSince1970: 1_796_342_400 + Double(hourInGMT * 3_600))
+
+        // Act
+        _ = try journal.startSession(
+            for: sam, song: song, steps: [(.song, 10)], at: moment, calendar: calendar)
+        try journal.recordPlay(of: song, for: sam, from: moment, seconds: 60, calendar: calendar)
+
+        // Assert
+        let broken = try journal.invariantViolations().map(\.rule)
+        #expect(
+            broken == (isFound ? ["day PracticeSession.dayValue", "day PlayTime.dayValue"] : []))
+    }
+
+    /// The rows of someone being removed are on their way out: their days
+    /// aren't checked.
+    @Test func theDaysOfSomeoneBeingRemovedAreLeftOut() throws {
+        // Arrange: Sam's session and play kept by a calendar at UTC+18
+        let journal = try Journal(storage: .inMemory)
+        let song = SongID()
+        try journal.know(song)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        try journal.addPerson(named: "Alex", role: .student)
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try #require(TimeZone(secondsFromGMT: 18 * 3_600))
+        let moment = Date(timeIntervalSince1970: 1_796_342_400 + 8 * 3_600)
+        _ = try journal.startSession(
+            for: sam, song: song, steps: [(.song, 10)], at: moment, calendar: calendar)
+        try journal.recordPlay(of: song, for: sam, from: moment, seconds: 60, calendar: calendar)
+
+        // Act
+        try journal.beginRemoving(sam)
+
+        // Assert
+        #expect(try journal.invariantViolations().map(\.rule) == [])
     }
 
     @Test func aSessionPlannedWithEveryItemAStepTakesHoldsTogether() throws {

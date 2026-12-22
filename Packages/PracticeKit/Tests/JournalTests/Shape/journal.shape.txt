@@ -117,18 +117,21 @@ model Person
 
 model PlayTime
   -- owner: person's own
+  index: (binary, person, dayValue)
   index: (binary, person, startedAt)
   person -> Person, to-one, one way, required
   -- delete rule: nullify
   song -> SongRecord, to-one, one way, optional
   -- delete rule: nullify
   countsAsPractice: Bool
+  dayValue: Int
   id: UUID
   seconds: Double
   startedAt: Date
 
 model PracticeSession
   -- owner: person's own
+  index: (binary, person, dayValue)
   index: (binary, person, startedAt)
   helpShown -> HelpShown, to-many, inverse session
   -- delete rule: cascade
@@ -140,6 +143,7 @@ model PracticeSession
   -- delete rule: nullify
   steps -> SessionStep, to-many, inverse session
   -- delete rule: cascade
+  dayValue: Int
   endedAt: Date?
   endingValue: String?
   feelingValue: String?
