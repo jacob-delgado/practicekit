@@ -243,6 +243,14 @@ extension SongPlayback {
         if case .playing(.run) = self { return .runCountsInAgain }
         return movedElsewhere() == .takeEnds ? .takeEnds : .noTake
     }
+
+    /// The loop changed: set, cleared, or an edge moved. A take ends
+    /// there, as at a move (``movedElsewhere()``), in the loop's first
+    /// pass as in any other: a take covers one stretch of one loop, so
+    /// it plays back against the song where it was recorded.
+    public mutating func loopChanged() -> TakeEnding {
+        movedElsewhere()
+    }
 }
 
 extension SongPlayback {

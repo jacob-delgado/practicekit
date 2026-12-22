@@ -258,6 +258,39 @@ struct SongPlaybackTests {
         #expect(playback == .playing(.waiting(.off)))
     }
 
+    /// A change of the loop, as setting, clearing or nudging it makes,
+    /// in the loop's first pass as in any other.
+    @Test(arguments: [
+        RecordingAlong.take(.playing(0)), .take(.playing(2)), .take(.firstAgain(after: 3)),
+        .run(.playing(0)),
+    ])
+    func aTakeEndsWhereTheLoopChangesInAnyPass(_ along: RecordingAlong) {
+        // Arrange
+        var playback = SongPlayback.playing(along)
+
+        // Act
+        let endsTake = playback.loopChanged()
+
+        // Assert
+        #expect(endsTake == .takeEnds)
+        #expect(playback == .playing(.waiting(.off)))
+    }
+
+    @Test(arguments: [
+        SongPlayback.paused(.armed), .playing(.waiting(.arming)), .playing(.waiting(.off)),
+    ])
+    func changingTheLoopLeavesWhatIsntATake(_ playback: SongPlayback) {
+        // Arrange
+        var changed = playback
+
+        // Act
+        let endsTake = changed.loopChanged()
+
+        // Assert
+        #expect(endsTake == .noTake)
+        #expect(changed == playback)
+    }
+
     @Test(arguments: [
         SongPlayback.paused(.armed), .playing(.waiting(.arming)), .playing(.waiting(.off)),
     ])
