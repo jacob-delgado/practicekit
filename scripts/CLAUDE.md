@@ -34,11 +34,12 @@ script changes or adds a case in its test. `just test-scripts` runs every
 
 ## What the gates hold to
 
-- **Files git sees, never `find`** (`git ls-files`), so scratch files
-  cannot fail a gate: those committed or staged, and for
-  `check-package-size.sh` new ones `.gitignore` doesn't exclude too, so a
-  file counts before it is staged. **A gate refuses to pass having
-  measured nothing.**
+- **Files git sees, never `find`** (`git ls-files`): those committed or
+  staged. `check-package-size.sh` counts the working tree as `git add -A`
+  would commit it, so a new file counts before it is staged; a scratch
+  file stays out of it only in an ignored place such as `tmp/`. Its
+  pre-push run (`--committed`) counts the commit checked out, what the
+  push sends. **A gate refuses to pass having measured nothing.**
 - **A threshold that is not a number fails the gate**, never silently passes.
 
 ## Data files
