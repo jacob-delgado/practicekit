@@ -19,16 +19,9 @@ public struct SessionsRead: Equatable, Sendable {
     }
 }
 
-/// Who reads at length. Each keeps one long read in flight: its newer
-/// read ends its older one, and leaves another reader's alone, so two
-/// windows on two screens of one person don't end each other's reads.
-enum LongReader: Hashable, CaseIterable {
-    /// Progress's tempo history and range figures.
-    case progress
-}
-
-/// A reader's one long read in flight: its newer read or a removal
-/// cancels it, then waits for its end.
+/// A long read in flight: a removal cancels it, then waits for its end.
+/// Its own task's cancellation ends it too, as a screen's newer read
+/// cancels its older one.
 @MainActor
 final class LongRead {
     private(set) var isCancelled = false

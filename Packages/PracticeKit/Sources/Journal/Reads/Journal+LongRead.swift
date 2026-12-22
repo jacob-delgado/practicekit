@@ -4,41 +4,32 @@ import SwiftData
 /// A read too long for one turn of the main actor, cut into slices (the
 /// Journal guide, *A read too long for one turn*).
 extension Journal {
-    /// Cancels `reader`'s long read in flight, if it has one, and returns
-    /// once it has none: a read of its that began meanwhile is cancelled
-    /// too.
-    func cancelLongRead(of reader: LongReader) async {
-        while let read = longReads[reader] {
-            read.cancel()
-            await read.ended()
-        }
-    }
-
-    /// Cancels every reader's long read in flight, and returns once none
-    /// is: one that began meanwhile is cancelled too.
+    /// Cancels every long read in flight, and returns once none is: one
+    /// that began meanwhile is cancelled too.
     func cancelLongReads() async {
-        while let read = longReads.values.first {
-            for read in longReads.values { read.cancel() }
+        while let read = longReads.first {
+            for read in longReads { read.cancel() }
             await read.ended()
         }
     }
 
-    /// Runs `read` as `reader`'s one long read in flight, once the one it
-    /// had has ended: a newer read of another reader's leaves it alone.
+    /// Runs `read` as a long read in flight, which a removal cancels and
+    /// waits out. Another read leaves it alone, so two windows reading
+    /// one person's screens, the same screen or two, don't end each
+    /// other's; a screen's newer read cancels its older one's task.
     private func readAtLength<Value>(
-        as reader: LongReader, _ read: (LongRead) async throws -> Value
+        _ read: (LongRead) async throws -> Value
     ) async throws -> Value {
-        await cancelLongRead(of: reader)
         let longRead = LongRead()
-        longReads[reader] = longRead
+        longReads.append(longRead)
         defer {
-            if longReads[reader] === longRead { longReads[reader] = nil }
+            longReads.removeAll { $0 === longRead }
             longRead.end()
         }
         return try await read(longRead)
     }
 
-    /// As `reader`'s long read, hands `each` the sessions of `slicing`'s,
+    /// As a long read, hands `each` the sessions of `slicing`'s,
     /// a person's finished sessions begun before an end, a few at a time,
     /// oldest first, and `sessionsRead` how far it has come after each
     /// slice; between slices the main actor runs anything else. It reads
@@ -46,13 +37,12 @@ extension Journal {
     /// and each slice is fetched afresh, so a row deleted between slices
     /// is never read. A session handed to `each` is good
     /// only during that call: keep values, never the session. Throws
-    /// `CancellationError` once its task is cancelled, a newer long read
-    /// of `reader`'s begins, or a removal does.
+    /// `CancellationError` once its task is cancelled or a removal begins.
     func readSliceBySlice(
-        as reader: LongReader, _ slicing: SessionSlicing, calendar: Calendar,
+        _ slicing: SessionSlicing, calendar: Calendar,
         each: ([PracticeSession]) throws -> Void, sessionsRead: (SessionsRead) -> Void
     ) async throws {
-        try await readAtLength(as: reader) { read in
+        try await readAtLength { read in
             try await readSliceBySlice(
                 slicing, calendar: calendar, cancelled: { read.isCancelled }, each: each,
                 sessionsRead: sessionsRead)
