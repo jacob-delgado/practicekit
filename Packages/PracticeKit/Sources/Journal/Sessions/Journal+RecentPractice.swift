@@ -144,8 +144,7 @@ extension Journal {
                 sessions: [], lines: HeldTempoLines(songs: [:], sections: [:]), tempo: nil,
                 sectionNames: [:], lastPlayed: nil)
         }
-        let reading = ModelContext(container)
-        reading.autosaveEnabled = false
+        let reading = readingContext()
         let wanted = SessionsWanted(of: person, onSong: record.persistentModelID, in: interval)
         let sessions = try Self.withReps(wanted.oldestFirst(), in: reading)
         let facts = sessions.map { SessionFacts($0, song: song, calendar: calendar) }

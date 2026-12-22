@@ -41,7 +41,7 @@ extension Journal {
     }
 
     private func violations(of rules: [InvariantRule]) throws -> [InvariantViolation] {
-        let context = ModelContext(container)
+        let context = readingContext()
         return try rules.compactMap { rule in
             let rows = try rule.brokenRows(context)
             return rows > 0 ? InvariantViolation(rule: rule.name, rows: rows) : nil
@@ -58,7 +58,7 @@ extension Journal {
     /// How many rows the journal holds of each model, by its name.
     @_spi(JournalInvariants)
     public func rowCounts() throws -> [String: Int] {
-        let context = ModelContext(container)
+        let context = readingContext()
         return Dictionary(
             uniqueKeysWithValues: try Self.models.map {
                 (String(describing: $0), try Self.count(of: $0, in: context))
