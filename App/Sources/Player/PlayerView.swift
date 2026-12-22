@@ -119,6 +119,7 @@ struct PlayerView: View {
                     .inspectorColumnWidth(min: 260, ideal: 300)
             }
             .focusedSceneValue(\.player, model)
+            .focusedSceneValue(\.mixerShown, model.cannotPlay ? nil : mixerShown)
             .onAppear { metronome?.open(model) }
             // The song in the window last in front is the one ⌘K, a step
             // and a sound answer for from a window with no song of its own.
@@ -282,6 +283,7 @@ struct PlayerView: View {
                 Button(showsMixer ? "Hide Mixer" : "Show Mixer", systemImage: "slider.vertical.3") {
                     showsMixer.toggle()
                 }
+                .help(showsMixer ? "Hide Mixer (⌥⌘I)" : "Show Mixer (⌥⌘I)")
             }
         }
     }
