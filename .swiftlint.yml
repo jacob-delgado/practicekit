@@ -187,6 +187,17 @@ custom_rules:
     excluded_match_kinds: *not_code
     message: "Import the JournalInvariants SPI only in tests and in JournalRulesCheck, the debug build's check (Sources/Journal/CLAUDE.md)."
     severity: error
+  # A window whose page draws its own title hides the toolbar's, and
+  # the subtitle with it (ToolbarDefaultItemKind.title is both), so a
+  # subtitle would say nothing: the page says it on itself (App/CLAUDE.md,
+  # A window whose page draws its own title).
+  no_navigation_subtitle:
+    name: Navigation subtitle
+    regex: '\.navigationSubtitle\('
+    included: '/App/Sources/'
+    excluded_match_kinds: *not_code
+    message: "The toolbar's title is hidden where a page draws its own, and its subtitle with it: say it on the page (App/CLAUDE.md, A window whose page draws its own title)."
+    severity: error
   no_testable_import:
     name: Black-box tests only
     regex: '@testable\s+import'

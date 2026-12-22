@@ -110,6 +110,8 @@ struct ReviewView: View {
         }
         .formStyle(.grouped)
         .navigationTitle("Review: \(report.personName)")
+        // Its person's practice is its title: the toolbar's would repeat it.
+        .toolbar(removing: .title)
     }
 
     /// Whose practice and which days, then those days at a glance: how
