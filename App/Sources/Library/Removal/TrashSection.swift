@@ -40,8 +40,8 @@ struct TrashSection: View {
 }
 
 /// The Trash section's header: its name, and while it is folded, how
-/// many songs are in it, as Mail's sidebar counts what a folded mailbox
-/// holds, so a song moved there is seen to have gone somewhere.
+/// many songs are in it, as Notes counts the notes in a folder, so a
+/// song moved there is seen to have gone somewhere.
 struct TrashHeader: View {
     let songs: Int
     let isFolded: Bool

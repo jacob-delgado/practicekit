@@ -172,7 +172,7 @@ Try Again to save it once more.", with *Try Again* (Return) and
 Settings). After the songs, a *Trash* section lists the songs in the
 Trash by title alone, only while there is one, and folds, as Finder's
 sections do, kept folded or not between launches; folded, its header
-counts the songs in it, as Mail's sidebar counts a folded mailbox, so a
+counts the songs in it, as Notes counts the notes in a folder, so a
 song moved there is seen to go somewhere. *Put Back* is in each
 row's menu (*Putting a song back*, under Settings). Every
 row's help gives the song's whole name, which a narrow sidebar cuts
