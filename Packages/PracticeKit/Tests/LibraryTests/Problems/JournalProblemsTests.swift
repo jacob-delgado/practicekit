@@ -338,6 +338,22 @@ struct JournalProblemsTests {
         #expect(refusedTries == 1)
     }
 
+    /// A refusal after a save that failed leaves the failed save named,
+    /// with its Try Again: the notice never says "trying again won't
+    /// help" beside a Try Again that would.
+    @Test func aRefusalAfterAFailedSaveLeavesTheFailedSaveNamed() {
+        // Arrange
+        let problems = Self.problems()
+        problems.attempt(.notSaved("your rep")) { throw DiskFull() }
+
+        // Act
+        problems.attempt(.notSaved("your goal")) { throw RefusedAsInvalid() }
+
+        // Assert
+        #expect(problems.message?.hasPrefix("Couldn't save your rep. ") == true)
+        #expect(problems.canTryAgain)
+    }
+
     @Test func dismissForgetsAChangeRefusedAsInvalid() {
         // Arrange
         let problems = Self.problems()
