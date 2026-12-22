@@ -133,10 +133,15 @@ custom_rules:
   # hides it from sight. An .accessibilityLabel with the same words is
   # joined to it on macOS: VoiceOver read "Song volume, Song volume", and
   # a UI test's sliders["Song volume"] found nothing (CI, 2026-12-21).
-  # This catches the label written as a closure, the form that did it.
+  # This catches the label written as a closure, the form that did it,
+  # through the modifiers after .labelsHidden(): lines that start with a
+  # dot, a comment, or a modifier's argument carried on ('"', ')', '+').
+  # Each line is taken whole and never given back (*+): a chain that
+  # could be split at every dot made the match backtrack for minutes.
+  # A label: argument and a title string go unchecked (App/CLAUDE.md).
   label_named_twice:
     name: Hidden label named again
-    regex: '\{\s*Text\("([^"\\]+)"\)\s*\}\s*\.labelsHidden\(\)(?:\s*\.(?!accessibilityLabel\()[^\n]*)*\s*\.accessibilityLabel\("\1"\)'
+    regex: '\{\s*Text\("([^"\\]+)"\)\s*\}\s*\.labelsHidden\(\)(?:\n[ \t]*+(?:\.(?!accessibilityLabel\()|//|[")+])[^\n]*+)*+\s*\.accessibilityLabel\("\1"\)'
     included: '/App/Sources/'
     message: "Drop the .accessibilityLabel: the hidden label view is already the control's name, and macOS joins the two, so VoiceOver reads it twice (App/CLAUDE.md, Accessibility)."
     severity: error
