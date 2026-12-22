@@ -55,10 +55,11 @@ final class ColdRunBandsKeyUITests: UITestCase {
         XCTAssertFalse(
             app.sheets.buttons.matching(capoOffer).firstMatch.exists, "no capo offered there either"
         )
-        let easiest = NSPredicate(
+        let named = NSPredicate(
             format: "label BEGINSWITH 'Easiest' OR value BEGINSWITH 'Easiest' "
+                + "OR label BEGINSWITH 'Easier' OR value BEGINSWITH 'Easier' "
                 + "OR label BEGINSWITH 'Keep your capo' OR value BEGINSWITH 'Keep your capo'")
-        XCTAssertFalse(app.sheets.staticTexts.matching(easiest).firstMatch.exists, "nor named")
+        XCTAssertFalse(app.sheets.staticTexts.matching(named).firstMatch.exists, "nor named")
         app.sheets.buttons["Raise Your capo"].click()
         app.sheets.buttons["Done"].click()
         let setUp = app.buttons["Set Up for the Cold Run"]

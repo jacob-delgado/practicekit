@@ -79,15 +79,18 @@ extension PlayerModel {
     /// Tuning and Capo's line of the easiest capo, worded as the chord
     /// lane's offer is: "Easiest with capo 3: G shapes.", "Easiest with
     /// no capo: G shapes." Where a move is offered (``easierCapo``), the
-    /// move, which the button beside the line makes: the cheapest fret
-    /// isn't always one, as a capo up to the 7th is moved only to shapes
-    /// as easy as its own or easier. Where none is and the person's capo
-    /// isn't the easiest, which the advice leaves on, that capo and its
-    /// shapes: "Keep your capo on fret 2: G shapes." Nil where
-    /// ``easiestCapo`` is.
+    /// move, which the button beside the line makes, called easier where
+    /// it isn't the easiest, as the chord lane calls it: a capo up to the
+    /// 7th is moved only to shapes as easy as its own or easier, so a
+    /// song in A behind capo 7 reads "Easier with capo 2: G shapes."
+    /// Where none is and the person's capo isn't the easiest, which the
+    /// advice leaves on, that capo and its shapes: "Keep your capo on
+    /// fret 2: G shapes." Nil where ``easiestCapo`` is.
     var easiestCapoSaid: String? {
         guard let easiest = easiestCapo else { return nil }
-        if let easier = easierCapo { return Self.easiest(easier) }
+        if let easier = easierCapo {
+            return easier.fret == easiest.fret ? Self.easiest(easier) : Self.easier(easier)
+        }
         if yourCapo != easiest.fret, let key = keyAdvisedIn,
             let shapes = HeardKey(recorded: key, shift: keyShift)
                 .shapes(behindCapo: yourCapo, in: yourTuning)
@@ -102,6 +105,13 @@ extension PlayerModel {
         capo.fret == 0
             ? "Easiest with no capo: \(capo.shapes) shapes."
             : "Easiest with capo \(capo.fret): \(capo.shapes) shapes."
+    }
+
+    /// "Easier with capo 2: G shapes.", "Easier with no capo: G shapes."
+    private static func easier(_ capo: (fret: Int, shapes: String)) -> String {
+        capo.fret == 0
+            ? "Easier with no capo: \(capo.shapes) shapes."
+            : "Easier with capo \(capo.fret): \(capo.shapes) shapes."
     }
 
     /// The easier capo beside the Key control, while the key is shifted.
