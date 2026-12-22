@@ -75,16 +75,16 @@ struct ChordLaneView: View {
 
     /// The capo that makes the song's chords easier than the person's
     /// does, when there are chords and the Key control doesn't offer it
-    /// already: "Easier with capo 3: G shapes.", or "Easier with no capo:
-    /// G shapes."
+    /// already, in Tuning and Capo's words (``PlayerModel/easiestCapoSaid``):
+    /// "Easiest with capo 3: G shapes.", "Easier with capo 2: G shapes.",
+    /// and after it, where the person's capo is the band's, what the move
+    /// leaves.
     @ViewBuilder private var easierCapo: some View {
-        if lane.hasChords, let easier = model.easierCapo, !model.offersBesideKey(capo: easier.fret)
+        if lane.hasChords, let easier = model.easierCapo, let said = model.easiestCapoSaid,
+            !model.offersBesideKey(capo: easier.fret)
         {
             HStack {
-                Text(
-                    easier.fret == 0
-                        ? "Easier with no capo: \(easier.shapes) shapes."
-                        : "Easier with capo \(easier.fret): \(easier.shapes) shapes.")
+                Text(said)
                 Button(PlayerModel.capoAction(easier.fret)) { model.yourCapo = easier.fret }
             }
             .font(.callout)
@@ -429,6 +429,17 @@ struct ChordNameSheet: View {
         .padding()
 }
 
+#Preview("Chords in A behind the band's capo 7, easier at capo 2") {
+    let model = PlayerModel.preview().keepingChords(chordsInA)
+    model.chordLane.beats = PlayerModel.previewBeats
+    model.likelyKey = ModalScale(home: PitchClass(9), mode: .ionian)
+    model.songTuning.recordedCapo = 7
+    model.yourCapo = 7
+    return ChordLaneView(model: model)
+        .frame(width: 720)
+        .padding()
+}
+
 #Preview("No chords yet, in a key a capo makes easier") {
     let model = PlayerModel.preview()
     model.likelyKey = ModalScale(home: PitchClass(10), mode: .ionian)
@@ -439,8 +450,15 @@ struct ChordNameSheet: View {
 
 /// The sample chords moved up to B♭ (B♭, F, Gm and E♭), whose easiest
 /// shapes are G's behind capo 3.
-@MainActor private var chordsInBFlat: ChordTimeline {
-    let up = KeyShift(semitones: 3)
+@MainActor private var chordsInBFlat: ChordTimeline { previewChords(movedUp: 3) }
+
+/// The sample chords moved up to A (A, E, F♯m and D), D's shapes behind
+/// capo 7.
+@MainActor private var chordsInA: ChordTimeline { previewChords(movedUp: 2) }
+
+/// The sample chords (G, D, Em and C) moved up `semitones`.
+@MainActor private func previewChords(movedUp semitones: Int) -> ChordTimeline {
+    let up = KeyShift(semitones: semitones)
     return ChordTimeline(
         changes: PlayerModel.previewChords.changes.map {
             ChordTimeline.Change(time: $0.time, chord: $0.chord.transposed(by: up))

@@ -76,11 +76,11 @@ extension PlayerModel {
         return Capo.easier(than: yourCapo, for: key, movedBy: keyShift, in: yourTuning)
     }
 
-    /// Tuning and Capo's line of the easiest capo, worded as the chord
-    /// lane's offer is: "Easiest with capo 3: G shapes.", "Easiest with
-    /// no capo: G shapes." Where a move is offered (``easierCapo``), the
-    /// move, which the button beside the line makes, called easier where
-    /// it isn't the easiest, as the chord lane calls it: a capo up to the
+    /// Tuning and Capo's line of the easiest capo, which the chord lane
+    /// also says beside the move it offers: "Easiest with capo 3: G
+    /// shapes.", "Easiest with no capo: G shapes." Where a move is offered
+    /// (``easierCapo``), the move, which the button beside the line makes,
+    /// called easier where it isn't the easiest: a capo up to the
     /// 7th is moved only to shapes as easy as its own or easier, so a
     /// song in A behind capo 7 reads "Easier with capo 2: G shapes.";
     /// and after it, what the move leaves where the person's capo is the

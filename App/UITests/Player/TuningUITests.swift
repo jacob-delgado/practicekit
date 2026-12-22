@@ -116,8 +116,8 @@ final class TuningUITests: UITestCase {
         // Act: Done
         app.sheets.buttons["Done"].click()
 
-        // Assert: the chord lane says why
-        let said = "Easier with no capo: G shapes."
+        // Assert: the chord lane says why, in the sheet's words
+        let said = "Easiest with no capo: G shapes."
         let offer = app.staticTexts.matching(
             NSPredicate(format: "label == %@ OR value == %@", said, said)
         ).firstMatch
