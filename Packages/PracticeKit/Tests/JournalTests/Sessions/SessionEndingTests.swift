@@ -1,4 +1,3 @@
-import Combine
 import Foundation
 import Journal
 import PracticeVocabulary
@@ -147,23 +146,7 @@ struct SessionEndingTests {
         #expect(left.practicedSeconds == 360)
     }
 
-    /// The sessions the journal tells of ending on `song`, from the moment
-    /// it is called until `act` returns: tests run side by side, so another
-    /// test's song is never this one's.
-    private static func endsTold(
-        on song: SongID, during act: () throws -> Void
-    ) rethrows -> [EndedSession] {
-        var told: [EndedSession] = []
-        let listening = NotificationCenter.default.publisher(for: Journal.sessionEnded)
-            .compactMap { $0.object as? EndedSession }
-            .filter { $0.song == song }
-            .sink { told.append($0) }
-        defer { listening.cancel() }
-        try act()
-        return told
-    }
-
-    @Test func endingASessionTellsWhoseItWasAndItsSong() throws {
+    @Test func endingASessionOnASongTellsOfPracticeOnIt() throws {
         // Arrange: Sam's session on a song, and Alex's on none
         let song = SongID()
         let journal = try Journal.inMemory(knowing: song)
@@ -174,14 +157,14 @@ struct SessionEndingTests {
         let alexs = try Self.session(journal, for: alex)
 
         // Act
-        let told = try Self.endsTold(on: song) {
+        let told = try SongTimeChange.told(on: song) {
             try journal.end(
                 sams, as: .stopped, at: Self.noon + 300, pausedSeconds: 0, stepSeconds: [])
             try journal.finish(alexs, at: Self.noon + 300, pausedSeconds: 0)
         }
 
         // Assert
-        #expect(told == [EndedSession(person: sam.id, song: song)])
+        #expect(told == [SongTimeChange(person: sam.id, song: song, change: .practiced)])
     }
 
     @Test func endingTheSessionsLeftOpenTellsOfEach() throws {
@@ -195,11 +178,12 @@ struct SessionEndingTests {
         }
 
         // Act
-        let told = try Self.endsTold(on: song) {
+        let told = try SongTimeChange.told(on: song) {
             try journal.endUnfinishedSessions(startedBefore: Self.noon + 7_200)
         }
 
         // Assert
-        #expect(told == Array(repeating: EndedSession(person: sam.id, song: song), count: 2))
+        let practiced = SongTimeChange(person: sam.id, song: song, change: .practiced)
+        #expect(told == [practiced, practiced])
     }
 }

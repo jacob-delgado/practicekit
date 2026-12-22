@@ -85,12 +85,13 @@ extension Journal {
 
     /// Records `seconds` of `person` playing `song` outside a session (nil
     /// for free play on Play, with no song). Returns the record, or nil for
-    /// under a second, which is not kept.
+    /// under a second, which is not kept. Once kept, tells of the time it
+    /// added to its song (``songTimeChanged``).
     @discardableResult
     public func recordPlay(
         of song: SongID?, for person: Person, from start: Date, seconds: Double
     ) throws -> PlayTime? {
-        return try write {
+        let kept: PlayTime? = try write {
             guard seconds >= 1 else { return nil }
             let play = PlayTime(
                 person: person, song: try song.map(record(of:)), startedAt: start,
@@ -98,15 +99,23 @@ extension Journal {
             context.insert(play)
             return play
         }
+        if let kept, let song {
+            let played = SongPlay(spent: TimeSpent(kept))
+            tellOf([SongTimeChange(person: person.id, song: song, change: .played(played))])
+        }
+        return kept
     }
 
     /// Counts `play` as practice (docs/design.md, *Play*: "Count this as
     /// practice"): its time joins the day's practice, makes the day a
     /// practice day for the streak, and is a song's practice, not its
-    /// playing.
+    /// playing: once kept, tells of it (``songTimeChanged``).
     public func countAsPractice(_ play: PlayTime) throws {
         try write {
             play.countsAsPractice = true
+        }
+        if let song = play.songID {
+            tellOf([SongTimeChange(person: play.person.id, song: song, change: .practiced)])
         }
     }
 

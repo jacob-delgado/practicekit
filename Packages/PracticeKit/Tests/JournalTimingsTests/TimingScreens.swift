@@ -98,9 +98,8 @@ struct TimingScreens {
             Screen(name: "The player's open", scene: scene, rowsRead: nil) {
                 try await $0.playerOpen()
             },
-            Screen(name: "Play and pause", scene: scene, rowsRead: nil) { screens in
-                let held = try await screens.journal.time(on: screens.song, for: screens.person)
-                return try screens.one { try $0.playAndPause(adding: held) }
+            Screen(name: "Play and pause", scene: scene, rowsRead: nil) {
+                try $0.one { try $0.playAndPause() }
             },
         ]
     }
@@ -265,12 +264,11 @@ extension TimingScreens {
 
     /// A Space press to play, then one to pause, after the player read
     /// the time held (App/Sources/Library/SongStatusModel.swift,
-    /// `recordPlay`): playing reads nothing; the pause keeps a play and
-    /// adds it to `held`.
-    func playAndPause(adding held: SongTime) throws {
-        let play = try journal.recordPlay(
-            of: song, for: person, from: now, seconds: 30)
-        _ = play.map(held.adding)
+    /// `recordPlay`): playing reads nothing; the pause keeps a play, which
+    /// each window adds to the time it holds as it is told
+    /// (`timeChanged`), reading nothing.
+    func playAndPause() throws {
+        try journal.recordPlay(of: song, for: person, from: now, seconds: 30)
     }
 
     /// The Share Report sheet's report of the last week

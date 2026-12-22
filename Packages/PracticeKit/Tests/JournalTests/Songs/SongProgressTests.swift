@@ -252,10 +252,11 @@ struct SongProgressTests {
         #expect(try await journal.time(on: songA, for: sam).revisits == 2)
     }
 
-    /// A pause adds its play to the time the player holds, which reads
-    /// nothing at play or pause: the sum must be what a read would say.
-    @Test(arguments: [(1_500.0, false), (3_000.0, false), (3_000.0, true)])
-    func aPlayAddedToTheTimeHeldIsWhatAFreshReadSays(began: Double, counted: Bool) async throws {
+    /// A play kept at a pause adds to the time each window holds, which
+    /// reads nothing at play or pause: the sum must be what a read would
+    /// say.
+    @Test(arguments: [1_500.0, 3_000.0])
+    func aPlayToldAddedToTheTimeHeldIsWhatAFreshReadSays(began: Double) async throws {
         // Arrange: Sam's session on the song and a play of it, then Can
         // Play; his time on it as the player read it
         let journal = try Journal.inMemory(knowing: songA, songB)
@@ -267,11 +268,11 @@ struct SongProgressTests {
         try journal.setStatus(.ableToPlay, of: songA, for: sam, at: Self.start + 2_000)
         let held = try await journal.time(on: songA, for: sam)
 
-        // Act: a play kept at a pause, begun before Can Play or after it,
-        // and counted as practice or not
-        let play = try #require(
-            try journal.recordPlay(of: songA, for: sam, from: Self.start + began, seconds: 90))
-        if counted { try journal.countAsPractice(play) }
+        // Act: a play kept at a pause, begun before Can Play or after it
+        let told = try SongTimeChange.told(on: songA) {
+            try journal.recordPlay(of: songA, for: sam, from: Self.start + began, seconds: 90)
+        }
+        let play = try #require(told.first?.change.play)
         let added = held.adding(play)
 
         // Assert
