@@ -126,10 +126,11 @@ final class LoopUITests: UITestCase {
             NSPredicate(format: "label MATCHES %@ OR value MATCHES %@", time, time))
         XCTAssertTrue(timeThrough.firstMatch.exists, "the time through it is shown")
         XCTAssertFalse(Self.loopHint(in: app).exists, "how to loop is said no more")
-        // The loop ends where ] landed, a few seconds in: three passes end
-        // it by itself.
+        // The loop ends where ] landed, seconds in: three passes end it by
+        // itself.
         XCTAssertTrue(
-            app.buttons["Play"].appears(within: 30), "playback stops after three passes")
+            app.buttons["Play"].appears(within: Self.threePasses(in: app)),
+            "playback stops after three passes")
         try app.auditAccessibility()
     }
 
@@ -151,7 +152,7 @@ final class LoopUITests: UITestCase {
         app.typeKey("]", modifierFlags: [])
         XCTAssertTrue(app.radioButtons["3 Times"].appears(within: 5))
         app.radioButtons["3 Times"].click()
-        XCTAssertTrue(app.buttons["Play"].appears(within: 30))
+        XCTAssertTrue(app.buttons["Play"].appears(within: Self.threePasses(in: app)))
         let firstTime = app.staticTexts.matching(
             NSPredicate(format: "label == '1st time' OR value == '1st time'")
         ).firstMatch
@@ -285,14 +286,33 @@ extension LoopUITests {
         ).firstMatch
     }
 
-    /// Whether the play clock shows a time past the start: waiting for one
-    /// exact second can miss it between accessibility snapshots.
+    /// Whether the play clock shows a time past the start, any second of
+    /// the song's first minute: the query may come seconds after Play, as
+    /// a runner slow to settle after the click waits for the app (4.9 s
+    /// seen on CI, the clock past 0:03), and waiting for a few exact
+    /// seconds can miss them. The 64-second songs' length, 1:04, never
+    /// matches.
     @MainActor
     private static func clockMoved(in app: XCUIApplication) -> Bool {
-        app.staticTexts.matching(
-            NSPredicate(format: "label MATCHES '0:0[1-3]' OR value MATCHES '0:0[1-3]'")
+        let past = "0:(0[1-9]|[1-5][0-9])"
+        return app.staticTexts.matching(
+            NSPredicate(format: "label MATCHES %@ OR value MATCHES %@", past, past)
         )
         .firstMatch.appears(within: 5)
+    }
+
+    /// How long three passes through the loop take, from its label, with
+    /// ten seconds to spare: it ends where ] landed, which is later when
+    /// the clock was read late.
+    @MainActor
+    private static func threePasses(in app: XCUIApplication) -> TimeInterval {
+        let label = app.staticTexts.matching(
+            NSPredicate(format: "label BEGINSWITH 'Loop ' OR value BEGINSWITH 'Loop '")
+        ).firstMatch
+        guard label.appears(within: 5) else { return 30 }
+        let times = loopTimes(of: label)
+        guard let start = times.first, let end = times.last else { return 30 }
+        return 3 * (end - start) + 10
     }
 
     /// The end of the loop a "Loop 0:00.0–0:01.2" label shows, in seconds.
