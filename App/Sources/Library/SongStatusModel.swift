@@ -119,11 +119,14 @@ final class SongStatusModel {
     }
 
     /// The sidebar's groups in order, each with its songs; empty groups are
-    /// left out, and songs not placed yet come last.
+    /// left out, and songs not placed yet come last. Each is named for the
+    /// status the menus set, so a song set Able to Play moves under that
+    /// name; Mastered songs go under it too, as a mastered song is one you
+    /// can play.
     func groups(of songs: [Song]) -> [(title: String, songs: [Song])] {
         let order: [(String, (SongProgress.Status?) -> Bool)] = [
             ("Working On", { $0 == .workingOn }),
-            ("Can Play", { $0?.canPlay == true }),
+            (Self.title(.ableToPlay), { $0?.canPlay == true }),
             ("Want to Learn", { $0 == .wantToLearn }),
             ("Songs", { $0 == nil }),
         ]
