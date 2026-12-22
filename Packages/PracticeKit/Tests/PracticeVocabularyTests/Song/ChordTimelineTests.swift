@@ -153,9 +153,7 @@ struct ChordTimelineTests {
             .init(time: 0, chord: Self.chord("G")), .init(time: 4, chord: Self.chord("C")),
             .init(time: 8, chord: Self.chord("D")),
         ])
-        let before = timeline.changes
-        timeline.remove(1)
-        let removal = ChordTimeline.Edit(from: before, to: timeline.changes)
+        let removal = timeline.edit { $0.remove(1) }
         timeline.add(Self.chord("E"), at: 4)
 
         // Act
@@ -185,9 +183,7 @@ struct ChordTimelineTests {
             .init(time: 0, chord: Self.chord("G")), .init(time: 4, chord: Self.chord("C")),
             .init(time: 8, chord: Self.chord("G")),
         ])
-        let before = timeline.changes
-        timeline.remove(1)
-        let removal = ChordTimeline.Edit(from: before, to: timeline.changes)
+        let removal = timeline.edit { $0.remove(1) }
         timeline.add(Self.chord("D"), at: 12)
 
         // Act
@@ -208,8 +204,7 @@ struct ChordTimelineTests {
             .init(time: 8, chord: Self.chord("Em")),
         ])
         let before = timeline.changes
-        timeline.rename(1, to: Self.chord(symbol))
-        let rename = ChordTimeline.Edit(from: before, to: timeline.changes)
+        let rename = timeline.edit { $0.rename(1, to: Self.chord(symbol)) }
 
         // Act
         timeline.undo(rename)
@@ -225,9 +220,7 @@ struct ChordTimelineTests {
         var timeline = ChordTimeline(changes: [
             .init(time: 0, chord: Self.chord("G")), .init(time: 4, chord: Self.chord("D")),
         ])
-        let before = timeline.changes
-        timeline.add(Self.chord("Am"), at: 6)
-        let adding = ChordTimeline.Edit(from: before, to: timeline.changes)
+        let adding = timeline.edit { $0.add(Self.chord("Am"), at: 6) }
         timeline.rename(1, to: Self.chord("C"))
 
         // Act
