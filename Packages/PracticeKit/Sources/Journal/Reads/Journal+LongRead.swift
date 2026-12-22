@@ -4,44 +4,73 @@ import SwiftData
 /// A read too long for one turn of the main actor, cut into slices (the
 /// Journal guide, *A read too long for one turn*).
 extension Journal {
-    /// Cancels the long read in flight, if one is, and returns once none
-    /// is: a read that began while this one waited is cancelled too.
-    func cancelLongRead() async {
-        while let read = longRead {
+    /// Cancels `reader`'s long read in flight, if it has one, and returns
+    /// once it has none: a read of its that began meanwhile is cancelled
+    /// too.
+    func cancelLongRead(of reader: LongReader) async {
+        while let read = longReads[reader] {
             read.cancel()
             await read.ended()
         }
     }
 
-    /// Hands `each` `person`'s finished sessions begun before `end`, a few
-    /// at a time, oldest first, and `sessionsRead` how far it has come
-    /// after each slice; between slices the main actor runs anything
-    /// else. It reads in a context of its own that never saves, so it
-    /// changes nothing, and each slice is fetched afresh, so a row deleted
-    /// between slices is never read. A session handed to `each` is good
+    /// Cancels every reader's long read in flight, and returns once none
+    /// is: one that began meanwhile is cancelled too.
+    func cancelLongReads() async {
+        while let read = longReads.values.first {
+            for read in longReads.values { read.cancel() }
+            await read.ended()
+        }
+    }
+
+    /// Runs `read` as `reader`'s one long read in flight, once the one it
+    /// had has ended: a newer read of another reader's leaves it alone.
+    private func readAtLength<Value>(
+        as reader: LongReader, _ read: (LongRead) async throws -> Value
+    ) async throws -> Value {
+        await cancelLongRead(of: reader)
+        let longRead = LongRead()
+        longReads[reader] = longRead
+        defer {
+            if longReads[reader] === longRead { longReads[reader] = nil }
+            longRead.end()
+        }
+        return try await read(longRead)
+    }
+
+    /// As `reader`'s long read, hands `each` the sessions of `slicing`'s,
+    /// a person's finished sessions begun before an end, a few at a time,
+    /// oldest first, and `sessionsRead` how far it has come after each
+    /// slice; between slices the main actor runs anything else. It reads
+    /// in a context of its own that never saves, so it changes nothing,
+    /// and each slice is fetched afresh, so a row deleted between slices
+    /// is never read. A session handed to `each` is good
     /// only during that call: keep values, never the session. Throws
     /// `CancellationError` once its task is cancelled, a newer long read
-    /// begins, or a removal does.
+    /// of `reader`'s begins, or a removal does.
     func readSliceBySlice(
-        of person: Person, before end: Date, calendar: Calendar,
+        as reader: LongReader, _ slicing: SessionSlicing, calendar: Calendar,
         each: ([PracticeSession]) throws -> Void, sessionsRead: (SessionsRead) -> Void
     ) async throws {
-        await cancelLongRead()
-        let read = LongRead()
-        longRead = read
-        defer {
-            if longRead === read { longRead = nil }
-            read.end()
+        try await readAtLength(as: reader) { read in
+            try await readSliceBySlice(
+                slicing, calendar: calendar, cancelled: { read.isCancelled }, each: each,
+                sessionsRead: sessionsRead)
         }
+    }
+
+    private func readSliceBySlice(
+        _ slicing: SessionSlicing, calendar: Calendar, cancelled: () -> Bool,
+        each: ([PracticeSession]) throws -> Void, sessionsRead: (SessionsRead) -> Void
+    ) async throws {
         let reading = ModelContext(container)
         reading.autosaveEnabled = false
-        let slicing = SessionSlicing(person: person.persistentModelID, end: end)
         let total = try slicing.count(in: reading)
         var cursor = PageCursor<UUID>(from: .distantPast)
         var size = SliceSize()
         var done = 0
         while true {
-            if read.isCancelled { throw CancellationError() }
+            if cancelled() { throw CancellationError() }
             try Task.checkCancellation()
             let began = ContinuousClock.now
             let sessions = try slicing.sessions(after: cursor, count: size.sessions, in: reading)
@@ -59,9 +88,15 @@ extension Journal {
 
 /// The fetches of one long read of a person's finished sessions begun
 /// before an end.
-private struct SessionSlicing {
+struct SessionSlicing {
     let person: PersistentIdentifier
     let end: Date
+
+    /// `person`'s finished sessions begun before `end`.
+    init(of person: Person, before end: Date) {
+        self.person = person.persistentModelID
+        self.end = end
+    }
 
     /// How many sessions there are to read.
     func count(in reading: ModelContext) throws -> Int {

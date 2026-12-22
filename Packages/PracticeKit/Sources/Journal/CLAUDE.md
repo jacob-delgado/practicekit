@@ -68,11 +68,13 @@ maps the rest.
   slice it is handed. A slice is sized by how long the last one took,
   aiming at 25 ms: a calendar month of daily practice took 63 ms a
   slice; sized so, two years of it read in slices of 25 ms median and
-  36 ms at most. The journal owns the one long read in flight: a newer
-  one cancels it, `beginRemoving` cancels it, and `continueRemoval`, with
-  someone being removed, waits for its end before its first delete; with
-  nobody, as each window opening carries a removal on, it leaves the read
-  alone. Never a `@ModelActor` or a context
+  36 ms at most. Each reader (`LongReader`: Progress, so far) keeps one
+  long read in flight: its newer read cancels its older one and leaves
+  another reader's alone, since two windows can show two screens of one
+  person; `beginRemoving` cancels every reader's, and `continueRemoval`,
+  with someone being removed, waits for every reader's to end before its
+  first delete; with nobody, as each window opening carries a removal
+  on, it leaves the reads alone. Never a `@ModelActor` or a context
   off the main actor: one made from main-actor code ran on the main
   thread, and one off it crashed when the writing context deleted what it
   read.
