@@ -159,8 +159,9 @@ final class SongRemoval {
     /// said with Try Again, asking about `askingAgain` when there is one
     /// and moving it unasked when not, and Show in Finder. A note that
     /// fails moves the folder back where it was, and says so: here, with
-    /// Try Again, or on the journal screen when the failed save closed the
-    /// journal and this window with it.
+    /// Try Again unless the journal refused the note as invalid, as it
+    /// would again, or on the journal screen when the failed save closed
+    /// the journal and this window with it.
     private func move(_ id: SongID, named name: String, askingAgain: Song?) {
         problem = nil
         NotificationCenter.default.post(name: .songWillBeRemoved, object: id)
@@ -186,7 +187,9 @@ final class SongRemoval {
             // The journal carries on. The song may have changed since its
             // list was read, as when its folder was dragged back from the
             // Trash, so the windows read the library again.
-            problem = Self.moveBack(trashed, to: folder, of: name, tryAgain: again)
+            let isRefused = OpenLibrary.journalFailure(error) == .refusedAsInvalid
+            problem = Self.moveBack(
+                trashed, to: folder, of: name, tryAgain: isRefused ? nil : again)
             NotificationCenter.default.post(name: .libraryChanged, object: nil)
             return
         }
@@ -198,18 +201,20 @@ final class SongRemoval {
 
     /// Moves `trashed` back to `folder`, after the journal couldn't note
     /// the song `name` in the Trash, saying what happened and what to do:
-    /// `tryAgain`, once the folder is back.
+    /// `tryAgain`, once the folder is back; nil when the journal refused
+    /// the note as invalid, which trying again won't change.
     private static func moveBack(
-        _ trashed: URL, to folder: URL, of name: String, tryAgain: Attempt
+        _ trashed: URL, to folder: URL, of name: String, tryAgain: Attempt?
     ) -> Problem {
         let title = "Couldn't Move to the Trash"
         do {
             try FileManager.default.moveItem(at: trashed, to: folder)
-            return Problem(
-                title: title,
-                sentence: "PracticeKit couldn't move “\(name)” to the Trash, so it's still in "
-                    + "your library.",
-                tryAgain: tryAgain)
+            let sentence =
+                tryAgain == nil
+                ? "PracticeKit couldn't move “\(name)” to the Trash, and trying again won't help. "
+                    + "It's still in your library."
+                : "PracticeKit couldn't move “\(name)” to the Trash, so it's still in your library."
+            return Problem(title: title, sentence: sentence, tryAgain: tryAgain)
         } catch {
             return Problem(
                 title: title,

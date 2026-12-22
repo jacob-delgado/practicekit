@@ -10,7 +10,12 @@ final class OpenLibrary {
     let location: LibraryLocation
     /// What couldn't be done with the library or the journal, said in every
     /// window.
-    let problems = LibraryProblems { error in
+    let problems = LibraryProblems(journalFailure: OpenLibrary.journalFailure)
+
+    /// How `error` failed in the journal, nil when it isn't one of the
+    /// journal's: a change the store refused as invalid would be refused
+    /// again, so nothing offers to try it again.
+    static func journalFailure(_ error: any Error) -> LibraryProblems.JournalFailure? {
         switch error as? Journal.Failure {
         case .notSaved: .refusedAsInvalid
         case .some: .other
