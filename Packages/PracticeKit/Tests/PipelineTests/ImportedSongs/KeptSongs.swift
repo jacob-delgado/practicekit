@@ -41,8 +41,7 @@ final class KeptSongs: ImportedSongs {
                 title: kept.found.title, artist: kept.found.artist, album: kept.found.album,
                 recordingSeconds: kept.found.recordingSeconds,
                 recordingTuningSemitones: kept.found.recordingTuningSemitones,
-                stemsID: kept.found.stemsID, stemsGainDB: kept.found.stemsGainDB,
-                tempo: SongTempo(foundBPM: kept.found.foundTempoBPM))
+                stemsID: kept.found.stemsID, tempo: SongTempo(foundBPM: kept.found.foundTempoBPM))
         }
     }
 
@@ -68,7 +67,7 @@ final class KeptSongs: ImportedSongs {
             id: found.id, title: kept.found.title, artist: found.artist ?? kept.found.artist,
             album: found.album ?? kept.found.album, recordingSeconds: found.recordingSeconds,
             recordingTuningSemitones: found.recordingTuningSemitones, stemsID: found.stemsID,
-            stemsGainDB: found.stemsGainDB, foundTempoBPM: found.foundTempoBPM)
+            foundTempoBPM: found.foundTempoBPM)
     }
 
     /// Renames `song`, as the person does.
@@ -78,8 +77,7 @@ final class KeptSongs: ImportedSongs {
             id: song, title: title, artist: kept.found.artist, album: kept.found.album,
             recordingSeconds: kept.found.recordingSeconds,
             recordingTuningSemitones: kept.found.recordingTuningSemitones,
-            stemsID: kept.found.stemsID, stemsGainDB: kept.found.stemsGainDB,
-            foundTempoBPM: kept.found.foundTempoBPM)
+            stemsID: kept.found.stemsID, foundTempoBPM: kept.found.foundTempoBPM)
     }
 
     /// The facts of every song ready.

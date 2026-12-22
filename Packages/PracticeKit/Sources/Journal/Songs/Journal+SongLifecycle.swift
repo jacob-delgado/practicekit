@@ -39,7 +39,7 @@ extension Journal {
     }
 
     /// Keeps what an import of a song the library has found: its new
-    /// tracks, at their gain, which play from now on, and the recording's
+    /// tracks, which play from now on, and the recording's
     /// length, tuning and tempo found. Its title, and a tempo a person
     /// confirmed, stay the person's; a tag the file lacked keeps the one
     /// the song has. Throws ``Failure/songUnknown``
@@ -48,7 +48,6 @@ extension Journal {
         try write {
             guard let record = try existingRecord(of: found.id) else { throw Failure.songUnknown }
             record.stemsID = found.stemsID
-            record.stemsGainDB = found.stemsGainDB
             record.recordingSeconds = found.recordingSeconds
             record.recordingTuningSemitones = found.recordingTuningSemitones
             record.foundTempoBPM = found.foundTempoBPM

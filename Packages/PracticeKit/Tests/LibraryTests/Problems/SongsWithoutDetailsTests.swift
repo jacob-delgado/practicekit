@@ -1,3 +1,4 @@
+import Audio
 import Foundation
 import Library
 import PracticeVocabulary
@@ -40,6 +41,75 @@ struct SongsWithoutDetailsTests {
         #expect(notice.sentence == sentence)
         #expect(notice.canAddAgain)
         #expect(!notice.offersShowInFinder)
+    }
+
+    /// Song folders found with no details, each holding a whole set of
+    /// tracks for each gain in its `sets`, nil for tracks written before
+    /// PracticeKit kept their gain with them.
+    private static func folders(holding sets: [[Decibels?]]) -> [SongFolderFound] {
+        sets.map { gains in
+            let folder = URL(filePath: "/Music/PracticeKit/Songs/x")
+            return SongFolderFound(
+                id: SongID(), folder: folder,
+                completeStems: Dictionary(
+                    uniqueKeysWithValues: gains.map { gain in
+                        let stemsID = UUID()
+                        let tracks = folder.appending(path: "stems-\(stemsID.uuidString)")
+                        return (stemsID, StemFiles(in: tracks, storedGain: gain))
+                    }))
+        }
+    }
+
+    /// What the notice says of songs whose tracks keep no gain, after
+    /// what it says of every song found: they play quieter until their
+    /// files are imported again, as nothing else knows their gain.
+    @Test(
+        arguments: [
+            (
+                [[nil]],
+                oneFound + " Its tracks were made by an earlier PracticeKit, so it will play "
+                    + "a little quieter until you import its file again."
+            ),
+            (
+                [[nil], [nil], [nil, nil]],
+                threeFound + " Their tracks were made by an earlier PracticeKit, so they will "
+                    + "play a little quieter until you import their files again."
+            ),
+            (
+                [[nil], [Decibels(-1)], []],
+                threeFound + " One of them has tracks made by an earlier PracticeKit, so it "
+                    + "will play a little quieter until you import its file again."
+            ),
+            (
+                [[nil], [nil], [nil, Decibels(-1)]],
+                threeFound + " 2 of them have tracks made by an earlier PracticeKit, so they "
+                    + "will play a little quieter until you import their files again."
+            ),
+        ] as [([[Decibels?]], String)])
+    func songsWhoseTracksKeepNoGainAreSaidToPlayQuieter(sets: [[Decibels?]], sentence: String) {
+        // Arrange
+        var notice = SongsWithoutDetails()
+
+        // Act
+        notice.found(Self.folders(holding: sets))
+
+        // Assert
+        #expect(notice.sentence == sentence)
+    }
+
+    /// A folder whose tracks keep their gain plays as before, said
+    /// nothing of, though older tracks beside them keep none: the newest,
+    /// which Add Again lists it with, were made since tagging began.
+    @Test(arguments: [[Decibels(-1.5)], [nil, Decibels(-1.5)]] as [[Decibels?]])
+    func songsWhoseTracksKeepTheirGainAreNotSaidToPlayQuieter(sets: [Decibels?]) {
+        // Arrange
+        var notice = SongsWithoutDetails()
+
+        // Act
+        notice.found(Self.folders(holding: [sets]))
+
+        // Assert
+        #expect(notice.sentence == Self.oneFound)
     }
 
     @Test func noSongsFoundWithoutDetailsShowNothing() {

@@ -13,8 +13,8 @@ public struct MixSettings: Equatable, Sendable {
     private var bass = StemSettings()
     private var other = StemSettings()
     private var vocals = StemSettings()
-    /// The gain applied when the stems were stored (`StemFiles.storedGain`),
-    /// which the mix undoes.
+    /// The gain applied when the stems were stored, which the mix undoes
+    /// (`StemFiles.gainToUndo`).
     public var storedGain = Decibels(0)
 
     /// Every stem at its defaults.

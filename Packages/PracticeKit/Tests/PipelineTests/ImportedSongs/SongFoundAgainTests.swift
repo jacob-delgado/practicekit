@@ -41,9 +41,8 @@ struct SongFoundAgainTests {
     }
 
     /// A song is found again in its newest whole tracks, at their length
-    /// and the tempo heard in them, at no gain, as theirs can't be known;
-    /// with no mixes to name it, it has no name, and is told apart from
-    /// others with none by its length.
+    /// and the tempo heard in them; with no mixes to name it, it has no
+    /// name, and is told apart from others with none by its length.
     @Test func aSongsFolderIsFoundAgainInItsNewestTracks() async throws {
         // Arrange
         let workspace = try Workspace()
@@ -52,9 +51,10 @@ struct SongFoundAgainTests {
         let (olderID, older) = try #require(folder.completeStems.first)
         let newerID = UUID()
         try FileManager.default.copyItem(
-            at: older, to: SongFolder.stems(newerID, in: folder.folder))
+            at: older.folder, to: SongFolder.stems(newerID, in: folder.folder))
         try FileManager.default.setAttributes(
-            [.creationDate: Date.now - 3_600], ofItemAtPath: older.path(percentEncoded: false))
+            [.creationDate: Date.now - 3_600],
+            ofItemAtPath: older.folder.path(percentEncoded: false))
         let scanned = try #require(try LibraryScanner.scan(in: workspace.library).folders.first)
         #expect(Set(scanned.completeStems.keys) == [olderID, newerID])
 
@@ -65,9 +65,37 @@ struct SongFoundAgainTests {
         #expect(found.id == folder.id)
         #expect(found.title == "A song without a name (0:04)")
         #expect(found.stemsID == newerID)
-        #expect(found.stemsGainDB == 0)
         #expect(abs(found.recordingSeconds - 4) < 0.01)
         #expect(abs(try #require(found.foundTempoBPM) - 120) < 2)
+    }
+
+    /// A song added again plays as loud as it was imported: the gain its
+    /// tracks were stored at, beneath the headroom a loud separation
+    /// needs, is in their tags, which the scan reads, with no record of
+    /// it anywhere else.
+    @Test func aSongAddedAgainPlaysAtTheGainItWasImportedAt() async throws {
+        // Arrange: imported from stems too loud for 24-bit FLAC, its
+        // record then gone, as after a fresh start
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let source = try workspace.writeSong(named: "Song.wav", seconds: 4)
+        let importer = SongImporter(
+            library: workspace.library, songs: workspace.songs,
+            separator: FakeSeparator(scaledBy: 2))
+        let imported = try await importer.importSong(from: source)
+        let folder = try #require(try LibraryScanner.scan(in: workspace.library).folders.first)
+        let afresh = KeptSongs()
+
+        // Act: added again
+        let found = try await SongFoundAgain.found(in: folder)
+        try afresh.begin(found)
+        try afresh.finish(found.id)
+
+        // Assert
+        let listed = try LibraryScanner.scan(in: workspace.library).songs(knowing: afresh.ready)
+        let gain = try #require(imported.stems.storedGain)
+        #expect(gain.value < -3)
+        #expect(listed.first?.stems?.storedGain == gain)
     }
 
     /// With no tagged mix, the newest mix names its song by its file's

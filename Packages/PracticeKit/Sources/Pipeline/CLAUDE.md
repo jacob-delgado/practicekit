@@ -13,9 +13,10 @@ the rules are about never leaving it half-written.
   `finish` (ready, so listed). Tracks made again replace a song's own
   only once whole and named: the new `stems-<uuid>` folder is moved in
   beside the old, which play on, as the journal names them; then the
-  journal names the new (`updateFound`, with their gain and what was
-  measured), and only then are the old deleted (`ImportStaging`). A
-  failure before takes the new back out; a crash before leaves them in
+  journal names the new (`updateFound`, with what was measured; their
+  gain is in their own tags, written with them by `StemWriter`), and
+  only then are the old deleted (`ImportStaging`). A failure before
+  takes the new back out; a crash before leaves them in
   the song's folder unplayed, as the journal names the old. The song
   keeps its old tracks or its new, never neither. An import's working
   folder is settled as it ends, however it ended, and a crash's by the
@@ -70,10 +71,12 @@ the rules are about never leaving it half-written.
 - **The app owns the library's layout.** `Songs/<SongID>/`, the
   `uuidString` exactly, holds `stems-<uuid>/*.flac`, its mixes and what
   is kept beside it; anything else in the library is never listed. Its
-  title, tags, length, tuning, tempo and which `stems-*` folder plays,
-  with that folder's gain, are in the journal (`SongRecord`), which
-  import reaches through
-  `ImportedSongs`, as Pipeline doesn't depend on the journal.
+  title, tags, length, tuning, tempo and which `stems-*` folder plays
+  are in the journal (`SongRecord`), which import reaches through
+  `ImportedSongs`, as Pipeline doesn't depend on the journal. The gain
+  each track was stored at is in the track's own tags
+  (`StemFiles.tag(_:storedAt:)`), never the journal, so a journal set
+  aside loses none of it.
   ARCHITECTURE.md has the map.
 - **A mix is named by `MixFileName`, and known by its variant.**
   `<title> - <label>[ - 120 BPM].<ext>`, the title made safe for a file

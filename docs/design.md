@@ -1863,15 +1863,20 @@ suggestion the user takes is recorded.
   such songs, as Finder shows *Put Back* only for what is in the Trash.
   *Add Again* lists each song from what its folder holds: its newest
   whole separated tracks, their length, the tempo and tuning heard in
-  them again, at no gain, as theirs was kept only in the history; its
-  name, artist and album from its newest tagged mix (less what export
-  added), else from its newest mix's file name, else "A song without a
-  name" and its length, "A song without a name (4:12)", so rows can be
-  told apart; and its tab, when exactly one is beside it. Its sections,
-  chords, lyrics and practice were the history's, so it starts without
-  them; its help says so, and that the tracks may play a little quieter
-  than before: import kept them below full scale, and the gain that
-  undid it was the history's alone, which the tracks can't give back.
+  them again, at the gain their own tags keep, so it plays as loud as
+  before; its name, artist and album from its newest tagged mix (less
+  what export added), else from its newest mix's file name, else "A
+  song without a name" and its length, "A song without a name (4:12)",
+  so rows can be told apart; and its tab, when exactly one is beside
+  it. Its sections, chords, lyrics and practice were the history's, so
+  it starts without them; its help says so. Tracks an earlier
+  PracticeKit made keep no gain in their tags, as it was kept in the
+  history alone, and tracks already scaled can't give it back: for
+  those songs alone the notice adds "Its tracks were made by an earlier
+  PracticeKit, so it will play a little quieter until you import its
+  file again." (of several, "2 of them have tracks made by an earlier
+  PracticeKit, so they will play a little quieter until you import
+  their files again.").
   While it adds, the notice counts the songs, "Adding 2 of 3 songs
   again…", with a bar and *Stop*, which offers the songs left again, as
   each song's tracks are read whole and a large library takes minutes;

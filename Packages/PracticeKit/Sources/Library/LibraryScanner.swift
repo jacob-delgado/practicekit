@@ -52,13 +52,11 @@ public struct Song: Equatable, Sendable, Identifiable {
     }
 
     /// The song in the folder `found`, as the journal knows it, `facts`:
-    /// its tracks are the folder of them its facts name, whole.
+    /// its tracks are the folder of them its facts name, whole, at the
+    /// gain their tags keep.
     public init(_ found: SongFolderFound, facts: SongFacts) {
         self.init(
-            id: found.id, folder: found.folder,
-            stems: found.completeStems[facts.stemsID].flatMap {
-                StemFiles.find(in: $0, storedGain: Decibels(facts.stemsGainDB))
-            },
+            id: found.id, folder: found.folder, stems: found.completeStems[facts.stemsID],
             facts: facts, coverArt: found.coverArt)
     }
 
@@ -78,14 +76,17 @@ public struct SongFolderFound: Equatable, Sendable {
     public let id: SongID
     /// The folder, `Songs/<id>/`.
     public let folder: URL
-    /// The folders of tracks in it holding all four, by the ID each is
-    /// named for.
-    public let completeStems: [UUID: URL]
+    /// The sets of tracks in it holding all four, by the ID each one's
+    /// folder is named for, at the gain each set's tags keep: read here,
+    /// in the scan, as the songs are joined on the main actor.
+    public let completeStems: [UUID: StemFiles]
     /// The song's artwork, if it has any.
     public let coverArt: URL?
 
     /// A folder as given: nothing is read or checked.
-    public init(id: SongID, folder: URL, completeStems: [UUID: URL] = [:], coverArt: URL? = nil) {
+    public init(
+        id: SongID, folder: URL, completeStems: [UUID: StemFiles] = [:], coverArt: URL? = nil
+    ) {
         self.id = id
         self.folder = folder
         self.completeStems = completeStems
@@ -161,9 +162,9 @@ public enum LibraryScanner {
         let inside = try fileManager.contentsOfDirectory(
             at: folder, includingPropertiesForKeys: nil, options: [.skipsHiddenFiles])
         let names = Set(inside.map(\.lastPathComponent))
-        let stems = inside.compactMap { stems in
-            SongFolder.stemsID(of: stems).flatMap {
-                StemFiles.isComplete(stems, fileManager: fileManager) ? ($0, stems) : nil
+        let stems = inside.compactMap { tracks in
+            SongFolder.stemsID(of: tracks).flatMap { stemsID in
+                completeStems(in: tracks, fileManager: fileManager).map { (stemsID, $0) }
             }
         }
         return SongFolderFound(
@@ -172,6 +173,20 @@ public enum LibraryScanner {
             coverArt: CoverArt.names.first(where: names.contains).map {
                 folder.appending(path: $0)
             })
+    }
+
+    /// The whole set of tracks in `folder`, at the gain their tags keep;
+    /// nil when one is missing.
+    private static func completeStems(in folder: URL, fileManager: FileManager) -> StemFiles? {
+        do {
+            return try StemFiles.find(in: folder, fileManager: fileManager)
+        } catch {
+            // The drums can't be read as PracticeKit writes them, damaged
+            // or not its own. Listed whole, keeping no gain, rather than
+            // hidden as if deleted: tracks that can't play say so as they
+            // open, with what to do, and as Add Again reads them.
+            return StemFiles(in: folder, storedGain: nil)
+        }
     }
 }
 

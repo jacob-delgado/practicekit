@@ -399,7 +399,7 @@
     extension UITestLibrary {
         /// Four tones in `folder`, drums, bass, other and vocals, four
         /// seconds long, or 64 when `long`, the drums pulsing at 120 BPM,
-        /// in FLAC as an import writes them.
+        /// in FLAC as an import writes them (``writeTrack(_:to:)``).
         private static func writeStems(in folder: URL, long: Bool = false) throws {
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
             let sampleRate = long ? 22_050.0 : 44_100.0
@@ -416,18 +416,26 @@
                         ? exp(-seconds.truncatingRemainder(dividingBy: 0.5) / 0.05) : 1
                     return Float((quiet ? 0.01 : 0.2) * pulse * sin(2 * .pi * frequency * seconds))
                 }
-                try AudioFile.write(
+                try writeTrack(
                     AudioSamples(channels: [tone, tone], sampleRate: sampleRate),
-                    to: folder.appending(path: "\(stem).flac"), as: .flac)
+                    to: folder.appending(path: "\(stem).flac"))
             }
         }
 
         /// `seconds` of silent drums in `folder`, over the drums there.
         private static func writeSilentDrums(seconds: Int, in folder: URL) throws {
             let silence = [Float](repeating: 0, count: seconds * 44_100)
-            try AudioFile.write(
+            try writeTrack(
                 AudioSamples(channels: [silence, silence], sampleRate: 44_100),
-                to: folder.appending(path: "drums.flac"), as: .flac)
+                to: folder.appending(path: "drums.flac"))
+        }
+
+        /// `audio` as a stem's FLAC at `file`, as an import writes one:
+        /// tagged with the gain it was stored at, none, as the tones need
+        /// no headroom.
+        private static func writeTrack(_ audio: AudioSamples, to file: URL) throws {
+            try AudioFile.write(audio, to: file, as: .flac)
+            try StemFiles.tag(file, storedAt: Decibels(0))
         }
     }
 

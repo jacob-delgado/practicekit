@@ -129,7 +129,7 @@ public struct SongExporter: Sendable {
                 progress(index, variants.count)
                 made.append(
                     try await make(
-                        variant, of: song, from: stems, storedGain: stemFiles.storedGain,
+                        variant, of: song, from: stems, storedGain: stemFiles.gainToUndo,
                         in: mixes))
                 guard !tracks.changed else { throw Failure.songChanged }
             }

@@ -41,14 +41,16 @@ The library (by default `~/Music/PracticeKit`, a Debug build's
 `~/Music/PracticeKit Debug`) is the app's: each song is a folder in
 `Songs/` named for its `SongID`, exactly its `uuidString`, and nothing
 else in the library is listed. A song's facts (its title, tags, length,
-tuning, and which tracks play with their gain) are in the journal's
-`SongRecord`, so a rename changes no folder, and the scan lists a folder
-only once the journal knows its song:
+tuning, and which tracks play) are in the journal's `SongRecord`, so a
+rename changes no folder, and the scan lists a folder only once the
+journal knows its song. The gain each track was stored at is in its own
+FLAC tags, so it goes with the tracks wherever they go:
 
 ```text
 Songs/<SongID>/
-  stems-<uuid>/      drums, bass, other, vocals (.flac, 24-bit); the folder the
-                     journal names (`stemsID`) plays
+  stems-<uuid>/      drums, bass, other, vocals (.flac, 24-bit, each tagged with
+                     the gain it was stored at); the folder the journal names
+                     (`stemsID`) plays
   mixes/             exported practice tracks, <title> - <label>[ - N BPM].<ext> (`MixFileName`)
   Earlier mixes[ N]/ mixes from tracks since made again, on a disk with no Trash
   takes/<person>/    each person's takes, in a folder named for their ID: takes.json

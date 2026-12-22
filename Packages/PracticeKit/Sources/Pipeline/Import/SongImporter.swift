@@ -277,17 +277,17 @@ public struct SongImporter: Sendable {
             let gain = try StemWriter.write(
                 stems, to: SongFolder.stems(stemsID, in: staged), written: stemSaved)
             guard case .new(let title) = place else {
-                let found = recording.found(id, titled: held.title, stemsID: stemsID, gain: gain)
+                let found = recording.found(id, titled: held.title, stemsID: stemsID)
                 return try await save(
-                    SongFolder.stems(stemsID, in: staged), found: found, beside: recording,
-                    held: held, staging: staging)
+                    StemFiles(in: SongFolder.stems(stemsID, in: staged), storedGain: gain),
+                    found: found, beside: recording, held: held, staging: staging)
             }
             if let artwork = recording.artwork {
                 try artwork.write(
                     to: staged.appending(path: CoverArt.fileName(for: artwork)), options: .atomic)
             }
             try held.checkStillThere(trashHolds: trashHolds)
-            try await songs.begin(recording.found(id, titled: title, stemsID: stemsID, gain: gain))
+            try await songs.begin(recording.found(id, titled: title, stemsID: stemsID))
             let folder = try staging.moveIn(staged)
             let placed = SavedSong(
                 folder: folder, title: title,
@@ -311,7 +311,7 @@ public struct SongImporter: Sendable {
     /// not be saved (``Failure/tracksInWithout(_:song:)``), as the song
     /// has changed.
     private func save(
-        _ newStems: URL, found: FoundSong, beside recording: Recording, held: HeldPlaces,
+        _ newStems: StemFiles, found: FoundSong, beside recording: Recording, held: HeldPlaces,
         staging: ImportStaging
     ) async throws -> SavedSong {
         try held.checkStillThere(trashHolds: trashHolds)
@@ -319,9 +319,8 @@ public struct SongImporter: Sendable {
         let saved = SavedSong(
             folder: song, title: held.title,
             stems: StemFiles(
-                in: SongFolder.stems(found.stemsID, in: song),
-                storedGain: Decibels(found.stemsGainDB)))
-        let replacement = try staging.moveIn(newStems, beside: song)
+                in: SongFolder.stems(found.stemsID, in: song), storedGain: newStems.storedGain))
+        let replacement = try staging.moveIn(newStems.folder, beside: song)
         do {
             try await songs.updateFound(found)
         } catch {
@@ -375,12 +374,12 @@ private struct Recording {
     let artwork: Data?
 
     /// What was found of the song `id`, titled `title`, its tracks in
-    /// `stems-<stemsID>/`, stored at `gain`.
-    func found(_ id: SongID, titled title: String, stemsID: UUID, gain: Decibels) -> FoundSong {
+    /// `stems-<stemsID>/`.
+    func found(_ id: SongID, titled title: String, stemsID: UUID) -> FoundSong {
         FoundSong(
             id: id, title: title, artist: artist, album: album, recordingSeconds: seconds,
             recordingTuningSemitones: findings.tuningOffset?.value, stemsID: stemsID,
-            stemsGainDB: gain.value, foundTempoBPM: findings.tempoBPM)
+            foundTempoBPM: findings.tempoBPM)
     }
 }
 

@@ -31,10 +31,9 @@ final class SongRecord {
     var recordingSeconds = 0.0
     /// How far the recording sits from A440; nil when not measured.
     var recordingTuningSemitones: Double?
-    /// Names the folder of the song's tracks, `stems-<stemsID>/`.
+    /// Names the folder of the song's tracks, `stems-<stemsID>/`, whose
+    /// files keep the gain they were stored at.
     var stemsID = UUID()
-    /// The gain those tracks were stored at, set with `stemsID`.
-    var stemsGainDB = 0.0
     /// The tempo found in the recording, by import; nil when none was.
     var foundTempoBPM: Double?
     /// The tempo a person confirmed, the song's full speed for everyone;
@@ -149,7 +148,6 @@ final class SongRecord {
         recordingSeconds = found.recordingSeconds
         recordingTuningSemitones = found.recordingTuningSemitones
         stemsID = found.stemsID
-        stemsGainDB = found.stemsGainDB
         foundTempoBPM = found.foundTempoBPM
     }
 
@@ -243,7 +241,7 @@ final class SongRecord {
         SongFacts(
             title: title, artist: artist, album: album, recordingSeconds: recordingSeconds,
             recordingTuningSemitones: recordingTuningSemitones, stemsID: stemsID,
-            stemsGainDB: stemsGainDB, tempo: tempo, key: key, tuning: tuning, tab: tab)
+            tempo: tempo, key: key, tuning: tuning, tab: tab)
     }
 
     /// Where its chords in time came from, as its two dates say: found,
