@@ -10,8 +10,10 @@ import SwiftUI
 @MainActor
 @Observable
 final class SongRename {
-    /// A rename the journal couldn't save, to say so and try again.
-    struct Failed: Equatable {
+    /// A rename the journal couldn't save, to say so and try again: each
+    /// failure another, so the alert that showed one clears only it.
+    struct Failed: Equatable, Identifiable {
+        let id = UUID()
         let song: Song
         let title: String
     }
@@ -61,10 +63,11 @@ struct AsksForSongTitle: ViewModifier {
                     rename.rename(song, to: $0)
                 }
             }
-            .alert("Couldn't Rename the Song", item: $rename.failed) { failed in
+            .alert("Couldn't Rename the Song", item: failure) { failed in
                 Button("Try Again") {
-                    // On the next turn, once the alert has let `failed`
-                    // go, so a second failure is said again.
+                    // On the next turn, once the alert has closed, so a
+                    // second failure opens one of its own; said sooner, it
+                    // stays all the same (`failure`).
                     Task { rename.rename(failed.song, to: failed.title) }
                 }
                 .keyboardShortcut(.defaultAction)
@@ -72,5 +75,16 @@ struct AsksForSongTitle: ViewModifier {
             } message: { failed in
                 Text(SongRename.sentence(failed))
             }
+    }
+
+    /// The rename that failed, while said; dismissed, the alert clears
+    /// the one it showed, and only it.
+    private var failure: Binding<SongRename.Failed?> {
+        let shown = rename.failed?.id
+        return Binding {
+            rename.failed
+        } set: {
+            if $0 == nil { rename.failed.dismiss(shown) }
+        }
     }
 }
