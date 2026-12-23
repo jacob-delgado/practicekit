@@ -7,6 +7,13 @@ options:
   deploymentTarget:
     macOS: "27.0"
   createIntermediateGroups: true
+  # The Swift files the Lint target's phase may read in Xcode's script
+  # sandbox: those just lint-format lints (justfile, swift_files), and new
+  # ones not yet added to git.
+  postGenCommand: >-
+    git ls-files --cached --others --exclude-standard -- '*.swift'
+    ':!:spikes/*' ':!:*ThirdParty/*' | sed 's|^|$(SRCROOT)/|'
+    > PracticeKit.xcodeproj/swift-files.xcfilelist
 settings:
   base:
     SWIFT_VERSION: "6.0"
@@ -124,6 +131,28 @@ targets:
         GENERATE_INFOPLIST_FILE: true
     dependencies:
       - target: PracticeKit
+aggregateTargets:
+  # SwiftLint and swift-format in a Debug build, so ⌘B and the Xcode MCP's
+  # BuildProject show their findings with the compiler's
+  # (scripts/lint-build-phase.sh). A target of its own, which the app
+  # doesn't depend on, so the lint runs beside the compile and a release
+  # builds the same app as before.
+  Lint:
+    targets: []
+    buildScripts:
+      - name: SwiftLint and swift-format
+        script: '"${SRCROOT}/scripts/lint-build-phase.sh"'
+        # What the sandbox lets the phase read, and what reruns it.
+        inputFiles:
+          - $(SRCROOT)/scripts/lint-build-phase.sh
+          - $(SRCROOT)/.swiftlint.yml
+          - $(SRCROOT)/.swift-format
+          - $(SRCROOT)/mise.toml
+        inputFileLists:
+          - $(PROJECT_FILE_PATH)/swift-files.xcfilelist
+        outputFiles:
+          - $(DERIVED_FILE_DIR)/lint.stamp
+        showEnvVars: false
 schemes:
   PracticeKit:
     build:
@@ -131,7 +160,15 @@ schemes:
         # Not for testing: the unit tests need only the package, and the UI
         # tests' target builds the app it depends on.
         PracticeKit: [run, profile, analyze, archive]
+        # Only when building to run, as ⌘B and BuildProject do.
+        Lint: [run]
+    # The app, named: the first target by name is otherwise Lint.
+    run:
+      executable: PracticeKit
+    profile:
+      executable: PracticeKit
     test:
+      macroExpansion: PracticeKit
       # Test plans hold what each test run is; JSON keeps no comments, so
       # their reasons are here.
       testPlans:
