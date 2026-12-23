@@ -198,38 +198,66 @@ extension Journal {
 
     /// The tempo each of `person`'s finished sessions on the days that
     /// begin within `interval` where `calendar` names them began from, by
-    /// session: its song's, held for `inARow` clean runs in a row of the
-    /// whole song, as ``heldTempoLines(for:in:inARow:calendar:)`` holds
-    /// it, on the latest day held before, by the day each session counts
-    /// for: the fastest of the sessions begun earlier on its own day, else
-    /// the latest earlier day's. Sessions begun at the same moment hold
-    /// nothing before each other. None for a session without a song, or
-    /// whose song wasn't held before it. The history is read once, however
-    /// many sessions.
+    /// session: its song's, held for the method's clean runs in a row
+    /// (`PracticeMethod.cleanInARow`) of the whole song, as
+    /// ``heldTempoLines(for:in:inARow:calendar:)`` holds it, on the latest
+    /// day held before, by the day each session counts for: the fastest
+    /// of the sessions begun earlier on its own day, else the latest
+    /// earlier day's. Sessions begun at the same moment hold nothing
+    /// before each other. None for a session without a song, or whose
+    /// song wasn't held before it. Only those days' sessions are read;
+    /// what each song held before them, its day summaries say, a row a
+    /// song.
+    /// Throws ``Failure/derivedFactsUpdating`` while they are rebuilt.
     public func lastHeldTempos(
-        for person: Person, onDaysIn interval: DateInterval, inARow: Int, calendar: Calendar
+        for person: Person, onDaysIn interval: DateInterval, calendar: Calendar
     ) throws -> [UUID: Int] {
+        try checkDerivedFactsCurrent(of: person)
         let days = DayNumber.rawValues(beginningIn: interval, in: calendar)
-        let history = try context.fetch(
-            SessionsWanted(
-                of: person,
-                days: DayNumber.rawValues(
-                    beginningIn: DateInterval(start: .distantPast, end: interval.end),
-                    in: calendar)
-            ).oldestFirst())
-        var lines = HeldTempoLines.Builder()
+        let sessions = try context.fetch(SessionsWanted(of: person, days: days).oldestFirst())
+        var lines = try heldBefore(days.lowerBound, onSongsOf: sessions, by: person)
         var lastHeld: [UUID: Int] = [:]
-        let byStart = Dictionary(grouping: history) { Begun(day: $0.day, at: $0.startedAt) }
+        let byStart = Dictionary(grouping: sessions) { Begun(day: $0.day, at: $0.startedAt) }
         for start in byStart.keys.sorted() {
             let together = byStart[start] ?? []
-            for session in together where days.contains(session.dayValue) {
+            for session in together {
                 lastHeld[session.id] = session.songID.flatMap { lines.latestHeld(ofSong: $0) }
             }
             for session in together {
-                Self.hold(session, in: &lines, inARow: inARow)
+                Self.hold(session, in: &lines, inARow: PracticeMethod.cleanInARow)
             }
         }
         return lastHeld
+    }
+
+    /// The whole of each song of `sessions` as `person` held it on their
+    /// latest day held before the day `day`, a ``DayNumber`` raw value,
+    /// as its day summary keeps it, read at the song's tempo: a row a
+    /// song, through the (person, song, day) index.
+    private func heldBefore(
+        _ day: Int, onSongsOf sessions: [PracticeSession], by person: Person
+    ) throws -> HeldTempoLines.Builder {
+        var lines = HeldTempoLines.Builder()
+        let personID = person.persistentModelID
+        let records = Dictionary(
+            sessions.compactMap { $0.song.map { ($0.songID, $0) } },
+            uniquingKeysWith: { first, _ in first })
+        for (song, record) in records {
+            let recordID = record.persistentModelID
+            var newest = FetchDescriptor<SongDaySummary>(
+                predicate: #Predicate {
+                    $0.person.persistentModelID == personID
+                        && $0.song.persistentModelID == recordID && $0.dayValue < day
+                        && $0.heldSpeed != nil
+                },
+                sortBy: [SortDescriptor(\.dayValue, order: .reverse)])
+            newest.fetchLimit = 1
+            guard let row = try context.fetch(newest).first, let speed = row.heldSpeed,
+                let bpm = record.tempo.bpm(atSpeed: speed)
+            else { continue }
+            lines.hold(bpm, on: row.day, over: .wholeSong, of: song)
+        }
+        return lines
     }
 
     /// When a session began: the day it counts for, then the moment.
