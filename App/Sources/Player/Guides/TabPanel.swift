@@ -33,6 +33,9 @@ struct TabPanel: View {
                     "No tab yet. Import a Guitar Pro 7 or 8 (.gp) or MusicXML (.musicxml, .mxl) file: tab websites offer them to download, and Guitar Pro and MuseScore save them. Have an older .gp5 or .gpx? Open it in MuseScore (free) and export it as MusicXML. Tabs found online are often wrong in places: check them by ear."
                 )
             }
+            if lane.adopted == nil, case .setAside(let file) = lane.removal {
+                SetAsideTabNote(file: file)
+            }
             if let problem = lane.problem {
                 TintedIconLabel.problem(problem)
                     .font(.callout)
@@ -500,6 +503,16 @@ private var previewTabChords: ChordTimeline {
 
 #Preview("A tab whose file can't be read") {
     let model = PlayerModel.preview(withTabIn: "Tab, its file gone", keepingItsFile: false)
+    return TabPanel(model: model)
+        .frame(width: 720)
+        .padding()
+        .showingProblems(of: model)
+}
+
+#Preview("A tab removed, the Trash wouldn't take its file") {
+    let model = PlayerModel.preview(withTabIn: "Tab, set aside")
+    model.tabLane.trash = { _ in throw CocoaError(.fileWriteNoPermission) }
+    model.tabLane.remove()
     return TabPanel(model: model)
         .frame(width: 720)
         .padding()
