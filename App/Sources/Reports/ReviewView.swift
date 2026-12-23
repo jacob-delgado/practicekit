@@ -363,7 +363,8 @@ private struct UnreadableReport: View {
         case .otherVersion(let otherVersion):
             EmptyStateView(
                 title: "Can't Read This Report", symbol: "doc.questionmark",
-                message: otherVersion.sentence, actions: actions(for: otherVersion))
+                message: otherVersion.sentence(canCheckForUpdates: checkForUpdates != nil),
+                actions: actions(for: otherVersion))
         }
     }
 
@@ -432,6 +433,14 @@ private struct UnreadableReport: View {
         url: previewReportURL, people: .preview(["Ms. Lee"], role: .teacher),
         readReport: { _ in throw PracticeReport.OtherVersion.newer(.report) },
         checkForUpdates: {}
+    )
+    .frame(width: 680, height: 800)
+}
+
+#Preview("A report from a newer version, in a build that can't update") {
+    ReviewView(
+        url: previewReportURL, people: .preview(["Ms. Lee"], role: .teacher),
+        readReport: { _ in throw PracticeReport.OtherVersion.newer(.report) }
     )
     .frame(width: 680, height: 800)
 }
