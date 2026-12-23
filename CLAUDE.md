@@ -249,7 +249,9 @@ down.
   end of the file's path. `XcodeListTestPlans` lists the plans and
   which is active, and `XcodeSwitchTestPlan` changes it for good, so
   switch back to `Unit` after. `GetTestList` lists the active plan's
-  tests once a `BuildProject` with `buildForTesting` has built them.
+  tests once a `BuildProject` with `buildForTesting` has built them. A
+  test target added to the package goes in `TestPlans/Unit.xctestplan`
+  too: `just lint-testplan` fails until it does.
 - **The `UI` plan runs only through `just test-ui-only`**, never through
   `RunAllTests` or `RunSomeTests`: the whole suite takes over an hour and
   a half and holds the screen (*Testing*), and the recipe first checks

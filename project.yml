@@ -135,8 +135,9 @@ schemes:
       # Test plans hold what each test run is; JSON keeps no comments, so
       # their reasons are here.
       testPlans:
-        # The unit tests, every test target of Packages/PracticeKit, with
-        # code coverage: what ⌘U and the Xcode MCP's RunAllTests run.
+        # The unit tests, every test target of Packages/PracticeKit
+        # (scripts/check-test-plan.sh holds it to them), with code
+        # coverage: what ⌘U and the Xcode MCP's RunAllTests run.
         # Tools/TestShape's tests stay out: a plan runs only the targets
         # of packages the project references, and referencing that lint
         # tool would make every resolve of the app's packages fetch
