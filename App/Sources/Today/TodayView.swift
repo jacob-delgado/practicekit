@@ -224,7 +224,7 @@ struct TodayView: View {
             // A button that opens a field, not a field on the page: a field
             // there takes focus and with it Space and Return.
             Button("Add a Goal…") { isAddingGoal = true }
-                .popover(isPresented: $isAddingGoal, arrowEdge: .bottom) {
+                .popover(named: "A new goal", isPresented: $isAddingGoal, arrowEdge: .bottom) {
                     GoalEntry(model: model, choices: model.goalChoices(songs: songs), add: addGoal)
                 }
         }

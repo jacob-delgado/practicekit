@@ -20,7 +20,7 @@ struct SuggestedGoalsSection: View {
                 row(goal)
             }
             Button("Suggest a Goal…") { isAdding = true }
-                .popover(isPresented: $isAdding, arrowEdge: .bottom) {
+                .popover(named: "A suggested goal", isPresented: $isAdding, arrowEdge: .bottom) {
                     SuggestedGoalEntry(songs: songs, cleanInARow: cleanInARow) { goal in
                         goals.append(goal)
                         isAdding = false

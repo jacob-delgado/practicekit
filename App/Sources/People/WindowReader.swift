@@ -43,12 +43,20 @@ private struct WindowReporter: NSViewRepresentable {
 }
 
 extension View {
-    /// Names the popover this view fills, for VoiceOver to say what opened
-    /// and for Apple's accessibility audit, which fails a popover with no
-    /// description: SwiftUI leaves a popover's own window without a name,
-    /// and a label on what it holds doesn't give it one.
-    func popoverNamed(_ name: String) -> some View {
-        background(WindowReader { $0.setAccessibilityLabel(name) })
+    /// Presents `content` in a popover named `name` while `isPresented`,
+    /// its arrow on `arrowEdge`, or where the system puts it. The name is
+    /// for VoiceOver to say what opened and for Apple's accessibility
+    /// audit, which fails a popover with no description: SwiftUI leaves a
+    /// popover's own window without a name, and a label on what it holds
+    /// doesn't give it one. Every popover is presented this way
+    /// (SwiftLint's `named_popover`).
+    func popover<Content: View>(
+        named name: String, isPresented: Binding<Bool>, arrowEdge: Edge? = nil,
+        @ViewBuilder content: @escaping () -> Content
+    ) -> some View {
+        popover(isPresented: isPresented, arrowEdge: arrowEdge) {
+            content().background(WindowReader { $0.setAccessibilityLabel(name) })
+        }
     }
 }
 

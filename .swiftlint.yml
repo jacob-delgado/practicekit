@@ -205,6 +205,19 @@ custom_rules:
   # the subtitle with it (ToolbarDefaultItemKind.title is both), so a
   # subtitle would say nothing: the page says it on itself (App/CLAUDE.md,
   # A window whose page draws its own title).
+  # SwiftUI leaves a popover's own window without a name, which VoiceOver
+  # can't say and Apple's audit fails ("Element has no description"), and
+  # a label on its content doesn't name the window: popover(named:...)
+  # names it (People/WindowReader.swift; App/CLAUDE.md, Accessibility is
+  # enforced).
+  named_popover:
+    name: Popover without a name
+    regex: '\.popover\((?!\s*named:)'
+    included: '/App/Sources/'
+    excluded: '/App/Sources/People/WindowReader\.swift$'
+    excluded_match_kinds: *not_code
+    message: "Present a popover with .popover(named:isPresented:arrowEdge:content:), which names its window for VoiceOver and the accessibility audit (App/CLAUDE.md, Accessibility is enforced)."
+    severity: error
   no_navigation_subtitle:
     name: Navigation subtitle
     regex: '\.navigationSubtitle\('

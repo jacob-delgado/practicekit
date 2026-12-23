@@ -35,7 +35,7 @@ struct PersonMenu: View {
         .help(model.whyHeld ?? "")
         .accessibilityLabel("Who's practicing: \(model.current?.name ?? "nobody")")
         .accessibilityValue(model.whyHeld ?? "")
-        .popover(isPresented: $isOpen, arrowEdge: .bottom) {
+        .popover(named: "Who's practicing", isPresented: $isOpen, arrowEdge: .bottom) {
             PersonChooser(model: model) {
                 isOpen = false
             } add: {
@@ -94,7 +94,6 @@ private struct PersonChooser: View {
         }
         .padding(12)
         .frame(minWidth: 220)
-        .popoverNamed("Who's practicing")
     }
 
     /// What's left to do while a session holds who's practicing, and the
