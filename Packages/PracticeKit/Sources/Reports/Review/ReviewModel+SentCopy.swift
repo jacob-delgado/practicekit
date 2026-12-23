@@ -118,6 +118,16 @@ extension ReviewModel.SentCopy {
         }
     }
 
+    /// Whether it is `draft`, kept or still to keep: the reply as written
+    /// is the reply sent, so nothing written since is lost with the copy
+    /// as written.
+    public func holds(_ draft: ReplyDraft) -> Bool {
+        switch self {
+        case .kept(let sent), .notKept(let sent), .notKeptOverUnreadable(let sent): sent == draft
+        case .notReadYet, .unreadable, .damaged, .newerVersion: false
+        }
+    }
+
     /// `written`, the reply as written before, read late, going on from
     /// this copy once it is read; as it is while nothing was read to go
     /// on from.

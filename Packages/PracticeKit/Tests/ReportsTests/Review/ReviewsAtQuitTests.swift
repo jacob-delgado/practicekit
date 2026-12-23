@@ -193,4 +193,26 @@ struct ReviewsAtQuitTests {
         #expect(try opened.drafts.draft(for: opened.report).onAllTheDays == "A steady week.")
         #expect(try Self.setAside(in: opened) == [neverRead])
     }
+
+    /// A window closed on a reply sent and kept isn't held for Quit, though
+    /// the reply as written couldn't be kept over a newer version's copy:
+    /// what was written is the reply sent, so Quit has nothing to ask.
+    @Test func aReplySentOverANewerVersionsWrittenCopyIsntHeldAtQuit() throws {
+        // Arrange: a reply sent over a newer version's copy as written
+        let opened = try OpenedReport()
+        defer { try? FileManager.default.removeItem(at: opened.root) }
+        try opened.keepTheReplyAsANewerVersion(.written)
+        var reviews = ReviewsAtQuit()
+        let model = opened.model()
+        model.read()
+        reviews.join(model)
+        model.draft[day: Self.monday] = "Lovely tone."
+        try model.send(by: "Ms. Lee", to: opened.root.appending(path: "Reply.practicereport"))
+
+        // Act
+        reviews.closed(model)
+
+        // Assert
+        #expect(reviews.all.isEmpty)
+    }
 }

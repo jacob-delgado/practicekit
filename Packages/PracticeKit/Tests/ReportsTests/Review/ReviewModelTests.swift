@@ -215,6 +215,27 @@ struct ReviewModelTests {
         #expect(model.lostAtQuit == nil)
     }
 
+    /// A reply sent and kept loses nothing on closing or at Quit, though
+    /// the reply as written couldn't be kept over a newer version's copy:
+    /// what was written is the reply sent.
+    @Test func aReplySentOverANewerVersionsWrittenCopyLosesNothing() throws {
+        // Arrange: a comment written over a newer version's copy
+        let opened = try OpenedReport()
+        defer { try? FileManager.default.removeItem(at: opened.root) }
+        try opened.keepTheReplyAsANewerVersion(.written)
+        let model = opened.model()
+        model.read()
+        model.draft[day: Self.monday] = "Lovely tone."
+
+        // Act
+        try model.send(by: "Ms. Lee", to: opened.root.appending(path: "Reply.practicereport"))
+
+        // Assert: the copy as written not kept, and nothing said to be lost
+        #expect(model.writtenKeeping == .notKept)
+        #expect(model.lostOnClosing == nil)
+        #expect(model.lostAtQuit == nil)
+    }
+
     @Test func aReplySentButNotKeptIsLostAtQuit() throws {
         // Arrange: the replies' folder can't be made
         let opened = try OpenedReport()
