@@ -50,20 +50,31 @@ struct DroppedSongFileTests {
     }
 
     /// An item whose source fails to give its file, as an app may fail to
-    /// write a file it promised.
+    /// write a file it promised, with `error`.
     private struct NeverGiven: DroppedItem {
         struct SourceFailed: Error {}
         let suggestedName: String?
+        var error: any Error = SourceFailed()
         var registeredContentTypes: [UTType] { [.mpeg4Audio] }
 
         func loadFileRepresentation(
             for contentType: UTType, openInPlace: Bool,
             completionHandler: @escaping @Sendable (URL?, Bool, (any Error)?) -> Void
         ) -> Progress {
-            completionHandler(nil, false, SourceFailed())
+            completionHandler(nil, false, error)
             return Progress(totalUnitCount: 1)
         }
     }
+
+    /// The ways a disk too full for a copy fails: as Foundation says it,
+    /// as the system call says it, and the system call's beneath
+    /// Foundation's.
+    private static let noRoom: [any Error & Sendable] = [
+        CocoaError(.fileWriteOutOfSpace), POSIXError(.ENOSPC),
+        NSError(
+            domain: NSCocoaErrorDomain, code: CocoaError.fileWriteUnknown.rawValue,
+            userInfo: [NSUnderlyingErrorKey: POSIXError(.ENOSPC)]),
+    ]
 
     @Test func aFileOpenedWhereItIsIsImportedFromThere() async throws {
         // Arrange
@@ -76,7 +87,7 @@ struct DroppedSongFileTests {
 
         // Assert
         #expect(taken.files.map(\.url.standardizedFileURL) == [song.standardizedFileURL])
-        #expect(taken.sentence == nil)
+        #expect(taken.notice == nil)
     }
 
     /// A file lent only for the drop is gone moments after, before Import
@@ -112,7 +123,7 @@ struct DroppedSongFileTests {
         let taken = await DroppedSongFile.reading([LentUntilTheHandlerReturns(song: song)]).taken()
 
         // Assert
-        #expect(taken.sentence == nil)
+        #expect(taken.notice == nil)
         let dropped = try #require(taken.files.first)
         #expect(FileManager.default.contents(atPath: dropped.url.path) == Self.sound)
     }
@@ -137,9 +148,53 @@ struct DroppedSongFileTests {
         // Assert
         #expect(taken.files.map(\.url.lastPathComponent) == ["First.wav", "Last.wav"])
         #expect(
-            taken.sentence
+            taken.notice
                 == "“Voice Memo” couldn't be read from the drop. "
                 + "Save it to a folder first, then drop it from there.")
+    }
+
+    /// A song lent for the drop that the disk has no room to copy is
+    /// named by its source's name, with a way on that a full disk allows:
+    /// saving it to a folder first would fail too.
+    @Test(arguments: noRoom)
+    func aSongThereIsNoRoomToCopyIsToldToFreeUpSpace(error: any Error & Sendable) async throws {
+        // Arrange
+        let song = try Self.song()
+        defer { try? FileManager.default.removeItem(at: song.deletingLastPathComponent()) }
+        defer { try? DroppedSongFile.removeCopies() }
+
+        // Act
+        let taken = await DroppedSongFile.reading(
+            [LentUntilTheHandlerReturns(song: song)], copying: { _, _ in throw error }
+        ).taken()
+
+        // Assert
+        #expect(taken.files.isEmpty)
+        #expect(
+            taken.notice
+                == "There isn't room on this Mac for “Song One”. "
+                + "Free up some space, then drop it again.")
+    }
+
+    /// A source that couldn't give its file for want of room is told
+    /// apart from one that failed otherwise, each with its own way on.
+    @Test func songsNotReadForDifferentReasonsAreEachToldTheirWayOn() async {
+        // Arrange
+        let items: [any DroppedItem] = [
+            NeverGiven(suggestedName: "Big Memo", error: CocoaError(.fileWriteOutOfSpace)),
+            NeverGiven(suggestedName: "Voice Memo"),
+            NeverGiven(suggestedName: "Long Memo", error: POSIXError(.ENOSPC)),
+        ]
+
+        // Act
+        let taken = await DroppedSongFile.reading(items).taken()
+
+        // Assert
+        #expect(
+            taken.notice
+                == "“Voice Memo” couldn't be read from the drop. Save it to a folder first, "
+                + "then drop it from there. There isn't room on this Mac for “Big Memo” and "
+                + "“Long Memo”. Free up some space, then drop them again.")
     }
 
     /// Songs not read are named together, and one with no name is "a
@@ -156,7 +211,7 @@ struct DroppedSongFileTests {
         // Assert
         #expect(taken.files.isEmpty)
         #expect(
-            taken.sentence
+            taken.notice
                 == "A song and “Demo” couldn't be read from the drop. "
                 + "Save them to a folder first, then drop them from there.")
     }

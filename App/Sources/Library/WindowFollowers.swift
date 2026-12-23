@@ -122,7 +122,7 @@ struct TakesDroppedSongs: ViewModifier {
     /// where it is.
     private func take(_ taken: DroppedSongs.Taken) {
         if !taken.files.isEmpty { queue(taken.files.map(\.url)) }
-        if let sentence = taken.sentence { problems.tell(sentence, showing: []) }
+        if let notice = taken.notice { problems.tell(notice, showing: []) }
     }
 }
 

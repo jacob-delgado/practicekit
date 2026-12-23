@@ -2448,10 +2448,14 @@ suggestion the user takes is recorded.
   it is; one lent only for the drop, as Mail lends an attachment or
   Voice Memos a recording, is copied as it drops, for Import to read
   later, and the copy is removed as the app quits. A song the drop
-  couldn't give, as its app failed to or the disk was too full for the
-  copy, is named in the window's notice, which says to save it to a
-  folder first and drop it from there ("“Voice Memo” couldn't be read
-  from the drop. Save it to a folder first, then drop it from there.").
+  couldn't give, as its app failed to give it or it couldn't be copied,
+  is named in the window's notice, which says to save it to a folder
+  first and drop it from there ("“Voice Memo” couldn't be read from the
+  drop. Save it to a folder first, then drop it from there."); one there
+  was no room on the Mac for, where saving it would fail too, is told to
+  free up space ("There isn't room on this Mac for “Voice Memo”. Free up
+  some space, then drop it again."). The notice waits behind a failure
+  the window already shows, said once that is put away.
   A drop none of whose files came through queues nothing and leaves the
   window where it is. An empty list says
   *Drop Songs Here* with *Import Songs…*, which sits above the list once
