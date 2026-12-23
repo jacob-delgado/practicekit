@@ -15,9 +15,10 @@ extension Journal {
         HelpShown.self, HelpTaken.self, LessonDay.self, LyricLine.self, Person.self, PlayTime.self,
         PracticeSession.self, QuizAnswer.self, QuizDay.self, RemovedPerson.self,
         ReportComment.self, ReportSuggestion.self, RepRecord.self, RunThroughRecord.self,
-        ScaleColdRun.self, ScaleProgress.self, SectionRecord.self, SessionStep.self,
-        Setlist.self, SetlistEntry.self, SongChord.self, SongProgress.self, SongRecord.self,
-        TakenBackReplyItem.self, TheoryLessonDone.self, TimelineChord.self,
+        ScaleColdRun.self, ScaleProgress.self, SectionDaySummary.self, SectionRecord.self,
+        SessionStep.self, Setlist.self, SetlistEntry.self, SongChord.self, SongDaySummary.self,
+        SongProgress.self, SongRecord.self, TakenBackReplyItem.self, TheoryLessonDone.self,
+        TimelineChord.self,
     ]
 
     /// The journal's version, which goes up by one exactly when a build

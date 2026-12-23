@@ -1,0 +1,231 @@
+import Foundation
+@_spi(JournalInvariants) import Journal
+import PracticeVocabulary
+import SwiftData
+import Testing
+
+/// The song "Song A" names in these tests.
+private let songA = SongID()
+/// The song "Song B" names in these tests.
+private let songB = SongID()
+
+/// Every write into an ended session folds its day afresh in the same
+/// save, all of it or none: a loop saved as a section, a write tried
+/// again after the end, a failed save and a removal. A Debug build fails
+/// a write that changed a day's sessions and left its summaries as they
+/// were.
+@MainActor
+struct DaySummaryWritesTests {
+    private static var day: DayNumber { DaySummaryFixture.day }
+    private static var noon: Date { DaySummaryFixture.noon }
+    private static let riff = RepLoop(seconds: 62...68, leeway: 2)
+
+    private static func journal(on store: RefusingStore) throws -> Journal {
+        let journal = try store.journal()
+        try journal.know(songA)
+        return journal
+    }
+
+    @Test func aLoopSavedAsASectionAfterItsSessionEndedSummarizesTheSection() throws {
+        // Arrange: five clean at 90 over a plain loop, the session ended
+        let journal = try Journal.inMemory(knowing: songA)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let session = try DaySummaryFixture.start(songA, for: sam, in: journal)
+        var played = DaySummaryFixture.Reps(
+            step: try #require(session.orderedSteps.first), journal: journal)
+        try played.reps(atBPM: [90, 90, 90, 90, 90], covering: .loop, over: Self.riff)
+        try DaySummaryFixture.end(session, in: journal)
+
+        // Act: the loop saved as Riff
+        let riff = try journal.section(
+            SongSection(name: "Riff", start: 62, end: 68), of: songA)
+        try journal.markLoopRuns(over: 62...68, ofSong: songA, for: sam, asSection: riff)
+
+        // Assert
+        let summaries = try journal.daySummaries(of: sam, days: Self.day...Self.day)
+        #expect(
+            summaries.sections == [
+                SectionDayKey(song: songA, section: riff, day: Self.day): SectionDayFacts(
+                    heldSpeed: 0.9, fastestSpeed: 0.9, bestSpeed: 0.9)
+            ])
+        #expect(try journal.invariantViolations() == [])
+    }
+
+    @Test func aRepTriedAgainAfterItsSessionEndedIsSummarized() throws {
+        // Arrange: a clean rep at 80 kept; one at 95 refused once, and
+        // the session ended
+        let store = RefusingStore()
+        let journal = try Self.journal(on: store)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let session = try DaySummaryFixture.start(songA, for: sam, in: journal)
+        let step = try #require(session.orderedSteps.first)
+        try journal.recordRep(
+            clean: true, coldRun: false, tempo: .song(atBPM: 80), in: step, at: Self.noon + 1)
+        store.refusing {
+            try journal.recordRep(
+                clean: true, coldRun: false, tempo: .song(atBPM: 95), in: step,
+                at: Self.noon + 2)
+        }
+        try DaySummaryFixture.end(session, in: journal)
+
+        // Act: Try Again
+        try journal.recordRep(
+            clean: true, coldRun: false, tempo: .song(atBPM: 95), in: step, at: Self.noon + 2)
+
+        // Assert
+        let summaries = try journal.daySummaries(of: sam, days: Self.day...Self.day)
+        let songDay = try #require(summaries.songs[SongDayKey(song: songA, day: Self.day)])
+        #expect(songDay.fastestSpeed == 0.95)
+        #expect(songDay.lastSpeed == 0.95)
+        #expect(try journal.invariantViolations() == [])
+    }
+
+    @Test func aSummaryFoldedInAWriteThatFailsToSaveStaysAsItWas() throws {
+        // Arrange: a morning held at 80; an afternoon held at 90 over the
+        // song and its verse, whose end the store refuses
+        let store = RefusingStore()
+        let journal = try Self.journal(on: store)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let verse = try journal.section("Verse", of: songA)
+        let morning = try DaySummaryFixture.start(
+            songA, for: sam, in: journal, at: Self.noon - 7_200)
+        var played = DaySummaryFixture.Reps(
+            step: try #require(morning.orderedSteps.first), journal: journal)
+        try played.reps(atBPM: [80, 80, 80, 80, 80])
+        try DaySummaryFixture.end(morning, in: journal)
+        let afternoon = try DaySummaryFixture.start(songA, for: sam, in: journal)
+        played = DaySummaryFixture.Reps(
+            step: try #require(afternoon.orderedSteps.first), journal: journal)
+        try played.reps(atBPM: [90, 90, 90, 90, 90])
+        try played.reps(
+            atBPM: [90, 90, 90, 90, 90], covering: .section(id: verse, name: "Verse"))
+
+        // Act
+        store.refusing {
+            try DaySummaryFixture.end(afternoon, in: journal)
+        }
+
+        // Assert: the morning's alone, the verse's day never kept
+        let summaries = try journal.daySummaries(of: sam, days: Self.day...Self.day)
+        #expect(summaries.songs[SongDayKey(song: songA, day: Self.day)]?.heldSpeed == 0.8)
+        #expect(summaries.sections == [:])
+        #expect(try journal.invariantViolations() == [])
+    }
+
+    /// Song A's ended session whose one step reviewed Song B, its run
+    /// played a minute in: the review step.
+    private static func endedReviewOfSongB(
+        in journal: Journal
+    ) throws -> (session: PracticeSession, review: SessionStep) {
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let session = try journal.startSession(
+            for: sam, song: songA,
+            steps: [SessionStep.Plan(step: .review, minutes: 10, item: .song(songB))],
+            at: noon, calendar: DaySummaryFixture.calendar)
+        let review = try #require(session.orderedSteps.first)
+        try journal.recordRep(
+            clean: true, coldRun: false, tempo: .song(atBPM: 90), in: review, at: noon + 60)
+        return (session, review)
+    }
+
+    @Test func aRunThroughRatedAfterItsSessionEndedIsSummarized() throws {
+        // Arrange
+        let journal = try Journal.inMemory(knowing: songA, songB)
+        let (session, review) = try Self.endedReviewOfSongB(in: journal)
+        try DaySummaryFixture.end(session, in: journal)
+
+        // Act
+        try journal.keepRunThrough(
+            ReviewRun.Rating(kind: .review, ending: .clean), ofRunAt: Self.noon + 60, in: review)
+
+        // Assert
+        let summaries = try journal.daySummaries(of: session.person, days: Self.day...Self.day)
+        #expect(
+            summaries.songs == [
+                SongDayKey(song: songB, day: Self.day): SongDayFacts(ranThrough: true)
+            ])
+        #expect(try journal.invariantViolations() == [])
+    }
+
+    @Test func aStepLeftOnNoSongAfterItsSessionEndedLosesItsRunThroughsDay() throws {
+        // Arrange: Song B's run through kept, and the session ended
+        let journal = try Journal.inMemory(knowing: songA, songB)
+        let (session, review) = try Self.endedReviewOfSongB(in: journal)
+        try journal.keepRunThrough(
+            ReviewRun.Rating(kind: .review, ending: .clean), ofRunAt: Self.noon + 60, in: review)
+        try DaySummaryFixture.end(session, in: journal)
+
+        // Act: the step changed after all, which leaves a step with runs
+        // on no one item
+        try journal.change(stepAt: 0, of: session, to: .song(songA))
+
+        // Assert
+        #expect(
+            try journal.daySummaries(of: session.person, days: Self.day...Self.day)
+                == DaySummaries())
+        #expect(try journal.invariantViolations() == [])
+    }
+
+    @Test func aPersonsSummariesGoWithThem() async throws {
+        // Arrange: Sam and Alex each played Song A and its verse
+        let journal = try Journal.inMemory(knowing: songA)
+        let verse = try journal.section("Verse", of: songA)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let alex = try journal.addPerson(named: "Alex", role: .student)
+        for person in [sam, alex] {
+            let session = try DaySummaryFixture.start(songA, for: person, in: journal)
+            var played = DaySummaryFixture.Reps(
+                step: try #require(session.orderedSteps.first), journal: journal)
+            try played.reps(atBPM: [90], covering: .section(id: verse, name: "Verse"))
+            try DaySummaryFixture.end(session, in: journal)
+        }
+
+        // Act
+        try journal.beginRemoving(sam)
+        try await journal.continueRemoval()
+
+        // Assert: Alex's alone remain
+        #expect(try journal.rowCounts()["SongDaySummary"] == 1)
+        #expect(try journal.rowCounts()["SectionDaySummary"] == 1)
+        #expect(try journal.daySummaries(of: alex, days: Self.day...Self.day).songs.count == 1)
+        #expect(try journal.invariantViolations() == [])
+    }
+
+    @Test func aWriteIntoADayWhoseSummariesWereLeftBehindFails() throws {
+        // Arrange: Sam's ended session of six clean at 80, one of them
+        // made a cold run from another context, which no journal write
+        // would do, so the day's summaries no longer fold from it
+        let folder = try TemporaryFolder()
+        let samID: UUID
+        do {
+            let journal = try Journal(storage: .folder(folder.journal))
+            try journal.know(songA)
+            let sam = try journal.addPerson(named: "Sam", role: .student)
+            samID = sam.id
+            let session = try DaySummaryFixture.start(songA, for: sam, in: journal)
+            var played = DaySummaryFixture.Reps(
+                step: try #require(session.orderedSteps.first), journal: journal)
+            try played.reps(atBPM: [80, 80, 80, 80, 80, 80])
+            try DaySummaryFixture.end(session, in: journal)
+        }
+        let other = ModelContext(
+            try ModelContainer(
+                for: Journal.schema,
+                configurations: ModelConfiguration(url: folder.file("journal.store"))))
+        let rep = try #require(try other.fetch(FetchDescriptor<RepRecord>()).first)
+        rep.setValue(forKey: \.isColdRun, to: true)
+        try other.save()
+        let journal = try Journal(storage: .folder(folder.journal))
+        let sam = try #require(try journal.people().first)
+        let session = try #require(
+            try journal.sessions(for: sam, in: DaySummaryFixture.dayInterval).first)
+
+        // Act & Assert: rating the session, which folds nothing
+        #expect(
+            throws: Journal.Failure.derivedFactsNotKept(
+                "the day summaries of person \(samID) on day \(Self.day.rawValue)")
+        ) {
+            try journal.rate(session, feeling: .aboutRight, note: "")
+        }
+    }
+}

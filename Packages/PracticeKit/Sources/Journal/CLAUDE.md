@@ -55,8 +55,8 @@ maps the rest.
   lyrics), so a new song fact goes there.
 - **Everything a person owns links to them one way** (songs' progress,
   play time, change drills, setlists, sessions, goals, card reviews, quiz
-  days, scale progress, lesson days, Theory lessons done and reviewers'
-  replies; `person: Person`, no inverse). They are found by a predicate
+  days, scale progress, lesson days, Theory lessons done, reviewers'
+  replies and day summaries; `person: Person`, no inverse). They are found by a predicate
   on that link (`$0.person.persistentModelID == personID`). A new model
   linked so joins `Journal.oneWayLinks` (`People/OneWayLink.swift`), which
   the removal reads, and is a `PersonsRow` (`People/PersonsRow.swift`),
@@ -245,6 +245,17 @@ maps the rest.
   which swift-format refuses, and never `if let` or `??`, which SwiftData
   can't translate. A row whose link is nil fails the test, as SQL's NULL
   does. Every predicate has a test that runs it with such a row beside.
+- **In a write, a fetch drops the links to the write's own inserts**, on
+  macOS 27.0.x: a fetch in the writing context that returns a row,
+  itself or through a prefetch, drops that row's links to rows inserted
+  in the same write, from the object in hand too. So a fold in a write
+  reads a session the write grew (a step, a rep or a run through
+  inserted into it) as it is in hand, and fetches only the others
+  (`sessionsGrownInThisWrite()`), and nothing in that write fetches the
+  session or its rows before the fold. A write that links a row it
+  changes to one it inserts, as saving a loop and marking its runs in
+  one write would, reads that row in hand as well. CI's 27.0.1 showed
+  it, and the iOS 26.5 simulator; 27.3 keeps the links.
 - **What macOS 27.0.x's SwiftData does is tested where it shows:** CI's
   unit job is the 27.0.x check, on 27.0.x, CI's runner today; it warns
   once its image moves past it, and 27.1 and 27.2 are untested. This
@@ -264,6 +275,33 @@ maps the rest.
   (the simulator's rollback keeps a changed value in hand, which
   27.0.1's undoes), and the data model's two tests that read
   `docs/data-model.md` by its path from the test file.
+
+## Derived data
+
+`SongDaySummary` and `SectionDaySummary` (`Derived/`) are derived:
+copies kept current so a screen reads a few rows instead of a history.
+
+- Each is computed by one fold (`DaySummaryFold`, `Sessions/Folds/`)
+  over value copies of the stored fields of ended sessions
+  (`SessionFacts`, `RunFacts`). The adapter that copies them makes no
+  decision: every rule, down to what an unmeasured speed means, is in a
+  fold. A fold is total: no `throws`, no preconditions, no `Calendar`,
+  no section names.
+- Its columns are `private(set)`. Only `apply(_:)` sets them, and only
+  the recompute (`rederive(_:on:)`) calls it.
+- **A write that touches an ended session calls its recompute itself,
+  in the same `write {}`.** Add the write to data-model.md's
+  derived-data table. Debug builds fail a write that changed an input
+  without it (`Failure.derivedFactsNotKept`): before saving, each
+  person's day the write's inserted and changed rows belong to (a rep,
+  a run through, a step or an ended session's own row, or a summary) is
+  folded afresh and compared with its summaries.
+- **Recomputes upsert by key, and delete extra rows one by one.**
+  `context.delete(model:where:)` commits at once, a rollback doesn't
+  undo it, and it misses rows inserted earlier in the same write. Only
+  person removal may use it.
+- Group sessions, reps and counted plays by their `day`, never by
+  `calendar.startOfDay` of a time.
 
 ## State machines
 

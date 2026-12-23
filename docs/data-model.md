@@ -140,6 +140,28 @@ fails the save: a slip in it is kept without its part, and a run
 through it isn't kept, as no part reads as the whole song (its rep
 stays, over that passage).
 
+### `SongDaySummary`
+
+One song on one day a person practiced it or ran it through in an
+ended session. It holds:
+
+- the tempo held for five clean in a row, the fastest clean run, and the
+  best clean run with the cold run included;
+- the day's first cold run of the whole song (clean or not, guitar off,
+  key shifted), and whether a cold run played only a part or a loop;
+- whether a step passed;
+- the last speed played.
+
+All speeds are shares of full speed. Derived (*Derived data*); key:
+person, song, day.
+
+### `SectionDaySummary`
+
+One section of a song on one day: the tempo held, the fastest clean run
+and the best clean run, at least one of them. The section is named by
+its identity, not linked, so derived rows never keep a section alive.
+Derived (*Derived data*); key: person, song, section, day.
+
 ### `SongRecord`
 
 One song of the library, by its `SongID`: the name of its folder,
@@ -549,6 +571,30 @@ changes.
 | `dayValue` on `Goal`, `QuizDay`, `LessonDay` | the calendar day it counted for, in the time zone then; no time kept beside it gives that day back after a move between time zones. It is a `DayNumber`, a count of days from 2001-01-01, taken from the day's date at midnight in a fixed GMT calendar, so daylight saving never shortens or lengthens a day |
 | `PracticeSession.dayValue`, `PlayTime.dayValue` | the day it counts for, in the time zone it began in. Grouping by today's time zone would move old practice after travel. |
 
+## Derived data: copies kept current
+
+Some answers would otherwise read a person's whole history: the tempo a
+song was held at each day, the day it was first held at full speed, its
+cold runs. The journal keeps those answers in rows of their own.
+
+- **They describe ended sessions.** An open one is read from its own
+  rows.
+- **Each field has one fold,** a function of the rows it comes from
+  (`DaySummaryFold`), and nothing else writes it.
+- **Every write that touches an ended session recomputes the days it
+  touched, in the same save.** That is ending one, saving a loop as a
+  section, and a rep, a step's item or a run through written after the
+  end, as Try Again writes one. No observer or hook does it. A Debug
+  build fails a write that changed a day's sessions and left its
+  summaries as they were (`Journal.Failure.derivedFactsNotKept`).
+
+| Rows | Derived from | Recomputed by |
+| --- | --- | --- |
+| `SongDaySummary`, `SectionDaySummary` | the person's ended sessions that day | ending a session; saving a loop as a section; a rep, step, or run through written after the end |
+
+Speeds are shares of full speed, so a tempo correction changes no
+derived row: each reads its BPM anew, as runs do.
+
 ## Rules a journal keeps
 
 `Journal.invariantViolations()`, of the `JournalInvariants` SPI, checks
@@ -556,8 +602,8 @@ each rule below with fetches alone, in a context of its own, and returns
 each rule rows break, with how many. Tests run it. Every Debug launch
 runs `openingInvariantViolations()`, the same less the rules that walk a
 history row by row in memory (the orders and positions, a section's
-song, a chord's spelling, a session's day), which take seconds on a
-decade of practice.
+song, a chord's spelling, a session's day, a day summary folded
+afresh), which take seconds on a decade of practice.
 Each rule has a line here by the name the check gives it
 (`InvariantTests` checks).
 
@@ -577,6 +623,9 @@ insert, and no model declares `#Unique`. The shape listing notes each.
 - `key TheoryLessonDone (person, lessonID)`: one mark for a person's
   lesson.
 - `key RunThroughRecord (rep)`: one rating for a run.
+- `key SongDaySummary (person, song, dayValue)` and
+  `key SectionDaySummary (person, song, sectionID, dayValue)`: one
+  summary for a person's day of a song, and of a section.
 - `key reply item (person, replyItemID)`: a reply's item is a person's
   comment, suggestion or item taken back, one row of the three.
 
@@ -602,12 +651,14 @@ once the person is gone.
   `link LessonDay.person`, `link CardReview.person`,
   `link ScaleProgress.person`, `link Setlist.person`,
   `link SongProgress.person`, `link TheoryLessonDone.person`,
-  `link ReportComment.person`, `link ReportSuggestion.person` and
-  `link TakenBackReplyItem.person`.
+  `link ReportComment.person`, `link ReportSuggestion.person`,
+  `link TakenBackReplyItem.person`, `link SongDaySummary.person` and
+  `link SectionDaySummary.person`.
 - To a song: `link ChangeDrill.song`, `link Goal.itemSong`,
   `link PlayTime.song`, `link PracticeSession.song`,
   `link ReportSuggestion.itemSong`, `link SessionStep.reviewedSong`,
-  `link SetlistEntry.song` and `link SongProgress.song`.
+  `link SetlistEntry.song`, `link SongProgress.song`,
+  `link SongDaySummary.song` and `link SectionDaySummary.song`.
 - To a section: `link Goal.itemSection`, `link RepRecord.coveredSection`,
   `link ReportSuggestion.itemSection`, `link RunThroughRecord.part`,
   `link RunThroughRecord.slippedPart` and `link SessionStep.itemSection`.
@@ -665,6 +716,14 @@ combinations their face reads.
   and song, and nothing of a goal's.
 - `face ReportComment.subject`: about one session, one day or one period
   (both its ends), or none of them, which is the report's days.
+- `face SongDaySummary.practiced`: a last speed implies practiced. A
+  summary with a last speed played, or any other speed, a pass or a
+  cold run, is a day the song was practiced; and a day neither practiced
+  nor run through has no summary.
+- `face SongDaySummary.coldRun`: a cold run's clean, guitar-off and
+  key-shifted only with its speed.
+- `face SectionDaySummary.speeds`: a section's day has a speed held,
+  a fastest or a best.
 
 **States.** A row in a state is named only as that state allows.
 
@@ -679,6 +738,9 @@ plays.
   plays (a review's, the song reviewed).
 - `song RunThroughRecord.part` and `song RunThroughRecord.slippedPart`:
   a run through's parts are of the song its step reviews.
+- `song SectionDaySummary.sectionID`: a section's summary names a
+  section of its song, retired or not, and leaves out a person being
+  removed.
 
 **Days.** A session's day is where it began: the day it keeps lies
 within the days its start falls on somewhere, from UTC−12 to UTC+14.
@@ -686,6 +748,13 @@ Each walks rows, and leaves out a person being removed.
 
 - `day PracticeSession.dayValue`: a session's day.
 - `day PlayTime.dayValue`: a play's day, by the same rule.
+
+**Derived data.** Summaries match their sessions: each is its person's
+ended sessions that day, folded, and each day the fold gives has its
+summary. Each walks rows, and leaves out a person being removed.
+
+- `derived SongDaySummary`: a song's days.
+- `derived SectionDaySummary`: a section's days.
 
 **People.** A row about another row of the journal is its person's.
 

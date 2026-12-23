@@ -126,7 +126,8 @@ extension Journal {
     /// ended, and what its run `measured`, the seconds it spent paused and
     /// tuning and each step's time where it is known. A session ends once:
     /// ended again, it throws ``Failure/sessionEnded`` and stays as it
-    /// ended. Once kept, tells of the time it added to its song
+    /// ended. Its day's summaries are folded afresh in the same save.
+    /// Once kept, tells of the time it added to its song
     /// (``songTimeChanged``).
     public func end(
         _ session: PracticeSession, as ending: PracticeSession.Ending, at date: Date,
@@ -139,17 +140,21 @@ extension Journal {
             session.pausedSeconds = measured.pausedSeconds
             session.tuningSeconds = measured.tuningSeconds
             let paced = measured.stepSeconds
-            guard !paced.isEmpty else { return }
-            for step in session.orderedSteps {
-                step.actualSeconds = paced.indices.contains(step.order) ? paced[step.order] : nil
+            if !paced.isEmpty {
+                for step in session.orderedSteps {
+                    step.actualSeconds =
+                        paced.indices.contains(step.order) ? paced[step.order] : nil
+                }
             }
+            try rederive(session.person, on: [session.day])
         }
         tellOf(SongTimeChange(endOf: session).map { [$0] } ?? [])
     }
 
     /// Keeps that step `order` of `session` works on `item` after all: a
     /// scale changed in its step. Once the step has runs, they stay what
-    /// they were played on, so the step is left on no one item.
+    /// they were played on, so the step is left on no one item. A step of
+    /// a session that has ended folds its day's summaries afresh.
     public func change(
         stepAt order: Int, of session: PracticeSession, to item: PracticeItem?
     ) throws {
@@ -158,6 +163,7 @@ extension Journal {
                 return
             }
             try keep(step.orderedReps.isEmpty ? item : nil, in: step)
+            try rederiveIfEnded(session)
         }
     }
 
@@ -167,8 +173,9 @@ extension Journal {
     /// was practiced counts, its tuning the span of its Tune steps
     /// (``PracticeSession/tuningSeconds``); no step is paced. They end
     /// oldest first, by their starts, as sessions ended one at a time
-    /// would. Returns how many it ended, once kept telling of the time each
-    /// added to its song, in that order (``songTimeChanged``).
+    /// would, each day's summaries folded afresh as each ends. Returns how
+    /// many it ended, once kept telling of the time each added to its
+    /// song, in that order (``songTimeChanged``).
     @discardableResult
     public func endUnfinishedSessions(startedBefore cutoff: Date) throws -> Int {
         let ended = try write {
@@ -187,6 +194,7 @@ extension Journal {
                 session.endingValue = PracticeSession.Ending.interrupted.rawValue
                 session.tuningSeconds = session.tuningByItsSteps(
                     endingAt: last, pausedSeconds: session.pausedSeconds)
+                try rederive(session.person, on: [session.day])
             }
             return open
         }

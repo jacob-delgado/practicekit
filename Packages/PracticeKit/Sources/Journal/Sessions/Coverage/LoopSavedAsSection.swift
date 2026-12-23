@@ -6,7 +6,8 @@ extension Journal {
     /// Marks every run of `person`'s over a plain loop of `song` over the
     /// same passage as `seconds`, each by its own leeway, as covering the
     /// section `sectionID` names: a loop since saved as that section, so
-    /// its runs are charted as the section's, earlier days' too. A section
+    /// its runs are charted as the section's, earlier days' too, and the
+    /// summaries of each ended session's day are folded afresh. A section
     /// not of `song` is refused (``Failure/sectionUnknown``).
     public func markLoopRuns(
         over seconds: ClosedRange<Double>, ofSong song: SongID, for person: Person,
@@ -24,10 +25,13 @@ extension Journal {
                         $0.step.session.person.persistentModelID == id
                             && $0.coverageValue == loop
                     }))
+            var days: Set<DayNumber> = []
             for rep in reps where rep.step.session.songID == song {
                 guard rep.loop?.isSame(as: seconds) == true else { continue }
                 rep.cover(.section, section: section)
+                if rep.step.session.endedAt != nil { days.insert(rep.step.session.day) }
             }
+            try rederive(person, on: days)
         }
     }
 }
