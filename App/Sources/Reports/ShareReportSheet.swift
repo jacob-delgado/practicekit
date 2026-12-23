@@ -49,6 +49,9 @@ struct ShareReportSheet: View {
 
     let journal: Journal
     let person: Person
+    /// The update of their practice history, which a report reads, so the
+    /// sheet waits for it.
+    let practiceHistory: PracticeHistoryUpdate
     /// The library's songs, whose takes can go along.
     var songs: [Song] = []
     /// Finds the person's takes of the songs recorded in some days; a
@@ -78,6 +81,25 @@ struct ShareReportSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text("Share Practice Report").sheetTitleStyle()
+            if let state = practiceHistory.state {
+                PracticeHistoryUpdateView(state: state, tryAgain: practiceHistory.update)
+                    .fixedSize(horizontal: false, vertical: true)
+                HStack {
+                    Spacer()
+                    Button("Cancel", role: .cancel) { dismiss() }
+                        .keyboardShortcut(.cancelAction)
+                }
+            } else {
+                report
+            }
+        }
+        .padding(20)
+        .frame(width: 440)
+    }
+
+    /// Which days go in the report and what of them, and its buttons.
+    private var report: some View {
+        VStack(alignment: .leading, spacing: 14) {
             Text(
                 "Your sessions, steps and song statuses for these days. Songs go by name: the songs' own audio is never sent, only your recordings if you include them."
             )
@@ -147,8 +169,6 @@ struct ShareReportSheet: View {
                     .disabled(!days.canShare(includingRecordings: includesRecordings))
             }
         }
-        .padding(20)
-        .frame(width: 440)
         .task(id: DaysChosen(range: range, from: from, to: to)) { readDays() }
     }
 
@@ -350,7 +370,9 @@ private struct ShareAnchor: NSViewRepresentable {
     return Group {
         let journal = library.journal
         if let person = library.person {
-            ShareReportSheet(journal: journal, person: person)
+            ShareReportSheet(
+                journal: journal, person: person,
+                practiceHistory: PracticeHistoryUpdate(journal: journal))
         } else {
             LibraryProblemBanner(problems: library.problems)
         }
@@ -363,13 +385,45 @@ private struct ShareAnchor: NSViewRepresentable {
         let journal = library.journal
         if let person = library.person {
             ShareReportSheet(
-                journal: journal, person: person, songs: PreviewLibrary.songs,
-                findTakes: previewTakes(of:recordedBy:in:))
+                journal: journal, person: person,
+                practiceHistory: PracticeHistoryUpdate(journal: journal),
+                songs: PreviewLibrary.songs, findTakes: previewTakes(of:recordedBy:in:))
         } else {
             LibraryProblemBanner(problems: library.problems)
         }
     }
 }
+
+#if DEBUG
+    #Preview("Waiting for the practice history's update") {
+        let library = PreviewLibrary.practiced()
+        return Group {
+            let journal = library.journal
+            if let person = library.person {
+                ShareReportSheet(
+                    journal: journal, person: person,
+                    practiceHistory: PracticeHistoryUpdate(journal: journal).previewing(
+                        .rebuilding(DerivedFacts.Progress(done: 40, of: 120))))
+            } else {
+                LibraryProblemBanner(problems: library.problems)
+            }
+        }
+    }
+
+    #Preview("The practice history couldn't update") {
+        let library = PreviewLibrary.practiced()
+        return Group {
+            let journal = library.journal
+            if let person = library.person {
+                ShareReportSheet(
+                    journal: journal, person: person,
+                    practiceHistory: PracticeHistoryUpdate(journal: journal).previewing(.failed))
+            } else {
+                LibraryProblemBanner(problems: library.problems)
+            }
+        }
+    }
+#endif
 
 /// The preview journal with a session from an hour ago that has a note,
 /// so the sheet has a day's notes to offer.

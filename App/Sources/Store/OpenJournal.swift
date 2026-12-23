@@ -16,6 +16,9 @@ struct OpenJournal {
     /// Corrects song tempos for every window, so a correction in one moves
     /// the runs a session in another remembers.
     let tempoCorrector: TempoCorrector
+    /// The update of the practice history of whoever practices, for every
+    /// window: one update, however many windows show its pages.
+    let practiceHistory: PracticeHistoryUpdate
 
     /// The models of `journal`, whose failures `library`'s problems say.
     init(_ journal: Journal, on library: OpenLibrary) {
@@ -23,6 +26,8 @@ struct OpenJournal {
         people = PeopleModel(
             journal: journal, removedTakes: RemovedPeoplesTakes(in: library.location),
             problems: library.problems)
+        practiceHistory = PracticeHistoryUpdate(journal: journal)
+        people.join(practiceHistory)
         tempoCorrector = TempoCorrector(journal: journal) {
             NotificationCenter.default.post(name: .libraryChanged, object: nil)
         }

@@ -1,6 +1,6 @@
 #if DEBUG
     import Foundation
-    import Journal
+    @_spi(DerivedFactsTesting) import Journal
     import Library
 
     /// The journal under UI test: where it is kept, what a test asks for
@@ -10,7 +10,9 @@
     /// (`trash-note-refused`), a song's status refused
     /// (`status-refused`), a song's new title refused
     /// (`rename-refused`), one of an earlier version
-    /// (`earlier-version`), or one the library keeps (`kept-in-library`).
+    /// (`earlier-version`), one the library keeps (`kept-in-library`), or
+    /// a practice history an earlier build kept
+    /// (`practice-history-out-of-date`).
     @MainActor
     enum UITestJournal {
         /// The app's own folder for this launch, where its journal is
@@ -111,9 +113,48 @@
             throw Journal.Failure.notSaved
         }
 
+        /// Whether the test asks for the practice history of whoever
+        /// practices to be out of date at launch, as an earlier build's
+        /// would be.
+        private static let practiceHistoryOutOfDate =
+            ProcessInfo.processInfo.environment["PRACTICEKIT_UI_TEST_JOURNAL"]
+            == "practice-history-out-of-date"
+        private static var hasFailedPracticeHistoryUpdate = false
+        /// Whether the test let the practice history's update go on, from
+        /// the File menu under UI test.
+        static var practiceHistoryUpdateGoesOn = false
+
+        /// Makes the practice history of whoever practices in `opened` out
+        /// of date, when the test asks, and updates it, as choosing them
+        /// would.
+        static func outdatePracticeHistoryIfAsked(in opened: OpenJournal) throws {
+            guard practiceHistoryOutOfDate, let person = opened.people.current else { return }
+            try opened.journal.forgetDerivedFactsFingerprint(of: person)
+            opened.practiceHistory.update()
+        }
+
+        /// What the practice history's update runs between its writes:
+        /// under a test that asks for it out of date, the first update
+        /// fails, and the next waits at each turn until the test lets it
+        /// go on, so each state stays while the test reads it; otherwise
+        /// anything else the main actor has to do.
+        static func betweenPracticeHistoryWrites() async throws {
+            guard practiceHistoryOutOfDate else {
+                await Task.yield()
+                return
+            }
+            guard hasFailedPracticeHistoryUpdate else {
+                hasFailedPracticeHistoryUpdate = true
+                throw CocoaError(.fileReadUnknown)
+            }
+            // Looked at ten times a second, for the test's menu click.
+            while !practiceHistoryUpdateGoesOn { try await Task.sleep(for: .milliseconds(100)) }
+        }
+
         /// Writes what the test asks for into `opened`'s journal, on
         /// `library`: its songs, passed scales, yesterday's practice, a
-        /// reviewer's suggestion, people, and takes that can't be played.
+        /// reviewer's suggestion, people, a practice history out of date,
+        /// and takes that can't be played.
         static func setUp(_ opened: OpenJournal, on library: OpenLibrary) {
             let journal = opened.journal
             library.problems.attempt(.notSaved("the test's songs")) {
@@ -129,6 +170,9 @@
                 try UITestReply.suggestIfAsked(in: journal)
             }
             UITestPeople.addIfAsked(to: opened.people)
+            library.problems.attempt(.notSaved("the test's practice history out of date")) {
+                try outdatePracticeHistoryIfAsked(in: opened)
+            }
             UITestLibrary.writeUnplayableTakes(recordedBy: opened.people.current?.id)
         }
     }

@@ -89,6 +89,19 @@ package's Journal module, where its transitions are tested).
   failed elsewhere that, tried again under the next journal, fails in
   one (`LibraryProblems.journalClosed()`): work holds the journal it
   was given, the one that closed.
+- **A practice history an earlier build kept is updated before it is
+  read** (`PracticeHistoryUpdate`, one for the app on `OpenJournal`,
+  and a part in every switch): when this build sums up a person's
+  practice another way (the Journal module's `CLAUDE.md`, *Derived
+  data*), the launch, or choosing them, begins an update, and each page
+  that reads what it sums up (Today, so Start waits, Progress, the
+  Journal page, the Daily Quiz and the report's sheet) shows in its
+  place how far it has come, or that it failed, with Try Again
+  (`waitsForPracticeHistory`). A switch stops the update of the person
+  switched from as it closes what is open for them, and begins one for
+  the person chosen; every write of an update stands on its own, so the
+  next begins from the start. A new page that reads those sums waits
+  too.
 - **The host holds `journal.lock`** in the app's own folder for as
   long as the app runs, so a second copy says the journal is open
   elsewhere instead of opening it.
@@ -96,10 +109,12 @@ package's Journal module, where its transitions are tested).
   open fails in the package (`JournalStateTests`, `JournalLockTests`,
   `JournalOpeningTests`, `SettingAsideTests`); the screen in every
   scene, Try Again, Start Over and a failed save in
-  `JournalUnavailableUITests`, and the started-fresh notices in
-  `JournalUITests`, each set up by `PRACTICEKIT_UI_TEST_JOURNAL`
-  (`FixtureLibrary.journal`: `unopenable`, `save-fails`,
-  `earlier-version`, `kept-in-library`).
+  `JournalUnavailableUITests`, the started-fresh notices in
+  `JournalUITests`, and the practice history's update in
+  `PracticeHistoryUpdateUITests`, each set up by
+  `PRACTICEKIT_UI_TEST_JOURNAL` (`FixtureLibrary.journal`:
+  `unopenable`, `save-fails`, `earlier-version`, `kept-in-library`,
+  `practice-history-out-of-date`).
 
 ## Who's practicing
 

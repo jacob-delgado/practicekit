@@ -17,6 +17,9 @@ struct MainWindow: View {
     @State private var exports: ExportModel
     /// Who's practicing: the journal's, shared with every window.
     private let people: PeopleModel
+    /// The update of their practice history, which the pages that read it
+    /// wait for.
+    private let practiceHistory: PracticeHistoryUpdate
     /// Whether this window asks for a person to add.
     @State private var isAddingPerson = false
     /// The window's part in a switch of who's practicing, and all it
@@ -69,6 +72,7 @@ struct MainWindow: View {
         _rename = State(initialValue: SongRename(journal: opened.journal))
         tempoCorrector = opened.tempoCorrector
         people = opened.people
+        practiceHistory = opened.practiceHistory
         _models = State(
             initialValue: WindowModels(on: open, journal: opened, offline: Self.isOffline))
         _imports = State(
@@ -202,7 +206,9 @@ struct MainWindow: View {
         columnsAndBar
             .focusedSceneValue(\.exporter, exports)
             .sheet(item: Bindable(reportSharing).person) { person in
-                ShareReportSheet(journal: journal, person: person, songs: library.songs)
+                ShareReportSheet(
+                    journal: journal, person: person, practiceHistory: practiceHistory,
+                    songs: library.songs)
             }
             .focusedSceneValue(\.reportSharing, reportSharing)
             .modifier(
@@ -515,17 +521,7 @@ extension MainWindow {
     private func screen(for selection: SidebarItem?) -> some View {
         switch selection {
         case .today:
-            if let session {
-                SessionView(
-                    model: session, problems: problems, practicing: models.personal.practicing,
-                    people: { [people] in people.everyone }, songs: library.songs,
-                    trashed: library.trashed, importAgain: imports.chooseFile(of:),
-                    putBack: { removal.putBack($0) })
-            } else {
-                TodayView(
-                    model: today, songs: library.songs, start: startSession,
-                    importSongs: imports.chooseFiles)
-            }
+            todayScreen
         case .play:
             PlayView(
                 model: play, along: playAlong, looper: looper, person: models.personal.person,
@@ -548,18 +544,42 @@ extension MainWindow {
             setlistsScreen
         case .quiz:
             QuizView(model: quiz)
+                .waitsForPracticeHistory(practiceHistory, page: "Daily Quiz")
         case .progress:
             PracticeProgressView(
                 model: progress, songs: library.songs, names: library.names,
-                startSession: planSession)
+                startSession: planSession
+            )
+            .waitsForPracticeHistory(practiceHistory, page: "Progress")
         case .journal:
             JournalView(
                 model: journalScreen, names: library.names,
-                startSession: planSession)
+                startSession: planSession
+            )
+            .waitsForPracticeHistory(practiceHistory, page: "Journal")
         case .importSongs:
             ImportView(model: imports)
         case .song, .trashed, nil:
             songScreen
+        }
+    }
+
+    /// The session, while one is on; Today, to plan the next, once the
+    /// practice history it reads is up to date.
+    @ViewBuilder
+    private var todayScreen: some View {
+        if let session {
+            SessionView(
+                model: session, problems: problems, practicing: models.personal.practicing,
+                people: { [people] in people.everyone }, songs: library.songs,
+                trashed: library.trashed, importAgain: imports.chooseFile(of:),
+                putBack: { removal.putBack($0) })
+        } else {
+            TodayView(
+                model: today, songs: library.songs, start: startSession,
+                importSongs: imports.chooseFiles
+            )
+            .waitsForPracticeHistory(practiceHistory, page: "Today")
         }
     }
 

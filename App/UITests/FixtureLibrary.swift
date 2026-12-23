@@ -241,4 +241,8 @@ enum JournalSetUp: String {
     case earlierVersion = "earlier-version"
     /// The library keeps a journal of its own, as builds before kept it.
     case keptInLibrary = "kept-in-library"
+    /// The practice history of the person practicing is out of date, as
+    /// an earlier build's would be: its first update fails, and the next
+    /// waits at each turn until File › Let the Practice History Update.
+    case practiceHistoryOutOfDate = "practice-history-out-of-date"
 }
