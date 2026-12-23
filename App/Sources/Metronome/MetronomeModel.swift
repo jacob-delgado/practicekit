@@ -3,6 +3,7 @@ import Foundation
 import Journal
 import Metronome
 import Observation
+import PracticeVocabulary
 
 /// The metronome window's state: the settings, start and stop, tap tempo,
 /// and the beat lights.
@@ -40,6 +41,9 @@ final class MetronomeModel {
     /// Which song's own click is heard while several are on, each in its
     /// own window (``ClickOwners/holdTheClicks()``).
     @ObservationIgnored var ownClickHeard = OwnClickHeard<PlayerModel>()
+    /// The tempo taken from a song without beats, and whose: only that
+    /// song's speed moves it.
+    @ObservationIgnored private var tempoFromSong = TempoFromSong<SongID>()
     /// The tempo of the session's step, while it has one of its own: the
     /// click is the step's then (``ClickHandOff/stepsClick(bpm:isRunning:)``).
     var stepTempoBPM: Int?
@@ -195,11 +199,12 @@ final class MetronomeModel {
     }
 
     /// `song`'s speed changed: the metronome follows it while it still
-    /// clicks at the tempo it took from the song, never at a step's own.
+    /// clicks at the tempo it took from that song, never at a step's own.
     private func followSpeed(of song: PlayerModel) {
         guard stepTempoBPM == nil, let bpm = song.song.tempo.fullSpeedBPM,
-            let tempo = song.metronomeTempo.following(
-                song: (Double(bpm) * song.speed).rounded(), metronomeAt: settings.tempoBPM)
+            let tempo = tempoFromSong.following(
+                song.song.id, playingAt: (Double(bpm) * song.speed).rounded(),
+                metronomeAt: settings.tempoBPM)
         else { return }
         settings.tempoBPM = tempo
     }
@@ -332,8 +337,8 @@ extension MetronomeModel: ClickOwners {
         case .songs:
             song.flatMap { song in
                 song.song.tempo.fullSpeedBPM.map {
-                    song.metronomeTempo.tempo(
-                        forSong: (Double($0) * song.speed).rounded(),
+                    tempoFromSong.tempo(
+                        for: song.song.id, playingAt: (Double($0) * song.speed).rounded(),
                         metronomeAt: settings.tempoBPM)
                 }
             }
