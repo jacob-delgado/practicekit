@@ -13,7 +13,7 @@ struct AsksToDownload: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            // Named as Settings › Storage names it: "separation model" was
+            // Named as Settings › Library names it: "separation model" was
             // jargon. Never "a guitar track": Guitar & Other holds the rest.
             .alert("Download the instrument separator?", isPresented: $isAsking) {
                 // Each answer puts the question away as it is pressed: the

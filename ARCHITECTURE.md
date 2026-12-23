@@ -68,10 +68,10 @@ Songs/<SongID>/
 
 Import writes what isn't a song's own (`Sources/Pipeline/CLAUDE.md`,
 *Assemble out of sight*). `.importing` is hidden, so the scanner and
-Settings › Storage never see it, and a window opening the
+Settings › Library never see it, and a window opening the
 library sweeps what imports left there (`ImportSweep`). `Earlier mixes`
 (`SongFolder.earlierMixes(in:)`) stays in its song's folder, where the
-scanner never looks: Export never reads it, Settings › Storage counts
+scanner never looks: Export never reads it, Settings › Library counts
 only `stems-*` and `mixes`; Remove Song measures it and moves it to the
 Trash with the song.
 

@@ -2870,7 +2870,7 @@ suggestion the user takes is recorded.
   this window.", with *Choose Again…* (Return), which opens the panel
   again, and *Cancel*.
 - **The separation model**, called the *instrument separator* on screen
-  as in Settings › Storage ("separation model" was jargon), downloads
+  as in Settings › Library ("separation model" was jargon), downloads
   once, when the first song is imported. Its question says what it does
   (it splits each song into drums, bass, vocals and Guitar & Other,
   never promising a guitar-only track), that it takes a few minutes
@@ -3038,7 +3038,7 @@ suggestion the user takes is recorded.
   less than CD quality, so the instruments may separate less
   cleanly."). 48 and 96 kHz files are fine:
   the model runs at 44.1 kHz and the separator resamples.
-- *Keep this Mac awake while importing* (worded so in Settings › Storage
+- *Keep this Mac awake while importing* (worded so in Settings › Library
   too), *Tell me when each song is ready*,
   where it is saved, in words, not a path ("Songs are saved in the
   “PracticeKit” folder in your Music folder."), with *Show in Finder*,
