@@ -123,6 +123,18 @@ extension ReviewModel.WrittenHere {
         }
     }
 
+    /// Whether leaving now would lose what's written here: it couldn't
+    /// be kept, or a change waits over a newer version's copy, which the
+    /// keep it waits for won't keep over. Closing asks before its keep
+    /// is tried.
+    public var losesWhatsWritten: Bool {
+        switch self {
+        case .notKeptOverUnreadable, .notKept: true
+        case .waiting(_, let before): before == .newerVersion
+        case .notReadYet, .unreadable, .waitingOverUnreadable, .kept: false
+        }
+    }
+
     /// What the window says of the one written before, with what can be
     /// done; nil while there's nothing to say.
     public var problem: ReviewModel.WrittenProblem? {

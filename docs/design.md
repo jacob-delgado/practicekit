@@ -4054,7 +4054,8 @@ A report is one `.practicekit` file sent by AirDrop, Messages, Mail or Files.
   app keeps a draft, so closing the window or quitting asks nothing
   and loses nothing. Closing asks first ("Close without keeping your
   reply?", *Cancel* (Return) and *Close Anyway*) only when this Mac
-  couldn't keep it, saying what would be lost, as Quit does; Quit asks
+  couldn't keep it, or won't, a newer PracticeKit's copy of it being in
+  the way, saying what would be lost, as Quit does; Quit asks
   about it again, and tries it again, unless the report has opened in
   another window since, whose reply went on from what was kept and is
   the newer. A send never replaces a copy this Mac couldn't read: that one is kept beside

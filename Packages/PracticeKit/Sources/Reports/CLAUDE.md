@@ -46,7 +46,8 @@ Tests: `ReportFileTests`, `ReviewModelTests`.
   `reading` alone, so the window showing again keeps what is written.
   What closing or quitting would lose (`lostOnClosing`, `lostAtQuit`),
   which the window and Quit ask about: a reply sent but not kept, and
-  the reply as written that couldn't be kept. Quit holds a closed
+  the reply as written that couldn't be kept, or won't be, a change
+  waiting over a newer version's copy. Quit holds a closed
   window's reply that couldn't be kept, to ask about and try again,
   until a window shows its report (`ReviewsAtQuit`: joined once read),
   as that one went on from what was kept and is the newer. Tests:
