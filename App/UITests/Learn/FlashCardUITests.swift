@@ -146,6 +146,62 @@ final class FlashCardUITests: UITestCase {
         XCTAssertTrue(first.appears(within: 5))
     }
 
+    /// A session in the window takes the card's Return for its runs, and
+    /// the Cards menu's items stay for the pointer; stopped, the card has
+    /// Return back. Which keys the card gives up is `CardKeys`, the
+    /// app's glue to the session's coach. Along the way, the page coming
+    /// back keeps the card asked and its answer shown: the only check of
+    /// `LearnModel.refresh()` reading the cards again rather than dealing
+    /// anew, whose rule `CardsReadAgainTests`'
+    /// `theCardAskedStaysAsTheCardsAreReadAgain` pins.
+    @MainActor
+    func testASessionTakesTheCardsReturnUntilItStops() throws {
+        // Arrange: a session on Song A, its cold run waiting, and the
+        // Fretboard deck asking in Theory and Cards
+        let app = FixtureLibrary(songs: ["Song A"]).launch()
+        app.startSession(song: "Song A")
+        XCTAssertTrue(app.buttons["Clean"].appears(within: 10))
+        let sidebar = app.outlines["Songs"]
+        sidebar.staticTexts["Theory and Cards"].click()
+        app.radioButtons["Fretboard"].click()
+        XCTAssertTrue(app.buttons["Show Answer"].appears(within: 5))
+
+        // Act: Return on the card
+        app.typeKey(.return, modifierFlags: [])
+
+        // Assert: the card kept its question
+        XCTAssertTrue(app.buttons["I Knew It"].staysAway(for: 1), "Return didn't answer")
+
+        // Act: back to the session
+        sidebar.staticTexts["Today"].click()
+
+        // Assert: Return played the cold run, Clean
+        XCTAssertTrue(app.staticTexts["Next: 5 clean in a row"].appears(within: 5))
+
+        // Act: Cards › Show Answer, by the pointer, on the card
+        sidebar.staticTexts["Theory and Cards"].click()
+        XCTAssertTrue(app.buttons["Show Answer"].appears(within: 5))
+        app.menuBars.menuBarItems["Cards"].click()
+        app.menuItems["Show Answer"].click()
+
+        // Assert: the menu's item shows the answer
+        XCTAssertTrue(app.buttons["I Knew It"].appears(within: 5))
+
+        // Act: the session stopped, and back to the card
+        app.stopSession()
+        app.sheets.buttons["Done"].click()
+        sidebar.staticTexts["Theory and Cards"].click()
+
+        // Assert: the card kept its answer as the page came back
+        XCTAssertTrue(app.buttons["I Knew It"].appears(within: 5), "the answer still shown")
+
+        // Act: Return on the card
+        app.typeKey(.return, modifierFlags: [])
+
+        // Assert: Return said I Knew It, on to the next card
+        XCTAssertTrue(app.buttons["Show Answer"].appears(within: 5))
+    }
+
     @MainActor
     func testWhichModeCardsAreHeardAndAnswered() throws {
         // Arrange
