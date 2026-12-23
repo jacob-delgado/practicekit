@@ -15,10 +15,11 @@ public enum SourceConcern: Equatable, Sendable {
     /// The sentence the import screen shows.
     public var explanation: String {
         switch self {
-        case .lowSampleRate(let hertz):
-            "Recorded at \((Double(hertz) / 1_000).formatted()) kHz, below CD quality, so the instruments may separate less cleanly."
-        case .lowBitRate(let rate, let format):
-            "A \(rate) kbps \(format) has lost detail, so expect some bleed between instruments. A higher-quality copy separates better."
+        case .lowSampleRate:
+            // Of the file: its rate isn't always the recording's.
+            "This file is saved at less than CD quality, so the instruments may separate less cleanly."
+        case .lowBitRate(_, let format):
+            "This \(format) is saved at a low quality, so a little of each instrument may be heard in the others. A higher-quality copy separates better."
         case .mono:
             "A mono recording gives fewer clues to tell instruments apart, so they may separate less cleanly."
         }
