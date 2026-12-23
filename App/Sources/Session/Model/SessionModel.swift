@@ -58,8 +58,8 @@ final class SessionModel {
     /// set only by the model's own files, as `run` is.
     var now: Date
     /// Today's goals met and set, for the summary; nil on a day with none.
-    /// Read as the summary draws, so goals ticked off as the session ended
-    /// count.
+    /// Read as the summary draws, after the session's end has checked off
+    /// the goals it met (SessionModel+Ending).
     var goalsToday: (met: Int, total: Int)? {
         let person = record.person
         // Read while the summary draws, where saying a problem would change

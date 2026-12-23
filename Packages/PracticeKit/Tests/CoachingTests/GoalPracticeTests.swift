@@ -5,7 +5,8 @@ import PracticeVocabulary
 import Testing
 
 /// The practice a goal is measured by, on its days: each session on the
-/// day it began where it began.
+/// day it began where it began; and goals checked off as it meets them,
+/// so a session's summary, drawn as it ends, counts the goals it met.
 @MainActor
 struct GoalPracticeTests {
     /// Tuesday, December 15, 2026, at midnight in New York, where Sam
@@ -49,5 +50,27 @@ struct GoalPracticeTests {
 
         // Assert: Monday's late session on Monday
         #expect(practice.minutes == minutes)
+    }
+
+    /// A 20-minute goal: met by 20 minutes, not by 19.
+    @Test(arguments: [(minutes: 20, isMet: true), (minutes: 19, isMet: false)])
+    func aGoalTheSessionMetReadsMetAsItEnds(minutes: Int, isMet: Bool) throws {
+        // Arrange: the goal, and a session of `minutes` from 9 AM, ended
+        let journal = try Journal(storage: .inMemory)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let newYork = Self.calendar("America/New_York")
+        let start = Self.today + 9 * 3_600
+        try journal.addGoal(.minutes(20), source: .person, for: sam, on: start, calendar: newYork)
+        try Self.practice(minutes, at: start, calendar: newYork, by: sam, in: journal)
+        let end = start + Double(minutes) * 60
+
+        // Act
+        try journal.checkOffGoalsMet(
+            journal.goals(for: sam, on: start, calendar: newYork), of: sam, onDayOf: start,
+            asOf: end, cleanToPass: 5, calendar: newYork)
+
+        // Assert: the summary's read, at once
+        let goals = try journal.goals(for: sam, on: start, calendar: newYork)
+        #expect(goals.map(\.isDone) == [isMet])
     }
 }

@@ -117,11 +117,9 @@ final class TodayModel {
     /// The parts of songs the goals and suggestions are on, and the song
     /// chosen's, as they read (``readGoalParts(in:)``).
     var goalParts: [SectionID: GoalPart] = [:]
-    /// Today's practice, as the goals measure it.
-    var todayTotals = PracticeProgress.DayTotals(steps: [], minutes: 0)
-    /// The practice since each first day of a goal running longer than
-    /// today, as its goal measures it, by that day.
-    var practiceSince: [DayNumber: PracticeProgress.DayTotals] = [:]
+    /// The practice the goals are measured by: today's, and since each
+    /// first day of a goal running longer than today.
+    var goalPractice = GoalPractice.none
     /// This week's days and what each was or will be.
     private(set) var week = PracticeWeek.empty
     /// The start of today, which the week strip rings.
@@ -520,7 +518,7 @@ extension TodayModel {
                 "Over \(SessionPlan.longest) minutes is better as two sittings, with at least \(gap) minutes off the guitar between them."
         // The heading says which sitting, of how many minutes.
         case .second:
-            return switch todayTotals.minutes {
+            return switch goalPractice.day.minutes {
             case 0: nil
             case 1: "You've practiced 1 minute today."
             case let minutes: "You've practiced \(minutes) minutes today."

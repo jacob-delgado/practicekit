@@ -1,3 +1,4 @@
+import Coaching
 import Foundation
 import Journal
 import Practice
@@ -89,8 +90,20 @@ extension SessionModel {
                 at: endedAt,
                 measured: .init(pausedSeconds: paused, tuningSeconds: tuning, stepSeconds: paced))
         }
+        checkOffGoalsMet(asOf: endedAt)
         longestCleanRun = journal.longestCleanRun(in: record, passingAt: rules.cleanToPass)
         wakeLock.hold(false)
+    }
+
+    /// Checks off the goals of the session's day that it met, before the
+    /// summary that counts them draws (``goalsToday``).
+    private func checkOffGoalsMet(asOf endedAt: Date) {
+        let (person, day, cleanToPass) = (record.person, record.startedAt, rules.cleanToPass)
+        problems.attempt(.notSaved("the goals this session met")) { [journal] in
+            try journal.checkOffGoalsMet(
+                journal.goals(for: person, on: day), of: person, onDayOf: day, asOf: endedAt,
+                cleanToPass: cleanToPass)
+        }
     }
 
     /// Saves how the session felt and its note, as either changes.
