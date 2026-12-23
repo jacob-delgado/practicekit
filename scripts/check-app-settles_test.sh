@@ -63,8 +63,10 @@ expect_exit pass "an app named by a relative path" \
 expect_output fail "an app that keeps working" "is still busy after launch" \
   settles "${spin}" 1 1 6
 expect_exit pass "an app slow to settle" settles "${slow}" 1
-expect_exit fail "an app that quits at launch" settles "${quits}" 1
-expect_exit fail "no app" settles "${workdir}/missing"
+expect_output fail "an app that quits at launch" "quit or crashed within 1s of launch" \
+  settles "${quits}" 1
+expect_output fail "no app" "check-app-settles.sh <app-executable>" \
+  settles "${workdir}/missing"
 expect_output fail "an app with the released app's identifier" \
   "has the released app's bundle identifier (${released})" settles "${released_app}" 1
 expect_output fail "an executable outside an app" "no Info.plist" settles "${bare}" 1
