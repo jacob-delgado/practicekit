@@ -319,8 +319,11 @@ rows instead of a history.
   saving, each day, song and quiz day the write's inserted, changed and
   deleted rows are inputs of is folded afresh, the context's pending
   changes processed so a deleted row leaves the relationships that list
-  it, and compared with what is kept. The check leaves out a person
-  whose rows are being rebuilt.
+  it, and compared with what is kept. The check leaves out anyone being
+  removed, and anyone whose rows aren't current
+  (`derivedFactsAreCurrent(for:)`), whether or not a rebuild of theirs
+  is under way: a rebuild leaves their later quiz days on the earlier
+  folds until its slice reaches them.
 - **Two answers at one place** (the same `order` on one quiz day, which
   the app never writes and the order rule flags) are taken in the order
   of their stored values: order, question, topic, rank, outcome. A

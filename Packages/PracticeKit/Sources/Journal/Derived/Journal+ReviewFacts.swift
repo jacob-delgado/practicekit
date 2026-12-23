@@ -3,8 +3,10 @@ import PracticeVocabulary
 import SwiftData
 
 extension Journal {
-    /// Each song `person` placed, its whole reviews since it came into Can
-    /// play, in ended sessions, as kept: none for a song not in Can play.
+    /// Each song `person` placed, its whole reviews since it last came
+    /// into Can play, in ended sessions, as kept: none for a song that
+    /// never came into it; for one that has left it, what was kept until
+    /// it left, for a reader to leave out by its status.
     /// Throws ``Failure/derivedFactsUpdating`` while they are rebuilt.
     public func reviewFacts(of person: Person) throws -> [SongID: ReviewFacts] {
         try checkDerivedFactsCurrent(of: person)
