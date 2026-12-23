@@ -54,7 +54,7 @@ extension TimingScreens {
         let boxes = try journal.cardBoxes(for: person)
         _ = try journal.cardAnswerCount(for: person, ofCards: Set(boxes.keys))
         _ = try journal.cardAnswers(for: person, in: span)
-        _ = try journal.quizSums(of: person, from: DayNumber(span.start, in: calendar))
+        _ = try journal.quizRatings(of: person, from: DayNumber(span.start, in: calendar))
         _ = try journal.changeHistory(for: person, in: span)
         _ = try journal.hasDrilledAChange(for: person, before: now)
         try measuresOfGettingBetter()

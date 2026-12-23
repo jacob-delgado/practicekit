@@ -316,10 +316,10 @@ final class ProgressModel {
         into figures: inout ProgressFigures, for person: Person, from journal: Journal,
         start: Date
     ) throws {
-        let quiz = try journal.quizSums(of: person, from: DayNumber(start, in: calendar))
-        figures.quizRatings = QuizRecords.ratingPoints(quiz, calendar: calendar)
+        let quiz = try journal.quizRatings(of: person, from: DayNumber(start, in: calendar))
+        figures.quizRatings = QuizRecords.ratingPoints(quiz.standings, calendar: calendar)
         figures.quizStandings = quiz.now
-        figures.quizDays = quiz.days.count
+        figures.quizDays = quiz.dayCount
     }
 
     /// Each slot of the week's grid with `reps`, each read against its

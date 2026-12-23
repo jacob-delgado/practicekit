@@ -33,7 +33,39 @@ public struct QuizSums: Equatable, Sendable {
     public let now: [QuizTopic: QuizStanding]
 }
 
+/// A person's quizzes as Progress sums them up: the standings at the end
+/// of each day from the first asked for on, now, and how many days.
+public struct QuizRatings: Equatable, Sendable {
+    /// Each topic's standing at the end of each quiz day holding an
+    /// answer the quiz names, from the first day asked for on.
+    public let standings: [DayNumber: [QuizTopic: QuizStanding]]
+    /// Each topic's standing after every answer kept.
+    public let now: [QuizTopic: QuizStanding]
+    /// How many quiz days hold an answer the quiz names.
+    public let dayCount: Int
+}
+
 extension Journal {
+    /// `person`'s quiz ratings from `first` on, as ``quizSums(of:from:)``
+    /// reads them, and how many days hold an answer the quiz names,
+    /// counted, never read: Progress shows how many, not each one's
+    /// score. Throws ``Failure/derivedFactsUpdating`` while what it reads
+    /// is rebuilt.
+    public func quizRatings(of person: Person, from first: DayNumber) throws -> QuizRatings {
+        try checkDerivedFactsCurrent(of: person)
+        let reading = readingContext()
+        let personID = person.persistentModelID
+        var standings = try Self.keptStandings(of: personID, from: first, in: reading)
+        let refolded = try Self.quizDaysFromFirstUnderWay(of: personID, in: reading)
+        let named = refolded.days.filter { $0.facts.namedAnswerCount > 0 }
+        for (day, facts) in named where day >= first { standings[day] = facts.standings }
+        let endedBefore = try Self.endedQuizDayCount(
+            of: personID, before: refolded.days.first?.day, in: reading)
+        return QuizRatings(
+            standings: standings, now: refolded.end.standings,
+            dayCount: endedBefore + named.count)
+    }
+
     /// `person`'s quizzes summed up, with each topic's standing at the
     /// end of each quiz day from `first` on: what each ended day keeps,
     /// a row a day and a few for each day from `first`, never their
@@ -100,6 +132,21 @@ extension Journal {
                 )
             },
             uniquingKeysWith: { first, _ in first })
+    }
+
+    /// How many of the person `personID`'s ended quiz days before `day`,
+    /// or ever with none, hold an answer the quiz names: counted in the
+    /// file, no day read.
+    private static func endedQuizDayCount(
+        of personID: PersistentIdentifier, before day: DayNumber?, in context: ModelContext
+    ) throws -> Int {
+        let end = day?.rawValue ?? .max
+        return try context.fetchCount(
+            FetchDescriptor<QuizDay>(
+                predicate: #Predicate {
+                    $0.person.persistentModelID == personID && $0.endedAt != nil
+                        && $0.namedAnswerCount > 0 && $0.dayValue < end
+                }))
     }
 
     /// The standings the person `personID`'s ended quiz days from `first`

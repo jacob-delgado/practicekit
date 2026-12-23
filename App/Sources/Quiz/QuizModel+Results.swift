@@ -35,7 +35,7 @@ extension QuizSummary {
         streak = QuizScoring.streak(
             Dictionary(sums.days.map { ($0.day, $0.right) }, uniquingKeysWith: max), today: today)
         recentDays = QuizScoring.days(from: recentAnswers)
-        ratingPoints = QuizRecords.ratingPoints(sums, calendar: calendar)
+        ratingPoints = QuizRecords.ratingPoints(sums.standings, calendar: calendar)
         quizDays = sums.days.count
     }
 }

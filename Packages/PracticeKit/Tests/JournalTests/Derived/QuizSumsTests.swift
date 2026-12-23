@@ -138,6 +138,26 @@ struct QuizSumsTests {
                 })
     }
 
+    /// Progress's read: the same standings, and the days counted, never
+    /// read, a day under way among them.
+    @Test(arguments: 0..<UInt64(12))
+    func theRatingsAreTheSumsStandingsAndCountTheirDays(seed: UInt64) throws {
+        // Arrange
+        let journal = try Journal.inMemory()
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        try Self.write(seed: seed, for: sam, in: journal)
+        let records = try Self.records(sam, in: journal)
+        let first = Self.day(3)
+
+        // Act
+        let ratings = try journal.quizRatings(of: sam, from: first)
+
+        // Assert
+        #expect(ratings.dayCount == Self.scored(records).count)
+        #expect(ratings.standings == Self.rated(records, from: first))
+        #expect(ratings.now == QuizRating.standings(from: records))
+    }
+
     @Test func noQuizYetSumsToNothing() throws {
         // Arrange
         let journal = try Journal.inMemory()

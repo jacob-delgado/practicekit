@@ -40,10 +40,12 @@ enum QuizRecords {
             misses: recall.misses, lastTen: recall.lastTen)
     }
 
-    /// Each topic's rating at the end of each quiz day `sums` holds
-    /// standings for, oldest first, each day at its start in `calendar`.
-    static func ratingPoints(_ sums: QuizSums, calendar: Calendar) -> [RatingPoint] {
-        sums.standings.sorted { $0.key < $1.key }.flatMap { day, standings in
+    /// Each topic's rating at the end of each quiz day of `standings`,
+    /// oldest first, each day at its start in `calendar`.
+    static func ratingPoints(
+        _ standings: [DayNumber: [QuizTopic: QuizStanding]], calendar: Calendar
+    ) -> [RatingPoint] {
+        standings.sorted { $0.key < $1.key }.flatMap { day, standings in
             QuizTopic.allCases.map { topic in
                 RatingPoint(
                     day: day.start(in: calendar), topic: topic,
