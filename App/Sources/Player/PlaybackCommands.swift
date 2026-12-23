@@ -29,6 +29,8 @@ struct PlaybackCommands: Commands {
     /// while a sheet (Song Tempo, Tuning…) is in front. A key the sheet
     /// has no use for passes on to this menu, which mustn't act on the
     /// song behind it: R beside Song Tempo's T mustn't start recording.
+    /// Its items dim with it (HIG, *Menus*: an item that does nothing
+    /// shows it's unavailable).
     private var playerWithoutASheet: PlayerModel? {
         SheetInFront.shared.isShowing ? nil : player
     }
@@ -130,28 +132,31 @@ struct PlaybackCommands: Commands {
                 playerWithoutASheet?.toggleRecording()
             }
             .keyboardShortcut("r", modifiers: [])
-            .disabled(player == nil)
+            .disabled(playerWithoutASheet == nil)
             Divider()
             Button("Set Loop Start") { playerWithoutASheet?.setLoopStart() }
                 .keyboardShortcut("[", modifiers: [])
+                .disabled(playerWithoutASheet == nil)
             Button("Set Loop End") { playerWithoutASheet?.setLoopEnd() }
                 .keyboardShortcut("]", modifiers: [])
+                .disabled(playerWithoutASheet == nil)
             Button("Clear Loop") { playerWithoutASheet?.setLoop(nil) }
                 .keyboardShortcut("\\", modifiers: [])
+                .disabled(playerWithoutASheet?.loop == nil)
             // A beat (or a quarter second) at a time: setting an edge exactly
             // is easier by key than by dragging.
             Button("Loop Start Earlier") { playerWithoutASheet?.nudgeLoop(.start, later: false) }
                 .keyboardShortcut(.leftArrow, modifiers: .option)
-                .disabled(player?.loop == nil)
+                .disabled(playerWithoutASheet?.loop == nil)
             Button("Loop Start Later") { playerWithoutASheet?.nudgeLoop(.start, later: true) }
                 .keyboardShortcut(.rightArrow, modifiers: .option)
-                .disabled(player?.loop == nil)
+                .disabled(playerWithoutASheet?.loop == nil)
             Button("Loop End Earlier") { playerWithoutASheet?.nudgeLoop(.end, later: false) }
                 .keyboardShortcut(.leftArrow, modifiers: [.option, .shift])
-                .disabled(player?.loop == nil)
+                .disabled(playerWithoutASheet?.loop == nil)
             Button("Loop End Later") { playerWithoutASheet?.nudgeLoop(.end, later: true) }
                 .keyboardShortcut(.rightArrow, modifiers: [.option, .shift])
-                .disabled(player?.loop == nil)
+                .disabled(playerWithoutASheet?.loop == nil)
             Toggle("Start Loop a Bar Early", isOn: $leadIn)
             Picker(
                 "Rest Between Passes",
@@ -169,21 +174,21 @@ struct PlaybackCommands: Commands {
             }
             Button("Save Loop as Section…") { playerWithoutASheet?.isNamingLoop = true }
                 .keyboardShortcut("s", modifiers: [.command, .option])
-                .disabled(player?.loop == nil)
+                .disabled(playerWithoutASheet?.loop == nil)
             Divider()
             Button("Next Section") { playerWithoutASheet?.jumpToSection(forward: true) }
                 .keyboardShortcut(.rightArrow, modifiers: [.command, .option])
-                .disabled(player?.sections.all.isEmpty != false)
+                .disabled(playerWithoutASheet?.sections.all.isEmpty != false)
             Button("Previous Section") { playerWithoutASheet?.jumpToSection(forward: false) }
                 .keyboardShortcut(.leftArrow, modifiers: [.command, .option])
-                .disabled(player?.sections.all.isEmpty != false)
+                .disabled(playerWithoutASheet?.sections.all.isEmpty != false)
             Button("Loop Section") {
                 if let player = playerWithoutASheet, let section = player.currentSection {
                     player.loop(section)
                 }
             }
             .keyboardShortcut("l", modifiers: .command)
-            .disabled(player?.currentSection == nil)
+            .disabled(playerWithoutASheet?.currentSection == nil)
             Divider()
             // Escape stops it from the setlist's banner, as a dialog's
             // Cancel: in the menu, it would take Escape from a popover.
@@ -201,25 +206,27 @@ struct PlaybackCommands: Commands {
             Divider()
             Button("Slower") { playerWithoutASheet?.nudgeSpeed(.slower) }
                 .keyboardShortcut("-", modifiers: [])
-                .disabled(player?.canNudgeSpeed(.slower) != true)
+                .disabled(playerWithoutASheet?.canNudgeSpeed(.slower) != true)
             Button("Faster") { playerWithoutASheet?.nudgeSpeed(.faster) }
                 .keyboardShortcut("=", modifiers: [])
-                .disabled(player?.canNudgeSpeed(.faster) != true)
+                .disabled(playerWithoutASheet?.canNudgeSpeed(.faster) != true)
             Button("Key Down") { playerWithoutASheet.map { $0.keyShift = $0.keyShift.lowered } }
                 .keyboardShortcut(.downArrow, modifiers: .option)
+                .disabled(playerWithoutASheet.map { $0.keyShift.lowered == $0.keyShift } != false)
             Button("Key Up") { playerWithoutASheet.map { $0.keyShift = $0.keyShift.raised } }
                 .keyboardShortcut(.upArrow, modifiers: .option)
+                .disabled(playerWithoutASheet.map { $0.keyShift.raised == $0.keyShift } != false)
             Button("Tuning and Capo…") { playerWithoutASheet?.isShowingTuning = true }
                 .keyboardShortcut("t", modifiers: [.command, .option])
-                .disabled(player == nil)
+                .disabled(playerWithoutASheet == nil)
             Button("Song Tempo…") { playerWithoutASheet?.isShowingTempo = true }
                 .keyboardShortcut("b", modifiers: [.command, .option])
-                .disabled(player == nil)
+                .disabled(playerWithoutASheet == nil)
             Divider()
             // The mixer's switch, where a pedal's key reaches it.
             Toggle("No Guitar", isOn: noGuitar)
                 .keyboardShortcut("g", modifiers: [])
-                .disabled(player == nil)
+                .disabled(playerWithoutASheet == nil)
             Menu("Pick Out a Range") {
                 Picker("Pick Out a Range", selection: focus) {
                     Text("Everything").tag(FocusBand?.none)
@@ -234,7 +241,7 @@ struct PlaybackCommands: Commands {
                 .pickerStyle(.inline)
                 .labelsHidden()
             }
-            .disabled(player == nil)
+            .disabled(playerWithoutASheet == nil)
         }
         // The mixer, and the waveform's lanes and zoom, in the View menu
         // where Mac apps keep them.
