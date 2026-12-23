@@ -210,10 +210,7 @@ extension TimingScreens {
         _ = try songHistory(of: song)
         guard let reviewed else { return }
         _ = try songHistory(of: reviewed)
-        _ = try journal.reviews(
-            ofSong: reviewed, for: person,
-            since: try journal.canPlayDate(of: reviewed, for: person),
-            before: now)
+        _ = try journal.songReviews(of: reviewed, for: person)
     }
 
     /// `ScaleModel.load` (App/Sources/Scales/ScaleModel.swift), for the
@@ -224,20 +221,21 @@ extension TimingScreens {
         _ = try journal.theoryLessonsDone(for: person)
     }
 
-    /// `readSongHistoryBefore(of:)`, and a review's song's history.
+    /// `readSongBefore()`'s read of the session's song, and a review's
+    /// song's.
     private func songHistory(of song: SongID) throws -> SongHistory {
-        try journal.songHistory(of: song, for: person, before: now, inARow: Self.inARow)
+        try journal.songHistory(
+            of: song, for: person, asOf: now,
+            coldRunDaysToPass: PracticeRules().coldRunDaysToPass)
     }
 
-    /// `noteLadder()` as a song step passes, after a start that read the
-    /// song's history and five clean runs at full speed: the step's lines
-    /// from the session, and the song's earlier days from that history.
-    /// Only the ladder's part is timed.
+    /// `noteLadder()` as a song step passes, after five clean runs at full
+    /// speed: the step's lines from the session, and the song's earlier
+    /// days from its day summaries. Only the ladder's part is timed.
     func stepPassing() throws -> Turns {
         let session = try journal.startSession(
             for: person, song: song, steps: TimingSeed.sitting(reviewing: reviewed ?? song),
             at: now)
-        let history = try songHistory(of: song)
         let songStep = session.orderedSteps[2]
         for run in 1...Self.inARow {
             try journal.recordRep(
@@ -247,9 +245,10 @@ extension TimingScreens {
         return try one { screens in
             _ = screens.journal.heldTempoLines(
                 of: [session], inARow: Self.inARow, calendar: screens.calendar)
-            _ = history.lines.days(
-                of: TempoLine(song: screens.song, sectionID: nil), before: session,
-                in: screens.calendar)
+            _ = try screens.journal.earlierDays(
+                of: TempoLine(song: screens.song, sectionID: nil), for: screens.person,
+                before: session.day, passedAtBPM: TimingSeed.fullSpeedBPM,
+                passesCounted: PracticeRules().daysToTempoUp - 1, calendar: screens.calendar)
         }
     }
 

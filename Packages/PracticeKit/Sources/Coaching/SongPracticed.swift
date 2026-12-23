@@ -41,11 +41,9 @@ public struct SongPracticed: Equatable, Sendable {
         self.lastReviewedPartID = lastReviewedPartID
     }
 
-    /// What `history`, `song`'s, says of it.
-    public init(of song: SongID, _ history: SongHistory) {
-        self.init(
-            held: history.lines.songs[song] ?? [], coldRuns: history.coldRuns,
-            lastPlayed: history.lastPlayed)
+    /// What `history` says of its song.
+    public init(_ history: SongHistory) {
+        self.init(held: history.held, coldRuns: history.coldRuns, lastPlayed: history.lastPlayed)
     }
 
     /// Where it was left off on `today`

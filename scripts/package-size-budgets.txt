@@ -37,7 +37,8 @@ Packages/PracticeKit/Tests/ReportsTests 13
 # One suite per coach rule or reader over the journal's record, as the
 # package keeps one per type or behavior: how a run was played, cold
 # runs and their days, left off, momentum, next time's tempo, the
-# streak, and what Progress and goals read of a range's sessions (its
-# figures, getting better's spans, a goal's practice), with the shared
-# section ids. Every file tests what Coaching reads of the journal.
-Packages/PracticeKit/Tests/CoachingTests 13
+# streak, what a session's start reads of its song, and what Progress
+# and goals read of a range's sessions (its figures, getting better's
+# spans, a goal's practice), with the shared section ids. Every file
+# tests what Coaching reads of the journal.
+Packages/PracticeKit/Tests/CoachingTests 14

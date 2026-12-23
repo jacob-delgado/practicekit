@@ -24,6 +24,8 @@ struct TimingSeed {
     static let concentratedDays = 1_000
     /// Ana's last days on her song, played at its full speed.
     static let fullSpeedDays = 120
+    /// Each song's tempo, but the one of no known tempo.
+    static let fullSpeedBPM = 100
     /// The time zone the decade is seeded and timed in, whatever the
     /// Mac's, so the days the seed wrote are the days the reads find.
     static let timeZone = TimeZone(identifier: "America/Denver") ?? .gmt
@@ -98,7 +100,7 @@ struct TimingSeed {
             try journal.begin(
                 FoundSong(
                     id: song, title: "Song \(index)", recordingSeconds: 180, stemsID: UUID(),
-                    foundTempoBPM: index == Place.noTempo ? nil : 100),
+                    foundTempoBPM: index == Place.noTempo ? nil : Double(Self.fullSpeedBPM)),
                 at: Self.first.addingTimeInterval(-2 * 86_400))
             try journal.finish(song, at: Self.first.addingTimeInterval(-2 * 86_400))
             var parts = try journal.sections(of: song)

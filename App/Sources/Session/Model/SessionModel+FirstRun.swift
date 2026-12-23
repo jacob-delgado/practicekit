@@ -281,15 +281,8 @@ extension SessionModel {
 }
 
 extension SongPracticed {
-    /// This practice of `song`, with how `person`'s reviews of it before
-    /// `date` ended.
-    @MainActor
-    func withReviews(
-        of song: SongID, for person: Person, in journal: Journal, before date: Date
-    ) throws -> SongPracticed {
-        let reviews = try journal.reviews(
-            ofSong: song, for: person, since: try journal.canPlayDate(of: song, for: person),
-            before: date)
+    /// This practice of a song, with how its reviews went, `reviews`.
+    func with(_ reviews: SongReviews) -> SongPracticed {
         var practiced = self
         practiced.reviewsStoppedInARow = reviews.stoppedInARow
         practiced.lastSlippedPartID = reviews.latest?.slippedIn?.id

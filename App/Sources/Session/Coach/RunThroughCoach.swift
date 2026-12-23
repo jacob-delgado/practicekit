@@ -269,6 +269,9 @@ struct RunThroughOutcome: View {
             try journal.keepRunThrough(
                 ReviewRun.Rating(kind: .review, ending: .stopped), ofRunAt: lastWeek + 60,
                 in: step)
+            // Ended, as every session before today's is: what a start
+            // reads of its reviews is kept as one ends.
+            try journal.finish(session, at: lastWeek + 600, pausedSeconds: 0)
         }
     }
 

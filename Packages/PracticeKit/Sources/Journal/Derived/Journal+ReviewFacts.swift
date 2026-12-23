@@ -13,6 +13,58 @@ extension Journal {
             uniquingKeysWith: { first, _ in first })
     }
 
+    /// How `person`'s runs through `song` went, as a session's start
+    /// reads them: its whole reviews since it came into Can play, as its
+    /// progress keeps them (none while it isn't there), and its latest
+    /// run through, of any kind, found on the newest day the song was
+    /// run through, by its day summary, among that day's sessions. A few
+    /// rows, never a history: the newest is by the day, as every reader
+    /// of the summaries takes it. Throws ``Failure/derivedFactsUpdating``
+    /// while they are rebuilt.
+    public func songReviews(of song: SongID, for person: Person) throws -> SongReviews {
+        try checkDerivedFactsCurrent(of: person)
+        guard let record = try existingRecord(of: song) else { return .none }
+        let (personID, recordID) = (person.persistentModelID, record.persistentModelID)
+        let progress = try progressRows(ofSong: recordID, for: personID).first
+        let whole = progress.flatMap { $0.status.canPlay ? $0.reviewFacts : nil } ?? .none
+        return SongReviews(
+            latest: try latestRunThrough(of: recordID, for: personID),
+            lastReviewed: whole.lastWholeReviewAt, stoppedInARow: whole.stoppedInARow)
+    }
+
+    /// The latest run through of the song whose record is `recordID` in
+    /// the person `personID`'s sessions on the newest day they ran it
+    /// through.
+    private func latestRunThrough(
+        of recordID: PersistentIdentifier, for personID: PersistentIdentifier
+    ) throws -> ReviewRun? {
+        let reading = readingContext()
+        var newest = FetchDescriptor<SongDaySummary>(
+            predicate: #Predicate {
+                $0.person.persistentModelID == personID && $0.song.persistentModelID == recordID
+                    && $0.ranThrough
+            },
+            sortBy: [SortDescriptor(\.dayValue, order: .reverse)])
+        newest.fetchLimit = 1
+        guard let day = try reading.fetch(newest).first?.dayValue else { return nil }
+        var daysSessions = Self.endedSessions(of: personID, on: .days([day]))
+        // Ids alone take no order: SwiftData refuses one asked of them.
+        daysSessions.sortBy = []
+        let sessions = try reading.fetchIdentifiers(daysSessions)
+        let review = MethodStep.review.rawValue
+        var steps = FetchDescriptor<SessionStep>(
+            predicate: #Predicate {
+                sessions.contains($0.session.persistentModelID) && $0.stepValue == review
+                    && $0.reviewedSong != nil
+            })
+        steps.relationshipKeyPathsForPrefetching = [\.reps]
+        // The day's few review steps found by their sessions; the song,
+        // an optional link, is told apart here, never sought.
+        return try reading.fetch(steps)
+            .filter { $0.reviewedSong?.persistentModelID == recordID }
+            .compactMap { $0.runThrough?.run }.max { $0.playedAt < $1.playedAt }
+    }
+
     /// How many sessions a page of a song's reviews read from scratch
     /// takes: a few weeks of daily practice, as Today's walk takes.
     private static let reviewFactsPage = 25
