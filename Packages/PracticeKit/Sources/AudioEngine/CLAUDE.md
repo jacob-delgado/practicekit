@@ -189,11 +189,13 @@ main actor, in one place:
   try-locks its control first, then takes the count up, acquiring, before
   capturing or rendering anything, so the layer the stop cut is left out
   before any more is recorded. A model observing the rig would see the
-  stop a turn late, after the engine had run again. `attach`,
-  `captureLooper` and `detachLooper` stop and restart the engine to rewire
-  it without telling the looper, by design: the rig doesn't stop for the
-  person, so nothing recorded is cut; one whose restart fails stops, and
-  that stop tells it.
+  stop a turn late, after the engine had run again. `attach` and
+  `captureLooper` stop and restart the engine to rewire it without
+  telling the looper, by design: the rig doesn't stop for the person, so
+  nothing recorded is cut; one whose restart fails stops, and that stop
+  tells it. `detachLooper` tells the looper it takes out, whose clock
+  stops there: Stop Looper keeps its layers, and put in again it leaves
+  out the one Stop cut.
 - **Audio threads to the main actor: atomics.** A reading drawn on its own
   is `.relaxed`: the metronome's and looper's `beat`, the looper's `phase`
   and `layers`, the input meter's level, `outputLatency` and
@@ -323,7 +325,7 @@ other modules:
 | Loop marking (`[` and `]`), and the part a loop was set for | `LoopMarker` | `LoopMarkerTests` |
 | What is recorded along | `RecordingAlong` | `RecordingAlongTests` |
 | The looper on the render thread | `LoopTrack.Phase` | `LoopTrackTests` |
-| The looper in the rig, and the rig's stops it has seen | `LooperEngagement` | `LooperEngagementTests` |
+| The looper in the rig, and the rig's stops it has seen; stopped out of it, its layers kept until Clear | `LooperEngagement` | `LooperEngagementTests` |
 | The metronome clicking or counting in, a lead-in by the settings it began with | `ClickState` (Metronome) | `ClickStateTests` |
 | Whose the metronome's click is: the person's or a step's, lent to a sound or not | `MetronomeOwner` (Metronome) | `MetronomeOwnerTests` |
 | Which click the bar starts and stops, and the hand-off between the song's and the metronome | `ClickHandOff`, carried out by `ClickOwners` (Metronome) | `ClickHandOffTests`, `ClickHandOffSequenceTests`, `ClickOwnersTwoWindowsTests` |

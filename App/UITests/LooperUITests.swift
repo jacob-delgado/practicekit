@@ -58,6 +58,75 @@ final class LooperUITests: UITestCase {
             status(app, "Ready: Record starts on the next bar.").appears(within: 5))
     }
 
+    /// Stop Looper keeps the layers, as a hardware looper's Stop does:
+    /// Start Looper plays them on, and Clear, beside it, lets them go.
+    @MainActor
+    func testStopKeepsTheLayersUntilClear() throws {
+        // Arrange: a loop recorded
+        let app = openLooper()
+        app.buttons["Record"].click()
+        XCTAssertTrue(status(app, "Looping 1 bar, 1 layer.").appears(within: 10))
+
+        // Act: stop
+        app.buttons["Stop Looper"].click()
+
+        // Assert: stopped, the layer kept, saying how to go on
+        XCTAssertTrue(
+            status(
+                app,
+                "Stopped. Your 1 layer is kept: Start Looper plays it again, and Clear removes it."
+            ).appears(within: 5), "the layer kept")
+        XCTAssertTrue(app.buttons["Clear"].isEnabled, "Clear beside Start Looper")
+
+        // Act: start again
+        app.buttons["Start Looper"].click()
+
+        // Assert: the layer plays on
+        XCTAssertTrue(status(app, "Looping 1 bar, 1 layer.").appears(within: 5), "played on")
+
+        // Act: stop, then clear
+        app.buttons["Stop Looper"].click()
+        XCTAssertTrue(app.buttons["Start Looper"].appears(within: 5), "stopped again")
+        app.buttons["Clear"].click()
+
+        // Assert: nothing kept, and a start records afresh
+        XCTAssertTrue(app.buttons["Clear"].disappears(within: 5), "cleared")
+        app.buttons["Start Looper"].click()
+        XCTAssertTrue(
+            status(app, "Ready: Record starts on the next bar.").appears(within: 5),
+            "empty once started")
+    }
+
+    /// Choosing someone else lets the looper's layers go, where Stop
+    /// Looper keeps them: one person's playing isn't looped for another.
+    ///
+    /// The only check of the switch's call (`WindowModels.stop`, which
+    /// calls `LooperModel.stopAndClear`);
+    /// LooperEngagementTests.clearingAStoppedLooperLetsItsLayersGo pins
+    /// the rule.
+    @MainActor
+    func testChoosingSomeoneElseLetsTheLayersGo() throws {
+        // Arrange: Sam's loop recorded
+        let app = openLooper(FixtureLibrary(songs: ["Song A"], people: ["Alex", "Sam"]))
+        app.buttons["Record"].click()
+        XCTAssertTrue(status(app, "Looping 1 bar, 1 layer.").appears(within: 10))
+
+        // Act: Alex chosen
+        personMenu(in: app).click()
+        app.popovers.buttons["Alex"].click()
+
+        // Assert: the looper off and empty, nothing kept to start again
+        waitUntil(personMenu(in: app), reads: "Who's practicing: Alex")
+        let start = app.buttons["Start Looper"]
+        XCTAssertTrue(start.appears(within: 10), "the looper stopped")
+        XCTAssertFalse(app.buttons["Clear"].exists, "no layers kept")
+        app.scrollPlay(toShow: start)
+        start.click()
+        XCTAssertTrue(
+            status(app, "Ready: Record starts on the next bar.").appears(within: 5),
+            "empty for Alex")
+    }
+
     @MainActor
     func testTurningTheAmpOffPausesTheLoopUntilItComesBackOn() throws {
         // Arrange: a loop recorded

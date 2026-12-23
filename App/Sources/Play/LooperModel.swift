@@ -14,12 +14,15 @@ final class LooperModel {
         case click
     }
 
-    /// Off; on, in the rig's engine; or paused as the rig stopped, and
-    /// why, its layers kept for the rig playing again, the layer armed or
-    /// being recorded then left out. Read from the rig's state and the
-    /// looper's own ``LooperEngagement``, never kept apart from them.
+    /// Off; stopped, out of the rig with its layers kept, the layer armed
+    /// or being recorded as it stopped left out; on, in the rig's engine;
+    /// or paused as the rig stopped, and why, its layers kept for the rig
+    /// playing again, the layer armed or being recorded then left out.
+    /// Read from the rig's state and the looper's own
+    /// ``LooperEngagement``, never kept apart from them.
     enum Power: Equatable {
         case off, on
+        case stopped(droppedLayer: Bool)
         case paused(PauseReason, droppedLayer: Bool)
     }
 
@@ -84,29 +87,22 @@ final class LooperModel {
         self.offline = offline
     }
 
-    /// A looper in `play`'s rig with nothing started, on a track rendered
-    /// here: for a preview of a pause ``start()`` can't reach offline, as
-    /// an offline rig never loses its input.
-    static func inRig(of play: PlayModel) -> LooperModel {
-        let looper = LooperModel(play: play, offline: true)
-        looper.backEnd = .offline(
-            LoopTrack(sampleRate: play.outputSampleRate), stopsTaken: play.stops)
-        looper.engagement = .engaged(droppedLayer: false, rigStopsSeen: play.stops)
-        return looper
-    }
-
     isolated deinit {
         following?.cancel()
     }
 
-    /// Off, on or paused, and why: in the rig, it plays while the rig
-    /// plays and waits while it doesn't, as the rig's state says.
+    /// Off, stopped, on or paused, and why: in the rig, it plays while
+    /// the rig plays and waits while it doesn't, as the rig's state says.
     var power: Power {
-        guard case .engaged(let droppedLayer, _) = engagement else { return .off }
-        return switch play.state {
-        case .playing: .on
-        case .stopped: .paused(.turnedOff, droppedLayer: droppedLayer)
-        case .unavailable(let problem): .paused(.cantPlay(problem), droppedLayer: droppedLayer)
+        switch engagement {
+        case .off: .off
+        case .stopped(let droppedLayer): .stopped(droppedLayer: droppedLayer)
+        case .engaged(let droppedLayer, _):
+            switch play.state {
+            case .playing: .on
+            case .stopped: .paused(.turnedOff, droppedLayer: droppedLayer)
+            case .unavailable(let problem): .paused(.cantPlay(problem), droppedLayer: droppedLayer)
+            }
         }
     }
 
@@ -123,25 +119,27 @@ final class LooperModel {
         play.toggle()
     }
 
-    /// Whether it is on, playing or paused.
+    /// Whether it is in the rig, playing or paused.
     var isOn: Bool { engagement.isOn }
 
     /// Whether the loop can change tempo or length: not once recorded.
     var isEmpty: Bool { phase == .empty && layers == 0 }
 
-    /// Starts the looper (and playing, if it wasn't). A rig that can't
-    /// start leaves it off, Play saying why.
+    /// Starts the looper (and playing, if it wasn't), playing on the
+    /// layers it kept if it was stopped. A rig that can't start leaves it
+    /// as it was, Play saying why.
     func start() {
         guard !isOn else { return }
         if !play.isPlaying { play.toggle() }
         guard play.isPlaying else { return }
-        backEnd = offline ? .offline(newTrack(), stopsTaken: play.stops) : .rig(attachedLooper())
+        backEnd = intoTheRig()
         do {
             try engagement.start(rigPlaying: play.isPlaying, rigStops: play.stops)
         } catch {
             // A rig whose engine couldn't start again once rewired stopped,
-            // Play saying why: with nothing recorded, the looper stays off.
-            return takeOut()
+            // Play saying why: the looper stays out, as it was.
+            leaveTheRig()
+            return settleOutOfTheRig()
         }
         sendBacking()
         sendControl()
@@ -149,35 +147,77 @@ final class LooperModel {
         poll()
     }
 
-    /// Stops the looper and empties it, as asked or as Play is left.
+    /// Stops the looper, as asked, as Play is left or as another backing
+    /// starts: out of the rig, it keeps its layers for Start Looper to
+    /// play on, as a hardware looper's Stop does, leaving out the one
+    /// armed or being recorded; Clear lets them go.
     func stop() {
+        guard isOn else { return }
+        leaveTheRig()
         do {
-            try engagement.stop()
+            try engagement.stop(at: phase, layers: layers)
         } catch {
-            // Off already: nothing in the rig to take out.
-            return
+            Mistake.report("The looper in the rig refused to stop: \(error)")
         }
-        takeOut()
+        settleOutOfTheRig()
     }
 
-    /// A track for the looper to play in, rendered here as it polls.
-    private func newTrack() -> LoopTrack {
-        LoopTrack(sampleRate: play.outputSampleRate)
+    /// Stops the looper and lets its layers go, as someone else comes to
+    /// practice: what one person played isn't looped for another.
+    func stopAndClear() {
+        stop()
+        guard case .stopped = engagement else { return }
+        clear()
     }
 
-    /// A looper put in the rig's engine, recording as `throughRig` says.
-    private func attachedLooper() -> RigLooper {
-        let looper = RigLooper(sampleRate: play.outputSampleRate)
-        play.attach(looper, wet: throughRig)
-        return looper
+    /// What plays the looper in the rig: the one it kept as it stopped,
+    /// or a new one, put in.
+    private func intoTheRig() -> BackEnd {
+        switch backEnd ?? newBackEnd() {
+        case .rig(let looper):
+            play.attach(looper, wet: throughRig)
+            return .rig(looper)
+        case .offline(let track, _):
+            return .offline(track, stopsTaken: play.stops)
+        }
     }
 
-    /// Takes the looper out of the rig's engine, emptied.
-    private func takeOut() {
+    /// A looper with nothing recorded, for the rig's engine or, offline,
+    /// rendered here as it polls.
+    private func newBackEnd() -> BackEnd {
+        let rate = play.outputSampleRate
+        return offline
+            ? .offline(LoopTrack(sampleRate: rate), stopsTaken: play.stops)
+            : .rig(RigLooper(sampleRate: rate))
+    }
+
+    /// Takes the looper out of the rig's engine, its clock stopped, and
+    /// takes its reading, final now: a layer armed or being recorded is
+    /// left out as it goes in again.
+    private func leaveTheRig() {
         following?.cancel()
         following = nil
         polling?.cancel()
+        // The rig's engine tells its looper as it takes it out.
         play.detachLooper()
+        readLooper()
+        if case .offline(let track, _) = backEnd {
+            track.rigStopped(recordsAsked: control.record)
+        }
+    }
+
+    /// Out of the rig: stopped, it shows the layers it keeps, the one
+    /// Stop cut left out; off, it is emptied.
+    private func settleOutOfTheRig() {
+        switch engagement {
+        case .stopped(let droppedLayer): if droppedLayer { phase = .looping }
+        case .off: empty()
+        case .engaged: break
+        }
+    }
+
+    /// Lets the looper and its layers go.
+    private func empty() {
         backEnd = nil
         phase = .empty
         layers = 0
@@ -251,9 +291,18 @@ final class LooperModel {
         sendControl()
     }
 
+    /// Empties the looper: in the rig, from its next block; stopped,
+    /// letting the layers it kept go at once.
     func clear() {
-        control.clear += 1
-        sendControl()
+        do {
+            try engagement.clear()
+            empty()
+        } catch .alreadyOn {
+            control.clear += 1
+            sendControl()
+        } catch {
+            Mistake.report("Clear was pressed for a looper with no layers: \(error)")
+        }
     }
 
     /// Tells the looper what it is asked; a track rendered here is told
@@ -329,5 +378,42 @@ final class LooperModel {
             layers = track.layerCount
         case nil: break
         }
+    }
+}
+
+/// Loopers in states a preview can't wait for, each on a track rendered
+/// here, as offline.
+extension LooperModel {
+    /// A looper in `play`'s rig with nothing started, on a track rendered
+    /// here: for a preview of a pause ``start()`` can't reach offline, as
+    /// an offline rig never loses its input.
+    static func inRig(of play: PlayModel) -> LooperModel {
+        let looper = LooperModel(play: play, offline: true)
+        looper.backEnd = .offline(
+            LoopTrack(sampleRate: play.outputSampleRate), stopsTaken: play.stops)
+        looper.engagement = .engaged(droppedLayer: false, rigStopsSeen: play.stops)
+        return looper
+    }
+
+    /// A looper stopped with `layers` one-bar layers of silence kept, on a
+    /// track rendered here: for a preview, which can't wait for them to
+    /// be played.
+    static func stopped(in play: PlayModel, layers: Int) -> LooperModel {
+        let looper = LooperModel(play: play, offline: true)
+        looper.bars = 1
+        let track = LoopTrack(sampleRate: play.outputSampleRate)
+        let bar = LoopTrack.framesPerBar(bpm: looper.bpm, sampleRate: track.sampleRate)
+        var silence = [Float](repeating: 0, count: bar)
+        for _ in 0..<layers {
+            looper.control.record += 1
+            // On the next bar, then a bar long.
+            for _ in 0..<2 {
+                silence.withUnsafeMutableBufferPointer { track.render(looper.control, into: $0) }
+            }
+        }
+        looper.backEnd = .offline(track, stopsTaken: play.stops)
+        looper.engagement = .stopped(droppedLayer: false)
+        looper.readLooper()
+        return looper
     }
 }

@@ -4,7 +4,8 @@ import Testing
 /// The looper in the rig: it starts only in a rig that plays, waits with
 /// its layers as the rig stops, and plays on as it starts. It counts the
 /// rig's stops, so one it never saw, stopped and started again before it
-/// looked, still leaves out the layer it cut.
+/// looked, still leaves out the layer it cut. Stopped, it keeps its layers
+/// out of the rig, as a hardware looper's Stop keeps its loop, until Clear.
 struct LooperEngagementTests {
     @Test func theLooperStartsInARigThatPlays() throws {
         // Arrange
@@ -43,24 +44,103 @@ struct LooperEngagementTests {
         LooperEngagement.engaged(droppedLayer: false, rigStopsSeen: 0),
         .engaged(droppedLayer: true, rigStopsSeen: 2),
     ])
-    func stoppingTakesTheLooperOutOfTheRig(engagement: LooperEngagement) throws {
+    func stoppingTakesTheLooperOutOfTheRigKeepingItsLayers(
+        engagement: LooperEngagement
+    ) throws {
         // Arrange
         var stopped = engagement
 
         // Act
-        try stopped.stop()
+        try stopped.stop(at: .looping, layers: 2)
 
         // Assert
-        #expect(stopped == .off)
+        #expect(stopped == .stopped(droppedLayer: false))
         #expect(!stopped.isOn)
     }
 
-    @Test func aLooperOffRefusesToStop() {
+    @Test(arguments: [LoopTrack.Phase.armed, .recording])
+    func stoppingLeavesOutALayerArmedOrBeingRecorded(phase: LoopTrack.Phase) throws {
         // Arrange
-        var engagement = LooperEngagement.off
+        var engagement = LooperEngagement.engaged(droppedLayer: false, rigStopsSeen: 0)
+
+        // Act: an overdub cut by Stop
+        try engagement.stop(at: phase, layers: 1)
+
+        // Assert: the first layer kept, the overdub not
+        #expect(engagement == .stopped(droppedLayer: true))
+    }
+
+    @Test(arguments: [LoopTrack.Phase.empty, .armed, .recording])
+    func stoppingWithNoLayerFinishedTurnsTheLooperOff(phase: LoopTrack.Phase) throws {
+        // Arrange
+        var engagement = LooperEngagement.engaged(droppedLayer: false, rigStopsSeen: 0)
+
+        // Act
+        try engagement.stop(at: phase, layers: 0)
+
+        // Assert: nothing to keep
+        #expect(engagement == .off)
+    }
+
+    @Test(arguments: [LooperEngagement.off, .stopped(droppedLayer: false)])
+    func aLooperOutOfTheRigRefusesToStop(engagement: LooperEngagement) {
+        // Arrange
+        var outside = engagement
 
         // Act & Assert
-        #expect(throws: LooperEngagement.Refusal.alreadyOff) { try engagement.stop() }
+        #expect(throws: LooperEngagement.Refusal.alreadyOff) {
+            try outside.stop(at: .looping, layers: 1)
+        }
+        #expect(outside == engagement)
+    }
+
+    @Test func aStoppedLooperGoesBackIntoARigThatPlays() throws {
+        // Arrange: stopped as an overdub was cut
+        var engagement = LooperEngagement.stopped(droppedLayer: true)
+
+        // Act
+        try engagement.start(rigPlaying: true, rigStops: 4)
+
+        // Assert: in the rig, its layers to play on
+        #expect(engagement == .engaged(droppedLayer: false, rigStopsSeen: 4))
+        #expect(engagement.isOn)
+    }
+
+    @Test func aStoppedLooperKeepsItsLayersInARigThatCantPlay() {
+        // Arrange
+        var engagement = LooperEngagement.stopped(droppedLayer: false)
+
+        // Act & Assert
+        #expect(throws: LooperEngagement.Refusal.rigNotPlaying) {
+            try engagement.start(rigPlaying: false, rigStops: 0)
+        }
+        #expect(engagement == .stopped(droppedLayer: false))
+    }
+
+    @Test func clearingAStoppedLooperLetsItsLayersGo() throws {
+        // Arrange
+        var engagement = LooperEngagement.stopped(droppedLayer: false)
+
+        // Act
+        try engagement.clear()
+
+        // Assert
+        #expect(engagement == .off)
+    }
+
+    @Test(arguments: [
+        (LooperEngagement.off, LooperEngagement.Refusal.nothingKept),
+        (.engaged(droppedLayer: false, rigStopsSeen: 0), .alreadyOn),
+    ])
+    func clearIsRefusedWithNothingKeptOrInTheRig(
+        engagement: LooperEngagement, refusal: LooperEngagement.Refusal
+    ) {
+        // Arrange: in the rig, its render thread clears its layers
+        var cleared = engagement
+
+        // Act & Assert
+        #expect(throws: refusal) { try cleared.clear() }
+        #expect(cleared == engagement)
     }
 
     @Test(arguments: [
@@ -117,9 +197,10 @@ struct LooperEngagementTests {
         #expect(engagement == .engaged(droppedLayer: true, rigStopsSeen: 1))
     }
 
-    @Test func aLooperOffIgnoresTheRig() {
+    @Test(arguments: [LooperEngagement.off, .stopped(droppedLayer: true)])
+    func aLooperOutOfTheRigIgnoresTheRig(outside: LooperEngagement) {
         // Arrange
-        var engagement = LooperEngagement.off
+        var engagement = outside
 
         // Act
         let stopped = engagement.followRig(stops: 1, playing: false, at: .recording)
@@ -128,6 +209,6 @@ struct LooperEngagementTests {
         // Assert
         #expect(stopped == .unchanged)
         #expect(started == .unchanged)
-        #expect(engagement == .off)
+        #expect(engagement == outside)
     }
 }

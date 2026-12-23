@@ -92,46 +92,79 @@ struct LooperView: View {
         .disabled(!model.isEmpty)
     }
 
-    /// The disclosure's title: whether the looper is on or paused, so
-    /// closing it can't hide a loop that plays or waits for the amp.
+    /// The disclosure's title: whether the looper is on, paused or
+    /// stopped, so closing it can't hide a loop that plays, waits for the
+    /// amp or keeps its layers.
     private var title: String {
         switch model.power {
         case .off: "Looper"
         case .on: "Looper: on"
+        case .stopped: "Looper: stopped"
         case .paused: "Looper: paused"
         }
     }
 
     @ViewBuilder
     private var buttons: some View {
-        if model.isOn {
-            // Paused, its clock stops with the amp: only Stop Looper acts.
-            let isPaused = model.power != .on
+        switch model.power {
+        case .off:
+            startButton
+        case .stopped(let droppedLayer):
+            // As a hardware looper's Stop: the loop is kept until Clear.
             HStack(spacing: 12) {
-                Button(model.layers == 0 ? "Record" : "Overdub", systemImage: "record.circle") {
-                    model.record()
-                }
-                .disabled(isPaused || model.phase == .armed || model.phase == .recording)
-                Button("Undo", systemImage: "arrow.uturn.backward") { model.undo() }
-                    .disabled(isPaused || model.layers == 0)
+                startButton
                 Button("Clear", systemImage: "trash") { model.clear() }
-                    .disabled(isPaused || model.layers == 0)
-                Button("Stop Looper", systemImage: "stop.fill") { model.stop() }
             }
-            if case .paused(let reason, let droppedLayer) = model.power {
-                LooperPauseNote(
-                    reason: reason, droppedLayer: droppedLayer, layers: model.layers,
-                    switchName: model.rigSwitchName, turnOnTitle: model.rigToggleTitle,
-                    turnOn: model.turnRigOn)
-            } else {
-                Text(status)
-            }
-        } else {
-            Button("Start Looper", systemImage: "repeat") {
-                starting()
-                model.start()
-            }
+            Text(Self.stopped(droppedLayer: droppedLayer, layers: model.layers))
+                .fixedSize(horizontal: false, vertical: true)
+        case .on, .paused:
+            inTheRig
         }
+    }
+
+    private var startButton: some View {
+        Button("Start Looper", systemImage: "repeat") {
+            starting()
+            model.start()
+        }
+    }
+
+    /// Record, Undo, Clear and Stop Looper, and what it is doing.
+    @ViewBuilder
+    private var inTheRig: some View {
+        // Paused, its clock stops with the amp: only Stop Looper acts.
+        let isPaused = model.power != .on
+        HStack(spacing: 12) {
+            Button(model.layers == 0 ? "Record" : "Overdub", systemImage: "record.circle") {
+                model.record()
+            }
+            .disabled(isPaused || model.phase == .armed || model.phase == .recording)
+            Button("Undo", systemImage: "arrow.uturn.backward") { model.undo() }
+                .disabled(isPaused || model.layers == 0)
+            Button("Clear", systemImage: "trash") { model.clear() }
+                .disabled(isPaused || model.layers == 0)
+            Button("Stop Looper", systemImage: "stop.fill") { model.stop() }
+        }
+        if case .paused(let reason, let droppedLayer) = model.power {
+            LooperPauseNote(
+                reason: reason, droppedLayer: droppedLayer, layers: model.layers,
+                switchName: model.rigSwitchName, turnOnTitle: model.rigToggleTitle,
+                turnOn: model.turnRigOn)
+        } else {
+            Text(status)
+        }
+    }
+
+    /// What a stopped looper keeps, and the way on: "Stopped. Your 2
+    /// layers are kept: Start Looper plays them again, and Clear removes
+    /// them."
+    static func stopped(droppedLayer: Bool, layers: Int) -> String {
+        let kept =
+            layers == 1
+            ? "Your 1 layer is kept: Start Looper plays it again, and Clear removes it."
+            : "Your \(layers) layers are kept: Start Looper plays them again, and Clear removes them."
+        let leftOut: String? = droppedLayer ? "The layer being recorded wasn't kept." : nil
+        return ["Stopped.", leftOut, kept].compactMap(\.self).joined(separator: " ")
     }
 
     /// What it is doing while on.
@@ -174,6 +207,15 @@ struct LooperView: View {
     play.toggle()
     UserDefaults.previews.set(true, forKey: AppSettings.showsLooper)
     return LooperView(model: looper, starting: {})
+        .frame(width: 720, alignment: .leading)
+        .padding()
+}
+
+#Preview("Looper stopped, 2 layers kept") {
+    let play = PlayModel(
+        journal: PreviewLibrary.inMemoryJournal(), problems: LibraryProblems(), offline: true)
+    UserDefaults.previews.set(true, forKey: AppSettings.showsLooper)
+    return LooperView(model: LooperModel.stopped(in: play, layers: 2), starting: {})
         .frame(width: 720, alignment: .leading)
         .padding()
 }

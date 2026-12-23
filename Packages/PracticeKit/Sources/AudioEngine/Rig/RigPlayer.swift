@@ -115,14 +115,17 @@ public final class RigPlayer {
         try restart(ifRunning: wasRunning)
     }
 
-    /// Stops the looper and takes it out of the engine. Throws, and stops,
-    /// when the rig was playing and can't start again.
+    /// Stops the looper and takes it out of the engine, telling it its
+    /// clock stopped: put in again, it leaves out the layer armed or being
+    /// recorded, as after the rig's stop. Throws, and stops, when the rig
+    /// was playing and can't start again.
     public func detachLooper() throws {
         guard let source = looperSource else { return }
         let wasRunning = isRunning
         engine.stop()
         disconnectCapture()
         engine.detach(source)
+        looper?.rigStopped()
         looperSource = nil
         looper = nil
         try restart(ifRunning: wasRunning)
