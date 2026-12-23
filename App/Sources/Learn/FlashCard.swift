@@ -130,15 +130,16 @@ struct FlashCard: View {
     }
 
     /// The cards due that wait for the page to turn, as this page shows
-    /// their answers: "1 card due is about G major, so it waits until you
-    /// choose another key: this page shows its answer."
+    /// their answers: "1 card due waits until you choose another key: this
+    /// page shows its answer." Not "about G major": beside G major, "What
+    /// is the IV chord in D major?" waits too, as G is its answer.
     private var waiting: String? {
         let count = model.dueHeldBack
         guard count > 0 else { return nil }
         let other = model.showing == .keys ? "another key" : "another mode"
         return count == 1
-            ? "1 card due is about \(model.pageName), so it waits until you choose \(other): this page shows its answer."
-            : "\(count) cards due are about \(model.pageName), so they wait until you choose \(other): this page shows their answers."
+            ? "1 card due waits until you choose \(other): this page shows its answer."
+            : "\(count) cards due wait until you choose \(other): this page shows their answers."
     }
 
     /// "New card" for a card not yet answered, else how often it comes
