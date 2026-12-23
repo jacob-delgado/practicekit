@@ -221,12 +221,7 @@ final class WhoIsPracticingUITests: UITestCase {
         app.finishSession()
         app.sheets.buttons["Done"].click()
         app.outlines["Songs"].staticTexts["Song A"].click()
-        XCTAssertTrue(app.buttons["Record"].appears(within: 10))
-        app.typeKey("r", modifierFlags: [])
-        XCTAssertTrue(app.buttons["Stop Recording"].appears(within: 5))
-        // Recording a moment, so the take holds sound to keep.
-        sleep(2)
-        app.typeKey("r", modifierFlags: [])
+        app.recordTheSongToItsEnd()
         app.menuBars.menuBarItems["File"].click()
         app.menuItems["Review This Week’s Report"].click()
         let review = app.windows.matching(NSPredicate(format: "title BEGINSWITH 'Review'"))
