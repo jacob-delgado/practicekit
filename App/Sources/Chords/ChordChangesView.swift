@@ -173,7 +173,9 @@ private struct ShapesTab: View {
             .popover(isPresented: $isEditing, arrowEdge: .bottom) {
                 ProgressionEditor(
                     text: $text, problem: model.chordsProblem, save: saveChords,
-                    cancel: { isEditing = false })
+                    cancel: { isEditing = false }
+                )
+                .popoverNamed("The song's chords")
             }
         }
         if let suggestion = model.suggestion {

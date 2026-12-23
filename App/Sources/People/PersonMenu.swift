@@ -94,9 +94,7 @@ private struct PersonChooser: View {
         }
         .padding(12)
         .frame(minWidth: 220)
-        // Named for VoiceOver to say what opened: SwiftUI leaves a
-        // popover's own window without a name.
-        .background(WindowReader { $0.setAccessibilityLabel("Who's practicing") })
+        .popoverNamed("Who's practicing")
     }
 
     /// What's left to do while a session holds who's practicing, and the

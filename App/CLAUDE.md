@@ -464,6 +464,11 @@ The root's binding references apply; these are the decisions already made:
   (`.accessibilityElement(children: .contain)` plus a label), applied after
   layout modifiers like `.frame`, which otherwise wrap it in an unlabeled
   group.
+- A popover's content names it with `.popoverNamed(_:)` ("Song
+  status"): SwiftUI leaves a popover's own window without a name, which
+  VoiceOver can't say and the audit fails ("Element has no
+  description"), and a label on its content doesn't name the window. A
+  test that opens one audits it open.
 - Full keyboard access, VoiceOver and Reduce Motion work.
 - `app.auditAccessibility()` (in `App/UITests/AccessibilityAudit.swift`) runs
   Apple's audit and ignores only what the app cannot change:
