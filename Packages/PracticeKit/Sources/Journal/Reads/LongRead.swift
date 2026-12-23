@@ -86,3 +86,23 @@ struct SliceSize {
         sessions = min(max(Int(fitting), 1), Self.most)
     }
 }
+
+/// The days a slice of a long read by day spans, sized by how long the
+/// last slice took, aiming at ``SliceSize/aim``, as days differ in their
+/// rows and Macs in their speed.
+struct DaySpan {
+    private static let longest = 4_096
+
+    /// The days the next slice spans: few to start, as the file may be
+    /// cold.
+    private(set) var days: Int
+
+    /// Sizes the next slice by how long one of the span now took.
+    mutating func adjust(took: Duration) {
+        guard took > .zero else {
+            days = min(days * 2, Self.longest)
+            return
+        }
+        days = min(max(Int(Double(days) * (SliceSize.aim / took)), 1), Self.longest)
+    }
+}

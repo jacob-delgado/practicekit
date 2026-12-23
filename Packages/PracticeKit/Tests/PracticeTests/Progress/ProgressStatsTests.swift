@@ -174,12 +174,17 @@ struct StreakTests {
         #expect(streak.current == 0 && streak.longest == 3)
     }
 
-    @Test func practiceOnlyAfterTodayIsNoStreak() throws {
+    /// A sitting kept on a day after today's here, as one begun in Tokyo
+    /// is, read in Los Angeles the evening before: the streak runs to it.
+    @Test(arguments: [([2], 1, 1), ([1, 2, 3], 2, 3), ([1, 3], 2, 2)])
+    func aDayKeptAfterTodayCountsInTheStreak(
+        practiced: [Int], today: Int, run: Int
+    ) throws {
         // Act
-        let streak = try Self.streak([2], today: 1)
+        let streak = try Self.streak(practiced, today: today)
 
         // Assert
-        #expect(streak == (0, 0))
+        #expect(streak == (run, run))
     }
 
     @Test func noPracticeIsNoStreak() throws {

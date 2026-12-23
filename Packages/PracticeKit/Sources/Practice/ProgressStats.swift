@@ -99,21 +99,24 @@ public enum GettingBetter {
 /// second within seven days of it ends the run.
 public enum Streak {
     /// The current run of practice days and the longest ever, as of
-    /// `today`; both count practice days, not calendar days. Today isn't
-    /// missed until it ends.
+    /// `today`, or of the newest day practiced when that is later, as a
+    /// day kept where a session began can be after today's here, once a
+    /// flight west crossed the date line; both count practice days, not
+    /// calendar days. Today isn't missed until it ends.
     public static func days(
         practiced: Set<DayNumber>, today: DayNumber
     ) -> (current: Int, longest: Int) {
         let days = Set(practiced.map(\.rawValue))
-        guard let first = days.min(), first <= today.rawValue else { return (0, 0) }
+        guard let first = days.min(), let newest = days.max() else { return (0, 0) }
+        let last = max(today.rawValue, newest)
         var run = 0
         var longest = 0
         var lastMissed: Int?
-        for day in first...today.rawValue {
+        for day in first...last {
             if days.contains(day) {
                 run += 1
                 longest = max(longest, run)
-            } else if day < today.rawValue, run > 0 {
+            } else if day < last, run > 0 {
                 if let lastMissed, day - lastMissed < 7 {
                     run = 0
                 }

@@ -65,8 +65,9 @@ maps the rest.
   which the refusal of a row for someone being removed reads.
 - **A read too long for one turn runs a few sessions at a time**
   (`Reads/Journal+LongRead.swift`; Progress's range of sessions, and
-  its tempo lines' day summaries, a span of days a slice
-  (`Reads/Journal+TempoChartRead.swift`); the Journal page's block, a
+  its tempo lines' day summaries and the streak's practice days, a span
+  of days a slice (`Reads/Journal+TempoChartRead.swift`,
+  `Reads/Journal+PracticeDaysRead.swift`); the Journal page's block, a
   few weeks a part; the player's time with its song, hundreds of
   sessions or plays a slice): in a throwaway
   `readingContext()`, made on the main actor for the read, that
