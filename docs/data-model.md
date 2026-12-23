@@ -735,9 +735,13 @@ plays.
 
 - `song SessionStep.itemSection`: a step's part is of its session's song.
 - `song RepRecord.coveredSection`: a rep's section is of the song its step
-  plays (a review's, the song reviewed).
+  plays (a review's, the song reviewed), while it plays one. A review
+  moved to another song once its runs were played is left on no song
+  (`change(stepAt:of:to:)`), and its runs keep the part they were played
+  over.
 - `song RunThroughRecord.part` and `song RunThroughRecord.slippedPart`:
-  a run through's parts are of the song its step reviews.
+  a run through's parts are of the song its step reviews, while it
+  reviews one.
 - `song SectionDaySummary.sectionID`: a section's summary names a
   section of its song, retired or not, and leaves out a person being
   removed.

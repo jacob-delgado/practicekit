@@ -141,6 +141,38 @@ struct InvariantTests {
         #expect(violations.map(\.rule) == ["face RunThroughRecord.rep"])
     }
 
+    /// A review moved to another song once its runs were played is left
+    /// on no song (``Journal/change(stepAt:of:to:)``): its runs keep the
+    /// part of the song they were played over.
+    @Test func aReviewLeftOnNoSongKeepsThePartItsRunsWerePlayedOver() throws {
+        // Arrange: Sam's review of Song B's bridge, in a session on Song A
+        let journal = try Journal(storage: .inMemory)
+        let (song, reviewed) = (SongID(), SongID())
+        try journal.know(song, reviewed)
+        let bridge = try journal.section("Bridge", of: reviewed)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let session = try journal.startSession(
+            for: sam, song: song,
+            steps: [SessionStep.Plan(step: .review, minutes: 10, item: .song(reviewed))], at: .now)
+        let review = try #require(session.orderedSteps.first)
+        try journal.recordRep(
+            clean: false, coldRun: false, tempo: .song(atBPM: 90),
+            covering: .section(id: bridge, name: "Bridge"),
+            over: RepLoop(seconds: 0...10, leeway: 1), in: review, at: session.startedAt + 60)
+        let part = ReviewRun.Part(id: bridge, name: "Bridge")
+        try journal.keepRunThrough(
+            ReviewRun.Rating(kind: .review, part: part, ending: .stopped, slippedIn: part),
+            ofRunAt: session.startedAt + 60, in: review)
+
+        // Act
+        try journal.change(stepAt: 0, of: session, to: .song(song))
+
+        // Assert
+        let broken = try journal.invariantViolations().map(\.rule)
+        #expect(broken == [])
+        #expect(review.orderedReps.map(\.coverage) == [.section(id: bridge, name: "Bridge")])
+    }
+
     /// A session's day, and a play's, is one its start falls on
     /// somewhere, from UTC-12 to UTC+14. One kept by a calendar in a time
     /// zone no place keeps, the app's mistake, is found here.
