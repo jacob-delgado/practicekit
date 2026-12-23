@@ -80,4 +80,24 @@ struct LibraryLocationTests {
         // Assert
         #expect(hasTrash)
     }
+
+    /// Whether another folder is on the library's disk, as the separator's
+    /// download counts against the library's free space only there.
+    @Test func aFolderIsOnTheLibraryDiskOnlyWhenItIs() async throws {
+        // Arrange: a library not made yet, beside a folder that is
+        let folder = try TemporaryFolder()
+        defer { folder.remove() }
+        let library = LibraryLocation(folder: folder.url.appending(path: "Library/PracticeKit"))
+        let beside = folder.url.appending(path: "Models", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: beside, withIntermediateDirectories: true)
+
+        // Act
+        let shares = (
+            await library.isOnTheDisk(of: beside),
+            await library.isOnTheDisk(of: URL(filePath: "/dev", directoryHint: .isDirectory))
+        )
+
+        // Assert: the devices' disk is another
+        #expect(shares == (true, false))
+    }
 }

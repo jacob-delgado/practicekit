@@ -445,3 +445,19 @@ struct LoadOnFirstUseSeparator: StemSeparating {
         try await model.separate(audio, for: importer, progress: progress)
     }
 }
+
+extension SeparationModel {
+    /// How many bytes of the download are still to come: all of them
+    /// until it begins, or after it failed, the rest while it runs or is
+    /// paused, none once it is in, or when there is no folder for it.
+    public var downloadStillToCome: Int64 {
+        switch state {
+        case .missing, .downloadFailed: downloadBytes
+        case .downloading(let done), .paused(let done): Int64(Double(downloadBytes) * (1 - done))
+        case .checking, .ready, .verifying, .wontStart, .noFolder: 0
+        }
+    }
+
+    /// The folder the model is kept in; nil when there is none.
+    public var folder: URL? { store?.folder }
+}

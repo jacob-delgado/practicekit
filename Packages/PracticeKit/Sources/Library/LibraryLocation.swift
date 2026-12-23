@@ -72,6 +72,26 @@ public struct LibraryLocation: Equatable, Sendable {
         }
     }
 
+    /// Whether `item` is on the library's disk, each judged at its
+    /// nearest folder there is: true when either disk won't say, as most
+    /// libraries are on the Mac itself, beside everything else. It reads
+    /// the disk, so it runs off the caller's actor.
+    @concurrent
+    public func isOnTheDisk(of item: URL) async -> Bool {
+        let disks = [Self.nearestFolder(to: folder), Self.nearestFolder(to: item)].map {
+            var nearest = $0
+            nearest.removeAllCachedResourceValues()
+            do {
+                return try nearest.resourceValues(forKeys: [.volumeURLKey]).volume
+            } catch {
+                // Unknown: taken to be the Mac's own, where most are.
+                return nil
+            }
+        }
+        guard let library = disks[0], let other = disks[1] else { return true }
+        return library.standardizedFileURL == other.standardizedFileURL
+    }
+
     /// The bytes free for songs on the library's disk, measured at its
     /// folder or, before that is made, the nearest folder above it; nil
     /// when the disk won't say. It reads the disk, so it runs off the
@@ -96,8 +116,11 @@ public struct LibraryLocation: Equatable, Sendable {
 
     /// The library's folder or, before that is made, the nearest folder
     /// above it.
-    private func nearestFolder() -> URL {
-        var nearest = folder
+    private func nearestFolder() -> URL { Self.nearestFolder(to: folder) }
+
+    /// `item`, or the nearest folder above it that is there.
+    private static func nearestFolder(to item: URL) -> URL {
+        var nearest = item
         while !FileManager.default.fileExists(atPath: nearest.path(percentEncoded: false)),
             nearest.pathComponents.count > 1
         {
