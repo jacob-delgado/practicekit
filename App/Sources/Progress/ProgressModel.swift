@@ -234,7 +234,7 @@ final class ProgressModel {
             : DayAxis(lastDays: range.days, dataDays: [], today: now, calendar: calendar)
                 .domain.lowerBound
         let span = DateInterval(start: start, end: now)
-        let (history, sessions) = try await readSessions(into: &figures, for: person, in: span)
+        let sessions = try await readSessions(into: &figures, for: person, in: span)
         let practiced = Set(try journal.practiceDays(for: person, in: all, calendar: calendar).keys)
         figures.streak = Streak.days(practiced: practiced, today: DayNumber(now, in: calendar))
         let lessonDays = try journal.lessonDays(for: person, in: span, calendar: calendar)
@@ -243,7 +243,8 @@ final class ProgressModel {
         // days.
         let places = try journal.songPlaces(for: person)
         figures.songsByStatus = Self.byStatus(places.statuses)
-        figures.tempo = readTempo(history, canPlay: places.canPlayDates, in: span)
+        figures.tempo = try await readTempo(
+            of: person, canPlay: places.canPlayDates, in: span, now: now)
         figures.scaleStages = Self.scaleStages(
             try journal.scaleFacts(for: person, rules: AppSettings.rules))
         figures.cards = try Self.cardTally(of: person, in: journal)
@@ -274,16 +275,15 @@ final class ProgressModel {
         return figures
     }
 
-    /// `person`'s tempo history, ever, and their sessions in `span`, read a
-    /// few sessions at a time; the sessions' totals and charts into
-    /// `figures`.
+    /// `person`'s sessions in `span`, read a few at a time; their totals
+    /// and charts into `figures`.
     private func readSessions(
         into figures: inout ProgressFigures, for person: Person, in span: DateInterval
-    ) async throws -> (TempoHistory, RangeFigures) {
+    ) async throws -> RangeFigures {
         var sessions = RangeFigures(span: span, calendar: calendar)
-        let history = try await journal.tempoHistory(
-            of: person, before: span.end, inARow: AppSettings.rules.cleanToPass,
-            calendar: calendar, each: { [journal] in sessions.add($0, from: journal) },
+        try await journal.readSliceBySlice(
+            of: person, before: span.end, calendar: calendar,
+            each: { [journal] in sessions.add($0, from: journal) },
             sessionsRead: { [weak self] in self?.noteRead($0) })
         let played = try journal.countedPlaySeconds(for: person, in: span, calendar: calendar)
         let minutes = Self.minutesByDay(sessions, playedSeconds: played, calendar: calendar)
@@ -294,7 +294,7 @@ final class ProgressModel {
         figures.sessionCount = sessions.count
         figures.minutesByDay = minutes
         figures.cleanBySession = sessions.clean
-        return (history, sessions)
+        return sessions
     }
 
     /// Each day's minutes practiced, in `sessions` and the plays counted
@@ -337,20 +337,16 @@ final class ProgressModel {
         session.orderedSteps.flatMap(\.orderedReps)
     }
 
-    /// The tempo chart over `interval` from a person's `history`, ever,
-    /// and when each song they can play came into Can play, charting the
-    /// line charted now if it still has a day in the range.
+    /// `person`'s tempo chart over `interval`, as of `now`, from their
+    /// day summaries, with when each song they can play came into Can
+    /// play, charting the line charted now if it still has a day in the
+    /// range.
     private func readTempo(
-        _ history: TempoHistory, canPlay: [SongID: Date], in interval: DateInterval
-    ) -> TempoChart {
-        // The history is every day's, whatever the range: how far past
-        // full speed a song is takes every day, and the range is a part
-        // of it.
-        let firstDay = calendar.startOfDay(for: interval.start)
-        let read = TempoChart.Read(
-            held: history.held, coldRuns: history.coldRuns,
-            coldRunsOverALoop: history.coldRunsOverALoop,
-            canPlay: canPlay, firstDay: firstDay)
+        of person: Person, canPlay: [SongID: Date], in interval: DateInterval, now: Date
+    ) async throws -> TempoChart {
+        let read = try await journal.tempoChartRead(
+            of: person, from: interval.start, canPlay: canPlay, asOf: now,
+            coldRunDaysToPass: AppSettings.rules.coldRunDaysToPass, calendar: calendar)
         return TempoChart(read, charting: figures.tempo.line, calendar: calendar)
     }
 

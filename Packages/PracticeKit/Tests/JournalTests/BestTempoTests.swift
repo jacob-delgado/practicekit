@@ -307,33 +307,6 @@ struct BestTempoTests {
             ])
     }
 
-    @Test func aDayWhoseColdRunWasOverALoopIsKeptApart() async throws {
-        // Arrange: Monday, the whole song's cold run; Tuesday, the chorus's
-        // alone; Wednesday, a plain loop's
-        let journal = try songsJournal()
-        let sam = try journal.addPerson(named: "Sam", role: .student)
-        try Self.practice(journal, sam, song: songA, at: Self.monday, reps: [], coldRun: 70)
-        for (day, covering) in [
-            (1.0, RepCoverage.section(id: chorusID, name: "Chorus")), (2.0, RepCoverage.loop),
-        ] {
-            let session = try journal.startSession(
-                for: sam, song: songA, steps: [(.song, 10)],
-                at: Self.monday + day * 86_400, calendar: Self.calendar)
-            let step = try #require(session.orderedSteps.first)
-            try journal.recordRep(
-                clean: true, coldRun: true, tempo: .song(atBPM: 80), covering: covering, in: step,
-                at: Self.monday + day * 86_400)
-            try journal.finish(session, at: Self.monday + day * 86_400 + 600, pausedSeconds: 0)
-        }
-
-        // Act
-        let read = try await journal.tempoHistory(
-            of: sam, before: Self.week.end, inARow: 5, calendar: Self.calendar)
-
-        // Assert
-        #expect(read.coldRunsOverALoop[songA] == [Self.monday + 86_400, Self.monday + 2 * 86_400])
-    }
-
     @Test func aSessionStillUnderWayHoldsItsTempoOnItsLine() throws {
         // Arrange: a session not yet finished, five clean of the chorus at
         // 84 after five of the whole song at 80

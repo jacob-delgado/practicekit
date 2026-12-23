@@ -27,7 +27,18 @@ struct PreviewLibrary {
     /// tempos, chord-change minutes, and the songs' statuses.
     static func practiced() -> PreviewLibrary {
         PreviewLibrary { journal, person in
-            try PreviewHistory(journal: journal, person: person).record()
+            try PreviewHistory(journal: journal, person: person, fullSpeeds: [:]).record()
+        }
+    }
+
+    /// The same three weeks, played as if `song`'s full speed were `bpm`:
+    /// each run at the tempo it was, `bpm` the song's full speed in the
+    /// journal, as a page showing it says.
+    static func practiced(asIf song: Song, wereAt bpm: Double) -> PreviewLibrary {
+        PreviewLibrary { journal, person in
+            try journal.confirmTempo(bpm, ofSong: song.id)
+            try PreviewHistory(journal: journal, person: person, fullSpeeds: [song.id: bpm])
+                .record()
         }
     }
 
@@ -204,6 +215,9 @@ extension PreviewLibrary {
 private struct PreviewHistory {
     let journal: Journal
     let person: Person
+    /// The full speed a song is played as if it had, by song, its runs
+    /// kept as shares of it.
+    let fullSpeeds: [SongID: Double]
 
     /// Days ago that had a session, oldest first.
     private static let practiceDays = [20, 19, 17, 16, 14, 12, 11, 9, 7, 6, 4, 3, 2, 1]
@@ -264,7 +278,7 @@ private struct PreviewHistory {
                         clean: rep == 0 ? coldRunIsClean : rep != 3, coldRun: rep == 0,
                         tempo: .played(
                             atBPM: tempoBPM + (held ? 4 : min(rep, 5)), by: step.kind,
-                            on: song.tempo),
+                            on: fullSpeeds[song.id].map { SongTempo(foundBPM: $0) } ?? song.tempo),
                         guitar: held ? .silent : .heard, in: step,
                         at: clock.addingTimeInterval(Double(rep) * 60))
                 }

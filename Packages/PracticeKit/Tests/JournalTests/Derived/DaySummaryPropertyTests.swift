@@ -22,7 +22,7 @@ struct DaySummaryPropertyTests {
     }()
 
     @Test(arguments: seeds)
-    func randomWritesKeepEachDaySummaryAsItsSessionsFold(seed: UInt64) throws {
+    func randomWritesKeepEachDaySummaryAsItsSessionsFold(seed: UInt64) async throws {
         // Arrange
         var history = try RandomHistory(seed: seed)
 
@@ -32,7 +32,8 @@ struct DaySummaryPropertyTests {
         // Assert: summaries as shipped
         #expect(try history.journal.invariantViolations() == [])
         for person in history.people {
-            #expect(try history.summarizedLines(of: person) == history.shippedLines(of: person))
+            #expect(
+                try await history.summarizedLines(of: person) == history.shippedLines(of: person))
         }
 
         // Act: end the rest, as the app's next open does
@@ -41,7 +42,8 @@ struct DaySummaryPropertyTests {
         // Assert: summaries and reviews as shipped
         #expect(try history.journal.invariantViolations() == [])
         for person in history.people {
-            #expect(try history.summarizedLines(of: person) == history.shippedLines(of: person))
+            #expect(
+                try await history.summarizedLines(of: person) == history.shippedLines(of: person))
             #expect(try history.keptReviews(of: person) == history.shippedReviews(of: person))
         }
     }
@@ -74,7 +76,8 @@ struct DaySummaryPropertyTests {
         #expect(journal.derivedFactsAreCurrent(for: sam))
         #expect(try journal.invariantViolations() == [])
         for person in history.people {
-            #expect(try history.summarizedLines(of: person) == history.shippedLines(of: person))
+            #expect(
+                try await history.summarizedLines(of: person) == history.shippedLines(of: person))
         }
 
         // Act: end the rest, as the app's next open does
@@ -114,5 +117,30 @@ struct ChartedLines: Equatable, CustomStringConvertible {
         }
         let cold = coldRuns.mapValues { $0.map(\.bpm) }
         return "held \(byDay(held)), fastest \(byDay(fastest)), cold \(cold)"
+    }
+}
+
+extension ChartedLines {
+    /// The days of `held` and the cold runs `coldRuns`, by line and day.
+    init(held: HeldTempoLines, coldRuns: [SongID: [ColdRunPoint]]) {
+        self.init()
+        for (song, days) in held.songs {
+            for day in days {
+                self.held[Day(song: song, section: nil, start: day.day)] = day.bpm
+            }
+        }
+        for (song, sections) in held.sections {
+            for section in sections {
+                for day in section.days {
+                    self.held[Day(song: song, section: section.id, start: day.day)] = day.bpm
+                }
+            }
+        }
+        for (line, days) in held.fastest {
+            for day in days {
+                fastest[Day(song: line.song, section: line.sectionID, start: day.day)] = day.bpm
+            }
+        }
+        self.coldRuns = coldRuns
     }
 }
