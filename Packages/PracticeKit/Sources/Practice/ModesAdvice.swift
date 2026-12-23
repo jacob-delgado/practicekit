@@ -1,4 +1,5 @@
 import Foundation
+import PracticeVocabulary
 import Theory
 
 extension TheoryLesson {
@@ -19,10 +20,10 @@ extension TheoryLesson {
         guard let left = stillToDo(done: done, passedScales: passedScales) else { return nil }
         let doneNow =
             scalesDone.count == foundations.count
-            ? "the \(spelledOut(foundations.count)) scales"
+            ? "the \(foundations.count.spelledOut) scales"
             : listing(withKeys: keysDone, scales: scalesDone)
         return
-            "Best after the Keys lessons and \(spelledOut(foundations.count)) scales. Done: \(doneNow). Still to do: \(left)."
+            "Best after the Keys lessons and \(foundations.count.spelledOut) scales. Done: \(doneNow). Still to do: \(left)."
             + open
     }
 
@@ -39,14 +40,6 @@ extension TheoryLesson {
         let scalesLeft = ScalePath.modesFoundations.filter { !passedScales.contains($0.id) }
         guard keysLeft || !scalesLeft.isEmpty else { return nil }
         return listing(withKeys: keysLeft, scales: scalesLeft)
-    }
-
-    /// "five": a count said in words, as in a sentence.
-    private static func spelledOut(_ count: Int) -> String {
-        let words = NumberFormatter()
-        words.numberStyle = .spellOut
-        words.locale = Locale(identifier: "en_US")
-        return words.string(from: count as NSNumber) ?? "\(count)"
     }
 
     private static func listing(withKeys: Bool, scales: [ScaleStep]) -> String {

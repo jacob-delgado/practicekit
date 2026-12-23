@@ -16,7 +16,8 @@ the journal keeps them (`SongFacts`, `FoundSong`, `SongTempo`, `SongKey`,
 `SectionID`, its chords `SongChords` and
 `ChordTimeline`, its lyrics `SongLyrics`, its tab `AdoptedTab`) with a
 run's and a goal's tempo (`RepTempo`, `TempoTarget`, and
-`TempoGoalUnit`, what a goal's tempo is typed in). It depends
+`TempoGoalUnit`, what a goal's tempo is typed in), and in `Words/` the
+English the modules' sentences share (`Int.spelledOut`). It depends
 only on Theory, the music's own values, so the journal can name them
 without importing Practice, Quiz, Library or AudioEngine. The package's
 `CLAUDE.md` still applies; this adds what holds here.
