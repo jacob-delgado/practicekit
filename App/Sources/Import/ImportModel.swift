@@ -1,5 +1,6 @@
 import Accessibility
 import AppKit
+import AudioEngine
 import Foundation
 import Library
 import Observation
@@ -23,6 +24,10 @@ final class ImportModel {
     @ObservationIgnored private var closing: (any NSObjectProtocol)?
     /// Each imported song's instruments, for hearing them.
     private(set) var previews: [ImportQueue.Item.ID: StemPreviewModel] = [:]
+    /// Whether each imported song has Match Your Tuner on, as its
+    /// settings say, read as it arrives: a song separated again keeps
+    /// its own, which its found pitch's words follow.
+    private(set) var matchesTuner: [ImportQueue.Item.ID: Bool] = [:]
     /// Whether the panel to choose files to import is open; closed, it
     /// asks for no song's file any longer.
     var isChoosingFiles = false {
@@ -141,6 +146,17 @@ final class ImportModel {
         runner.stop(id)
     }
 
+    /// Whether the song in `folder` has Match Your Tuner on.
+    private static func matchesTuner(_ folder: URL) -> Bool {
+        do {
+            return try SongSettings.load(from: folder).correctsTuning
+        } catch {
+            // Its settings can't be read, so the player opens it as set
+            // by default, which is what is said.
+            return SongSettings().correctsTuning
+        }
+    }
+
     /// Takes the song `id` off the list: a finished one, or one waiting
     /// that the person doesn't want imported. A song in the library stays.
     func remove(_ id: ImportQueue.Item.ID) {
@@ -176,6 +192,7 @@ final class ImportModel {
             preview.stop()
             previews[id] = nil
         }
+        matchesTuner = matchesTuner.filter { listed.contains($0.key) }
     }
 
     /// Whether "Tell me when each song is ready" can't work, as
@@ -263,6 +280,7 @@ final class ImportModel {
             if UITestLibrary.isActive { UITestImport.damageAStem(of: song.stems) }
         #endif
         previews[item.id] = StemPreviewModel(song.stems)
+        matchesTuner[item.id] = Self.matchesTuner(song.folder)
         onImported()
         say(sentence)
         if AppSettings.store.bool(forKey: Setting.notify) {

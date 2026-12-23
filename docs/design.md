@@ -2785,9 +2785,17 @@ suggestion the user takes is recorded.
   play sound. In Sound settings, choose your speakers or headphones,
   then press Listen again.", beside Open Sound Settings…, VoiceOver
   hearing it as it appears); found so far (tempo,
-  key, tuning, sections), the recording's pitch said as the player says
-  it ("18 cents flat of A = 440 Hz", "in tune with A = 440 Hz"), "A =
-  440 Hz" never broken across lines, and a tempo as "about 92 BPM", as
+  key, tuning, sections), the recording's pitch in plain words, from
+  the person's tuner ("a little flat" under 20 cents, "flat" from
+  there, "in tune with your tuner"), and once the song is in, what the
+  player does, as its Match Your Tuner is on or off ("; Match Your
+  Tuner tunes it to your tuner as it plays", "; turn on Match Your
+  Tuner to tune it to your tuner"), the
+  player's "Recorded 18 cents flat of A = 440 Hz." in its help, with
+  the tuner at another A how far from that too ("Recorded in tune with
+  A = 440 Hz: 8 cents flat of your tuner's A = 442 Hz."), so the words
+  and the figures agree, "A = 440 Hz" never broken across lines, and a
+  tempo as "about 92 BPM", as
   one found can be half or double the one played. The
   progress bar sits beside the words, or under them in a row narrower
   than 600 points (the smallest window's), where beside them it

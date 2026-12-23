@@ -51,8 +51,49 @@ public struct RecordingPitch: Equatable, Sendable {
         return "\(abs(cents)) cents \(cents > 0 ? "sharp" : "flat")"
     }
 
+    /// How it sits from the person's tuner, set `tuner` from A = 440 Hz,
+    /// in plain words: "in tune with your tuner"; or "a little flat"
+    /// (under ``aLittle`` cents), "flat" from there.
+    public func howItSits(fromTunerAt tuner: Semitones) -> String {
+        let move = correction(toTunerAt: tuner)
+        guard move != Semitones(0) else { return "in tune with your tuner" }
+        let cents = abs(move.value * 100)
+        return (cents < Self.aLittle ? "a little " : "") + (move.value < 0 ? "sharp" : "flat")
+    }
+
+    /// How it sits from the person's tuner (``howItSits(fromTunerAt:)``),
+    /// and what the player does about it: "; Match Your Tuner tunes it to
+    /// your tuner as it plays" while that is on (`matchesTuner`), as the
+    /// player then moves it (``correction(toTunerAt:)``), or "; turn on
+    /// Match Your Tuner to tune it to your tuner" while it's off; nothing
+    /// more in tune.
+    public func saidPlainly(tunerAt tuner: Semitones, matchesTuner: Bool) -> String {
+        let how = howItSits(fromTunerAt: tuner)
+        guard correction(toTunerAt: tuner) != Semitones(0) else { return how }
+        return how
+            + (matchesTuner
+                ? "; Match Your Tuner tunes it to your tuner as it plays"
+                : "; turn on Match Your Tuner to tune it to your tuner")
+    }
+
+    /// The cents a recording is off "a little" within: past it, a
+    /// musician hears it plainly off.
+    public static let aLittle = 20.0
+
     /// "18 cents flat of A = 440 Hz", or "in tune with A = 440 Hz".
     public var said: String {
         isInTune ? "in tune with \(Self.a440)" : "\(off) of \(Self.a440)"
+    }
+
+    /// How far it is from A = 440 Hz (``said``), then, with the person's
+    /// tuner set `tuner` from it, at `hertz`, how far from that: "in tune
+    /// with A = 440 Hz: 8 cents flat of your tuner's A = 442 Hz", so the
+    /// words that go from the tuner agree with the figures.
+    public func said(tunerAt tuner: Semitones, hertz: Int) -> String {
+        guard tuner != Semitones(0) else { return said }
+        let tunersA = "your tuner's A\u{00A0}=\u{00A0}\(hertz)\u{00A0}Hz"
+        let fromTuner = RecordingPitch(offset: Semitones(offset.value - tuner.value))
+        let how = fromTuner.isInTune ? "in tune with \(tunersA)" : "\(fromTuner.off) of \(tunersA)"
+        return "\(said): \(how)"
     }
 }

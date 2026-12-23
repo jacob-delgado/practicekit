@@ -23,8 +23,18 @@ struct ImportRow: View {
         var keepsSongsWaiting: Bool { self == .beingChecked || self == .notReady }
     }
 
+    /// The song's Match Your Tuner, which its found pitch's words follow.
+    enum MatchYourTuner {
+        /// Not known until the song is in: its pitch is said without what
+        /// the player does.
+        case notKnownYet
+        case on
+        case off
+    }
+
     let item: ImportQueue.Item
     let preview: StemPreviewModel?
+    var matchYourTuner = MatchYourTuner.notKnownYet
     /// What the separator does for the song as it reaches separating.
     let separator: Separator
     /// Whether Separate Again puts the song's mixes in the Trash: a disk
@@ -73,7 +83,7 @@ struct ImportRow: View {
                 Text(name).fontWeight(.medium)
                 Text(statusText)
                 if let foundText {
-                    Text(foundText)
+                    Text(foundText).help(foundPitch)
                 }
                 ForEach(item.concerns, id: \.explanation) { concern in
                     // Only the symbol is orange: orange text fails contrast.
@@ -186,20 +196,44 @@ struct ImportRow: View {
             + mixes
     }
 
-    /// What was found: the tempo and how far the recording sits from
-    /// A = 440 Hz, known in seconds while the instruments take minutes to
-    /// separate. Pitch, not tuning: a guitar's tuning is its strings. Said
-    /// as the player says it ("18 cents flat of A = 440 Hz"), never
-    /// "standard pitch", which reads as standard tuning.
+    /// What was found: the tempo and how the recording sits in pitch,
+    /// known in seconds while the instruments take minutes to separate.
+    /// Pitch, not tuning: a guitar's tuning is its strings. In plain
+    /// words, from the person's tuner ("a little flat"), and once in,
+    /// what the player does ("; Match Your Tuner tunes it to your tuner
+    /// as it plays"), the cents from A = 440 Hz in its help
+    /// (``foundPitch``), never "standard pitch", which reads as standard
+    /// tuning.
     private var foundText: String? {
         guard let found else { return nil }
         var parts: [String] = []
         if let tempo = found.tempoBPM {
             parts.append(TempoCertainty.estimated.said(Int(tempo.rounded())))
         }
-        if let offset = found.tuningOffset { parts.append(RecordingPitch(offset: offset).said) }
+        if let offset = found.tuningOffset {
+            let pitch = RecordingPitch(offset: offset)
+            let tuner = Semitones(AppSettings.tuningPitchOfA.semitonesFromStandard)
+            let said =
+                switch matchYourTuner {
+                case .notKnownYet: pitch.howItSits(fromTunerAt: tuner)
+                case .on: pitch.saidPlainly(tunerAt: tuner, matchesTuner: true)
+                case .off: pitch.saidPlainly(tunerAt: tuner, matchesTuner: false)
+                }
+            parts.append(said)
+        }
         let lead = item.status.isImported ? "Found: " : "Found so far: "
         return parts.isEmpty ? nil : lead + parts.joined(separator: ", ")
+    }
+
+    /// The pitch found, as a tuner says it: "Recorded 18 cents flat of
+    /// A = 440 Hz.", then, with the person's tuner at another A, from
+    /// that, as the plain words go from it; none before it is measured.
+    private var foundPitch: String {
+        guard let offset = found?.tuningOffset else { return "" }
+        let tuner = AppSettings.tuningPitchOfA
+        let said = RecordingPitch(offset: offset).said(
+            tunerAt: Semitones(tuner.semitonesFromStandard), hertz: tuner.shownHertz)
+        return "Recorded \(said)."
     }
 
     private var symbol: String {
@@ -286,7 +320,7 @@ struct ImportRow: View {
                 uniqueKeysWithValues: Stem.allCases.enumerated().map { index, stem in
                     (stem, StemPreviewModel.previewPeaks(beat: 4 + Double(index), level: 0.9))
                 })),
-        separator: .separatingIt, mixesGoToTheTrash: true,
+        matchYourTuner: .on, separator: .separatingIt, mixesGoToTheTrash: true,
         stop: {}, remove: {}, importAgain: { .nothing }, separateAgain: {}
     )
     .frame(width: 640)
