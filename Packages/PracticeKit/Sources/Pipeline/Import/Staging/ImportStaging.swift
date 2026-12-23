@@ -91,13 +91,18 @@ struct ImportStaging {
     /// Moves the tracks `newStems` into `song`, beside its own, which play
     /// on. The song's mixes, made from the old tracks, are put aside in
     /// its folder first, so an export never counts them as made, and put
-    /// back should the new tracks not move in.
+    /// back should the new tracks not move in. The working folder notes
+    /// where they went until the replacement ends, for a sweep after a
+    /// crash to settle them.
     func moveIn(_ newStems: URL, beside song: URL) throws -> Replacement {
         let placed = song.appending(path: newStems.lastPathComponent, directoryHint: .isDirectory)
         let old = SongFolder.stemsFolders(in: song)
         let mixes = SongFolder.mixes(in: song)
         let earlierMixes = Self.exists(mixes) ? SongFolder.earlierMixes(in: song) : nil
-        if let earlierMixes { try move(mixes, earlierMixes) }
+        if let earlierMixes {
+            try MixesAside(in: earlierMixes, notMadeFrom: placed).write(in: folder)
+            try move(mixes, earlierMixes)
+        }
         do {
             try move(newStems, placed)
         } catch {
@@ -115,6 +120,7 @@ struct ImportStaging {
         if let earlierMixes = replacement.earlierMixes {
             // A disk without a Trash keeps them aside: never deleted unasked.
             _ = Self.putInTheTrash(earlierMixes, named: "Earlier mixes of \(title)", trash: trash)
+            MixesAside.forget(in: folder)
         }
     }
 
@@ -130,6 +136,7 @@ struct ImportStaging {
         }
         if let earlierMixes = replacement.earlierMixes {
             putBack(earlierMixes, to: replacement.mixes)
+            MixesAside.forget(in: folder)
         }
     }
 
@@ -157,23 +164,26 @@ struct ImportStaging {
     }
 
     /// Ends the import's use of the folder, however it went: see
-    /// ``settle(_:trash:abandoning:)``.
+    /// ``settle(_:in:trash:abandoning:)``.
     private func clear() async {
-        _ = await Self.settle(folder, trash: trash, abandoning: songs)
+        _ = await Self.settle(folder, in: library, trash: trash, abandoning: songs)
         Self.inUse.withLock { _ = $0.remove(folder.lastPathComponent) }
     }
 
-    /// Settles the working folder `folder` of an import on this Mac that
-    /// has ended, or that a crash left: it is deleted, as what is left in
-    /// it is done with, new tracks never moved in or never named by the
-    /// journal, which importing again makes. A song whose folder is still
-    /// in it never moved into the library: `songs` forgets it first if it
-    /// was begun, and the folder stays for a later sweep if it can't.
-    /// Tracks an earlier build set aside there go to the Trash, never
-    /// deleted; on a disk without one, the folder stays for a later sweep.
-    /// Returns what it did.
+    /// Settles the working folder `folder` of an import into `library` on
+    /// this Mac that has ended, or that a crash left: it is deleted, as
+    /// what is left in it is done with, new tracks never moved in or never
+    /// named by the journal, which importing again makes. A song whose
+    /// folder is still in it never moved into the library: `songs` forgets
+    /// it first if it was begun, and the folder stays for a later sweep if
+    /// it can't. The mixes a replacement put aside go back or on, as the
+    /// journal names the tracks they were made from or not
+    /// (``settleMixesAside(of:in:trash:songs:)``). Tracks an earlier build
+    /// set aside there go to the Trash, never deleted; on a disk without
+    /// one, the folder stays for a later sweep. Returns what it did.
     static func settle(
-        _ folder: URL, trash: Trash, abandoning songs: any ImportedSongs
+        _ folder: URL, in library: LibraryLocation, trash: Trash,
+        abandoning songs: any ImportedSongs
     ) async -> SweptTracks {
         var swept = SweptTracks()
         if let song = songID(in: folder), exists(folder.appending(path: song.folderName)) {
@@ -185,6 +195,9 @@ struct ImportStaging {
                 return swept
             }
         }
+        guard await settleMixesAside(of: folder, in: library, trash: trash, songs: songs) else {
+            return swept
+        }
         let old = oldStems(in: folder)
         if exists(old) {
             guard let went = putInTheTrash(old, named: "Earlier tracks of a song", trash: trash)
@@ -193,6 +206,49 @@ struct ImportStaging {
         }
         fileManager.removeWorkingItem(at: folder)
         return swept
+    }
+
+    /// Settles the mixes a replacement in the working folder `folder` put
+    /// aside in its song's folder, in `library`, and a crash left there
+    /// (``MixesAside``): back as the song's while `songs` names the tracks
+    /// they were made from, else to the Trash, as ``keep(_:naming:)``
+    /// sends them, a disk without one keeping them aside. Returns false,
+    /// the folder kept for a later sweep, when the journal can't say which
+    /// tracks play.
+    private static func settleMixesAside(
+        of folder: URL, in library: LibraryLocation, trash: Trash, songs: any ImportedSongs
+    ) async -> Bool {
+        guard let aside = MixesAside.read(in: folder), let id = songID(in: folder) else {
+            return true
+        }
+        let song = SongFolder.folder(of: id, in: library)
+        let earlier = song.appending(path: aside.folder, directoryHint: .isDirectory)
+        guard exists(earlier) else { return true }
+        let facts: SongFacts?
+        do {
+            facts = try await songs.facts(of: [id])[id]
+        } catch {
+            // Which tracks play is unknown now: a later sweep settles them.
+            return false
+        }
+        let mixes = SongFolder.mixes(in: song)
+        if let facts, SongFolder.stems(facts.stemsID, in: song).lastPathComponent != aside.newStems
+        {
+            guard !exists(mixes) else {
+                _ = putInTheTrash(earlier, named: "Earlier mixes of \(facts.title)", trash: trash)
+                return true
+            }
+            do {
+                try fileManager.moveItem(at: earlier, to: mixes)
+            } catch {
+                // Aside they stay: Export makes them again, and none is lost.
+            }
+            return true
+        }
+        let title = facts?.title ?? "a song"
+        // A disk without a Trash keeps them aside: never deleted unasked.
+        _ = putInTheTrash(earlier, named: "Earlier mixes of \(title)", trash: trash)
+        return true
     }
 
     /// Puts `item` in the Trash, named `name` there, where the person can

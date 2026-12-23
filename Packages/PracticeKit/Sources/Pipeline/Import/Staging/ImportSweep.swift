@@ -102,9 +102,9 @@ struct ImportSweep {
     }
 
     /// Settles this Mac's working folder `folder`
-    /// (``ImportStaging/settle(_:trash:abandoning:)``).
+    /// (``ImportStaging/settle(_:in:trash:abandoning:)``).
     private func settle(_ folder: URL) async -> SweptTracks {
-        await ImportStaging.settle(folder, trash: trash, abandoning: songs)
+        await ImportStaging.settle(folder, in: library, trash: trash, abandoning: songs)
     }
 
     /// The working folders in a run's folder `run`: all it holds but its
