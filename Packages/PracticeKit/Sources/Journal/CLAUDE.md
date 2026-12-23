@@ -356,11 +356,17 @@ rows instead of a history.
   fingerprint, each write a function of the rows at its turn, so it
   restarts from the beginning when cut short. A slice is sized by how
   long the write before it took (`SliceSize`). The longest turn is a
-  save, not a slice: on the timed decade, on a cold journal, the 9th
-  and 31st writes' saves took 40–115 ms whatever they held (likely
-  SQLite moving its log into the file), and writes of a few
-  milliseconds' folding kept those saves while Ana's update doubled
-  (15 s to 28 s) and Sam's grew nearly sixfold. **When it moves:** by
+  save, not a slice: on the timed decade the 9th and 31st writes' saves
+  took 40–115 ms whatever they held, each right after Core Data's
+  `PostSaveMaintenance: incremental_vacuum`, which, as its log shows,
+  frees a fifth of the file's free pages about every 11 saves (a log
+  checkpoint follows the larger ones). The free pages are what an
+  open's trim of the record of changes (`trimHistory`, a week kept)
+  left of a big batch of writes, the seeding's here; a person's saves
+  meet the same pauses a week after a rebuild, a removal or a large
+  import. Writes of a few milliseconds' folding kept those saves while
+  Ana's update doubled (15 s to 28 s) and Sam's grew nearly sixfold.
+  **When it moves:** by
   itself for a change to a fold, a rule it reads, or a derived model or
   column; **raise `derivedRowsRevision` by hand** for a fix outside the
   folds that changes what rows a version on main kept would hold, while
