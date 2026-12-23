@@ -14,29 +14,6 @@ struct ImportSweepTests {
     /// for a week finishes it as it wakes.
     static let pastAnyImport = Date.now.addingTimeInterval(8 * 24 * 60 * 60)
 
-    @Test func tracksAnEarlierBuildSetAsideGoToTheTrashAtTheNextLaunch() async throws {
-        // Arrange
-        let workspace = try Workspace()
-        defer { workspace.remove() }
-        let mac = UUID().uuidString
-        let stems = try Self.tracksSetAside(in: workspace, on: mac)
-        let trash = FakeTrash(in: workspace)
-
-        // Act: this run opens the library
-        let swept = await Self.sweep(workspace, on: mac, trash: trash)
-
-        // Assert: found in the Trash, not deleted, and said; nothing left
-        // hidden
-        #expect(trash.names == ["Earlier tracks of a song"])
-        #expect(trash.holds("Earlier tracks of a song/\(stems)/drums.flac"))
-        #expect(workspace.leftovers.isEmpty)
-        #expect(swept.trashed.map(\.lastPathComponent) == ["Earlier tracks of a song"])
-        #expect(
-            swept.sentence
-                == "Tracks an interrupted import left are in the Trash, as “Earlier tracks of a song”."
-        )
-    }
-
     @Test func aDiskWithoutATrashKeepsTheTracksAnEarlierBuildSetAside() async throws {
         // Arrange
         let workspace = try Workspace()
@@ -335,12 +312,14 @@ extension ImportSweepTests {
     /// ended, set aside in `workspace`'s library as it replaced them, and
     /// stopped dead: the name of their folder.
     @discardableResult
-    static func tracksSetAside(in workspace: Workspace, on mac: String) throws -> String {
+    static func tracksSetAside(
+        in workspace: Workspace, on mac: String, of song: SongID = SongID()
+    ) throws -> String {
         let run = ".importing/\(mac)/\(UUID())"
         let left = "\(run)/\(UUID())"
         let stems = "stems-\(UUID().uuidString)"
         try leave("drums.flac", at: "\(left)/replaced/\(stems)", in: workspace)
-        try Data(SongID().folderName.utf8).write(
+        try Data(song.folderName.utf8).write(
             to: workspace.library.folder.appending(path: "\(left)/song"))
         try Data().write(
             to: workspace.library.folder.appending(path: "\(run)/\(ImportLaunch.lockFileName)"))

@@ -4,7 +4,8 @@ import Library
 /// What a sweep did with tracks imports left aside, for the person to be
 /// told once: moved to the Trash.
 public struct SweptTracks: Equatable, Sendable {
-    /// Where tracks went in the Trash: "Earlier tracks of a song".
+    /// Where tracks went in the Trash: "Earlier tracks of Harbor Road",
+    /// or "Earlier tracks of a song" where the journal can't title it.
     public internal(set) var trashed: [URL] = []
 
     /// Nothing done.
