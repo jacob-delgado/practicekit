@@ -3,7 +3,8 @@ import Journal
 import PracticeVocabulary
 import Quiz
 
-/// The journal's quiz answers as the quiz's records.
+/// The journal's quiz answers as the quiz's records, and what the planner
+/// remembers of them.
 enum QuizRecords {
     /// Every answer `person` has given, in the order asked.
     @MainActor
@@ -21,15 +22,30 @@ enum QuizRecords {
     ) throws -> [QuizAnswerRecord] {
         let calendar = Calendar.current
         let answers = try journal.quizAnswers(for: person, in: interval, calendar: calendar)
-        return answers.compactMap { answer in
+        return answers.compactMap { kept in
+            let answer = kept.answer
             guard let topic = QuizTopic(rawValue: answer.topic),
                 let rank = QuizRank(rawValue: answer.rank)
             else { return nil }
             return QuizAnswerRecord(
-                day: answer.quizDay.day.start(in: calendar), order: answer.order,
+                day: kept.day.start(in: calendar), order: answer.order,
                 questionID: answer.questionID, topic: topic, rank: rank, outcome: answer.outcome,
                 seconds: answer.seconds)
         }
+    }
+
+    /// What the planner remembers of every answer `person` has given, as
+    /// the journal keeps it: a row a question and the newest days'
+    /// answers, never every answer.
+    @MainActor
+    static func memory(in journal: Journal, for person: Person) throws -> QuizMemory {
+        let calendar = Calendar.current
+        let recall = try journal.quizRecall(of: person)
+        return QuizMemory(
+            seen: recall.latest.mapValues {
+                QuizMemory.Seen(day: $0.day.start(in: calendar), outcome: $0.outcome)
+            },
+            misses: recall.misses, lastTen: recall.lastTen)
     }
 
     /// Each topic's rating at the end of each quiz day on or after `start`.

@@ -190,8 +190,20 @@ model QuizDayStanding
   -- delete rule: nullify
   answered: Int
   best: Int
+  misses: Int
   rating: Double
   topicValue: String
+
+model QuizQuestionSummary
+  -- owner: person's own
+  -- natural key: (person, questionID)
+  index: (binary, person, questionID)
+  person -> Person, to-one, one way, required
+  -- delete rule: nullify
+  dayValue: Int
+  order: Int
+  outcomeValue: String
+  questionID: String
 
 model RemovedPerson
   -- owner: the Mac's record
@@ -492,6 +504,7 @@ enum PracticeSession.endingValue: finished, stopped, interrupted
 enum PracticeSession.feelingValue: tooHard, aboutRight, tooEasy
 enum QuizAnswer.outcomeValue: right, wrong, unanswered
 enum QuizDayStanding.topicValue: fretboard, keysAndScales, circleOfFifths, chords, earTraining
+enum QuizQuestionSummary.outcomeValue: right, wrong, unanswered
 enum RepRecord.coverageValue: song, section, loop, click
 enum ReportSuggestion.answerValue: pending, accepted, declined
 enum ReportSuggestion.goalKindValue: tempo, streak, time, text

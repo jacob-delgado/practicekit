@@ -14,6 +14,11 @@ lives here, so a change to it starts from its type and its tests.
   importing Quiz. Quiz keeps the questions, the planner, the scoring,
   the standings over a history (`QuizRating`) and the words said about
   a standing (`keptRankSaid`, `RatingChange`).
+- **What the planner remembers of earlier answers** (`QuizMemory`: each
+  question's latest, each topic's misses and last ten) the app reads
+  from what the journal keeps (`Journal.quizRecall(of:)`), never every
+  answer; `QuizMemory(history:)` is the same rule over every answer,
+  and the journal's tests hold the two equal (`QuizRecallTests`).
 
 ## State machine
 

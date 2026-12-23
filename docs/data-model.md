@@ -479,8 +479,15 @@ them when asked (the bank is tuned between versions), and how it went.
 ### `QuizDayStanding`
 
 One topic's standing at the end of one quiz day: its rating, how many of
-its questions were answered so far, and the best rank reached. Derived;
-key: quiz day, topic. It goes with its quiz day.
+its questions were answered and missed so far, and the best rank
+reached. Derived; key: quiz day, topic. It goes with its quiz day.
+
+### `QuizQuestionSummary`
+
+A person's latest answer to one quiz question over their ended quiz
+days: its day, its place in that day's quiz and how it went, so the
+quiz's planner reads a row a question instead of every answer. Derived;
+key: person, question.
 
 ### `TheoryLessonDone`
 
@@ -589,9 +596,9 @@ changes.
 
 Some answers would otherwise read a person's whole history: the tempo a
 song was held at each day, the day it was first held at full speed, its
-cold runs, its reviews since it came into Can play, and a quiz topic's
-rating. The journal keeps those answers in rows, or columns, of their
-own.
+cold runs, its reviews since it came into Can play, a quiz topic's
+rating and misses, and a quiz question's latest answer. The journal
+keeps those answers in rows, or columns, of their own.
 
 - **They describe ended sessions and ended quizzes.** An open one is
   read from its own rows.
@@ -608,7 +615,11 @@ own.
   (`Journal.Failure.derivedFactsNotKept`).
 - **A quiz day's standings are the day before's, with its answers
   taken in the order asked,** so an answer kept after its day ended
-  moves every ended day after it, and they are all folded again.
+  moves every ended day after it, and they are all folded again, with
+  the latest answer to each question those days hold: the last in the
+  order asked. Two answers at one place, which the app never keeps and
+  the order rule flags, are taken in the order of their stored values,
+  as a fetch returns them in no fixed order.
 - **A song's reviews are counted on as each session ends,** from what
   its progress keeps, its runs the newest; where they may not be (a
   later session ended already), or as a run through is rated again, a
@@ -627,6 +638,7 @@ own.
 | `SongDaySummary`, `SectionDaySummary` | the person's ended sessions that day | ending a session; saving a loop as a section; a rep, step, or run through written after the end |
 | `SongProgress.lastWholeReviewAt`, `wholeReviewsStoppedInARow` | whole reviews since `cameIntoCanPlayAt`, in ended sessions | ending a session; rating a run through after the end; a review moved to another song after the end; coming into Can play |
 | `QuizDayStanding`, `QuizDay.answerCount` | the previous ended quiz day's standings and the day's answers | ending a quiz; an answer kept after the end |
+| `QuizQuestionSummary` | the question's answers in the person's ended quiz days | ending a quiz; an answer kept after the end |
 
 Speeds are shares of full speed, so a tempo correction changes no
 derived row: each reads its BPM anew, as runs do.
@@ -664,6 +676,8 @@ insert, and no model declares `#Unique`. The shape listing notes each.
   summary for a person's day of a song, and of a section.
 - `key QuizDayStanding (quizDay, topicValue)`: one standing for a
   topic at the end of a quiz day.
+- `key QuizQuestionSummary (person, questionID)`: one latest answer
+  for a person's question.
 - `key reply item (person, replyItemID)`: a reply's item is a person's
   comment, suggestion or item taken back, one row of the three.
 
@@ -685,7 +699,8 @@ listing's one-way lines. A row left for a person removed is caught here
 once the person is gone.
 
 - To a person: `link PracticeSession.person`, `link Goal.person`,
-  `link PlayTime.person`, `link QuizDay.person`, `link ChangeDrill.person`,
+  `link PlayTime.person`, `link QuizDay.person`,
+  `link QuizQuestionSummary.person`, `link ChangeDrill.person`,
   `link LessonDay.person`, `link CardReview.person`,
   `link ScaleProgress.person`, `link Setlist.person`,
   `link SongProgress.person`, `link TheoryLessonDone.person`,
@@ -766,7 +781,9 @@ combinations their face reads.
 - `face SectionDaySummary.speeds`: a section's day has a speed held,
   a fastest or a best.
 - `face QuizDayStanding.standing`: a topic and a best rank the quiz
-  names, after no fewer than no answers.
+  names, after no fewer than no answers and no misses.
+- `face QuizQuestionSummary.outcome`: a latest answer went as the quiz
+  names an outcome.
 
 **States.** A row in a state is named only as that state allows.
 
@@ -811,6 +828,9 @@ person being removed.
   day under way keeps none.
 - `derived QuizDay`: each ended quiz day's answer count, its answers'
   count; a day under way's is none.
+- `derived QuizQuestionSummary`: a question's latest answer, the last of
+  its person's answers to it in the ended quiz days, one row a question
+  answered so.
 
 **People.** A row about another row of the journal is its person's.
 

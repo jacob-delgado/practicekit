@@ -67,8 +67,8 @@ struct QuizDayTests {
             for: sam,
             in: DateInterval(start: Self.calendar.startOfDay(for: Self.noon), duration: 86_400),
             calendar: Self.calendar)
-        #expect(answers.map(\.order) == [0, 1])
-        #expect(answers.map(\.outcome) == [.right, .wrong])
+        #expect(answers.map(\.answer.order) == [0, 1])
+        #expect(answers.map(\.answer.outcome) == [.right, .wrong])
         #expect(quiz.state == .ended(at: Self.noon + 300, early: false))
     }
 
@@ -92,8 +92,8 @@ struct QuizDayTests {
             calendar: Self.calendar)
 
         // Assert
-        #expect(answers.map(\.quizDay.day) == [yesterday.day, yesterday.day, today.day, today.day])
-        #expect(answers.map(\.order) == [0, 1, 0, 1])
+        #expect(answers.map(\.day) == [yesterday.day, yesterday.day, today.day, today.day])
+        #expect(answers.map(\.answer.order) == [0, 1, 0, 1])
     }
 
     @Test func aQuizLeftUnderWayEndsAtTheNextLaunch() throws {
@@ -176,11 +176,11 @@ struct QuizDayTests {
 
         // Assert: the month's two quiz days, by day then order
         let inMonth = every.filter {
-            let day = $0.quizDay.day.start(in: Self.calendar)
+            let day = $0.day.start(in: Self.calendar)
             return month.start <= day && day < month.end
         }
-        #expect(monthsAnswers.map(\.id) == inMonth.map(\.id))
-        #expect(monthsAnswers.map(\.order) == [0, 1, 0, 1])
-        #expect(Set(monthsAnswers.map { $0.quizDay.day }).count == 2)
+        #expect(monthsAnswers == inMonth)
+        #expect(monthsAnswers.map(\.answer.order) == [0, 1, 0, 1])
+        #expect(Set(monthsAnswers.map(\.day)).count == 2)
     }
 }

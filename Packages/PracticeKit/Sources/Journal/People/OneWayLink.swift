@@ -149,6 +149,7 @@ extension Journal {
         .person(\Goal.person, split: .yearsOfDays(\.dayValue)),
         .person(\PlayTime.person, split: .years(\.startedAt)),
         .person(\QuizDay.person, split: .yearsOfDays(\.dayValue)),
+        .person(\QuizQuestionSummary.person, split: .yearsOfDays(\.dayValue)),
         .person(\ChangeDrill.person),
         .person(\LessonDay.person),
         .person(\CardReview.person, split: .fifties),

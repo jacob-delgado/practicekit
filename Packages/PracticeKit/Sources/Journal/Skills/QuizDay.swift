@@ -65,6 +65,15 @@ public final class QuizDay {
 }
 
 extension QuizDay {
+    /// A question of a quiz as kept, read as values: its quiz's day, and
+    /// how it was answered or left.
+    public struct KeptAnswer: Equatable, Sendable {
+        /// The quiz's day.
+        public let day: DayNumber
+        /// The question as answered or left.
+        public let answer: Answer
+    }
+
     /// One question of a quiz as answered or left, to keep.
     public struct Answer: Equatable, Sendable {
         /// Its place in the day's quiz, from 0.
@@ -207,17 +216,20 @@ extension Journal {
     }
 
     /// `person`'s quiz answers on the days that begin within `interval`
-    /// in `calendar`, by day, then in the order asked.
+    /// in `calendar`, by day, then in the order asked: read in a throwaway
+    /// context and returned as values, so no answer stays in the writing
+    /// context, which every save pays for.
     public func quizAnswers(
         for person: Person, in interval: DateInterval, calendar: Calendar = .current
-    ) throws -> [QuizAnswer] {
+    ) throws -> [QuizDay.KeptAnswer] {
+        let reading = readingContext()
         let id = person.persistentModelID
         let days = DayNumber.rawValues(beginningIn: interval, in: calendar)
         let (first, end) = (days.lowerBound, days.upperBound)
         // The days through their (person, day) index, then their answers
         // by the days' ids: a predicate across the link to the day reads
         // every answer in the household to find a month's.
-        let quizDays = try context.fetchIdentifiers(
+        let quizDays = try reading.fetchIdentifiers(
             FetchDescriptor<QuizDay>(
                 predicate: #Predicate {
                     $0.person.persistentModelID == id && $0.dayValue >= first
@@ -229,6 +241,13 @@ extension Journal {
         // Each answer's day with it: faulted one by one, a decade's days
         // took a third of the read.
         descriptor.relationshipKeyPathsForPrefetching = [\.quizDay]
-        return try context.fetch(descriptor)
+        return try reading.fetch(descriptor).map { answer in
+            QuizDay.KeptAnswer(
+                day: answer.quizDay.day,
+                answer: QuizDay.Answer(
+                    order: answer.order, questionID: answer.questionID, topic: answer.topic,
+                    rank: answer.rank, outcome: answer.outcome, choice: answer.choice,
+                    seconds: answer.seconds))
+        }
     }
 }
