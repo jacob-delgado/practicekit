@@ -364,7 +364,12 @@ extension FretboardView {
     static let home = Color(
         nsColor: NSColor(name: nil) { appearance in
             appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
-                ? .systemOrange : NSColor(srgbRed: 0.76, green: 0.37, blue: 0, alpha: 1)
+                ? .systemOrange
+                // The light appearance's own orange: the system's fails the
+                // 3:1 a mark needs there (App/CLAUDE.md, SF Symbols and
+                // system colors).
+                // swiftlint:disable:next system_colors_only
+                : NSColor(srgbRed: 0.76, green: 0.37, blue: 0, alpha: 1)
         })
 }
 

@@ -395,7 +395,13 @@ The root's binding references apply; these are the decisions already made:
   (`PedalView.Finish`), as the audit never checks them: they are hidden
   from VoiceOver, which hears the control instead. A pedal that's off
   fades its paint, never its words. SwiftLint's `system_colors_only`
-  refuses a color made from numbers elsewhere.
+  refuses a color made from numbers elsewhere, SwiftUI's `Color`,
+  AppKit's `NSColor` or Core Graphics' `CGColor`, but for one written
+  exception: a system color measured under the contrast its use needs
+  in one appearance is replaced there, saying so above a
+  `swiftlint:disable:next system_colors_only`, as the fretboard's Home
+  orange is in the light appearance, where `.systemOrange` measured
+  2.1:1 on the board, under the 3:1 a mark needs.
 - **Type has three roles, one face each**, so a person tells at a glance
   whether they are on a page or in a dialog over it. Each role is one
   modifier on the title's `Text`, which sets its face and marks it a
