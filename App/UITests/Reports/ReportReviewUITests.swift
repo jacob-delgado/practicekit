@@ -158,7 +158,8 @@ final class ReportReviewUITests: UITestCase {
     }
 
     /// A suggested goal has Today's kinds, so the person's Today can
-    /// track it once accepted.
+    /// track it once accepted; its popover, open, passes the audit, named
+    /// for VoiceOver.
     @MainActor
     func testAReviewerSuggestsMinutesOfPractice() throws {
         // Arrange: this week's report, opened for review, a goal asked for
@@ -183,6 +184,7 @@ final class ReportReviewUITests: UITestCase {
         let minutes = app.popovers.textFields["minutes of practice"]
         XCTAssertTrue(minutes.appears(within: 5))
         XCTAssertFalse(app.popovers.buttons["Add"].isEnabled)
+        try app.auditAccessibility()
 
         // Act: twenty minutes of practice
         minutes.doubleClick()
