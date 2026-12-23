@@ -62,6 +62,14 @@ extension Journal {
         }
     }
 
+    /// Marks `goals` met, in one save.
+    public func checkOff(_ goals: [Goal]) throws {
+        guard !goals.isEmpty else { return }
+        try write {
+            for goal in goals { goal.isDone = true }
+        }
+    }
+
     /// Removes `goal`.
     public func remove(_ goal: Goal) throws {
         try write {

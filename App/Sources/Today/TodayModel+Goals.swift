@@ -85,16 +85,6 @@ extension TodayModel {
         if newGoalFor.map(choices.contains) != true { newGoalFor = choices.first }
     }
 
-    /// What checks `aim` off; nil for words, ticked off by hand.
-    static func target(of aim: Goal.Aim) -> PracticeProgress.Target? {
-        switch aim {
-        case .words: nil
-        case .tempo(let tempo, let item): .tempo(tempo, on: item)
-        case .streak(let count, let item): .streak(count: count, on: item)
-        case .minutes(let minutes): .minutes(minutes)
-        }
-    }
-
     /// What the goal being added aims at; nil while it can't be added.
     var newGoalAim: Goal.Aim? {
         if newGoalKind == .text {
@@ -193,9 +183,9 @@ extension TodayModel {
     /// tempo goal), or minutes practiced; for a teacher's goal running
     /// longer, since the day it was taken in: "best run so far: 3 of 5".
     func progress(of goal: Goal) -> String? {
-        guard let target = Self.target(of: goal.aim) else { return nil }
-        let totals = totals(for: goal)
-        let since = totals.isToday ? "today" : "so far"
+        guard let target = goal.aim.target else { return nil }
+        let totals = goalPractice.totals(for: goal)
+        let since = totals.since == nil ? "today" : "so far"
         let (run, needed): (Int, Int)
         switch target {
         case .minutes: return "\(totals.practice.minutes) min so far"
@@ -216,32 +206,14 @@ extension TodayModel {
         return "By \(due.formatted(.dateTime.month(.abbreviated).day()))"
     }
 
-    /// The practice `goal` is measured by: today's, or since its first
-    /// day for a teacher's goal taken in before today.
-    private func totals(for goal: Goal) -> (practice: PracticeProgress.DayTotals, isToday: Bool) {
-        guard let since = practiceSince[goal.day] else { return (todayTotals, true) }
-        return (since, false)
-    }
-
     /// Reads today's practice, and each goal's since its first day, and
-    /// checks off the goals it has met. A goal met stays checked; one
-    /// checked by hand is left alone.
+    /// checks off the goals it has met (``GoalPractice``). A goal met
+    /// stays checked; one checked by hand is left alone.
     func checkGoals(of person: Person, journal: Journal, now: Date) throws {
-        let calendar = Calendar.current
-        let today = DayNumber(now, in: calendar)
-        todayTotals = try journal.practice(of: person, from: today, asOf: now, calendar: calendar)
-        practiceSince = [:]
-        for first in Set(goals.map(\.day)) where first < today {
-            practiceSince[first] = try journal.practice(
-                of: person, from: first, asOf: now, calendar: calendar)
-        }
-        for goal in goals where !goal.isDone {
-            guard let target = Self.target(of: goal.aim),
-                totals(for: goal).practice.isMet(target, cleanToPass: rules.cleanToPass)
-            else { continue }
-            problems.attempt(.notSaved("the change to your goal", of: goal.id)) { [journal] in
-                try journal.setDone(goal, true)
-            }
+        goalPractice = try journal.goalPractice(of: goals, for: person, onDayOf: now, asOf: now)
+        let met = goalPractice.goalsMet(among: goals, cleanToPass: rules.cleanToPass)
+        problems.attempt(.notSaved("the goals you met")) { [journal] in
+            try journal.checkOff(met)
         }
     }
 

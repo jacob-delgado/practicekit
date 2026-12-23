@@ -109,8 +109,8 @@ struct SessionPresentation: ViewModifier {
             || session.isChoosingChanges || session.isChoosingPart
     }
 
-    /// The song stops under the summary, and goals this session met count
-    /// before it shows.
+    /// The song stops under the summary, and Today reads the day afresh
+    /// behind it; the session's end has checked off the goals it met.
     private func sessionEnded() {
         if let player, player.isPlaying, player.song.id == flow.session?.songID {
             player.togglePlay()

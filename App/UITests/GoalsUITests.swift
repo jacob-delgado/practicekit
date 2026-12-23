@@ -168,6 +168,11 @@ final class GoalsUITests: UITestCase {
         XCTAssertTrue(app.buttons["Clean"].appears(within: 10))
         for _ in 0..<6 { app.typeKey(.return, modifierFlags: []) }
         app.finishSession()
+
+        // Assert: the summary counts it met as it first shows
+        XCTAssertTrue(app.sheets.staticTexts["1 of 1"].exists)
+
+        // Act: close the summary
         app.sheets.buttons["Done"].click()
 
         // Assert: met, so checked off, with the run beside it
