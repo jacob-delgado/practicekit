@@ -35,7 +35,8 @@ final class TempoChartUITests: UITestCase {
         let chart = app.descendants(matching: .any)["Chart: \(title)"]
         XCTAssertTrue(chart.exists)
         XCTAssertTrue(app.descendants(matching: .any)["Clean cold run"].exists, "in the legend")
-        XCTAssertTrue(app.staticTexts["Full speed, 5 clean in a row since today."].exists)
+        XCTAssertTrue(
+            app.staticTexts["First held at full speed today."].exists, "the day it was first held")
         let said =
             "Last step: clean cold runs on 2 different days, each the first time you play it that "
             + "day."
@@ -66,7 +67,8 @@ final class TempoChartUITests: UITestCase {
         app.outlines["Songs"].staticTexts["Progress"].click()
         let song = "Fastest 5 clean runs in a row: Song Parts 120"
         XCTAssertTrue(app.staticTexts[song].appears(within: 10))
-        XCTAssertTrue(app.staticTexts["Full speed, 5 clean in a row since today."].exists)
+        XCTAssertTrue(
+            app.staticTexts["First held at full speed today."].exists, "the day it was first held")
 
         // Act: the chorus, beneath its song in the chooser
         app.buttons["Choose Song or Section…"].click()
@@ -83,7 +85,9 @@ final class TempoChartUITests: UITestCase {
             app.staticTexts[
                 "Chorus played on its own. Whether you can play Song Parts 120 goes by runs of the whole song."
             ].exists)
-        XCTAssertFalse(app.staticTexts["Full speed, 5 clean in a row since today."].exists)
+        XCTAssertFalse(
+            app.staticTexts["First held at full speed today."].exists,
+            "the whole song's day, not under the section")
         try app.auditAccessibility()
 
         // Act: back to the song

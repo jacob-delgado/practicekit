@@ -39,14 +39,15 @@ struct FullSpeedLine: View {
         }
     }
 
-    /// "Full speed, 5 clean in a row since Dec 6. Day 1 of 2 counted.":
-    /// the day, so a cold run that day, which came before it, isn't taken
-    /// as missing; a day counted as the coach says it.
+    /// "First held at full speed on Dec 6. Day 1 of 2 counted.": the day,
+    /// so a cold run that day, which came before it, isn't taken as
+    /// missing; the first, not "since", as the line can drop after it; a
+    /// day counted as the coach says it.
     private func reached(since: Date, coldRunDays days: Int) -> String {
         let day =
             Calendar.current.isDateInToday(since)
-            ? "today" : since.formatted(.dateTime.month().day())
-        let held = "Full speed, \(inARow) since \(day)."
+            ? "today" : "on \(since.formatted(.dateTime.month().day()))"
+        let held = "First held at full speed \(day)."
         guard days > 0 else { return held }
         return held + " " + ColdRunMilestone.counted(day: days, of: coldRunDaysNeeded)
     }

@@ -212,7 +212,8 @@ final class TempoUITests: UITestCase {
         app.outlines["Songs"].staticTexts["Progress"].click()
         let title = "Fastest 5 clean runs in a row: Song 120"
         XCTAssertTrue(app.staticTexts[title].appears(within: 10))
-        XCTAssertTrue(app.staticTexts["Full speed, 5 clean in a row since today."].exists)
+        XCTAssertTrue(
+            app.staticTexts["First held at full speed today."].exists, "the day it was first held")
         let chart = app.descendants(matching: .any)["Chart: \(title)"]
         chart.hover()
         let note = "Pointed at \(today): 5 clean runs in a row at 60 BPM; cold run clean at 60 BPM"
