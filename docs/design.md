@@ -2942,7 +2942,15 @@ suggestion the user takes is recorded.
   the song's folder in your library. To make them again, turn on
   “Replace mixes already made”."), and *Show in Finder* takes Export's
   place as the default button, as the mixes made are what the person
-  came for, to send on; Replace brings Export back;
+  came for, to send on; Replace brings Export back; so do mixes made
+  for a tempo the song no longer has (its tempo set or changed since),
+  counted as made and said apart ("Renames 8 mixes whose names give
+  the song's old tempo. Their sound doesn't change.", as only a mix's
+  name and tags carry its tempo, never "made for a tempo", which says
+  its sound was), which Export renames and retags for the tempo it has
+  now, their audio left as it was, and its end says so ("Renamed 8
+  mixes for the song's tempo now.", or "Made 4 mixes, and renamed 8
+  for the song's tempo now.");
   with no song that can play, *Import Songs…* takes Export's place,
   closing the sheet for the panel to choose songs, but only once the
   songs are read: until then the sheet says "Reading your songs…" and

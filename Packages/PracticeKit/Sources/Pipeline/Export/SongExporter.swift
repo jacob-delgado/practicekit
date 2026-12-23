@@ -43,17 +43,22 @@ public struct SongExporter: Sendable {
     }
 
     /// What a song's export made: `files`, of the `total` mixes it had to
-    /// make; fewer when it was stopped.
+    /// make; fewer when it was stopped. And the mixes made before it
+    /// that it `renamed` for the song's tempo now, not made again.
     public struct Made: Equatable, Sendable {
         /// The mixes made, each a file in the song's mixes folder.
         public let files: [URL]
         /// The mixes the song had to make.
         public let total: Int
+        /// The mixes made for a tempo the song no longer has, renamed and
+        /// retagged for the one it has, where they now are.
+        public let renamed: [URL]
 
-        /// `files` made of `total`.
-        public init(files: [URL], total: Int) {
+        /// `files` made of `total`, and `renamed`.
+        public init(files: [URL], total: Int, renamed: [URL] = []) {
             self.files = files
             self.total = total
+            self.renamed = renamed
         }
 
         /// Whether every mix the song had to make was made.
@@ -112,8 +117,9 @@ public struct SongExporter: Sendable {
     ) async throws -> Made {
         guard FileManager.default.fileExists(atPath: song.folder.path(percentEncoded: false))
         else { throw Failure.songGone }
+        let renamed = try await retag(song)
         let variants = try options.pending(for: song)
-        guard !variants.isEmpty else { return Made(files: [], total: 0) }
+        guard !variants.isEmpty else { return Made(files: [], total: 0, renamed: renamed) }
         guard let stemFiles = song.stems else { throw Failure.noStems }
         let tracks = Tracks(stemFiles)
         let stems = try Dictionary(
@@ -137,7 +143,42 @@ public struct SongExporter: Sendable {
             throw interrupted(song, made: made, of: variants.count, from: tracks, by: error)
         }
         progress(made.count, variants.count)
-        return Made(files: made, total: variants.count)
+        return Made(files: made, total: variants.count, renamed: renamed)
+    }
+
+    /// Renames and retags each mix of `song` made for a tempo it no longer
+    /// has (``Options/retagged(for:)``) for the one it has, its audio left
+    /// as it is: written to a hidden working file, moved in as the mix,
+    /// then the earlier name removed. Returns where they went; stopped, it
+    /// returns those renamed so far.
+    private func retag(_ song: Song) async throws -> [URL] {
+        let mixes = SongFolder.mixes(in: song.folder)
+        let format = options.format
+        var renamed: [URL] = []
+        for (variant, name) in try options.retagged(for: song) {
+            guard !Task.isCancelled else { break }
+            let earlier = mixes.appending(path: name)
+            let final = mixes.appending(
+                path: variant.fileName(
+                    title: song.name, tempo: song.tempo.bpm, fileExtension: format.fileExtension))
+            let part = mixes.appending(path: ".\(UUID().uuidString).\(format.fileExtension)")
+            defer { FileManager.default.removeWorkingItem(at: part) }
+            switch format {
+            case .mp3:
+                try MP3Encoder.retag(earlier, as: part, tags: mp3Tags(for: variant, of: song))
+            case _ where format.carriesTags:
+                let metadata = metadata(for: variant, of: song)
+                // Runs to the end even when the export is stopped, as in
+                // ``make(_:of:from:storedGain:in:)``.
+                try await Task { try await tag(earlier, as: part, metadata: metadata) }.value
+            default:
+                try FileManager.default.copyItem(at: earlier, to: part)
+            }
+            try replace(final, with: part)
+            try FileManager.default.removeItem(at: earlier)
+            renamed.append(final)
+        }
+        return renamed
     }
 
     private func make(
@@ -302,6 +343,8 @@ extension SongExporter {
                 let every = ExportVariant.all(
                     transpose: songOptions.transpose, speeds: songOptions.slowerSpeeds)
                 let toMake = try songOptions.pending(for: song).count
+                let renamed = try songOptions.retagged(for: song).count
+                plan.add(renamed: renamed)
                 plan.add(
                     song.id, toMake: toMake, kept: every.count - toMake,
                     retuning: ExportPlan.Retuning(tuning, of: song.name),
@@ -318,6 +361,29 @@ extension SongExporter {
 }
 
 extension SongExporter.Options {
+    /// The mixes of `song` made for a tempo it no longer has, by variant,
+    /// each a file's name in its mixes folder: counted as made, to be
+    /// renamed and retagged, never made again. None where these options
+    /// make every mix again, or where the variant has its mix at the
+    /// song's tempo already. Throws ``SongExporter/Failure/mixesNotRead``
+    /// when the song's mixes folder can't be read.
+    func retagged(for song: Song) throws -> [(variant: ExportVariant, file: String)] {
+        guard !replacesExisting else { return [] }
+        let existing = try SongExporter.existingFiles(in: song)
+        let fileExtension = format.fileExtension
+        let tempo = song.tempo.bpm
+        return ExportVariant.all(transpose: transpose, speeds: slowerSpeeds).compactMap { variant in
+            let files = existing.filter { variant.names($0, fileExtension: fileExtension) }
+            guard
+                !files.contains(where: {
+                    variant.namesTempo(tempo, in: $0, fileExtension: fileExtension)
+                }),
+                let earlier = files.first
+            else { return nil }
+            return (variant, earlier)
+        }
+    }
+
     /// The variants of `song` still to make with these options. Throws
     /// ``SongExporter/Failure/mixesNotRead`` when the song's mixes folder
     /// can't be read.

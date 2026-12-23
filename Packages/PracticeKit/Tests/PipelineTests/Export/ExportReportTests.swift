@@ -64,4 +64,24 @@ struct ExportReportTests {
         // Assert
         #expect(report.summary == "No mixes were made.")
     }
+
+    /// Mixes renamed for a song's tempo now are said apart from those
+    /// made: they weren't made again, and only their names gave the old
+    /// tempo.
+    @Test(arguments: [
+        (0, 1, "Renamed 1 mix for the song's tempo now."),
+        (0, 3, "Renamed 3 mixes for the song's tempo now."),
+        (4, 3, "Made 4 mixes, and renamed 3 for the song's tempo now."),
+    ])
+    func mixesRenamedForTheirSongsTempoAreSaidApart(made: Int, renamed: Int, summary: String) {
+        // Arrange
+        var report = ExportReport()
+
+        // Act
+        report.add(filesMade: made)
+        report.add(filesRenamed: renamed)
+
+        // Assert
+        #expect(report.summary == summary)
+    }
 }
