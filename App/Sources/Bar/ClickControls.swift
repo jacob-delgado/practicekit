@@ -6,7 +6,7 @@ import SwiftUI
 /// window for the rest. In a step played to the click, the bar says when
 /// it is off. While the click is a song's own, following the band, the
 /// song's speed sets it: − and + are the Playback menu's Slower and
-/// Faster, named Slower Song and Faster Song, and Tap is disabled; its
+/// Faster, named Song Slower and Song Faster, and Tap is disabled; its
 /// title is short, "Click: about 92 BPM", and the rest is said beside it
 /// where there's room, and always in its help and to VoiceOver. To
 /// VoiceOver it is the Click, whichever click it holds, never the
@@ -238,12 +238,12 @@ struct ClickControls: View {
     @ViewBuilder
     private var nudgedTempo: some View {
         if let song = songWhoseClickShows {
-            Button("Slower Song", systemImage: "minus") { song.nudgeSpeed(.slower) }
+            Button("Song Slower", systemImage: "minus") { song.nudgeSpeed(.slower) }
                 .labelStyle(.evenIcon)
                 .help("Play the song slower, and its click with it" + speedKey("-"))
                 .disabled(song.isShowingTempo || !song.canNudgeSpeed(.slower))
             tempoButton
-            Button("Faster Song", systemImage: "plus") { song.nudgeSpeed(.faster) }
+            Button("Song Faster", systemImage: "plus") { song.nudgeSpeed(.faster) }
                 .labelStyle(.evenIcon)
                 .help("Play the song faster, and its click with it" + speedKey("="))
                 .disabled(song.isShowingTempo || !song.canNudgeSpeed(.faster))
