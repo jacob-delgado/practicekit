@@ -4047,8 +4047,22 @@ A report is one `.practicekit` file sent by AirDrop, Messages, Mail or Files.
   All These Days…*, as a field on the page would take the keyboard as
   the window opens), suggested goals, progress marks (for example
   *Able to play → Mastered*), *Send reply…*. Nothing they open changes their
-  own journal. A report opened again goes on from the reply last sent
-  to it, each item under the identity it was sent with, so a reply
+  own journal. Each reviewer's reply is their own: the window shows the
+  reply of whoever is chosen in the person menu, saying whose under
+  the practice's title ("Replying as Ava"), where writing starts, and
+  beside *Send reply…* ("This is Ava's reply. Each person who replies
+  writes their own; choosing someone else in the main window's person
+  menu shows theirs and keeps this one.", or, with the people who
+  practice there unreadable, "…couldn't be read. Try Again in the main
+  window's message reads them."), and choosing someone else shows
+  theirs, blank if they haven't replied, VoiceOver hearing "Showing
+  Ms. Lee's reply. Ava's is kept.", the one before kept as closing the
+  window would keep it, and gone on with as written, even what couldn't
+  be kept, when they're chosen again, so nothing is ever sent under
+  another reviewer's name and the person who sent the report sees each
+  reviewer's comments under that reviewer's. A report opened again goes
+  on from the reviewer's reply last sent to it, each item under the
+  identity it was sent with, so a reply
   sent again is taken in once, and from what was written since, sent
   or not: the reply is kept half a second after each change, as a Mac
   app keeps a draft, so closing the window or quitting asks nothing

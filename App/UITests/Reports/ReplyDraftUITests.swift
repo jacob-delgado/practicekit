@@ -12,10 +12,15 @@ final class ReplyDraftUITests: UITestCase {
     }
 
     /// This week's report open for review, "Lovely tone" written on all
-    /// its days, in a library made with `replies` unreadable or not.
+    /// its days, in a library made with `replies` unreadable or not, and
+    /// with `people` besides the first.
     @MainActor
-    private func writeACommentInReview(repliesUnreadable: Bool = false) -> Writing {
-        let app = FixtureLibrary(songs: ["Song A"], repliesUnreadable: repliesUnreadable).launch()
+    private func writeACommentInReview(
+        repliesUnreadable: Bool = false, people: [String] = []
+    ) -> Writing {
+        let app = FixtureLibrary(
+            songs: ["Song A"], people: people, repliesUnreadable: repliesUnreadable
+        ).launch()
         XCTAssertTrue(app.outlines["Songs"].appears(within: 10))
         app.menuBars.menuBarItems["File"].click()
         app.menuItems["Review This Week’s Report"].click()
@@ -99,5 +104,46 @@ final class ReplyDraftUITests: UITestCase {
         // Assert: Return closes nothing, as losing the reply takes a click
         XCTAssertTrue(closeAnyway.stays(for: 2), "Return leaves the question asked")
         XCTAssertTrue(review.exists, "and the window open")
+    }
+
+    /// Each reviewer's reply is their own: someone else chosen sees theirs,
+    /// blank, said to be theirs, and the first chosen again sees what they
+    /// wrote, so nothing is ever sent under someone else's name. Which
+    /// copy is whose is ReplyPerReviewerTests'; the window following the
+    /// person menu is the glue.
+    @MainActor
+    func testSomeoneElseChosenWritesTheirOwnReply() throws {
+        // Arrange: Alex's comment written
+        let writing = writeACommentInReview(people: ["Alex"])
+        let (app, review, field) = (writing.app, writing.review, writing.field)
+        let menu = personMenu(in: app)
+        waitUntil(menu, reads: "Who's practicing: Alex")
+        let first = NSFullUserName().split(separator: " ").first.map(String.init) ?? "Me"
+
+        bringForward(in: app) { menu.isHittable }
+
+        // Act: the first person chosen
+        menu.click()
+        app.popovers.buttons[first].click()
+        waitUntil(menu, reads: "Who's practicing: \(first)")
+
+        // Assert: their reply, blank, said to be theirs
+        let theirs = "This is \(first)'s reply."
+        XCTAssertTrue(
+            review.staticTexts.matching(
+                NSPredicate(format: "label BEGINSWITH %@ OR value BEGINSWITH %@", theirs, theirs)
+            ).firstMatch.appears(within: 5), "said to be \(first)'s")
+        XCTAssertTrue(review.buttons["Comment on All These Days…"].exists, "nothing written")
+        XCTAssertFalse(field.exists, "Alex's comment not theirs")
+
+        // Act: Alex chosen again
+        menu.click()
+        app.popovers.buttons["Alex"].click()
+        waitUntil(menu, reads: "Who's practicing: Alex")
+
+        // Assert: Alex's reply as Alex wrote it
+        XCTAssertTrue(
+            field.satisfies(within: 10) { ($0.value as? String) == "Lovely tone" },
+            "Alex's comment kept")
     }
 }

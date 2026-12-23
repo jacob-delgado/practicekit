@@ -12,7 +12,6 @@ import SwiftUI
 /// marks, then Send Reply…. Nothing here changes the reviewer's own
 /// journal.
 struct ReviewView: View {
-    let url: URL
     /// Who's practicing, as the person menu chose: the reply is from them,
     /// and follows a change made while the window is open.
     let people: PeopleModel
@@ -21,23 +20,19 @@ struct ReviewView: View {
     let checkForUpdates: (() -> Void)?
     /// The report as read, and the reply as written to it: a comment on a
     /// moment in a take goes on its day.
-    @State private var model: ReviewModel
+    @Bindable var model: ReviewModel
     @State private var takes = ReviewTakes()
 
-    /// The report at `url`, read by `readReport` (a preview hands over one
-    /// made in memory), each one's reply kept in `drafts` once sent, so
-    /// opened again it goes on from it: none in a preview.
-    init(
-        url: URL, people: PeopleModel,
-        readReport: @escaping (URL) throws -> PracticeReport = PracticeReport.read(from:),
-        checkForUpdates: (() -> Void)? = nil, drafts: ReplyDrafts? = nil
-    ) {
-        self.url = url
+    /// The report `model` reads, and the reply it keeps, by the person
+    /// practicing.
+    init(model: ReviewModel, people: PeopleModel, checkForUpdates: (() -> Void)? = nil) {
+        self.model = model
         self.people = people
         self.checkForUpdates = checkForUpdates
-        _model = State(
-            initialValue: ReviewModel(url: url, readReport: readReport, drafts: drafts))
     }
+
+    /// The report's file, as it was opened.
+    private var url: URL { model.url }
 
     var body: some View {
         Group {
@@ -85,7 +80,11 @@ struct ReviewView: View {
 
     /// The name the reply is signed with: the person practicing, else the
     /// Mac user's first name, as the first profile would be.
-    private var reviewer: String {
+    private var reviewer: String { Self.reviewer(in: people) }
+
+    /// The name a reply is signed with while `people` choose who's
+    /// practicing: whose reply the window shows.
+    static func reviewer(in people: PeopleModel) -> String {
         people.current?.name ?? PeopleModel.firstName()
     }
 
@@ -114,11 +113,14 @@ struct ReviewView: View {
         .toolbar(removing: .title)
     }
 
-    /// Whose practice and which days, then those days at a glance: how
-    /// much, the cold runs, the chord changes and how it felt.
+    /// Whose practice, who replies, and which days, then those days at a
+    /// glance: how much, the cold runs, the chord changes and how it felt.
+    /// Who replies shows where writing starts, as a switch of who's
+    /// practicing brings the window back to its top.
     private func header(_ report: PracticeReport) -> some View {
         Section {
             Text("\(report.personName)'s practice").paneTitleStyle()
+            Text("Replying as \(reviewer)")
             Text(
                 "\(report.from.formatted(dates.month(.abbreviated).day().year())) to \(report.lastDay.formatted(dates.month(.abbreviated).day().year())), ^[\(report.sessions.count) session](inflect: true), ^[\(report.lessons.count) lesson](inflect: true)"
             )
@@ -219,8 +221,8 @@ struct ReviewView: View {
             HStack {
                 Text(
                     peopleUnreadable
-                        ? "Signed as \(reviewer). The people who practice here couldn't be read."
-                        : "Signed as \(reviewer). To sign as someone else, choose them in the main window's person menu."
+                        ? "This is \(reviewer)'s reply. The people who practice here couldn't be read. Try Again in the main window's message reads them."
+                        : "This is \(reviewer)'s reply. Each person who replies writes their own; choosing someone else in the main window's person menu shows theirs and keeps this one."
                 )
                 .fixedSize(horizontal: false, vertical: true)
                 Spacer()
@@ -382,8 +384,7 @@ private struct UnreadableReport: View {
 
 #Preview("A month of practice, with takes") {
     let report = previewReport(.practiced(), takes: 2)
-    return ReviewView(
-        url: previewReportURL, people: .preview(["Ms. Lee"], role: .teacher),
+    return previewReview(
         readReport: { _ in try report.get() }
     )
     .frame(width: 680, height: 800)
@@ -391,8 +392,7 @@ private struct UnreadableReport: View {
 
 #Preview("A month of practice, dark") {
     let report = previewReport(.practiced(), takes: 2)
-    return ReviewView(
-        url: previewReportURL, people: .preview(["Ms. Lee"], role: .teacher),
+    return previewReview(
         readReport: { _ in try report.get() }
     )
     .frame(width: 680, height: 800)
@@ -401,16 +401,14 @@ private struct UnreadableReport: View {
 
 #Preview("No sessions in these days") {
     let report = previewReport(.empty())
-    return ReviewView(
-        url: previewReportURL, people: .preview(["Ms. Lee"], role: .teacher),
+    return previewReview(
         readReport: { _ in try report.get() }
     )
     .frame(width: 680, height: 800)
 }
 
 #Preview("A report this version can't read") {
-    ReviewView(
-        url: previewReportURL, people: .preview(["Ms. Lee"], role: .teacher),
+    previewReview(
         readReport: { _ in
             throw DecodingError.dataCorrupted(
                 .init(codingPath: [], debugDescription: "A newer report's field"))
@@ -421,8 +419,7 @@ private struct UnreadableReport: View {
 }
 
 #Preview("A report from an older version") {
-    ReviewView(
-        url: previewReportURL, people: .preview(["Ms. Lee"], role: .teacher),
+    previewReview(
         readReport: { _ in throw PracticeReport.OtherVersion.older(personName: "Sam") },
         checkForUpdates: {}
     )
@@ -430,8 +427,7 @@ private struct UnreadableReport: View {
 }
 
 #Preview("A report from a newer version") {
-    ReviewView(
-        url: previewReportURL, people: .preview(["Ms. Lee"], role: .teacher),
+    previewReview(
         readReport: { _ in throw PracticeReport.OtherVersion.newer(.report) },
         checkForUpdates: {}
     )
@@ -439,31 +435,40 @@ private struct UnreadableReport: View {
 }
 
 #Preview("A report from a newer version, in a build that can't update") {
-    ReviewView(
-        url: previewReportURL, people: .preview(["Ms. Lee"], role: .teacher),
+    previewReview(
         readReport: { _ in throw PracticeReport.OtherVersion.newer(.report) }
     )
     .frame(width: 680, height: 800)
 }
 
 #Preview("A report whose file is missing") {
-    ReviewView(
-        url: previewReportURL, people: .preview(["Ms. Lee"], role: .teacher),
+    previewReview(
         readReport: { _ in throw CocoaError(.fileReadNoSuchFile) },
         checkForUpdates: {}
     )
     .frame(width: 680, height: 800)
 }
 
+/// The review window on a preview's report, read by `readReport`, Ms.
+/// Lee reviewing; it keeps no replies.
+@MainActor
+private func previewReview(
+    readReport: @escaping (URL) throws -> PracticeReport, checkForUpdates: (() -> Void)? = nil
+) -> ReviewView {
+    ReviewView(
+        model: ReviewModel(url: previewReportURL, readReport: readReport, drafts: nil),
+        people: .preview(["Ms. Lee"], role: .teacher), checkForUpdates: checkForUpdates)
+}
+
 /// Where a preview's report would be; nothing is read there.
-private let previewReportURL = URL(
+let previewReportURL = URL(
     filePath: "/Previews/Sam.practicekit", directoryHint: .isDirectory)
 
 /// A report on `library`'s last 30 days with `takes` of its songs' takes
 /// along, made in memory as Share Practice Report makes one. Its last
 /// session took help.
 @MainActor
-private func previewReport(
+func previewReport(
     _ library: PreviewLibrary, takes: Int = 0
 ) -> Result<PracticeReport, any Error> {
     Result {

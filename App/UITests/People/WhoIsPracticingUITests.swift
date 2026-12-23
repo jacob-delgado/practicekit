@@ -237,10 +237,12 @@ final class WhoIsPracticingUITests: UITestCase {
 
         // Assert: the take stopped, the window open, the reply Alex's
         XCTAssertTrue(review.buttons["Play Song A take"].appears(within: 10))
-        let signed = review.staticTexts.matching(
+        let alexs = review.staticTexts.matching(
             NSPredicate(
-                format: "label BEGINSWITH 'Signed as Alex.' OR value BEGINSWITH 'Signed as Alex.'")
+                format:
+                    "label BEGINSWITH \"This is Alex's reply.\" OR value BEGINSWITH \"This is Alex's reply.\""
+            )
         ).firstMatch
-        XCTAssertTrue(signed.appears(within: 5))
+        XCTAssertTrue(alexs.appears(within: 5), "the reply said to be Alex's")
     }
 }

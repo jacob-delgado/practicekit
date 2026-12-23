@@ -28,7 +28,9 @@ Tests: `ReportFileTests`, `ReviewModelTests`.
   person already answered it; all of it comes in, in one write, or none
   does (`ReplyImport`; the journal's side is `Journal.receive(_:for:at:)`
   of an `IncomingReply`, in `Journal/Replies/`). `ReplyDrafts` keeps each report's
-  reply as sent in the library (`.practicekit/replies/`), and beside it
+  reply as sent in the library, in a folder of each reviewer's own
+  (`.practicekit/replies/<reviewer>/`, so one never goes on from, nor
+  sends, another's comments; `ReplyPerReviewerTests`), and beside it
   the reply as written since (`<report>.written.json`), so a report
   opened again goes on from both (`goingOn(from:)`: a comment cleared
   or a goal removed since a send keeps the identity it was sent with,
@@ -49,8 +51,12 @@ Tests: `ReportFileTests`, `ReviewModelTests`.
   the reply as written that couldn't be kept, or won't be, a change
   waiting over a newer version's copy. Quit holds a closed
   window's reply that couldn't be kept, to ask about and try again,
-  until a window shows its report (`ReviewsAtQuit`: joined once read),
-  as that one went on from what was kept and is the newer. Tests:
+  until a window shows the same reply, to its report by its reviewer
+  (`ReviewsAtQuit`: joined once read), as that one went on from what
+  was kept and is the newer. A window keeps the reply of each reviewer
+  it showed for its life (`RepliesByReviewer`), so choosing someone
+  else, then them again, goes on with what couldn't be kept rather
+  than reading over it. Tests:
   `ReviewModelTests`, `ReviewsAtQuitTests`; UI tests:
   `ReportReviewUITests`, `ReportsUITests`.
 - **The window's copies of the reply** (`ReviewModel.SentCopy`, in

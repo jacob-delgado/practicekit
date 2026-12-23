@@ -45,7 +45,7 @@ struct ReplyDraftsTests {
         defer { try? FileManager.default.removeItem(at: folder) }
         let reported = try Reported()
         let (journal, report) = (reported.journal, reported.report)
-        let drafts = ReplyDrafts(folder: folder)
+        let drafts = ReplyDrafts(folder: folder, reviewer: "Ms. Lee")
         var draft = ReplyDraft()
         draft[day: Self.monday] = "Lovely tone."
         try draft.reply(to: report, by: "Ms. Lee", at: Self.monday + 86_400).takeIn(
@@ -98,7 +98,7 @@ struct ReplyDraftsTests {
             encoding: .utf8)
 
         // Act
-        let draft = try ReplyDrafts(folder: folder).draft(for: report)
+        let draft = try ReplyDrafts(folder: folder, reviewer: "Ms. Lee").draft(for: report)
 
         // Assert
         #expect(draft[day: Self.monday] == "Lovely tone")
@@ -130,7 +130,7 @@ struct ReplyDraftsTests {
 
         // Act & Assert
         #expect(throws: ReplyDrafts.Failure.newerVersion) {
-            try ReplyDrafts(folder: folder).draft(for: report)
+            try ReplyDrafts(folder: folder, reviewer: "Ms. Lee").draft(for: report)
         }
         #expect(try Data(contentsOf: file) == kept)
     }
@@ -147,7 +147,7 @@ struct ReplyDraftsTests {
 
         // Act & Assert
         #expect(throws: ReplyDrafts.Failure.newerVersion) {
-            try ReplyDrafts(folder: folder).keep(sent, for: report)
+            try ReplyDrafts(folder: folder, reviewer: "Ms. Lee").keep(sent, for: report)
         }
         #expect(try Data(contentsOf: file) == kept)
     }
@@ -157,7 +157,7 @@ struct ReplyDraftsTests {
         let folder = Self.folder()
         defer { try? FileManager.default.removeItem(at: folder) }
         let report = try Reported().report
-        let drafts = ReplyDrafts(folder: folder)
+        let drafts = ReplyDrafts(folder: folder, reviewer: "Ms. Lee")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         try "not a reply".write(
             to: folder.appending(path: "\(report.id.uuidString).json"), atomically: true,
@@ -183,7 +183,7 @@ struct ReplyDraftsTests {
         let report = reported.report
         let other = try PracticeReport.make(
             from: reported.journal, for: reported.sam, in: Self.week)
-        let drafts = ReplyDrafts(folder: folder)
+        let drafts = ReplyDrafts(folder: folder, reviewer: "Ms. Lee")
         var written = ReplyDraft()
         written.onAllTheDays = "A steady week"
         try drafts.keep(written, for: other)
@@ -200,7 +200,7 @@ struct ReplyDraftsTests {
         let folder = Self.folder()
         defer { try? FileManager.default.removeItem(at: folder) }
         let report = try Reported().report
-        let drafts = ReplyDrafts(folder: folder)
+        let drafts = ReplyDrafts(folder: folder, reviewer: "Ms. Lee")
         var sent = ReplyDraft()
         sent.onAllTheDays = "A steady week."
         var written = sent
