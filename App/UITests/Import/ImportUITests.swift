@@ -308,6 +308,14 @@ final class ImportUITests: UITestCase {
         // Assert: the button in the empty list, not doubled above it
         XCTAssertTrue(app.staticTexts["Drop Songs Here"].appears(within: 10))
         XCTAssertEqual(app.buttons.matching(identifier: "Import Songs…").count, 1)
+
+        // Assert: what can't be imported, said before it is tried
+        let streaming =
+            "Songs that only stream, as from Apple Music or Spotify, can't be imported. Choose song files on your Mac."
+        XCTAssertTrue(
+            app.staticTexts.matching(
+                NSPredicate(format: "label == %@ OR value == %@", streaming, streaming)
+            ).firstMatch.exists, "streamed songs said")
     }
 
     @MainActor

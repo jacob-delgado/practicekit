@@ -2727,7 +2727,11 @@ suggestion the user takes is recorded.
   A drop none of whose files came through queues nothing and leaves the
   window where it is. An empty list says
   *Drop Songs Here* with *Import Songs…*, which sits above the list once
-  it holds a song: one name for it everywhere, the File menu's too. An
+  it holds a song: one name for it everywhere, the File menu's too.
+  Under its explanation, in the primary color, it says what can't be
+  imported before it is tried: "Songs that only stream, as from Apple
+  Music or Spotify, can't be imported. Choose song files on your
+  Mac." An
   Open panel that can't open the files chosen is said in an alert on
   the window, never passed over: "Couldn't Open the Files", "The files
   you chose couldn't be opened. Choose them again, or drag them onto
