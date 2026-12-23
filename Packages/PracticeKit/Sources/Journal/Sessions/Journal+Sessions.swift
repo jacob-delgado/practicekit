@@ -60,9 +60,10 @@ extension Journal {
     /// run; a later sitting that day plays it warm from the earlier one, so
     /// its first run is an ordinary rep.
     ///
-    /// Bounded by the person's sessions begun since the day before (a
-    /// sitting may run past midnight), through their (person, startedAt)
-    /// index; the song is checked on the day's few cold runs.
+    /// Bounded by the person's sessions begun from the day before (a
+    /// sitting may run past midnight) until `date`, through their
+    /// (person, startedAt) index, so a moment with years of history after
+    /// it reads two days; the song is checked on the day's few cold runs.
     public func hasPlayedColdRun(
         ofSong song: SongID, for person: Person, onDayOf date: Date,
         calendar: Calendar = .current
@@ -74,7 +75,8 @@ extension Journal {
 
     /// `person`'s cold runs from the start of `date`'s day until `end`, in
     /// sessions begun that day or the day before (a sitting past
-    /// midnight), each with its session's song.
+    /// midnight), and before `end`, as a run is played once its session
+    /// has begun; each with its session's song.
     func coldRuns(
         of person: Person, onDayOf date: Date, before end: Date, calendar: Calendar
     ) throws -> [SongColdRun] {
@@ -88,6 +90,7 @@ extension Journal {
                 $0.isColdRun && $0.playedAt >= start && $0.playedAt < end
                     && $0.step.session.person.persistentModelID == personID
                     && $0.step.session.startedAt >= dayBefore
+                    && $0.step.session.startedAt < end
             })
         descriptor.relationshipKeyPathsForPrefetching = [\.step]
         return try context.fetch(descriptor).map {
