@@ -63,11 +63,18 @@ struct FlashCard: View {
                     .keyboardShortcut(keys.takesReturn ? .defaultAction : nil)
             }
         case .empty where model.deck == .due:
-            // A way on, not only a sentence.
+            // A way on, not only a sentence: to the cards that wait first.
             Text(nothingDue).fixedSize(horizontal: false, vertical: true)
                 .accessibilityFocused($focus, equals: .prompt)
-            Button(model.newCardsTitle) { model.deck = model.newCardsDeck }
-                .keyboardShortcut(keys.takesReturn ? .defaultAction : nil)
+            // One above the other: side by side, the card's width cuts
+            // Choose Another Key short.
+            VStack(alignment: .leading) {
+                Button(model.dueWayOnTitle) { model.takeDueWayOn() }
+                    .keyboardShortcut(keys.takesReturn ? .defaultAction : nil)
+                if model.anotherPageTitle != nil {
+                    Button(model.newCardsTitle) { model.deck = model.newCardsDeck }
+                }
+            }
         case .empty:
             Text("No cards here yet.")
                 .accessibilityFocused($focus, equals: .prompt)
@@ -122,24 +129,23 @@ struct FlashCard: View {
             return
                 "You haven't learned any cards yet. Start with the notes on the low E string, where G, E and Em have their root."
         }
-        let next = model.showing == .keys ? "the next key clockwise" : "the same mode a fifth up"
-        let newCards =
-            "new cards about \(model.fifthUpName), \(next), or choose another deck above."
+        let newCards = "new cards about \(model.fifthUpSaid), or choose another deck above."
         guard let waiting else { return "No cards are due. Learn \(newCards)" }
         return "\(waiting) Or learn \(newCards)"
     }
 
     /// The cards due that wait for the page to turn, as this page shows
-    /// their answers: "1 card due waits until you choose another key: this
-    /// page shows its answer." Not "about G major": beside G major, "What
-    /// is the IV chord in D major?" waits too, as G is its answer.
+    /// their answers: "1 due card waits: this page shows its answer.
+    /// Choose another key on the circle to see it." Not "about G major":
+    /// beside G major, "What is the IV chord in D major?" waits too, as G
+    /// is its answer.
     private var waiting: String? {
         let count = model.dueHeldBack
         guard count > 0 else { return nil }
-        let other = model.showing == .keys ? "another key" : "another mode"
+        let other = model.showing == .keys ? "another key on the circle" : "another mode"
         return count == 1
-            ? "1 card due waits until you choose \(other): this page shows its answer."
-            : "\(count) cards due wait until you choose \(other): this page shows their answers."
+            ? "1 due card waits: this page shows its answer. Choose \(other) to see it."
+            : "\(count) due cards wait: this page shows their answers. Choose \(other) to see them."
     }
 
     /// "New card" for a card not yet answered, else how often it comes
@@ -208,6 +214,26 @@ private func dueCardPreview(_ card: Card? = Cards.all.first) -> some View {
 
 #Preview("Due: a card about G major, waiting beside it") {
     dueCardPreview(Cards.all.first { $0.id == "keySignatures-G major" })
+}
+
+#Preview("Due: nothing due beside E minor") {
+    let library = PreviewLibrary.empty()
+    if let person = library.person, let card = Cards.all.first {
+        library.problems.attempt(.notSaved("the card's review")) {
+            try library.journal.review(
+                card: card.id, wasRight: true, box: 1, for: person, at: .now)
+        }
+    }
+    let model = LearnModel(
+        for: library.person, journal: library.journal, problems: library.problems.owned(by: nil),
+        silent: true,
+        defaults: .previews)
+    model.refresh()
+    model.choose(Key(PitchClass(7)), on: .relativeMinor)
+    model.deck = .due
+    return FlashCard(model: model)
+        .frame(width: 280)
+        .padding()
 }
 
 #Preview("A fifth up: a question") {

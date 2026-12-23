@@ -3236,8 +3236,12 @@ read as written.
   mode's own cards beside it too, and beside G Ionian or E Aeolian,
   whose panel shows G major's or E minor's notes and chords, that key's
   as well, so I Knew It never moves up a card read off the page: "1
-  card due waits until you choose another key: this page shows its
-  answer. Or learn new cards about D major, …", never "about G major",
+  due card waits: this page shows its answer. Choose another key on the
+  circle to see it. Or learn new cards about D major, …" ("2 due cards
+  wait: this page shows their answers. Choose another mode to see
+  them." on Modes), with *Choose Another Key* (or *Mode*) the default
+  button, turning to the first page clockwise that answers none of the
+  cards due, and *Learn New Cards* beside it; never "about G major",
   as a card G answers, "What is the IV chord in D major?", waits beside
   it too; turned to G major, a card that asks about it
   gives way to the next), *A Fifth Up*, named for its key or
@@ -3317,11 +3321,14 @@ read as written.
   and *Start Fretboard Cards*; to someone caught up, "No cards are
   due. Learn new cards about D major, the next key clockwise, or choose
   another deck above." and *Learn New Cards*, which opens the deck a
-  fifth up. A *Flash Cards* heading names the card, its decks above its
+  fifth up. Beside E minor, whose next key clockwise is B minor, it says
+  "D major, the major key a fifth above G major", as the deck's cards
+  stay D major's; on Modes, "D Mixolydian, the same mode a fifth up". A *Flash Cards* heading names the card, its decks above its
   panel on the page's background, where their circles show. The Cards
   menu holds the card's buttons with their keys: Return's item named
   for what it does now (*Show Answer*, *I Knew It*, *Start Fretboard
-  Cards*, *Learn New Cards*, *Go Again* or *Try Again*), *Not Yet* (Delete) and *Play the Sound* (P, to hear it again
+  Cards*, *Choose Another Key* or *Mode*, *Learn New Cards*, *Go Again*
+  or *Try Again*), *Not Yet* (Delete) and *Play the Sound* (P, to hear it again
   with both hands on the guitar). While a session takes Return or Delete
   (counting runs, or a review's Kept Going and Where It Slipped), the
   card and the menu give up that key and keep their buttons for the

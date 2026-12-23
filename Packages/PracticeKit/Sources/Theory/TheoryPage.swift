@@ -67,6 +67,16 @@ public enum TheoryPage: Hashable, Sendable {
         }
     }
 
+    /// The page a fifth up, clockwise on the circle, in the same view on
+    /// the same ring: D major from G major, B minor from E minor, D
+    /// Mixolydian from G Mixolydian.
+    public var fifthUp: TheoryPage {
+        switch self {
+        case .keys(let key, let ring): .keys(key.neighbors.dominant, on: ring)
+        case .modes(let modal): .modes(modal.fifthUp)
+        }
+    }
+
     /// The page with a song's key chosen, in the view it is in, as Learn
     /// This Key chooses it: a minor song's own key, A minor on Keys and A
     /// Aeolian on Modes, never the C major of its notes; a song in another

@@ -72,6 +72,29 @@ public enum CardDeck: CaseIterable, Hashable, Identifiable, Sendable {
         }
     }
 
+    /// A Fifth Up's key or mode, and where it is from the page: "D major,
+    /// the next key clockwise".
+    public static func fifthUpSaid(beside page: TheoryPage) -> String {
+        let name = fifthUpName(beside: page)
+        return switch page {
+        case .keys(_, .major): "\(name), the next key clockwise"
+        // Clockwise from E minor is B minor: D major is G major's.
+        case .keys(let key, .relativeMinor): "\(name), the major key a fifth above \(key.name)"
+        case .modes: "\(name), the same mode a fifth up"
+        }
+    }
+
+    /// The first page clockwise from `page`, in its view, that answers none
+    /// of the cards due on `now`'s day, for Due's Choose Another Key; nil
+    /// if every page answers one.
+    public static func pageAnsweringNone(
+        after page: TheoryPage, standings: [String: Leitner.Standing], now: Date
+    ) -> TheoryPage? {
+        let due = due(standings, now: now)
+        let clockwise = sequence(first: page) { $0.fifthUp }.dropFirst().prefix(11)
+        return clockwise.first { next in !due.contains(where: next.answers) }
+    }
+
     /// The cards due on `now`'s day that Due holds back beside `page`,
     /// which answers them, until the page turns.
     public static func heldBack(
