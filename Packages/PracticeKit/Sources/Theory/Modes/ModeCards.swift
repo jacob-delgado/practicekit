@@ -9,7 +9,7 @@ extension Cards {
     public static let modes: [Card] = modesByEar + modeColors
 
     /// The decks the mode cards are in.
-    private static let modeDecks = Set(modeCards.map(\.deck))
+    static let modeDecks = Set(modeCards.map(\.deck))
 
     /// The cards about `key`, leaving out the modes made of its notes. A
     /// key the circle writes the other way (C♯ major, D♭ on the circle)
@@ -24,18 +24,12 @@ extension Cards {
     }
 
     /// The cards about `key` for a page showing `shown` on `ring`, leaving
-    /// out any card that names `shown` or whose answer is the home chord
-    /// shown: the page answers it, as G major's neighbors line answers "a
-    /// fifth above G major?", its own key "a fifth below D major?" and its
-    /// I chord "the IV chord in D major?"; E minor's, at G's place, its i
-    /// chord "the ii chord in D major?".
+    /// out any card the page answers (``TheoryPage/answers(_:)``): a card
+    /// that names `shown`, or whose answer is the home chord shown, as E
+    /// minor's i chord, at G's place, answers "the ii chord in D major?".
     public static func about(_ key: Key, besides shown: Key, on ring: Key.Ring = .major) -> [Card] {
-        let names = Set([shown.name, Key(shown.tonic).name])
-        let homeChord = shown.scale(on: ring).chords()[0].chord
-        return about(key).filter { card in
-            !names.contains { card.prompt.contains($0) || card.answer.contains($0) }
-                && Chord(symbol: card.answer) != homeChord
-        }
+        let page = TheoryPage.keys(shown, on: ring)
+        return about(key).filter { !page.answers($0) }
     }
 
     /// The cards about `modal` itself: what changes, whose notes, which

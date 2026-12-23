@@ -45,6 +45,29 @@ public enum TheoryPage: Hashable, Sendable {
         }
     }
 
+    /// Whether the page answers `card`, so the card asked beside it would
+    /// show its own answer: on Keys, a card about keys that names the key
+    /// chosen, or a chord card whose answer is the home chord shown, as G
+    /// major's neighbors line answers "a fifth above G major?", its own
+    /// key "a fifth below D major?" and its I chord "the IV chord in D
+    /// major?"; on Modes, a card about the mode shown.
+    public func answers(_ card: Card) -> Bool {
+        switch self {
+        case .keys(let key, let ring):
+            guard !Cards.modeDecks.contains(card.deck) else { return false }
+            let names = Set([key.name, Key(key.tonic).name])
+            let homeChord = key.scale(on: ring).chords()[0].chord
+            return names.contains { card.prompt.contains($0) || card.answer.contains($0) }
+                || (Self.chordDecks.contains(card.deck) && Chord(symbol: card.answer) == homeChord)
+        case .modes(let modal):
+            return Cards.about(modal).contains { $0.id == card.id }
+        }
+    }
+
+    /// The decks whose answer is a chord, so the home chord shown answers
+    /// one; a Fretboard card's "G" is a note.
+    private static let chordDecks: Set<Card.Deck> = [.primaryChords, .minorChords]
+
     /// The page with `key`'s place chosen on `ring`, in the view it is in:
     /// on Modes, its family from that major or minor, as a note on the
     /// Modes circle shows it, so a song's key never leaves the mode before

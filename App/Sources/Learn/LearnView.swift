@@ -54,7 +54,7 @@ struct LearnView: View {
                     cardBoard(place)
                     Text(
                         model.isShowingAnswer
-                            ? "Choose another deck to see all of \(shownName) on the neck."
+                            ? "Choose another deck to see all of \(model.pageName) on the neck."
                             : "Note names are hidden until you show the answer."
                     )
                 } else {
@@ -94,10 +94,6 @@ struct LearnView: View {
             guard !Task.isCancelled else { return }
             songKeys = keys
         }
-    }
-
-    private var shownName: String {
-        model.showing == .keys ? model.modal.everydayName : model.modal.name
     }
 
     @ViewBuilder
@@ -158,9 +154,12 @@ struct LearnView: View {
     }
 
     private var neckTitle: some View {
-        Text(model.cardPlace == nil ? "\(shownName) on the neck" : "The card's place on the neck")
-            .font(.title3.weight(.semibold))
-            .accessibilityAddTraits(.isHeader)
+        Text(
+            model.cardPlace == nil
+                ? "\(model.pageName) on the neck" : "The card's place on the neck"
+        )
+        .font(.title3.weight(.semibold))
+        .accessibilityAddTraits(.isHeader)
     }
 
     private var neckPicker: some View {
@@ -209,7 +208,7 @@ struct LearnView: View {
             notes: dots.filter { $0.mark != .rest }.map(\.note),
             faded: dots.filter { $0.mark == .rest }.map(\.note), frets: frets,
             summary:
-                "Fretboard: the notes of \(shownName), frets 0 to \(frets.upperBound), showing \(model.neckView.rawValue.lowercased()); click a note to hear it",
+                "Fretboard: the notes of \(model.pageName), frets 0 to \(frets.upperBound), showing \(model.neckView.rawValue.lowercased()); click a note to hear it",
             labels: Dictionary(
                 uniqueKeysWithValues: dots.map { ("\($0.note.string)-\($0.note.fret)", $0.label) }),
             marked: places([.changed]), markedAre: model.modal.whatMakesIt,

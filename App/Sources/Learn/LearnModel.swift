@@ -411,6 +411,16 @@ extension LearnModel {
     /// The button opening `newCardsDeck`.
     var newCardsTitle: String { standings.isEmpty ? "Start Fretboard Cards" : "Learn New Cards" }
 
+    /// How many cards due now Due holds back beside the page, which
+    /// answers them.
+    var dueHeldBack: Int {
+        CardDeck.heldBack(beside: page, standings: standings, now: .now).count
+    }
+
+    /// The page's key or mode as its heading names it: "E minor", "G
+    /// Mixolydian".
+    var pageName: String { showing == .keys ? modal.everydayName : modal.name }
+
     /// Whether the card shown asks what the circle of fifths shows: a key
     /// a fifth from another, or a relative minor, inside its major.
     var circleAnswersTheCard: Bool {
