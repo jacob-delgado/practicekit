@@ -11,8 +11,6 @@ import Testing
 struct Shape {
     /// Ana at noon on the day timed.
     let ana: Scene
-    /// Ana's session start at ``earlierSessions`` sessions on her song.
-    let anaEarlier: [Scene]
     /// Sam, who never reviews, at noon on the day timed.
     let sam: Scene
     let concentratedSessions: Int
@@ -22,10 +20,6 @@ struct Shape {
     let learnedSongs: Int
     /// Ana's sessions on the day timed, before its noon.
     let practicedToday: Int
-
-    /// How many sessions on her song Ana's earlier starts come after:
-    /// three months of daily practice, six, and a year.
-    static let earlierSessions = [90, 180, 365]
 
     init(of folder: URL) throws {
         let journal = try Journal(storage: .folder(folder))
@@ -52,13 +46,6 @@ struct Shape {
             for: ana, in: DateInterval(start: TimingSeed.timedDay, end: TimingSeed.now)
         ).count
         self.ana = try Scene(ana, on: concentrated, at: TimingSeed.now, in: journal)
-        anaEarlier = try Self.earlierSessions.map { count in
-            // An hour after that session began: it has ended, and the
-            // day's second sitting, if any, hasn't begun.
-            let session = try #require(sessions.dropFirst(count - 1).first)
-            let moment = session.startedAt.addingTimeInterval(3_600)
-            return try Scene(ana, on: concentrated, at: moment, in: journal)
-        }
         let samsSong = try #require(try journal.recentSongs(of: sam, before: TimingSeed.now).first)
         self.sam = try Scene(sam, on: samsSong.song, at: TimingSeed.now, in: journal)
     }
@@ -72,10 +59,6 @@ struct Shape {
             "Sam: \(sam.sessionsOnSong) sessions on his song now, on 6–10 minute plans, "
                 + "which review nothing, with songs he could play before the decade began and "
                 + "never reviewed.",
-            "Ana's earlier starts are timed an hour into her 90th, 180th and 365th sessions "
-                + "on her song, the rest of the decade in the journal after them; reads with no "
-                + "time bound (the scales) see all of it, as a household with years of other "
-                + "practice would.",
         ]
     }
 }
