@@ -168,6 +168,12 @@ Where a failure is said:
 - **The banner** (`LibraryProblems`, with Try Again): a read or save
   that failed, through `PersonProblems` for a person's work, said with
   their name once someone else practices (`personSwitched(to:)`).
+- **A note in the banner** (`LibraryProblems.tell`), for what was done,
+  or couldn't be, with nothing to try again: what the sweep of earlier
+  imports put in the Trash (`SweptTracks`), and a song a drop couldn't
+  give (`DroppedSongs.Taken.notice`), each with what to do. A note waits
+  behind a failure the banner shows, said once that is put away
+  (`LibraryProblems.dismiss()`), so it is never lost to one.
 - **The model's own sentence**, shown where it happened, for what can
   be put right there: `PlayerModel.takeProblem`, `SessionFlow.problem`,
   Play's `.unavailable`; an import's (`ImportFailure.explanation`, the
