@@ -13,16 +13,16 @@ extension TimingScreens {
     /// person.
     static func quizzes(_ scene: Scene) -> [Screen] {
         [
-            Screen(name: "A Journal month's quiz days", scene: scene, rowsRead: nil) {
+            Screen(name: "A Journal month's quiz days", scene: scene) {
                 try $0.one { try $0.journalMonthsQuizzes() }
             },
-            Screen(name: "The quiz's open", scene: scene, rowsRead: nil) {
+            Screen(name: "The quiz's open", scene: scene) {
                 try $0.one { try $0.quizOpen() }
             },
-            Screen(name: "The quiz planner", scene: scene, rowsRead: nil) {
+            Screen(name: "The quiz planner", scene: scene) {
                 try $0.one { try $0.quizPlanner() }
             },
-            Screen(name: "A save after the quiz's open", scene: scene, rowsRead: nil) {
+            Screen(name: "A save after the quiz's open", scene: scene) {
                 try $0.quizOpen()
                 return try $0.one { try $0.quizSave() }
             },

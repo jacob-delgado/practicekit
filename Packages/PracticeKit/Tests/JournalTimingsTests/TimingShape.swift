@@ -69,18 +69,18 @@ struct Shape {
                 + "\(daysAtFullSpeed) of them at full speed; \(noTempoSessions) on a song of "
                 + "no tempo; \(learnedSongs) songs learned, reviewed in Today's order; "
                 + "sessions the morning of the day timed: \(practicedToday).",
-            "Sam: \(sam.history.sessions) sessions on his song now, on 6–10 minute plans, "
+            "Sam: \(sam.sessionsOnSong) sessions on his song now, on 6–10 minute plans, "
                 + "which review nothing, with songs he could play before the decade began and "
                 + "never reviewed.",
-            "Ana's earlier starts read her song's history only before their moment; reads "
-                + "with no time bound (the scales, the review song's scan) see the whole "
-                + "decade, as a household with years of other practice would.",
+            "Ana's earlier starts are timed an hour into her 90th, 180th and 365th sessions "
+                + "on her song, the rest of the decade in the journal after them; reads with no "
+                + "time bound (the scales) see all of it, as a household with years of other "
+                + "practice would.",
         ]
     }
 }
 
-/// Who a screen reads for, and when, with how much its walks and history
-/// reads read.
+/// Who a screen reads for, and when, with how long a history it has.
 struct Scene {
     /// The person, by name: each fresh journal finds them by it.
     let person: String
@@ -89,26 +89,17 @@ struct Scene {
     /// The song Today reviews next; nil with none learned.
     let reviewed: SongID?
     let now: Date
-    /// The song's history before `now`, which its start reads whole.
-    let history: HistoryRows
-    /// About how many sessions Today's review walk reads back through.
+    /// The person's sessions on the song before `now`, as many as its
+    /// start once read whole, before the day summaries.
+    let sessionsOnSong: Int
+    /// About how many sessions a count of reviews from scratch reads
+    /// back through (`Journal.refreshReviewFacts`), as a run through
+    /// rated again after its session ends has it count.
     let walked: Int
 
-    /// How many sessions a page of the review walk reads
-    /// (`Journal.learnedReviewsPage`).
+    /// How many sessions a page of that count reads
+    /// (`Journal.reviewFactsPage`).
     static let walkPage = 25
-
-    var walkSaid: String { "review walk ≈ \(walked) sessions" }
-}
-
-/// What a song's history read reads: its sessions, their steps, and the
-/// steps' reps.
-struct HistoryRows {
-    let sessions: Int
-    let steps: Int
-    let reps: Int
-
-    var said: String { "song: \(sessions) sessions, \(steps) steps, \(reps) reps" }
 }
 
 extension Scene {
@@ -118,12 +109,9 @@ extension Scene {
         self.person = person.name
         self.song = song
         self.now = now
-        let sessions = try journal.sessions(
-            for: person, onSong: song, in: DateInterval(start: .distantPast, end: now))
-        let steps = sessions.flatMap(\.orderedSteps)
-        history = HistoryRows(
-            sessions: sessions.count, steps: steps.count,
-            reps: steps.reduce(0) { $0 + $1.orderedReps.count })
+        sessionsOnSong = try journal.sessions(
+            for: person, onSong: song, in: DateInterval(start: .distantPast, end: now)
+        ).count
         let places = try journal.songPlaces(for: person)
         let learnedAt = places.canPlayDates
         let learned = places.statuses.filter(\.value.canPlay).keys
@@ -149,8 +137,8 @@ extension Scene {
             .first { $0.kind == .review }?.song
     }
 
-    /// About how many sessions Today's review walk reads, by its stop
-    /// rule (`Journal.wholeReviews`): back to the oldest of each learned
+    /// About how many sessions a count of reviews from scratch reads, by
+    /// its stop rule: back to the oldest of each learned
     /// song's latest whole review that didn't stop since its learned
     /// date, or that date with none, to the end of a page.
     @MainActor
