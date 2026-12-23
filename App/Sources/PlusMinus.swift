@@ -14,22 +14,27 @@ struct PlusMinus<Value: Strideable, Shown: View>: View {
     /// What it is now, between the buttons.
     @ViewBuilder let shown: Shown
 
-    /// The buttons' names, fewer first.
+    /// The buttons' names, fewer first, and what their help says, where
+    /// the name alone doesn't say by how much ("Click 5 BPM slower").
     struct Names {
         let fewer: String
         let more: String
+        var fewerHelp: String?
+        var moreHelp: String?
     }
 
     var body: some View {
         HStack(spacing: 8) {
             Button(names.fewer, systemImage: "minus") { change(by: -step) }
                 .labelStyle(.evenIcon)
+                .help(names.fewerHelp ?? "")
                 .disabled(value <= range.lowerBound)
             // LabeledContent grays its value, which beside − and + reads
             // as disabled.
             shown.foregroundStyle(.primary)
             Button(names.more, systemImage: "plus") { change(by: step) }
                 .labelStyle(.evenIcon)
+                .help(names.moreHelp ?? "")
                 .disabled(value >= range.upperBound)
         }
     }

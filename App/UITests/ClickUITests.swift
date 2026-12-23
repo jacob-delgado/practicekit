@@ -74,6 +74,20 @@ final class ClickUITests: UITestCase {
         XCTAssertTrue(app.windows["Metronome"].appears(within: 5))
     }
 
+    /// The bar's − and + for the metronome are a stepped number's, as
+    /// every one in the app is (`PlusMinus`): at the fastest tempo the
+    /// person sets, + is dimmed.
+    @MainActor
+    func testAtTheFastestTempoClickFasterIsDisabled() throws {
+        // Arrange
+        let app = FixtureLibrary(songs: ["Song A"], screen: Self.wide, clickBPM: 240).launch()
+        XCTAssertTrue(bar(app).buttons["Click off: 240 BPM"].appears(within: 10))
+
+        // Act & Assert
+        XCTAssertFalse(bar(app).buttons["Click Faster"].isEnabled, "Click Faster at 240 BPM")
+        XCTAssertTrue(bar(app).buttons["Click Slower"].isEnabled, "Click Slower at 240 BPM")
+    }
+
     /// Every command has a menu item: the click's tempo too, for a
     /// person who can't reach the bar's small buttons.
     @MainActor
