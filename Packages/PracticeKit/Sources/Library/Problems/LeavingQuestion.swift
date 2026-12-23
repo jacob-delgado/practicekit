@@ -189,7 +189,7 @@ public struct LeavingQuestion: Equatable, Sendable {
     /// help, Wait for a take being saved, otherwise staying, named for
     /// what it keeps going, as leaving loses what is named. With nothing
     /// lost, Return leaves. Staying isn't offered once leaving has ended
-    /// what it ends, nor beside Wait.
+    /// what it ends.
     public var choices: [Choice] {
         let stay = [Choice(title: "Cancel", answer: .stay, isDestructive: false)]
         let staying = hasEnded ? [] : stay
@@ -201,9 +201,10 @@ public struct LeavingQuestion: Equatable, Sendable {
             return [Choice(title: "Try Again", answer: .tryAgain, isDestructive: false), anyway]
                 + staying
         }
-        // Waiting is what staying would do, and the take is kept.
+        // Cancel beside Wait goes back to the app, the take still saving.
         if !takesSaving.isEmpty {
             return [Choice(title: "Wait", answer: .tryAgain, isDestructive: false), anyway]
+                + staying
         }
         let stayNamed = Choice(title: first.stay, answer: .stay, isDestructive: false)
         return (hasEnded ? [] : [stayNamed]) + [anyway]

@@ -1967,7 +1967,8 @@ suggestion the user takes is recorded.
   alone, as trying again can't save it; leaving the song ends it. A
   take still being saved past the wait is asked about under "A take is
   still being saved" ("If you quit now, it's lost.") with *Wait*
-  (Return), which waits again and asks again, and *Quit Anyway*;
+  (Return), which waits again and asks again, *Quit Anyway*, and
+  *Cancel* (Escape), which goes back to the app, the take saving on;
   several are counted ("2 takes are still being saved", "they're
   lost"), and one quitting ended, beyond those the person accepted
   losing, is "Another take is still being saved". A
