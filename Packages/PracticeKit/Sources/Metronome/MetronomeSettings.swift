@@ -294,9 +294,24 @@ extension MetronomeSettings {
     /// it, and never the other way: Faster at 300 BPM keeps 300, rather
     /// than drop to 240.
     public mutating func nudgeTempo(by bpm: Double) {
+        tempoBPM = tempo(nudgedBy: bpm)
+    }
+
+    /// The tempo − or + by `bpm` moves to (``nudgeTempo(by:)``); the
+    /// tempo there is where it can't move that way.
+    public func tempo(nudgedBy bpm: Double) -> Double {
         let nudged = Self.persons((tempoBPM + bpm).rounded())
-        guard (nudged - tempoBPM) * bpm > 0 else { return }
-        tempoBPM = nudged
+        return (nudged - tempoBPM) * bpm > 0 ? nudged : tempoBPM
+    }
+
+    /// The help of − or + by `bpm`, as true as the step: "Click 5 BPM
+    /// faster", or, at the edge of the person's tempos, where it goes:
+    /// "Click faster, to 30 BPM" from a song's 23.
+    public func nudgeHelp(by bpm: Double) -> String {
+        let way = bpm < 0 ? "slower" : "faster"
+        let nudged = tempo(nudgedBy: bpm)
+        guard abs(nudged - tempoBPM) != abs(bpm) else { return "Click \(Int(abs(bpm))) BPM \(way)" }
+        return "Click \(way), to \(Int(nudged)) BPM"
     }
 
     /// A tempo the person tapped or slid to, whole and within

@@ -251,8 +251,9 @@ struct ClickControls: View {
             @Bindable var metronome = metronome
             PlusMinus(
                 names: .init(
-                    fewer: "Click Slower", more: "Click Faster", fewerHelp: "Click 5 BPM slower",
-                    moreHelp: "Click 5 BPM faster"),
+                    fewer: "Click Slower", more: "Click Faster",
+                    fewerHelp: metronome.settings.nudgeHelp(by: -5),
+                    moreHelp: metronome.settings.nudgeHelp(by: 5)),
                 value: $metronome.steppedTempo, range: MetronomeSettings.tempoRange, step: 5
             ) {
                 tempoButton

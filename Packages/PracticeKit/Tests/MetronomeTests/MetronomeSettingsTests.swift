@@ -324,6 +324,27 @@ struct MetronomeSettingsTests {
         #expect(settings.tempoBPM == kept)
     }
 
+    /// − and +'s help says the step they take, or, where that isn't
+    /// the step, where they go: a song's 23 BPM goes to 30, a step's 250
+    /// to 240, and 32 to 30.
+    @Test(arguments: [
+        (100.0, 5.0, "Click 5 BPM faster"), (100, -5, "Click 5 BPM slower"),
+        (100, 1, "Click 1 BPM faster"), (23, 5, "Click faster, to 30 BPM"),
+        (250, -5, "Click slower, to 240 BPM"), (32, -5, "Click slower, to 30 BPM"),
+        (23, 1, "Click faster, to 30 BPM"),
+    ])
+    func aNudgesHelpSaysWhereItGoes(from bpm: Double, by step: Double, help: String) {
+        // Arrange
+        var settings = MetronomeSettings()
+        settings.tempoBPM = bpm
+
+        // Act
+        let said = settings.nudgeHelp(by: step)
+
+        // Assert
+        #expect(said == help)
+    }
+
     /// Two taps a tenth of a second apart are 600 BPM; a slider or a tap
     /// never sets more than 240 or less than 30.
     @Test(arguments: [(600.0, 240.0), (12, 30), (119.6, 120)])
