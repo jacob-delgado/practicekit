@@ -40,10 +40,15 @@ struct DroppedSongFileTests {
                 try FileManager.default.createDirectory(
                     at: folder, withIntermediateDirectories: true)
                 try FileManager.default.copyItem(at: song, to: lent)
-                completionHandler(lent, false, nil)
-                try FileManager.default.removeItem(at: folder)
             } catch {
                 completionHandler(nil, false, error)
+                return Progress(totalUnitCount: 1)
+            }
+            completionHandler(lent, false, nil)
+            do {
+                try FileManager.default.removeItem(at: folder)
+            } catch {
+                Issue.record(error, "the lent file outlived its handler")
             }
             return Progress(totalUnitCount: 1)
         }
