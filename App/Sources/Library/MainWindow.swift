@@ -105,6 +105,7 @@ struct MainWindow: View {
             }
             .onDisappear {
                 people.leave(models)
+                models.windowGone()
                 library.stopAddingAgain()
             }
             .background(

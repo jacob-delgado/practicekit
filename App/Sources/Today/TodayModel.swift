@@ -339,8 +339,8 @@ extension TodayModel {
         loader = Task { [weak self] in await self?.load(for: person) }
     }
 
-    /// Stops the reload under way, as the person's screens go: what shows
-    /// stays.
+    /// Stops the reload under way, as the person's screens go, or the
+    /// window: what shows stays.
     func stopReading() {
         loader?.cancel()
     }

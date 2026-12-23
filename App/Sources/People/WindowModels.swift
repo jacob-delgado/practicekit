@@ -76,6 +76,14 @@ final class WindowModels: PersonSwitchParticipant {
         return going
     }
 
+    /// The window is gone, or built anew on the journal opened afresh for
+    /// another library: Today's reload under way stops, so what it read
+    /// never goes on to be written (a goal it found met) through the
+    /// journal replaced, beside the one opened afresh.
+    func windowGone() {
+        personal.today.stopReading()
+    }
+
     /// The song open in the window, for a pedal to play, while it is.
     var openSong: PlayerModel? { player }
 
