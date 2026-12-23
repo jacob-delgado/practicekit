@@ -13,19 +13,20 @@ final class MetronomeModel {
         didSet {
             // A lead-in keeps its own until it ends, so it lasts as long as
             // what it counts in was promised.
-            if leadInSettings == nil { player?.settings = settings }
+            if !click.isLeadingIn { player?.settings = settings }
             if settings.sound == .spoken { prepareSpokenCount() }
         }
     }
-    /// Stopped, clicking, or counting something in. Each change holds
-    /// the clicks again once the player has taken it up, never before: a
-    /// song's own click let go before the metronome stops would be heard
-    /// with it (``ClickOwners/holdTheClicks()``).
+    /// Stopped, clicking, or counting something in by the settings it
+    /// began with. Each change holds the clicks again once the player has
+    /// taken it up, never before: a song's own click let go before the
+    /// metronome stops would be heard with it
+    /// (``ClickOwners/holdTheClicks()``).
     private(set) var click = ClickState.stopped
     private(set) var beat: Int?
     /// The settings a lead-in under way counts by, until it ends; nil
     /// with none under way.
-    private(set) var leadInSettings: MetronomeSettings?
+    var leadInSettings: MetronomeSettings? { click.leadInSettings }
 
     /// Whether the person has the click running.
     var isRunning: Bool { click.isRunning }
@@ -102,34 +103,33 @@ final class MetronomeModel {
 
     /// Starts or stops the click; during a lead-in, whether it clicks on
     /// after it, the lead-in counting on undisturbed. A click lent out
-    /// (``lend()``) is the person's again. One step of the hand-off
+    /// (``lend()``) is taken back, still whose it was. One step of the hand-off
     /// (``ClickOwners/carryOut(_:)``), which holds the clicks after it.
     func toggle() {
         guard let player else { return }
-        isLent = false
+        owner = owner.takenBack()
         click = click.toggled()
         switch click {
         case .running:
             player.settings = settings
             if !isHeld { player.start() }
         case .stopped: player.stop()
-        case .leadingIn: player.settings = click.playing(leadInSettings ?? settings)
+        case .leadingIn: player.settings = click.playing(settings)
         }
     }
 
-    /// Which click a session step started, so leaving it stops that one,
-    /// never one the person started themselves.
-    @ObservationIgnored private var startedForStep = ClickHandOff.StepClick.none
-    /// Whether a sound that clicks the beat itself has the click, to give
-    /// back when it stops.
-    @ObservationIgnored private var isLent = false
+    /// Whose the click is: a step's it started, so leaving it stops that
+    /// one, never one the person started themselves, or the person's; and
+    /// whether a sound that clicks the beat itself has it, to give back
+    /// when it stops.
+    @ObservationIgnored private var owner = MetronomeOwner.kept(.person)
 
     /// Stops a running click for a sound that clicks the beat itself, which
     /// ``giveBack()`` starts again.
     func lend() {
         guard isRunning else { return }
         toggle()
-        isLent = true
+        owner = owner.lent()
         holdTheClicks()
     }
 
@@ -137,8 +137,8 @@ final class MetronomeModel {
     /// person's or the step's to stop since: the song's own, if a song
     /// with found beats is open by now (``ClickHandOff/clickAskedFor()``).
     func giveBack() {
-        guard isLent else { return }
-        isLent = false
+        guard owner.isLent else { return }
+        owner = owner.takenBack()
         Click(metronome: self).askForTheClick()
     }
     /// The clicks a beat the steps set aside, to give back.
@@ -156,15 +156,12 @@ final class MetronomeModel {
         guard stepTempo != nil || stepTempoBPM != nil else { return }
         stepTime.follow(stepTempo, in: &settings)
         guard let stepTempo else {
-            stepsEnded(started: startedForStep)
-            // The step's click, even lent out, ends with the step.
-            isLent = false
-            startedForStep = .none
+            stepsEnded(started: owner.startedByAStep)
+            owner = owner.stepsEnded()
             return
         }
         let started = stepBegan(atBPM: stepTempo)
-        // A later step keeps what an earlier one started, to stop it.
-        if started != .none { startedForStep = started }
+        owner = owner.stepBegan(started: started)
     }
 
     /// The view showing `song` opened it: its own click is the click
@@ -243,7 +240,8 @@ final class MetronomeModel {
         beat = player?.beat
     }
 
-    /// Ends the lead-in under way once it is over.
+    /// The timer that ends the lead-in under way once it is over; nil
+    /// with none.
     @ObservationIgnored private var leadInEnd: Task<Void, Never>?
 
     /// Counts in something that starts on the bar after it, as the click
@@ -253,8 +251,7 @@ final class MetronomeModel {
     /// the click can't play.
     func leadIn() -> TimeInterval {
         guard let player else { return 0 }
-        leadInSettings = settings
-        click = click.leadingIn()
+        click = click.leadingIn(by: settings)
         // Every song's own click held before the lead-in is heard.
         holdTheClicks()
         player.settings = click.playing(settings)
@@ -277,10 +274,9 @@ final class MetronomeModel {
     /// Ends the lead-in under way, early or once over: the click plays by
     /// its own settings again, and stops unless the person has it running.
     func endLeadIn() {
-        guard let leadInEnd else { return }
-        leadInEnd.cancel()
-        self.leadInEnd = nil
-        leadInSettings = nil
+        guard click.isLeadingIn else { return }
+        leadInEnd?.cancel()
+        leadInEnd = nil
         click = click.leadInEnded()
         if !isRunning { player?.stop() }
         player?.settings = settings
@@ -365,7 +361,7 @@ extension MetronomeModel: PersonSwitchParticipant {
         guard stage == .stopping else { return }
         personSwitches += 1
         if isRunning { toggle() }
-        isLent = false
+        owner = owner.takenBack()
         trainer = MetronomeTrainer()
     }
 }
