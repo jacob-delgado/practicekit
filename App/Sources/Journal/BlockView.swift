@@ -45,7 +45,7 @@ struct BlockView: View {
             }
             .font(.caption)
             .fixedSize(horizontal: false, vertical: true)
-            DisclosureGroup("What the bars and numbers mean", isExpanded: $showsKey) {
+            Disclosure("What the bars and numbers mean", isExpanded: $showsKey) {
                 BlockLegend(weeks: weeks.count, goalDays: goalDays, inARow: inARow)
                     .padding(.top, 4)
                     // A disclosure group centers content narrower than itself.

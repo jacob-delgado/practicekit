@@ -239,6 +239,18 @@ custom_rules:
     excluded_match_kinds: *not_code
     message: "The toolbar's title is hidden where a page draws its own, and its subtitle with it: say it on the page (App/CLAUDE.md, A window whose page draws its own title)."
     severity: error
+  # SwiftUI's DisclosureGroup opens only from its arrow, where a Mac
+  # disclosure's title opens it too (Finder's Get Info): Disclosure adds
+  # the title, so every disclosure in the app opens alike (App/CLAUDE.md,
+  # A disclosure opens from its title too).
+  title_opens_disclosure:
+    name: DisclosureGroup outside Disclosure
+    regex: '\bDisclosureGroup\s*[({]'
+    included: '/App/Sources/'
+    excluded: '/App/Sources/Disclosure\.swift$'
+    excluded_match_kinds: *not_code
+    message: "Fold it under a Disclosure, whose title opens it as well as its arrow, as a Mac disclosure's does; SwiftUI's DisclosureGroup opens only from its arrow (App/CLAUDE.md, A disclosure opens from its title too)."
+    severity: error
   no_testable_import:
     name: Black-box tests only
     regex: '@testable\s+import'

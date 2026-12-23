@@ -29,7 +29,7 @@ struct LooperView: View {
     static let whyItCantStartID = "Looper can't start"
 
     var body: some View {
-        DisclosureGroup(isExpanded: $isShown) {
+        Disclosure(isExpanded: $isShown) {
             VStack(alignment: .leading, spacing: 12) {
                 // What a looper is for, which its controls don't say. Above
                 // the form, not in its column: there its one line set the
@@ -41,11 +41,7 @@ struct LooperView: View {
             }
             .padding(.top, 6)
         } label: {
-            // The word opens it too, as a Mac disclosure's title does;
-            // SwiftUI's opens only from its arrow.
             Text(title).fontWeight(.medium)
-                .contentShape(.rect)
-                .onTapGesture { isShown.toggle() }
         }
         // After the press's update, once the reason is in the page.
         .task(id: startsRefused) { if startsRefused > 0 { revealWhyItCantStart() } }

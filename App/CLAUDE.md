@@ -450,6 +450,13 @@ The root's binding references apply; these are the decisions already made:
   side of the value, named for what they do ("Lower Key", "More Minutes").
   Never a `Stepper`: its small gray arrows fail the contrast audit, and one
   control everywhere looks and works alike.
+- **A disclosure opens from its title too**, as a Mac disclosure's does
+  (Finder's Get Info): `Disclosure`, never SwiftUI's `DisclosureGroup`,
+  which opens only from its arrow, so a click on the title that looks
+  like it opens the group does nothing. VoiceOver still reads the
+  system's disclosure, open or not, and Full Keyboard Access reaches its
+  arrow. SwiftLint's `title_opens_disclosure` refuses a `DisclosureGroup`
+  outside `Disclosure.swift`.
 - **Copy is plain and short**: "Slower" and "Key", not "time ratio" and
   "semitones", in primary UI.
 - **A duration is spelled out in a sentence or a summary** ("Practiced on

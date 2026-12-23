@@ -304,7 +304,7 @@ private struct DayRow: View {
     @Binding var isExpanded: Bool
 
     var body: some View {
-        DisclosureGroup(isExpanded: $isExpanded) {
+        Disclosure(isExpanded: $isExpanded) {
             VStack(alignment: .leading, spacing: 12) {
                 ForEach(day.sessions) { session in
                     SessionSummary(
