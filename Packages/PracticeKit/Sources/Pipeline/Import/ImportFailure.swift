@@ -8,6 +8,9 @@ import Separation
 public enum ImportFailure: Error, Equatable, Sendable {
     /// Not a kind of file PracticeKit imports, such as a PDF.
     case notAudio
+    /// A song protected from copying, as Apple Music's are (`.m4p`),
+    /// which no Mac app can read.
+    case protected
     /// Audio or video of a kind PracticeKit imports, but the Mac can't
     /// decode it.
     case unreadable
@@ -78,12 +81,30 @@ public enum ImportFailure: Error, Equatable, Sendable {
     /// The sentence the import screen shows, and VoiceOver says: what
     /// happened, then what to do, naming the row's command (`again`).
     public func explanation(naming again: ImportQueue.Again) -> String {
-        let command = again.name
-        return switch self {
+        refusal ?? whatToDo(naming: again.name)
+    }
+
+    /// Why a file can never be imported, and what to choose instead; nil
+    /// for a failure that may not happen twice.
+    private var refusal: String? {
+        switch self {
         case .notAudio:
             "PracticeKit can't import this kind of file. Choose a song file (M4A, MP3, WAV, FLAC or AIFF) or a video (MOV or MP4)."
+        case .protected:
+            "This song is protected, as songs from Apple Music are, so PracticeKit can't read it. Import a copy you own, such as an MP3 or a song bought from the iTunes Store."
         case .unreadable: "This file isn't audio PracticeKit can read."
         case .silent: "This file has no sound in it."
+        case .missing, .diskFull, .libraryGone, .songInTheTrash, .songGone, .modelUnavailable,
+            .unexpected:
+            nil
+        }
+    }
+
+    /// What happened, then what to do about a failure that may not happen
+    /// twice, naming the row's `command`. A file refused for good says
+    /// why instead (``refusal``), never this.
+    private func whatToDo(naming command: String) -> String {
+        switch self {
         case .missing:
             "PracticeKit can't find this file. If it's on a disk that was disconnected, connect it, then choose \(command)."
         case .diskFull:
@@ -95,7 +116,7 @@ public enum ImportFailure: Error, Equatable, Sendable {
         case .songGone(let name, let now): Self.whereSongWent(name, now: now, command: command)
         case .modelUnavailable:
             "The instrument separator was damaged, so PracticeKit deleted it. Choose \(command) to download it again."
-        case .unexpected:
+        case .unexpected, .notAudio, .protected, .unreadable, .silent:
             "Something went wrong while importing. Choose \(command) to try once more."
         }
     }
@@ -116,7 +137,7 @@ public enum ImportFailure: Error, Equatable, Sendable {
     /// Whether importing the same file again could end differently.
     public var canTryAgain: Bool {
         switch self {
-        case .notAudio, .unreadable, .silent: false
+        case .notAudio, .protected, .unreadable, .silent: false
         case .missing, .diskFull, .libraryGone, .songInTheTrash, .songGone, .modelUnavailable,
             .unexpected:
             true
@@ -129,7 +150,7 @@ public enum ImportFailure: Error, Equatable, Sendable {
     public var songLeftTheLibrary: Bool {
         switch self {
         case .songInTheTrash, .songGone: true
-        case .notAudio, .unreadable, .silent, .missing, .diskFull, .libraryGone,
+        case .notAudio, .protected, .unreadable, .silent, .missing, .diskFull, .libraryGone,
             .modelUnavailable, .unexpected:
             false
         }

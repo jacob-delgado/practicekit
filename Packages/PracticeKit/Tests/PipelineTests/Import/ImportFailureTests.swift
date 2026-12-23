@@ -24,6 +24,27 @@ struct ImportFailureTests {
         #expect(ImportFailure(error) == failure)
     }
 
+    /// A song protected as Apple Music's are can't be read, whatever is
+    /// tried: said as it is added, with what to import instead, and never
+    /// offered again.
+    @Test func aProtectedSongIsRefusedAsItIsAddedSayingWhatToImport() throws {
+        // Arrange
+        var queue = ImportQueue()
+        let protected = URL(fileURLWithPath: "/Music/Harbor Road.M4P")
+
+        // Act
+        queue.add([protected, file]) { _ in nil }
+
+        // Assert
+        let refused = try #require(queue.items.first)
+        #expect(queue.items.map(\.status) == [.failed(.protected), .waiting])
+        #expect(!refused.status.canImportAgain)
+        #expect(
+            ImportFailure.protected.explanation(naming: refused.again)
+                == "This song is protected, as songs from Apple Music are, so PracticeKit can't read it. Import a copy you own, such as an MP3 or a song bought from the iTunes Store."
+        )
+    }
+
     @Test(arguments: [
         ImportFailure.missing, .diskFull, .libraryGone, .modelUnavailable, .unexpected,
     ])
