@@ -106,14 +106,24 @@ extension Journal {
         }
     }
 
+    /// Saves the seconds `session` has spent tuning so far, pauses left
+    /// out, at each move to another step, so a session the app never got
+    /// to end (a quit or a crash) leaves out the tuning its run measured.
+    public func saveTuning(_ session: PracticeSession, seconds: Double) throws {
+        try write {
+            session.tuningSeconds = seconds
+        }
+    }
+
     /// Ends `session` as finished at `date` with the seconds it spent
-    /// paused, pacing no step; with no run to measure its tuning, the span
-    /// of its Tune steps.
+    /// paused, pacing no step; with no run to measure its tuning, the
+    /// tuning kept as it ran (``saveTuning(_:seconds:)``).
     public func finish(_ session: PracticeSession, at date: Date, pausedSeconds: Double) throws {
-        let tuning = session.tuningByItsSteps(endingAt: date, pausedSeconds: pausedSeconds)
         try end(
             session, as: .finished, at: date,
-            measured: .init(pausedSeconds: pausedSeconds, tuningSeconds: tuning, stepSeconds: []))
+            measured: .init(
+                pausedSeconds: pausedSeconds, tuningSeconds: session.tuningSeconds,
+                stepSeconds: []))
     }
 
     /// Records how `session` felt and the person's note.

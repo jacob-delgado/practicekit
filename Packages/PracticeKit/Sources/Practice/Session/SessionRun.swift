@@ -186,9 +186,10 @@ public struct SessionRun: Equatable, Sendable {
         }
     }
 
-    /// Seconds spent in its Tune steps once ended, pauses left out, a Tune
-    /// step cut short by a stop or an interruption included, though it
-    /// isn't paced: what the session's practiced time leaves out.
+    /// Seconds spent in its Tune steps, pauses left out: by the last move
+    /// to another step or pause while it runs, all of them once ended, a
+    /// Tune step cut short by a stop or an interruption included, though
+    /// it isn't paced. What the session's practiced time leaves out.
     public var tuningSeconds: TimeInterval {
         accrued.indices.filter { steps[$0].step == .tune }.map { accrued[$0] }.reduce(0, +)
     }

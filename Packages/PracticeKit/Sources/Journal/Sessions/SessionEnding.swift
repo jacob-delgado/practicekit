@@ -179,8 +179,9 @@ extension Journal {
     /// Ends every session started before `cutoff` that never ended (the app
     /// quit or crashed mid-session) as interrupted, at the last moment it
     /// shows activity: a step entered or left, a rep, or its start. What
-    /// was practiced counts, its tuning the span of its Tune steps
-    /// (``PracticeSession/tuningSeconds``); no step is paced. They end
+    /// was practiced counts, less the tuning kept as it ran
+    /// (``PracticeSession/tuningSeconds``), so a Tune step it was left in
+    /// adds none; no step is paced. They end
     /// oldest first, by their starts, as sessions ended one at a time
     /// would, each day's summaries folded afresh and its whole reviews
     /// counted on as each ends. Returns how
@@ -202,8 +203,6 @@ extension Journal {
                 let last = times.max() ?? session.startedAt
                 session.endedAt = last
                 session.endingValue = PracticeSession.Ending.interrupted.rawValue
-                session.tuningSeconds = session.tuningByItsSteps(
-                    endingAt: last, pausedSeconds: session.pausedSeconds)
                 try rederive(session.person, on: [session.day])
                 try countReviews(endedWith: session)
             }
