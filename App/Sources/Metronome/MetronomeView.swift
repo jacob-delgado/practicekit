@@ -379,14 +379,14 @@ private struct SongClickRow: View {
             HStack(spacing: 12) {
                 // No key: the Playback menu's Slower and Faster act on the
                 // window in front, which this one isn't a song's.
-                Button("Slower Song", systemImage: "minus") { song.nudgeSpeed(.slower) }
+                Button("Song Slower", systemImage: "minus") { song.nudgeSpeed(.slower) }
                     .labelStyle(.evenIcon)
                     .help("Play the song slower, and its click with it")
                     .disabled(!canNudgeSpeed(.slower))
                 Text(title)
                     .font(.title2.weight(.semibold))
                     .monospacedDigit()
-                Button("Faster Song", systemImage: "plus") { song.nudgeSpeed(.faster) }
+                Button("Song Faster", systemImage: "plus") { song.nudgeSpeed(.faster) }
                     .labelStyle(.evenIcon)
                     .help("Play the song faster, and its click with it")
                     .disabled(!canNudgeSpeed(.faster))

@@ -256,7 +256,7 @@ Two strips stay visible on every screen, and the bar holds the click:
    run's or Record's count-in, its click on or off, a light a count-in
    beat of its bar, as the Metronome window lights its own. While the
    click is a song's own, the song's speed sets it:
-   the bar's − and + are then *Slower Song* and *Faster Song*, the
+   the bar's − and + are then *Song Slower* and *Song Faster*, the
    Playback menu's *Slower* and *Faster* (− and =), step the song's
    speed as they do, and are disabled, as they are, at its slowest and
    fastest; *Tap* is disabled, and in the menu so are *Click Slower*,
@@ -326,7 +326,7 @@ Two strips stay visible on every screen, and the bar holds the click:
      Metronome window in front does what the bar's button does: the window
      shows the song's click and the tempo it clicks at in place of its
      own, in the bar's words, between − and + that step the song's
-     speed as the bar's do, *Slower Song* and *Faster Song* (disabled
+     speed as the bar's do, *Song Slower* and *Song Faster* (disabled
      while Song Tempo is open over the
      song; the Playback menu's - and = keys act on the window in front,
      so neither names them here), with "− and + change the song's
