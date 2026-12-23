@@ -31,9 +31,8 @@ extension Journal {
     }
 
     /// Writes `person`'s day summaries on `span` afresh, as the recompute
-    /// of a few days does, a rebuild's slice a range of them: the
-    /// sessions this write grew read as they are in hand
-    /// (``sessionsGrownInThisWrite()``), the rest fetched.
+    /// of a few days does: the sessions this write grew read as they are
+    /// in hand (``sessionsGrownInThisWrite()``), the rest fetched.
     func rederive(_ person: Person, on span: SummaryDays) throws {
         guard try !idsOfPeopleRemoved().contains(person.id) else { return }
         let personID = person.persistentModelID
@@ -45,8 +44,30 @@ extension Journal {
                 && span.holds($0.dayValue)
         }
         let sessions = (fetched + inHand).sorted { $0.startedAt < $1.startedAt }
-        let summaries = Self.daySummaries(of: sessions)
         var records = SongsOfSessions(sessions)
+        try keep(Self.daySummaries(of: sessions), of: person, on: span, records: &records)
+    }
+
+    /// Writes `person`'s day summaries on `span` afresh from their
+    /// sessions as saved, for a write that changes none: a rebuild's
+    /// slice. The sessions are read in a throwaway context, as a long
+    /// read's are: read in the writing context, a rebuild left the
+    /// person's whole history registered there, and on the timed decade
+    /// every save after it took ~70 ms where it took 2.
+    func rederiveFromSaved(_ person: Person, on span: SummaryDays) throws {
+        guard try !idsOfPeopleRemoved().contains(person.id) else { return }
+        let reading = readingContext()
+        let sessions = try Self.withReps(
+            Self.endedSessions(of: person.persistentModelID, on: span), in: reading)
+        var records = SongsOfSessions()
+        try keep(Self.daySummaries(of: sessions), of: person, on: span, records: &records)
+    }
+
+    /// Keeps `summaries` as `person`'s day summaries on `span`.
+    private func keep(
+        _ summaries: DaySummaries, of person: Person, on span: SummaryDays,
+        records: inout SongsOfSessions
+    ) throws {
         try rederiveSongDays(summaries.songs, of: person, on: span, records: &records)
         try rederiveSectionDays(summaries.sections, of: person, on: span, records: &records)
     }
@@ -249,12 +270,13 @@ enum SummaryDays {
 }
 
 /// The records of the songs some sessions played or reviewed, so a
-/// recompute inserts a summary without a fetch for its song.
+/// recompute inserts a summary without a fetch for its song; none for
+/// sessions read in another context, whose records are that context's.
 @MainActor
 private struct SongsOfSessions {
     private var records: [SongID: SongRecord] = [:]
 
-    init(_ sessions: [PracticeSession]) {
+    init(_ sessions: [PracticeSession] = []) {
         for session in sessions {
             if let song = session.song { records[song.songID] = song }
             for step in session.orderedSteps {
