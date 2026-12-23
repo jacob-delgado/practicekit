@@ -26,6 +26,9 @@ final class LyricsLane {
     /// whether the lyrics were removed couldn't be read: the panel looks
     /// them up again on each.
     private(set) var lookupsAskedFor = 0
+    /// Edit › Undo and Redo of removing the lyrics, offered while the
+    /// song's view shows (`PlayerView`).
+    @ObservationIgnored let undo = UndoOffers()
     @ObservationIgnored private let journal: Journal
     @ObservationIgnored private let problems: LibraryProblems
 
@@ -117,12 +120,45 @@ final class LyricsLane {
     }
 
     /// Removes the song's lyrics, for everyone, and marks them removed, so
-    /// they aren't looked up again unasked.
+    /// they aren't looked up again unasked: Edit › Undo Remove Lyrics
+    /// keeps them again. Offered while redoing, it is the Undo of the
+    /// Redo.
     func remove() {
+        guard let removed = lyrics else { return }
         let (journal, song) = (journal, song)
         problems.attempt(.notSaved("\(name)'s lyrics")) { [weak self] in
             try journal.removeLyrics(of: song)
             self?.kept = .read(nil)
+            self?.undo.offer(Self.removingName) { [weak self] in self?.putBack(removed) }
+        }
+    }
+
+    /// What Edit › Undo and Redo name removing the lyrics.
+    private static let removingName = "Remove Lyrics"
+
+    /// Keeps `removed` again, and offers Redo Remove Lyrics. Not over
+    /// lyrics the song has now, kept in another window since, which stay,
+    /// and end Undo and Redo here.
+    private func putBack(_ removed: SongLyrics) {
+        guard read(), lyrics == nil else {
+            problem = "This song's lyrics were changed in another window, so they stay as they are."
+            undo.end()
+            return
+        }
+        let (journal, song) = (journal, song)
+        problems.attempt(.notSaved("\(name)'s lyrics")) { [weak self] in
+            // Finished by Try Again rather than by Edit › Undo, the
+            // opposite would be offered as an undo: Undo ends there.
+            let isStepping = self?.undo.isStepping ?? false
+            try journal.keepLyrics(removed, of: song)
+            guard let self else { return }
+            kept = .read(removed)
+            problem = nil
+            if isStepping {
+                undo.offer(Self.removingName) { [weak self] in self?.remove() }
+            } else {
+                undo.end()
+            }
         }
     }
 
@@ -151,13 +187,15 @@ final class LyricsLane {
     }
 
     /// Keeps `found` as the song's lyrics, for everyone; a save that
-    /// failed is said in the window's notice, with Try Again.
+    /// failed is said in the window's notice, with Try Again. Undo Remove
+    /// Lyrics can't put lyrics back over these.
     private func keep(_ found: SongLyrics) {
         problem = nil
         let (journal, song) = (journal, song)
         problems.attempt(.notSaved("\(name)'s lyrics")) { [weak self] in
             try journal.keepLyrics(found, of: song)
             self?.kept = .read(found)
+            self?.undo.end()
         }
     }
 }

@@ -15,6 +15,27 @@ private func inSongFolder(_ body: (URL) throws -> Void) throws {
     try body(song)
 }
 
+/// A Trash in these tests: a folder of its own, where an item moved
+/// keeps its name.
+private struct Trash {
+    let folder: URL
+
+    /// Moves `item` here, returning where it went.
+    func move(_ item: URL) throws -> URL {
+        let trashed = folder.appending(path: item.lastPathComponent)
+        try FileManager.default.moveItem(at: item, to: trashed)
+        return trashed
+    }
+}
+
+/// Runs `body` in a fresh song folder with a Trash of its own, both gone
+/// after it.
+private func inSongFolderAndTrash(_ body: (_ song: URL, _ trash: Trash) throws -> Void) throws {
+    try inSongFolder { song in
+        try inSongFolder { trash in try body(song, Trash(folder: trash)) }
+    }
+}
+
 /// A song's tab file beside it, named for the tab's identity: written
 /// before the journal names it, and the one it replaced deleted only once
 /// the journal does.
@@ -82,39 +103,118 @@ struct SongTabTests {
         }
     }
 
-    @Test func aTabRemovedIsForgottenThenItsFileGoes() throws {
-        try inSongFolder { song in
+    /// The song's tab, adopted from the riff, beside the song in `song`.
+    private static func adoptedTab(in song: URL) throws -> AdoptedTab {
+        let tab = AdoptedTab()
+        try SongTab.adopt(
+            try OpenedTabFile(riff, named: "My Riff.musicxml"), as: tab, replacing: nil, in: song
+        ) {}
+        return tab
+    }
+
+    @Test func aTabRemovedIsForgottenThenItsFileGoesToTheTrash() throws {
+        try inSongFolderAndTrash { song, trash in
             // Arrange
-            let tab = AdoptedTab()
-            try SongTab.adopt(
-                try OpenedTabFile(Self.riff, named: "My Riff.musicxml"), as: tab, replacing: nil,
-                in: song
-            ) {}
+            let tab = try Self.adoptedTab(in: song)
             var forgotten = false
 
             // Act
-            try SongTab.remove(tab, from: song) { forgotten = true }
+            let trashed = try SongTab.remove(tab, from: song, trash: trash.move) {
+                forgotten = true
+            }
 
             // Assert
+            let name = "tab-\(tab.id.uuidString).musicxml"
             #expect(forgotten)
             #expect(try Self.files(in: song) == [])
+            #expect(try Self.files(in: trash.folder) == [name])
+            #expect(trashed == trash.folder.appending(path: name))
         }
     }
 
     @Test func aTabTheJournalWouldntForgetKeepsItsFile() throws {
-        try inSongFolder { song in
+        try inSongFolderAndTrash { song, trash in
             // Arrange
-            let tab = AdoptedTab()
-            try SongTab.adopt(
-                try OpenedTabFile(Self.riff, named: "My Riff.musicxml"), as: tab, replacing: nil,
-                in: song
-            ) {}
+            let tab = try Self.adoptedTab(in: song)
 
             // Act & Assert
             #expect(throws: Refused.self) {
-                try SongTab.remove(tab, from: song) { throw Refused() }
+                try SongTab.remove(tab, from: song, trash: trash.move) { throw Refused() }
             }
             #expect(try SongTab.parts(of: tab, in: song).count == 1)
+            #expect(try Self.files(in: trash.folder) == [])
+        }
+    }
+
+    /// A Trash that won't take the file, as on a drive without one, leaves
+    /// it beside the song, unnamed, for Undo to name again.
+    @Test func aTabTheTrashWouldntTakeStaysBesideTheSongForUndo() throws {
+        try inSongFolder { song in
+            // Arrange
+            let tab = try Self.adoptedTab(in: song)
+
+            // Act
+            let refusing: (URL) throws -> URL = { _ in throw Refused() }
+            let trashed = try SongTab.remove(tab, from: song, trash: refusing) {}
+            try SongTab.putBack(tab, from: trashed, in: song) {}
+
+            // Assert
+            #expect(trashed == nil)
+            #expect(try SongTab.parts(of: tab, in: song).count == 1)
+        }
+    }
+
+    /// Edit › Undo Remove Tab: the file back beside the song under its
+    /// name, then named again by the journal.
+    @Test func aTabPutBackReadsAsBefore() throws {
+        try inSongFolderAndTrash { song, trash in
+            // Arrange
+            let tab = try Self.adoptedTab(in: song)
+            let trashed = try SongTab.remove(tab, from: song, trash: trash.move) {}
+            var kept = false
+
+            // Act
+            try SongTab.putBack(tab, from: trashed, in: song) { kept = true }
+
+            // Assert
+            #expect(kept)
+            #expect(try SongTab.parts(of: tab, in: song).count == 1)
+            #expect(try Self.files(in: trash.folder) == [])
+        }
+    }
+
+    @Test func aTabTheJournalWouldntNameAgainGoesBackToTheTrash() throws {
+        try inSongFolderAndTrash { song, trash in
+            // Arrange
+            let tab = try Self.adoptedTab(in: song)
+            let trashed = try SongTab.remove(tab, from: song, trash: trash.move) {}
+
+            // Act & Assert
+            #expect(throws: Refused.self) {
+                try SongTab.putBack(tab, from: trashed, in: song) { throw Refused() }
+            }
+            #expect(try Self.files(in: song) == [])
+            #expect(try Self.files(in: trash.folder) == ["tab-\(tab.id.uuidString).musicxml"])
+        }
+    }
+
+    /// A Trash emptied since: the journal names the tab again, which the
+    /// player says it can't read, with Import Tab Again.
+    @Test func aTabWhoseFileLeftTheTrashIsStillNamedAgain() throws {
+        try inSongFolderAndTrash { song, trash in
+            // Arrange
+            let tab = try Self.adoptedTab(in: song)
+            let trashed = try #require(
+                try SongTab.remove(tab, from: song, trash: trash.move) {})
+            try FileManager.default.removeItem(at: trashed)
+            var kept = false
+
+            // Act
+            try SongTab.putBack(tab, from: trashed, in: song) { kept = true }
+
+            // Assert
+            #expect(kept)
+            #expect(try Self.files(in: song) == [])
         }
     }
 

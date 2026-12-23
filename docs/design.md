@@ -2160,7 +2160,13 @@ suggestion the user takes is recorded.
   wrong in places, so check them by ear. A tab whose file can't be read
   offers *Import Tab Again…*. *Import Tab…* and *Remove Tab* are in the
   File menu too, with *Import Lyrics File…* and *Remove Lyrics*. *Remove Tab* is in the tab's menu (and a VoiceOver action on its
-  heading), never a trash can one stray click empties. Repeats and first and second endings are
+  heading), never a trash can one stray click empties. It moves the
+  tab's file to the Trash, and *Edit › Undo Remove Tab* puts it back
+  (*Redo* removes it again); a Trash emptied since puts the tab back
+  without its file, which then offers *Import Tab Again…*. Importing a
+  tab ends that Undo, as does a tab changed in another window, which
+  stays ("This song's tab was changed in another window, so it stays as
+  it is."). Repeats and first and second endings are
   played out; quarter notes follow the song's beats from bar 1 (on the first
   beat, or wherever *Bar 1 Starts Here*, ⌃⌘B, puts it; *Bar length* Half or
   Double for beats at another pace, labeled so it doesn't read as a speed
@@ -2213,6 +2219,10 @@ suggestion the user takes is recorded.
   asks with *Look Up Lyrics*. *Remove Lyrics* is in the lines' menu (and a
   VoiceOver action on the heading), never a trash can beside them, and
   leaves a mark (`lyricsRemovedAt`) so they aren't looked up again unasked.
+  *Edit › Undo Remove Lyrics* keeps them again, mark cleared (*Redo*
+  removes them again); lyrics kept since, by an import or a lookup here
+  or in another window, end that Undo and stay ("This song's lyrics were
+  changed in another window, so they stay as they are.").
 - **Tuning and capo** (#35): a song carries the tuning it was recorded in
   (standard, E♭/D/C♯/B standard, Drop D/C♯/C, Open G/D/E/A/C, DADGAD;
   Drop C♯ spelled in flats as E♭ standard is, "Drop C♯ (D♭)") and the

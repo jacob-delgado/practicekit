@@ -183,10 +183,10 @@ struct PlayerView: View {
             }
             .onAppear {
                 windowModels?.songOpened(model)
-                model.chordLane.undo.open(on: undoManager)
+                for undo in lanesUndo { undo.open(on: undoManager) }
             }
             .onChange(of: undoManager) { _, undoManager in
-                model.chordLane.undo.open(on: undoManager)
+                for undo in lanesUndo { undo.open(on: undoManager) }
             }
             .onDisappear {
                 windowModels?.songClosed(model)
@@ -196,7 +196,7 @@ struct PlayerView: View {
                 model.reportPlaying()
                 model.saveNow()
                 // Undo can't show what it changed once the song is closed.
-                model.chordLane.undo.close()
+                for undo in lanesUndo { undo.close() }
                 model.tempoEditor?.close()
             }
             .onReceive(NotificationCenter.default.publisher(for: .songWillBeRemoved)) { note in
@@ -214,6 +214,12 @@ struct PlayerView: View {
             if let time { Text(Self.describe(time)).lineLimit(2) }
         }
         .font(.callout)
+    }
+
+    /// Edit › Undo of changes to the song's chords, tab and lyrics,
+    /// offered while it shows.
+    private var lanesUndo: [UndoOffers] {
+        [model.chordLane.undo, model.tabLane.undo, model.lyricsLane.undo]
     }
 
     @ViewBuilder

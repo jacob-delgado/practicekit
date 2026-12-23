@@ -36,13 +36,54 @@ public enum SongTab {
     }
 
     /// Removes the song's tab, `tab`: has the journal forget it with
-    /// `forget`, and only then deletes its file, which stays should
-    /// `forget` throw.
+    /// `forget`, and only then moves its file to the Trash with `trash`,
+    /// which returns where it went there, for Undo to put it back
+    /// (``putBack(_:from:in:keep:)``). The file stays should `forget`
+    /// throw. Nil with no file to move, or when the Trash won't take it,
+    /// as on a drive without one: it stays beside the song, unnamed, for
+    /// Undo to name again.
     public static func remove(
-        _ tab: AdoptedTab, from songFolder: URL, forget: () throws -> Void
-    ) throws {
+        _ tab: AdoptedTab, from songFolder: URL, trash: (URL) throws -> URL,
+        forget: () throws -> Void
+    ) throws -> URL? {
         try forget()
-        if let file = file(of: tab, in: songFolder) { deleteUnnamed(file) }
+        guard let file = file(of: tab, in: songFolder) else { return nil }
+        do {
+            return try trash(file)
+        } catch {
+            // Left beside the song: no tab names it, so nothing reads it
+            // until Undo names it again.
+            return nil
+        }
+    }
+
+    /// Puts back `tab`, removed: moves its file from `trashed`, where it
+    /// went in the Trash, back beside the song in `songFolder`, then has
+    /// the journal name it again with `keep`. Should `keep` throw, the
+    /// file goes back to the Trash. With no file in the Trash, emptied
+    /// since, or nil, as the Trash never took it, the tab is named again
+    /// as it is: its file beside the song, or none, which the player says
+    /// it can't read, with Import Tab Again.
+    public static func putBack(
+        _ tab: AdoptedTab, from trashed: URL?, in songFolder: URL, keep: () throws -> Void
+    ) throws {
+        let files = FileManager.default
+        guard let trashed, files.fileExists(atPath: trashed.path(percentEncoded: false)) else {
+            return try keep()
+        }
+        let file = songFolder.appending(path: fileName(of: tab, kind: trashed.pathExtension))
+        try files.moveItem(at: trashed, to: file)
+        do {
+            try keep()
+        } catch {
+            do {
+                try files.moveItem(at: file, to: trashed)
+            } catch {
+                // Left beside the song, unnamed: a stray, as a file
+                // deleteUnnamed couldn't delete is.
+            }
+            throw error
+        }
     }
 
     /// The tab of a song whose journal record is gone, as Add Again finds

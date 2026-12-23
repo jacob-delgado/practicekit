@@ -34,6 +34,9 @@ final class TabLane {
     var isChoosingFile = false
     /// What went wrong, while it says something.
     private(set) var problem: String?
+    /// Edit › Undo and Redo of removing the tab, offered while the song's
+    /// view shows (`PlayerView`).
+    @ObservationIgnored let undo = UndoOffers()
     @ObservationIgnored private let journal: Journal
     @ObservationIgnored private let problems: LibraryProblems
     /// The player's reads of the song's files: a part chosen in a file it
@@ -106,6 +109,8 @@ final class TabLane {
                 try journal.setTab(tab, ofSong: song)
             }
             self?.show(tab, parts: opened.parts)
+            // Undo Remove Tab can't put a tab back over this one.
+            self?.undo.end()
         }
     }
 
@@ -133,13 +138,53 @@ final class TabLane {
         move { $0.beatsPerQuarter = beats }
     }
 
-    /// Removes the song's tab, for everyone.
+    /// Removes the song's tab, for everyone, its file to the Trash: Edit ›
+    /// Undo Remove Tab puts it back. Offered while redoing, it is the Undo
+    /// of the Redo.
     func remove() {
         guard let tab = adopted else { return }
         let (journal, song, folder) = (journal, song, folder)
         problems.attempt(.notSaved("\(name)'s tab")) { [weak self] in
-            try SongTab.remove(tab, from: folder) { try journal.setTab(nil, ofSong: song) }
+            let trashed = try SongTab.remove(tab, from: folder, trash: AppTrash.moveItem) {
+                try journal.setTab(nil, ofSong: song)
+            }
             self?.show(nil, parts: [])
+            self?.undo.offer(Self.removingName) { [weak self] in
+                self?.putBack(tab, from: trashed)
+            }
+        }
+    }
+
+    /// What Edit › Undo and Redo name removing the tab.
+    private static let removingName = "Remove Tab"
+
+    /// Puts back `tab`, removed, its file from `trashed` in the Trash, and
+    /// offers Redo Remove Tab. Not over a tab imported in another window
+    /// since, which stays, and ends Undo and Redo here.
+    private func putBack(_ tab: AdoptedTab, from trashed: URL?) {
+        guard adopted == nil else {
+            problem = "This song's tab was changed in another window, so it stays as it is."
+            undo.end()
+            return
+        }
+        let (journal, song, folder) = (journal, song, folder)
+        problems.attempt(.notSaved("\(name)'s tab")) { [weak self] in
+            // Finished by Try Again rather than by Edit › Undo, the
+            // opposite would be offered as an undo: Undo ends there.
+            let isStepping = self?.undo.isStepping ?? false
+            try SongTab.putBack(tab, from: trashed, in: folder) {
+                try journal.setTab(tab, ofSong: song)
+            }
+            guard let self else { return }
+            adopted = tab
+            readParts()
+            place()
+            NotificationCenter.default.post(name: .libraryChanged, object: nil)
+            if isStepping {
+                undo.offer(Self.removingName) { [weak self] in self?.remove() }
+            } else {
+                undo.end()
+            }
         }
     }
 
