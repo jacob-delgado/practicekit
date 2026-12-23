@@ -272,8 +272,9 @@ struct CardDealTests {
         // Act
         let turned = deal.turningThePage(to: dMajor, standings: .read([:]), now: Self.monday)
 
-        // Assert: A major's first card, its question
+        // Assert: A major's first card, its question, counted from 1 again
         #expect(turned.position == 0)
+        #expect(turned.place?.number == 1)
         let aMajor = Cards.about(Key(PitchClass(9)), besides: Key(PitchClass(2)))
         #expect(turned.face == .question(aMajor[0]))
     }
@@ -304,6 +305,60 @@ struct CardDealTests {
 
         // Assert
         #expect(turned == deal)
+    }
+
+    @Test(arguments: [CardDeck.fifthUp, .modes, .fretboard, .chordNotes, .intervals])
+    func aDeckEndsAfterItsLastCardInsteadOfStartingAgain(_ deck: CardDeck) throws {
+        // Arrange
+        var deal = Self.deal(deck)
+        let count = try #require(deal.place?.count)
+
+        // Act: every card answered once
+        for _ in 0..<count {
+            deal = try deal.turned().answered(
+                beside: Self.gMajor, standings: .read([:]), now: Self.monday, hearing: Self.onA)
+        }
+
+        // Assert: no card asked again, and no place to say
+        #expect(deal.face == .allAsked(count: count))
+        #expect(deal.place == nil)
+        #expect(throws: CardDeal.Refusal.noQuestion) { try deal.turned() }
+    }
+
+    @Test func eachCardSaysWhereItStandsInItsDeck() throws {
+        // Arrange
+        let first = Self.deal(.intervals)
+
+        // Act
+        let turned = try first.turned()
+        let second = try turned.answered(
+            beside: Self.gMajor, standings: .read([:]), now: Self.monday, hearing: Self.onA)
+
+        // Assert: 1 of the deck, its answer showing too, then 2
+        let count = Self.intervals.count
+        #expect(first.place == CardDeal.Place(number: 1, count: count))
+        #expect(turned.place == first.place)
+        #expect(second.place == CardDeal.Place(number: 2, count: count))
+    }
+
+    @Test func dueCountsTheCardsAnsweredWithThoseLeft() throws {
+        // Arrange: two cards missed yesterday, the first asked and turned
+        let standings = [
+            Self.intervals[0].id: Self.answered(1, box: 1),
+            Self.intervals[1].id: Self.answered(1, box: 1),
+        ]
+        let deal = try Self.deal(.due, standings: standings).turned()
+        let asked = try #require(deal.face.card)
+        var after = standings
+        after[asked.id] = Self.answered(0, box: 2)
+
+        // Act: answered, so it leaves the deck
+        let next = try deal.answered(
+            beside: Self.gMajor, standings: .read(after), now: Self.monday, hearing: Self.onA)
+
+        // Assert: still of 2, not 1 of 1
+        #expect(deal.place == CardDeal.Place(number: 1, count: 2))
+        #expect(next.place == CardDeal.Place(number: 2, count: 2))
     }
 
     @Test func aWhichModeCardIsHeardAsDealtUntilAnswered() throws {

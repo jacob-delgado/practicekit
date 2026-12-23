@@ -71,6 +71,13 @@ struct FlashCard: View {
         case .empty:
             Text("No cards here yet.")
                 .accessibilityFocused($focus, equals: .prompt)
+        case .allAsked(let count):
+            // A place to stop, as a deck that started again never said
+            // it was done.
+            Text(allAsked(count)).fixedSize(horizontal: false, vertical: true)
+                .accessibilityFocused($focus, equals: .prompt)
+            Button("Go Again") { model.dealAgain() }
+                .keyboardShortcut(keys.takesReturn ? .defaultAction : nil)
         case .unread:
             // Not an empty deck, which would say nothing is due.
             TintedIconLabel.problem(
@@ -80,15 +87,31 @@ struct FlashCard: View {
         }
     }
 
-    /// The card's question, and its sound to play.
+    /// The card's question, where it stands in the deck, and its sound to
+    /// play.
     @ViewBuilder
     private func question(_ card: Card) -> some View {
-        Text("\(howOften(card)) · \(card.deck.rawValue)")
-            .font(.caption)
+        HStack(alignment: .firstTextBaseline) {
+            Text("\(howOften(card)) · \(card.deck.rawValue)")
+            Spacer()
+            if let place = model.deal.place {
+                Text("\(place.number) of \(place.count)").monospacedDigit()
+                    .accessibilityLabel("Card \(place.number) of \(place.count)")
+            }
+        }
+        .font(.caption)
         Text(card.prompt).font(.title3.weight(.semibold))
             .fixedSize(horizontal: false, vertical: true)
             .accessibilityFocused($focus, equals: .prompt)
         Button("Play the Sound", systemImage: "speaker.wave.2") { model.playCard() }
+    }
+
+    /// The deck's end: "That's all 12 Intervals cards, each asked once.
+    /// Go again, or choose another deck above."
+    private func allAsked(_ count: Int) -> String {
+        let deck = model.title(of: model.deck)
+        let all = count == 1 ? "That's the 1 \(deck) card" : "That's all \(count) \(deck) cards"
+        return "\(all), each asked once. Go again, or choose another deck above."
     }
 
     /// Where to start: the low E string for someone who has answered no
@@ -197,6 +220,19 @@ private func dueCardPreview(_ card: Card? = Cards.all.first) -> some View {
 #Preview("A fifth up: the answer shown, dark") {
     cardPreview(.fifthUp, answered: true)
         .preferredColorScheme(.dark)
+}
+
+#Preview("A fifth up: all asked") {
+    let model = LearnModel.preview()
+    model.deck = .fifthUp
+    // No person, so no answer is saved: each turns to the next.
+    while case .question = model.deal.face {
+        model.showAnswer()
+        model.answer(knewIt: true)
+    }
+    return FlashCard(model: model)
+        .frame(width: 280)
+        .padding()
 }
 
 #Preview("Which Mode: a question") {

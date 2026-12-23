@@ -14,6 +14,11 @@ public struct CardDeal: Equatable, Sendable {
         case unread
         /// The deck holds no card now.
         case empty
+        /// The deck asked through, each of its `count` cards once: it
+        /// stops there, a place to stop, rather than start again, until it
+        /// is dealt again. Due never gets here, as its answered cards
+        /// leave it, so it ends empty.
+        case allAsked(count: Int)
         /// The card's question, to answer.
         case question(Card)
         /// The card's answer, to say whether it was known.
@@ -22,9 +27,24 @@ public struct CardDeal: Equatable, Sendable {
         /// The card showing, question or answer.
         public var card: Card? {
             switch self {
-            case .unread, .empty: nil
+            case .unread, .empty, .allAsked: nil
             case .question(let card), .answer(let card): card
             }
+        }
+    }
+
+    /// Where the card showing stands in its deck: "3 of 12".
+    public struct Place: Equatable, Sendable {
+        /// Its number, from 1 for the first asked.
+        public let number: Int
+        /// How many the deck asks this time through, those answered
+        /// included: Due's answered cards have left it, and still count.
+        public let count: Int
+
+        /// Card `number` of `count`.
+        public init(number: Int, count: Int) {
+            self.number = number
+            self.count = count
         }
     }
 
@@ -54,6 +74,11 @@ public struct CardDeal: Equatable, Sendable {
     public private(set) var hearing: ModeHearing
     /// What shows.
     public private(set) var face: Face
+    /// Where the card showing stands in its deck; nil with none showing.
+    public private(set) var place: Place?
+    /// How many cards were answered since the deck was dealt, or since A
+    /// Fifth Up started again: Due's left it, so its position can't say.
+    private var answeredCount = 0
 
     /// `deck` dealt beside `page` on `day`, the person's cards standing as
     /// `standings`, its first card's question showing, heard as `hearing`.
@@ -63,7 +88,7 @@ public struct CardDeal: Equatable, Sendable {
     ) -> CardDeal {
         var deal = CardDeal(
             deck: deck, day: day, dealtAs: standings, position: 0, hearing: hearing, face: .empty)
-        deal.face = deal.question(beside: page, standings: standings, now: day)
+        deal.ask(beside: page, standings: standings, now: day)
         return deal
     }
 
@@ -85,8 +110,9 @@ public struct CardDeal: Equatable, Sendable {
         guard case .answer = face else { throw .noAnswer }
         var next = self
         if !deck.answeredCardsLeave { next.position += 1 }
+        next.answeredCount += 1
         next.hearing = hearing
-        next.face = next.question(beside: page, standings: standings, now: now)
+        next.ask(beside: page, standings: standings, now: now)
         return next
     }
 
@@ -100,8 +126,8 @@ public struct CardDeal: Equatable, Sendable {
     ) -> CardDeal {
         guard deck.followsThePage || asksAgain(beside: page) else { return self }
         var next = self
-        if deck.followsThePage { next.position = 0 }
-        next.face = next.question(beside: page, standings: standings, now: now)
+        if deck.followsThePage { (next.position, next.answeredCount) = (0, 0) }
+        next.ask(beside: page, standings: standings, now: now)
         return next
     }
 
@@ -113,7 +139,7 @@ public struct CardDeal: Equatable, Sendable {
         switch face {
         case .empty: return true
         case .question(let card): return page.answers(card)
-        case .answer, .unread: return false
+        case .answer, .unread, .allAsked: return false
         }
     }
 
@@ -125,18 +151,34 @@ public struct CardDeal: Equatable, Sendable {
         guard face == .unread else { return self }
         var next = self
         if case .unread = dealtAs { next.dealtAs = standings }
-        next.face = next.question(beside: page, standings: standings, now: now)
+        next.ask(beside: page, standings: standings, now: now)
         return next
     }
 
-    /// The question at the deal's position, beside `page`.
-    private func question(
+    /// Shows the question at the deal's position beside `page`, and its
+    /// place; past the last card, that all were asked.
+    private mutating func ask(
         beside page: TheoryPage, standings: Leitner.Standings, now: Date
-    ) -> Face {
-        guard case .read(let standings) = standings else { return .unread }
+    ) {
+        place = nil
+        guard case .read(let standings) = standings else {
+            face = .unread
+            return
+        }
         let cards = deck.cards(
             beside: page, dealtOn: day, dealt: dealt, standings: standings, now: now)
-        guard !cards.isEmpty else { return .empty }
-        return .question(Cards.heard(cards[position % cards.count], as: hearing))
+        guard !cards.isEmpty else {
+            face = .empty
+            return
+        }
+        // A fixed deck of 12 is asked once through and ends, so "3 of 12"
+        // means something; looping round would never say it was done.
+        guard position < cards.count else {
+            face = .allAsked(count: cards.count)
+            return
+        }
+        let count = deck.answeredCardsLeave ? answeredCount + cards.count : cards.count
+        place = Place(number: answeredCount + 1, count: count)
+        face = .question(Cards.heard(cards[position], as: hearing))
     }
 }

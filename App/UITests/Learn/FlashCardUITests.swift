@@ -106,6 +106,46 @@ final class FlashCardUITests: UITestCase {
         XCTAssertTrue(interval.firstMatch.appears(within: 5))
     }
 
+    /// A deck says where each card stands in it, and ends once each is
+    /// asked, rather than start again; Go Again (Return) deals it anew.
+    /// That it ends is CardDealTests'; the words and the key are the app's.
+    @MainActor
+    func testADeckCountsItsCardsAndEndsWithGoAgain() throws {
+        // Arrange: the Which Mode deck, whose count doesn't follow the page
+        let app = openLearn()
+        app.radioButtons["Which Mode"].click()
+        let first = app.staticTexts.matching(
+            NSPredicate(
+                format: "label BEGINSWITH %@ OR value BEGINSWITH %@", "Card 1 of ", "Card 1 of ")
+        ).firstMatch
+        XCTAssertTrue(first.appears(within: 5))
+        let place = first.label.isEmpty ? first.value as? String ?? "" : first.label
+        let count = try XCTUnwrap(place.split(separator: " ").last.flatMap { Int($0) })
+
+        // Act: each card answered by Return, Return
+        for _ in 0..<count {
+            app.typeKey(.return, modifierFlags: [])
+            XCTAssertTrue(app.buttons["I Knew It"].appears(within: 5))
+            app.typeKey(.return, modifierFlags: [])
+        }
+
+        // Assert: the end, no card asked again
+        XCTAssertTrue(app.buttons["Go Again"].appears(within: 5))
+        let end = "That's all \(count) Which Mode cards, each asked once."
+        XCTAssertTrue(
+            app.staticTexts.matching(
+                NSPredicate(format: "label BEGINSWITH %@ OR value BEGINSWITH %@", end, end)
+            ).firstMatch.exists)
+        XCTAssertFalse(app.buttons["Show Answer"].exists)
+
+        // Act: Return goes again
+        app.typeKey(.return, modifierFlags: [])
+
+        // Assert: the first card again
+        XCTAssertTrue(app.buttons["Show Answer"].appears(within: 5))
+        XCTAssertTrue(first.appears(within: 5))
+    }
+
     @MainActor
     func testWhichModeCardsAreHeardAndAnswered() throws {
         // Arrange

@@ -432,6 +432,12 @@ extension LearnModel {
     /// neck then shows alone; nil for another card.
     var cardPlace: FretNote? { deal.face.card.flatMap(Cards.place(of:)) }
 
+    /// Go Again: the deck asked through dealt anew, from its first card.
+    func dealAgain() {
+        dealAnew(deck, on: .now, hearing: nextHearing())
+        cardMoves += 1
+    }
+
     func showAnswer() {
         do {
             deal = try deal.turned()
