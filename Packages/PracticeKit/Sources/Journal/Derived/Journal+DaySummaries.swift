@@ -3,18 +3,25 @@ import PracticeVocabulary
 import SwiftData
 
 extension Journal {
-    /// `person`'s day summaries on `days`, as kept: each song's day they
+    /// `person`'s day summaries on `days`, as saved: each song's day they
     /// practiced or ran it through, and each section's with a speed, in
-    /// ended sessions. A few rows, through their (person, song, day)
-    /// index, never a history.
+    /// ended sessions. A row a day at most for each song and section,
+    /// through their (person, song, day) index, never a history; read in
+    /// a context of their own with their songs, so a long range's rows
+    /// never stay in the writing context, where every save pays for each.
     /// Throws ``Failure/derivedFactsUpdating`` while they are rebuilt.
     public func daySummaries(
         of person: Person, days: ClosedRange<DayNumber>
     ) throws -> DaySummaries {
         try checkDerivedFactsCurrent(of: person)
-        return try Self.keptDaySummaries(
-            of: person.persistentModelID, on: .range(DayNumber.rawValues(of: days)),
-            in: context)
+        let span = SummaryDays.range(DayNumber.rawValues(of: days))
+        var songRows = span.songRows(of: person.persistentModelID)
+        songRows.relationshipKeyPathsForPrefetching = [\.song]
+        var sectionRows = span.sectionRows(of: person.persistentModelID)
+        sectionRows.relationshipKeyPathsForPrefetching = [\.song]
+        let reading = readingContext()
+        return Self.daySummaries(
+            kept: try reading.fetch(songRows), try reading.fetch(sectionRows))
     }
 
     /// Writes `person`'s day summaries on `days` afresh from their ended
@@ -152,7 +159,8 @@ extension Journal {
     }
 
     /// The day summaries kept for the person `personID` on `span`, read
-    /// in `context`.
+    /// in `context`: the writing context, for the check of a write's own
+    /// rows before they are saved.
     static func keptDaySummaries(
         of personID: PersistentIdentifier, on span: SummaryDays, in context: ModelContext
     ) throws -> DaySummaries {
