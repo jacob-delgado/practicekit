@@ -76,8 +76,7 @@ public final class SongProgress {
 }
 
 /// Where a person has placed each song: each one's status and when it
-/// reached it, when each they can play came into Can play, and how its
-/// whole reviews since went.
+/// reached it, and when each they can play came into Can play.
 public struct SongPlaces: Equatable, Sendable {
     /// The status of every song they placed.
     public let statuses: [SongID: SongProgress.Status]
@@ -87,9 +86,6 @@ public struct SongPlaces: Equatable, Sendable {
     /// When each song they can play came into Can play: from outside it,
     /// the latest time; moved within it, when it first came.
     public let canPlayDates: [SongID: Date]
-    /// Each song's whole reviews since it came into Can play, in ended
-    /// sessions, as kept.
-    public let reviews: [SongID: ReviewFacts]
 
     /// The places `rows`, one person's, say: a song's first row where
     /// there are more.
@@ -97,19 +93,16 @@ public struct SongPlaces: Equatable, Sendable {
         var statuses: [SongID: SongProgress.Status] = [:]
         var statusDates: [SongID: Date] = [:]
         var canPlayDates: [SongID: Date] = [:]
-        var reviews: [SongID: ReviewFacts] = [:]
         for row in rows {
             let song = row.songID
             guard statuses[song] == nil else { continue }
             statuses[song] = row.status
             statusDates[song] = row.changedAt
             if row.status.canPlay { canPlayDates[song] = row.cameIntoCanPlayAt }
-            reviews[song] = row.reviewFacts
         }
         self.statuses = statuses
         self.statusDates = statusDates
         self.canPlayDates = canPlayDates
-        self.reviews = reviews
     }
 }
 

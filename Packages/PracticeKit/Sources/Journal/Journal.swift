@@ -48,6 +48,11 @@ public final class Journal {
         /// without folding them afresh: the journal's own mistake, which
         /// only a Debug build checks for. It names the day.
         case derivedFactsNotKept(String)
+        /// A read of what is derived of a person's practice, while it is
+        /// rebuilt for folds that changed since it was built
+        /// (``Journal/rebuildDerivedFacts(for:sessionsASlice:between:progress:)``):
+        /// it is read once the rebuild has written them afresh.
+        case derivedFactsUpdating
     }
 
     /// The container, which a read of its own opens a context on.
@@ -124,13 +129,15 @@ public final class Journal {
                 sortBy: [SortDescriptor(\.createdAt)]))
     }
 
-    /// Adds a person, giving them the next avatar color.
+    /// Adds a person, giving them the next avatar color. Nothing of theirs
+    /// is derived yet, so what is derived is current from the start.
     @discardableResult
     public func addPerson(named name: String, role: Person.Role) throws -> Person {
         return try write {
             let count = try context.fetchCount(FetchDescriptor<Person>())
             let person = Person(
                 name: name, role: role, color: Person.colors[count % Person.colors.count])
+            person.derivedFactsFingerprint = Self.derivedFactsFingerprint
             context.insert(person)
             return person
         }

@@ -25,7 +25,10 @@ extension Journal {
     /// day under way on top; and each topic's last ten, from the newest
     /// days' answers, a page of days at a time until each topic has ten,
     /// or all it ever had.
+    /// Throws ``Failure/derivedFactsUpdating`` while what it reads is
+    /// rebuilt.
     public func quizRecall(of person: Person) throws -> QuizRecall {
+        try checkDerivedFactsCurrent(of: person)
         let reading = readingContext()
         let personID = person.persistentModelID
         let underWay = try reading.fetch(

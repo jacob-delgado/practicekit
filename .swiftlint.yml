@@ -191,6 +191,16 @@ custom_rules:
     excluded_match_kinds: *not_code
     message: "Import the JournalInvariants SPI only in tests and in JournalRulesCheck, the debug build's check (Sources/Journal/CLAUDE.md)."
     severity: error
+  # A person made stale, and the golden history, stand in for an earlier
+  # build's derived rows: tests use them, and so do the app's UI-test
+  # hooks, never shipped code (Sources/Journal/CLAUDE.md, Derived data).
+  derived_facts_testing_spi:
+    name: The derived facts' test seams outside tests
+    regex: '@_spi\(\s*DerivedFactsTesting\s*\)\s*(@_spi\(\w+\)\s*)*(\w+\s+)?import\b'
+    excluded: ['/Tests/', '/App/Sources/Testing/']
+    excluded_match_kinds: *not_code
+    message: "Import the DerivedFactsTesting SPI only in tests and the app's UI-test hooks (Sources/Journal/CLAUDE.md)."
+    severity: error
   # A window whose page draws its own title hides the toolbar's, and
   # the subtitle with it (ToolbarDefaultItemKind.title is both), so a
   # subtitle would say nothing: the page says it on itself (App/CLAUDE.md,

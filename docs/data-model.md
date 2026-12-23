@@ -79,6 +79,11 @@ What they let PracticeKit look up online for their songs (cover art,
 lyrics) is kept on them: each off until they say yes, and no choice at all
 until they are asked.
 
+It keeps the fingerprint of the folds its derived rows were built with
+(`derivedFactsFingerprint`, *Derived data* below): `addPerson` keeps the
+current one, and a person whose fingerprint differs reads nothing
+derived until their rows are rebuilt.
+
 ### `RemovedPerson`
 
 Someone removed, by their ID, and when their removal began: the Mac's
@@ -628,6 +633,12 @@ keeps those answers in rows, or columns, of their own.
   their start, back to the first whole review since that didn't stop.
   A person's sessions never overlap, so that walk reads them in the
   order they were played, across a date line too.
+- **A changed fold or rule rebuilds.** A person whose rows were built
+  with another fingerprint (`Journal.derivedFactsFingerprint`, over the
+  rules and each fold's output on a golden history written in the
+  source) has every derived row written afresh from their sessions and
+  quiz days when chosen, a slice at a time, and their derived answers
+  wait until then.
 - **Tests hold every save to it.** The journal's tests check the rules
   below that walk a history after each save, and write seeded random
   histories through every write in the table, comparing the rows with

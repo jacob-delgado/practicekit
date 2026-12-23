@@ -35,6 +35,10 @@ public final class Person {
     var coverArtLookup = false
     /// Whether lyrics are looked up, once chosen.
     var lyricsLookup = false
+    /// The fingerprint of the folds their derived rows were built with
+    /// (``Journal/derivedFactsFingerprint``); nil before they were ever
+    /// built. Rows built with another are read only once rebuilt.
+    var derivedFactsFingerprint: String?
 
     /// A person called `name` in `role`.
     public init(name: String, role: Role, color: String) {

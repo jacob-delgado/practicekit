@@ -278,35 +278,71 @@ maps the rest.
 
 ## Derived data
 
-`SongDaySummary` and `SectionDaySummary` (`Derived/`) are derived:
-copies kept current so a screen reads a few rows instead of a history.
+`SongDaySummary` and `SectionDaySummary`, `SongProgress`'s review
+columns (`lastWholeReviewAt`, `wholeReviewsStoppedInARow`),
+`QuizDayStanding` with `QuizDay.answerCount`, and `QuizQuestionSummary`
+(`Derived/`) are derived: copies kept current so a screen reads a few
+rows instead of a history.
 
-- Each is computed by one fold (`DaySummaryFold`, `Sessions/Folds/`)
-  over value copies of the stored fields of ended sessions
-  (`SessionFacts`, `RunFacts`). The adapter that copies them makes no
-  decision: every rule, down to what an unmeasured speed means, is in a
-  fold. A fold is total: no `throws`, no preconditions, no `Calendar`,
-  no section names.
-- Its columns are `private(set)`. Only `apply(_:)` sets them, and only
-  the recompute (`rederive(_:on:)`) calls it.
-- **A write that touches an ended session calls its recompute itself,
-  in the same `write {}`.** Add the write to data-model.md's
-  derived-data table. Debug builds fail a write that changed an input
-  without it (`Failure.derivedFactsNotKept`): before saving, each
-  person's day the write's inserted and changed rows belong to (a rep,
-  a run through, a step or an ended session's own row, or a summary) is
-  folded afresh and compared with its summaries.
+- Each is computed by one fold over value copies of the stored fields
+  of ended sessions and ended quizzes: `DaySummaryFold` over
+  `SessionFacts` and `RunFacts`, `ReviewFold` over `RunFacts`
+  (`Sessions/Folds/`), `QuizStandingsFold` over `AnswerFacts`
+  (`Skills/`). The adapter that copies them makes no decision: every
+  rule, down to what an unmeasured speed means, is in a fold. A fold is
+  total: no `throws`, no preconditions, no `Calendar`, no section
+  names.
+- Their columns are `private(set)`. Only `apply(_:)` sets them, and only
+  the recomputes call it: `rederive(_:on:)` for the summaries;
+  `countReviews(endedWith:)`, which counts a song's reviews on from what
+  its progress keeps as a session ends, and `refreshReviewFacts`, which
+  counts them from scratch where that can't be done; and
+  `rederiveQuiz(_:from:)`, which folds each ended quiz day from the one
+  touched through the newest on the end of the day before, and keeps
+  each question's latest answer. And the rebuild, below.
+- **A write that touches an ended session or an ended quiz calls its
+  recompute itself, in the same `write {}`.** Add the write to
+  data-model.md's derived-data table. Debug builds fail a write that
+  changed an input without it (`Failure.derivedFactsNotKept`): before
+  saving, each day, song and quiz day the write's inserted and changed
+  rows are inputs of is folded afresh and compared with what is kept.
+  The check leaves out a person whose rows are being rebuilt.
+- **Two answers at one place** (the same `order` on one quiz day, which
+  the app never writes and the order rule flags) are taken in the order
+  of their stored values: order, question, topic, rank, outcome. A
+  fetch returns them in no fixed order, and the app writes unique
+  orders, so this equals the shipped planner.
 - **Recomputes upsert by key, and delete extra rows one by one.**
   `context.delete(model:where:)` commits at once, a rollback doesn't
   undo it, and it misses rows inserted earlier in the same write. Only
   person removal may use it.
 - Group sessions, reps and counted plays by their `day`, never by
   `calendar.startOfDay` of a time.
+- **The folds have a fingerprint** (`Derived/Rebuild/`):
+  `Journal.derivedFactsFingerprint`, SHA-256 over the rules
+  (`PracticeMethod.cleanInARow`, `fullSpeed`) and each fold's output
+  over `GoldenHistory`, a history written in the source with fixed ids
+  and moments, each keyed collection sorted and each double to a
+  billionth. Each `Person` keeps the fingerprint their rows were built
+  with; `addPerson` keeps the current one. While a person's differs,
+  every derived read of theirs throws `Failure.derivedFactsUpdating`,
+  and the app runs `rebuildDerivedFacts(for:)`: their days a slice of
+  whole days a write, each song's reviews from scratch a write a song,
+  their quiz days a slice a write, then the fingerprint, each write a
+  function of the rows at its turn, so it restarts from the beginning
+  when cut short. **When to bump it:** never by hand. A change to a
+  fold, a rule it reads or what a recompute keeps moves it, and
+  `DerivedFactsFingerprintTests` pins it: when the pinned literal
+  moves, find out why before you accept it, since every person's rows
+  are rebuilt as the app next opens. A case a new rule decides joins
+  `GoldenHistory`, written as the journal would keep it (the adapter
+  test writes it through the journal's own writes), or in
+  `foldOnlySessions` when no write keeps it.
 - **Tests check the derived rows after every save.** The tests'
   `Journal.inMemory(knowing:)` sets `afterSaving` (`JournalInvariants`
   SPI) to run the rules that walk a history
-  (`walkingInvariantViolations()`, the summaries' fold among them) after
-  each save, and records each broken one as an issue of the test.
+  (`walkingInvariantViolations()`, the folds among them) after each
+  save, and records each broken one as an issue of the test.
   `uncheckedInMemory(knowing:)` is only for a long-history suite, where
   a walk at every save is quadratic, and a test that writes what the
   app never would on purpose, as a rule's own test does.
@@ -314,6 +350,9 @@ copies kept current so a screen reads a few rows instead of a history.
   write in data-model.md's derived-data table and compares the rows with
   the shipped readers; `JOURNAL_PROPERTY_SEEDS=500 just test` runs more
   seeds than the default 12, and a failing seed replays as its argument.
+  A person made stale, and the golden history, are the
+  `DerivedFactsTesting` SPI: tests import it, and in the app only its
+  UI-test hooks (SwiftLint `derived_facts_testing_spi`).
 
 ## State machines
 

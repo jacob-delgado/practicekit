@@ -2,6 +2,7 @@ import Foundation
 import Journal
 import Practice
 import PracticeVocabulary
+import Quiz
 
 /// The journal `just journal-timings` reads: a decade of four people's
 /// daily practice on 300 songs, written through the journal's own writes
@@ -18,7 +19,7 @@ struct TimingSeed {
     /// Raised with any change to what the seed writes, so a decade seeded
     /// otherwise is never timed as this one: the seed's folder is named
     /// by it.
-    static let version = 8
+    static let version = 9
     static let days = 3_650
     static let concentratedDays = 1_000
     /// Ana's last days on her song, played at its full speed.
@@ -357,15 +358,17 @@ extension TimingSeed {
         if song == songs[Place.concentrated] { try playAlone(song, at: morning, for: person) }
     }
 
-    /// The day's quiz: seven questions.
+    /// The day's quiz: seven of the bank's questions, each under its own
+    /// topic and rank, as the quiz asks them.
     private mutating func quiz(at start: Date, for person: Person) throws {
         guard let quiz = try journal.startQuiz(for: person, at: start) else { return }
         for order in 0..<7 {
+            let question = QuizBank.all[Int(random.next() % UInt64(QuizBank.all.count))]
             try journal.record(
                 QuizDay.Answer(
-                    order: order, questionID: "q\(random.next() % 400)", topic: "intervals",
-                    rank: 1 + order % 5, outcome: random.next() % 3 == 0 ? .wrong : .right,
-                    choice: "A", seconds: 6),
+                    order: order, questionID: question.id, topic: question.topic.rawValue,
+                    rank: question.rank.rawValue,
+                    outcome: random.next() % 3 == 0 ? .wrong : .right, choice: "A", seconds: 6),
                 in: quiz)
         }
         try journal.endQuiz(quiz, early: false, at: start.addingTimeInterval(60))

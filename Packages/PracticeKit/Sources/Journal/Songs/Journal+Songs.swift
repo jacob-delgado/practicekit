@@ -36,7 +36,7 @@ extension Journal {
     /// Every song `person` has placed, through the person's own link,
     /// each row's song read in the same fetch: a song's identity is on
     /// its record, which would otherwise be faulted row by row.
-    private func progress(of person: Person) throws -> [SongProgress] {
+    func progress(of person: Person) throws -> [SongProgress] {
         let personID = person.persistentModelID
         var descriptor = FetchDescriptor<SongProgress>(
             predicate: #Predicate { $0.person.persistentModelID == personID })
@@ -47,7 +47,7 @@ extension Journal {
     /// Moves `song` to `status` for `person`, keeping when it first
     /// reached Can play; into Can play from outside it, notes when it came
     /// (``SongPlaces/canPlayDates``), and counts its whole reviews from
-    /// that moment afresh (``SongPlaces/reviews``). Moved within Can play,
+    /// that moment afresh (``reviewFacts(of:)``). Moved within Can play,
     /// it keeps that date and those reviews.
     public func setStatus(
         _ status: SongProgress.Status, of song: SongID, for person: Person, at date: Date = .now

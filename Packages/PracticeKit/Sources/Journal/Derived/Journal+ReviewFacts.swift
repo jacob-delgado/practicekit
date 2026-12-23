@@ -3,6 +3,16 @@ import PracticeVocabulary
 import SwiftData
 
 extension Journal {
+    /// Each song `person` placed, its whole reviews since it came into Can
+    /// play, in ended sessions, as kept: none for a song not in Can play.
+    /// Throws ``Failure/derivedFactsUpdating`` while they are rebuilt.
+    public func reviewFacts(of person: Person) throws -> [SongID: ReviewFacts] {
+        try checkDerivedFactsCurrent(of: person)
+        return Dictionary(
+            try progress(of: person).map { ($0.songID, $0.reviewFacts) },
+            uniquingKeysWith: { first, _ in first })
+    }
+
     /// How many sessions a page of a song's reviews read from scratch
     /// takes: a few weeks of daily practice, as Today's walk takes.
     private static let reviewFactsPage = 25
@@ -60,7 +70,7 @@ extension Journal {
 
     /// Counts `progress`'s whole reviews afresh, from its person's ended
     /// sessions.
-    private func refreshReviewFacts(of progress: SongProgress) throws {
+    func refreshReviewFacts(of progress: SongProgress) throws {
         progress.apply(try reviewFactsFromScratch(of: progress))
     }
 

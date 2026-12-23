@@ -7,10 +7,12 @@ extension Journal {
     /// practiced or ran it through, and each section's with a speed, in
     /// ended sessions. A few rows, through their (person, song, day)
     /// index, never a history.
+    /// Throws ``Failure/derivedFactsUpdating`` while they are rebuilt.
     public func daySummaries(
         of person: Person, days: ClosedRange<DayNumber>
     ) throws -> DaySummaries {
-        try Self.keptDaySummaries(
+        try checkDerivedFactsCurrent(of: person)
+        return try Self.keptDaySummaries(
             of: person.persistentModelID, on: .range(DayNumber.rawValues(of: days)),
             in: context)
     }
@@ -22,13 +24,19 @@ extension Journal {
     /// delete by predicate, which commits at once, isn't undone with its
     /// write and misses rows inserted in it. A function of the rows at
     /// its turn, so a second of the same day in one write finds the
-    /// first's rows. The sessions this write grew are read as they are in
-    /// hand (``sessionsGrownInThisWrite()``), the rest fetched. Nothing
-    /// for someone being removed.
+    /// first's rows. Nothing for someone being removed.
     func rederive(_ person: Person, on days: Set<DayNumber>) throws {
-        guard !days.isEmpty, try !idsOfPeopleRemoved().contains(person.id) else { return }
+        guard !days.isEmpty else { return }
+        try rederive(person, on: .days(days.map(\.rawValue)))
+    }
+
+    /// Writes `person`'s day summaries on `span` afresh, as the recompute
+    /// of a few days does, a rebuild's slice a range of them: the
+    /// sessions this write grew read as they are in hand
+    /// (``sessionsGrownInThisWrite()``), the rest fetched.
+    func rederive(_ person: Person, on span: SummaryDays) throws {
+        guard try !idsOfPeopleRemoved().contains(person.id) else { return }
         let personID = person.persistentModelID
-        let span = SummaryDays.days(days.map(\.rawValue))
         let grown = sessionsGrownInThisWrite()
         let fetched = try Self.withReps(
             Self.endedSessions(of: personID, on: span, besides: Array(grown.keys)), in: context)

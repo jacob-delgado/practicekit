@@ -109,6 +109,7 @@ model Person
   color: String
   coverArtLookup: Bool
   createdAt: Date
+  derivedFactsFingerprint: String?
   id: UUID
   lookupsChosenAt: Date?
   lyricsLookup: Bool
