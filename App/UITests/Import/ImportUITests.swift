@@ -319,8 +319,9 @@ final class ImportUITests: UITestCase {
         let queue = app.importQueue
         XCTAssertTrue(queue.appears(within: 10))
         let note = queue.staticTexts.matching(
-            NSPredicate(format: "value BEGINSWITH %@", "Recorded at 22.05 kHz"))
-        XCTAssertTrue(note.firstMatch.appears(within: 10))
+            NSPredicate(format: "value BEGINSWITH %@", "This file is saved at less than CD quality")
+        )
+        XCTAssertTrue(note.firstMatch.appears(within: 10), "the low sample rate said")
         XCTAssertTrue(queue.staticTexts["Imported"].appears(within: 30))
     }
 

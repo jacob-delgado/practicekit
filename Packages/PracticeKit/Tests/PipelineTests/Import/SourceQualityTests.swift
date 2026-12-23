@@ -97,4 +97,35 @@ struct SourceQualityTests {
         #expect(rate < 100 && format == "AAC file")
         #expect(highConcerns.isEmpty)
     }
+
+    /// A low bit rate is said in plain words, never "kbps" or "bleed".
+    @Test func aLowBitRateIsSaidInPlainWords() {
+        // Arrange
+        let concern = SourceConcern.lowBitRate(kilobitsPerSecond: 128, format: "MP3")
+
+        // Act
+        let said = concern.explanation
+
+        // Assert
+        #expect(
+            said
+                == "This MP3 is saved at a low quality, so a little of each instrument may be heard in the others. A higher-quality copy separates better."
+        )
+    }
+
+    /// A low sample rate is said in plain words, never "kHz", and of the
+    /// file, whose rate isn't always the recording's.
+    @Test func aLowSampleRateIsSaidInPlainWords() {
+        // Arrange
+        let concern = SourceConcern.lowSampleRate(hertz: 22_050)
+
+        // Act
+        let said = concern.explanation
+
+        // Assert
+        #expect(
+            said
+                == "This file is saved at less than CD quality, so the instruments may separate less cleanly."
+        )
+    }
 }

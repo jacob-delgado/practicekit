@@ -2886,7 +2886,13 @@ suggestion the user takes is recorded.
   Again*, and nothing is made where it was.
 - **Source quality:** a file recorded below 44.1 kHz, an MP3 or AAC under
   192 kbps, or a mono recording gets a note saying the instruments may
-  separate less cleanly, and imports anyway. 48 and 96 kHz files are fine:
+  separate less cleanly, and imports anyway; a low bit rate is said
+  without "kbps" or "bleed" ("This MP3 is saved at a low quality, so a
+  little of each instrument may be heard in the others. A higher-quality
+  copy separates better."), and a low sample rate without "kHz", of the
+  file, whose rate isn't always the recording's ("This file is saved at
+  less than CD quality, so the instruments may separate less
+  cleanly."). 48 and 96 kHz files are fine:
   the model runs at 44.1 kHz and the separator resamples.
 - *Keep this Mac awake while importing* (worded so in Settings › Storage
   too), *Tell me when each song is ready*,
