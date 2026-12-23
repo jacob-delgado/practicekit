@@ -13,39 +13,20 @@ struct PlayerControls: View {
     /// off, so it never plays beside the metronome; a preview with none
     /// leaves the switch as it is.
     @Environment(MetronomeModel.self) private var metronome: MetronomeModel?
+    /// The width offered the controls, and their labels' column's, as
+    /// measured, for ``valuesWidth``.
+    @State private var controlsWidth: CGFloat?
+    @State private var labelsWidth: CGFloat?
 
+    /// One grid, whatever its width: the speed and the capo Key offers go
+    /// under the slider and Key where they don't fit beside them, as
+    /// beside a session's steps on a small screen, each row laying itself
+    /// out (``BesideOrUnder``), so its controls stay the same views and
+    /// keep the keyboard's focus as they move.
     var body: some View {
-        // The speed beside its slider where they fit, else under it, and
-        // the capo Key offers beside Key where it fits, else under it, as
-        // beside a session's steps on a small screen: wider than its pane,
-        // the player was cut off at both sides. Chosen here, not in the
-        // grid, which asks its cells how wide they'd like to be, and sizes
-        // a row across two columns by a narrower width than it places it
-        // at: chosen in Key's cell, the offer opened a blank band above
-        // Key and squeezed its value.
-        ViewThatFits(in: .horizontal) {
-            grid(.besideTheSlider, capoOffer: .besideKey)
-            grid(.besideTheSlider, capoOffer: .underKey)
-            grid(.underTheSlider, capoOffer: .underKey)
-        }
-    }
-
-    /// Where the speed shows: "100% · about 92 BPM".
-    private enum SpeedPlace {
-        case besideTheSlider
-        case underTheSlider
-    }
-
-    /// Where the capo Key offers after a shift shows.
-    private enum CapoOfferPlace {
-        case besideKey
-        case underKey
-    }
-
-    private func grid(_ speedPlace: SpeedPlace, capoOffer: CapoOfferPlace) -> some View {
-        Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 12) {
-            speedRow(speedPlace)
-            songRows(capoOffer: capoOffer)
+        Grid(alignment: .leading, horizontalSpacing: Self.columnSpacing, verticalSpacing: 12) {
+            speedRow
+            songRows
             switch model.beatSearch {
             case .found: clickRows
             case .noneFound: noBeatsRow
@@ -69,9 +50,22 @@ struct PlayerControls: View {
                 }
             }
         }
+        // The width offered, whatever the grid's own: wider than its pane,
+        // the grid would otherwise measure itself and stay side by side.
+        .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
+        .onGeometryChange(for: CGFloat.self, of: \.size.width) { controlsWidth = $0 }
     }
 
-    private func speedRow(_ speedPlace: SpeedPlace) -> some View {
+    private static let columnSpacing: CGFloat = 16
+
+    /// The width the values' column has, as measured: what the controls
+    /// are offered, less their labels' column.
+    private var valuesWidth: CGFloat? {
+        guard let controlsWidth, let labelsWidth else { return nil }
+        return controlsWidth - labelsWidth - Self.columnSpacing
+    }
+
+    private var speedRow: some View {
         GridRow {
             // The widest label sets the column, so it doesn't jump as
             // the click's rows come and go.
@@ -80,36 +74,28 @@ struct PlayerControls: View {
                     .accessibilityHidden(true)
                 Text("Speed").fontWeight(.medium)
             }
-            switch speedPlace {
-            case .besideTheSlider:
-                speedSlider
+            .onGeometryChange(for: CGFloat.self, of: \.size.width) { labelsWidth = $0 }
+            BesideOrUnder(width: valuesWidth, besideSpacing: 16, underSpacing: 4) {
+                // Beside its speed only as long as the controls under it
+                // are wide: shorter, a slider is hard to set finely.
+                speedSlider.layoutValue(key: BesideOrUnder.LeastWidthBeside.self, value: 220)
                 // Room for "100% · about 184 BPM", so the slider keeps
-                // its length as the numbers change. Free to widen, as the
-                // click's row below, spanning both columns, makes it: the
-                // grid shares out its width the same before the song's
-                // beats are found as after, so nothing below moves then.
+                // its length as the numbers change. Free to widen, sharing
+                // the row with the slider.
                 speedNow.frame(minWidth: 150, maxWidth: .infinity, alignment: .leading)
-            case .underTheSlider:
-                VStack(alignment: .leading, spacing: 4) {
-                    speedSlider
-                    speedNow
-                }
-                .gridCellColumns(2)
             }
         }
     }
 
     /// Its tempo, key, tuning and recording.
-    @ViewBuilder private func songRows(capoOffer: CapoOfferPlace) -> some View {
-        // Tempo and Key across both columns, as the speed: in the first
-        // alone, their lines wrapped beside a session's steps.
+    @ViewBuilder private var songRows: some View {
         GridRow {
             Text("Tempo").fontWeight(.medium)
-            tempo.gridCellColumns(2)
+            tempo
         }
         GridRow(alignment: .firstTextBaseline) {
             Text("Key").fontWeight(.medium)
-            key(capoOffer: capoOffer).gridCellColumns(2)
+            key
         }
         GridRow {
             Text("Tuning").fontWeight(.medium)
@@ -143,7 +129,6 @@ struct PlayerControls: View {
                     : "The drums have no steady beat to click on. ⌘K starts the metronome at the song's tempo."
             )
             .fixedSize(horizontal: false, vertical: true)
-            .gridCellColumns(2)
         }
     }
 
@@ -172,7 +157,6 @@ struct PlayerControls: View {
                 if let caveat = model.clickTempoCaveat { Text(caveat) }
                 if model.songClick.isOn { clickVolume }
             }
-            .gridCellColumns(2)
         }
         if model.songClick.isOn {
             GridRow(alignment: .firstTextBaseline) {
@@ -194,7 +178,6 @@ struct PlayerControls: View {
                     // Paused, a move shows only here.
                     Text(accentPlace).monospacedDigit()
                 }
-                .gridCellColumns(2)
             }
             if let countingCaption {
                 GridRow {
@@ -203,7 +186,6 @@ struct PlayerControls: View {
                     // audit at body size.
                     Text(countingCaption)
                         .fixedSize(horizontal: false, vertical: true)
-                        .gridCellColumns(2)
                 }
             }
         }
@@ -258,36 +240,22 @@ extension PlayerControls {
 
     /// Key, and after a shift, the capo that makes the new key easier
     /// than the person's does, or taking it off where the key's own
-    /// shapes are easier: said here, not only in the Tuning sheet, at
-    /// `capoOffer`. Key's value is never cut short: the sentence wraps
-    /// instead, under Key. Key's buttons keep their place in the view
-    /// as the offer comes, goes or changes, so pressing Raise Key or
-    /// Lower Key leaves them focused; a change of the grid chosen
-    /// (``body``) still builds them again.
-    @ViewBuilder private func key(capoOffer: CapoOfferPlace) -> some View {
-        let shift = PlusMinus(
-            "Key", value: $model.keyShift, in: KeyShift.playable,
-            names: .init(fewer: "Lower Key", more: "Raise Key"),
-            text: model.heardKey.shown, spoken: model.heardKey.spoken, minWidth: 80
-        )
-        .fixedSize()
-        switch capoOffer {
-        case .besideKey:
-            HStack(spacing: 12) {
-                shift
-                if let capo = model.capoForTheKey {
-                    capoSaid(capo)
-                    useCapo(capo)
-                }
-            }
+    /// shapes are easier: said here, not only in the Tuning sheet, beside
+    /// Key where it fits, else under it. Key's value is never cut short:
+    /// the sentence wraps instead, under Key. Key's buttons stay the same
+    /// views as the offer comes, goes, changes or moves under them, so
+    /// pressing Raise Key or Lower Key leaves them focused.
+    private var key: some View {
+        BesideOrUnder(width: valuesWidth, besideSpacing: 12, underSpacing: 6) {
+            PlusMinus(
+                "Key", value: $model.keyShift, in: KeyShift.playable,
+                names: .init(fewer: "Lower Key", more: "Raise Key"),
+                text: model.heardKey.shown, spoken: model.heardKey.spoken, minWidth: 80
+            )
             .fixedSize()
-        case .underKey:
-            VStack(alignment: .leading, spacing: 6) {
-                shift
-                if let capo = model.capoForTheKey {
-                    capoSaid(capo).fixedSize(horizontal: false, vertical: true)
-                    useCapo(capo)
-                }
+            if let capo = model.capoForTheKey {
+                capoSaid(capo).fixedSize(horizontal: false, vertical: true)
+                useCapo(capo)
             }
         }
     }
@@ -309,24 +277,18 @@ extension PlayerControls {
     /// The song's tempo, its full speed, and the way to Song Tempo: to
     /// check an estimate by ear, change a tempo, or set one never found.
     /// The button's title is never cut short: where the line and it don't
-    /// fit side by side, it goes under the line.
+    /// fit side by side, it goes under the line, the same button, so it
+    /// keeps the keyboard's focus as the line changes.
     fileprivate var tempo: some View {
         let line = model.tempoLine ?? "Not found"
-        let text = Text(line)
-            .accessibilityLabel("Song Tempo")
-            .accessibilityValue(line)
-        let button = Button(tempoAction.title) { model.isShowingTempo = true }
-            .help(tempoAction.help + " (⌥⌘B)")
-            .fixedSize()
-        return ViewThatFits(in: .horizontal) {
-            HStack(spacing: 12) {
-                text
-                button
-            }
-            VStack(alignment: .leading, spacing: 6) {
-                text.fixedSize(horizontal: false, vertical: true)
-                button
-            }
+        return BesideOrUnder(width: valuesWidth, besideSpacing: 12, underSpacing: 6) {
+            Text(line)
+                .accessibilityLabel("Song Tempo")
+                .accessibilityValue(line)
+                .fixedSize(horizontal: false, vertical: true)
+            Button(tempoAction.title) { model.isShowingTempo = true }
+                .help(tempoAction.help + " (⌥⌘B)")
+                .fixedSize()
         }
     }
 
