@@ -3884,13 +3884,13 @@ changes meaning or becomes required. Opening a file reads its version
 and kind before the rest. A file a newer version made, of any kind, is
 refused before the rest is read: "This report is from a newer version
 of PracticeKit. Check for updates, then open it again.", with *Check
-for Updates…* where the app has it. A report older than version 2,
-whose sessions lack what reading them needs, is refused naming its
-person: "This report is from an older version of PracticeKit, which
-this one can't read. Ask Sam to update PracticeKit, then share the
-report again." A reply of any version up to this one opens, as it
-carries no sessions. Within a version, a field added since a report
-was made reads as absent.
+for Updates…* (Return) where the app has it. A report older than
+version 2, whose sessions lack what reading them needs, is refused
+naming its person: "This report is from an older version of
+PracticeKit, which this one can't read. Ask Sam to update PracticeKit,
+then share the report again." A reply of any version up to this one
+opens, as it carries no sessions. Within a version, a field added since
+a report was made reads as absent.
 
 ## Audio engine additions
 
