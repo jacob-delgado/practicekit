@@ -3141,7 +3141,11 @@ read as written.
   a sentence naming the note it holds, in plain words: "The diamond marks
   the F chord: the backing plays it against home because it holds F, the
   note that makes the mode" ("the F chord", since chord and note share a
-  name). The same sounds as the scale step's *Hear what makes it* (backing
+  name). Locrian's is its home chord, diminished ("The diamond marks the
+  Bdim chord, home: it holds F, one of the notes that make the mode, so
+  it is diminished."), as the ♭II beside it is Phrygian's too. The
+  mode's cards name the chord the diamond marks, so the page and a card
+  never give two reasons for one mode. The same sounds as the scale step's *Hear what makes it* (backing
   chords, drone, the scale over them, the comparison with major or minor),
   sharing the click the same way: *Hear the Scale over a Drone*, named for
   what it plays over, *Hear G Major, Then G Mixolydian*, named as the

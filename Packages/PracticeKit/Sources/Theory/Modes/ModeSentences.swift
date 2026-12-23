@@ -182,28 +182,18 @@ extension ModeGuide {
         ladderSteps(from: scale)[scale.mode.brightness]
     }
 
-    /// The chord in the mode's backing that gives it away, and which of its
-    /// changed notes that chord holds; for major and minor, that they are
-    /// the yardsticks.
+    /// What the panel says beside its diamond: the chord that gives the
+    /// mode away and which of its changed notes that chord holds; for
+    /// major and minor, that they are the yardsticks.
     public static func giveaway(of scale: ModalScale) -> String? {
         if scale.mode.isYardstick {
             return
                 "The \(scale.mode.isMajor ? "major" : "natural minor") scale: the yardstick the other modes are heard against."
         }
-        guard let chord = backing(of: scale).dropFirst().first else {
-            return nil
-        }
-        let held = scale.changes.filter { change in
-            chord.chord.pitches.contains { PitchClass(name: change.note) == $0 }
-        }
-        guard !held.isEmpty else { return nil }
-        let name = chord.symbol.split(separator: "/").first.map(String.init) ?? chord.symbol
-        // Other chords of the mode hold its notes too (Dm holds Mixolydian's
-        // F): what gives it away is the backing playing this one against
-        // home, so the sentence says that, not that only it holds them.
-        let notes = held.map(\.note).joined(separator: " and ")
+        guard let giveaway = giveawayChord(of: scale) else { return nil }
+        let notes = giveaway.held.map(\.note).joined(separator: " and ")
         let role =
-            switch (held.count == scale.changes.count, held.count == 1) {
+            switch (giveaway.held.count == scale.changes.count, giveaway.held.count == 1) {
             case (true, true): "the note that makes the mode"
             case (true, false): "the notes that make the mode"
             case (false, true): "one of the notes that make the mode"
@@ -211,8 +201,15 @@ extension ModeGuide {
             }
         // The chord and the note can share a name (F and F): "the F chord"
         // keeps them apart.
+        if giveaway.isHome {
+            return
+                "The diamond marks the \(giveaway.name) chord, home: it holds \(notes), \(role), so it is diminished."
+        }
+        // Other chords of the mode hold its notes too (Dm holds Mixolydian's
+        // F): what gives it away is the backing playing this one against
+        // home, so the sentence says that, not that only it holds them.
         return
-            "The diamond marks the \(name) chord: the backing plays it against home because it holds \(notes), \(role)."
+            "The diamond marks the \(giveaway.name) chord: the backing plays it against home because it holds \(notes), \(role)."
     }
 }
 

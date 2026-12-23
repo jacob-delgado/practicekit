@@ -88,8 +88,7 @@ struct ModePanel: View {
     }
 
     private var chords: some View {
-        let giveaway = ModeGuide.backing(of: modal).dropFirst().first
-            .map { $0.chord.root }
+        let giveaway = ModeGuide.giveawayChord(of: modal)
         return VStack(alignment: .leading, spacing: 8) {
             ViewThatFits(in: .horizontal) {
                 HStack {
@@ -106,7 +105,7 @@ struct ModePanel: View {
                 columns: Array(repeating: GridItem(.flexible(minimum: 52)), count: 4), spacing: 8
             ) {
                 ForEach(modal.chords(sevenths: model.sevenths), id: \.numeral) { chord in
-                    let givesAway = !modal.mode.isYardstick && chord.chord.root == giveaway
+                    let marked = giveaway?.chord.chord.root == chord.chord.root ? giveaway : nil
                     Button {
                         model.play(chord: chord.chord)
                     } label: {
@@ -114,7 +113,7 @@ struct ModePanel: View {
                             Text(chord.numeral).font(.caption)
                             HStack(spacing: 3) {
                                 Text(chord.name).fontWeight(.semibold)
-                                if givesAway {
+                                if marked != nil {
                                     Image(systemName: "diamond.fill").font(.caption2)
                                         .foregroundStyle(.purple).accessibilityHidden(true)
                                 }
@@ -125,14 +124,21 @@ struct ModePanel: View {
                     .accessibilityLabel(
                         "\(Spelling.spoken(numeral: chord.numeral)): "
                             + Spelling.spoken(chord: chord.chord, as: chord.name)
-                            + (givesAway
-                                ? ", the chord the backing plays to bring out \(modal.mode.name)"
-                                : ""))
+                            + (marked.map(said) ?? ""))
                 }
             }
             .accessibilityElement(children: .contain)
             .accessibilityLabel(Spelling.spoken("Chords in \(modal.name)"))
         }
+    }
+
+    /// What VoiceOver hears after the chord the diamond marks: Locrian's
+    /// diminished home, or the chord the backing plays to bring out the
+    /// mode.
+    private func said(_ giveaway: ModeGuide.Giveaway) -> String {
+        giveaway.isHome
+            ? ", home, diminished, which gives away \(modal.mode.name)"
+            : ", the chord the backing plays to bring out \(modal.mode.name)"
     }
 
     /// The scale played over what plays.
