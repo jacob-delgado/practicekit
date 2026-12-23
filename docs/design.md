@@ -3278,7 +3278,10 @@ read as written.
   Dm, G and C, then the rest, each group in the day's order),
   *Intervals* (by ear and by
   size, lesson 2's, in the day's order too). A deck keeps the order of the
-  day it was chosen while it's open. Each card says where it stands in
+  day it was chosen while it's open, and the card asked, its question or
+  its answer, while the person is on another page or in a session and
+  back, unless it was answered elsewhere; on a new day it is dealt again
+  in that day's order. Each card says where it stands in
   its deck, "3 of 12" beside its box (Due counts the cards answered with
   those left, so its count holds as each leaves); a deck asks each card
   once and stops there, a place to stop, rather than start again, which

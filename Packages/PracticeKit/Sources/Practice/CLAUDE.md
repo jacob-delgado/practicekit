@@ -47,9 +47,12 @@ model holds and replaces (`QuestionGate`).
   12"). `turned()` and `answered(...)` refuse a face they don't apply
   to; the card held is the one asked, so an answer is always to it. A
   deck asks each card once and ends at `allAsked`; Due, whose answered
-  cards leave it, ends `empty`. Each deck's order is `CardDeck.cards(...)`. The app's
+  cards leave it, ends `empty`. `cardsRead(...)` reads the person's
+  cards again as the page comes back: the card asked keeps its face
+  while it is still in the deck, and a deal of an earlier day is dealt
+  again. Each deck's order is `CardDeck.cards(...)`. The app's
   `LearnModel` holds one `deal`. Tests: `CardDealTests`,
-  `UnreadCardsTests`.
+  `CardsReadAgainTests`, `UnreadCardsTests`.
 - **Card standings** (`Leitner.Standings`): `unread` or `read`; no
   answer moves a card while unread, and a deal on unread standings
   asks nothing. Tests: `LeitnerTests`.

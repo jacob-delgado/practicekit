@@ -108,19 +108,25 @@ final class LearnModel {
     /// Reads the person's practice again, as the page appears. The page
     /// opens first on the view they last chose, after a relaunch too, or
     /// with none chosen, on the path's chapter; coming back to it keeps
-    /// Keys or Modes as the person left it.
+    /// Keys or Modes as the person left it, and the card asked, its
+    /// question or its answer, while it is still in the deck
+    /// (``CardDeal/cardsRead(as:beside:now:calendar:)``).
     func refresh() {
         let opensAnew = !hasOpened
         hasOpened = true
-        // None to read without a journal or a person: none answered.
-        cardStandings = person != nil ? .unread : .read([:])
-        dealAnew(deck, on: .now, hearing: deal.hearing)
+        if opensAnew {
+            // None to read without a journal or a person: none answered.
+            cardStandings = person != nil ? .unread : .read([:])
+            dealAnew(deck, on: .now, hearing: deal.hearing)
+        }
         openPath()
         if let person {
             problems.attempt(.notRead("your flash cards and lessons")) { [self] in
                 try load(for: person, from: journal)
                 openPath()
             }
+        } else {
+            showCardStandings([:])
         }
         // The view kept for them, not a choice of theirs to keep again.
         let path = lessons[lessonIndex].chapter
