@@ -6,9 +6,9 @@ import Testing
 private let songA = SongID()
 private let songB = SongID()
 
-/// A song's history before a session, read from its own sessions as the
-/// session starts: the earlier days a passing step's tempo ladder steps
-/// from, as the person's whole history would give them.
+/// The earlier days a passing step's tempo ladder steps from, read from
+/// its line's day summaries as the step passes: as the person's whole
+/// history would give them, no more of them than the ladder counts.
 @MainActor
 struct SongHistoryTests {
     /// Friday, December 4, 2026, 00:00 UTC, which these tests call Monday.
@@ -27,7 +27,8 @@ struct SongHistoryTests {
     }
 
     /// A finished session of `person` on `song` begun `hours` into day
-    /// `days`: clean runs over `covering` at each of `tempos`, two of each.
+    /// `days`: clean runs over `covering` at each of `tempos`, as many of
+    /// each as hold it.
     private static func practice(
         _ song: SongID, by person: Person, day days: Int, hours: Double = 18,
         covering: RepCoverage = .wholeSong, at tempos: [Int], in journal: Journal
@@ -39,7 +40,7 @@ struct SongHistoryTests {
 
     /// A finished session of `person` on `song` begun at `start`, on the
     /// day `calendar` names: clean runs over `covering` at each of
-    /// `tempos`, two of each.
+    /// `tempos`, as many of each as hold it.
     @discardableResult
     private static func practice(
         _ song: SongID, by person: Person, beginning start: Date,
@@ -49,7 +50,8 @@ struct SongHistoryTests {
         let session = try journal.startSession(
             for: person, song: song, steps: [(.song, 10)], at: start, calendar: calendar)
         let step = try #require(session.orderedSteps.first)
-        for (minute, bpm) in tempos.flatMap({ [$0, $0] }).enumerated() {
+        let held = tempos.flatMap { Array(repeating: $0, count: PracticeMethod.cleanInARow) }
+        for (minute, bpm) in held.enumerated() {
             try journal.recordRep(
                 clean: true, coldRun: false, tempo: .song(atBPM: bpm), covering: covering,
                 in: step, at: start + Double(minute + 1) * 60)
@@ -79,30 +81,24 @@ struct SongHistoryTests {
             at: Self.monday + 5 * Self.day + 18 * 3_600, calendar: Self.calendar)
         let sessionDay = Self.monday + 5 * Self.day
         let whole = try journal.heldTempoLines(
-            for: sam, in: DateInterval(start: .distantPast, end: sessionDay), inARow: 2,
+            for: sam, in: DateInterval(start: .distantPast, end: sessionDay),
+            inARow: PracticeMethod.cleanInARow,
             calendar: Self.calendar)
+        let lines = [
+            TempoLine(song: songA, sectionID: nil), TempoLine(song: songA, sectionID: verse),
+        ]
 
         // Act
-        let history = try journal.songHistory(
-            of: songA, for: sam, before: session.startedAt, inARow: 2, calendar: Self.calendar)
+        let earlier = try lines.map {
+            try journal.earlierDays(
+                of: $0, for: sam, before: session.day, passedAtBPM: 80, passesCounted: 1,
+                calendar: Self.calendar)
+        }
 
         // Assert: the whole song's line and the verse's, as the whole
         // history gives them, and not the sitting earlier today
-        for line in [
-            TempoLine(song: songA, sectionID: nil), TempoLine(song: songA, sectionID: verse),
-        ] {
-            #expect(
-                history.lines.days(of: line, before: session, in: Self.calendar)
-                    == whole.days(of: line))
-        }
-        #expect(
-            history.lines.days(of: TempoLine(song: songA, sectionID: nil)).map(\.bpm) == [
-                80, 90, 99,
-            ])
-        #expect(
-            history.lines.days(
-                of: TempoLine(song: songA, sectionID: nil), before: session, in: Self.calendar
-            ).map(\.bpm) == [80, 90])
+        #expect(earlier == lines.map { whole.days(of: $0) })
+        #expect(earlier.first?.map(\.bpm) == [80, 90])
     }
 
     /// Sam lives in New York, and practiced in Los Angeles on Monday,
@@ -126,15 +122,37 @@ struct SongHistoryTests {
         let late = try Self.practice(
             songA, by: sam, beginning: Date(timeIntervalSince1970: 1_796_715_600), at: [90],
             calendar: losAngeles, in: journal)
-        let history = try journal.songHistory(
-            of: songA, for: sam, before: late.startedAt, inARow: 2, calendar: newYork)
 
         // Act
-        let days = history.lines.days(
-            of: TempoLine(song: songA, sectionID: nil), before: late, in: newYork)
+        let days = try journal.earlierDays(
+            of: TempoLine(song: songA, sectionID: nil), for: sam, before: late.day,
+            passedAtBPM: 70, passesCounted: 1, calendar: newYork)
 
         // Assert: Sunday's alone, Monday being the late session's own day
         #expect(days.map(\.bpm) == [70])
         #expect(days.map(\.day) == [newYork.startOfDay(for: sunday6PM)])
+    }
+
+    /// Sam held Song A at 80 on day 1, 85 on day 2 and 90 on day 3, 100
+    /// days before the session: a pass at 85 counts only the newest day
+    /// at 85 or faster the ladder asks for, and none of the recent days.
+    @Test func aPassCountsTheNewestDaysAtItsTempoBeforeTheRecentDays() throws {
+        // Arrange
+        let journal = try Journal.inMemory(knowing: songA)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        for (day, bpm) in [(1, 80), (2, 85), (3, 90)] {
+            try Self.practice(songA, by: sam, day: day, at: [bpm], in: journal)
+        }
+        let session = try journal.startSession(
+            for: sam, song: songA, steps: [(.song, 10)],
+            at: Self.monday + 103 * Self.day + 18 * 3_600, calendar: Self.calendar)
+
+        // Act
+        let days = try journal.earlierDays(
+            of: TempoLine(song: songA, sectionID: nil), for: sam, before: session.day,
+            passedAtBPM: 85, passesCounted: 1, calendar: Self.calendar)
+
+        // Assert
+        #expect(days == [DayTempo(day: Self.monday + 3 * Self.day, bpm: 90)])
     }
 }

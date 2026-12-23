@@ -91,21 +91,24 @@ extension SessionModel {
                 of: [session], inARow: rules.cleanToPass, calendar: calendar)
             guard let pass = StepPass(ofStepOn: line, in: held) else { return }
             ladders[step] = PracticeProgress.TempoLadder(
-                passedBPM: pass.bpm, earlierDays: try earlierBestDays(on: pass.line),
+                passedBPM: pass.bpm,
+                earlierDays: try earlierBestDays(on: pass.line, passedAt: pass.bpm),
                 fullSpeedBPM: fullSpeed, today: session.day.start(in: calendar),
                 calendar: calendar, rules: rules)
         }
     }
 
-    /// `line`'s best tempo held on each day before the session's, from
-    /// its song's history as the session started: a session's lines are
-    /// its own song's, so the person's other history is never read
-    /// mid-session. Read again if that read failed.
-    private func earlierBestDays(on line: TempoLine) throws -> [PracticeProgress.TempoLadder.Day] {
-        let history = try songHistoryBefore ?? readSongHistoryBefore(of: line.song)
-        return history.lines.days(of: line, before: record, in: .current).map {
-            PracticeProgress.TempoLadder.Day(day: $0.day, bpm: $0.bpm)
-        }
+    /// `line`'s best tempo held on the days before the session's that a
+    /// pass at `passedBPM` steps from, read from its day summaries as the
+    /// step passes, at the song's tempo now: a correction of it moves
+    /// them with the pass.
+    private func earlierBestDays(
+        on line: TempoLine, passedAt passedBPM: Int
+    ) throws -> [PracticeProgress.TempoLadder.Day] {
+        try journal.earlierDays(
+            of: line, for: record.person, before: record.day, passedAtBPM: passedBPM,
+            passesCounted: rules.daysToTempoUp - 1
+        ).map { PracticeProgress.TempoLadder.Day(day: $0.day, bpm: $0.bpm) }
     }
 
     /// The tempo line the step's runs chart on: its part's, or the whole

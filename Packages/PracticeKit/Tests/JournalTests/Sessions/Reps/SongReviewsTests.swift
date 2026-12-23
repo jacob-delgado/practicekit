@@ -20,10 +20,10 @@ struct SongReviewsTests {
     private static let stopped = ReviewRun.Rating(kind: .review, ending: .stopped)
 
     /// `person`'s review of `song` on day `days`, its run through kept as
-    /// `rating`.
+    /// `rating`, its session ended when `endingIt`.
     private static func review(
         _ song: SongID, _ rating: ReviewRun.Rating, by person: Person, day days: Double,
-        in journal: Journal
+        endingIt: Bool = false, in journal: Journal
     ) throws {
         let start = monday + days * day
         let session = try journal.startSession(
@@ -34,6 +34,7 @@ struct SongReviewsTests {
             clean: rating.ending == .clean, coldRun: false, tempo: .song(atBPM: 90), in: step,
             at: start + 60)
         try journal.keepRunThrough(rating, ofRunAt: start + 60, in: step)
+        if endingIt { try journal.finish(session, at: start + 600, pausedSeconds: 0) }
     }
 
     @Test func theLatestWholeReviewsSayWhenAndHowManyStoppedInARow() throws {
@@ -171,6 +172,52 @@ struct SongReviewsTests {
             runs.map(\.playedAt) == [
                 Self.monday + 2.25 * Self.day + 60, Self.monday + 2.5 * Self.day + 60,
             ])
+    }
+
+    /// Sam learned Song A on Monday and ran it through over the week,
+    /// each sitting ended: whole and in parts, clean, stopped and
+    /// slipping, a play-through among them, two on Friday; Song C, not in
+    /// Can play, was reviewed too, and Song B never.
+    @Test func theStartReadsTheLatestRunThroughAndTheWholeReviewsAsKept() throws {
+        // Arrange
+        let journal = try Journal.inMemory(knowing: songA, songB, songC)
+        let (verse, chorus) = (
+            try journal.section("Verse", of: songA), try journal.section("Chorus", of: songA)
+        )
+        let (verseRun, chorusRun) = (
+            ReviewRun.Part(id: verse, name: "Verse"), ReviewRun.Part(id: chorus, name: "Chorus")
+        )
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        try journal.setStatus(.ableToPlay, of: songA, for: sam, at: Self.monday)
+        let runs: [(Double, ReviewRun.Rating)] = [
+            (1, Self.clean), (2, Self.stopped),
+            (3, ReviewRun.Rating(kind: .review, part: chorusRun, ending: .clean)),
+            (4, ReviewRun.Rating(kind: .review, ending: .stopped, slippedIn: verseRun)),
+            (5, ReviewRun.Rating(kind: .playThrough, ending: .keptGoing)),
+            (
+                5.5,
+                ReviewRun.Rating(
+                    kind: .review, part: verseRun, ending: .stopped, slippedIn: verseRun)
+            ),
+        ]
+        for (day, rating) in runs {
+            try Self.review(songA, rating, by: sam, day: day, endingIt: true, in: journal)
+        }
+        try Self.review(songC, Self.stopped, by: sam, day: 2, endingIt: true, in: journal)
+
+        // Act
+        let read = try [songA, songB, songC].map { try journal.songReviews(of: $0, for: sam) }
+
+        // Assert: Song A as all its runs through say; C's latest, and no
+        // whole reviews out of Can play
+        let shipped = try journal.reviews(
+            ofSong: songA, for: sam, since: Self.monday, before: .distantFuture)
+        #expect(read[0] == shipped)
+        #expect(read[0].latest?.slippedIn == verseRun)
+        #expect(read[0].stoppedInARow == 2)
+        #expect(read[1] == SongReviews(latest: nil, lastReviewed: nil, stoppedInARow: 0))
+        #expect(read[2].latest?.ending == .stopped)
+        #expect(read[2].lastReviewed == nil)
     }
 
     @Test func eachLearnedSongsWholeReviewsAreItsOwnReadsInOneRead() throws {

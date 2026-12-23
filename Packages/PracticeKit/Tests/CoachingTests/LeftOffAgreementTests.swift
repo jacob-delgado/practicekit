@@ -109,8 +109,7 @@ struct LeftOffAgreementTests {
     /// was practiced before.
     private func startsLeftOffBPM() throws -> Int? {
         let history = try journal.songHistory(
-            of: song, for: ana, before: Self.now, inARow: 5, calendar: Self.calendar)
-        return SongPracticed(of: song, history).leftOff(on: Self.now, calendar: Self.calendar)?
-            .bpm
+            of: song, for: ana, asOf: Self.now, coldRunDaysToPass: 2, calendar: Self.calendar)
+        return SongPracticed(history).leftOff(on: Self.now, calendar: Self.calendar)?.bpm
     }
 }
