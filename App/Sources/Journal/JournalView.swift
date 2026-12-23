@@ -365,12 +365,12 @@ private struct DayRow: View {
         }
     }
 
-    /// "22 of 30 min · 14 clean, 3 misses": practiced against planned,
-    /// first, as the habit a novice controls is showing up.
+    /// "22 of 30 min planned · 14 clean, 3 misses": practiced against
+    /// planned, first, as the habit a novice controls is showing up.
     private var summary: String {
-        let minutes = Int((day.practicedSeconds / 60).rounded())
-        let planned = day.sessions.map(\.plannedMinutes).reduce(0, +)
-        let time = planned > 0 ? "\(minutes) of \(planned) min" : "\(minutes) min"
+        let time = MinutesAgainstPlan.words(
+            practiced: Int((day.practicedSeconds / 60).rounded()),
+            planned: day.sessions.map(\.plannedMinutes).reduce(0, +))
         return "\(time) · \(day.cleanReps) clean, \(StepTally.misses(day.missedReps))"
     }
 
@@ -441,7 +441,9 @@ private struct SessionSummary: View {
 
     private var heading: String {
         let time = session.startedAt.formatted(date: .omitted, time: .shortened)
-        let minutes = Int(((session.practicedSeconds ?? 0) / 60).rounded())
+        let minutes = MinutesAgainstPlan.words(
+            practiced: Int(((session.practicedSeconds ?? 0) / 60).rounded()),
+            planned: session.plannedMinutes)
         let song = songName.map { " on \($0)" } ?? ""
         let ended =
             switch details?.ending {
@@ -452,7 +454,7 @@ private struct SessionSummary: View {
         guard session.plannedMinutes > 0 else {
             return "\(time): only tuning planned\(song)\(ended)."
         }
-        return "\(time): \(minutes) of \(session.plannedMinutes) min planned\(song)\(ended)."
+        return "\(time): \(minutes)\(song)\(ended)."
     }
 
     /// "Scale, F major, position 3": the kind, and what it was when known.

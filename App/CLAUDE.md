@@ -463,8 +463,9 @@ The root's binding references apply; these are the decisions already made:
 - **A duration is spelled out in a sentence or a summary** ("Practiced on
   4 days: 95 of 120 minutes", "7 minutes, 40 seconds"); a control, a
   chart's note and a list's row may say "min", where space is short and
-  the row's shape says what it counts ("15 min", "22 of 30 min · 14
-  clean").
+  the row's shape says what it counts ("15 min", "22 of 30 min planned
+  · 14 clean"). Past a plan, the minutes come first ("40 min, 30
+  planned"): "40 of 30" reads as a share.
 
 ## Accessibility is enforced
 
