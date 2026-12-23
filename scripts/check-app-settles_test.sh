@@ -58,7 +58,9 @@ expect_exit pass "an app at rest" settles "${idle}" 1
 # The hooks pass a path relative to the repository, as just's recipe does.
 expect_exit pass "an app named by a relative path" \
   run_in "${workdir}" settles idle.app/Contents/MacOS/idle 1
-expect_exit fail "an app that keeps working" settles "${spin}" 1 30 6
+# At a 1% ceiling: on a loaded runner a busy loop shares the CPU, and
+# once read at 27%, under the default 30%, which passed it.
+expect_exit fail "an app that keeps working" settles "${spin}" 1 1 6
 expect_exit pass "an app slow to settle" settles "${slow}" 1
 expect_exit fail "an app that quits at launch" settles "${quits}" 1
 expect_exit fail "no app" settles "${workdir}/missing"
