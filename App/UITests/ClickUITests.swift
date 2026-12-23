@@ -130,9 +130,10 @@ final class ClickUITests: UITestCase {
     }
 
     /// Its beats not found, a song still has a tempo to click at, which
-    /// follows the song's speed. The only check that the speed's setter
-    /// tells the metronome (`PlayerModel.onSpeedChanged`); the rule it
-    /// follows is `TempoFromSongTests`'.
+    /// follows the song's speed, and its tempo corrected in Song Tempo,
+    /// and undone. The only check that the speed's and the tempo's
+    /// changes tell the metronome; the rule it follows is
+    /// `TempoFromSongTests`'.
     @MainActor
     func testASongWithoutBeatsStartsTheClickAtItsTempo() throws {
         // Arrange: a 90 BPM song with silent drums
@@ -158,6 +159,29 @@ final class ClickUITests: UITestCase {
         // Assert: the click slows with it
         XCTAssertTrue(
             bar(app).buttons["Click: 85 BPM"].appears(within: 5), "the click at the slowed 85 BPM")
+
+        // Act: back to full speed, then the tempo halved in Song Tempo
+        app.typeKey("=", modifierFlags: [])
+        XCTAssertTrue(bar(app).buttons["Click: 90 BPM"].appears(within: 5), "at full speed")
+        app.typeKey("b", modifierFlags: [.command, .option])
+        let sheet = app.sheets.firstMatch
+        XCTAssertTrue(sheet.appears(within: 10))
+        sheet.chooseTempo(
+            "45 BPM, half: if your foot lands on every other beat at 90, as in a ballad with busy "
+                + "hi-hats")
+        sheet.buttons["Use 45 BPM"].click()
+
+        // Assert: the click at the tempo corrected
+        XCTAssertTrue(
+            bar(app).buttons["Click: 45 BPM"].appears(within: 5), "the click at the halved 45 BPM")
+
+        // Act: Edit › Undo
+        app.menuBars.menuBarItems["Edit"].click()
+        app.menuItems["undo:"].click()
+
+        // Assert: the click at the tempo put back
+        XCTAssertTrue(
+            bar(app).buttons["Click: 90 BPM"].appears(within: 5), "the click at 90 BPM again")
         app.typeKey("k", modifierFlags: .command)
     }
 
