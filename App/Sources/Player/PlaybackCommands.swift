@@ -1,5 +1,6 @@
 import AppKit
 import AudioEngine
+import Metronome
 import SwiftUI
 
 extension FocusedValues {
@@ -114,10 +115,14 @@ struct PlaybackCommands: Commands {
                 .keyboardShortcut("k", modifiers: .command)
             Button("Move Accent") { player?.moveAccent() }
                 .disabled(player?.hasBeats != true || player?.songClick.isOn != true)
+            // Dimmed at the slowest and fastest tempo a person sets, as
+            // the bar's − and + are.
+            let tempo = click.shownMetronome?.settings.tempoBPM
+            let tempos = MetronomeSettings.tempoRange
             Button("Click Slower") { click.shownMetronome?.nudge(-5) }
-                .disabled(click.shownMetronome == nil)
+                .disabled(tempo.map { $0 <= tempos.lowerBound } ?? true)
             Button("Click Faster") { click.shownMetronome?.nudge(5) }
-                .disabled(click.shownMetronome == nil)
+                .disabled(tempo.map { $0 >= tempos.upperBound } ?? true)
             Button("Tap Tempo") { click.shownMetronome?.tap() }
                 .disabled(click.shownMetronome == nil)
             Divider()
