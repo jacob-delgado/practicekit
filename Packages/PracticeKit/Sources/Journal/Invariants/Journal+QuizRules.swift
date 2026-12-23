@@ -76,7 +76,7 @@ extension Journal {
         of personID: PersistentIdentifier, in context: ModelContext
     ) throws -> [String: QuizLatestAnswer] {
         let quizDays = try context.fetch(
-            endedQuizDays(of: personID, from: DayNumber(kept: Int.min)))
+            endedQuizDays(of: personID, on: Int.min..<Int.max))
         let answers = try answers(of: quizDays, in: context)
         return quizDays.reduce(into: [:]) { latest, quizDay in
             latest.merge(

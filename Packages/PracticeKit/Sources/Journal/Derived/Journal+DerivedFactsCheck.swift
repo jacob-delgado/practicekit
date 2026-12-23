@@ -8,7 +8,9 @@ extension Journal {
     /// folded afresh from its rows and compared with what is kept. One
     /// that differs fails the write (``Failure/derivedFactsNotKept``): a
     /// write into an ended session that skipped its recompute. It never
-    /// writes, and leaves out anyone being removed.
+    /// writes, and leaves out anyone being removed, and anyone whose rows
+    /// were built with other folds: a rebuild leaves their later quiz days
+    /// on the earlier folds until its slice reaches them.
     func checkDerivedFactsKept() throws {
         let touched = context.insertedModelsArray + context.changedModelsArray
         try checkDaySummariesKept(touchedBy: touched)
@@ -31,7 +33,8 @@ extension Journal {
         }
         guard !touched.isEmpty else { return }
         let removed = Set(try idsOfPeopleRemoved())
-        for (personID, (person, day)) in touched where !removed.contains(person.id) {
+        for (personID, (person, day)) in touched
+        where !removed.contains(person.id) && derivedFactsAreCurrent(for: person) {
             switch try Self.quizFactsNotKept(of: personID, from: day, in: context) {
             case nil: continue
             case .standings(on: let day):
@@ -72,7 +75,8 @@ extension Journal {
         }
         guard !touched.isEmpty else { return }
         let removed = Set(try idsOfPeopleRemoved())
-        for (personID, (person, days)) in touched where !removed.contains(person.id) {
+        for (personID, (person, days)) in touched
+        where !removed.contains(person.id) && derivedFactsAreCurrent(for: person) {
             let span = SummaryDays.days(days.map(\.rawValue))
             let folded = Self.daySummaries(
                 of: try context.fetch(Self.endedSessions(of: personID, on: span)))
@@ -114,7 +118,7 @@ extension Journal {
         for model in models { touched.formUnion(try reviewedSongs(touchedBy: model)) }
         guard !touched.isEmpty else { return }
         let removed = Set(try idsOfPeopleRemoved())
-        for key in touched where !removed.contains(key.personUUID) {
+        for key in touched where !removed.contains(key.personUUID) && key.isCurrent {
             for progress in try progressRows(ofSong: key.song, for: key.person) {
                 guard try reviewFactsFromScratch(of: progress) != progress.reviewFacts else {
                     continue
@@ -154,17 +158,20 @@ extension Journal {
     }
 }
 
-/// A person's song whose review facts a write touched: the person, and
-/// the song's record.
+/// A person's song whose review facts a write touched: the person,
+/// whether their rows were built with this build's folds, and the song's
+/// record.
 private struct ReviewedSong: Hashable {
     let person: PersistentIdentifier
     let personUUID: UUID
+    let isCurrent: Bool
     let song: PersistentIdentifier
 
     @MainActor
     init(person: Person, song: PersistentIdentifier) {
         self.person = person.persistentModelID
         personUUID = person.id
+        isCurrent = person.derivedFactsFingerprint == Journal.derivedFactsFingerprint
         self.song = song
     }
 

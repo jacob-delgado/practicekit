@@ -42,8 +42,8 @@ struct TimingScreens {
     let calendar = TimingSeed.calendar
 
     /// Every screen timed, in the table's order: Ana's at noon on the day
-    /// timed, her start again at fewer sessions on her song, and Sam's
-    /// Today.
+    /// timed, her start again at fewer sessions on her song, Sam's Today,
+    /// and the update of Ana's practice history.
     static func all(_ shape: Shape) -> [Screen] {
         let (ana, sam) = (shape.ana, shape.sam)
         let today = { (scene: Scene) in
@@ -88,7 +88,7 @@ struct TimingScreens {
                 Screen(name: "A library reload", scene: ana, rowsRead: nil) {
                     try $0.one { try $0.libraryReload() }
                 },
-            ] + player(ana)
+            ] + player(ana) + rebuild(ana)
     }
 
     /// The player's screens timed, in the table's order, for `scene`'s

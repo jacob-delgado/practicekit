@@ -92,7 +92,7 @@ struct ReviewFactsTests {
         // Assert
         let kept = ReviewFacts(
             lastWholeReviewAt: played.last, stoppedInARow: reviews.stoppedInARow)
-        #expect(try journal.songPlaces(for: sam).reviews[songB] == kept)
+        #expect(try journal.reviewFacts(of: sam)[songB] == kept)
     }
 
     @Test func aSessionEndedTwiceCountsItsReviewOnce() throws {
@@ -108,7 +108,7 @@ struct ReviewFactsTests {
 
         // Assert
         #expect(
-            try journal.songPlaces(for: sam).reviews[songB]
+            try journal.reviewFacts(of: sam)[songB]
                 == ReviewFacts(lastWholeReviewAt: Self.noon + 60, stoppedInARow: 1))
     }
 
@@ -125,7 +125,7 @@ struct ReviewFactsTests {
         try journal.setStatus(.ableToPlay, of: songB, for: sam, at: Self.noon + 2 * Self.hour)
 
         // Assert
-        #expect(try journal.songPlaces(for: sam).reviews[songB] == ReviewFacts.none)
+        #expect(try journal.reviewFacts(of: sam)[songB] == ReviewFacts.none)
     }
 
     @Test func aStatusBackDatedCountsTheReviewsAfterIt() throws {
@@ -145,7 +145,7 @@ struct ReviewFactsTests {
 
         // Assert: the review at two alone
         #expect(
-            try journal.songPlaces(for: sam).reviews[songB]
+            try journal.reviewFacts(of: sam)[songB]
                 == ReviewFacts(lastWholeReviewAt: Self.noon + 2 * Self.hour + 60, stoppedInARow: 1))
     }
 
@@ -165,7 +165,7 @@ struct ReviewFactsTests {
 
         // Assert
         #expect(
-            try journal.songPlaces(for: sam).reviews[songB]
+            try journal.reviewFacts(of: sam)[songB]
                 == ReviewFacts(lastWholeReviewAt: Self.noon + 60, stoppedInARow: 1))
     }
 
@@ -182,7 +182,7 @@ struct ReviewFactsTests {
 
         // Assert
         #expect(
-            try journal.songPlaces(for: sam).reviews[songB]
+            try journal.reviewFacts(of: sam)[songB]
                 == ReviewFacts(lastWholeReviewAt: Self.noon + 60, stoppedInARow: 1))
     }
 
@@ -202,7 +202,7 @@ struct ReviewFactsTests {
 
         // Assert
         #expect(
-            try journal.songPlaces(for: sam).reviews[songB]
+            try journal.reviewFacts(of: sam)[songB]
                 == ReviewFacts(lastWholeReviewAt: Self.noon + 60, stoppedInARow: 1))
     }
 
@@ -221,7 +221,7 @@ struct ReviewFactsTests {
 
         // Assert
         #expect(
-            try journal.songPlaces(for: sam).reviews[songB]
+            try journal.reviewFacts(of: sam)[songB]
                 == ReviewFacts(lastWholeReviewAt: Self.noon + 60, stoppedInARow: 1))
     }
 
@@ -240,7 +240,7 @@ struct ReviewFactsTests {
         try journal.change(stepAt: 0, of: session, to: .song(songC))
 
         // Assert
-        let facts = try journal.songPlaces(for: sam).reviews
+        let facts = try journal.reviewFacts(of: sam)
         #expect(facts[songB] == ReviewFacts.none)
         #expect(facts[songC] == ReviewFacts.none)
         #expect(try journal.invariantViolations() == [])

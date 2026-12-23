@@ -336,8 +336,8 @@ extension RandomHistory {
     /// how many of those reviews stopped in a row, as their progress
     /// keeps it.
     func keptReviews(of person: Person) throws -> [SongID: ReviewFacts] {
-        let places = try journal.songPlaces(for: person)
-        return places.reviews.filter { places.canPlayDates[$0.key] != nil }
+        let canPlay = try journal.songPlaces(for: person).canPlayDates
+        return try journal.reviewFacts(of: person).filter { canPlay[$0.key] != nil }
     }
 
     /// The same, as the shipped reader of a song's runs through says it,
