@@ -7,6 +7,9 @@ struct EmptyStateView: View {
     let title: String
     let symbol: String
     let message: String
+    /// How far work the message says is under way has come, from 0 to 1,
+    /// drawn as a bar under it; nil when nothing is under way.
+    var progress: Double?
     /// The buttons that do what the message says to, the likeliest first.
     var actions: [Action] = []
 
@@ -31,6 +34,11 @@ struct EmptyStateView: View {
             // accessibility audit's contrast minimum for body-size text.
             Text(message)
                 .frame(maxWidth: 480)
+            if let progress {
+                ProgressView(value: progress)
+                    .frame(maxWidth: 240)
+                    .accessibilityLabel(title)
+            }
             HStack {
                 ForEach(actions) { action in
                     Button(action.title, action: action.perform)

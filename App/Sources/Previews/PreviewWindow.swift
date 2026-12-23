@@ -8,12 +8,15 @@
     /// `height`, with `songs` written into it, showing `start`, after
     /// `setUp` has had its way with the library's problems. Sam practices,
     /// having said no to online lookups, so nothing asks first or goes
-    /// online, and played `practiced` for ten minutes an hour ago. No
-    /// tuner: the window then skips the launch tuner and its microphone.
+    /// online, and played `practiced` for ten minutes an hour ago; their
+    /// practice history's update shows as `practiceHistory`, if it is
+    /// given. No tuner: the window then skips the launch tuner and its
+    /// microphone.
     @MainActor
     func mainWindowPreview(
         songs: [Song] = [], showing start: SidebarItem? = .today, width: CGFloat = 1100,
         height: CGFloat = 760, practiced: Song? = nil,
+        practiceHistory: DerivedFacts.State? = nil,
         setUp: (LibraryProblems) -> Void = { _ in }
     ) -> some View {
         let open = OpenLibrary.empty()
@@ -27,6 +30,7 @@
             }
         }
         setUp(open.problems)
+        _ = journal?.practiceHistory.previewing(practiceHistory)
         return Group {
             if let journal {
                 MainWindow(

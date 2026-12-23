@@ -131,6 +131,11 @@ struct LibraryCommands: Commands {
             #if DEBUG
                 if UITestLibrary.isActive {
                     Button("Review This Week’s Report") { reportSharing?.reviewsThisWeek = true }
+                    // What only time would do: the practice history's
+                    // update, held while the test reads it, goes on.
+                    Button("Let the Practice History Update") {
+                        UITestJournal.practiceHistoryUpdateGoesOn = true
+                    }
                     // What a MIDI pedal sends, which no key press can.
                     Button("Pedal: Clean") {
                         NotificationCenter.default.post(
