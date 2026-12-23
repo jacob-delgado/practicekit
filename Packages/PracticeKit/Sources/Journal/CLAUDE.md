@@ -322,10 +322,13 @@ rows instead of a history.
   `calendar.startOfDay` of a time.
 - **The folds have a fingerprint** (`Derived/Rebuild/`):
   `Journal.derivedFactsFingerprint`, SHA-256 over the rules
-  (`PracticeMethod.cleanInARow`, `fullSpeed`) and each fold's output
-  over `GoldenHistory`, a history written in the source with fixed ids
-  and moments, each keyed collection sorted and each double to a
-  billionth. Each `Person` keeps the fingerprint their rows were built
+  (`PracticeMethod.cleanInARow`, `fullSpeed`), `derivedRowsRevision`,
+  the layout of the rows the outputs are kept in (`derivedRowsLayout`:
+  the derived models' and columns' lines of `journal.shape.txt`) and
+  each fold's output over `GoldenHistory`, a history written in the
+  source with fixed ids and moments, each keyed collection sorted, each
+  double to a billionth and every field written (`FingerprintBytesTests`
+  counts them). Each `Person` keeps the fingerprint their rows were built
   with; `addPerson` keeps the current one. While a person's differs,
   every derived read of theirs throws `Failure.derivedFactsUpdating`,
   and the app runs `rebuildDerivedFacts(for:)`: a turn for its setup's
@@ -339,11 +342,17 @@ rows instead of a history.
   session in one turn), then their quiz days a slice a write, each
   phase's first slice small as the file may be cold, then the
   fingerprint, each write a function of the rows at its turn, so it
-  restarts from the beginning when cut short. **When to bump it:** never by hand. A change to a
-  fold, a rule it reads or what a recompute keeps moves it, and
-  `DerivedFactsFingerprintTests` pins it: when the pinned literal
-  moves, find out why before you accept it, since every person's rows
-  are rebuilt as the app next opens. A case a new rule decides joins
+  restarts from the beginning when cut short. **When it moves:** by
+  itself for a change to a fold, a rule it reads, or a derived model or
+  column; **raise `derivedRowsRevision` by hand** for a fix outside the
+  folds that changes what rows a version on main kept would hold, while
+  every output stays: an adapter that copies rows into a fold's facts, a
+  row's `apply` or its read back, a recompute or the rebuild. Past rows
+  are rederived only when a write touches their day, so such a fix
+  reaches them only through a rebuild; rows no version on main kept
+  need no raise. `DerivedFactsFingerprintTests` pins it: when the pinned
+  literal moves, find out why before you accept it, since every
+  person's rows are rebuilt as the app next opens. A case a new rule decides joins
   `GoldenHistory`, written as the journal would keep it (the adapter
   test writes it through the journal's own writes), or in
   `foldOnlySessions` when no write keeps it, on a day or a song of its

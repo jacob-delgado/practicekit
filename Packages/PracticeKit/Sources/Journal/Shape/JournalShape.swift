@@ -55,6 +55,31 @@ public struct JournalShape: Sendable {
         return SHA256.hash(data: Data(layout.utf8)).map { String(format: "%02x", $0) }.joined()
     }
 
+    /// The layout lines of the models `models` names, and of the columns
+    /// `columns` names of others, by model name, each model's line first,
+    /// in the listing's order.
+    public func layout(ofModels models: Set<String>, columns: [String: Set<String>]) -> [String] {
+        var layout: [String] = []
+        var model = ""
+        for line in lines where Self.isLayout(line) {
+            if line.hasPrefix("model ") {
+                model = String(line.dropFirst("model ".count))
+                if models.contains(model) || columns[model] != nil { layout.append(line) }
+            } else if models.contains(model)
+                || columns[model]?.contains(Self.name(of: line)) == true
+            {
+                layout.append(line)
+            }
+        }
+        return layout
+    }
+
+    /// The name a model's line under it begins with: a column's, or a
+    /// relationship's.
+    private static func name(of line: String) -> String {
+        String(line.drop { $0 == " " }.prefix { $0 != ":" && $0 != " " })
+    }
+
     /// The shape of `schema` at `version`, noting each model's owner from
     /// `owners` and its natural key from `naturalKeys`, by model name, and
     /// the raw values of `enums`.

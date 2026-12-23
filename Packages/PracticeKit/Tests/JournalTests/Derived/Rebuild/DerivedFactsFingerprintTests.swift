@@ -10,7 +10,7 @@ struct DerivedFactsFingerprintTests {
     /// The fingerprint this build's folds give. When it moves, find out
     /// why before you accept it: a fold's output changed, and every
     /// person's derived rows will be rebuilt as the app opens.
-    private static let pinned = "1dc9b79a7e0cb0dc9cfe401aaa5eba3b307f373ccd48f9128cf4fe4023ac89b0"
+    private static let pinned = "634cfd0dd61d969901481a00e1517d1343e7b3954cbac4865f0e279020da0fa8"
 
     @Test
     func theFingerprintIsItsPinnedLiteralInEachFreshProcess() async throws {
@@ -35,13 +35,45 @@ struct DerivedFactsFingerprintTests {
     @Test
     func changingHowManyCleanInARowHoldChangesTheFingerprint() {
         // Act
-        let fewer = Journal.derivedFactsFingerprint(inARow: PracticeMethod.cleanInARow - 1)
+        let fewer = Journal.derivedFactsFingerprint(
+            inARow: PracticeMethod.cleanInARow - 1, rowsRevision: Journal.derivedRowsRevision)
 
         // Assert
         #expect(fewer != Journal.derivedFactsFingerprint)
         #expect(
-            Journal.derivedFactsFingerprint(inARow: PracticeMethod.cleanInARow)
+            Journal.derivedFactsFingerprint(
+                inARow: PracticeMethod.cleanInARow, rowsRevision: Journal.derivedRowsRevision)
                 == Journal.derivedFactsFingerprint)
+    }
+
+    @Test
+    func changingTheRowsRevisionChangesTheFingerprint() {
+        // Act
+        let next = Journal.derivedFactsFingerprint(
+            inARow: PracticeMethod.cleanInARow, rowsRevision: Journal.derivedRowsRevision + 1)
+
+        // Assert
+        #expect(next != Journal.derivedFactsFingerprint)
+    }
+
+    @Test @MainActor
+    func theFingerprintHashesTheDerivedRowsLaidOutAsTheJournalLaysThemOut() {
+        // Arrange
+        let named = Journal.derivedModels.union(Journal.derivedColumns.keys)
+
+        // Act
+        let layout = Journal.derivedRowsLayout
+
+        // Assert
+        #expect(
+            layout
+                == Journal.shape.layout(
+                    ofModels: Journal.derivedModels, columns: Journal.derivedColumns))
+        #expect(named.allSatisfy { layout.contains("model \($0)") })
+        #expect(
+            Journal.derivedColumns.values.joined().allSatisfy { column in
+                layout.contains { $0.hasPrefix("  \(column): ") }
+            })
     }
 
     @Test @MainActor
