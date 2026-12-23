@@ -583,7 +583,10 @@ the flow, and its doc comment lists what else it checks along the way.
   (pause, stop, or step by key) and then read it. A clock reading that shows
   for one bar, or a sheet that closes itself, is missed on a slow runner.
 - `just test-ui` runs them all, and `just test-ui-only <Suite>` the named
-  suites, or `<Suite>/<test>` one test.
+  suites, or `<Suite>/<test>` one test. They are the scheme's `UI` test
+  plan (`TestPlans/UI.xctestplan`), never its default: ⌘U and the Xcode
+  MCP's `RunAllTests` run the unit tests (root `CLAUDE.md`, *Working
+  through Xcode*).
 
 ### When a UI test fails
 

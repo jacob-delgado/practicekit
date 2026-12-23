@@ -6,7 +6,7 @@
 #   scripts/check-app-coverage.sh <min-lines> <coverage.json>...
 #
 # Each coverage file is `xcrun xccov view --archive --json <result.xcresult>`
-# from a UI test run with coverage gathered (project.yml turns it on): every
+# from a UI test run that gathers coverage (the UI test plan does): every
 # line of every file, and whether it ran. A line counts as covered when any
 # of the runs ran it, so the parts of a suite that CI runs side by side are
 # measured as one. It reads lines, not xccov's report: the report counts a

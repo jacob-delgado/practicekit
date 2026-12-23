@@ -37,6 +37,13 @@
 | `just check` | the full gate CI runs (UI tests separately) |
 | `just cloc` | lines of code by language, excluding what `.clocrc` lists |
 
+In Xcode (`just xcode`), ⌘B builds the app and ⌘U runs the unit tests:
+the scheme's default test plan, `Unit`, holds every test target of the
+package, with code coverage, which the Report navigator shows. The UI
+tests are the `UI` plan. Run them with `just test-ui-only`, which first
+checks that the app settles after launch, rather than choosing the plan
+in Xcode: the whole suite holds the screen for over an hour and a half.
+
 If your clone is in `~/Desktop`, `~/Documents` or `~/Downloads`, macOS asks
 "PracticeKitUITests-Runner would like to access files in your Desktop
 folder" on every build, because the runner is re-signed each time. Keep the

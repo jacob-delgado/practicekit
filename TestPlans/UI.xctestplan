@@ -1,0 +1,40 @@
+{
+  "configurations" : [
+    {
+      "id" : "D4779CC1-637E-4D2D-A677-0DFD651949FB",
+      "name" : "Default",
+      "options" : {}
+    }
+  ],
+  "defaultOptions" : {
+    "codeCoverage" : {
+      "targets" : [
+        {
+          "containerPath" : "container:PracticeKit.xcodeproj",
+          "identifier" : "F3519806E78BB966C74E1E61",
+          "name" : "PracticeKit"
+        }
+      ]
+    },
+    "defaultTestExecutionTimeAllowance" : 180,
+    "maximumTestExecutionTimeAllowance" : 180,
+    "preferredScreenCaptureFormat" : "screenshots",
+    "targetForVariableExpansion" : {
+      "containerPath" : "container:PracticeKit.xcodeproj",
+      "identifier" : "F3519806E78BB966C74E1E61",
+      "name" : "PracticeKit"
+    },
+    "testTimeoutsEnabled" : true,
+    "uiTestingScreenshotsLifetime" : "keepNever"
+  },
+  "testTargets" : [
+    {
+      "target" : {
+        "containerPath" : "container:PracticeKit.xcodeproj",
+        "identifier" : "F7EC7959734EE9B199000ACB",
+        "name" : "PracticeKitUITests"
+      }
+    }
+  ],
+  "version" : 1
+}

@@ -1,0 +1,191 @@
+{
+  "configurations" : [
+    {
+      "id" : "9C57B2A4-E61F-4602-8CE7-8D9D88474868",
+      "name" : "Default",
+      "options" : {}
+    }
+  ],
+  "defaultOptions" : {
+    "codeCoverage" : true
+  },
+  "testTargets" : [
+    {
+      "parallelizable" : true,
+      "target" : {
+        "containerPath" : "container:Packages/PracticeKit",
+        "identifier" : "AnalysisTests",
+        "name" : "AnalysisTests"
+      }
+    },
+    {
+      "parallelizable" : true,
+      "target" : {
+        "containerPath" : "container:Packages/PracticeKit",
+        "identifier" : "AudioEngineTests",
+        "name" : "AudioEngineTests"
+      }
+    },
+    {
+      "parallelizable" : true,
+      "target" : {
+        "containerPath" : "container:Packages/PracticeKit",
+        "identifier" : "AudioTests",
+        "name" : "AudioTests"
+      }
+    },
+    {
+      "parallelizable" : true,
+      "target" : {
+        "containerPath" : "container:Packages/PracticeKit",
+        "identifier" : "CoachingTests",
+        "name" : "CoachingTests"
+      }
+    },
+    {
+      "parallelizable" : true,
+      "target" : {
+        "containerPath" : "container:Packages/PracticeKit",
+        "identifier" : "ControllersTests",
+        "name" : "ControllersTests"
+      }
+    },
+    {
+      "parallelizable" : true,
+      "target" : {
+        "containerPath" : "container:Packages/PracticeKit",
+        "identifier" : "JournalTests",
+        "name" : "JournalTests"
+      }
+    },
+    {
+      "parallelizable" : true,
+      "target" : {
+        "containerPath" : "container:Packages/PracticeKit",
+        "identifier" : "JournalTimingsTests",
+        "name" : "JournalTimingsTests"
+      }
+    },
+    {
+      "parallelizable" : true,
+      "target" : {
+        "containerPath" : "container:Packages/PracticeKit",
+        "identifier" : "LibraryTests",
+        "name" : "LibraryTests"
+      }
+    },
+    {
+      "parallelizable" : true,
+      "target" : {
+        "containerPath" : "container:Packages/PracticeKit",
+        "identifier" : "MetronomeTests",
+        "name" : "MetronomeTests"
+      }
+    },
+    {
+      "parallelizable" : true,
+      "target" : {
+        "containerPath" : "container:Packages/PracticeKit",
+        "identifier" : "NavigationTests",
+        "name" : "NavigationTests"
+      }
+    },
+    {
+      "parallelizable" : true,
+      "target" : {
+        "containerPath" : "container:Packages/PracticeKit",
+        "identifier" : "PipelineTests",
+        "name" : "PipelineTests"
+      }
+    },
+    {
+      "parallelizable" : true,
+      "target" : {
+        "containerPath" : "container:Packages/PracticeKit",
+        "identifier" : "PracticeTests",
+        "name" : "PracticeTests"
+      }
+    },
+    {
+      "parallelizable" : true,
+      "target" : {
+        "containerPath" : "container:Packages/PracticeKit",
+        "identifier" : "PracticeVocabularyTests",
+        "name" : "PracticeVocabularyTests"
+      }
+    },
+    {
+      "parallelizable" : true,
+      "target" : {
+        "containerPath" : "container:Packages/PracticeKit",
+        "identifier" : "QuizTests",
+        "name" : "QuizTests"
+      }
+    },
+    {
+      "parallelizable" : true,
+      "target" : {
+        "containerPath" : "container:Packages/PracticeKit",
+        "identifier" : "ReportsTests",
+        "name" : "ReportsTests"
+      }
+    },
+    {
+      "parallelizable" : true,
+      "target" : {
+        "containerPath" : "container:Packages/PracticeKit",
+        "identifier" : "SeparationTests",
+        "name" : "SeparationTests"
+      }
+    },
+    {
+      "parallelizable" : true,
+      "target" : {
+        "containerPath" : "container:Packages/PracticeKit",
+        "identifier" : "SongTempoTests",
+        "name" : "SongTempoTests"
+      }
+    },
+    {
+      "parallelizable" : true,
+      "target" : {
+        "containerPath" : "container:Packages/PracticeKit",
+        "identifier" : "StretchTests",
+        "name" : "StretchTests"
+      }
+    },
+    {
+      "parallelizable" : true,
+      "target" : {
+        "containerPath" : "container:Packages/PracticeKit",
+        "identifier" : "TabsTests",
+        "name" : "TabsTests"
+      }
+    },
+    {
+      "parallelizable" : true,
+      "target" : {
+        "containerPath" : "container:Packages/PracticeKit",
+        "identifier" : "TheoryTests",
+        "name" : "TheoryTests"
+      }
+    },
+    {
+      "parallelizable" : true,
+      "target" : {
+        "containerPath" : "container:Packages/PracticeKit",
+        "identifier" : "TunerTests",
+        "name" : "TunerTests"
+      }
+    },
+    {
+      "parallelizable" : true,
+      "target" : {
+        "containerPath" : "container:Packages/PracticeKit",
+        "identifier" : "UpdatesTests",
+        "name" : "UpdatesTests"
+      }
+    }
+  ],
+  "version" : 1
+}
