@@ -18,6 +18,8 @@ final class ClickUITests: UITestCase {
     /// A screen wide enough for the bar to show the click in full.
     private static let wide = "1600x1000"
 
+    /// On every screen, in a group VoiceOver names Click, never the
+    /// Metronome: it holds a song's own click and its speed too.
     @MainActor
     func testTheClickIsInTheBarOnEveryScreen() throws {
         // Arrange
@@ -29,7 +31,8 @@ final class ClickUITests: UITestCase {
         for screen in ["Today", "Song A", "Theory and Cards", "Journal"] {
             sidebar.staticTexts[screen].click()
             XCTAssertTrue(
-                bar(app).buttons["Start the Click"].appears(within: 10), "on \(screen)")
+                bar(app).groups["Click"].buttons["Start the Click"].appears(within: 10),
+                "the Click group's button on \(screen)")
         }
         try app.auditAccessibility()
     }
