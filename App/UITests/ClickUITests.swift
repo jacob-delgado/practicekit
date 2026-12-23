@@ -92,7 +92,10 @@ final class ClickUITests: UITestCase {
         app.typeKey(.escape, modifierFlags: [])
     }
 
-    /// Its beats not found, a song still has a tempo to click at.
+    /// Its beats not found, a song still has a tempo to click at, which
+    /// follows the song's speed. The only check that the speed's setter
+    /// tells the metronome (`PlayerModel.onSpeedChanged`); the rule it
+    /// follows is `TempoFromSongTests`'.
     @MainActor
     func testASongWithoutBeatsStartsTheClickAtItsTempo() throws {
         // Arrange: a 90 BPM song with silent drums
@@ -105,12 +108,19 @@ final class ClickUITests: UITestCase {
             app.staticTexts.matching(noBeats).firstMatch.appears(within: 30),
             "the search for beats ended without any")
 
-        // Act
+        // Act: the click
         app.typeKey("k", modifierFlags: .command)
 
-        // Assert
-        let tempo = bar(app).buttons.matching(NSPredicate(format: "label CONTAINS '90 BPM'"))
-        XCTAssertTrue(tempo.firstMatch.appears(within: 5))
+        // Assert: at the song's tempo
+        XCTAssertTrue(
+            bar(app).buttons["Click: 90 BPM"].appears(within: 5), "the click at the song's 90 BPM")
+
+        // Act: the song slower, a step of 5% of 90
+        app.typeKey("-", modifierFlags: [])
+
+        // Assert: the click slows with it
+        XCTAssertTrue(
+            bar(app).buttons["Click: 85 BPM"].appears(within: 5), "the click at the slowed 85 BPM")
         app.typeKey("k", modifierFlags: .command)
     }
 
