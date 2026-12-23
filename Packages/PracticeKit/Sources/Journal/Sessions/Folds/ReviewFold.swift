@@ -75,7 +75,7 @@ public enum ReviewFold {
     /// the facts, so no run played at `moment` or before can change them:
     /// `since` leaves every such run out, or a whole review since `since`
     /// that didn't stop is among them, at `moment` or after.
-    static func isSettled(_ runs: [RunFacts], since: Date?, past moment: Date) -> Bool {
+    public static func isSettled(_ runs: [RunFacts], since: Date?, past moment: Date) -> Bool {
         guard let since else { return true }
         return since > moment
             || runs.contains { counts($0, since: since) && !stopped($0) && $0.playedAt >= moment }

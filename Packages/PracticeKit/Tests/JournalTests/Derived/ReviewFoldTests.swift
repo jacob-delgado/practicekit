@@ -105,3 +105,62 @@ struct ReviewFoldTests {
         #expect(!canContinue)
     }
 }
+
+/// Whether runs read back to a moment settle a song's review facts, so a
+/// count from scratch stops reading: at its edges.
+struct ReviewFoldSettledTests {
+    private static let moment = Date(timeIntervalSince1970: 1_796_040_000)
+    private static let day = DayNumber(kept: 20_787)
+    private static let song = SongID()
+
+    /// A run through at the moment, `kind` over `part`, clean or ending
+    /// `miss`.
+    private static func run(
+        _ kind: ReviewRun.Kind = .review, part: SectionID? = nil, isClean: Bool = true,
+        miss: ReviewRun.Ending? = nil, at playedAt: Date = moment
+    ) -> RunFacts {
+        RunFacts(
+            song: song, day: day, playedAt: playedAt, kind: kind, part: part, isClean: isClean,
+            miss: miss)
+    }
+
+    /// Runs read back to the moment, when the song came into Can play,
+    /// and whether they settle it.
+    struct Case: Sendable, CustomTestStringConvertible {
+        let name: String
+        let runs: [RunFacts]
+        let since: Date?
+        let settles: Bool
+
+        var testDescription: String { name }
+    }
+
+    @Test(arguments: [
+        Case(name: "never in Can play", runs: [], since: nil, settles: true),
+        Case(name: "in Can play after it", runs: [], since: moment + 1, settles: true),
+        Case(name: "in Can play at it", runs: [], since: moment, settles: false),
+        Case(name: "a clean whole review at it", runs: [run()], since: moment, settles: true),
+        Case(
+            name: "one that kept going at it", runs: [run(isClean: false, miss: .keptGoing)],
+            since: moment - 60, settles: true),
+        Case(
+            name: "one that stopped at it", runs: [run(isClean: false, miss: .stopped)],
+            since: moment - 60, settles: false),
+        Case(
+            name: "a clean part review at it", runs: [run(part: SectionID())],
+            since: moment - 60, settles: false),
+        Case(
+            name: "a clean play-through at it", runs: [run(.playThrough)], since: moment - 60,
+            settles: false),
+        Case(
+            name: "a clean whole review before it", runs: [run(at: moment - 1)],
+            since: moment - 60, settles: false),
+    ])
+    func runsSettleTheFactsOnlyWhenNoEarlierRunCanChangeThem(_ settled: Case) {
+        // Act
+        let settles = ReviewFold.isSettled(settled.runs, since: settled.since, past: Self.moment)
+
+        // Assert
+        #expect(settles == settled.settles)
+    }
+}
