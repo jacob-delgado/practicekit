@@ -13,6 +13,56 @@ extension Journal {
             uniquingKeysWith: { first, _ in first })
     }
 
+    /// How `person`'s whole reviews of each song in Can play went lately,
+    /// as Today orders their reviews: what its progress keeps of ended
+    /// sessions, counted on with the runs of the person's sessions still
+    /// open (``ReviewFold/continue(_:with:since:)``), which are newer
+    /// than every ended one's, as a person's sessions never overlap. A
+    /// row a song and an open session's few steps, never a history.
+    /// Throws ``Failure/derivedFactsUpdating`` while they are rebuilt.
+    public func wholeReviews(of person: Person) throws -> [SongID: ReviewFacts] {
+        try checkDerivedFactsCurrent(of: person)
+        let reading = readingContext()
+        let personID = person.persistentModelID
+        let open = try reading.fetchIdentifiers(
+            FetchDescriptor<PracticeSession>(
+                predicate: #Predicate {
+                    $0.person.persistentModelID == personID && $0.endedAt == nil
+                }))
+        let openRuns = Dictionary(
+            grouping: try Self.reviewSteps(inSessions: open, in: reading)
+                .compactMap(RunFacts.init(keptIn:)),
+            by: \.song)
+        var reviews: [SongID: ReviewFacts] = [:]
+        for row in try progress(of: person) where row.status.canPlay {
+            let (kept, since) = (row.reviewFacts, row.cameIntoCanPlayAt)
+            let runs = (openRuns[row.songID] ?? []).sorted { $0.playedAt < $1.playedAt }
+            // An open run no newer than the last review kept would be a
+            // session begun before an ended one: the person lock rules it
+            // out, so what is kept stands.
+            reviews[row.songID] =
+                ReviewFold.canContinue(kept, with: runs, since: since)
+                ? ReviewFold.continue(kept, with: runs, since: since) : kept
+        }
+        return reviews
+    }
+
+    /// The review steps that review a song among the sessions `ids`,
+    /// with their reps, in one fetch beside the sessions' own ids, read
+    /// in `context`.
+    private static func reviewSteps(
+        inSessions ids: [PersistentIdentifier], in context: ModelContext
+    ) throws -> [SessionStep] {
+        let review = MethodStep.review.rawValue
+        var steps = FetchDescriptor<SessionStep>(
+            predicate: #Predicate {
+                ids.contains($0.session.persistentModelID) && $0.stepValue == review
+                    && $0.reviewedSong != nil
+            })
+        steps.relationshipKeyPathsForPrefetching = [\.reps]
+        return try context.fetch(steps)
+    }
+
     /// How `person`'s runs through `song` went, as a session's start
     /// reads them: its whole reviews since it came into Can play, as its
     /// progress keeps them (none while it isn't there), and its latest
@@ -51,16 +101,9 @@ extension Journal {
         // Ids alone take no order: SwiftData refuses one asked of them.
         daysSessions.sortBy = []
         let sessions = try reading.fetchIdentifiers(daysSessions)
-        let review = MethodStep.review.rawValue
-        var steps = FetchDescriptor<SessionStep>(
-            predicate: #Predicate {
-                sessions.contains($0.session.persistentModelID) && $0.stepValue == review
-                    && $0.reviewedSong != nil
-            })
-        steps.relationshipKeyPathsForPrefetching = [\.reps]
         // The day's few review steps found by their sessions; the song,
         // an optional link, is told apart here, never sought.
-        return try reading.fetch(steps)
+        return try Self.reviewSteps(inSessions: sessions, in: reading)
             .filter { $0.reviewedSong?.persistentModelID == recordID }
             .compactMap { $0.runThrough?.run }.max { $0.playedAt < $1.playedAt }
     }
@@ -205,15 +248,7 @@ extension Journal {
             sessions.filter { grown[$0.persistentModelID] != nil },
             sessions.filter { grown[$0.persistentModelID] == nil }
         )
-        let ids = others.map(\.persistentModelID)
-        let review = MethodStep.review.rawValue
-        var steps = FetchDescriptor<SessionStep>(
-            predicate: #Predicate {
-                ids.contains($0.session.persistentModelID) && $0.stepValue == review
-                    && $0.reviewedSong != nil
-            })
-        steps.relationshipKeyPathsForPrefetching = [\.reps]
-        return try context.fetch(steps)
+        return try Self.reviewSteps(inSessions: others.map(\.persistentModelID), in: context)
             + inHand.flatMap(\.orderedSteps).filter {
                 $0.step == .review && $0.reviewedSong != nil
             }

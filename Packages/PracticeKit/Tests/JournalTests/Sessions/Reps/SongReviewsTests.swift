@@ -220,38 +220,46 @@ struct SongReviewsTests {
         #expect(read[2].lastReviewed == nil)
     }
 
-    @Test func eachLearnedSongsWholeReviewsAreItsOwnReadsInOneRead() throws {
-        // Arrange: Sam reviews Songs A and B in turn, A stopping twice at
-        // the end; Song C was learned on day 9 and last reviewed before;
-        // Song D never; Alex's review of D stopped
+    @Test func eachLearnedSongsWholeReviewsAreItsOwnWithItsOpenSessionsRuns() throws {
+        // Arrange: Sam reviews Songs A and B in turn, ending each session,
+        // A stopping at the end, then once more in a session still open;
+        // Song C came into Can play on day 9, after its last review; Song
+        // D, never reviewed; Alex's review of D stopped
         let journal = try Journal.inMemory(knowing: songA, songB, songC, songD)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let alex = try journal.addPerson(named: "Alex", role: .student)
-        try Self.review(songC, Self.stopped, by: sam, day: 0, in: journal)
+        try Self.review(songC, Self.stopped, by: sam, day: 0, endingIt: true, in: journal)
         for day in 1...8 {
             let song = day.isMultiple(of: 2) ? songA : songB
             let rating = day >= 7 && song == songA ? Self.stopped : Self.clean
-            try Self.review(song, rating, by: sam, day: Double(day), in: journal)
-            try Self.review(song, Self.stopped, by: sam, day: Double(day) + 0.5, in: journal)
+            try Self.review(song, rating, by: sam, day: Double(day), endingIt: true, in: journal)
+            try Self.review(
+                song, Self.stopped, by: sam, day: Double(day) + 0.5, endingIt: true, in: journal)
         }
-        try Self.review(songD, Self.stopped, by: alex, day: 8, in: journal)
-        let learned: [SongID: Date?] = [
-            songA: Self.monday, songB: nil, songC: Self.monday + 9 * Self.day, songD: nil,
+        try Self.review(songD, Self.stopped, by: alex, day: 8, endingIt: true, in: journal)
+        let learned: [SongID: Date] = [
+            songA: Self.monday, songB: Self.monday, songC: Self.monday + 9 * Self.day,
+            songD: Self.monday,
         ]
+        for (song, since) in learned {
+            try journal.setStatus(.ableToPlay, of: song, for: sam, at: since)
+        }
+        try Self.review(songA, Self.stopped, by: sam, day: 9.5, in: journal)
         let date = Self.monday + 10 * Self.day
 
         // Act
-        let whole = try journal.wholeReviews(ofSongs: learned, for: sam, before: date)
+        let whole = try journal.wholeReviews(of: sam)
 
-        // Assert
+        // Assert: as every run through says, the open session's too
         for (song, since) in learned {
-            let alone = try journal.reviews(ofSong: song, for: sam, since: since, before: date)
+            let shipped = try journal.reviews(ofSong: song, for: sam, since: since, before: date)
             #expect(
                 whole[song]
-                    == WholeReviews(
-                        lastReviewed: alone.lastReviewed, stoppedInARow: alone.stoppedInARow))
+                    == ReviewFacts(
+                        lastWholeReviewAt: shipped.lastReviewed,
+                        stoppedInARow: shipped.stoppedInARow))
         }
-        #expect(whole[songA]?.stoppedInARow == 3)
-        #expect(whole[songC] == WholeReviews(lastReviewed: nil, stoppedInARow: 0))
+        #expect(whole[songA]?.stoppedInARow == 4)
+        #expect(whole[songC] == ReviewFacts.none)
     }
 }

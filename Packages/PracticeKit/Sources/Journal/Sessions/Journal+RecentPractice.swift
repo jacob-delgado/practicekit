@@ -60,117 +60,154 @@ extension Journal {
 }
 
 extension Journal {
-    /// How many of a song's sessions a page of ``heldTempo(ofSong:for:days:inARow:calendar:)``
-    /// reads: its latest session usually holds a tempo.
-    private static let heldTempoPage = 5
-
-    /// The day `person` last held `song` for `inARow` clean runs in a row
-    /// of the whole song, in the recent days ending with `date`'s
-    /// (``PracticeVocabulary/PracticeMethod/recentWindow(endingOn:)``), and
-    /// the tempo held then (``heldTempo(ofSong:for:days:inARow:calendar:)``);
-    /// nil if it wasn't.
+    /// The day `person` last held `song` for clean runs in a row of the
+    /// whole song, from `first` on (ever, when nil), and the tempo held
+    /// then, at the song's tempo now, the day starting where `calendar`
+    /// starts it; nil if it wasn't. One summary row, newest by its day:
+    /// a day after today's, a session begun west of the date line, counts
+    /// as any other. Throws ``Failure/derivedFactsUpdating`` while the
+    /// summaries are rebuilt.
     public func heldTempo(
-        ofSong song: SongID, for person: Person, asOf date: Date, inARow: Int,
+        ofSong song: SongID, for person: Person, from first: DayNumber?,
         calendar: Calendar = .current
     ) throws -> DayTempo? {
-        guard let recent = PracticeMethod.recentWindow(endingOn: DayNumber(date, in: calendar))
+        try checkDerivedFactsCurrent(of: person)
+        guard let record = try existingRecord(of: song) else { return nil }
+        let (personID, recordID) = (person.persistentModelID, record.persistentModelID)
+        let firstDay = first?.rawValue ?? .min
+        var newest = FetchDescriptor<SongDaySummary>(
+            predicate: #Predicate {
+                $0.person.persistentModelID == personID && $0.song.persistentModelID == recordID
+                    && $0.dayValue >= firstDay && $0.heldSpeed != nil
+            },
+            sortBy: [SortDescriptor(\.dayValue, order: .reverse)])
+        newest.fetchLimit = 1
+        guard let row = try readingContext().fetch(newest).first,
+            let speed = row.heldSpeed, let bpm = record.tempo.bpm(atSpeed: speed)
         else { return nil }
-        return try heldTempo(
-            ofSong: song, for: person, days: recent, inARow: inARow, calendar: calendar)
-    }
-
-    /// The day `person` last held `song` for `inARow` clean runs in a row
-    /// of the whole song, among its sessions that count for `days`, and
-    /// the tempo held then, the day starting where `calendar` starts it,
-    /// as ``heldTempoLines(for:in:inARow:calendar:)`` reads it; nil if it
-    /// wasn't. Reads the song's sessions newest first, a few at a time,
-    /// and stops once that day is whole: a session begun earlier can't
-    /// count for a day past its start's in the eastmost time zone.
-    public func heldTempo(
-        ofSong song: SongID, for person: Person, days: ClosedRange<DayNumber>, inARow: Int,
-        calendar: Calendar = .current
-    ) throws -> DayTempo? {
-        guard let recordID = try existingRecord(of: song)?.persistentModelID else { return nil }
-        let wanted = SessionsWanted(
-            of: person, onSong: recordID, days: DayNumber.rawValues(of: days))
-        var lines = HeldTempoLines.Builder()
-        try readNewestFirst(
-            Self.heldTempoPage, at: \.startedAt, fetch: wanted.newestFirst
-        ) { page in
-            for session in page {
-                Self.hold(session, in: &lines, inARow: inARow)
-            }
-            guard let oldest = page.last?.startedAt, let held = lines.latestDayHeld(ofSong: song)
-            else { return .goOn }
-            return Self.latestDay(ofRowBegunAt: oldest) < held ? .stop : .goOn
-        }
-        guard let day = lines.latestDayHeld(ofSong: song), let bpm = lines.latestHeld(ofSong: song)
-        else { return nil }
-        return DayTempo(day: day.start(in: calendar), bpm: bpm)
+        return DayTempo(day: DayNumber(kept: row.dayValue).start(in: calendar), bpm: bpm)
     }
 }
 
 /// What a person played of one song in its recent days, as Today reads
-/// the chosen song: each session's facts, copied once for every fold, the
-/// lines they held, and what reads them.
+/// the chosen song from its day summaries: each day's facts, the lines
+/// they held, and what reads them.
 public struct RecentSongPractice: Equatable, Sendable {
-    /// Each of its finished sessions' facts, oldest first.
-    public let sessions: [SessionFacts]
+    /// Its days as their summaries keep them: each it was practiced or
+    /// run through, and each of its sections' days.
+    public let days: DaySummaries
     /// The tempos it held for clean runs in a row: the whole song's line
     /// and each of its sections'.
     public let lines: HeldTempoLines
-    /// The song's tempo now, which the facts' speeds read against; nil
+    /// The song's tempo now, which the days' speeds read against; nil
     /// for a song the journal doesn't know.
     public let tempo: SongTempo?
     /// Its sections' names now, retired ones too, by identity.
     public let sectionNames: [SectionID: String]
     /// The day it was last played, in its own step, and the tempo then.
     public let lastPlayed: DayTempo?
+
+    /// A song the journal doesn't know: no days.
+    static let none = RecentSongPractice(
+        days: DaySummaries(), lines: HeldTempoLines(songs: [:], sections: [:]), tempo: nil,
+        sectionNames: [:], lastPlayed: nil)
 }
 
 extension Journal {
-    /// What `person` played of `song` on `days`, held for `inARow` clean
-    /// runs in a row: its own finished sessions that count for them, with
-    /// their steps and reps in two fetches, in a context of its own that
-    /// never saves, each copied once into facts that its lines and its
-    /// momentum both read, each day starting where `calendar` starts it.
-    /// Its sections are named as the song names them now, from the song's
-    /// few sections, never from every rep.
+    /// What `person` played of `song` from `first` on, as its day
+    /// summaries keep it, each day starting where `calendar` starts it:
+    /// a day after today's, a session begun west of the date line,
+    /// counts as any other. Its lines and where it was last played read
+    /// at its tempo now, its sections named as the song names them now.
+    /// A few rows a day, through the (person, song, day) index, in a
+    /// context of its own that never saves. Throws
+    /// ``Failure/derivedFactsUpdating`` while they are rebuilt.
     public func recentPractice(
-        ofSong song: SongID, for person: Person, days: ClosedRange<DayNumber>, inARow: Int,
+        ofSong song: SongID, for person: Person, from first: DayNumber,
         calendar: Calendar = .current
     ) throws -> RecentSongPractice {
-        guard let record = try existingRecord(of: song) else {
-            return RecentSongPractice(
-                sessions: [], lines: HeldTempoLines(songs: [:], sections: [:]), tempo: nil,
-                sectionNames: [:], lastPlayed: nil)
-        }
+        try checkDerivedFactsCurrent(of: person)
+        guard let record = try existingRecord(of: song) else { return .none }
+        let (personID, recordID) = (person.persistentModelID, record.persistentModelID)
+        let firstDay = first.rawValue
         let reading = readingContext()
-        let wanted = SessionsWanted(
-            of: person, onSong: record.persistentModelID, days: DayNumber.rawValues(of: days))
-        let sessions = try Self.withReps(wanted.oldestFirst(), in: reading)
-        let facts = sessions.map { SessionFacts($0, song: song) }
+        let songRows = try reading.fetch(
+            FetchDescriptor<SongDaySummary>(
+                predicate: #Predicate {
+                    $0.person.persistentModelID == personID
+                        && $0.song.persistentModelID == recordID && $0.dayValue >= firstDay
+                }))
+        let sectionRows = try reading.fetch(
+            FetchDescriptor<SectionDaySummary>(
+                predicate: #Predicate {
+                    $0.person.persistentModelID == personID
+                        && $0.song.persistentModelID == recordID && $0.dayValue >= firstDay
+                }))
+        let days = Self.daySummaries(kept: songRows, sectionRows)
         let (tempo, names) = (record.tempo, record.sectionNames)
         var lines = HeldTempoLines.Builder()
-        for session in facts {
-            Self.hold(session, at: tempo, sectionNames: { names }, in: &lines, inARow: inARow)
-        }
+        lines.add(days, at: { _ in tempo }, sectionNames: { _ in names })
         return RecentSongPractice(
-            sessions: facts, lines: lines.lines(in: calendar), tempo: tempo,
-            sectionNames: names,
-            lastPlayed: .lastPlayed(in: sessions, calendar: calendar))
+            days: days, lines: lines.lines(in: calendar), tempo: tempo, sectionNames: names,
+            lastPlayed: days.lastPlayed(ofSong: song, at: tempo, calendar: calendar))
     }
 }
 
-extension DayTempo {
-    /// The day the latest of `sessions`, oldest first, played its song in
-    /// its own step at a known tempo, and that tempo; nil with none.
-    static func lastPlayed(in sessions: [PracticeSession], calendar: Calendar) -> DayTempo? {
-        for session in sessions.reversed() {
-            if let bpm = session.songTempoBPM {
-                return DayTempo(day: session.day.start(in: calendar), bpm: bpm)
-            }
+extension HeldTempoLines.Builder {
+    /// Adds the tempos `summaries` keep: each day's held for clean runs
+    /// in a row and its fastest clean run alone, of each song and each
+    /// of its sections, read at its song's tempo by `tempo`, a section
+    /// named by its song's `sectionNames`, asked once a section is met.
+    mutating func add(
+        _ summaries: DaySummaries, at tempo: (SongID) -> SongTempo?,
+        sectionNames: (SongID) -> [SectionID: String]
+    ) {
+        for (key, facts) in summaries.songs {
+            guard let songTempo = tempo(key.song) else { continue }
+            add(
+                songTempo.bpm(held: facts.heldSpeed, fastest: facts.fastestSpeed), on: key.day,
+                over: .wholeSong, of: key.song)
         }
-        return nil
+        var names: [SongID: [SectionID: String]] = [:]
+        for (key, facts) in summaries.sections {
+            guard let songTempo = tempo(key.song) else { continue }
+            if names[key.song] == nil { names[key.song] = sectionNames(key.song) }
+            let name = names[key.song]?[key.section] ?? ""
+            add(
+                songTempo.bpm(held: facts.heldSpeed, fastest: facts.fastestSpeed), on: key.day,
+                over: .section(id: key.section, name: name), of: key.song)
+        }
+    }
+
+    /// Adds a day's tempo `held` and its `fastest` clean run alone over
+    /// `coverage` of `song`.
+    private mutating func add(
+        _ bpm: (held: Int?, fastest: Int?), on day: DayNumber, over coverage: RepCoverage,
+        of song: SongID
+    ) {
+        if let held = bpm.held { hold(held, on: day, over: coverage, of: song) }
+        if let fastest = bpm.fastest { play(fastest, on: day, over: coverage, of: song) }
+    }
+}
+
+extension SongTempo {
+    /// The tempos of a day's `held` speed and its `fastest`, each nil
+    /// with no speed.
+    fileprivate func bpm(held: Double?, fastest: Double?) -> (held: Int?, fastest: Int?) {
+        (held.flatMap(bpm(atSpeed:)), fastest.flatMap(bpm(atSpeed:)))
+    }
+}
+
+extension DaySummaries {
+    /// The newest day `song` was played among these, in its own step at
+    /// a known tempo, read at `tempo`, and that tempo; nil with none.
+    func lastPlayed(ofSong song: SongID, at tempo: SongTempo, calendar: Calendar) -> DayTempo? {
+        songs.filter { $0.key.song == song && $0.value.lastSpeed != nil }
+            .max { $0.key.day < $1.key.day }
+            .flatMap { key, facts in
+                facts.lastSpeed.flatMap(tempo.bpm(atSpeed:)).map {
+                    DayTempo(day: key.day.start(in: calendar), bpm: $0)
+                }
+            }
     }
 }

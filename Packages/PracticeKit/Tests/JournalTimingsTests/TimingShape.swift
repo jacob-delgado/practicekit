@@ -139,10 +139,10 @@ extension Scene {
         of person: Person, since: [SongID: Date?], on song: SongID, at now: Date,
         in journal: Journal
     ) throws -> SongID? {
-        let reviews = try journal.wholeReviews(ofSongs: since, for: person, before: now)
+        let reviews = try journal.wholeReviews(of: person)
         let learned = since.keys.sorted { $0.folderName < $1.folderName }.map {
             ReviewTarget.LearnedSong(
-                song: $0, lastReviewed: reviews[$0]?.lastReviewed,
+                song: $0, lastReviewed: reviews[$0]?.lastWholeReviewAt,
                 stoppedInARow: reviews[$0]?.stoppedInARow ?? 0)
         }
         return ReviewTarget.inOrder(learned: learned, recentSongs: [], todaysSong: song)

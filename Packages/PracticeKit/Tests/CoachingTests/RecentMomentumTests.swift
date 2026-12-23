@@ -5,13 +5,15 @@ import Practice
 import PracticeVocabulary
 import Testing
 
-/// Today's momentum of the chosen song, from its recent sessions: getting
-/// faster by its best clean runs, or with no tempo, by its passes.
+/// Today's momentum of the chosen song, from its recent days as their
+/// summaries keep them: getting faster by its best clean runs, or with no
+/// tempo, by its passes, over the days it was practiced.
 struct RecentMomentumTests {
     /// 2026-12-07 09:00 UTC.
     private static let monday = Date(timeIntervalSince1970: 1_796_634_000)
     private static let tempo = SongTempo(foundBPM: 100)
     private static let chorus = SectionID()
+    private static let song = SongID()
 
     private static var calendar: Calendar {
         var calendar = Calendar(identifier: .gregorian)
@@ -23,7 +25,7 @@ struct RecentMomentumTests {
     private static func session(day: Int, _ steps: [StepFacts]) -> SessionFacts {
         let start = monday + Double(day) * 86_400
         return SessionFacts(
-            id: UUID(), startedAt: start, day: DayNumber(start, in: calendar), song: SongID(),
+            id: UUID(), startedAt: start, day: DayNumber(start, in: calendar), song: song,
             steps: steps)
     }
 
@@ -40,9 +42,11 @@ struct RecentMomentumTests {
         return StepFacts(step: step, reps: Array(repeating: rep, count: count))
     }
 
+    /// The momentum of `sessions`, as their day summaries keep them.
     private static func momentum(_ sessions: [SessionFacts]) -> SongMomentum {
         SongMomentum(
-            recent: sessions, at: tempo, sectionNames: [chorus: "Chorus"], rules: PracticeRules())
+            recent: DaySummaryFold.fold(sessions, runs: [], inARow: PracticeMethod.cleanInARow),
+            at: tempo, sectionNames: [chorus: "Chorus"], rules: PracticeRules())
     }
 
     @Test func aSongGettingFasterIsMoving() {
@@ -138,9 +142,8 @@ struct RecentMomentumTests {
 
         // Act
         let monday = DayNumber(Self.monday, in: Self.calendar)
-        let week = try #require(DayNumber(rawValue: monday.rawValue + 6))
         let practice = try journal.recentPractice(
-            ofSong: song, for: person, days: monday...week, inARow: 5, calendar: Self.calendar)
+            ofSong: song, for: person, from: monday, calendar: Self.calendar)
         let momentum = SongMomentum(recent: practice, rules: PracticeRules())
 
         // Assert
@@ -185,14 +188,147 @@ struct RecentMomentumTests {
             try journal.finish(session, at: start + 600, pausedSeconds: 0)
         }
         let monday = DayNumber(try Self.december(7, at: 0, in: newYork), in: newYork)
-        let sunday = DayNumber(try Self.december(13, at: 0, in: newYork), in: newYork)
         let practice = try journal.recentPractice(
-            ofSong: song, for: person, days: monday...sunday, inARow: 5, calendar: newYork)
+            ofSong: song, for: person, from: monday, calendar: newYork)
 
         // Act
         let momentum = SongMomentum(recent: practice, rules: PracticeRules())
 
         // Assert: six days no faster
         #expect(momentum == .stuck(StuckTempo(bpm: 60, section: nil)))
+    }
+    /// A sitting with the song that marked no rep in a step that plays
+    /// it in its own session.
+    enum NoPractice: String, CaseIterable, CustomTestStringConvertible {
+        case tuneOnly, scalesOnly, hearItOnly, unmarked, reviewOnly
+
+        var testDescription: String { rawValue }
+    }
+
+    @Test(arguments: NoPractice.allCases)
+    @MainActor func aSittingThatPracticedNoneOfTheSongIsNoDayOfIt(_ sitting: NoPractice) throws {
+        // Arrange: two days of the whole song, faster on the second, then
+        // six days of `sitting` with it
+        let (journal, person) = try Self.journalWithASong()
+        for (day, speed) in [(0, 0.7), (1, 0.72)] {
+            try Self.sit(by: person, on: day, [(.song, 10)], in: journal) { step, start in
+                try Self.play(PracticeMethod.cleanInARow, at: speed, in: step, from: start, journal)
+            }
+        }
+        for day in 2..<8 {
+            try Self.sit(sitting, by: person, on: day, in: journal)
+        }
+
+        // Act
+        let momentum = try Self.momentum(of: person, in: journal)
+
+        // Assert: still moving, by its two days
+        #expect(momentum == .moving)
+    }
+
+    @Test @MainActor func aDayOfOnlyMissesIsADayNoFaster() throws {
+        // Arrange: two days of the whole song, faster on the second, then
+        // five days of misses
+        let (journal, person) = try Self.journalWithASong()
+        for (day, speed) in [(0, 0.7), (1, 0.72)] {
+            try Self.sit(by: person, on: day, [(.song, 10)], in: journal) { step, start in
+                try Self.play(PracticeMethod.cleanInARow, at: speed, in: step, from: start, journal)
+            }
+        }
+        for day in 2..<7 {
+            try Self.sit(by: person, on: day, [(.song, 10)], in: journal) { step, start in
+                try Self.play(3, at: 0.8, clean: false, in: step, from: start, journal)
+            }
+        }
+
+        // Act
+        let momentum = try Self.momentum(of: person, in: journal)
+
+        // Assert: stuck where it was
+        #expect(momentum == .stuck(StuckTempo(bpm: 72, section: nil)))
+    }
+
+    /// A journal knowing ``song`` at 100 BPM, and a person.
+    @MainActor
+    private static func journalWithASong() throws -> (Journal, Person) {
+        let journal = try Journal(storage: .inMemory)
+        try journal.begin(
+            FoundSong(
+                id: song, title: "Harbor Road", recordingSeconds: 180, stemsID: UUID(),
+                foundTempoBPM: 100))
+        try journal.finish(song)
+        return (journal, try journal.addPerson(named: "Ana", role: .student))
+    }
+
+    /// `person`'s sitting with ``song`` on day `day` after Monday, of
+    /// `steps`, its first step played by `play`, ended.
+    @MainActor
+    private static func sit(
+        by person: Person, on day: Int, _ steps: [(step: MethodStep, minutes: Int)],
+        in journal: Journal, play: (SessionStep, Date) throws -> Void = { _, _ in }
+    ) throws {
+        let start = monday + Double(day) * 86_400
+        let session = try journal.startSession(
+            for: person, song: song, steps: steps, at: start, calendar: calendar)
+        try play(try #require(session.orderedSteps.first), start)
+        try journal.finish(session, at: start + 1_200, pausedSeconds: 0)
+    }
+
+    /// `person`'s `sitting` with ``song`` on day `day` after Monday.
+    @MainActor
+    private static func sit(
+        _ sitting: NoPractice, by person: Person, on day: Int, in journal: Journal
+    ) throws {
+        switch sitting {
+        case .tuneOnly:
+            try sit(by: person, on: day, [(.tune, 5)], in: journal)
+        case .scalesOnly:
+            try sit(by: person, on: day, [(.scale, 10)], in: journal) { step, start in
+                try journal.recordRep(
+                    clean: true, coldRun: false, tempo: .metronome(bpm: 90), in: step,
+                    at: start + 60)
+            }
+        case .hearItOnly:
+            try sit(by: person, on: day, [(.hearIt, 5)], in: journal)
+        case .unmarked:
+            try sit(by: person, on: day, [(.song, 10)], in: journal)
+        case .reviewOnly:
+            let start = monday + Double(day) * 86_400
+            let session = try journal.startSession(
+                for: person, song: song,
+                steps: [SessionStep.Plan(step: .review, minutes: 10, item: .song(song))],
+                at: start, calendar: calendar)
+            let step = try #require(session.orderedSteps.first)
+            try play(1, at: 0.6, in: step, from: start, journal)
+            try journal.keepRunThrough(
+                ReviewRun.Rating(kind: .review, ending: .clean), ofRunAt: start + 60, in: step)
+            try journal.finish(session, at: start + 1_200, pausedSeconds: 0)
+        }
+    }
+
+    /// `count` reps at `speed`, clean or not, a minute apart from a minute
+    /// after `start`, in `step`.
+    @MainActor
+    private static func play(
+        _ count: Int, at speed: Double, clean: Bool = true, in step: SessionStep,
+        from start: Date, _ journal: Journal
+    ) throws {
+        for rep in 1...count {
+            try journal.recordRep(
+                clean: clean, coldRun: false, tempo: .song(speed: speed), in: step,
+                at: start + Double(rep) * 60)
+        }
+    }
+
+    /// `person`'s momentum with ``song`` as Today reads it on Monday a
+    /// fortnight on.
+    @MainActor
+    private static func momentum(of person: Person, in journal: Journal) throws -> SongMomentum {
+        let today = DayNumber(monday + 14 * 86_400, in: calendar)
+        let recent = try #require(PracticeMethod.recentWindow(endingOn: today))
+        return SongMomentum(
+            recent: try journal.recentPractice(
+                ofSong: song, for: person, from: recent.lowerBound, calendar: calendar),
+            rules: PracticeRules())
     }
 }

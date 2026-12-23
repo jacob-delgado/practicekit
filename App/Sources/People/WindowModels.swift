@@ -142,10 +142,12 @@ final class WindowModels: PersonSwitchParticipant {
         personal.quiz.leave()
     }
 
-    /// Closes the sheet the window presents for the person, their report,
-    /// and lets go of the song open, whose screen closes as everything is
-    /// built anew: a pedal pressed meanwhile reaches no song.
+    /// Stops Today's reload under way, closes the sheet the window
+    /// presents for the person, their report, and lets go of the song
+    /// open, whose screen closes as everything is built anew: a pedal
+    /// pressed meanwhile reaches no song.
     private func close() {
+        personal.today.stopReading()
         personal.reportSharing.person = nil
         player = nil
     }

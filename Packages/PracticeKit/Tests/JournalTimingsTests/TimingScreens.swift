@@ -55,7 +55,7 @@ struct TimingScreens {
         let (ana, sam) = (shape.ana, shape.sam)
         let today = { (scene: Scene) in
             Screen(name: "Today's refresh", scene: scene, rowsRead: scene.walkSaid) {
-                try $0.one { try $0.todayRefresh() }
+                try await $0.todayRefresh()
             }
         }
         let start = { (name: String, scene: Scene) in
@@ -69,7 +69,7 @@ struct TimingScreens {
         return [today(ana)]
             + [
                 Screen(name: "Today's refresh, short plans", scene: sam, rowsRead: sam.walkSaid) {
-                    try $0.one { try $0.todayRefresh() }
+                    try await $0.todayRefresh()
                 },
                 start("A session's start", ana),
             ] + starts + [
@@ -142,26 +142,30 @@ struct TimingScreens {
 }
 
 /// Today (App/Sources/Today/TodayModel.swift, `refresh()`), with the
-/// scene's song chosen.
+/// scene's song chosen, in its turns (`TodayRead`): the goals, week and
+/// scales; the learned songs' reviews; the recent songs, where each was
+/// left off, and the goals checked; then the chosen song.
 extension TimingScreens {
-    func todayRefresh() throws {
-        _ = try journal.goals(for: person, on: now)
-        try todaysPractice()
-        _ = try journal.pendingSuggestions(for: person)
-        let week = calendar.dateInterval(of: .weekOfYear, for: now) ?? DateInterval()
-        _ = try journal.practiceDays(for: person, in: week)
-        _ = try journal.firstPracticeDay(of: person, before: now, calendar: calendar)
-        _ = try journal.lessonDays(for: person, in: week, calendar: calendar)
-        try scaleFacts()
-        _ = try journal.theoryLessonsDone(for: person)
-        let learnedAt = try journal.songPlaces(for: person).canPlayDates
-        _ = try journal.wholeReviews(
-            ofSongs: learnedAt.mapValues { $0 }, for: person, before: now)
-        for recent in try journal.recentSongs(of: person, before: now, calendar: calendar) {
-            _ = try journal.leftOff(
-                of: recent, for: person, at: now, inARow: Self.inARow, calendar: calendar)
+    func todayRefresh() async throws -> Turns {
+        try await turns { between in
+            _ = try journal.goals(for: person, on: now)
+            _ = try journal.pendingSuggestions(for: person)
+            let week = calendar.dateInterval(of: .weekOfYear, for: now) ?? DateInterval()
+            _ = try journal.practiceDays(for: person, in: week)
+            _ = try journal.firstPracticeDay(of: person, before: now, calendar: calendar)
+            _ = try journal.lessonDays(for: person, in: week, calendar: calendar)
+            try scaleFacts()
+            _ = try journal.theoryLessonsDone(for: person)
+            await between()
+            _ = try journal.wholeReviews(of: person)
+            await between()
+            for recent in try journal.recentSongs(of: person, before: now, calendar: calendar) {
+                _ = try journal.leftOff(of: recent, for: person, at: now, calendar: calendar)
+            }
+            try todaysPractice()
+            await between()
+            try checkProgress()
         }
-        try checkProgress()
     }
 
     /// Today's practice so far, as goals measure it
@@ -184,7 +188,7 @@ extension TimingScreens {
         guard let recent = PracticeMethod.recentWindow(endingOn: DayNumber(now, in: calendar))
         else { return }
         let practice = try journal.recentPractice(
-            ofSong: song, for: person, days: recent, inARow: Self.inARow, calendar: calendar)
+            ofSong: song, for: person, from: recent.lowerBound, calendar: calendar)
         _ = PracticeProgress.leftOff(
             held: (practice.lines.songs[song] ?? []).map { ($0.day, $0.bpm) },
             lastPlayed: practice.lastPlayed.map { ($0.day, $0.bpm) }, today: now,

@@ -159,15 +159,15 @@ struct SessionDayFoldsTests {
         let recent = try #require(
             PracticeMethod.recentWindow(endingOn: DayNumber(now, in: Self.newYork)))
         let practice = try journal.recentPractice(
-            ofSong: song, for: sam, days: recent, inARow: 5, calendar: Self.newYork)
+            ofSong: song, for: sam, from: recent.lowerBound, calendar: Self.newYork)
         let held = try journal.heldTempo(
-            ofSong: song, for: sam, asOf: now, inARow: 5, calendar: Self.newYork)
+            ofSong: song, for: sam, from: recent.lowerBound, calendar: Self.newYork)
 
         // Assert: Tokyo's, on September 11, the first of the 90; not Los
         // Angeles's, the day before them
         let first = try Self.moment(9, 11, 0, in: Self.newYork)
         #expect(recent.lowerBound == DayNumber(first, in: Self.newYork))
-        #expect(practice.sessions.count == 1)
+        #expect(practice.days.songs.count == 1)
         #expect(practice.lines.songs[song] == [DayTempo(day: first, bpm: 80)])
         #expect(held == DayTempo(day: first, bpm: 80))
     }
