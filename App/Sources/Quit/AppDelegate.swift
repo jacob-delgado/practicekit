@@ -1,5 +1,6 @@
 import AppKit
 import Library
+import Pipeline
 
 /// What SwiftUI's scenes leave to AppKit: Quit saves first and asks
 /// before it loses anything (``QuitSaves``), the app running on meanwhile,
@@ -13,5 +14,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             sender.reply(toApplicationShouldTerminate: mayQuit)
         }
         return .terminateLater
+    }
+
+    /// Removes the copies of songs' files lent only for a drop, which no
+    /// import reads once the app has quit.
+    func applicationWillTerminate(_ notification: Notification) {
+        do {
+            try DroppedSongFile.removeCopies()
+        } catch {
+            // Quitting goes on: macOS empties its temporary folder in time.
+        }
     }
 }

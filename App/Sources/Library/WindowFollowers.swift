@@ -1,4 +1,5 @@
 import Library
+import Pipeline
 import Practice
 import SwiftUI
 
@@ -90,18 +91,19 @@ struct FollowsRemoval: ViewModifier {
     }
 }
 
-/// Files dropped on the window go to Import, and while they are dragged
-/// over it the window shows it will take them: the HIG asks a drop's
-/// destination to say so before the drop, which "Drop Songs Here" can't
-/// where Import isn't showing.
+/// Songs' files dropped on the window go to Import, and while they are
+/// dragged over it the window shows it will take them: the HIG asks a
+/// drop's destination to say so before the drop, which "Drop Songs Here"
+/// can't where Import isn't showing. Only audio and video, which Import
+/// takes, light it; a document, a picture or a link doesn't.
 struct TakesDroppedSongs: ViewModifier {
     let queue: ([URL]) -> Void
     @State private var isTargeted = false
 
     func body(content: Content) -> some View {
         content
-            .dropDestination(for: URL.self) { files, _ in
-                queue(files)
+            .dropDestination(for: DroppedSongFile.self) { files, _ in
+                queue(files.map(\.url))
                 return true
             } isTargeted: {
                 isTargeted = $0
