@@ -2163,7 +2163,10 @@ suggestion the user takes is recorded.
   heading), never a trash can one stray click empties. It moves the
   tab's file to the Trash, and *Edit › Undo Remove Tab* puts it back
   (*Redo* removes it again); a Trash emptied since puts the tab back
-  without its file, which then offers *Import Tab Again…*. Importing a
+  without its file, which then offers *Import Tab Again…*. Where the
+  Trash won't take the file (a drive without one), it stays in the
+  song's folder renamed "Removed tab-…", which the tab panel says, so
+  *Add Again* never brings the tab back and *Undo* still does. Importing a
   tab ends that Undo, as does a tab changed in another window, which
   stays ("This song's tab was changed in another window, so it stays as
   it is."). Repeats and first and second endings are
