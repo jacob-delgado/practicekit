@@ -12,8 +12,8 @@ import SwiftUI
 /// there, set the row's height for a layout it wasn't placed in, leaving a
 /// blank band above it.
 struct BesideOrUnder: Layout {
-    /// The width it's laid out in, as measured; until it is, the width
-    /// offered.
+    /// The width it's laid out in, as measured; until it is, or where
+    /// nothing measures it, the width offered.
     var width: CGFloat?
     /// Between subviews side by side.
     var besideSpacing: CGFloat

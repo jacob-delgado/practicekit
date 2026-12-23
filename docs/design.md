@@ -2452,7 +2452,10 @@ suggestion the user takes is recorded.
   player, not
   only in its Control-click menu: *Loop*, *Looks Right*, *Rename…* and its
   rig (*Keep*, the rig that's on, or A to D; "Any" read as a rig chosen
-  at random), or with none playing, how to choose one; a
+  at random; where the player is too narrow for the segments beside
+  their label, as beside a session's steps with the mixer open, the
+  label goes above them and they narrow to the player), or with none
+  playing, how to choose one; a
   section's help gives its whole name, its times and that a click plays
   from it; hover shows the time; drag across the waveform to select a passage, then *Play
   selection*, *Loop*, *Save as section…*; with no loop, the line under the

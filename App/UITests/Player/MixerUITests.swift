@@ -7,7 +7,8 @@ final class MixerUITests: UITestCase {
     /// In a session at the window's first size, ⌥⌘I shows the mixer and
     /// the window puts its sidebar away for it, as Focus does: the steps'
     /// panel and its coach stay where they are, and the player keeps its
-    /// Show checkboxes in reach. Back to Play gives the sidebar back there,
+    /// Show checkboxes in reach, and its section's Rig choice whole between
+    /// the steps and the mixer, where it ran past both. Back to Play gives the sidebar back there,
     /// and Forward to the session puts it away again, the mixer kept open.
     /// The sidebar comes back as ⌥⌘I hides the mixer. Along the way, the
     /// window gives back the person's own choice, not the sidebar: one
@@ -19,8 +20,8 @@ final class MixerUITests: UITestCase {
     /// pins, and of the player's minimum width.
     @MainActor
     func testTheMixerInASessionLeavesThePlayerRoom() throws {
-        // Arrange: a session on Song A's step, at the window's first size
-        let app = sessionOnSongAsStepAfterAPlayLook()
+        // Arrange: a session on Song Parts' step, at the window's first size
+        let app = sessionOnASongWithPartsAfterAPlayLook()
         let sidebar = app.outlines["Songs"]
         XCTAssertTrue(sidebar.isHittable, "the sidebar shown")
         let cleanInThePanel = app.groups["Steps"].buttons["Clean"]
@@ -43,6 +44,7 @@ final class MixerUITests: UITestCase {
                 app.toggle(named: shown).satisfies(within: 5) { $0.isHittable },
                 "the player's \(shown) checkbox in reach")
         }
+        assertTheRigChoiceIsWhole(in: app, besideTheMixerOf: noGuitar)
 
         // Act: Back, to Play, mid-session
         app.typeKey("[", modifierFlags: .command)
@@ -112,16 +114,36 @@ final class MixerUITests: UITestCase {
             sidebar.keeps(for: 3) { $0.exists && $0.isHittable }, "the sidebar still shown")
     }
 
-    /// A session on Song A's step, at the window's first size, started
-    /// after a look at Play, which Back goes to.
+    /// The section's Rig choice, its segments, lies whole between the
+    /// steps' panel and the mixer, whose No guitar switch is `noGuitar`.
     @MainActor
-    private func sessionOnSongAsStepAfterAPlayLook(
+    private func assertTheRigChoiceIsWhole(
+        in app: XCUIApplication, besideTheMixerOf noGuitar: XCUIElement,
+        file: StaticString = #filePath, line: UInt = #line
+    ) {
+        let section = app.groups["Section"]
+        let keep = section.radioButtons["Keep"]
+        XCTAssertTrue(
+            keep.appears(within: 5), "the section's Rig choice", file: file, line: line)
+        XCTAssertGreaterThanOrEqual(
+            keep.frame.minX, app.groups["Steps"].frame.maxX, "Rig's Keep clear of the steps",
+            file: file, line: line)
+        XCTAssertLessThanOrEqual(
+            section.radioButtons["D"].frame.maxX, noGuitar.frame.minX,
+            "Rig's D clear of the mixer", file: file, line: line)
+    }
+
+    /// A session on the step of Song Parts, whose sections are marked, at
+    /// the window's first size, started after a look at Play, which Back
+    /// goes to.
+    @MainActor
+    private func sessionOnASongWithPartsAfterAPlayLook(
         file: StaticString = #filePath, line: UInt = #line
     ) -> XCUIApplication {
-        let app = FixtureLibrary(songs: ["Song A"]).launch()
+        let app = FixtureLibrary(songs: ["Song Parts"]).launch()
         app.goToPlay()
         app.outlines["Songs"].staticTexts["Today"].click()
-        app.startSession(song: "Song A")
+        app.startSession(song: "Song Parts")
         ColdRunUITests.goOnToTheSongsStep(in: app)
         XCTAssertTrue(
             app.staticTexts["100%"].appears(within: 10), "the song loaded", file: file, line: line)
