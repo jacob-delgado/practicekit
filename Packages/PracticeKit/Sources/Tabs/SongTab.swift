@@ -97,20 +97,30 @@ public enum SongTab {
     /// own name, so Add Again doesn't read it as a tab.
     private static let setAsidePrefix = "Removed "
 
+    /// Whether a removed tab came back.
+    public enum PutBack: Equatable, Sendable {
+        /// Back beside the song, and named by the journal again.
+        case putBack
+        /// Not back, nor named again: its file left the Trash, or where
+        /// it was set aside, since it was removed.
+        case fileGone
+    }
+
     /// Puts back `tab`, removed: moves its file back beside the song in
     /// `songFolder` from where `removal` left it, then has the journal
     /// name it again with `keep`. Should `keep` throw, the file goes back
-    /// there. With no file where it went, the Trash emptied since, or
-    /// none removed, the tab is named again as it is: without its file,
-    /// which the player says it can't read, with Import Tab Again.
+    /// there. A tab removed without a file is named again as it was. One
+    /// whose file has gone since, the Trash emptied, isn't: Undo can't
+    /// bring it back.
     public static func putBack(
         _ tab: AdoptedTab, from removal: Removal, in songFolder: URL, keep: () throws -> Void
-    ) throws {
+    ) throws -> PutBack {
         let files = FileManager.default
-        guard let moved = removal.file, files.fileExists(atPath: moved.path(percentEncoded: false))
-        else {
-            return try keep()
+        guard let moved = removal.file else {
+            try keep()
+            return .putBack
         }
+        guard files.fileExists(atPath: moved.path(percentEncoded: false)) else { return .fileGone }
         let file = songFolder.appending(path: fileName(of: tab, kind: moved.pathExtension))
         try files.moveItem(at: moved, to: file)
         do {
@@ -124,6 +134,7 @@ public enum SongTab {
             }
             throw error
         }
+        return .putBack
     }
 
     /// The tab of a song whose journal record is gone, as Add Again finds

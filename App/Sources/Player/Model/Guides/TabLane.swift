@@ -168,7 +168,8 @@ final class TabLane {
 
     /// Puts back `tab`, removed, its file from where `removal` left it,
     /// and offers Redo Remove Tab. Not over a tab imported in another
-    /// window since, which stays, and ends Undo and Redo here.
+    /// window since, which stays, nor once its file left the Trash, which
+    /// is said; either ends Undo and Redo here.
     private func putBack(_ tab: AdoptedTab, from removal: SongTab.Removal) {
         guard adopted == nil else {
             problem = "This song's tab was changed in another window, so it stays as it is."
@@ -180,10 +181,15 @@ final class TabLane {
             // Finished by Try Again rather than by Edit › Undo, the
             // opposite would be offered as an undo: Undo ends there.
             let isStepping = self?.undo.isStepping ?? false
-            try SongTab.putBack(tab, from: removal, in: folder) {
+            let putBack = try SongTab.putBack(tab, from: removal, in: folder) {
                 try journal.setTab(tab, ofSong: song)
             }
             guard let self else { return }
+            guard putBack == .putBack else {
+                problem = "The tab's file is no longer in the Trash, so it can't come back."
+                undo.end()
+                return
+            }
             adopted = tab
             readParts()
             place()
