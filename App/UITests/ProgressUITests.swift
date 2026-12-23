@@ -61,7 +61,7 @@ final class ProgressUITests: UITestCase {
     /// compare" in place of a row of verdicts, what fills each chart, the
     /// week's bar of how it felt as VoiceOver reads it, the audit,
     /// pointing at today's minutes, and the minutes' values shown from
-    /// their disclosure's title.
+    /// their disclosure's title, under the title's words.
     @MainActor
     func testOneRatedSessionShowsInProgress() throws {
         // Arrange: one short session, rated About Right, too little to
@@ -121,15 +121,40 @@ final class ProgressUITests: UITestCase {
         XCTAssertTrue(chart.descendants(matching: .any)[note].appears(within: 5), note)
 
         // Act: click the title of the minutes' values, the first a chart
-        // lists here, at the disclosure's middle, as a Mac disclosure
-        // opens from its title too
+        // lists here, on its words, as a Mac disclosure opens from its
+        // title too; the triangle's frame ends where the words do
         let page = app.scrollViews.containing(.any, identifier: "Chart: Minutes a day").firstMatch
         let values = app.disclosureTriangles["Show values"].firstMatch
         ColdRunUITests.scroll(page, toShow: values)
-        values.click()
+        values.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.5)).click()
 
-        // Assert: today's minutes listed
-        XCTAssertTrue(ColdRunUITests.text("0 of 5 min planned", in: app).appears(within: 5))
+        // Assert: today's minutes listed where the title's words start,
+        // past the arrow, which sits on the card's edge, as its heading
+        let today = ColdRunUITests.text("0 of 5 min planned", in: app)
+        XCTAssertTrue(today.appears(within: 5))
+        let row = Self.rowStart(
+            of: today, day: Date.now.formatted(.dateTime.month().day()), in: app)
+        let edge = app.staticTexts["Minutes a day"].frame.minX
+        XCTAssertEqual(
+            row - edge, Self.disclosureTitleInset, accuracy: 3,
+            "today's row at \(row), under the title's words, past the card's edge at \(edge)")
+    }
+
+    /// Where a Mac disclosure draws its title's words, past its arrow:
+    /// the title isn't an element of its own, so a test can't read it.
+    private static let disclosureTitleInset: CGFloat = 12
+
+    /// Where a row of a chart's values starts: at its day, whether it
+    /// reads as one element or as its day and its value.
+    @MainActor
+    private static func rowStart(
+        of value: XCUIElement, day: String, in app: XCUIApplication
+    ) -> CGFloat {
+        let days = app.descendants(matching: .any).matching(
+            NSPredicate(format: "label == %@ OR value == %@", day, day)
+        ).allElementsBoundByIndex
+        let onRow = days.filter { abs($0.frame.midY - value.frame.midY) < 4 }
+        return onRow.map { $0.frame.minX }.min() ?? value.frame.minX
     }
 
     @MainActor
