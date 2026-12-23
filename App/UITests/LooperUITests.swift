@@ -51,7 +51,8 @@ final class LooperUITests: UITestCase {
         // the loop's top, as it records
         app.buttons["Overdub"].click()
         let overdub = firstToAppear(
-            status(app, "Waiting for the next bar…"), or: status(app, "Recording…"), within: 5)
+            status(app, "Waiting for the top of the loop…"), or: status(app, "Recording…"),
+            within: 5)
         XCTAssertNotNil(overdub, "the overdub armed or recording")
         app.buttons["Undo"].click()
 

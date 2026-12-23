@@ -862,7 +862,9 @@ playing inside the rig's own engine, so the backing, the guitar and the loop
 share one clock and stay sample-locked (the Metronome window stays separate;
 starting the looper stops any Play Along). *Record* starts on the next bar
 and lasts 1, 2 or 4 bars; *Overdub* adds a layer from the next loop start;
-*Undo* takes the newest off, or, during an overdub, armed or recording,
+The status line says what it waits for: "Waiting for the next bar…"
+before the first loop, "Waiting for the top of the loop…" before an
+overdub. *Undo* takes the newest off, or, during an overdub, armed or recording,
 cancels it, as on an RC or a Ditto; *Clear* empties it. VoiceOver hears
 it begin recording ("Recording") and each layer it finishes ("Looping 1
 bar, 2 layers."), as the person, playing, can't read the line that says
