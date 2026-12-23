@@ -146,6 +146,33 @@ struct LoopSavedAsSectionTests {
         #expect(riff?.days.map(\.bpm) == [70, 80])
     }
 
+    /// A review plays the song it reviews, whatever the session's song:
+    /// its runs over the loop are that song's to mark.
+    @Test(arguments: [(songB, songA, true), (songA, songB, false)])
+    func aReviewsRunsOverTheLoopAreMarkedOnlyInTheSongReviewed(
+        sessionOn song: SongID, reviewing reviewed: SongID, isMarked: Bool
+    ) throws {
+        // Arrange: a session on `song` reviewing `reviewed` over the riff
+        let journal = try Journal.inMemory(knowing: songA, songB)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let session = try journal.startSession(
+            for: sam, song: song, steps: [.init(step: .review, minutes: 5, item: .song(reviewed))],
+            at: Self.noon, calendar: Self.calendar)
+        let review = try #require(session.orderedSteps.first)
+        try journal.recordRep(
+            clean: true, coldRun: false, tempo: .song(atBPM: 90), covering: .loop, over: Self.riff,
+            in: review, at: Self.noon + 1)
+        try journal.finish(session, at: Self.noon + 600, pausedSeconds: 0)
+
+        // Act: Song A's riff saved as Riff
+        let riff = try Self.saveAsRiff(62...68, for: sam, in: journal)
+
+        // Assert
+        #expect(
+            review.orderedReps.map(\.coverage)
+                == [isMarked ? .section(id: riff, name: "Riff") : .loop])
+    }
+
     @Test func aSectionOfAnotherSongIsRefused() throws {
         // Arrange: Song B's riff
         let journal = try Journal.inMemory(knowing: songA, songB)
