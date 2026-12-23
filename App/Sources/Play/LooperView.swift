@@ -11,6 +11,7 @@ struct LooperView: View {
     /// Stops anything else playing along: one backing at a time.
     let starting: () -> Void
     @AppStorage(AppSettings.showsLooper, store: AppSettings.store) private var isShown = false
+    @Environment(\.undoManager) private var undoManager
     /// Start Looper's keyboard focus, which it takes as Stop Looper or a
     /// stopped looper's Clear, pressed, goes with the row it sat in.
     @FocusState private var startFocused: Bool
@@ -55,7 +56,14 @@ struct LooperView: View {
                 .contentShape(.rect)
                 .onTapGesture { isShown.toggle() }
         }
-        .onDisappear { model.stop() }
+        .onAppear { model.undoClear.open(on: undoManager) }
+        .onChange(of: undoManager) { _, undoManager in model.undoClear.open(on: undoManager) }
+        // Undo can't show what it put back once Play has gone, and the
+        // looper stops as it goes.
+        .onDisappear {
+            model.undoClear.close()
+            model.stop()
+        }
     }
 
     /// What it keeps time with, how fast, and how long a loop is: fixed

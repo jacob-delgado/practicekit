@@ -44,6 +44,8 @@ public enum LooperEngagement: Equatable, Sendable {
         case alreadyOff
         /// It is off, with no layers to clear.
         case nothingKept
+        /// It is stopped, its layers kept: no Clear to undo.
+        case keptAlready
     }
 
     /// What the rig, as the looper looks at it, asks of it.
@@ -95,6 +97,17 @@ public enum LooperEngagement: Equatable, Sendable {
         case .off: throw .nothingKept
         case .engaged: throw .alreadyOn
         case .stopped: self = .off
+        }
+    }
+
+    /// Edit › Undo Clear Looper: a looper whose Clear let its layers go
+    /// keeps them, stopped, again; one stopped, or in the rig, has none
+    /// that went.
+    public mutating func undoClear() throws(Refusal) {
+        switch self {
+        case .off: self = .stopped
+        case .stopped: throw .keptAlready
+        case .engaged: throw .alreadyOn
         }
     }
 
