@@ -173,4 +173,33 @@ struct ReviewKeepsWrittenTests {
         #expect(kept[day: Self.monday] == "Lovely tone.")
         #expect(try opened.drafts.draft(for: opened.report).onAllTheDays == "A steady week.")
     }
+
+    /// Closing while a change waits its half second over a newer
+    /// version's copy asks first, as the keep it waits for can't keep it:
+    /// the first change, and one after a keep that failed.
+    @Test(arguments: [false, true])
+    func aChangeWaitingOverANewerVersionsCopyIsAskedAboutOnClosing(
+        afterAFailedKeep: Bool
+    ) throws {
+        // Arrange
+        let opened = try OpenedReport()
+        defer { try? FileManager.default.removeItem(at: opened.root) }
+        try opened.keepTheReplyAsANewerVersion(.written)
+        let model = opened.model()
+        model.read()
+        if afterAFailedKeep {
+            model.draft.onAllTheDays = "A steady week."
+            model.keepWhatWaits()
+        }
+
+        // Act: a comment written here, its keep still waiting
+        model.draft[day: Self.monday] = "Lovely tone."
+
+        // Assert
+        #expect(model.writtenKeeping == .waiting)
+        #expect(
+            model.lostOnClosing
+                == "This Mac couldn't keep your reply to Sam's report as you wrote it. If you "
+                + "close this window now, what you wrote since it was last kept is lost.")
+    }
 }

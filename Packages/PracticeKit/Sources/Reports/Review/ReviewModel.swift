@@ -92,7 +92,8 @@ public final class ReviewModel {
 
     /// What leaving `ifNow`, "you quit", would lose: a reply sent that
     /// couldn't be kept, whose next send would then arrive twice, and the
-    /// reply as written since that couldn't be kept.
+    /// reply as written since that couldn't be kept, or that waits to be
+    /// kept over a newer version's copy, which its keep won't keep over.
     private func lost(ifNow leaving: String) -> String? {
         guard let report else { return nil }
         let name = report.personName
@@ -105,7 +106,7 @@ public final class ReviewModel {
         }
         // Written as sent, nothing written is lost: the reply sent holds
         // it, kept, or said in the sentence before.
-        if writtenHere.keeping == .notKept, !sentCopy.holds(draft) {
+        if writtenHere.losesWhatsWritten, !sentCopy.holds(draft) {
             lost.append(
                 "This Mac couldn't keep your reply to \(name)'s report as you wrote it. If "
                     + "\(leaving) now, what you wrote since it was last kept is lost.")
