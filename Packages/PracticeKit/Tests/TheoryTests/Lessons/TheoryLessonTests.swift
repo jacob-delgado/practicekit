@@ -79,6 +79,19 @@ struct TheoryLessonTests {
             ))
     }
 
+    /// E minor's chords show as ♭III, ♭VI and ♭VII beside the circle, so
+    /// the lesson on numerals says what they count against.
+    @Test func theChordsLessonNumbersAMinorKeysChordsAgainstTheMajorOnItsHome() throws {
+        // Act
+        let chords = try #require(TheoryLesson.keys.first { $0.id == "keys.chords" })
+
+        // Assert
+        #expect(
+            chords.text.contains(
+                "A minor key’s chords are numbered against the major on its home: Em is i, and E minor’s G, C and D are ♭III, ♭VI and ♭VII, a fret below E major’s G♯, C♯ and D♯."
+            ))
+    }
+
     @Test func findingAKeyStartsFromTheBoxTheStudentKnows() throws {
         // Act
         let find = try #require(TheoryLesson.keys.first { $0.id == "keys.find-any-key" })

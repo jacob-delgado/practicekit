@@ -3371,7 +3371,9 @@ read as written.
   leaves the numerals ("Em is G major's vi") to the next; lesson 7 builds a
   chord from 1, 3 and 5, says the 3 is 4 frets from the 1 in a major
   chord and 3 in a minor one, names the vi as the relative minor's
-  home chord, and gives I, IV, V, I to play with open chords in G, D
+  home chord, numbers a minor key's chords against the major on its
+  home (E minor's G, C and D are ♭III, ♭VI and ♭VII, a fret below E
+  major's G♯, C♯ and D♯), and gives I, IV, V, I to play with open chords in G, D
   and A (G – C – D – G, D – G – A – D, A – D – E – A); lesson 8 has a
   task, finding home on the E and A strings and sliding a shape there,
   from the one shape the Keys lessons lean on: A minor pentatonic box
