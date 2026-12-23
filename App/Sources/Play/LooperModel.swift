@@ -33,7 +33,8 @@ final class LooperModel {
 
     @ObservationIgnored private let play: PlayModel
     @ObservationIgnored private let offline: Bool
-    /// What plays the looper, while it is in the rig.
+    /// What plays the looper: in the rig, or kept, with its layers, while
+    /// it is stopped; none while it is off.
     @ObservationIgnored private var backEnd: BackEnd?
     @ObservationIgnored private var control = LooperControl()
     @ObservationIgnored private var polling: Task<Void, Never>?
