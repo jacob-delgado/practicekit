@@ -239,7 +239,7 @@ struct MainWindow: View {
             }
             .modifier(FollowsRemoval(library: library, removal: removal))
             .modifier(AsksForSongTitle(rename: rename))
-            .modifier(TakesDroppedSongs(queue: queue))
+            .modifier(TakesDroppedSongs(queue: queue, problems: problems))
             .fileImporter(
                 isPresented: $imports.isChoosingFiles, allowedContentTypes: [.audio, .movie],
                 allowsMultipleSelection: true
