@@ -81,7 +81,8 @@ struct QuitQuestionTests {
     }
 
     /// A take still being saved past Quit's wait is lost by quitting: Quit
-    /// asks, waiting again by default.
+    /// asks, waiting again by default, and Cancel goes back to the app,
+    /// the take still saving, as the HIG's Cancel does.
     @Test func aTakeStillBeingSavedIsAskedWithWaitFirst() {
         // Arrange
         let question = LeavingQuestion(
@@ -93,8 +94,8 @@ struct QuitQuestionTests {
         // Assert
         #expect(question.title == "A take is still being saved")
         #expect(question.text == "If you quit now, it's lost.\n\nEverything else is saved.")
-        #expect(choices.map(\.title) == ["Wait", "Quit Anyway"])
-        #expect(choices.map(\.answer) == [.tryAgain, .leave])
+        #expect(choices.map(\.title) == ["Wait", "Quit Anyway", "Cancel"])
+        #expect(choices.map(\.answer) == [.tryAgain, .leave, .stay])
     }
 
     @Test func aReplyNotKeptIsAskedWithTryAgainFirst() {
@@ -253,6 +254,7 @@ struct QuitQuestionTests {
         LeavingQuestion(.quitting, songsImporting: ["Song One"], everythingElseIsSaved: true),
         LeavingQuestion(.quitting, export: .running, everythingElseIsSaved: true),
         LeavingQuestion(.quitting, export: .stopping, everythingElseIsSaved: true),
+        LeavingQuestion(.quitting, takesSaving: [UUID()], everythingElseIsSaved: true),
         LeavingQuestion(
             .quitting, replies: [LeavingQuestion.Lost("Your reply isn't kept.", ids: [UUID()])],
             everythingElseIsSaved: true),

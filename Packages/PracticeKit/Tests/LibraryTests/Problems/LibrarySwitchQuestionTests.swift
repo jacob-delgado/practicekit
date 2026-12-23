@@ -100,6 +100,24 @@ struct LibrarySwitchQuestionTests {
         #expect(question.choices.map(\.title) == ["Wait", "Choose Anyway"])
     }
 
+    /// Before the switch ends what it ends, a take still being saved is
+    /// asked about with Cancel beside Wait, as quitting asks: it goes back
+    /// to the library, the take still saving, and Escape chooses it.
+    @Test func aTakeStillBeingSavedBeforeTheSwitchEndsThingsCanBeCanceled() {
+        // Arrange
+        let question = LeavingQuestion(
+            .choosingAnotherLibrary, takesSaving: [UUID()], goingOn: [Self.session],
+            everythingElseIsSaved: true)
+
+        // Act
+        let choices = question.choices
+
+        // Assert
+        #expect(choices.map(\.title) == ["Wait", "Choose Anyway", "Cancel"])
+        #expect(choices.map(\.answer) == [.tryAgain, .leave, .stay])
+        #expect(question.escapeChoice?.title == "Cancel")
+    }
+
     @Test func aChangeKeptOnlyUntilItsSongIsLeftKeepsReturnForStaying() {
         // Arrange
         let kept = LeavingQuestion.Lost(
