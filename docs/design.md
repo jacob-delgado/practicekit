@@ -593,8 +593,9 @@ stretch of it *Count this as practice* and *Start today's session*.
   means two things nor looks like the focus ring. A gap
   parts the bar's groups, a new one starting on each accent after beat 1,
   so 7/8 as 2+2+3 shows as two, two and three lights.
-- BPM 30–240 with −/+, slider and *Tap tempo*. A tempo from a song or a
-  step outside that range is kept true, never rounded to it: below 30
+- BPM 30–240 with − and +, *Click Slower* and *Click Faster* a BPM at
+  a time ("Click 1 BPM slower"), slider and *Tap tempo*. A tempo from a
+  song or a step outside that range is kept true, never rounded to it: below 30
   BPM (a 92 BPM song at a quarter of its speed is 23) the click plays
   twice a beat, three times in 6/8 and 12/8 (a dotted quarter's
   eighths), and above 240 every other beat, each bar's first always
