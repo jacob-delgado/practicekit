@@ -381,7 +381,16 @@ The root's binding references apply; these are the decisions already made:
   (`enabledItems(in:of:)`, "Song Status › Mastered"), never its title's
   `isEnabled`, which on CI (2026-12-22) stayed true.
 - **SF Symbols and system colors** only; no hard-coded colors. Both
-  appearances (light and dark) must work.
+  appearances (light and dark) must work. The one exception is the
+  hardware Play draws (the pedals, the board they stand on, the amp
+  head and its cabinet, their knobs, in `RigBoard.swift` and
+  `Knob.swift`): a pedal's enamel, an amp's tolex and gold panel are
+  the same in any room's light, and a system color there would draw a
+  gray box, not a pedal. The amp head and its cabinet, as dark as their
+  tolex, sit inside a `.separator` hairline, which keeps their edges on
+  a dark window, and every text and control around the hardware stays
+  the system's. SwiftLint's `system_colors_only` refuses a color made
+  from numbers elsewhere.
 - **Type has three roles, one face each**, so a person tells at a glance
   whether they are on a page or in a dialog over it. Each role is one
   modifier on the title's `Text`, which sets its face and marks it a
