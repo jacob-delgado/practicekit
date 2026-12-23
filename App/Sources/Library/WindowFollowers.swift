@@ -103,6 +103,9 @@ struct TakesDroppedSongs: ViewModifier {
     func body(content: Content) -> some View {
         content
             .dropDestination(for: DroppedSongFile.self) { files, _ in
+                // None came through (a copy couldn't be made): nothing
+                // is queued, so the window stays where it is.
+                guard !files.isEmpty else { return false }
                 queue(files.map(\.url))
                 return true
             } isTargeted: {
