@@ -1786,7 +1786,10 @@ suggestion the user takes is recorded.
   leading or passing chord's changed note says where it goes: "G♯ steps
   up to A." When every time the chord sounds falls in sections of one
   name the person kept, worked out from the found chords' times and never
-  saved, the line names it: "The verse borrows C (♭VII)". It adds "so it
+  saved, the line names it: "The verse borrows C (♭VII)", by the
+  sections and key as they are each time the step shows, so a section
+  renamed or a key chosen in the song's step after it is said on coming
+  back. It adds "so it
   sounds Mixolydian" only when that mode changes one note of the key's
   and has every chord played in the section, and never for a diminished
   chord, which colors a moment but sets no mode. Beside each line a button
