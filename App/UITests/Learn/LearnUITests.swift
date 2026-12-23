@@ -127,21 +127,43 @@ final class LearnUITests: UITestCase {
         XCTAssertTrue(app.links["Learn This Key"].appears(within: 30))
     }
 
+    /// The top of the page names the next lesson, past the fold, and
+    /// Show Lesson opens it; marked done, the next one along is named.
     @MainActor
     func testALessonMarkedDoneMovesNextAlong() throws {
-        // Arrange
+        // Arrange: lesson 2 chosen, ahead of the path
         let app = openLearn()
         let first = app.buttons["1. Notes and half steps"]
+        let second = app.buttons["2. Intervals by sound and fret"]
         XCTAssertTrue(first.appears(within: 5))
         XCTAssertEqual(first.value as? String, "Next")
-        first.click()
+        second.click()
+        let firstsText = app.staticTexts.matching(
+            NSPredicate(
+                format: "label BEGINSWITH %@ OR value BEGINSWITH %@", "Each fret is a half step",
+                "Each fret is a half step")
+        ).firstMatch
+        XCTAssertTrue(firstsText.disappears(within: 5))
+        let named = { (line: String) in
+            app.staticTexts.matching(
+                NSPredicate(format: "label == %@ OR value == %@", line, line)
+            ).firstMatch
+        }
 
-        // Act
+        // Act: Show Lesson, at the top of the page
+        app.buttons["Show Lesson"].click()
+
+        // Assert: the next lesson, lesson 1, chosen
+        XCTAssertTrue(firstsText.appears(within: 5))
+
+        // Act: marked done
         app.checkBoxes["Lesson done"].click()
 
-        // Assert
+        // Assert: done, and lesson 2 next, named at the top
         XCTAssertEqual(first.value as? String, "Done")
-        XCTAssertEqual(app.buttons["2. Intervals by sound and fret"].value as? String, "Next")
+        XCTAssertEqual(second.value as? String, "Next")
+        XCTAssertTrue(
+            named("Next lesson: Intervals by sound and fret (Keys, lesson 2)").appears(within: 5))
         try app.auditAccessibility()
     }
 

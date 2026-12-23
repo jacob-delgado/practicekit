@@ -9,6 +9,7 @@ import Theory
 /// key on the fretboard, a flash card, and the lessons, on one page.
 struct LearnView: View {
     @Environment(ScaleListener.self) private var listener
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Bindable var model: LearnModel
     /// The library's songs, for a key's lists of them.
     var songs: [Song] = []
@@ -24,48 +25,12 @@ struct LearnView: View {
     private var circleSize: CGFloat { model.showing == .modes ? 360 : 320 }
     /// The narrowest the key's text gets beside the circle.
     private static let panelMinimumWidth: CGFloat = 220
+    /// Where the lessons start, for the next lesson's line to scroll to.
+    private static let lessonsID = "lessons"
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
-                Text("Theory and Cards").pageTitleStyle()
-                TheoryLayout(panelMinimumWidth: Self.panelMinimumWidth) {
-                    circle; panelColumn; card
-                }
-                // The picker beside the title, or under it when five views
-                // don't fit beside it, or a column of choices when they
-                // don't fit in a row at all.
-                ViewThatFits(in: .horizontal) {
-                    HStack {
-                        neckTitle.fixedSize()
-                        Spacer()
-                        neckPicker.pickerStyle(.segmented)
-                    }
-                    VStack(alignment: .leading, spacing: 8) {
-                        neckTitle
-                        neckPicker.pickerStyle(.segmented)
-                    }
-                    VStack(alignment: .leading, spacing: 8) {
-                        neckTitle
-                        neckPicker.pickerStyle(.radioGroup)
-                    }
-                }
-                if let place = model.cardPlace {
-                    cardBoard(place)
-                    Text(
-                        model.isShowingAnswer
-                            ? "Choose another deck to see all of \(model.pageName) on the neck."
-                            : "Note names are hidden until you show the answer."
-                    )
-                } else {
-                    board
-                    if let legend = model.neckLegend {
-                        Text(legend).fixedSize(horizontal: false, vertical: true)
-                    }
-                }
-                Lessons(model: model)
-            }
-            .padding(24)
+        ScrollViewReader { scroller in
+            ScrollView { page(scroller) }
         }
         .navigationTitle("Theory and Cards")
         // The page's two views, switched where a Mac app switches views:
@@ -94,6 +59,55 @@ struct LearnView: View {
             guard !Task.isCancelled else { return }
             songKeys = keys
         }
+    }
+
+    /// The page, the next lesson named at its top: the lessons sit under
+    /// the circle, the card and the neck, past the fold of most windows.
+    private func page(_ scroller: ScrollViewProxy) -> some View {
+        VStack(alignment: .leading, spacing: 18) {
+            Text("Theory and Cards").pageTitleStyle()
+            NextLesson(model: model) {
+                withAnimation(reduceMotion ? nil : .default) {
+                    scroller.scrollTo(Self.lessonsID, anchor: .top)
+                }
+            }
+            TheoryLayout(panelMinimumWidth: Self.panelMinimumWidth) {
+                circle; panelColumn; card
+            }
+            // The picker beside the title, or under it when five views
+            // don't fit beside it, or a column of choices when they
+            // don't fit in a row at all.
+            ViewThatFits(in: .horizontal) {
+                HStack {
+                    neckTitle.fixedSize()
+                    Spacer()
+                    neckPicker.pickerStyle(.segmented)
+                }
+                VStack(alignment: .leading, spacing: 8) {
+                    neckTitle
+                    neckPicker.pickerStyle(.segmented)
+                }
+                VStack(alignment: .leading, spacing: 8) {
+                    neckTitle
+                    neckPicker.pickerStyle(.radioGroup)
+                }
+            }
+            if let place = model.cardPlace {
+                cardBoard(place)
+                Text(
+                    model.isShowingAnswer
+                        ? "Choose another deck to see all of \(model.pageName) on the neck."
+                        : "Note names are hidden until you show the answer."
+                )
+            } else {
+                board
+                if let legend = model.neckLegend {
+                    Text(legend).fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            Lessons(model: model).id(Self.lessonsID)
+        }
+        .padding(24)
     }
 
     @ViewBuilder
