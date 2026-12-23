@@ -1,8 +1,10 @@
+import CryptoKit
 import Foundation
 import Journal
 
 /// Each report's reply as it was last sent, kept in the reviewer's library
-/// by the report's identity: a report opened again goes on from it, so
+/// by the report's identity, apart for each reviewer, so one never goes
+/// on from, nor sends, another's comments: a report opened again goes on from it, so
 /// every comment and mark keeps the identity it was first sent with, and
 /// the reply sent again is taken in once. Beside it, the reply as written
 /// since, sent or not, as a Mac app keeps a draft: the window closing or
@@ -10,22 +12,37 @@ import Journal
 public struct ReplyDrafts: Sendable {
     /// Where the replies are kept.
     public let folder: URL
+    /// Who writes the replies kept here, as they sign them.
+    public let reviewer: String
     /// The folder that must be there for a reply missing from `folder`
     /// to be none: the library, which is gone with its drive unplugged,
     /// when its replies may yet be there.
     private let library: URL
 
-    /// The replies kept in `folder`, which is in the folder that stands
-    /// for their library.
-    public init(folder: URL) {
+    /// The replies `reviewer` writes, kept in `folder`, which is in the
+    /// folder that stands for their library.
+    public init(folder: URL, reviewer: String) {
         self.folder = folder
+        self.reviewer = reviewer
         self.library = folder.deletingLastPathComponent()
     }
 
-    /// The replies kept in the library at `library`, beside its journal.
-    public init(inLibrary library: URL) {
-        folder = library.appending(path: ".practicekit/replies", directoryHint: .isDirectory)
+    /// The replies `reviewer` writes, kept in the library at `library`,
+    /// beside its journal, in a folder of their own.
+    public init(inLibrary library: URL, reviewer: String) {
+        folder = library.appending(
+            path: ".practicekit/replies/\(Self.folderName(of: reviewer))",
+            directoryHint: .isDirectory)
+        self.reviewer = reviewer
         self.library = library
+    }
+
+    /// The name of `reviewer`'s folder: their name's SHA-256 in hex, which
+    /// any name, however long, can be written as in 64 characters, and
+    /// which two names differing only in case, one folder on a Mac's
+    /// disk, never share.
+    private static func folderName(of reviewer: String) -> String {
+        SHA256.hash(data: Data(reviewer.utf8)).map { String(format: "%02x", $0) }.joined()
     }
 
     /// Why the reply kept for a report wasn't read.

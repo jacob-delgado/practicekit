@@ -63,6 +63,22 @@ public final class ReviewModel {
     /// The reply as written before, when it couldn't be gone on from.
     public var writtenProblem: WrittenProblem? { writtenHere.problem }
 
+    /// A reply's identity: the report it answers and who writes it, each
+    /// reviewer's reply being their own.
+    public struct ReplyID: Hashable, Sendable {
+        /// The report it answers.
+        public let report: UUID
+        /// Who writes it, as they sign it.
+        public let reviewer: String
+    }
+
+    /// The reply's identity, once the report is read; nil in a preview,
+    /// which keeps no replies.
+    public var replyID: ReplyID? {
+        guard let report, let drafts else { return nil }
+        return ReplyID(report: report.id, reviewer: drafts.reviewer)
+    }
+
     /// The report under review, once read.
     public var report: PracticeReport? {
         if case .reviewing(let report, _) = state { report } else { nil }

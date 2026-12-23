@@ -85,6 +85,37 @@ struct ReviewsAtQuitTests {
         #expect(reviews.showing.isEmpty)
     }
 
+    @Test func aReplyNotKeptGoesOnWhenItsReviewerIsChosenAgain() throws {
+        // Arrange: Ms. Lee's comment not kept, then Mr. Park chosen
+        let opened = try OpenedReport()
+        defer { try? FileManager.default.removeItem(at: opened.root) }
+        var reviews = ReviewsAtQuit()
+        let replies = opened.replies()
+        let lee = replies.reply(by: OpenedReport.reviewer)
+        lee.read()
+        reviews.join(lee)
+        try "in the way".write(to: opened.drafts.folder, atomically: true, encoding: .utf8)
+        lee.draft[day: Self.monday] = "Lovely tone."
+        lee.keepWhatWaits()
+        reviews.closed(lee)
+        let park = replies.reply(by: "Mr. Park")
+        park.read()
+        reviews.join(park)
+        reviews.closed(park)
+
+        // Act: Ms. Lee chosen again
+        let again = replies.reply(by: OpenedReport.reviewer)
+        again.read()
+        reviews.join(again)
+
+        // Assert: her comment goes on, and Quit asks about it
+        #expect(again.draft[day: Self.monday] == "Lovely tone.")
+        #expect(
+            reviews.all.contains {
+                $0.lostAtQuit != nil && $0.draft[day: Self.monday] == "Lovely tone."
+            })
+    }
+
     @Test func quitNeverKeepsAClosedReplyOverACopyNowANewerVersions() throws {
         // Arrange: a reply sent over one unreadable while its folder took
         // no changes, its window closed, then that copy a newer version's

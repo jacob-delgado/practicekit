@@ -16,8 +16,12 @@ struct OpenedReport {
     /// The week the report is of.
     static let week = DateInterval(start: monday - 86_400, duration: 8 * 86_400)
 
+    /// Who reviews the report, unless a test names another.
+    static let reviewer = "Ms. Lee"
+
     let root: URL
     let report: PracticeReport
+    /// Where the reviewer's replies to the report are kept.
     let drafts: ReplyDrafts
 
     /// Where drives are mounted, as `/Volumes` is: nothing but a drive
@@ -31,8 +35,9 @@ struct OpenedReport {
     init() throws {
         root = FileManager.default.temporaryDirectory.appending(
             path: "ReviewModel-\(UUID().uuidString)", directoryHint: .isDirectory)
-        drafts = ReplyDrafts(inLibrary: root.appending(path: "Volumes/Library"))
-        // The library's own folder, where its journal is kept.
+        drafts = ReplyDrafts(
+            inLibrary: root.appending(path: "Volumes/Library"), reviewer: OpenedReport.reviewer)
+        // The folder the replies' own is in, in the library.
         try FileManager.default.createDirectory(
             at: drafts.folder.deletingLastPathComponent(), withIntermediateDirectories: true)
         let journal = try Journal.inMemory(knowing: basketCase)
@@ -44,9 +49,18 @@ struct OpenedReport {
         report = try PracticeReport.make(from: journal, for: sam, in: OpenedReport.week)
     }
 
-    /// The window on the report, its replies kept in `drafts`.
-    func model() -> ReviewModel {
-        ReviewModel(url: root, readReport: { [report] _ in report }, drafts: drafts)
+    /// The window on the report, `reviewer` writing the reply: its
+    /// replies kept in `drafts`, or in `reviewer`'s own.
+    func model(reviewer: String = OpenedReport.reviewer) -> ReviewModel {
+        ReviewModel(
+            url: root, readReport: { [report] _ in report },
+            drafts: ReplyDrafts(inLibrary: library, reviewer: reviewer))
+    }
+
+    /// A review window's replies to the report, each reviewer's kept in
+    /// their own folder in the library.
+    func replies() -> RepliesByReviewer {
+        RepliesByReviewer(url: root, readReport: { [report] _ in report }, library: library)
     }
 
     /// Where the reply to the report as sent is kept.

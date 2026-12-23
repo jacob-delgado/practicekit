@@ -96,10 +96,10 @@ struct PracticeKitApp: App {
         WindowGroup("Review", id: "review", for: URL.self) { $url in
             if let url {
                 WhileJournalOpen(host: host, updates: updates) { opened in
-                    ReviewView(
+                    ReviewWindow(
                         url: url, people: opened.people,
-                        checkForUpdates: updates.isAvailable ? { updates.check() } : nil,
-                        drafts: ReplyDrafts(inLibrary: OpenLibrary.current().location.folder))
+                        library: OpenLibrary.current().location.folder,
+                        checkForUpdates: updates.isAvailable ? { updates.check() } : nil)
                 }
             }
         }

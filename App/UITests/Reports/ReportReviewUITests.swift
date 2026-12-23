@@ -251,15 +251,14 @@ final class ReportReviewUITests: UITestCase {
         // Act
         let review = reviewThisWeek(in: app)
 
-        // Assert: signed as them, nothing asks for a name, and it can go
+        // Assert: theirs, nothing asks for a name, and it can go
         XCTAssertTrue(review.appears(within: 10))
         let send = review.buttons["Send Reply…"]
         XCTAssertTrue(send.appears(within: 5))
-        let signed = review.staticTexts.matching(
-            NSPredicate(
-                format: "label BEGINSWITH %@ OR value BEGINSWITH %@", "Signed as \(name).",
-                "Signed as \(name)."))
-        XCTAssertTrue(signed.firstMatch.appears(within: 5), "signed as \(name)")
+        let theirs = "This is \(name)'s reply."
+        let said = review.staticTexts.matching(
+            NSPredicate(format: "label BEGINSWITH %@ OR value BEGINSWITH %@", theirs, theirs))
+        XCTAssertTrue(said.firstMatch.appears(within: 5), "said to be \(name)'s")
         XCTAssertFalse(review.textFields["Your name"].exists)
         XCTAssertTrue(send.isEnabled)
     }
