@@ -231,6 +231,8 @@ final class GoalsUITests: UITestCase {
         try app.auditAccessibility()
     }
 
+    /// Along the way, Add a Goal's popover passes the audit while open,
+    /// its note on the song's missing tempo showing.
     @MainActor
     func testATempoGoalOnASongWithNoTempoIsAShareOfFullSpeed() throws {
         // Arrange: Song Parts, whose tempo wasn't found, chosen
@@ -244,13 +246,15 @@ final class GoalsUITests: UITestCase {
         // Act: a tempo goal
         app.popovers.radioButtons["Tempo"].click()
 
-        // Assert: asked as a share of full speed, saying why
+        // Assert: asked as a share of full speed, saying why, which passes
+        // the audit open
         let target = app.popovers.textFields["5 clean in a row at … % of full speed"]
         XCTAssertTrue(target.appears(within: 5))
         let why =
             "Song Parts has no tempo yet, so this goal is a share of full speed. "
             + "Set its tempo in the player (Set Tempo…) to aim at a BPM."
         XCTAssertTrue(app.popovers.staticTexts[why].exists)
+        try app.auditAccessibility()
 
         // Act: 80 of it
         target.doubleClick()
