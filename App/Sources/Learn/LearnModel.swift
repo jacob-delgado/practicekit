@@ -135,14 +135,14 @@ final class LearnModel {
         let lessons = try journal.theoryLessonsDone(for: person)
         let scales = Set(
             try journal.scaleProgress(for: person).filter { $0.value.passedAt != nil }.keys)
-        show(standings)
+        showCardStandings(standings)
         lessonsDone = lessons
         scalesPassed = scales
     }
 
     /// Reads where each of `person`'s answered cards stands, and shows it.
     private func readCardStandings(for person: Person, from journal: Journal) throws {
-        show(try Self.cardStandings(of: person, in: journal))
+        showCardStandings(try Self.cardStandings(of: person, in: journal))
     }
 
     /// Where each of `person`'s answered cards stands in `journal`.
@@ -155,9 +155,9 @@ final class LearnModel {
 
     /// The person's cards read as `standings`: the card that couldn't be
     /// asked while they were unread is asked.
-    private func show(_ standings: [String: Leitner.Standing]) {
+    private func showCardStandings(_ standings: [String: Leitner.Standing]) {
         cardStandings = .read(standings)
-        deal = deal.read(cardStandings, beside: page, now: .now)
+        deal = deal.cardsRead(as: cardStandings, beside: page, now: .now)
     }
 
     /// The card's Try Again: reads the person's cards again, after they
@@ -198,7 +198,7 @@ final class LearnModel {
     /// Every change of view is the person's, by the switch, the View
     /// menu, Show Its Modes or a lesson, so it is kept as where they left
     /// the page.
-    func show(_ showing: Showing) {
+    func showView(_ showing: Showing) {
         guard showing != self.showing else { return }
         turn(to: page.showing(showing))
         if let person { viewChoices.keep(showing, for: person.id) }
@@ -250,7 +250,7 @@ final class LearnModel {
     func chooseLesson(_ index: Int) {
         guard lessons.indices.contains(index) else { return }
         lessonIndex = index
-        show(lessons[index].chapter)
+        showView(lessons[index].chapter)
     }
 
     /// Whether `lesson` is done, next, or neither.
@@ -287,7 +287,7 @@ final class LearnModel {
     /// Shows the mode a lesson's button plays, on the Modes page, without
     /// its chord: the button's own sound starts.
     func showMode(_ scale: ModalScale) {
-        show(.modes)
+        showView(.modes)
         turn(to: .modes(scale))
     }
 

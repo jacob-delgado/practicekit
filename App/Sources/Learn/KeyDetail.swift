@@ -78,7 +78,7 @@ struct KeyDetail: View {
                     "Hear "
                         + cadence.map { Spelling.spoken(chord: $0.chord, as: $0.name) }
                         .joined(separator: ", "))
-                Button("Show Its Modes") { model.show(.modes) }
+                Button("Show Its Modes") { model.showView(.modes) }
             }
             songList("Your songs that use \(shown.everydayName)’s notes", songs) {
                 $0.everydayName
