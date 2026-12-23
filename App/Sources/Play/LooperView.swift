@@ -174,15 +174,16 @@ struct LooperView: View {
         }
     }
 
-    /// What a stopped looper keeps, and the way on: "Stopped. Your 2
-    /// layers are kept: Start Looper plays them from the top, and Clear
-    /// removes them."
+    /// What a stopped looper keeps, the way on, and why the tempo and
+    /// length above are dimmed: "Stopped. Your 2 layers are kept: Start
+    /// Looper plays them from the top. Clear them to change the tempo or
+    /// length."
     static func stopped(layers: Int) -> String {
         layers == 1
-            ? "Stopped. Your 1 layer is kept: Start Looper plays it from the top, and Clear "
-                + "removes it."
-            : "Stopped. Your \(layers) layers are kept: Start Looper plays them from the top, "
-                + "and Clear removes them."
+            ? "Stopped. Your 1 layer is kept: Start Looper plays it from the top. Clear it to "
+                + "change the tempo or length."
+            : "Stopped. Your \(layers) layers are kept: Start Looper plays them from the top. "
+                + "Clear them to change the tempo or length."
     }
 }
 
