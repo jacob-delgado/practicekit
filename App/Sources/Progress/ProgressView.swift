@@ -26,6 +26,7 @@ struct PracticeProgressView: View {
             case .read: page
             }
         }
+        .navigationTitle("Progress")
         .task { model.refresh() }
         .onDisappear { model.stopReading() }
     }

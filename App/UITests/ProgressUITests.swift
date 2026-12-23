@@ -1,6 +1,7 @@
 import XCTest
 
 final class ProgressUITests: UITestCase {
+    /// Along the way, the window is titled for the page it shows.
     @MainActor
     func testWithNoPracticeYetProgressOffersToStartASession() throws {
         // Arrange
@@ -13,6 +14,7 @@ final class ProgressUITests: UITestCase {
         // Assert: one empty state in place of empty charts
         XCTAssertTrue(app.staticTexts["No Practice Yet"].appears(within: 5))
         XCTAssertFalse(app.staticTexts["Are you getting better?"].exists)
+        XCTAssertTrue(app.windows["Progress"].appears(within: 5), "the window titled Progress")
         try app.auditAccessibility()
 
         // Act: start
