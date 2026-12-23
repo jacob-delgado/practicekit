@@ -160,7 +160,7 @@ final class QuitSaves {
             notSaved: problems.lost(by: leaving),
             keptUntilLeft: problems.keptUntilLeft(by: leaving),
             takesSaving: takesSaving,
-            replies: open.compactMap(\.lostAtQuitByReport),
+            replies: open.compactMap(\.lostAtQuitByReply),
             songsImporting: songs.importing,
             songsWaiting: songs.waiting,
             // One running is said over one stopping, as it loses more.
@@ -198,11 +198,13 @@ final class QuitSaves {
 }
 
 extension ReviewModel {
-    /// What quitting now would lose of the reply, known by the report it
-    /// answers, whatever of it is lost; nil with nothing to lose.
-    fileprivate var lostAtQuitByReport: LeavingQuestion.Lost? {
-        guard let lost = lostAtQuit, let report else { return nil }
-        return LeavingQuestion.Lost(lost, ids: [report.id])
+    /// What quitting now would lose of the reply, known by the reply it
+    /// is, to its report by its reviewer, whatever of it is lost: another
+    /// reviewer's reply to the report is another; nil with nothing to
+    /// lose.
+    fileprivate var lostAtQuitByReply: LeavingQuestion.Lost? {
+        guard let lost = lostAtQuit, let reply = replyID else { return nil }
+        return LeavingQuestion.Lost(lost, ids: [reply.uuid])
     }
 
     /// Whether a reply sent, or the reply as written, couldn't be kept on

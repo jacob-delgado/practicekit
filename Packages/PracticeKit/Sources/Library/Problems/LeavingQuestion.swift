@@ -73,7 +73,7 @@ public struct LeavingQuestion: Equatable, Sendable {
         /// Each thing lost, one each, never one for all named alike: a
         /// save that failed, as the failure it is through every try
         /// (``LibraryProblems/lost(by:)``), or a reply, as the report it
-        /// answers.
+        /// answers and who writes it.
         public let ids: Set<UUID>
 
         /// `said`, losing what `ids` are.
