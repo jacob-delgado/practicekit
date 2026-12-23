@@ -70,7 +70,7 @@ public final class RigLooper {
     /// again, before it records any more, the looper leaves out the layer
     /// armed or being recorded, which the guitar no longer reached, and
     /// every Record asked by now: none is asked while the rig is stopped.
-    public func rigStopped() {
+    package func rigStopped() {
         // Before the releasing count: a block that sees the stop sees these.
         shared.recordsAskedByStop.store(control.record, ordering: .relaxed)
         shared.rigStops.wrappingAdd(1, ordering: .releasing)
@@ -79,15 +79,16 @@ public final class RigLooper {
     /// Starts capturing afresh, as the rig's engine starts again or is
     /// rewired: the next block's time sets where it lands, and what the
     /// ring held from before is left unread.
-    public func restartCapture() {
+    package func restartCapture() {
         shared.firstHost.store(0, ordering: .releasing)
     }
 
-    /// Renders `frames` through the looper's own render block, the block
-    /// heard at host time `hostTime`, and returns them: for tests, which
-    /// open no device. A block rendered offline carries no host time, and
-    /// the guitar captured is placed by it.
-    public func renderOffline(frames: Int, atHostTime hostTime: UInt64) -> [Float] {
+    /// Renders `frames` through the looper's own render block, on the
+    /// caller's thread, and returns them: for tests, which open no device.
+    /// Elsewhere a block rendered offline carries no host time; this one is
+    /// given `hostTime`, which places the guitar captured. Never called on a
+    /// looper a running engine renders, whose render thread owns the track.
+    package func renderOffline(frames: Int, atHostTime hostTime: UInt64) -> [Float] {
         var out = [Float](repeating: 0, count: frames)
         var time = Self.timeStamp(hostTime)
         var isSilence = ObjCBool(false)
@@ -104,9 +105,9 @@ public final class RigLooper {
     }
 
     /// Hands `samples` to the looper's capture of the guitar as it comes
-    /// in, through its own receiver block, the block arriving at host time
-    /// `hostTime`: for tests, which open no input.
-    public func receiveOffline(_ samples: [Float], atHostTime hostTime: UInt64) {
+    /// in, through its own receiver block on the caller's thread, the block
+    /// arriving at host time `hostTime`: for tests, which open no input.
+    package func receiveOffline(_ samples: [Float], atHostTime hostTime: UInt64) {
         var time = Self.timeStamp(hostTime)
         let receive = shared.receiverBlock()
         var copy = samples
@@ -131,7 +132,9 @@ public final class RigLooper {
 /// What the main actor, the input thread and the render thread share.
 /// `control`, `groove`, the ring and the atomics are synchronized; the
 /// track, the capture position and the stops taken up are touched only by
-/// the render thread.
+/// the render thread, or, out of any engine, by the offline seam
+/// (`RigLooper.renderOffline`, `receiveOffline`) on its caller's thread,
+/// for tests.
 final class LooperShared: @unchecked Sendable {
     let control = Mutex(LooperControl())
     let groove = Mutex<[Float]?>(nil)
