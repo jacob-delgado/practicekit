@@ -219,7 +219,9 @@
         private static func names(_ list: Substring?) -> [String] {
             (list ?? "").split(separator: ";").map(String.init)
         }
+    }
 
+    extension UITestLibrary {
         /// Keeps the test's songs in `journal`, as their imports would
         /// have, but those it knows already, from the launch before a
         /// relaunch: each titled with its name, as an import titles a
