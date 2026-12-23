@@ -357,7 +357,12 @@ The root's binding references apply; these are the decisions already made:
 - **Every command has a menu item**, and every keyboard shortcut appears in
   the menu bar (`.commands`). Space plays and pauses; `[` and `]` set the
   loop; arrow keys nudge speed. Page-turner pedals send key presses, so they
-  work through the same shortcuts.
+  work through the same shortcuts. A question's answer keys are the
+  Answer menu's (`AnswerCommands`: the Daily Quiz's 1 to 4, T and F, the
+  ear check's 1 and 2), each named for the answer it gives and dimmed
+  while no question in front asks; a view publishes its answers
+  (`\.answers`) and gives its buttons no shortcut of their own, as the
+  flash card leaves its keys to the Cards menu.
 - **A submenu's title stays available; its items dim.** The HIG asks it
   (*Menus*, Submenus: a submenu "remains available even when its nested
   menu items are unavailable", so people can open it and learn what it

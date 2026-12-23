@@ -37,17 +37,17 @@ struct QuizQuestionView: View {
     }
 }
 
-/// The choices as buttons, keyed 1 to 4 (T and F for True/False); after
-/// answering, the right one is marked, and a wrong pick too.
+/// The choices as buttons, keyed 1 to 4 (T and F for True/False) in the
+/// Answer menu; after answering, the right one is marked, and a wrong pick
+/// too.
 private struct Choices: View {
     let model: QuizModel
     let asked: QuizRun.Asked
 
     var body: some View {
-        let isTrueFalse = asked.item.question.format == .trueFalse
         VStack(alignment: .leading, spacing: 8) {
             ForEach(Array(asked.item.choices.enumerated()), id: \.offset) { index, choice in
-                let key = isTrueFalse ? (index == 0 ? "T" : "F") : "\(index + 1)"
+                let key = key(of: index)
                 if asked.outcome == nil {
                     Button {
                         model.answer(index)
@@ -55,7 +55,6 @@ private struct Choices: View {
                         row(key, choice, index)
                     }
                     .buttonStyle(.bordered)
-                    .keyboardShortcut(KeyEquivalent(Character(key.lowercased())), modifiers: [])
                     .accessibilityLabel(choice)
                     .accessibilityHint("Key \(key)")
                     .accessibilityIdentifier(identifier(index))
@@ -70,6 +69,23 @@ private struct Choices: View {
                 }
             }
         }
+        .focusedSceneValue(\.answers, asked.outcome == nil ? answers : nil)
+    }
+
+    /// The key that gives choice `index`: 1 to 4, or T and F.
+    private func key(of index: Int) -> String {
+        guard asked.item.question.format == .trueFalse else { return "\(index + 1)" }
+        return index == 0 ? "T" : "F"
+    }
+
+    /// Each choice for the Answer menu, under its key.
+    private var answers: AnswerKeys {
+        AnswerKeys(
+            answers: asked.item.choices.enumerated().map { index, choice in
+                AnswerKeys.Answer(
+                    key: Character(key(of: index).lowercased()), title: choice,
+                    give: { [model] in model.answer(index) })
+            })
     }
 
     private func row(_ key: String, _ choice: String, _ index: Int) -> some View {

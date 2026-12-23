@@ -30,6 +30,8 @@ final class QuizUITests: UITestCase {
 
     /// Three questions answered right each wait for Next, their answers
     /// shown; then a miss shows the answer and why, and Return goes on.
+    /// Along the way, the miss is answered from the Answer menu, which
+    /// holds each choice under its key.
     @MainActor
     func testAnAnswerWaitsForNextAndAMissShowsWhy() throws {
         // Arrange: Return starts the quiz
@@ -65,9 +67,15 @@ final class QuizUITests: UITestCase {
             )
             .firstMatch.appears(within: 5))
         XCTAssertTrue(wrongChoice(app).appears(within: 5))
+        let wrong = wrongChoice(app).label
+        let answerMenu = app.menuBars.menuBarItems["Answer"]
 
-        // Act: the fourth missed
-        wrongChoice(app).click()
+        // Act: the fourth missed, from the Answer menu
+        answerMenu.click()
+        let item = answerMenu.menuItems[wrong]
+        XCTAssertTrue(item.appears(within: 5), "the choice \(wrong), in the Answer menu")
+        XCTAssertTrue(item.isEnabled, "the choice \(wrong), offered while it can be answered")
+        item.click()
 
         // Assert: the answer, why, and on to the next by Return
         let missed = app.staticTexts.matching(

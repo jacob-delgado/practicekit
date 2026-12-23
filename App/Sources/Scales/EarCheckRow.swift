@@ -61,10 +61,22 @@ struct EarCheckRow: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Ear check")
+        .focusedSceneValue(\.answers, check?.playing != nil ? answerKeys : nil)
     }
 
-    /// The two answers in their order, each with its key, 1 and 2 as the
-    /// Daily Quiz's choices are keyed, for a hand on the guitar.
+    /// The two answers for the Answer menu, under their keys.
+    private var answerKeys: AnswerKeys {
+        AnswerKeys(
+            answers: Self.answers.map { choice in
+                AnswerKeys.Answer(
+                    key: choice.key, title: name(choice.sound).titleCased,
+                    give: { answer(choice.sound) })
+            })
+    }
+
+    /// The two answers in their order, each with its key in the Answer
+    /// menu, 1 and 2 as the Daily Quiz's choices are keyed, for a hand on
+    /// the guitar.
     private static let answers: [(sound: EarCheck.Sound, key: Character)] = [
         (.majorOrMinor, "1"), (.mode, "2"),
     ]
@@ -73,7 +85,6 @@ struct EarCheckRow: View {
     private func answerButton(_ sound: EarCheck.Sound, key: Character) -> some View {
         HStack(spacing: 4) {
             Button(name(sound).titleCased) { answer(sound) }
-                .keyboardShortcut(KeyEquivalent(key), modifiers: [])
                 .help("\(name(sound).titleCased) (\(String(key)))")
                 .accessibilityHint("Or press \(String(key)).")
                 .accessibilityIdentifier(identifier(sound))

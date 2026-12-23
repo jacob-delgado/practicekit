@@ -88,6 +88,7 @@ struct PracticeKitApp: App {
             RigCommands()
             SessionCommands()
             LearnCommands()
+            AnswerCommands()
             FindCommand()
         }
         // A report opened for review, in its own window.

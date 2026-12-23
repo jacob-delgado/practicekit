@@ -1,8 +1,8 @@
 import XCTest
 
-/// A mode's ear check in the scale step: graded, answered by button or
-/// key, missed with what to listen for, and ended when another scale is
-/// chosen.
+/// A mode's ear check in the scale step: graded, answered by button, key
+/// or the Answer menu, missed with what to listen for, and ended when
+/// another scale is chosen.
 final class EarCheckUITests: UITestCase {
     @MainActor
     func testTheEarCheckIsGradedAndGivesTheClickBack() throws {
@@ -32,8 +32,9 @@ final class EarCheckUITests: UITestCase {
         XCTAssertTrue(bar.buttons["Stop the Click"].appears(within: 5))
     }
 
-    /// Along the way, a round is answered by its key, as a hand on the
-    /// guitar answers it.
+    /// Along the way, a round is answered from the Answer menu, which
+    /// names each answer under its key, and one by its key, as a hand on
+    /// the guitar answers it.
     @MainActor
     func testAnEarCheckStartedOnOneModeEndsWhenAnotherIsChosen() throws {
         // Arrange: G Mixolydian's ear check started
@@ -44,13 +45,26 @@ final class EarCheckUITests: UITestCase {
         ear.buttons["Start the Ear Check"].click()
         XCTAssertTrue(ear.buttons["ear-right-choice"].appears(within: 5))
 
-        // Act: round 1 answered by its key, 2 for G Mixolydian
-        app.typeKey("2", modifierFlags: [])
+        // Act: round 1 answered from the Answer menu
+        let answerMenu = app.menuBars.menuBarItems["Answer"]
+        answerMenu.click()
+        let mixolydian = answerMenu.menuItems["G Mixolydian"]
+        XCTAssertTrue(mixolydian.appears(within: 5), "G Mixolydian, in the Answer menu")
+        XCTAssertTrue(mixolydian.isEnabled, "G Mixolydian, offered while a round asks")
+        mixolydian.click()
 
         // Assert: on to round 2, round 1 said
-        let secondRound = ear.saying(beginning: "Round 2 of 10: which did you hear?")
-        XCTAssertTrue(secondRound.appears(within: 5))
+        XCTAssertTrue(
+            ear.saying(beginning: "Round 2 of 10: which did you hear?").appears(within: 5))
         XCTAssertTrue(ear.saying(beginning: "Round 1: ").exists)
+
+        // Act: round 2 answered by its key, 2 for G Mixolydian
+        app.typeKey("2", modifierFlags: [])
+
+        // Assert: on to round 3, round 2 said
+        let thirdRound = ear.saying(beginning: "Round 3 of 10: which did you hear?")
+        XCTAssertTrue(thirdRound.appears(within: 5))
+        XCTAssertTrue(ear.saying(beginning: "Round 2: ").exists)
 
         // Act: A Dorian chosen in the step
         app.buttons["Choose Scale…"].click()
@@ -63,7 +77,7 @@ final class EarCheckUITests: UITestCase {
         // Assert: A Dorian's own check, not yet started
         XCTAssertTrue(app.staticTexts["A Dorian"].appears(within: 10))
         XCTAssertTrue(ear.buttons["Start the Ear Check"].appears(within: 5))
-        XCTAssertFalse(secondRound.exists)
+        XCTAssertFalse(thirdRound.exists)
     }
 
     /// A missed check names the note to listen for, with the two scales'
