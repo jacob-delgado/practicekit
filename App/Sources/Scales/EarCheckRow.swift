@@ -33,7 +33,7 @@ struct EarCheckRow: View {
                 Text(status)
                 Spacer()
                 if check?.playing == nil {
-                    Button("Start the Ear Check", action: start)
+                    Button(startTitle, action: start)
                 }
             }
             if let answered = check?.lastAnswered {
@@ -64,10 +64,19 @@ struct EarCheckRow: View {
         case .done(let right) where right >= EarCheck.needed:
             "Ear: \(right) of \(rounds) right. Passed."
         case .done(let right):
-            "Ear: \(right) of \(rounds). Try again another day; it needs \(EarCheck.needed)."
+            "Ear: \(right) of \(rounds) right; it needs \(EarCheck.needed). Hear the two again, then try again."
+        case nil where isPassed:
+            "Ear: passed. You told \(name(.majorOrMinor)) from \(name(.mode))."
         case nil:
             step.describe(.ear)
         }
+    }
+
+    /// What the button that starts a check says: missed, it is tried
+    /// again, as the sentence beside it says; passed, checked again.
+    private var startTitle: String {
+        if case .done(let right) = check?.state, right < EarCheck.needed { return "Try Again" }
+        return isPassed ? "Check Again" : "Start the Ear Check"
     }
 
     /// "G major" or "G Mixolydian".
@@ -187,6 +196,6 @@ private func earCheck(right: Int, wrong: Int = 0) -> EarCheck {
     earCheckPreview(passed: true, check: earCheck(right: 9, wrong: 1))
 }
 
-#Preview("G Mixolydian, 7 of 10 right: try another day") {
+#Preview("G Mixolydian, 7 of 10 right: try again") {
     earCheckPreview(passed: false, check: earCheck(right: 7, wrong: 3))
 }
