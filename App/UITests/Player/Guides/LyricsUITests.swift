@@ -105,9 +105,19 @@ final class LyricsUITests: UITestCase {
         // Act
         removeLyrics(in: app)
 
-        // Assert
+        // Assert: and Edit › Undo is said to bring them back
         XCTAssertTrue(app.buttons["Look Up Lyrics"].appears(within: 5))
         XCTAssertFalse(app.staticTexts["First line"].exists)
+        XCTAssertTrue(undoLine(in: app).appears(within: 5), "Undo said")
+    }
+
+    /// The panel's line saying Edit › Undo brings removed lyrics back.
+    @MainActor
+    private func undoLine(in app: XCUIApplication) -> XCUIElement {
+        let said = "Edit › Undo Remove Lyrics (⌘Z) brings them back."
+        return app.staticTexts.matching(
+            NSPredicate(format: "label == %@ OR value == %@", said, said)
+        ).firstMatch
     }
 
     /// Edit › Undo Remove Lyrics keeps them again, and Redo removes them
@@ -147,11 +157,13 @@ final class LyricsUITests: UITestCase {
         app.typeKey("l", modifierFlags: [.command, .option])
 
         // Assert: still removed, and not being looked up, which would
-        // turn Look Up Lyrics off until the lines came
+        // turn Look Up Lyrics off until the lines came; Undo, gone with
+        // the song, isn't said
         let lookUp = app.buttons["Look Up Lyrics"]
         XCTAssertTrue(lookUp.appears(within: 5))
         XCTAssertTrue(lookUp.isEnabled, "not looking them up")
         XCTAssertFalse(app.staticTexts["First line"].exists)
+        XCTAssertFalse(undoLine(in: app).exists, "Undo said once it's gone")
     }
 
     /// Lyrics kept since the song opened without them, by another window,

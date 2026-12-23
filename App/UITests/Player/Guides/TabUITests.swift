@@ -115,23 +115,34 @@ final class TabUITests: UITestCase {
     }
 
     /// Edit › Undo Remove Tab puts the tab back from the Trash, its bars as
-    /// they were, and Redo removes it again.
+    /// they were, and Redo removes it again; meanwhile the panel says
+    /// Undo brings it back.
     @MainActor
     func testUndoPutsARemovedTabBackAndRedoRemovesItAgain() throws {
-        // Arrange: the tab removed from its menu
+        // Arrange
         let app = openTab()
         let tab = app.descendants(matching: .any)["Chart: Tab"]
         XCTAssertTrue(tab.appears(within: 5))
+
+        // Act: Remove Tab, from the tab's menu
         tab.rightClick()
         app.windows.firstMatch.menuItems["Remove Tab"].click()
+
+        // Assert: removed, the panel saying the way back
         XCTAssertTrue(app.buttons["Import Tab…"].appears(within: 5))
+        let undoSaid = "Edit › Undo Remove Tab (⌘Z) brings it back."
+        let undoLine = app.staticTexts.matching(
+            NSPredicate(format: "label == %@ OR value == %@", undoSaid, undoSaid)
+        ).firstMatch
+        XCTAssertTrue(undoLine.appears(within: 5), undoSaid)
 
         // Act: Undo
         app.typeKey("z", modifierFlags: .command)
 
-        // Assert: the tab back, read from its file
+        // Assert: the tab back, read from its file, and Undo no longer said
         XCTAssertTrue(tab.appears(within: 5), "the tab back")
         XCTAssertTrue(tab.label.hasPrefix("Tab: Bar 1: E string 1"), tab.label)
+        XCTAssertFalse(undoLine.exists)
 
         // Act: Redo
         app.typeKey("z", modifierFlags: [.command, .shift])
