@@ -50,7 +50,10 @@ the rules are about never leaving it half-written.
   old tracks, are put aside before the journal names the new, then go to
   the Trash, named by the song's title; a disk without one keeps them
   aside in the song's folder (`SongFolder.earlierMixes(in:)`), where
-  Export never counts them as made.
+  Export never counts them as made. The working folder notes where they
+  went (`MixesAside`) until the replacement ends, so after a crash the
+  next sweep puts them back as the song's while the journal names the
+  old tracks, and sends them on to the Trash once it names the new.
 - **Resumable means repeatable.** A song with all four stems is already
   imported (`SongImporter.songInLibrary(from:)`); running again skips it. A song with
   missing stems is redone whole.
@@ -145,7 +148,8 @@ and `SeparatorUITests` check only the screen's glue.
   a folder found whole isn't read again that launch, but is looked for:
   gone, it is `missing`, to be downloaded again.
 - **`ImportStaging`: tracks into place** (`ImportStagingTests`; the
-  sweep, `ImportSweepTests` and `ImportSweepRunTests`; and
+  sweep, `ImportSweepTests`, `ImportSweepRunTests` and
+  `MixesAsideSweepTests`; and
   `SongImporterTests` through the importer). Not a
   machine, but the steps a replacement takes, in *Assemble out of
   sight* above.
