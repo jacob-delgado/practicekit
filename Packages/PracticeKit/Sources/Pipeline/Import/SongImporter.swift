@@ -95,25 +95,41 @@ public struct SongImporter: Sendable {
         case tracksInWithout(Unsaved, song: SavedSong)
     }
 
-    /// What couldn't be saved with a song's new tracks.
+    /// What couldn't be saved with a song's tracks.
     public enum Unsaved: Equatable, Sendable {
-        /// What was found about it, all of it for a new song, so it isn't
-        /// listed until the library is looked at again.
+        /// That a new song is ready: its details are saved, but it isn't
+        /// listed until a look at the library finds its folder, once the
+        /// journal can write.
         case details
-        /// Its artwork.
+        /// The artwork of a song separated again.
         case artwork
 
-        /// The sentence the import screen shows: the new tracks are in,
-        /// what wasn't saved, and the row's command (`again`) to try once
-        /// more.
+        /// Whether the row's command (``ImportQueue/Item/again``) saves
+        /// it: Separate Again writes the artwork, but a song unlisted
+        /// needs only the journal, which says what to do itself.
+        public var canTryAgain: Bool {
+            switch self {
+            case .details: false
+            case .artwork: true
+            }
+        }
+
+        /// The sentence the import screen shows: the tracks are in, what
+        /// wasn't saved, and what saves it: the journal, for a new song,
+        /// or the row's command (`again`), and what that costs.
         public func explanation(naming again: ImportQueue.Again) -> String {
-            let what =
-                switch self {
-                case .details: "its tempo and pitch weren't"
-                case .artwork: "its artwork wasn't"
-                }
-            return
-                "The new tracks are in, but \(what) saved. Choose \(again.name) to try once more."
+            switch self {
+            case .details:
+                // The journal couldn't save, which closes it: every
+                // window shows its screen, whose Try Again opens it
+                // afresh, and that first look at the library lists it.
+                "The song's tracks are in, but it couldn't be added to your songs while your "
+                    + "practice history can't be saved. Once Try Again opens your practice "
+                    + "history, the song is added."
+            case .artwork:
+                "The new tracks are in, but its artwork wasn't saved. \(again.name) saves it, and "
+                    + "takes a few minutes."
+            }
         }
     }
 

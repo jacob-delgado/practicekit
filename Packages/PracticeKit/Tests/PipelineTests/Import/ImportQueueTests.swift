@@ -269,7 +269,40 @@ struct ImportQueueTests {
         #expect(
             SongImporter.Unsaved.artwork.explanation(naming: item.again)
                 == "The new tracks are in, but its artwork wasn't saved. "
-                + "Choose Separate Again to try once more.")
+                + "Separate Again saves it, and takes a few minutes.")
+    }
+
+    /// A new song had no tracks before, never "new" ones, and only its
+    /// journal record wasn't marked ready, as the journal couldn't save:
+    /// opening it again lists the song, so it isn't sent to separate
+    /// again, and the journal's own screen, which a save that failed
+    /// brings, has the Try Again that opens it.
+    @Test func aNewSongInWithoutItsDetailsSaysWhyAndHowItsAdded() {
+        // Act
+        let sentence = SongImporter.Unsaved.details.explanation(
+            naming: .separateAgain(song: "First"))
+
+        // Assert
+        #expect(
+            sentence
+                == "The song's tracks are in, but it couldn't be added to your songs while your "
+                + "practice history can't be saved. Once Try Again opens your practice history, "
+                + "the song is added.")
+    }
+
+    /// Separate Again saves a song's artwork, but not a new song's ready
+    /// mark, which the journal saves: without it, the song is finished
+    /// with, nothing on its row to try.
+    @Test(arguments: [(SongImporter.Unsaved.details, false), (.artwork, true)])
+    func aPartlyImportedSongOffersSeparateAgainOnlyWhereItSavesWhatIsMissing(
+        unsaved: SongImporter.Unsaved, offered: Bool
+    ) {
+        // Arrange
+        let status = ImportQueue.Status.partlyImported(as: "First", without: unsaved, found: nil)
+
+        // Act & Assert
+        #expect(status.canImportAgain == offered)
+        #expect(status.isFinished == !offered)
     }
 
     @Test(arguments: [

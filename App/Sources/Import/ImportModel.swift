@@ -235,10 +235,8 @@ final class ImportModel {
         case .imported(let song):
             await arrived(item, as: song, said: "\(song.title) is in your library.")
         case .partlyImported(let song, let unsaved):
-            await arrived(
-                item, as: song,
-                said: "\(song.title) is in your library. "
-                    + unsaved.explanation(naming: .separateAgain(song: song.title)))
+            let explanation = unsaved.explanation(naming: .separateAgain(song: song.title))
+            await arrived(item, as: song, said: "\(song.title): \(explanation)")
         case .stopped: break
         case .failed(let failure): say(item.announcement(of: failure))
         }

@@ -108,7 +108,10 @@ and `SeparatorUITests` check only the screen's glue.
   what a mode needs travels in it: the progress while it imports, what
   was found once it is in. A song whose new tracks are in, but not all
   that goes with them, is partly imported, never stopped: the library
-  isn't as it was. The person's commands (Stop, Don't Import, Remove from List,
+  isn't as it was. Its row offers Separate Again only where that saves
+  what is missing (`Unsaved.canTryAgain`): a song's artwork, not a new
+  song's ready mark, which the journal's next look at the library
+  writes. The person's commands (Stop, Don't Import, Remove from List,
   Import Again) throw `Refusal` where they don't apply, as a row's
   button is pressed while its song moves on. What the import's work
   reports concerns only the song importing. Stop applies until saving
