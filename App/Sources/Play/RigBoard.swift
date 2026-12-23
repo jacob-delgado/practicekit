@@ -4,8 +4,27 @@ import SwiftUI
 /// A stompbox: its own finish, an LED with On or Off beside it, one row of
 /// knobs, a name plate and a footswitch (docs/design.md, *Play*).
 struct PedalView: View {
+    /// A pedal's enamel, lighter at its top, as each make paints its own.
+    struct Finish {
+        let top: Color
+        let bottom: Color
+
+        static let gate = Finish(
+            top: Color(red: 0.36, green: 0.42, blue: 0.49),
+            bottom: Color(red: 0.24, green: 0.29, blue: 0.35))
+        static let drive = Finish(
+            top: Color(red: 0.24, green: 0.56, blue: 0.35),
+            bottom: Color(red: 0.14, green: 0.38, blue: 0.23))
+        static let echo = Finish(
+            top: Color(red: 0.24, green: 0.41, blue: 0.69),
+            bottom: Color(red: 0.14, green: 0.27, blue: 0.49))
+        static let room = Finish(
+            top: Color(red: 0.46, green: 0.33, blue: 0.66),
+            bottom: Color(red: 0.31, green: 0.20, blue: 0.47))
+    }
+
     let name: String
-    let finish: (Color, Color)
+    let finish: Finish
     @Binding var isOn: Bool
     let knobs: [(String, Binding<Double>)]
 
@@ -58,13 +77,19 @@ struct PedalView: View {
         }
         .padding(12)
         .background(
-            LinearGradient(colors: [finish.0, finish.1], startPoint: .top, endPoint: .bottom),
+            LinearGradient(
+                colors: [finish.top, finish.bottom], startPoint: .top, endPoint: .bottom),
             in: .rect(cornerRadius: 10)
         )
         .opacity(isOn ? 1 : 0.85)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("\(name.capitalized) pedal")
     }
+}
+
+extension Color {
+    /// The board the pedals stand on, dark as a pedalboard's carpet.
+    static let pedalboard = Color(white: 0.2)
 }
 
 /// The amp head (tolex, a gold control panel, a jewel light) over its
@@ -177,11 +202,7 @@ private struct CabinetCorners: View {
     @Previewable @State var rig = Rig(name: "Crunch")
     @Previewable @State var isOn = true
     PedalView(
-        name: "DRIVE",
-        finish: (
-            Color(red: 0.24, green: 0.56, blue: 0.35), Color(red: 0.14, green: 0.38, blue: 0.23)
-        ),
-        isOn: $isOn,
+        name: "DRIVE", finish: .drive, isOn: $isOn,
         knobs: [
             ("Drive", $rig.drive.drive), ("Tone", $rig.drive.tone), ("Level", $rig.drive.level),
         ]
@@ -192,11 +213,8 @@ private struct CabinetCorners: View {
 #Preview("Gate pedal, off") {
     @Previewable @State var rig = Rig(name: "Clean")
     PedalView(
-        name: "GATE",
-        finish: (
-            Color(red: 0.36, green: 0.42, blue: 0.49), Color(red: 0.24, green: 0.29, blue: 0.35)
-        ),
-        isOn: $rig.gate.isOn, knobs: [("Threshold", $rig.gate.threshold)]
+        name: "GATE", finish: .gate, isOn: $rig.gate.isOn,
+        knobs: [("Threshold", $rig.gate.threshold)]
     )
     .padding()
 }
