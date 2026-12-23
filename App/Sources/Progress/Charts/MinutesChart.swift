@@ -11,8 +11,20 @@ struct MinutesChart: View {
     /// The range's days, along the bottom.
     let axis: DayAxis
     /// What it says with no days to draw.
-    var whenEmpty = Self.toStart
+    let whenEmpty: String
     @State private var hovered: Date?
+
+    /// The minutes of `days` along `axis`, saying `whenEmpty` with none;
+    /// `pointedAt`, a day already pointed at, as a preview shows its note.
+    init(
+        days: [ProgressModel.DayMinutes], axis: DayAxis, whenEmpty: String = Self.toStart,
+        pointedAt: Date? = nil
+    ) {
+        self.days = days
+        self.axis = axis
+        self.whenEmpty = whenEmpty
+        _hovered = State(initialValue: pointedAt)
+    }
 
     /// What fills it, for someone who has practiced none.
     static let toStart =
@@ -40,8 +52,10 @@ struct MinutesChart: View {
                         .foregroundStyle(.secondary.opacity(0.5))
                         // A chart mark keeps its label but not a value
                         .accessibilityLabel("Pointed at \(Self.describe(day))")
+                        // Fitted inside the plot: above it, at the right
+                        // edge, the note sat on the axis's name.
                         .annotation(
-                            position: .top, overflowResolution: .init(x: .fit, y: .disabled)
+                            position: .top, overflowResolution: .init(x: .fit, y: .fit)
                         ) {
                             HoverNote(text: Self.describe(day))
                         }
@@ -108,6 +122,33 @@ struct MinutesChart: View {
     )
     .frame(width: 812)
     .padding()
+}
+
+/// A month of practice whose first and last days are its longest, so a
+/// note pointing at either sits at the plot's top corner.
+@MainActor
+private func monthOfPractice(pointedAt: (_ first: Date, _ last: Date) -> Date) -> some View {
+    let today = Calendar.current.startOfDay(for: .now)
+    let days = (0..<30).map { offset in
+        ProgressModel.DayMinutes(
+            day: Calendar.current.date(byAdding: .day, value: offset - 29, to: today) ?? today,
+            practiced: offset == 0 || offset == 29 ? 40 : Double(10 + offset % 5 * 5),
+            planned: 25)
+    }
+    return MinutesChart(
+        days: days, axis: DayAxis(lastDays: 30, dataDays: days.map(\.day), today: .now),
+        pointedAt: pointedAt(days[0].day, days[29].day)
+    )
+    .frame(width: 812)
+    .padding()
+}
+
+#Preview("Pointed at the first day, the longest") {
+    monthOfPractice { first, _ in first }
+}
+
+#Preview("Pointed at today, the longest") {
+    monthOfPractice { _, last in last }
 }
 
 #Preview("No practice yet") {
