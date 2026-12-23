@@ -1,0 +1,50 @@
+import Foundation
+import PracticeVocabulary
+import SwiftData
+
+/// One topic's standing at the end of one ended quiz day: its rating, how
+/// many of its questions were answered so far, and the best rank reached.
+/// Derived from the person's answers by ``QuizStandingsFold``; written
+/// only by `rederiveQuiz`: its columns are set only by ``apply(_:)``, so a
+/// screen reads a few of these instead of every answer. It goes with its
+/// quiz day.
+@Model
+public final class QuizDayStanding {
+    /// The quiz day it ends.
+    public private(set) var quizDay: QuizDay
+    /// The topic, as a ``QuizTopic`` raw value.
+    private(set) var topicValue: String
+    /// The topic's rating after the day's answers.
+    public private(set) var rating = QuizStanding.start.rating
+    /// The topic's questions answered so far.
+    public private(set) var answered = 0
+    /// The best rank the rating has reached so far, as a ``QuizRank`` raw
+    /// value.
+    public private(set) var best = QuizStanding.start.best.rawValue
+
+    /// `topic`'s `standing` at the end of `quizDay`.
+    init(_ standing: QuizStanding, of topic: QuizTopic, endingDay quizDay: QuizDay) {
+        self.quizDay = quizDay
+        topicValue = topic.rawValue
+        apply(standing)
+    }
+
+    /// The topic; nil for one this build doesn't name.
+    public var topic: QuizTopic? { QuizTopic(rawValue: topicValue) }
+
+    /// The standing it keeps.
+    public var standing: QuizStanding {
+        QuizStanding(
+            rating: rating, answered: answered, best: QuizRank(rawValue: best) ?? .beginner)
+    }
+
+    /// Keeps `standing`, the fold's, leaving the row unchanged when it
+    /// holds it already, so a recompute that finds nothing new changes
+    /// nothing.
+    func apply(_ standing: QuizStanding) {
+        guard standing != self.standing else { return }
+        rating = standing.rating
+        answered = standing.answered
+        best = standing.best.rawValue
+    }
+}

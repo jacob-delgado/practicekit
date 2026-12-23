@@ -101,8 +101,11 @@ let package = Package(
                 "Pipeline", "Audio", "Library", "PracticeVocabulary", "Separation", "CLAME",
             ]),
         .target(name: "Journal", dependencies: ["PracticeVocabulary", "Theory"]),
+        // Quiz only as the oracle a quiz day's kept standings must equal
+        // (QuizRating), which Journal itself can't import.
         .testTarget(
-            name: "JournalTests", dependencies: ["Journal", "PracticeVocabulary", "Theory"],
+            name: "JournalTests",
+            dependencies: ["Journal", "PracticeVocabulary", "Quiz", "Theory"],
             // `just journal-shape` writes the listing and the record of
             // versions the shape test reads.
             exclude: ["Shape/journal.shape.txt", "Shape/journal.versions.txt"]),

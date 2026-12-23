@@ -467,12 +467,20 @@ and Progress whether cards come right the first time more often.
 A day's Daily Quiz: written at Start, which uses up the calendar day it
 was started on, and ended when the last question is answered or the
 person leaves it (a quiz still under way from an earlier day ends early,
-as it started). Its answers are its own.
+as it started). Its answers are its own. It also keeps, derived, how many
+answers the day holds; its standings at the day's end are
+`QuizDayStanding` rows.
 
 ### `QuizAnswer`
 
 One question of a day's quiz: which, its topic and rank as the bank had
 them when asked (the bank is tuned between versions), and how it went.
+
+### `QuizDayStanding`
+
+One topic's standing at the end of one quiz day: its rating, how many of
+its questions were answered so far, and the best rank reached. Derived;
+key: quiz day, topic. It goes with its quiz day.
 
 ### `TheoryLessonDone`
 
@@ -581,20 +589,26 @@ changes.
 
 Some answers would otherwise read a person's whole history: the tempo a
 song was held at each day, the day it was first held at full speed, its
-cold runs, its reviews since it came into Can play. The journal keeps
-those answers in rows, or columns, of their own.
+cold runs, its reviews since it came into Can play, and a quiz topic's
+rating. The journal keeps those answers in rows, or columns, of their
+own.
 
-- **They describe ended sessions.** An open one is read from its own
-  rows.
+- **They describe ended sessions and ended quizzes.** An open one is
+  read from its own rows.
 - **Each field has one fold,** a function of the rows it comes from
-  (`DaySummaryFold`, `ReviewFold`), and nothing else writes it.
-- **Every write that touches an ended session recomputes what it
-  touched, in the same save.** That is ending one, saving a loop as a
-  section, a rep, a step's item or a run through written after the
-  end, as Try Again writes one, and a song coming into Can play. No
-  observer or hook does it. A Debug build fails a write that changed a
-  day's sessions, or a song's reviews, and left what is derived of them
-  as it was (`Journal.Failure.derivedFactsNotKept`).
+  (`DaySummaryFold`, `ReviewFold`, `QuizStandingsFold`), and nothing
+  else writes it.
+- **Every write that touches an ended session or quiz recomputes what
+  it touched, in the same save.** That is ending one, saving a loop as
+  a section, a rep, a step's item, a run through or an answer written
+  after the end, as Try Again writes one, and a song coming into Can
+  play. No observer or hook does it. A Debug build fails a write that
+  changed a day's sessions, a song's reviews or a quiz day's answers,
+  and left what is derived of them as it was
+  (`Journal.Failure.derivedFactsNotKept`).
+- **A quiz day's standings are the day before's, with its answers
+  taken in the order asked,** so an answer kept after its day ended
+  moves every ended day after it, and they are all folded again.
 - **A song's reviews are counted on as each session ends,** from what
   its progress keeps, its runs the newest; where they may not be (a
   later session ended already), or as a run through is rated again, a
@@ -612,6 +626,7 @@ those answers in rows, or columns, of their own.
 | --- | --- | --- |
 | `SongDaySummary`, `SectionDaySummary` | the person's ended sessions that day | ending a session; saving a loop as a section; a rep, step, or run through written after the end |
 | `SongProgress.lastWholeReviewAt`, `wholeReviewsStoppedInARow` | whole reviews since `cameIntoCanPlayAt`, in ended sessions | ending a session; rating a run through after the end; a review moved to another song after the end; coming into Can play |
+| `QuizDayStanding`, `QuizDay.answerCount` | the previous ended quiz day's standings and the day's answers | ending a quiz; an answer kept after the end |
 
 Speeds are shares of full speed, so a tempo correction changes no
 derived row: each reads its BPM anew, as runs do.
@@ -647,6 +662,8 @@ insert, and no model declares `#Unique`. The shape listing notes each.
 - `key SongDaySummary (person, song, dayValue)` and
   `key SectionDaySummary (person, song, sectionID, dayValue)`: one
   summary for a person's day of a song, and of a section.
+- `key QuizDayStanding (quizDay, topicValue)`: one standing for a
+  topic at the end of a quiz day.
 - `key reply item (person, replyItemID)`: a reply's item is a person's
   comment, suggestion or item taken back, one row of the three.
 
@@ -748,6 +765,8 @@ combinations their face reads.
   key-shifted only with its speed.
 - `face SectionDaySummary.speeds`: a section's day has a speed held,
   a fastest or a best.
+- `face QuizDayStanding.standing`: a topic and a best rank the quiz
+  names, after no fewer than no answers.
 
 **States.** A row in a state is named only as that state allows.
 
@@ -779,13 +798,19 @@ Each walks rows, and leaves out a person being removed.
 
 **Derived data.** Summaries match their sessions: each is its person's
 ended sessions that day, folded, and each day the fold gives has its
-summary. A song's reviews match its runs through. Each walks rows, and
-leaves out a person being removed.
+summary. A song's reviews match its runs through, and a quiz day's
+standings its person's answers. Each walks rows, and leaves out a
+person being removed.
 
 - `derived SongDaySummary`: a song's days.
 - `derived SectionDaySummary`: a section's days.
 - `derived SongProgress`: a song's reviews, what its person's runs
   through of it in every ended session fold to from scratch.
+- `derived QuizDayStanding`: each ended quiz day's standings, what its
+  person's answers fold to from their first day, one row a topic; a
+  day under way keeps none.
+- `derived QuizDay`: each ended quiz day's answer count, its answers'
+  count; a day under way's is none.
 
 **People.** A row about another row of the journal is its person's.
 

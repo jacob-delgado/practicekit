@@ -174,11 +174,24 @@ model QuizDay
   -- delete rule: cascade
   person -> Person, to-one, one way, required
   -- delete rule: nullify
+  standings -> QuizDayStanding, to-many, inverse quizDay
+  -- delete rule: cascade
+  answerCount: Int
   dayValue: Int
   endedAt: Date?
   endedEarly: Bool
   id: UUID
   startedAt: Date
+
+model QuizDayStanding
+  -- owner: person's own
+  -- natural key: (quizDay, topicValue)
+  quizDay -> QuizDay, to-one, inverse standings, required
+  -- delete rule: nullify
+  answered: Int
+  best: Int
+  rating: Double
+  topicValue: String
 
 model RemovedPerson
   -- owner: the Mac's record
@@ -478,6 +491,7 @@ enum Person.roleValue: student, teacher
 enum PracticeSession.endingValue: finished, stopped, interrupted
 enum PracticeSession.feelingValue: tooHard, aboutRight, tooEasy
 enum QuizAnswer.outcomeValue: right, wrong, unanswered
+enum QuizDayStanding.topicValue: fretboard, keysAndScales, circleOfFifths, chords, earTraining
 enum RepRecord.coverageValue: song, section, loop, click
 enum ReportSuggestion.answerValue: pending, accepted, declined
 enum ReportSuggestion.goalKindValue: tempo, streak, time, text

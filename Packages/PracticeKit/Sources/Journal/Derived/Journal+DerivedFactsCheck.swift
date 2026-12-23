@@ -13,6 +13,43 @@ extension Journal {
         let touched = context.insertedModelsArray + context.changedModelsArray
         try checkDaySummariesKept(touchedBy: touched)
         try checkReviewFactsKept(touchedBy: touched)
+        try checkQuizStandingsKept(touchedBy: touched)
+    }
+
+    /// Each person's quiz days from the first ended day `models` change an
+    /// input of (an answer, the day's own row, or a standing) through
+    /// their newest, folded afresh on the standings kept before it and
+    /// compared with what each keeps: a late answer moves every day after
+    /// its own.
+    private func checkQuizStandingsKept(touchedBy models: [any PersistentModel]) throws {
+        var touched: [PersistentIdentifier: (person: Person, from: DayNumber)] = [:]
+        for model in models {
+            guard let quizDay = Self.endedQuizDay(touchedBy: model) else { continue }
+            let person = quizDay.person
+            let earlier = touched[person.persistentModelID]?.from ?? quizDay.day
+            touched[person.persistentModelID] = (person, min(earlier, quizDay.day))
+        }
+        guard !touched.isEmpty else { return }
+        let removed = Set(try idsOfPeopleRemoved())
+        for (personID, (person, day)) in touched where !removed.contains(person.id) {
+            if let day = try Self.firstQuizDayNotKept(of: personID, from: day, in: context) {
+                throw Failure.derivedFactsNotKept(
+                    "the quiz standings of person \(person.id) on day \(day.rawValue)")
+            }
+        }
+    }
+
+    /// The ended quiz day whose standings `model` is an input of, or one
+    /// of; nil for a row of a day under way.
+    private static func endedQuizDay(touchedBy model: any PersistentModel) -> QuizDay? {
+        let quizDay: QuizDay? =
+            switch model {
+            case let answer as QuizAnswer: answer.quizDay
+            case let quizDay as QuizDay: quizDay
+            case let row as QuizDayStanding: row.quizDay
+            default: nil
+            }
+        return quizDay?.endedAt == nil ? nil : quizDay
     }
 
     /// Each person's day `models` change an input of (a rep, a run

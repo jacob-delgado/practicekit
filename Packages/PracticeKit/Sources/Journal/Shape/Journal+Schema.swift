@@ -13,7 +13,8 @@ extension Journal {
     static let models: [any PersistentModel.Type] = [
         CardAnswer.self, CardReview.self, ChangeDrill.self, GatePartPass.self, Goal.self,
         HelpShown.self, HelpTaken.self, LessonDay.self, LyricLine.self, Person.self, PlayTime.self,
-        PracticeSession.self, QuizAnswer.self, QuizDay.self, RemovedPerson.self,
+        PracticeSession.self, QuizAnswer.self, QuizDay.self, QuizDayStanding.self,
+        RemovedPerson.self,
         ReportComment.self, ReportSuggestion.self, RepRecord.self, RunThroughRecord.self,
         ScaleColdRun.self, ScaleProgress.self, SectionDaySummary.self, SectionRecord.self,
         SessionStep.self, Setlist.self, SetlistEntry.self, SongChord.self, SongDaySummary.self,
@@ -64,6 +65,7 @@ extension Journal {
         .init("PracticeSession.endingValue", PracticeSession.Ending.self),
         .init("PracticeSession.feelingValue", PracticeSession.Feeling.self),
         .init("QuizAnswer.outcomeValue", QuizOutcome.self),
+        .init("QuizDayStanding.topicValue", QuizTopic.self),
         .init("ReportSuggestion.answerValue", SuggestionAnswer.self),
         .init("ReportSuggestion.goalKindValue", Goal.Kind.self),
         .init("ReportSuggestion.itemKindValue", PracticeItemKind.self),

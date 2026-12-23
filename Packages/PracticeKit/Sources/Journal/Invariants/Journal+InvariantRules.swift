@@ -7,6 +7,7 @@ extension Journal {
     static var invariantRules: [InvariantRule] {
         keyRules + positionRules + oneWayLinks.map(linkRule) + sessionFaceRules + itemFaceRules
             + replyFaceRules + songFaceRules + chordRules + sectionRules + dayRules + summaryRules
+            + quizRules
             + [commentSessionRule, importingSongRule]
     }
 

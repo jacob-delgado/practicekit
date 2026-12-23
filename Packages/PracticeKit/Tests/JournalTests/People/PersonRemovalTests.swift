@@ -28,6 +28,7 @@ struct PersonRemovalTests {
                 order: 0, questionID: "q", topic: "fretboard", rank: 1, outcome: .right,
                 choice: "G", seconds: 5),
             in: quiz)
+        try journal.endQuiz(quiz, early: false, at: date + 60)
         try journal.recordChanges(20, of: "G-C", in: song, for: person, at: date)
         try journal.setLessonDay(true, on: date, for: person)
         try journal.review(card: "card", wasRight: true, box: 2, for: person, at: date)
