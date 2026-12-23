@@ -103,6 +103,28 @@ struct LibraryScannerTests {
         #expect(song.stems?.storedGain == nil)
     }
 
+    /// Tracks whose drums' gain tag isn't a gain are listed keeping none,
+    /// as an earlier PracticeKit's are, and found with their gain
+    /// unreadable, for the notice to say why they may play quieter.
+    @Test func tracksWhoseGainTagIsntAGainAreFoundWithTheirGainUnreadable() throws {
+        // Arrange
+        let folder = try TemporaryFolder()
+        defer { folder.remove() }
+        let id = try folder.writeSong(title: "Song", storedGain: Decibels(-2.5))
+        let stemsID = try #require(folder.facts[id]).stemsID
+        let drums = folder.url.appending(
+            path: "\(folder.songPath(id))/stems-\(stemsID.uuidString)/drums.flac")
+        try FLACComments.set("PRACTICEKIT_STORED_GAIN", to: "loud", in: drums)
+
+        // Act
+        let scan = try LibraryScanner.scan(in: folder.library)
+
+        // Assert
+        let found = try #require(scan.folders.first)
+        #expect(found.completeStems[stemsID]?.storedGain == nil)
+        #expect(found.unreadableGains == [stemsID])
+    }
+
     /// Drums that can't be read now, as a drive that hiccups or a
     /// permission leaves them, aren't drums PracticeKit didn't write: the
     /// song isn't listed at no gain, playing and exporting quieter, but

@@ -80,16 +80,22 @@ public struct SongFolderFound: Equatable, Sendable {
     /// folder is named for, at the gain each set's tags keep: read here,
     /// in the scan, as the songs are joined on the main actor.
     public let completeStems: [UUID: StemFiles]
+    /// The sets of `completeStems` whose drums' tags hold a gain that
+    /// isn't one, by ID: each plays at none, as a set an earlier
+    /// PracticeKit made does, though not for that reason.
+    public let unreadableGains: Set<UUID>
     /// The song's artwork, if it has any.
     public let coverArt: URL?
 
     /// A folder as given: nothing is read or checked.
     public init(
-        id: SongID, folder: URL, completeStems: [UUID: StemFiles] = [:], coverArt: URL? = nil
+        id: SongID, folder: URL, completeStems: [UUID: StemFiles] = [:],
+        unreadableGains: Set<UUID> = [], coverArt: URL? = nil
     ) {
         self.id = id
         self.folder = folder
         self.completeStems = completeStems
+        self.unreadableGains = unreadableGains
         self.coverArt = coverArt
     }
 }
@@ -148,37 +154,46 @@ public enum LibraryScanner {
         let inside = try fileManager.contentsOfDirectory(
             at: folder, includingPropertiesForKeys: nil, options: [.skipsHiddenFiles])
         let names = Set(inside.map(\.lastPathComponent))
-        let stems = try inside.compactMap { tracks in
+        let sets = try inside.compactMap { tracks in
             try SongFolder.stemsID(of: tracks).flatMap { stemsID in
                 try completeStems(in: tracks, fileManager: fileManager).map { (stemsID, $0) }
             }
         }
         return SongFolderFound(
             id: id, folder: folder,
-            completeStems: Dictionary(stems, uniquingKeysWith: { first, _ in first }),
+            completeStems: Dictionary(
+                sets.map { ($0, $1.stems) }, uniquingKeysWith: { first, _ in first }),
+            unreadableGains: Set(sets.filter(\.1.gainUnreadable).map(\.0)),
             coverArt: CoverArt.names.first(where: names.contains).map {
                 folder.appending(path: $0)
             })
     }
 
-    /// The whole set of tracks in `folder`, at the gain their tags keep;
-    /// nil when one is missing. Throws when the drums can't be read at
-    /// all, for the song's folder to be left unopened.
+    /// The whole set of tracks in `folder`, at the gain their tags keep,
+    /// and whether that gain is one their tags hold but isn't a gain; nil
+    /// when one is missing. Throws when the drums can't be read at all,
+    /// for the song's folder to be left unopened.
     private static func completeStems(
         in folder: URL, fileManager: FileManager
-    ) throws -> StemFiles? {
+    ) throws -> (stems: StemFiles, gainUnreadable: Bool)? {
         do {
-            return try StemFiles.find(in: folder, fileManager: fileManager)
-        } catch is FLACComments.Failure, is StemFiles.Failure {
+            return try StemFiles.find(in: folder, fileManager: fileManager).map {
+                ($0, gainUnreadable: false)
+            }
+        } catch is FLACComments.Failure {
             // The drums were read, but not as PracticeKit writes them:
-            // damaged, not its own, or a gain that isn't one. Listed whole,
-            // keeping no gain, rather than hidden as if deleted: tracks
-            // that can't play say so as they open, with what to do, and as
-            // Add Again reads them. A read that failed (a drive gone, no
-            // permission) throws instead: listed at no gain, the song
-            // would play and export quieter, said to be an earlier
+            // damaged, or not its own. Listed whole, keeping no gain,
+            // rather than hidden as if deleted: tracks that can't play say
+            // so as they open, with what to do, and as Add Again reads
+            // them. A read that failed (a drive gone, no permission)
+            // throws instead: listed at no gain, the song would play and
+            // export quieter, said to be an earlier PracticeKit's.
+            return (StemFiles(in: folder, storedGain: nil), gainUnreadable: false)
+        } catch is StemFiles.Failure {
+            // A gain that isn't one: listed keeping none, as the tracks
+            // play, and said to be unreadable rather than an earlier
             // PracticeKit's.
-            return StemFiles(in: folder, storedGain: nil)
+            return (StemFiles(in: folder, storedGain: nil), gainUnreadable: true)
         }
     }
 }

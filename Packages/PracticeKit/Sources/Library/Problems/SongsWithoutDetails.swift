@@ -92,20 +92,35 @@ public struct SongsWithoutDetails: Equatable, Sendable {
         }
     }
 
-    /// What the notice says of the songs found whose tracks keep no gain,
-    /// written before PracticeKit kept it with them: they may play
-    /// quieter, as nothing else knows how much, and tracks that needed no
-    /// lowering lost nothing. Importing a song's file again, which brings
-    /// it back, is Add Again's help's to say. Nil when every one keeps it.
+    /// What the notice says of the songs found whose tracks keep no gain
+    /// it can read: they may play quieter, as nothing else knows how
+    /// much, and tracks that needed no lowering lost nothing. Said of
+    /// those written before PracticeKit kept it with them, then of those
+    /// whose tags hold a gain that isn't one. Importing a song's file
+    /// again, which brings it back, is Add Again's help's to say. Nil when
+    /// every one keeps it.
     private var quieter: String? {
-        let count = folders.count(where: \.keepsNoGain)
+        let said = [
+            quieter(.notKept) { "an earlier PracticeKit made \($0) tracks" },
+            quieter(.unreadable) {
+                "PracticeKit can't read how much \($0) tracks were turned down"
+            },
+        ].compactMap(\.self)
+        return said.isEmpty ? nil : said.joined(separator: " ")
+    }
+
+    /// That the songs found whose tracks keep their gain as `gain` says
+    /// may play quieter, as `because` says of "its" or "their" tracks; nil
+    /// when none does.
+    private func quieter(_ gain: SongFolderFound.GainKept, because: (String) -> String) -> String? {
+        let count = folders.count { $0.gainKept == gain }
         guard count > 0 else { return nil }
-        let mayPlayQuieter = "may play a little quieter, as an earlier PracticeKit made"
-        guard folders.count > 1 else { return "It \(mayPlayQuieter) its tracks." }
+        let mayPlayQuieter = "may play a little quieter, as"
+        guard folders.count > 1 else { return "It \(mayPlayQuieter) \(because("its"))." }
         return switch count {
-        case 1: "One of them \(mayPlayQuieter) its tracks."
-        case folders.count: "They \(mayPlayQuieter) their tracks."
-        default: "\(Self.spelledOut(count)) of them \(mayPlayQuieter) their tracks."
+        case 1: "One of them \(mayPlayQuieter) \(because("its"))."
+        case folders.count: "They \(mayPlayQuieter) \(because("their"))."
+        default: "\(Self.spelledOut(count)) of them \(mayPlayQuieter) \(because("their"))."
         }
     }
 
@@ -222,11 +237,23 @@ public struct SongsWithoutDetails: Equatable, Sendable {
 }
 
 extension SongFolderFound {
-    /// Whether the folder's tracks keep no gain, written before PracticeKit
-    /// kept it with them: it has whole tracks, and none keeps it. Tagging
-    /// began at once, so a folder where any set keeps it has its newest
-    /// keep it too, the set Add Again lists it with.
-    fileprivate var keepsNoGain: Bool {
-        !completeStems.isEmpty && completeStems.values.allSatisfy { $0.storedGain == nil }
+    /// How a folder's tracks keep the gain they were stored at.
+    fileprivate enum GainKept {
+        /// In a set's tags, or no whole set to play.
+        case kept
+        /// Not at all: written before PracticeKit kept it with them.
+        case notKept
+        /// In tags that hold a gain that isn't one.
+        case unreadable
+    }
+
+    /// How the folder's tracks keep their gain: kept once a set keeps it,
+    /// as tagging began at once, so a folder where any set keeps it has
+    /// its newest keep it too, the set Add Again lists it with; otherwise
+    /// unreadable once a set's tags hold one that isn't a gain.
+    fileprivate var gainKept: GainKept {
+        guard !completeStems.isEmpty, completeStems.values.allSatisfy({ $0.storedGain == nil })
+        else { return .kept }
+        return unreadableGains.isEmpty ? .notKept : .unreadable
     }
 }
