@@ -2006,9 +2006,10 @@ suggestion the user takes is recorded.
   works out as it opens (the key heard in it, its suggested sections),
   which its next opening works out again. The banner names the latest failure, by when
   it first failed: what *Try Again* makes again and still can't keeps
-  its place, though a read it only begins (a song's takes), or one made
-  afresh once it saved something (the person's journal), that fails is
-  said as new. What the library or a song puts right as it opens it
+  its place, and so does a read it said again ("Still…") that fails
+  once more as the window reads afresh after *Try Again* saved
+  something (the person's journal); a read it only begins (a song's
+  takes) that fails is said as new. What the library or a song puts right as it opens it
   names only when nothing else is said. *Try Again* makes the person's
   saves first, so what a song works out, made again after them, never
   writes over one.

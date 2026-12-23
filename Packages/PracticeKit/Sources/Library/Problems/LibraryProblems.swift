@@ -263,8 +263,8 @@ public final class LibraryProblems {
         _ problem: Problem, _ work: @escaping @MainActor () throws -> Void,
         retrying earlier: Failed?, keeping unsaved: (any Sendable)? = nil
     ) -> Bool {
+        let begun = earlier.map { begin(retrying: $0) } ?? beginAfresh(problem)
         clear(problem)
-        let begun = begin(retrying: earlier)
         do {
             try work()
             return true
@@ -523,6 +523,18 @@ extension LibraryProblems {
             id: id ?? earlier?.id ?? UUID(), earlier: earlier,
             opening: earlier?.opening ?? journalOpenings)
     }
+
+    /// Work beginning that tries no failure again: a read of `problem`
+    /// Try Again said again ("Still"), as the window reads its screens
+    /// anew once Try Again got work done (``retriesThatWorked``), is
+    /// that failure still, in its place, under the journal open now;
+    /// anything else is a new failure.
+    fileprivate func beginAfresh(_ problem: Problem) -> Begun {
+        guard problem.isRead,
+            let still = failed.last(where: { $0.isAgain && $0.problem == problem })
+        else { return begin(retrying: nil) }
+        return Begun(id: still.id, earlier: still, opening: journalOpenings)
+    }
 }
 
 /// Work that waits on work away from the main actor.
@@ -539,8 +551,10 @@ extension LibraryProblems {
         _ problem: Problem, beginAgain: @escaping @MainActor () -> Void,
         _ work: @MainActor () async throws -> Void
     ) async -> Bool {
+        let begun =
+            begunAgain.removeValue(forKey: problem).map { begin(retrying: $0) }
+            ?? beginAfresh(problem)
         clear(problem)
-        let begun = begin(retrying: begunAgain.removeValue(forKey: problem))
         do {
             try await work()
             return true
@@ -561,8 +575,10 @@ extension LibraryProblems {
         _ problem: Problem, readAgain: @escaping @MainActor () -> Void,
         _ read: @MainActor () throws -> Value
     ) -> Value? {
+        let begun =
+            begunAgain.removeValue(forKey: problem).map { begin(retrying: $0) }
+            ?? beginAfresh(problem)
         clear(problem)
-        let begun = begin(retrying: begunAgain.removeValue(forKey: problem))
         do {
             return try read()
         } catch {
