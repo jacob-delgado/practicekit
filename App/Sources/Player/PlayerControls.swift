@@ -126,7 +126,8 @@ struct PlayerControls: View {
             Text(
                 model.song.tempo.fullSpeedBPM == nil
                     ? "The drums have no steady beat to click on. ⌘K starts the metronome."
-                    : "The drums have no steady beat to click on. ⌘K starts the metronome at the song's tempo."
+                    : "The drums have no steady beat to click on. ⌘K starts the metronome at the "
+                        + "tempo you hear, and it follows Speed until you change the click's tempo."
             )
             .fixedSize(horizontal: false, vertical: true)
         }

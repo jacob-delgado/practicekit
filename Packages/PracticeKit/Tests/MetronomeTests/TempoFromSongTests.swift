@@ -119,4 +119,36 @@ struct TempoFromSongTests {
         // Assert
         #expect(tempo == 70)
     }
+
+    /// The bar says the metronome follows the song's speed while the
+    /// metronome still has the tempo it took from that song, the speed
+    /// changed since; not once a tempo was set otherwise, nor for another
+    /// song.
+    @Test func itFollowsTheSongItTookItsTempoFromUntilItsTempoIsSet() {
+        // Arrange: A's tempo taken, then followed as A slowed
+        var taken = TempoFromSong<String>()
+        let started = taken.tempo(for: "A", playingAt: 90, metronomeAt: 120)
+        let slowed = taken.following("A", playingAt: 81, metronomeAt: started) ?? started
+
+        // Act
+        let followsA = taken.isFollowing("A", metronomeAt: slowed)
+        let followsB = taken.isFollowing("B", metronomeAt: slowed)
+        let followsOnceSet = taken.isFollowing("A", metronomeAt: slowed + 5)
+
+        // Assert
+        #expect(followsA)
+        #expect(!followsB)
+        #expect(!followsOnceSet)
+    }
+
+    @Test func itFollowsNoSongBeforeItTookATempo() {
+        // Arrange
+        let taken = TempoFromSong<String>()
+
+        // Act
+        let follows = taken.isFollowing("A", metronomeAt: 120)
+
+        // Assert
+        #expect(!follows)
+    }
 }

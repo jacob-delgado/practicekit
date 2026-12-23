@@ -339,8 +339,13 @@ Two strips stay visible on every screen, and the bar holds the click:
      metronome starts at the song's tempo at its speed, not the last one
      set, and follows that song's speed as it changes while it keeps
      that tempo (not a session step's own, nor another window's song's
-     speed, though it plays at the same tempo); once the search ends without
-     beats, the *Click* row says the drums have no steady beat; a tempo
+     speed, though it plays at the same tempo), the bar saying
+     "Following the song's speed" beside it where there's room, and in
+     the tempo's help and to VoiceOver, until it no longer does; once the
+     search ends without beats, the *Click* row says so: "The drums have
+     no steady beat to click on. ⌘K starts the metronome at the tempo you
+     hear, and it follows Speed until you change the click's tempo." (not
+     "the song's tempo", which the app means at full speed); a tempo
      the speed trainer or the person sets after that stays when the click
      stops and starts again, and when the song's speed changes.
    - The song's click is turned on in the player's controls, its *Click*

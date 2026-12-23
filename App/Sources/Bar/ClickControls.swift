@@ -90,13 +90,22 @@ struct ClickControls: View {
     }
 
     /// The line beside the click where there's room: the step's tempo
-    /// while its click is off, or what the song's own click's title
-    /// leaves out (``Click/songsClickNote(_:)``).
+    /// while its click is off, what the song's own click's title leaves
+    /// out (``Click/songsClickNote(_:)``), or that the metronome follows
+    /// the song's speed.
     private var besideLine: String? {
         if let stepTempo = click.handOff.stepTempoUnheard {
             return "This step plays at \(stepTempo) BPM"
         }
-        return songWhoseClickShows.map(click.songsClickNote)
+        return songWhoseClickShows.map(click.songsClickNote) ?? followingLine
+    }
+
+    /// "Following the song's speed", while the metronome clicks at the
+    /// tempo it took from the song beside it, its speed moving it, until
+    /// the click's own tempo is set (``MetronomeModel/isFollowing(_:)``).
+    private var followingLine: String? {
+        guard let song = click.player, metronome.isFollowing(song) else { return nil }
+        return "Following the song's speed"
     }
 
     /// Why Tap is disabled while the click is a song's.
@@ -173,14 +182,20 @@ struct ClickControls: View {
         .accessibilityLabel(tempoSaid)
         .monospacedDigit()
         .fixedSize()
-        .help(
-            songWhoseClickShows.map {
-                "\(click.songsClickNote($0)). Open the Metronome window. Clicking twice a "
-                    + "beat, or on every other? Correct the tempo in Song Tempo… (⌥⌘B)"
-            } ?? "Open the Metronome window"
-        )
-        .accessibilityValue(songWhoseClickShows.map(click.songsClickNote) ?? "")
+        .help(tempoHelp)
+        .accessibilityValue(songWhoseClickShows.map(click.songsClickNote) ?? followingLine ?? "")
         .accessibilityHint("Opens the Metronome window")
+    }
+
+    /// The tempo's help: what the song's own click's title leaves out, or
+    /// that the metronome follows the song's speed, then what it opens.
+    private var tempoHelp: String {
+        if let song = songWhoseClickShows {
+            return "\(click.songsClickNote(song)). Open the Metronome window. Clicking twice a "
+                + "beat, or on every other? Correct the tempo in Song Tempo… (⌥⌘B)"
+        }
+        guard let followingLine else { return "Open the Metronome window" }
+        return "\(followingLine). Open the Metronome window"
     }
 
     /// "Click: 92 BPM", "Click off: 92 BPM", or the song's own click as
@@ -419,6 +434,30 @@ private func songWithBeats(clicking on: Bool, for preview: String) -> PlayerMode
     let player = PlayerModel.preview(withFilesIn: "Click Controls, without found beats")
     player.beatSearch = .noneFound
     Click(metronome: metronome, focused: player).toggle()
+    return clickPreview(player: player, metronome: metronome)
+}
+
+/// A song without found beats, slowed to 75%, its click started by ⌘K
+/// and following its speed: "Click: 69 BPM".
+@MainActor
+private func songFollowed(for preview: String) -> (PlayerModel, MetronomeModel) {
+    let metronome = MetronomeModel(offline: true)
+    let player = PlayerModel.preview(withFilesIn: "Click Controls, \(preview)")
+    player.beatSearch = .noneFound
+    metronome.open(player)
+    Click(metronome: metronome, focused: player).toggle()
+    player.speed = 0.75
+    return (player, metronome)
+}
+
+#Preview("A song without found beats slowed to 75%, its speed followed") {
+    let (player, metronome) = songFollowed(for: "speed followed")
+    return clickPreview(player: player, metronome: metronome)
+}
+
+#Preview("A song without found beats, followed no more after Click Faster") {
+    let (player, metronome) = songFollowed(for: "followed no more")
+    metronome.nudge(5)
     return clickPreview(player: player, metronome: metronome)
 }
 

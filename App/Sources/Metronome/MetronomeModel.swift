@@ -42,8 +42,8 @@ final class MetronomeModel {
     /// own window (``ClickOwners/holdTheClicks()``).
     @ObservationIgnored var ownClickHeard = OwnClickHeard<PlayerModel>()
     /// The tempo taken from a song without beats, and whose: only that
-    /// song's speed moves it.
-    @ObservationIgnored private var tempoFromSong = TempoFromSong<SongID>()
+    /// song's speed moves it. Observed, as the bar says while it follows.
+    private var tempoFromSong = TempoFromSong<SongID>()
     /// The tempo of the session's step, while it has one of its own: the
     /// click is the step's then (``ClickHandOff/stepsClick(bpm:isRunning:)``).
     var stepTempoBPM: Int?
@@ -207,6 +207,13 @@ final class MetronomeModel {
                 metronomeAt: settings.tempoBPM)
         else { return }
         settings.tempoBPM = tempo
+    }
+
+    /// Whether the metronome follows `song`'s speed, at the tempo it took
+    /// from it, which the bar says; never at a step's own tempo.
+    func isFollowing(_ song: PlayerModel) -> Bool {
+        stepTempoBPM == nil
+            && tempoFromSong.isFollowing(song.song.id, metronomeAt: settings.tempoBPM)
     }
 
     /// Tap Tempo: the person's own tempo, within 30–240.
