@@ -3144,10 +3144,16 @@ suggestion the user takes is recorded.
   so exporting again makes only the rest. A song that couldn't be
   exported is listed at the end with its cause and what to do (a full
   disk, a folder that can't be written in, a song moved to the Trash
-  meanwhile, a song separated again meanwhile, whose mixes made from
-  its earlier tracks go to the Trash too, or aside as "Earlier mixes"
-  on a disk without one, never kept as its own; neither a song gone nor one separated
-  again is told to import it, only to export it again), and, when it
+  meanwhile, a song separated again meanwhile, whose tracks are checked
+  before each mix so none is made from the new ones, and whose mixes
+  made from its earlier tracks go to the Trash too, or aside on a disk
+  without one, never kept as its own, the sentence saying where ("…so
+  the mixes made from its earlier tracks were moved to the Trash.", or
+  "…were set aside in an “Earlier mixes” folder in its folder.", or,
+  caught before its first mix, "…so it wasn't exported."), then "Export
+  it again to make its mixes from the new tracks."; neither a song gone
+  nor one separated again is told to import it, only to export it
+  again), and, when it
   failed partway, how far it got ("3 of its 8 mixes were made, and are kept."), those
   mixes counted in the bar, which never goes back, and in "Made 12
   mixes."; the rest still export; and the end offers *Export Again*,

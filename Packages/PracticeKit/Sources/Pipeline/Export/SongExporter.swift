@@ -126,19 +126,21 @@ public struct SongExporter: Sendable {
             uniqueKeysWithValues: Stem.allCases.map {
                 ($0, try AudioFile.load(stemFiles.url(for: $0)))
             })
-        guard !tracks.changed else { throw Failure.songChanged }
         let mixes = try Self.mixesFolder(of: song)
         var made: [URL] = []
         do {
             for (index, variant) in variants.enumerated() {
                 guard !Task.isCancelled else { break }
                 progress(index, variants.count)
+                // Before each mix, so none is made from tracks replaced
+                // as the last one was, or as they were read.
+                guard !tracks.changed else { throw Failure.songChanged }
                 made.append(
                     try await make(
                         variant, of: song, from: stems, storedGain: stemFiles.gainToUndo,
                         in: mixes))
-                guard !tracks.changed else { throw Failure.songChanged }
             }
+            guard !tracks.changed else { throw Failure.songChanged }
         } catch {
             throw interrupted(song, made: made, of: variants.count, from: tracks, by: error)
         }

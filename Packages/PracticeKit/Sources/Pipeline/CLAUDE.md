@@ -213,12 +213,14 @@ The rules at the top are import's; export writes into each song's
   to the Trash as it exports stays gone (`SongExporter.Failure.songGone`),
   never brought back for the library to list.
 - **Never a mix of other tracks.** The export knows the song's tracks by
-  their folder's `FolderIdentity`, read as it begins and after each mix:
-  separated again meanwhile, the mixes it made from the earlier tracks
-  go to the Trash as "Earlier mixes of" the song, as import puts the
-  song's own, or, on a disk without one, stay aside beside its mixes
-  (`SongFolder.earlierMixes(in:)`); never kept as made
-  (`SongExporter.Failure.songChanged`). Like an importer, an exporter
+  their folder's `FolderIdentity`, read as it begins, before each mix
+  and after the last: separated again meanwhile, the mixes it made from
+  the earlier tracks go to the Trash as "Earlier mixes of" the song, as
+  import puts the song's own, or, on a disk without one, stay aside
+  beside its mixes (`SongFolder.earlierMixes(in:)`); never kept as made
+  (`SongExporter.Failure.songChanged`). Its `ExportFailure.songChanged`
+  says where they went (`EarlierMixes`), so the sentence never names
+  a Trash the disk hasn't got, or mixes none were made of. Like an importer, an exporter
   is handed its Trash, never given one by default, so a test's export
   can't reach the Mac's.
 - **A failure names its cause.** `ExportFailure` says a full disk, a

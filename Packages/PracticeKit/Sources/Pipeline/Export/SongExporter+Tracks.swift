@@ -44,8 +44,9 @@ extension SongExporter {
             return Interrupted(done: made.count, kept: 0, total: total, cause: Failure.songGone)
         }
         guard !tracks.changed else {
-            putAside(made, of: song)
-            return Interrupted(done: made.count, kept: 0, total: total, cause: Failure.songChanged)
+            let earlier = putAside(made, of: song)
+            return Interrupted(
+                done: made.count, kept: 0, total: total, cause: ExportFailure.songChanged(earlier))
         }
         return Interrupted(done: made.count, kept: made.count, total: total, cause: error)
     }
@@ -54,12 +55,13 @@ extension SongExporter {
     /// beside the song's mixes (`SongFolder.earlierMixes(in:)`), so none
     /// passes for a mix of the new tracks, then in the Trash as "Earlier
     /// mixes of <song>", as import puts the song's own. A disk without a
-    /// Trash keeps them aside, where Export never counts them.
-    private func putAside(_ files: [URL], of song: Song) {
+    /// Trash keeps them aside, where Export never counts them. Returns
+    /// where they went.
+    private func putAside(_ files: [URL], of song: Song) -> ExportFailure.EarlierMixes {
         let left = files.filter {
             FileManager.default.fileExists(atPath: $0.path(percentEncoded: false))
         }
-        guard !left.isEmpty else { return }
+        guard !left.isEmpty else { return .noneMade }
         let aside = SongFolder.earlierMixes(in: song.folder)
         for file in left {
             do {
@@ -75,7 +77,8 @@ extension SongExporter {
             }
         }
         // A disk without a Trash keeps them aside in the song's folder.
-        _ = ImportStaging.putInTheTrash(
+        let trashed = ImportStaging.putInTheTrash(
             aside, named: "Earlier mixes of \(song.name)", trash: trashItem)
+        return trashed == nil ? .setAside : .inTheTrash
     }
 }

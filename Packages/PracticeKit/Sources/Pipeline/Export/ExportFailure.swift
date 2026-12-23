@@ -9,9 +9,9 @@ public enum ExportFailure: Error, Equatable, Sendable {
     /// Its folder is gone: moved to the Trash as the export ran, or on a
     /// drive since disconnected.
     case songGone
-    /// Its tracks were made again as it exported, by Separate Again: the
-    /// mixes made from the earlier ones are put aside.
-    case songChanged
+    /// Its tracks were made again as it exported, by Separate Again, and
+    /// where the mixes made from the earlier ones went.
+    case songChanged(EarlierMixes)
     /// The library's disk filled up.
     case diskFull
     /// Its folder can't be written in: locked, or on a read-only drive.
@@ -19,6 +19,17 @@ public enum ExportFailure: Error, Equatable, Sendable {
     /// Anything else, as its stems gone or damaged: importing it again
     /// makes them again.
     case unexpected
+
+    /// Where the mixes an export made from tracks since made again went.
+    public enum EarlierMixes: Equatable, Sendable {
+        /// None was made: the change was caught before the first.
+        case noneMade
+        /// In the Trash, as "Earlier mixes of" the song.
+        case inTheTrash
+        /// Aside in an "Earlier mixes" folder in the song's folder, on a
+        /// disk without a Trash.
+        case setAside
+    }
 
     /// Why an export that threw `error` failed: the file system's cause
     /// where there is one, under whatever wraps it.
@@ -28,7 +39,7 @@ public enum ExportFailure: Error, Equatable, Sendable {
         case let interrupted as SongExporter.Interrupted: self = ExportFailure(interrupted.cause)
         case SongExporter.Failure.mixesNotRead: self = .mixesNotRead
         case SongExporter.Failure.songGone: self = .songGone
-        case SongExporter.Failure.songChanged: self = .songChanged
+        case SongExporter.Failure.songChanged: self = .songChanged(.noneMade)
         case let error as CocoaError where error.code == .fileWriteOutOfSpace: self = .diskFull
         case let error as POSIXError where error.code == .ENOSPC: self = .diskFull
         case let error as CocoaError
@@ -77,9 +88,14 @@ public enum ExportFailure: Error, Equatable, Sendable {
         switch self {
         case .mixesNotRead: "\(song)'s mixes folder couldn't be read, so it wasn't exported."
         case .songGone: "\(song) is no longer in your library, so it wasn't exported."
-        case .songChanged:
+        case .songChanged(.noneMade):
+            "\(song) was separated again as it exported, so it wasn't exported."
+        case .songChanged(.inTheTrash):
             "\(song) was separated again as it exported, so the mixes made from its earlier "
                 + "tracks were moved to the Trash."
+        case .songChanged(.setAside):
+            "\(song) was separated again as it exported, so the mixes made from its earlier "
+                + "tracks were set aside in an “Earlier mixes” folder in its folder."
         case .diskFull: "\(song) couldn't be exported because your Mac is out of space."
         case .notAllowed:
             "\(song)'s mixes couldn't be written, as its folder can't be changed."
@@ -94,7 +110,7 @@ public enum ExportFailure: Error, Equatable, Sendable {
         case .songGone:
             "If it was moved to the Trash by mistake, put it back; if your library's drive "
                 + "was disconnected, connect it. Then export it again."
-        case .songChanged: "Export it again to make them from the new tracks."
+        case .songChanged: "Export it again to make its mixes from the new tracks."
         case .diskFull: "Free up some space, then export again."
         case .notAllowed:
             "Check in Finder that the song's folder isn't locked and its drive isn't "

@@ -14,7 +14,7 @@ struct ExportFailureTests {
         (POSIXError(.EROFS), .notAllowed),
         (SongExporter.Failure.mixesNotRead, .mixesNotRead),
         (SongExporter.Failure.songGone, .songGone),
-        (SongExporter.Failure.songChanged, .songChanged),
+        (SongExporter.Failure.songChanged, .songChanged(.noneMade)),
         (
             SongExporter.Interrupted(
                 done: 3, kept: 3, total: 8, cause: CocoaError(.fileWriteOutOfSpace)),
@@ -50,7 +50,8 @@ struct ExportFailureTests {
     @Test func eachSentenceNamesTheSongAndWhatToDo() {
         // Arrange
         let failures: [ExportFailure] = [
-            .mixesNotRead, .songGone, .songChanged, .diskFull, .notAllowed, .unexpected,
+            .mixesNotRead, .songGone, .songChanged(.noneMade), .songChanged(.inTheTrash),
+            .songChanged(.setAside), .diskFull, .notAllowed, .unexpected,
         ]
 
         // Act
@@ -92,7 +93,7 @@ struct ExportFailureTests {
 
     /// A song separated again, or moved to the Trash, as it exported is
     /// told to be exported again, never imported.
-    @Test(arguments: [ExportFailure.songChanged, .songGone])
+    @Test(arguments: [ExportFailure.songChanged(.inTheTrash), .songGone])
     func aSongChangedOrGoneIsntToldToImportAgain(failure: ExportFailure) {
         // Act
         let sentence = failure.explanation(for: "Harbor Road")

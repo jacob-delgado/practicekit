@@ -24,8 +24,16 @@ struct SongExporterTests {
     static func onFirstMix(
         _ change: @escaping @Sendable () throws -> Void
     ) -> @Sendable (Int, Int) -> Void {
+        once(made: 1, change)
+    }
+
+    /// An export's progress that does `change` once `count` mixes are
+    /// made, as something else changes the song.
+    static func once(
+        made count: Int, _ change: @escaping @Sendable () throws -> Void
+    ) -> @Sendable (Int, Int) -> Void {
         { done, _ in
-            guard done == 1 else { return }
+            guard done == count else { return }
             do {
                 try change()
             } catch {
