@@ -351,7 +351,13 @@ rows instead of a history.
   session in one turn), then their quiz days a slice a write, each
   phase's first slice small as the file may be cold, then the
   fingerprint, each write a function of the rows at its turn, so it
-  restarts from the beginning when cut short. **When it moves:** by
+  restarts from the beginning when cut short. A slice is sized by how
+  long the write before it took (`SliceSize`). The longest turn is a
+  save, not a slice: on the timed decade, on a cold journal, the 9th
+  and 31st writes' saves took 40–115 ms whatever they held (likely
+  SQLite moving its log into the file), and writes of a few
+  milliseconds' folding kept those saves while Ana's update doubled
+  (15 s to 28 s) and Sam's grew nearly sixfold. **When it moves:** by
   itself for a change to a fold, a rule it reads, or a derived model or
   column; **raise `derivedRowsRevision` by hand** for a fix outside the
   folds that changes what rows a version on main kept would hold, while
