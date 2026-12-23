@@ -54,4 +54,23 @@ struct ReplyPerReviewerTests {
         #expect(try second.draft(for: opened.report) == ReplyDraft())
     }
 
+    /// Quit knows a reply by its report and reviewer, so one reviewer's
+    /// reply lost isn't taken for another's to the same report.
+    @Test func aReplyIsKnownByItsReportAndReviewer() throws {
+        // Arrange: Ms. Lee's and Mr. Park's windows on the report, and
+        // Ms. Lee's opened again
+        let opened = try OpenedReport()
+        defer { try? FileManager.default.removeItem(at: opened.root) }
+        let windows = [opened.model(), opened.model(reviewer: "Mr. Park"), opened.model()]
+
+        // Act
+        windows.forEach { $0.read() }
+        let replies = windows.map { $0.replyID?.uuid }
+
+        // Assert: Ms. Lee's the same each time, Mr. Park's another
+        #expect(replies[0] != nil)
+        #expect(replies[0] == replies[2])
+        #expect(replies[0] != replies[1])
+        #expect(replies[1] != nil)
+    }
 }
