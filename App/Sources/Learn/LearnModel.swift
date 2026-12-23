@@ -267,6 +267,26 @@ final class LearnModel {
         showView(lessons[index].chapter)
     }
 
+    /// How many times Show Lesson opened a lesson, for the page to scroll
+    /// to it and move focus there each time, the same lesson again too.
+    private(set) var lessonsShown = 0
+
+    /// Show Lesson: chooses the lesson at `index` and lands the page on it.
+    func showLesson(_ index: Int) {
+        chooseLesson(index)
+        lessonsShown += 1
+    }
+
+    /// The lesson the page names as next on the view shown, and where it
+    /// is on the path.
+    var nextLesson: (index: Int, lesson: TheoryLesson)? {
+        guard
+            let next = TheoryLesson.next(showing: showing, done: lessonsDone, home: modal.home),
+            let index = lessons.firstIndex(where: { $0.id == next.id })
+        else { return nil }
+        return (index, lessons[index])
+    }
+
     /// Whether `lesson` is done, next, or neither.
     func status(of lesson: TheoryLesson) -> TheoryLesson.Status {
         TheoryLesson.status(of: lesson, done: lessonsDone)

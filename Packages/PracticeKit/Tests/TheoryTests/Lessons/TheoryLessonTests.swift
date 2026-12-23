@@ -108,6 +108,24 @@ struct TheoryLessonTests {
         #expect(first == .next)
     }
 
+    /// The page names the lesson next on its view: on Keys the path's,
+    /// on Modes the first Modes lesson not done, not Keys lesson 1 while
+    /// someone reads the modes ahead.
+    @Test(arguments: [
+        (TheoryLesson.Chapter.keys, "keys.notes"),
+        (.modes, "modes.one-note-changed"),
+    ])
+    func theNextLessonNamedIsTheViewsOwn(showing chapter: TheoryLesson.Chapter, id: String) {
+        // Arrange: nothing done
+        let done: Set<String> = []
+
+        // Act
+        let next = TheoryLesson.next(showing: chapter, done: done, home: PitchClass(7))
+
+        // Assert
+        #expect(next?.id == id)
+    }
+
     @Test func theIntervalsLessonPlaysAFifthThenAMajorThirdOnTheLowEString() throws {
         // Arrange
         let intervals = try #require(TheoryLesson.keys.first { $0.id == "keys.intervals" })

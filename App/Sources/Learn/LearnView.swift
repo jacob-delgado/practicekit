@@ -25,12 +25,16 @@ struct LearnView: View {
     private var circleSize: CGFloat { model.showing == .modes ? 360 : 320 }
     /// The narrowest the key's text gets beside the circle.
     private static let panelMinimumWidth: CGFloat = 220
-    /// Where the lessons start, for the next lesson's line to scroll to.
-    private static let lessonsID = "lessons"
-
     var body: some View {
         ScrollViewReader { scroller in
-            ScrollView { page(scroller) }
+            ScrollView { page }
+                // Show Lesson lands on the lesson's own text, under the
+                // lessons, past the fold.
+                .onChange(of: model.lessonsShown) {
+                    withAnimation(reduceMotion ? nil : .default) {
+                        scroller.scrollTo(Lessons.chosenID, anchor: .top)
+                    }
+                }
         }
         .navigationTitle("Theory and Cards")
         // The page's two views, switched where a Mac app switches views:
@@ -63,14 +67,10 @@ struct LearnView: View {
 
     /// The page, the next lesson named at its top: the lessons sit under
     /// the circle, the card and the neck, past the fold of most windows.
-    private func page(_ scroller: ScrollViewProxy) -> some View {
+    private var page: some View {
         VStack(alignment: .leading, spacing: 18) {
             Text("Theory and Cards").pageTitleStyle()
-            NextLesson(model: model) {
-                withAnimation(reduceMotion ? nil : .default) {
-                    scroller.scrollTo(Self.lessonsID, anchor: .top)
-                }
-            }
+            NextLesson(model: model)
             TheoryLayout(panelMinimumWidth: Self.panelMinimumWidth) {
                 circle; panelColumn; card
             }
@@ -105,7 +105,7 @@ struct LearnView: View {
                     Text(legend).fixedSize(horizontal: false, vertical: true)
                 }
             }
-            Lessons(model: model).id(Self.lessonsID)
+            Lessons(model: model)
         }
         .padding(24)
     }
