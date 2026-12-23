@@ -141,9 +141,16 @@ final class DrillStepUITests: UITestCase {
         for _ in 0..<3 { app.typeKey(.rightArrow, modifierFlags: .command) }
         XCTAssertTrue(app.buttons["Add Chords…"].appears(within: 5))
 
-        // Act: enter the chords
+        // Act: Add Chords… opened
         app.buttons["Add Chords…"].click()
-        app.popovers.textFields.firstMatch.click()
+
+        // Assert: its popover passes the audit while open
+        let field = app.popovers.textFields.firstMatch
+        XCTAssertTrue(field.appears(within: 5))
+        try app.auditAccessibility()
+
+        // Act: enter the chords
+        field.click()
         app.typeText("G D Em C\r")
 
         // Assert

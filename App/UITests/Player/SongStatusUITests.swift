@@ -76,6 +76,28 @@ final class SongStatusUITests: UITestCase {
         XCTAssertEqual(offered, [], "the song's items are dimmed over Settings")
     }
 
+    /// Where the player is too narrow for the four choices side by side,
+    /// as with the mixer shown in a session's smallest window, the status
+    /// is a line and Change…, whose popover passes the audit while open.
+    @MainActor
+    func testANarrowPlayersStatusPopoverPassesTheAudit() throws {
+        // Arrange: a session on Song A in the smallest window, the mixer
+        // shown, so the player is at its narrowest
+        let app = FixtureLibrary(songs: ["Song A"], screen: "800x600").launch()
+        app.startSession(song: "Song A")
+        XCTAssertTrue(app.buttons["Clean"].appears(within: 10))
+        app.typeKey("i", modifierFlags: [.option, .command])
+        let change = app.buttons["Change…"]
+        XCTAssertTrue(change.appears(within: 5), "the status as a line and Change…")
+
+        // Act
+        change.click()
+
+        // Assert: the choices open, and the audit passes over them
+        XCTAssertTrue(app.popovers.radioButtons["Working On"].appears(within: 5))
+        try app.auditAccessibility()
+    }
+
     /// The only check that a status set in one window reaches the other
     /// windows' sidebars (`SongStatusModel.set`'s notice).
     @MainActor
