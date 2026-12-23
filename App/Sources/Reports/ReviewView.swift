@@ -348,8 +348,9 @@ private struct UnreadableReport: View {
             EmptyStateView(
                 title: "Can't Read This Report", symbol: "doc.questionmark",
                 message: "It may have been made by a newer PracticeKit: update to open it.",
-                actions: checkForUpdates.map { [.init(title: "Check for Updates…", perform: $0)] }
-                    ?? [])
+                actions: checkForUpdates.map {
+                    [.init(title: "Check for Updates…", shortcut: .defaultAction, perform: $0)]
+                } ?? [])
         case .notOpened:
             EmptyStateView(
                 title: "Can't Open This Report", symbol: "doc.questionmark",
