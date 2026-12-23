@@ -162,9 +162,9 @@ public enum LibraryScanner {
         let inside = try fileManager.contentsOfDirectory(
             at: folder, includingPropertiesForKeys: nil, options: [.skipsHiddenFiles])
         let names = Set(inside.map(\.lastPathComponent))
-        let stems = inside.compactMap { tracks in
-            SongFolder.stemsID(of: tracks).flatMap { stemsID in
-                completeStems(in: tracks, fileManager: fileManager).map { (stemsID, $0) }
+        let stems = try inside.compactMap { tracks in
+            try SongFolder.stemsID(of: tracks).flatMap { stemsID in
+                try completeStems(in: tracks, fileManager: fileManager).map { (stemsID, $0) }
             }
         }
         return SongFolderFound(
@@ -176,15 +176,22 @@ public enum LibraryScanner {
     }
 
     /// The whole set of tracks in `folder`, at the gain their tags keep;
-    /// nil when one is missing.
-    private static func completeStems(in folder: URL, fileManager: FileManager) -> StemFiles? {
+    /// nil when one is missing. Throws when the drums can't be read at
+    /// all, for the song's folder to be left unopened.
+    private static func completeStems(
+        in folder: URL, fileManager: FileManager
+    ) throws -> StemFiles? {
         do {
             return try StemFiles.find(in: folder, fileManager: fileManager)
-        } catch {
-            // The drums can't be read as PracticeKit writes them, damaged
-            // or not its own. Listed whole, keeping no gain, rather than
-            // hidden as if deleted: tracks that can't play say so as they
-            // open, with what to do, and as Add Again reads them.
+        } catch is FLACComments.Failure, is StemFiles.Failure {
+            // The drums were read, but not as PracticeKit writes them:
+            // damaged, not its own, or a gain that isn't one. Listed whole,
+            // keeping no gain, rather than hidden as if deleted: tracks
+            // that can't play say so as they open, with what to do, and as
+            // Add Again reads them. A read that failed (a drive gone, no
+            // permission) throws instead: listed at no gain, the song
+            // would play and export quieter, said to be an earlier
+            // PracticeKit's.
             return StemFiles(in: folder, storedGain: nil)
         }
     }

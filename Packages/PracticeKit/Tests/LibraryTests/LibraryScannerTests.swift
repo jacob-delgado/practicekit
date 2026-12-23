@@ -103,6 +103,38 @@ struct LibraryScannerTests {
         #expect(song.stems?.storedGain == nil)
     }
 
+    /// Drums that can't be read now, as a drive that hiccups or a
+    /// permission leaves them, aren't drums PracticeKit didn't write: the
+    /// song isn't listed at no gain, playing and exporting quieter, but
+    /// left unopened, as a folder that can't be read is.
+    @Test func tracksWhoseDrumsCantBeOpenedLeaveTheSongUnopened() throws {
+        // Arrange: a song, and one whose drums may not be read
+        let folder = try TemporaryFolder()
+        let open = try folder.writeSong(title: "Song", storedGain: Decibels(-2.5))
+        let closed = try folder.writeSong(title: "Other", storedGain: Decibels(-2.5))
+        let stemsID = try #require(folder.facts[closed]).stemsID
+        let drums = folder.url.appending(
+            path: "\(folder.songPath(closed))/stems-\(stemsID.uuidString)/drums.flac"
+        ).path(percentEncoded: false)
+        defer {
+            do {
+                try FileManager.default.setAttributes(
+                    [.posixPermissions: 0o644], ofItemAtPath: drums)
+            } catch {
+                Issue.record(error)
+            }
+            folder.remove()
+        }
+        try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: drums)
+
+        // Act
+        let scan = try LibraryScanner.scan(in: LibraryLocation(folder: folder.url))
+
+        // Assert
+        #expect(scan.songs(knowing: folder.facts).map(\.id) == [open])
+        #expect(scan.unopenedFolders == [folder.songPath(closed)])
+    }
+
     @Test func aSongWhoseNamedTracksAreGoneHasNoneThoughOthersAreThere() throws {
         // Arrange: whole tracks the journal doesn't name
         let folder = try TemporaryFolder()
