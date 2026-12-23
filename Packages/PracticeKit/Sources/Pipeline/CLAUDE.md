@@ -46,7 +46,12 @@ the rules are about never leaving it half-written.
   own, and this one a later build's, unless that build is running and
   holds its run's lock. Give such a build a library of its own.
   **Tracks an earlier build set aside are never deleted**: they go to
-  the Trash, as "Earlier tracks of a song". A song's mixes, made from its
+  the Trash, as "Earlier tracks of Harbor Road", by the song's title
+  in the journal ("Earlier tracks of a song" where it can't say),
+  numbered beside another of the name ("… 2"), as the Finder numbers a
+  copy, so the banner never
+  names what the Trash called them (`EarlierTracksTrashTests`). A
+  song's mixes, made from its
   old tracks, are put aside before the journal names the new, then go to
   the Trash, named by the song's title; a disk without one keeps them
   aside in the song's folder (`SongFolder.earlierMixes(in:)`), where

@@ -200,8 +200,8 @@ struct ImportStaging {
         }
         let old = oldStems(in: folder)
         if exists(old) {
-            guard let went = putInTheTrash(old, named: "Earlier tracks of a song", trash: trash)
-            else { return swept }
+            let name = await earlierTracksName(in: folder, songs: songs)
+            guard let went = putInTheTrash(old, named: name, trash: trash) else { return swept }
             swept.trashed.append(went)
         }
         fileManager.removeWorkingItem(at: folder)
@@ -252,9 +252,10 @@ struct ImportStaging {
     }
 
     /// Puts `item` in the Trash, named `name` there, where the person can
-    /// find it, as one item (`ItemName`), whatever title `name` holds.
-    /// Returns where it went; nil, kept where it is, on a disk without a
-    /// Trash.
+    /// find it, as one item (`ItemName`), whatever title `name` holds, and
+    /// numbered beside another of the name ("… 2"), as the Finder numbers
+    /// a copy. Returns where it went; nil, kept where it is, on a disk
+    /// without a Trash.
     static func putInTheTrash(_ item: URL, named name: String, trash: Trash) -> URL? {
         let trashed: URL
         do {
@@ -263,15 +264,37 @@ struct ImportStaging {
             // A disk without a Trash: kept where it is.
             return nil
         }
-        guard let name = ItemName.safe(name) else { return trashed }
-        let named = trashed.deletingLastPathComponent().appending(
-            path: name, directoryHint: .isDirectory)
+        let there = trashed.deletingLastPathComponent()
+        let own = trashed.lastPathComponent
+        guard
+            let name = ItemName.free(
+                name, isTaken: { $0 != own && exists(there.appending(path: $0)) }),
+            name != own
+        else { return trashed }
+        let named = there.appending(path: name, directoryHint: .isDirectory)
         do {
             try fileManager.moveItem(at: trashed, to: named)
             return named
         } catch {
             // In the Trash still, under its own name.
             return trashed
+        }
+    }
+
+    /// The name in the Trash of the tracks set aside in the working
+    /// folder `folder`: "Earlier tracks of Harbor Road", as `songs` titles
+    /// the song it names, or "Earlier tracks of a song".
+    private static func earlierTracksName(
+        in folder: URL, songs: any ImportedSongs
+    ) async -> String {
+        guard let song = songID(in: folder) else { return "Earlier tracks of a song" }
+        do {
+            let title = try await songs.facts(of: [song])[song]?.title
+            return "Earlier tracks of \(title ?? "a song")"
+        } catch {
+            // The journal can't title it now: named as a song, the tracks
+            // go to the Trash all the same.
+            return "Earlier tracks of a song"
         }
     }
 
