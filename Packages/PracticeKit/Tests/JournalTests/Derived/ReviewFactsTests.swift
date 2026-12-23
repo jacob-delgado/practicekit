@@ -95,6 +95,33 @@ struct ReviewFactsTests {
         #expect(try journal.reviewFacts(of: sam)[songB] == kept)
     }
 
+    @Test func aCountFromScratchReadsPastItsFirstPage() throws {
+        // Arrange: twenty-seven daily sessions, each reviewing Song B, the
+        // oldest clean and every later one stopped, so a count from
+        // scratch reads past its first page of twenty-five
+        let journal = try Journal.inMemory(knowing: songA, songB)
+        let sam = try Self.samWithSongBLearned(in: journal)
+        var newest: (session: PracticeSession, step: SessionStep)?
+        for day in 0..<27 {
+            let reviewed = try Self.review(
+                for: sam, at: Self.noon + Double(day) * 86_400, in: journal,
+                rated: Self.whole(day == 0 ? .clean : .stopped))
+            try Self.end(reviewed.session, in: journal)
+            newest = reviewed
+        }
+        let last = try #require(newest)
+
+        // Act: its run rated again once ended, which counts afresh
+        try journal.keepRunThrough(
+            Self.whole(.stopped), ofRunAt: last.session.startedAt + 60, in: last.step)
+
+        // Assert: the twenty-six stopped, not the first page's twenty-five
+        #expect(
+            try journal.reviewFacts(of: sam)[songB]
+                == ReviewFacts(
+                    lastWholeReviewAt: last.session.startedAt + 60, stoppedInARow: 26))
+    }
+
     @Test func aSessionEndedTwiceCountsItsReviewOnce() throws {
         // Arrange
         let journal = try Journal.inMemory(knowing: songA, songB)
