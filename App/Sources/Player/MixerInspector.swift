@@ -234,3 +234,11 @@ extension FocusBand {
         .defaultScrollAnchor(.bottom)
         .frame(width: 300, height: 760)
 }
+
+#Preview("The tuning, measured") {
+    // Scrolled to the end, where the tuning is, at the inspector's size.
+    let song = PreviewLibrary.typicalSong.setting(\.recordingTuningSemitones, to: 0.23)
+    MixerInspector(model: .preview(song))
+        .defaultScrollAnchor(.bottom)
+        .frame(width: 300, height: 760)
+}
