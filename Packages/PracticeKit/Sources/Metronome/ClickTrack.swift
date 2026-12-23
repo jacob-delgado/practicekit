@@ -1,6 +1,8 @@
 /// The metronome as it plays: renders clicks sample-accurately into the
 /// audio thread's buffers. Rendering never allocates; a settings change takes
-/// effect from the next click, the bar and beat carrying on: one that
+/// effect from the next click, the bar and beat carrying on: a time
+/// signature of another length keeps the bar, and the beat's place in it
+/// where the new bar has that beat, else the next bar starts; one that
 /// spaces the clicks otherwise (``ClickSpacing``, or clicks a beat) starts
 /// at the next beat, and every other beat, from an odd one, waits a beat
 /// so it clicks the even ones of each bar, its first among them: in a bar
@@ -58,6 +60,9 @@ public struct ClickTrack: Sendable {
     public mutating func apply(_ settings: MetronomeSettings) {
         let before = self.settings
         self.settings = settings
+        if before.beatsPerBar != settings.beatsPerBar {
+            keepTheBar(countedIn: before.beatsPerBar)
+        }
         guard
             before.playedClicksPerBeat != settings.playedClicksPerBeat
                 || before.beatsPerPlayedBeat != settings.beatsPerPlayedBeat
@@ -73,6 +78,24 @@ public struct ClickTrack: Sendable {
             framesUntilClick += framesPerBeat
             nextBeat += 1
         }
+    }
+
+    /// Counts the next beat, from a bar of `beatsBefore`, in a bar of the
+    /// new length, keeping its bar: its place in the bar where the new bar
+    /// has it; else the next bar's first, or, with the beat's clicks under
+    /// way, the new bar's last, so they end it.
+    private mutating func keepTheBar(countedIn beatsBefore: Int) {
+        let bar = nextBeat / beatsBefore
+        let beat = nextBeat % beatsBefore
+        let beats = settings.beatsPerBar
+        nextBeat =
+            if beat < beats {
+                bar * beats + beat
+            } else if nextPart > 0 {
+                bar * beats + beats - 1
+            } else {
+                (bar + 1) * beats
+            }
     }
 
     /// Adds the clicks of the next `buffer.count` frames into `buffer`.
