@@ -45,7 +45,9 @@ struct WarmUpView: View {
         let frets = exercise.notes.map(\.fret)
         let strings = Set(exercise.notes.map(\.string))
         let range = "\(frets.min() ?? 0) to \(frets.max() ?? 0)"
-        let lifting = exercise.lifted?.finger.map { ", finger \($0) lifted" } ?? ""
+        let lifting =
+            exercise.lifted?.finger.map { ", finger \($0) ringed: it lifts, then goes back down" }
+            ?? ""
         return strings.count == 1
             ? "Fretboard: fingers 1 to 4 on frets \(range) of the G string\(lifting)"
             : "Fretboard: one finger per fret, frets \(range), on all six strings"

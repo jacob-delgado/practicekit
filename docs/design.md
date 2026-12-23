@@ -1477,9 +1477,10 @@ suggestion the user takes is recorded.
   BPM), finger independence (one finger lifts on a click and goes back on
   the next while the others stay down), and on day 7, a Wednesday in
   every time zone, loosening and a tension check, with no click. The fretboard shows finger numbers;
-  independence draws the finger it lifts as a dashed ring round its
-  number, "Dashed: the finger lifted, just above its string" in the
-  key, not a dot like the three that stay down. It says
+  independence draws all four down, as its first step puts them, and
+  rings the one that lifts with dashes on the board's own background,
+  which the string stops at, "Dashed ring: the finger that lifts a
+  little off its fret, then goes back down" in the key. It says
   plainly that it is not a speed test, with each exercise's own pace, and
   ends with a minimum-pressure check.
 - **Scale** (one scale at a time until it passes): key, type (major, natural
