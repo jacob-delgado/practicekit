@@ -3019,7 +3019,8 @@ suggestion the user takes is recorded.
   folder in “Practice Mixes” can't be changed. Unlock it in Finder, or
   click Copy Mixes To… and choose another folder."; a full disk ends
   the copy; a folder chosen that can't be changed is said before any
-  is copied). While
+  is copied). *Done*, or Escape, closes the end, nothing being left to
+  cancel. While
   any sheet, panel or alert shows on the window, the File menu's commands that would show
   another (*New Setlist…*, *Import Songs…*, *Export Practice Mixes…*,
   *Move to Trash…*, *Share Practice Report…*) are dimmed, as one asked
