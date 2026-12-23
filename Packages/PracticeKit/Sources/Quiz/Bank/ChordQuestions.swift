@@ -1,3 +1,4 @@
+import PracticeVocabulary
 import Theory
 
 /// Chords: naming a chord from its shape, its dots on the neck or its

@@ -1,5 +1,6 @@
 import Charts
 import Practice
+import PracticeVocabulary
 import Quiz
 import SwiftUI
 

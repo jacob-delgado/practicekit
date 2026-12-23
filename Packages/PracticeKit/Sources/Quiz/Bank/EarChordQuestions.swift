@@ -1,3 +1,4 @@
+import PracticeVocabulary
 import Theory
 
 /// Ear training: chord qualities and scale degrees.

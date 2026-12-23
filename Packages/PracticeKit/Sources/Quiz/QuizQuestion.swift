@@ -1,55 +1,5 @@
+import PracticeVocabulary
 import Theory
-
-/// The five things the Daily Quiz asks about; each has its own rank.
-public enum QuizTopic: String, CaseIterable, Sendable, Codable, Comparable {
-    case fretboard
-    case keysAndScales
-    case circleOfFifths
-    case chords
-    case earTraining
-
-    /// How the topic reads on screen.
-    public var title: String {
-        switch self {
-        case .fretboard: "Fretboard"
-        case .keysAndScales: "Keys & Scales"
-        case .circleOfFifths: "Circle of Fifths"
-        case .chords: "Chords"
-        case .earTraining: "Ear Training"
-        }
-    }
-
-    /// In the order the quiz lists topics.
-    public static func < (lhs: Self, rhs: Self) -> Bool {
-        allCases.firstIndex(of: lhs) ?? 0 < allCases.firstIndex(of: rhs) ?? 0
-    }
-}
-
-/// How hard a question is, and how far a student has come in a topic.
-public enum QuizRank: Int, CaseIterable, Sendable, Codable, Comparable {
-    case beginner = 1
-    case developing
-    case intermediate
-    case advanced
-    case expert
-
-    /// How the rank reads on screen.
-    public var title: String {
-        switch self {
-        case .beginner: "Beginner"
-        case .developing: "Developing"
-        case .intermediate: "Intermediate"
-        case .advanced: "Advanced"
-        case .expert: "Expert"
-        }
-    }
-
-    /// The rank above, or nil at Expert.
-    public var next: QuizRank? { QuizRank(rawValue: rawValue + 1) }
-
-    /// Easier ranks first.
-    public static func < (lhs: Self, rhs: Self) -> Bool { lhs.rawValue < rhs.rawValue }
-}
 
 /// What an ear-training question plays. Notes are semitones above a root
 /// the app picks afresh each time, so knowing absolute pitch never helps.
