@@ -26,6 +26,11 @@ paths:
   keys are `INFOPLIST_KEY_*` build settings; a key with no such setting
   (Sparkle's) goes in `App/Resources/Info.plist`, which `project.yml`
   merges in.
+- **Script phases stay in Xcode's script sandbox**
+  (`ENABLE_USER_SCRIPT_SANDBOXING`), which lets a phase read only what it
+  declares: the `Lint` target's phase lists its configurations and the
+  Swift files `just gen` writes to `swift-files.xcfilelist`. A file it
+  newly reads goes in its `inputFiles`, never a sandbox exception.
 - **`just` is the command runner.** Recipe names mirror the other repos'
   go-task names with `-` for `:` (`setup`, `test`, `test-cover`, `lint-*`,
   `fmt`, `check`), since `just` cannot use colons. A new gate becomes a

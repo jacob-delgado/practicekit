@@ -235,8 +235,15 @@ down.
   read or edit a source file; use the ordinary file tools.
 - **After each change**: `BuildProject`, which lists the errors, then
   `GetBuildLog` with `severity: warning`; fix every error and new warning
-  before the next change. `XcodeRefreshCodeIssuesInFile` reads one file's
-  diagnostics without a build.
+  before the next change. A Debug build runs SwiftLint and swift-format
+  too (the `Lint` target, `scripts/lint-build-phase.sh`), so their
+  findings come back with the compiler's, as warnings at their lines:
+  they never stop a build or a run, and `just lint` stays the strict
+  gate. A Swift file new since `just gen` gets a warning saying so: run
+  `just gen`. A `BuildProject` straight after `just gen` can come back
+  cancelled while Xcode reloads the project; run it again.
+  `XcodeRefreshCodeIssuesInFile` reads one file's diagnostics without a
+  build.
 - **A view change is looked at, not assumed**: `RenderPreview` the view's
   previews (`App/CLAUDE.md`, *Previews*), open the image, and check it
   against the HIG before calling the change done.
@@ -259,8 +266,9 @@ down.
   `RunAllTests`, check with `XcodeListTestPlans` that `Unit` is active.
 - **Done means what *Testing* says**: `just check`, and for a change a person
   can see, the touched screens' UI suites. Xcode builds into its own
-  DerivedData, apart from `just`'s, and runs none of the lint gates. A
-  rendered preview shows a view, not that it settles or works.
+  DerivedData, apart from `just`'s, and lints only Swift: the other gates
+  run in `just lint`. A rendered preview shows a view, not that it
+  settles or works.
 - **2027 SDK APIs postdate most training data.** Load Apple's
   `swiftui-whats-new-27` and `swiftui-specialist` skills (prefixed
   `xcode-integration:` from the plugin) before using a new API, or check it

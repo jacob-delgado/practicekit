@@ -37,12 +37,25 @@
 | `just check` | the full gate CI runs (UI tests separately) |
 | `just cloc` | lines of code by language, excluding what `.clocrc` lists |
 
-In Xcode (`just xcode`), ⌘B builds the app and ⌘U runs the unit tests:
-the scheme's default test plan, `Unit`, holds every test target of the
-package, with code coverage, which the Report navigator shows. The UI
-tests are the `UI` plan. Run them with `just test-ui-only`, which first
-checks that the app settles after launch, rather than choosing the plan
-in Xcode: the whole suite holds the screen for over an hour and a half.
+In Xcode (`just xcode`), ⌘B builds the app and lints the Swift with
+SwiftLint and swift-format, their findings in the Issue navigator beside
+the compiler's. They are warnings, so ⌘R still runs the app, but `just
+lint` and CI refuse them.
+
+To clear a swift-format warning in Xcode, choose Editor ▸ Structure ▸
+Format File (⌃⇧I), or run `just fmt`. Format File uses this repository's
+`.swift-format`. Checked with Xcode 27.3: its source editor looks for a
+`.swift-format` and passes it to the toolchain's swift-format, falling
+back to the editor's own indentation only when there is none; and `xcrun
+swift-format format` leaves a file in this tree as it is, but re-indents
+the same file outside the tree to its default of two spaces.
+
+⌘U runs the unit tests: the scheme's default test plan, `Unit`, holds
+every test target of the package, with code coverage, which the Report
+navigator shows. The UI tests are the `UI` plan. Run them with `just
+test-ui-only`, which first checks that the app settles after launch,
+rather than choosing the plan in Xcode: the whole suite holds the screen
+for over an hour and a half.
 
 If your clone is in `~/Desktop`, `~/Documents` or `~/Downloads`, macOS asks
 "PracticeKitUITests-Runner would like to access files in your Desktop
