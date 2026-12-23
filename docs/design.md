@@ -244,8 +244,9 @@ Two strips stay visible on every screen, and the bar holds the click:
    timer, *Stop*, *‹ Previous*, *Next ›* and *Focus*.
 3. **The click**, in the same bar: *Start the Click* (⌘K, also in the
    Playback menu, with *Click Slower*, *Click Faster* and *Tap Tempo*),
-   *Click Slower* and *Click Faster* by 5 BPM ("Click 5 BPM slower"),
-   disabled in the bar and the menu at the slowest and fastest tempo a
+   *Click Slower* and *Click Faster* by 5 BPM ("Click 5 BPM slower", or
+   where they go when that isn't 5 away: "Click faster, to 30 BPM" from a
+   song's 23), disabled in the bar and the menu at the slowest and fastest tempo a
    person sets (30 and 240 BPM), *Tap* (tap in time, a few taps or
    more), and a light for each beat of the bar, the Metronome window's
    lights drawn small, a gap between
