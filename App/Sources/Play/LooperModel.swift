@@ -144,6 +144,10 @@ final class LooperModel {
         clear()
     }
 
+}
+
+/// What plays the looper: into the rig and out of it, kept or let go.
+extension LooperModel {
     /// What plays the looper in the rig: the one it kept as it stopped,
     /// or a new one, put in.
     private func intoTheRig() -> BackEnd {
@@ -200,6 +204,10 @@ final class LooperModel {
         layers = 0
     }
 
+}
+
+/// The looper following the rig it plays in, as the rig stops and plays.
+extension LooperModel {
     /// Follows the rig the looper plays in, as its playing changes, from
     /// the looper going in until it comes out: the looper pauses as it
     /// stops and plays on as it starts. Observed, not told: the rig changes
@@ -256,6 +264,10 @@ final class LooperModel {
         ).post()
     }
 
+}
+
+/// What the person asks of the looper, and what it is told.
+extension LooperModel {
     /// Records the first loop, or overdubs a layer, from the next bar or
     /// loop start.
     func record() {
@@ -304,6 +316,10 @@ final class LooperModel {
         }
     }
 
+}
+
+/// Reading the looper as it plays; under UI test, running its clock.
+extension LooperModel {
     /// Follows the looper's state; under UI test, also runs its clock.
     private func poll() {
         polling?.cancel()
@@ -403,37 +419,6 @@ extension LooperModel {
         /// The rig can't play, for the problem Play's note at its top
         /// says, with what puts it right.
         case cantPlay(InputProblem)
-    }
-}
-
-/// What the looper says of itself: its status line, and the changes
-/// VoiceOver is told.
-extension LooperModel {
-    /// What it is doing while on, in its status line: "Recording…".
-    var status: String {
-        switch phase {
-        case .empty: "Ready: Record starts on the next bar."
-        case .armed: "Waiting for the next bar…"
-        case .recording: "Recording…"
-        case .looping: Self.looping(bars: bars, layers: layers)
-        }
-    }
-
-    /// "Looping 1 bar, 2 layers."
-    fileprivate static func looping(bars: Int, layers: Int) -> String {
-        "Looping \(bars) bar\(bars == 1 ? "" : "s"), \(layers) layer\(layers == 1 ? "" : "s")."
-    }
-
-    /// Tells VoiceOver what the status line now shows, as a sighted
-    /// person sees it change: timing is the whole point, and the person
-    /// is playing, not reading.
-    fileprivate func say(_ news: LooperNews) {
-        let words =
-            switch news {
-            case .recording: "Recording"
-            case .looping(let layers): Self.looping(bars: bars, layers: layers)
-            }
-        AccessibilityNotification.Announcement(words).post()
     }
 }
 
