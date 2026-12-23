@@ -20,9 +20,17 @@ final class ExportUITests: UITestCase {
         // Act
         app.buttons["Export"].click()
 
-        // Assert
+        // Assert: made
         XCTAssertTrue(app.staticTexts["Made 8 mixes."].appears(within: 60))
         XCTAssertTrue(app.buttons["Show in Finder"].exists)
+
+        // Act: Escape
+        app.typeKey(.escape, modifierFlags: [])
+
+        // Assert: closed, as a Mac sheet closes
+        XCTAssertTrue(
+            app.staticTexts["Export Practice Mixes"].disappears(within: 10),
+            "the sheet closed by Escape")
     }
 
     @MainActor

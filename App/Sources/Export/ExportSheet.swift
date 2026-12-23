@@ -238,6 +238,16 @@ struct ExportSheet: View {
                 }
                 Button("Done") { model.close() }
                     .keyboardShortcut(.defaultAction)
+                    // Escape closes it as a Mac sheet closes: nothing is
+                    // left to cancel. A sheet's Escape is its cancel
+                    // button's key, as nothing in it has the focus
+                    // `onExitCommand` needs; unseen, as Done does the same.
+                    .background {
+                        Button("Close") { model.close() }
+                            .keyboardShortcut(.cancelAction)
+                            .hidden()
+                            .accessibilityHidden(true)
+                    }
             }
         }
     }
