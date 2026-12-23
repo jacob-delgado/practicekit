@@ -11,20 +11,57 @@ import UniformTypeIdentifiers
 struct DroppedSongFileTests {
     private static let sound = Data("a song's sound".utf8)
 
-    /// A song's file in a fresh folder of the test's own.
-    private static func song() throws -> URL {
+    /// A song's file named `name` in a fresh folder of the test's own.
+    private static func song(named name: String = "Song One.wav") throws -> URL {
         let folder = FileManager.default.temporaryDirectory
             .appending(path: "DroppedSongFileTests-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        let song = folder.appending(path: "Song One.wav")
+        let song = folder.appending(path: name)
         try sound.write(to: song)
         return song
     }
 
-    /// The song's file a drop from `provider` gives the window.
-    private static func taken(from provider: NSItemProvider) async throws -> DroppedSongFile {
-        try await withCheckedThrowingContinuation { taken in
-            _ = provider.loadTransferable(type: DroppedSongFile.self) { taken.resume(with: $0) }
+    /// An item that lends a copy of its song's file as a drop's item
+    /// provider documents it: deleted as the handler it is lent to
+    /// returns, never a moment later.
+    private struct LentUntilTheHandlerReturns: DroppedItem {
+        let song: URL
+        var registeredContentTypes: [UTType] { [.wav] }
+        var suggestedName: String? { song.deletingPathExtension().lastPathComponent }
+
+        func loadFileRepresentation(
+            for contentType: UTType, openInPlace: Bool,
+            completionHandler: @escaping @Sendable (URL?, Bool, (any Error)?) -> Void
+        ) -> Progress {
+            let folder = FileManager.default.temporaryDirectory
+                .appending(path: "DroppedSongFileTests-lent-\(UUID().uuidString)")
+            let lent = folder.appending(path: song.lastPathComponent)
+            do {
+                try FileManager.default.createDirectory(
+                    at: folder, withIntermediateDirectories: true)
+                try FileManager.default.copyItem(at: song, to: lent)
+                completionHandler(lent, false, nil)
+                try FileManager.default.removeItem(at: folder)
+            } catch {
+                completionHandler(nil, false, error)
+            }
+            return Progress(totalUnitCount: 1)
+        }
+    }
+
+    /// An item whose source fails to give its file, as an app may fail to
+    /// write a file it promised.
+    private struct NeverGiven: DroppedItem {
+        struct SourceFailed: Error {}
+        let suggestedName: String?
+        var registeredContentTypes: [UTType] { [.mpeg4Audio] }
+
+        func loadFileRepresentation(
+            for contentType: UTType, openInPlace: Bool,
+            completionHandler: @escaping @Sendable (URL?, Bool, (any Error)?) -> Void
+        ) -> Progress {
+            completionHandler(nil, false, SourceFailed())
+            return Progress(totalUnitCount: 1)
         }
     }
 
@@ -35,10 +72,11 @@ struct DroppedSongFileTests {
         let provider = NSItemProvider(contentsOf: song, contentType: .wav, openInPlace: true)
 
         // Act
-        let dropped = try await Self.taken(from: provider)
+        let taken = await DroppedSongFile.reading([provider]).taken()
 
         // Assert
-        #expect(dropped.url.standardizedFileURL == song.standardizedFileURL)
+        #expect(taken.files.map(\.url.standardizedFileURL) == [song.standardizedFileURL])
+        #expect(taken.sentence == nil)
     }
 
     /// A file lent only for the drop is gone moments after, before Import
@@ -52,12 +90,94 @@ struct DroppedSongFileTests {
 
         // Act: drop it, then wait out the file lent, which goes within
         // moments
-        let dropped = try await Self.taken(from: provider)
+        let taken = await DroppedSongFile.reading([provider]).taken()
         try await Task.sleep(for: .milliseconds(500))
 
         // Assert
+        let dropped = try #require(taken.files.first)
         #expect(dropped.url.lastPathComponent == "Song One.wav")
         #expect(FileManager.default.contents(atPath: dropped.url.path) == Self.sound)
+    }
+
+    /// The lent file is copied while it is lent, however soon after it
+    /// goes: on a loaded Mac, a copy made a few milliseconds late found it
+    /// gone, and the song was left out of the drop.
+    @Test func aFileLentOnlyUntilItsHandlerReturnsIsCopiedInTime() async throws {
+        // Arrange
+        let song = try Self.song()
+        defer { try? FileManager.default.removeItem(at: song.deletingLastPathComponent()) }
+        defer { try? DroppedSongFile.removeCopies() }
+
+        // Act
+        let taken = await DroppedSongFile.reading([LentUntilTheHandlerReturns(song: song)]).taken()
+
+        // Assert
+        #expect(taken.sentence == nil)
+        let dropped = try #require(taken.files.first)
+        #expect(FileManager.default.contents(atPath: dropped.url.path) == Self.sound)
+    }
+
+    /// A song whose file the drop couldn't give is named, with what to do,
+    /// and the rest are taken in the drop's order.
+    @Test func aSongTheDropCouldNotGiveIsNamedAndTheRestAreTaken() async throws {
+        // Arrange
+        let first = try Self.song(named: "First.wav")
+        let last = try Self.song(named: "Last.wav")
+        defer { try? FileManager.default.removeItem(at: first.deletingLastPathComponent()) }
+        defer { try? FileManager.default.removeItem(at: last.deletingLastPathComponent()) }
+        defer { try? DroppedSongFile.removeCopies() }
+        let items: [any DroppedItem] = [
+            LentUntilTheHandlerReturns(song: first), NeverGiven(suggestedName: "Voice Memo"),
+            LentUntilTheHandlerReturns(song: last),
+        ]
+
+        // Act
+        let taken = await DroppedSongFile.reading(items).taken()
+
+        // Assert
+        #expect(taken.files.map(\.url.lastPathComponent) == ["First.wav", "Last.wav"])
+        #expect(
+            taken.sentence
+                == "“Voice Memo” couldn't be read from the drop. "
+                + "Save it to a folder first, then drop it from there.")
+    }
+
+    /// Songs not read are named together, and one with no name is "a
+    /// song".
+    @Test func severalSongsNotReadAreNamedTogether() async {
+        // Arrange
+        let items: [any DroppedItem] = [
+            NeverGiven(suggestedName: nil), NeverGiven(suggestedName: "Demo"),
+        ]
+
+        // Act
+        let taken = await DroppedSongFile.reading(items).taken()
+
+        // Assert
+        #expect(taken.files.isEmpty)
+        #expect(
+            taken.sentence
+                == "A song and “Demo” couldn't be read from the drop. "
+                + "Save them to a folder first, then drop them from there.")
+    }
+
+    /// A drop of a document, a picture or a link offers no song's file,
+    /// so the window doesn't take it.
+    @Test func aDropOfNoSongsFileIsNotTaken() throws {
+        // Arrange
+        let folder = FileManager.default.temporaryDirectory
+            .appending(path: "DroppedSongFileTests-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let notes = folder.appending(path: "Notes.txt")
+        try Data("notes".utf8).write(to: notes)
+        let provider = NSItemProvider(contentsOf: notes, contentType: .plainText, openInPlace: true)
+
+        // Act
+        let songs = DroppedSongFile.reading([provider])
+
+        // Assert
+        #expect(songs.isEmpty)
     }
 
     /// The app removes the copies as it quits, as nothing reads them
@@ -67,7 +187,7 @@ struct DroppedSongFileTests {
         let song = try Self.song()
         defer { try? FileManager.default.removeItem(at: song.deletingLastPathComponent()) }
         let provider = NSItemProvider(contentsOf: song, contentType: .wav, openInPlace: false)
-        let dropped = try await Self.taken(from: provider)
+        let dropped = try #require(await DroppedSongFile.reading([provider]).taken().files.first)
 
         // Act
         try DroppedSongFile.removeCopies()

@@ -95,25 +95,34 @@ struct FollowsRemoval: ViewModifier {
 /// dragged over it the window shows it will take them: the HIG asks a
 /// drop's destination to say so before the drop, which "Drop Songs Here"
 /// can't where Import isn't showing. Only audio and video, which Import
-/// takes, light it; a document, a picture or a link doesn't.
+/// takes, light it; a document, a picture or a link doesn't. A song the
+/// drop couldn't give is named in the window's notice, with what to do.
 struct TakesDroppedSongs: ViewModifier {
     let queue: ([URL]) -> Void
+    let problems: LibraryProblems
     @State private var isTargeted = false
 
     func body(content: Content) -> some View {
         content
-            .dropDestination(for: DroppedSongFile.self) { files, _ in
-                // None came through (a copy couldn't be made): nothing
-                // is queued, so the window stays where it is.
-                guard !files.isEmpty else { return false }
-                queue(files.map(\.url))
+            .onDrop(of: DroppedSongFile.contentTypes, isTargeted: $isTargeted) { items in
+                // Begun here: a drop's items can be read only until this
+                // returns, and a file lent for the drop only in its handler.
+                let songs = DroppedSongFile.reading(items)
+                guard !songs.isEmpty else { return false }
+                Task { take(await songs.taken()) }
                 return true
-            } isTargeted: {
-                isTargeted = $0
             }
             .overlay {
                 if isTargeted { DropHighlight() }
             }
+    }
+
+    /// Queues the songs' files the drop gave, and says which it couldn't
+    /// give. A drop that gave none queues nothing, so the window stays
+    /// where it is.
+    private func take(_ taken: DroppedSongs.Taken) {
+        if !taken.files.isEmpty { queue(taken.files.map(\.url)) }
+        if let sentence = taken.sentence { problems.tell(sentence, showing: []) }
     }
 }
 
