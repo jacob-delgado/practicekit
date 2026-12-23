@@ -10,6 +10,10 @@ struct LooperView: View {
     @Bindable var model: LooperModel
     /// Stops anything else playing along: one backing at a time.
     let starting: () -> Void
+    /// Scrolls Play's page to show why Start Looper didn't start, under
+    /// it: the reason comes in below a Start Looper at the window's foot,
+    /// out of sight, where nothing a person saw happened.
+    let revealWhyItCantStart: () -> Void
     @AppStorage(AppSettings.showsLooper, store: AppSettings.store) private var isShown = false
     @Environment(\.undoManager) private var undoManager
     /// Start Looper's keyboard focus, which it takes as Stop Looper or a
@@ -17,6 +21,12 @@ struct LooperView: View {
     @FocusState private var startFocused: Bool
     /// VoiceOver's focus on what Stop Looper kept, as Stop goes.
     @AccessibilityFocusState private var stoppedFocused: Bool
+    /// How many times Start Looper was pressed and the looper didn't
+    /// start, each one showing why.
+    @State private var startsRefused = 0
+
+    /// What ``revealWhyItCantStart`` scrolls to.
+    static let whyItCantStartID = "Looper can't start"
 
     var body: some View {
         DisclosureGroup(isExpanded: $isShown) {
@@ -37,6 +47,8 @@ struct LooperView: View {
                 .contentShape(.rect)
                 .onTapGesture { isShown.toggle() }
         }
+        // After the press's update, once the reason is in the page.
+        .task(id: startsRefused) { if startsRefused > 0 { revealWhyItCantStart() } }
         .onAppear { model.undoClear.open(on: undoManager) }
         .onChange(of: undoManager) { _, undoManager in model.undoClear.open(on: undoManager) }
         // Undo can't show what it put back once Play has gone, and the
@@ -161,6 +173,7 @@ struct LooperView: View {
             InputProblemView(problem: problem, turnOn: model.turnOn(by: "Start Looper"))
                 .accessibilityElement(children: .contain)
                 .accessibilityLabel("Looper can't start")
+                .id(Self.whyItCantStartID)
         }
     }
 
@@ -168,6 +181,7 @@ struct LooperView: View {
         Button("Start Looper", systemImage: "repeat") {
             starting()
             model.start()
+            if !model.isOn { startsRefused += 1 }
         }
         .focused($startFocused)
     }
@@ -241,9 +255,11 @@ struct LooperView: View {
     let play = PlayModel(
         journal: PreviewLibrary.inMemoryJournal(), problems: LibraryProblems(), offline: true)
     UserDefaults.previews.set(false, forKey: AppSettings.showsLooper)
-    return LooperView(model: LooperModel(play: play, offline: true), starting: {})
-        .frame(width: 720, alignment: .leading)
-        .padding()
+    return LooperView(
+        model: LooperModel(play: play, offline: true), starting: {}, revealWhyItCantStart: {}
+    )
+    .frame(width: 720, alignment: .leading)
+    .padding()
 }
 
 #Preview("Looper on, ready to record") {
@@ -252,7 +268,7 @@ struct LooperView: View {
     let looper = LooperModel(play: play, offline: true)
     looper.start()
     UserDefaults.previews.set(true, forKey: AppSettings.showsLooper)
-    return LooperView(model: looper, starting: {})
+    return LooperView(model: looper, starting: {}, revealWhyItCantStart: {})
         .frame(width: 720, alignment: .leading)
         .padding()
 }
@@ -264,7 +280,7 @@ struct LooperView: View {
     looper.start()
     play.toggle()
     UserDefaults.previews.set(true, forKey: AppSettings.showsLooper)
-    return LooperView(model: looper, starting: {})
+    return LooperView(model: looper, starting: {}, revealWhyItCantStart: {})
         .frame(width: 720, alignment: .leading)
         .padding()
 }
@@ -273,9 +289,11 @@ struct LooperView: View {
     let play = PlayModel(
         journal: PreviewLibrary.inMemoryJournal(), problems: LibraryProblems(), offline: true)
     UserDefaults.previews.set(true, forKey: AppSettings.showsLooper)
-    return LooperView(model: LooperModel.stopped(in: play, layers: 2), starting: {})
-        .frame(width: 720, alignment: .leading)
-        .padding()
+    return LooperView(
+        model: LooperModel.stopped(in: play, layers: 2), starting: {}, revealWhyItCantStart: {}
+    )
+    .frame(width: 720, alignment: .leading)
+    .padding()
 }
 
 #Preview("Looper that can't start, the microphone not allowed") {
@@ -283,9 +301,11 @@ struct LooperView: View {
         journal: PreviewLibrary.inMemoryJournal(), problems: LibraryProblems(), offline: true,
         state: .unavailable(.microphoneNotAllowed))
     UserDefaults.previews.set(true, forKey: AppSettings.showsLooper)
-    return LooperView(model: LooperModel(play: play, offline: true), starting: {})
-        .frame(width: 720, alignment: .leading)
-        .padding()
+    return LooperView(
+        model: LooperModel(play: play, offline: true), starting: {}, revealWhyItCantStart: {}
+    )
+    .frame(width: 720, alignment: .leading)
+    .padding()
 }
 
 #Preview("Looper that can't start, no sound input") {
@@ -293,9 +313,11 @@ struct LooperView: View {
         journal: PreviewLibrary.inMemoryJournal(), problems: LibraryProblems(), offline: true,
         state: .unavailable(.noInput))
     UserDefaults.previews.set(true, forKey: AppSettings.showsLooper)
-    return LooperView(model: LooperModel(play: play, offline: true), starting: {})
-        .frame(width: 720, alignment: .leading)
-        .padding()
+    return LooperView(
+        model: LooperModel(play: play, offline: true), starting: {}, revealWhyItCantStart: {}
+    )
+    .frame(width: 720, alignment: .leading)
+    .padding()
 }
 
 #Preview("Looper paused, the guitar's sound stopped") {
@@ -306,7 +328,7 @@ struct LooperView: View {
     )
     let looper = LooperModel.inRig(of: play)
     UserDefaults.previews.set(true, forKey: AppSettings.showsLooper)
-    return LooperView(model: looper, starting: {})
+    return LooperView(model: looper, starting: {}, revealWhyItCantStart: {})
         .frame(width: 720, alignment: .leading)
         .padding()
 }
@@ -324,7 +346,7 @@ private func previewRig(_ state: PlayModel.State = .stopped) -> PlayModel {
 @MainActor
 private func narrowest(_ looper: LooperModel) -> some View {
     UserDefaults.previews.set(true, forKey: AppSettings.showsLooper)
-    return LooperView(model: looper, starting: {})
+    return LooperView(model: looper, starting: {}, revealWhyItCantStart: {})
         .padding(24)
         .frame(width: 472, alignment: .leading)
 }
