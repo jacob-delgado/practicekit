@@ -36,8 +36,18 @@ extension Key {
         case .relativeMinor:
             let chords = minorNeighborChords
             return
-                "\(signatureName). Relative major: \(name). Beside it on the circle: \(below.named(on: ring)), a fifth below, and \(above.named(on: ring)), a fifth above. Their chords, \(chords[0]) and \(chords[1]), are its iv and v."
+                "\(signatureName). Relative major: \(name). Beside it on the circle: \(below.named(on: ring)), a fifth below, and \(above.named(on: ring)), a fifth above. Their chords, \(chords[0]) and \(chords[1]), are its iv and v. \(majorFive)"
         }
+    }
+
+    /// The relative minor's V, as most songs in it play it: "Many songs in
+    /// E minor play B or B7, the V, in place of Bm: its D♯ leads up to E."
+    private var majorFive: String {
+        let minor = scale(on: .relativeMinor)
+        let major = minor.homeMajor
+        let five = major.chords()[4].name
+        return
+            "Many songs in \(minor.everydayName) play \(five) or \(major.chords(sevenths: true)[4].name), the V, in place of \(minor.chords()[4].name): its \(major.notes[6]) leads up to \(minor.notes[0])."
     }
 
     /// The key on `ring`, with the circle's spelling where that is written

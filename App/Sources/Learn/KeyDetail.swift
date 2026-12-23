@@ -152,7 +152,8 @@ struct KeyDetail: View {
     }
 
     /// Home, away and home again, as the chord row writes them: I, IV, V,
-    /// I ("C", "F", "G", "C"), or a minor's i, iv, v, i.
+    /// I ("C", "F", "G", "C"), or a minor's i, iv, V7, i ("Em", "Am", "B7",
+    /// "Em"), its V borrowed from the major on its home.
     private var cadence: [ModeChord] { model.cadence }
 }
 

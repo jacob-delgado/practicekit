@@ -3082,10 +3082,12 @@ read as written.
   itself (Em chooses E minor, never its relative major G) and told from
   its own home like a major: its sharps or flats, its relative major,
   its neighbors on the inner ring ("A minor, a fifth below, and B minor,
-  a fifth above. Their chords, Am and Bm, are its iv and v."), its seven
-  chords numbered from E as the Modes view numbers Aeolian's (i, ii°,
-  ♭III, iv, v, ♭VI, ♭VII), its scale over a drone on E and *Hear Em, Am,
-  Bm, Em*; *Show Its Modes* opens E Aeolian, and Keys shows an Aeolian
+  a fifth above. Their chords, Am and Bm, are its iv and v."), the V
+  most songs in it play ("Many songs in E minor play B or B7, the V, in
+  place of Bm: its D♯ leads up to E."), its seven chords numbered from
+  E as the Modes view numbers Aeolian's (i, ii°, ♭III, iv, v, ♭VI,
+  ♭VII), its scale over a drone on E and *Hear Em, Am, B7, Em*, home
+  through the V7 on every minor home; *Show Its Modes* opens E Aeolian, and Keys shows an Aeolian
   as the minor key it is. Lessons 4 and 5 give the rule for the next one:
   a new sharp is the new key's 7th note, a fifth above the last; a new
   flat its 4th, a fourth above the last, and from B♭ on a key is named by
