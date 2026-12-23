@@ -346,7 +346,11 @@ rows instead of a history.
   are rebuilt as the app next opens. A case a new rule decides joins
   `GoldenHistory`, written as the journal would keep it (the adapter
   test writes it through the journal's own writes), or in
-  `foldOnlySessions` when no write keeps it.
+  `foldOnlySessions` when no write keeps it, on a day or a song of its
+  own: beside a stronger value that decides the same output, a change
+  to its rule would leave the fingerprint where it was. Add it to
+  `GoldenHistoryDecidesEachRuleTests`, which changes each case alone
+  and expects the output it decides to move.
 - **Tests check the derived rows after every save.** The tests'
   `Journal.inMemory(knowing:)` sets `afterSaving` (`JournalInvariants`
   SPI) to run the rules that walk a history
