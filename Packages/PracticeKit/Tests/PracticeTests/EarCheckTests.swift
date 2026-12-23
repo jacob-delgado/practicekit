@@ -106,6 +106,35 @@ struct EarCheckTests {
         #expect(check.state == .asking(round: 0, right: 0))
     }
 
+    @Test func aCheckTriedAgainCountsTheMissesInARow() {
+        // Arrange: a check missed, the first and last wrong
+        var generator = SplitMix(state: 7)
+        let missed = Self.answer(EarCheck(rounds: Self.rounds), Self.answers(wrongAt: [0, 9]))
+
+        // Act: tried again, and every round of it missed
+        let again = missed.again(using: &generator)
+        let missedAgain = Self.answer(
+            again, again.rounds.map { $0 == .mode ? .majorOrMinor : .mode })
+
+        // Assert
+        #expect(missed.missesInARow == 1)
+        #expect(again.missesInARow == 1)
+        #expect(missedAgain.missesInARow == 2)
+    }
+
+    @Test func aPassEndsTheMissesInARow() {
+        // Arrange: passed after a miss
+        var generator = SplitMix(state: 7)
+        let passed = Self.answer(EarCheck(rounds: Self.rounds, missesBefore: 1), Self.rounds)
+
+        // Act
+        let again = passed.again(using: &generator)
+
+        // Assert
+        #expect(passed.missesInARow == 0)
+        #expect(again.missesInARow == 0)
+    }
+
     /// Every way of answering without hearing, a fixed run of answers,
     /// passes under 2% of random checks: a student who can't tell the mode
     /// from major or minor doesn't pass by luck. Ten thousand checks drawn

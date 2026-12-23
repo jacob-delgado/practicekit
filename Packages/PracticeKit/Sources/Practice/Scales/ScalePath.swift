@@ -172,7 +172,7 @@ extension ScaleStep {
     /// What to do for `part`, naming a mode's notes: the one to land on, and
     /// the two scales to tell apart.
     public func describe(_ part: GatePart) -> String {
-        guard let mode = scale.type.mode, let yardstick = mode.yardstick.scaleType else {
+        guard let mode = scale.type.mode, mode.yardstick.scaleType != nil else {
             return part.title
         }
         let modal = ModalScale(home: scale.key, mode: mode)
@@ -187,9 +187,8 @@ extension ScaleStep {
         case .ear:
             // Home as the mode spells it, not as the chooser writes the
             // major or minor (E♭ for D♯), so the two plainly share it.
-            let plain = "\(home) \(yardstick == .major ? "major" : "natural minor")"
             return
-                "Ear: tell \(plain) from \(scale.name) over a drone, \(EarCheck.needed) of \(EarCheck.roundCount) right. The app checks it."
+                "Ear: tell \(earYardstick ?? "") from \(scale.name) over a drone, \(EarCheck.needed) of \(EarCheck.roundCount) right. The app checks it."
         default:
             return part.title
         }
