@@ -259,6 +259,14 @@ down.
   tests once a `BuildProject` with `buildForTesting` has built them. A
   test target added to the package goes in `TestPlans/Unit.xctestplan`
   too: `just lint-testplan` fails until it does.
+- **The gate runs the same unit tests with `swift test`**, not the
+  plan (`just test-cover`, CI), until #529 is fixed and measured: a
+  test's one-minute wall-clock guard fails under load in either runner.
+  It failed in 2 of 8 full plan runs and under `swift test` at a load
+  of about 99, and took 47 s of its 60 with the plan running one bundle
+  at a time. A time limit that fails in a full `RunAllTests` is #529's
+  kind: run its suite with `RunSomeTests`, and let `just test-cover`
+  decide.
 - **The `UI` plan runs only through `just test-ui-only`**, never through
   `RunAllTests` or `RunSomeTests`: the whole suite takes over an hour and
   a half and holds the screen (*Testing*), and the recipe first checks
