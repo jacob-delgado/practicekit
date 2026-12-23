@@ -142,32 +142,6 @@ extension Journal {
 
 }
 
-/// Each song's days whose cold run was played over a section or a loop
-/// and none over the whole song, gathered a session at a time: no point
-/// on the song's line, but a day to say so for, rather than say nothing.
-/// One to the click alone is neither.
-struct ColdRunsOverALoop {
-    private var looped: [SongID: Set<DayNumber>] = [:]
-    private var whole: [SongID: Set<DayNumber>] = [:]
-
-    /// Each song's such days, in order, each starting where `calendar`
-    /// starts it.
-    func days(in calendar: Calendar) -> [SongID: [Date]] {
-        looped.reduce(into: [:]) { days, entry in
-            let apart = entry.value.subtracting(whole[entry.key] ?? []).sorted()
-            if !apart.isEmpty { days[entry.key] = apart.map { $0.start(in: calendar) } }
-        }
-    }
-
-    /// Adds `session`'s day, by what its cold runs were over.
-    mutating func add(_ session: SessionFacts) {
-        guard let song = session.song else { return }
-        let over = session.coldRunsOver
-        if over.wholeSong { whole[song, default: []].insert(session.day) }
-        if over.aPart { looped[song, default: []].insert(session.day) }
-    }
-}
-
 /// Each song's cold runs of the whole song, the day's first, gathered a
 /// session at a time, as ``Journal/coldRuns(for:in:calendar:)`` reads
 /// them.

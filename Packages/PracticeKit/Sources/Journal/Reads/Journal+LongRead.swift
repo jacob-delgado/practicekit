@@ -48,7 +48,7 @@ extension Journal {
     /// handed to `each` is good only during that call: keep values, never
     /// the session. Throws `CancellationError` once its task is cancelled or
     /// `person`'s removal begins.
-    func readSliceBySlice(
+    public func readSliceBySlice(
         of person: Person, before end: Date, calendar: Calendar,
         each: ([PracticeSession]) throws -> Void, sessionsRead: (SessionsRead) -> Void
     ) async throws {

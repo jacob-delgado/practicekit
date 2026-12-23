@@ -5,7 +5,8 @@ import PracticeVocabulary
 
 /// What Progress shows of a range's sessions (docs/design.md,
 /// *Progress*), gathered as the journal's long read hands over each
-/// slice (`Journal.tempoHistory`), so no session is kept past its slice.
+/// slice (`Journal.readSliceBySlice`), so no session is kept past its
+/// slice.
 /// Only the sessions on the range's days count, its steps on time too,
 /// each on the day it began where it began.
 @MainActor

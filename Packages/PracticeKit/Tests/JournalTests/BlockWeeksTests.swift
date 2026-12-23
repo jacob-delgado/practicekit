@@ -397,10 +397,11 @@ extension BlockWeeksTests {
         let (journal, sam) = try Self.fortyDays()
         let end = Self.monday + 40 * Self.day
         var page: Task<[BlockWeek], any Error>?
+        var sessions = 0
 
         // Act: the page's read begins once Progress's has read a slice
-        let history = try await journal.tempoHistory(
-            of: sam, before: end, inARow: 5,
+        try await journal.readSliceBySlice(
+            of: sam, before: end, calendar: Self.calendar, each: { sessions += $0.count },
             sessionsRead: { _ in
                 guard page == nil else { return }
                 page = Task {
@@ -412,8 +413,7 @@ extension BlockWeeksTests {
         let weeks = try await page?.value
 
         // Assert: each read whole
-        let ever = DateInterval(start: .distantPast, end: end)
-        #expect(history.held == (try journal.heldTempoLines(for: sam, in: ever, inARow: 5)))
+        #expect(sessions == 40)
         #expect(weeks?.count == 12)
         #expect(weeks?.prefix(6).map(\.fullDays) == [7, 7, 7, 7, 7, 5])
     }
@@ -429,8 +429,9 @@ extension BlockWeeksTests {
         // Act: the page's read begins once Progress's has read a slice,
         // and Sam's removal once it has read another
         await #expect(throws: CancellationError.self) {
-            try await journal.tempoHistory(
-                of: sam, before: Self.monday + 40 * Self.day, inARow: 5,
+            try await journal.readSliceBySlice(
+                of: sam, before: Self.monday + 40 * Self.day, calendar: Self.calendar,
+                each: { _ in },
                 sessionsRead: { _ in
                     guard page != nil else {
                         page = Task {

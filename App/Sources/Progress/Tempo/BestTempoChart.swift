@@ -438,7 +438,7 @@ struct BestTempoChart: View {
 /// The chart charting Morning Light, as if its full speed were `bpm`.
 @MainActor
 private func fullSpeedPreview(_ bpm: Double) -> some View {
-    let library = PreviewLibrary.practiced()
+    let library = PreviewLibrary.practiced(asIf: PreviewLibrary.lessFamiliarSong, wereAt: bpm)
     let reached = PreviewLibrary.songs.map { song in
         song.id != PreviewLibrary.lessFamiliarSong.id
             ? song

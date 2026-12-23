@@ -348,12 +348,12 @@ struct RepCoverageTests {
 
         // Act
         let coldRuns = try journal.coldRuns(for: sam, in: days)
-        let overALoop = try await journal.tempoHistory(of: sam, before: days.end, inARow: 5)
-            .coldRunsOverALoop
+        let chart = try await journal.tempoChartRead(
+            of: sam, from: days.start, canPlay: [:], asOf: days.end, coldRunDaysToPass: 3)
 
         // Assert
         #expect(coldRuns[songA] == nil)
-        #expect(overALoop[songA] == nil)
+        #expect(chart.coldRunsOverALoop[songA] == nil)
     }
 
     @Test func removingAPersonRemovesTheirLoops() async throws {

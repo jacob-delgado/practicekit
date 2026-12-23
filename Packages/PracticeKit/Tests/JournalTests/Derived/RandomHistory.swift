@@ -65,7 +65,6 @@ struct RandomHistory {
 
     private static let songA = SongID()
     private static let songB = SongID()
-    private static let tempo = SongTempo(foundBPM: KnownSong.tempoBPM)
     private static let riff = RepLoop(seconds: 62...68, leeway: 2)
     private static let otherLoop = RepLoop(seconds: 140...150, leeway: 2)
     private static let speeds: [Double?] = [
@@ -415,34 +414,12 @@ extension RandomHistory {
 
 /// A history read as Progress charts it.
 extension RandomHistory {
-    /// `person`'s lines as their day summaries say them.
-    func summarizedLines(of person: Person) throws -> ChartedLines {
-        let days =
-            DayNumber(
-                Self.daysRead.start, in: Self.calendar)...DayNumber(
-                Self.daysRead.end - 1, in: Self.calendar)
-        let summaries = try journal.daySummaries(of: person, days: days)
-        var lines = ChartedLines()
-        for (key, facts) in summaries.songs {
-            let start = key.day.start(in: Self.calendar)
-            let day = ChartedLines.Day(song: key.song, section: nil, start: start)
-            lines.held[day] = facts.heldSpeed.flatMap(Self.tempo.bpm(atSpeed:))
-            lines.fastest[day] = facts.fastestSpeed.flatMap(Self.tempo.bpm(atSpeed:))
-            if let cold = facts.coldRun, let bpm = Self.tempo.bpm(atSpeed: cold.speed) {
-                lines.coldRuns[key.song, default: []].append(
-                    ColdRunPoint(
-                        day: start, bpm: bpm, isClean: cold.isClean,
-                        guitar: cold.isGuitarOff ? .silent : .heard, keyShifted: cold.isKeyShifted))
-            }
-        }
-        for (key, facts) in summaries.sections {
-            let day = ChartedLines.Day(
-                song: key.song, section: key.section, start: key.day.start(in: Self.calendar))
-            lines.held[day] = facts.heldSpeed.flatMap(Self.tempo.bpm(atSpeed:))
-            lines.fastest[day] = facts.fastestSpeed.flatMap(Self.tempo.bpm(atSpeed:))
-        }
-        lines.coldRuns = lines.coldRuns.mapValues { $0.sorted { $0.day < $1.day } }
-        return lines
+    /// `person`'s lines as Progress charts them from their day summaries.
+    func summarizedLines(of person: Person) async throws -> ChartedLines {
+        let read = try await journal.tempoChartRead(
+            of: person, from: Self.daysRead.start, canPlay: [:], asOf: Self.daysRead.end,
+            coldRunDaysToPass: 3, calendar: Self.calendar)
+        return ChartedLines(held: read.held, coldRuns: read.coldRuns)
     }
 
     /// `person`'s lines as the shipped readers of the history say them,
@@ -450,30 +427,9 @@ extension RandomHistory {
     func shippedLines(of person: Person) -> ChartedLines {
         let ended = sessions.filter { $0.person.id == person.id && $0.endedAt != nil }
             .sorted { $0.startedAt < $1.startedAt }
-        let held = journal.heldTempoLines(
-            of: ended, inARow: PracticeMethod.cleanInARow, calendar: Self.calendar)
-        var lines = ChartedLines()
-        for (song, days) in held.songs {
-            for day in days {
-                lines.held[ChartedLines.Day(song: song, section: nil, start: day.day)] = day.bpm
-            }
-        }
-        for (song, sections) in held.sections {
-            for section in sections {
-                for day in section.days {
-                    lines.held[ChartedLines.Day(song: song, section: section.id, start: day.day)] =
-                        day.bpm
-                }
-            }
-        }
-        for (line, days) in held.fastest {
-            for day in days {
-                lines.fastest[
-                    ChartedLines.Day(song: line.song, section: line.sectionID, start: day.day)] =
-                    day.bpm
-            }
-        }
-        lines.coldRuns = journal.coldRuns(of: ended, calendar: Self.calendar)
-        return lines
+        return ChartedLines(
+            held: journal.heldTempoLines(
+                of: ended, inARow: PracticeMethod.cleanInARow, calendar: Self.calendar),
+            coldRuns: journal.coldRuns(of: ended, calendar: Self.calendar))
     }
 }

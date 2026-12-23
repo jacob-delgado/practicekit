@@ -1,11 +1,13 @@
 import Coaching
 import Foundation
 import Journal
+import Practice
 import PracticeVocabulary
 
 /// Progress over a range (App/Sources/Progress/ProgressModel.swift,
-/// `readFigures(for:over:now:)`): the long read a slice at a time, each
-/// slice a turn of the main actor, then the rest in one turn.
+/// `readFigures(for:over:now:)`): the sessions' long read a slice at a
+/// time, each slice a turn of the main actor, the tempo chart's the
+/// same, then the rest in one turn.
 extension TimingScreens {
     func progress(lastDays: Int?) async throws -> Turns {
         let start =
@@ -17,11 +19,20 @@ extension TimingScreens {
         var turns = Turns()
         var turnBegan = clock.now
         var rangeFigures = RangeFigures(span: span, calendar: calendar)
-        _ = try await journal.tempoHistory(
-            of: person, before: now, inARow: Self.inARow, calendar: calendar,
+        try await journal.readSliceBySlice(
+            of: person, before: now, calendar: calendar,
             each: { [journal] sessions in
                 rangeFigures.add(sessions, from: journal)
                 turns.each.append(JournalTimings.milliseconds(clock.now - turnBegan))
+                turnBegan = clock.now
+            },
+            sessionsRead: { _ in })
+        _ = try await journal.tempoChartRead(
+            of: person, from: start, canPlay: [:], asOf: now,
+            coldRunDaysToPass: PracticeRules().coldRunDaysToPass, calendar: calendar,
+            between: {
+                turns.each.append(JournalTimings.milliseconds(clock.now - turnBegan))
+                await Task.yield()
                 turnBegan = clock.now
             })
         try figures(in: span)
