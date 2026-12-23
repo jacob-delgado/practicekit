@@ -1,3 +1,4 @@
+import Accessibility
 import Foundation
 import Journal
 import Observation
@@ -100,10 +101,24 @@ final class PracticeHistoryUpdate: PersonSwitchParticipant {
         attempt += 1
     }
 
-    /// Shows `state` if it is the word of the update under way.
+    /// Shows `state` if it is the word of the update under way, and
+    /// tells VoiceOver once it ends or fails: the page changes silently,
+    /// and the person may be on a page that doesn't wait for it.
     private func say(_ state: DerivedFacts.State?, at attempt: Int) {
         guard attempt == self.attempt else { return }
         self.state = state
+        guard let ending = Self.announcement(of: state) else { return }
+        AccessibilityNotification.Announcement(ending).post()
+    }
+
+    /// What VoiceOver is told as the update reaches `state`: its end, or
+    /// its failure; nothing as it goes on.
+    private static func announcement(of state: DerivedFacts.State?) -> String? {
+        switch state {
+        case nil: "Your practice history is updated."
+        case .failed: "Can't update your practice history. Nothing you've practiced is lost."
+        case .rebuilding: nil
+        }
     }
 
     /// What an update runs between its writes: anything else the main
