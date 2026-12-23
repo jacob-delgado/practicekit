@@ -898,8 +898,10 @@ moves to the pause's sentence, which says why now; the keyboard's stays
 on *Turn Amp On*, which every pause shows. *Stop
 Looper*, a Play Along, or leaving Play stops it as a hardware looper's
 Stop does, keeping its layers: out of the rig, "Looper: stopped",
-"Stopped. Your 2 layers are kept: Start Looper plays them from the top, and
-Clear removes them."; Stop during an overdub ends it there and keeps
+"Stopped. Your 2 layers are kept: Start Looper plays them from the top.
+Clear them to change the tempo or length.", which says why *Keep time
+with*, *Tempo* and *Length*, locked to the loop, are dimmed; Stop during
+an overdub ends it there and keeps
 it with them, as a looper punches out, the rest of its pass silent, for
 Undo to take off once it plays again, while Stop as an overdub waits for
 the loop's top cancels it and says nothing of it, as nothing was
