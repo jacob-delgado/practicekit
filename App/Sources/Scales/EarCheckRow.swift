@@ -42,9 +42,8 @@ struct EarCheckRow: View {
             if check?.playing != nil {
                 HStack {
                     Button("Play It Again", systemImage: "arrow.counterclockwise", action: play)
-                    ForEach([EarCheck.Sound.majorOrMinor, .mode], id: \.self) { sound in
-                        Button(name(sound).titleCased) { answer(sound) }
-                            .accessibilityIdentifier(identifier(sound))
+                    ForEach(Self.answers, id: \.sound) { choice in
+                        answerButton(choice.sound, key: choice.key)
                     }
                 }
                 .padding(.leading, 24)
@@ -52,6 +51,24 @@ struct EarCheckRow: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Ear check")
+    }
+
+    /// The two answers in their order, each with its key, 1 and 2 as the
+    /// Daily Quiz's choices are keyed, for a hand on the guitar.
+    private static let answers: [(sound: EarCheck.Sound, key: Character)] = [
+        (.majorOrMinor, "1"), (.mode, "2"),
+    ]
+
+    /// The button that answers `sound`, and its key beside it.
+    private func answerButton(_ sound: EarCheck.Sound, key: Character) -> some View {
+        HStack(spacing: 4) {
+            Button(name(sound).titleCased) { answer(sound) }
+                .keyboardShortcut(KeyEquivalent(key), modifiers: [])
+                .help("\(name(sound).titleCased) (\(String(key)))")
+                .accessibilityHint("Or press \(String(key)).")
+                .accessibilityIdentifier(identifier(sound))
+            KeyCap(symbol: String(key), key: String(key), style: .symbolOnly)
+        }
     }
 
     /// How many rounds the check plays.

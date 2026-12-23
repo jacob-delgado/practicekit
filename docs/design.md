@@ -1630,7 +1630,9 @@ suggestion the user takes is recorded.
   right; it needs 9. Hear the two again, then try again." over *Try
   Again*); passed, its row says so ("Ear: passed. You told G major from
   G Mixolydian.") and its button is *Check Again*, never looking as if
-  not yet started. **The coach passes the gate:** each run is
+  not yet started. The two answers are keyed 1 and 2, as the Daily
+  Quiz's choices are, each key shown beside its button, for a hand on
+  the guitar. **The coach passes the gate:** each run is
   counted with Clean or Miss, and 5 clean in a row pass the part being
   played, at its tempo or faster to the click (one note per click at 80,
   two at 60, a mode's shape at 60 or faster, one note per click or two,
