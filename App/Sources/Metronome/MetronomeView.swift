@@ -273,8 +273,11 @@ extension MetronomeView {
         VStack(spacing: 8) {
             HStack(spacing: 12) {
                 PlusMinus(
-                    names: .init(fewer: "Slower", more: "Faster"), value: $model.steppedTempo,
-                    range: MetronomeSettings.tempoRange
+                    names: .init(
+                        fewer: "Click Slower", more: "Click Faster",
+                        fewerHelp: model.settings.nudgeHelp(by: -1),
+                        moreHelp: model.settings.nudgeHelp(by: 1)),
+                    value: $model.steppedTempo, range: MetronomeSettings.tempoRange
                 ) {
                     TempoField(
                         bpm: $model.settings.tempoBPM, range: MetronomeSettings.tempoRange,
