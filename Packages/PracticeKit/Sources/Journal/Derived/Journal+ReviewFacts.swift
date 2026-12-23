@@ -18,17 +18,14 @@ extension Journal {
     /// sessions, counted on with the runs of the person's sessions still
     /// open (``ReviewFold/continue(_:with:since:)``), which are newer
     /// than every ended one's, as a person's sessions never overlap. A
-    /// row a song and an open session's few steps, never a history.
+    /// row a song, the newest sessions until an ended one, and an open
+    /// session's few steps, never a history.
     /// Throws ``Failure/derivedFactsUpdating`` while they are rebuilt.
     public func wholeReviews(of person: Person) throws -> [SongID: ReviewFacts] {
         try checkDerivedFactsCurrent(of: person)
         let reading = readingContext()
         let personID = person.persistentModelID
-        let open = try reading.fetchIdentifiers(
-            FetchDescriptor<PracticeSession>(
-                predicate: #Predicate {
-                    $0.person.persistentModelID == personID && $0.endedAt == nil
-                }))
+        let open = try Self.openSessions(of: personID, in: reading)
         let openRuns = Dictionary(
             grouping: try Self.reviewSteps(inSessions: open, in: reading)
                 .compactMap(RunFacts.init(keptIn:)),
@@ -45,6 +42,29 @@ extension Journal {
                 ? ReviewFold.continue(kept, with: runs, since: since) : kept
         }
         return reviews
+    }
+
+    /// The sessions of the person `personID` still open: the newest, as
+    /// a person's sessions never overlap, read newest first by their
+    /// (person, startedAt) index until the first ended, a row or two,
+    /// where asking for those with no end looks at every session of the
+    /// person; all of them, in the rare page that holds no ended one.
+    private static func openSessions(
+        of personID: PersistentIdentifier, in context: ModelContext
+    ) throws -> [PersistentIdentifier] {
+        var newest = FetchDescriptor<PracticeSession>(
+            predicate: #Predicate { $0.person.persistentModelID == personID },
+            sortBy: [SortDescriptor(\.startedAt, order: .reverse)])
+        newest.fetchLimit = 4
+        newest.propertiesToFetch = [\.endedAt]
+        let sessions = try context.fetch(newest)
+        let open = sessions.prefix { $0.endedAt == nil }
+        guard open.count == newest.fetchLimit else { return open.map(\.persistentModelID) }
+        return try context.fetchIdentifiers(
+            FetchDescriptor<PracticeSession>(
+                predicate: #Predicate {
+                    $0.person.persistentModelID == personID && $0.endedAt == nil
+                }))
     }
 
     /// The review steps that review a song among the sessions `ids`,
