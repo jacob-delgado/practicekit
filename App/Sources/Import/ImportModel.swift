@@ -152,6 +152,17 @@ final class ImportModel {
         runner.importAgain(id)
     }
 
+    /// Makes the tracks of the song `id`, imported here, again from its
+    /// file: what the note on its tracks that can't be read offers, and
+    /// what its button rules out elsewhere is refused.
+    func separateAgain(_ id: ImportQueue.Item.ID) {
+        do {
+            try runner.separateAgain(id)
+        } catch {
+            Mistake.report("Separate Again was refused off the note on its tracks: \(error)")
+        }
+    }
+
     func clearFinished() {
         runner.clearFinished()
         letGoOfPreviewsOffTheList()

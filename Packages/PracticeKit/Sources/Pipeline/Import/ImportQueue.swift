@@ -378,6 +378,19 @@ public struct ImportQueue: Equatable, Sendable {
         items[index].status = .waiting
     }
 
+    /// Puts a song imported here back in line, to make its tracks again
+    /// from its file, as Separate Again does where a track it saved
+    /// can't be read. Refused for any other: imported whole, its tracks
+    /// would only be made again the same, so the row offers it only for
+    /// tracks that can't be read.
+    public mutating func separateAgain(_ id: Item.ID) throws(Refusal) {
+        let index = try existing(id)
+        guard items[index].status.isImported, items[index].songInLibrary != nil else {
+            throw .wouldNotHelp
+        }
+        items[index].status = .waiting
+    }
+
     /// Takes every song finished with (``Status/isFinished``) out of the
     /// queue.
     public mutating func clearFinished() {

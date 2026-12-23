@@ -118,7 +118,10 @@ and `SeparatorUITests` check only the screen's glue.
   begins, which is never stopped partway, and a song Stop was pressed
   for settles stopped, whatever it throws before its tracks are in.
   `Item.again` names the row's command: Import Again, or Separate Again
-  for a song the library has.
+  for a song the library has. A song imported here is made again only
+  from the note on its tracks that can't be read (`separateAgain`, from
+  the row's own file; refused for any other, whose tracks would come
+  out the same).
 - **`ImportRunner`: a window's run** (`ImportRunnerTests`,
   `ImportRunnerModelTests`). Songs wait for the model, asking once to
   download it when it is missing or its download failed, and import one
