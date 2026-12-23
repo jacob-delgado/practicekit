@@ -19,6 +19,21 @@ public struct EarCheck: Hashable, Sendable {
         case done(right: Int)
     }
 
+    /// A round answered: what it played, and whether the person heard it
+    /// right.
+    public struct Answered: Hashable, Sendable {
+        /// What the round played.
+        public let played: Sound
+        /// Whether the answer was what it played.
+        public let wasRight: Bool
+
+        /// A round that played `played`, answered right or not.
+        public init(played: Sound, wasRight: Bool) {
+            self.played = played
+            self.wasRight = wasRight
+        }
+    }
+
     /// Right answers needed to pass.
     public static let needed = 9
     /// How many rounds a check plays.
@@ -28,6 +43,9 @@ public struct EarCheck: Hashable, Sendable {
     public let rounds: [Sound]
     /// Where the check is.
     public private(set) var state: State
+    /// The round answered last, so the person learns from each answer;
+    /// nil before the first.
+    public private(set) var lastAnswered: Answered?
 
     /// A check playing `rounds` in order.
     public init(rounds: [Sound]) {
@@ -63,8 +81,10 @@ public struct EarCheck: Hashable, Sendable {
     /// heard.
     public func answering(_ heard: Sound) -> EarCheck {
         guard case .asking(let round, var right) = state else { return self }
-        if rounds[round] == heard { right += 1 }
+        let wasRight = rounds[round] == heard
+        if wasRight { right += 1 }
         var next = self
+        next.lastAnswered = Answered(played: rounds[round], wasRight: wasRight)
         let isLast = round + 1 == rounds.count
         next.state = isLast ? .done(right: right) : .asking(round: round + 1, right: right)
         return next

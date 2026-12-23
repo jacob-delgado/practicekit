@@ -59,6 +59,28 @@ struct EarCheckTests {
         #expect(check.playing == .majorOrMinor)
     }
 
+    @Test(arguments: [
+        ([EarCheck.Sound.mode], EarCheck.Answered(played: .mode, wasRight: true)),
+        ([.mode, .mode], EarCheck.Answered(played: .majorOrMinor, wasRight: false)),
+    ])
+    func eachAnswerSaysWhatItsRoundPlayed(
+        _ heard: [EarCheck.Sound], _ said: EarCheck.Answered
+    ) {
+        // Act
+        let check = Self.answer(EarCheck(rounds: Self.rounds), heard)
+
+        // Assert
+        #expect(check.lastAnswered == said)
+    }
+
+    @Test func noRoundIsSaidBeforeTheFirstAnswer() {
+        // Act
+        let check = EarCheck(rounds: Self.rounds)
+
+        // Assert
+        #expect(check.lastAnswered == nil)
+    }
+
     @Test func aFinishedCheckTakesNoMoreAnswers() {
         // Arrange
         let done = Self.answer(EarCheck(rounds: Self.rounds), Self.rounds)

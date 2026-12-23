@@ -1622,7 +1622,10 @@ suggestion the user takes is recorded.
   says which; 9 right passes, which guessing meets about once in a
   hundred checks (4 of 5 passed a guesser one time in five), and since
   no round follows from the ones before, the count right so far helps
-  no guess. **The coach passes the gate:** each run is
+  no guess. Each answer is said, right or not, with what the round
+  played ("Round 3: right, that was G Mixolydian.", "Round 3: not
+  quite, that was G major."), numbered so it isn't read as the round
+  asked, and VoiceOver hears it, so each round teaches the ear. **The coach passes the gate:** each run is
   counted with Clean or Miss, and 5 clean in a row pass the part being
   played, at its tempo or faster to the click (one note per click at 80,
   two at 60, a mode's shape at 60 or faster, one note per click or two,
