@@ -111,11 +111,7 @@ public final class LoopTrack {
     /// too, as a hardware looper's loop plays from its top when started
     /// again; no layer takes guitar until the next is armed.
     public func rigStopped(recordsAsked: Int) {
-        if phase == .armed || phase == .recording {
-            phase = layerCount > 0 ? .looping : .empty
-        }
-        target = nil
-        acceptsUntil = 0
+        leaveOutTheTake()
         recordsLeftOut = max(recordsLeftOut, recordsAsked)
         if loopFrames > 0 { frame = loopStart }
     }
@@ -144,13 +140,8 @@ public final class LoopTrack {
             target = nil
             phase = .empty
         }
-        if control.undo != applied.undo, layerCount > 0, phase == .looping {
-            layerCount -= 1
-            if target == layerCount { target = nil }
-            if layerCount == 0 {
-                loopFrames = 0
-                phase = .empty
-            }
+        if control.undo != applied.undo {
+            undo()
         }
         if control.record != applied.record, control.record > recordsLeftOut,
             phase == .empty || phase == .looping,
@@ -158,6 +149,32 @@ public final class LoopTrack {
         {
             arm(bars: control.bars, bpm: control.bpm)
         }
+    }
+
+    /// Undo, as on a hardware looper: an overdub armed or being recorded
+    /// is cancelled, the layers before it looping on; otherwise the
+    /// newest layer comes off.
+    private func undo() {
+        if phase == .armed || phase == .recording {
+            leaveOutTheTake()
+        } else if layerCount > 0, phase == .looping {
+            layerCount -= 1
+            if target == layerCount { target = nil }
+            if layerCount == 0 {
+                loopFrames = 0
+                phase = .empty
+            }
+        }
+    }
+
+    /// Leaves out the layer armed or being recorded, if any, the layers
+    /// before it looping on, or, with none, the looper empty; and closes
+    /// every layer to guitar, a finished one's late capture too, whose
+    /// window, counted in clock frames, a stop's rewind puts ahead again.
+    private func leaveOutTheTake() {
+        target = nil
+        acceptsUntil = 0
+        phase = layerCount > 0 ? .looping : .empty
     }
 
     /// The next bar (or, with a loop playing, the next loop start).
