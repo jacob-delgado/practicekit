@@ -61,7 +61,7 @@ struct ExportAsTheSongChangesTests {
         let putAside = try FileManager.default.contentsOfDirectory(
             atPath: trash.folder.appending(path: "Earlier mixes of Morning Tone").path(
                 percentEncoded: false))
-        #expect(thrown.map { ExportFailure($0) } == .songChanged)
+        #expect(thrown.map { ExportFailure($0) } == .songChanged(.inTheTrash))
         #expect(thrown?.kept == 0)
         #expect(mixes.isEmpty)
         #expect(putAside.count == thrown?.done)
@@ -90,12 +90,50 @@ struct ExportAsTheSongChangesTests {
                 })
         }
 
-        // Assert: nothing left among the mixes; each made beside them
+        // Assert: nothing left among the mixes; each made beside them,
+        // and said so, never said to be in the Trash
         let mixes = try FileManager.default.contentsOfDirectory(
             atPath: SongFolder.mixes(in: song.folder).path(percentEncoded: false))
         let putAside = try FileManager.default.contentsOfDirectory(
             atPath: song.folder.appending(path: "Earlier mixes").path(percentEncoded: false))
         #expect(mixes.isEmpty)
         #expect(putAside.count == thrown?.done)
+        #expect(
+            thrown.map { ExportFailure($0).explanation(for: song.name) }
+                == "Morning Tone was separated again as it exported, so the mixes made from its "
+                + "earlier tracks were set aside in an “Earlier mixes” folder in its folder. "
+                + "Export it again to make its mixes from the new tracks.")
+    }
+
+    /// A song separated again before its first mix is made makes none
+    /// from the earlier tracks, and says it wasn't exported, never that
+    /// mixes went to the Trash.
+    @Test func aSongSeparatedAgainBeforeItsFirstMixMakesNone() async throws {
+        // Arrange
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let song = try await SongExporterTests.importedSong(in: workspace)
+        let trash = FakeTrash(in: workspace)
+        let stems = try #require(song.stems).folder
+        let earlier = workspace.url.appending(path: "Earlier stems", directoryHint: .isDirectory)
+        let exporter = SongExporter(options: SongExporterTests.options(), trashItem: trash.trash)
+
+        // Act: new tracks moved in as the first mix is about to be made
+        let thrown = await #expect(throws: SongExporter.Interrupted.self) {
+            try await exporter.export(
+                song,
+                progress: SongExporterTests.once(made: 0) {
+                    try FileManager.default.moveItem(at: stems, to: earlier)
+                    try FileManager.default.copyItem(at: earlier, to: stems)
+                })
+        }
+
+        // Assert
+        #expect(thrown?.done == 0)
+        #expect(trash.names.isEmpty)
+        #expect(
+            thrown.map { ExportFailure($0).explanation(for: song.name) }
+                == "Morning Tone was separated again as it exported, so it wasn't exported. "
+                + "Export it again to make its mixes from the new tracks.")
     }
 }
