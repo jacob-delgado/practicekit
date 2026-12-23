@@ -187,13 +187,18 @@ final class ChordStepUITests: UITestCase {
         }
         XCTAssertTrue(borrowed("The chorus").appears(within: 5))
         app.typeKey(.rightArrow, modifierFlags: .command)
-        let chorus = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Chorus, '"))
-            .firstMatch
-        XCTAssertTrue(chorus.appears(within: 10))
+        let chorus = app.buttons.matching(NSPredicate.text(beginning: "Chorus, ")).firstMatch
+        XCTAssertTrue(chorus.appears(within: 10), "the chorus's band in the player")
 
-        // Act: the chorus renamed in the song's player, then back
-        chorus.click()
-        app.buttons["Rename…"].click()
+        // Act: the chorus renamed in the song's player, then back. Near
+        // its start, and once its own buttons show, as ReviewSteps'
+        // renameTheVerse: a click as they appear can miss.
+        chorus.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.5)).click()
+        let section = app.groups["Section"]
+        XCTAssertTrue(
+            section.staticTexts.matching(NSPredicate.text(beginning: "Chorus")).firstMatch
+                .appears(within: 5), "the chorus chosen")
+        section.buttons["Rename…"].click()
         let name = app.sheets.textFields.firstMatch
         XCTAssertTrue(name.appears(within: 5))
         name.click()
