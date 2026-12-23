@@ -126,6 +126,52 @@ struct TakesDroppedSongs: ViewModifier {
     }
 }
 
+/// File › Import Songs…'s Open panel, the songs' files chosen going to
+/// Import. A panel that couldn't open them says so in an alert, whose
+/// Choose Again… opens it again, as the sentence asks.
+struct ChoosesSongFiles: ViewModifier {
+    @Bindable var imports: ImportModel
+    let queue: ([URL]) -> Void
+    /// What the panel couldn't do, while said.
+    @State private var notOpened: String?
+
+    func body(content: Content) -> some View {
+        content
+            .fileImporter(
+                isPresented: $imports.isChoosingFiles, allowedContentTypes: [.audio, .movie],
+                allowsMultipleSelection: true
+            ) { result in
+                let taken = ChosenSongFiles.taken(result)
+                if let said = taken.sentence {
+                    notOpened = said
+                } else {
+                    queue(taken.files)
+                }
+            }
+            .fileDialogMessage(imports.panelMessage.map { Text($0) })
+            .alert("Couldn't Open the Files", isPresented: isSaying, presenting: notOpened) { _ in
+                Button("Choose Again…") {
+                    // On the next turn, once the alert has closed, for the
+                    // panel to open in its place.
+                    Task { imports.isChoosingFiles = true }
+                }
+                .keyboardShortcut(.defaultAction)
+                Button("Cancel", role: .cancel) {}
+            } message: { said in
+                Text(said)
+            }
+    }
+
+    /// Whether the alert shows; closed, it says nothing more.
+    private var isSaying: Binding<Bool> {
+        Binding {
+            notOpened != nil
+        } set: {
+            if !$0 { notOpened = nil }
+        }
+    }
+}
+
 /// The window's edge in the accent color, the mark of a drop's
 /// destination: drawn over the window without taking its clicks, and
 /// left out of what VoiceOver reads, which says a drop itself.
