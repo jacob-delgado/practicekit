@@ -9,11 +9,16 @@ options:
   createIntermediateGroups: true
   # The Swift files the Lint target's phase may read in Xcode's script
   # sandbox: those just lint-format lints (justfile, swift_files), and new
-  # ones not yet added to git.
+  # ones not yet added to git. Replaced only when the list changes: a file
+  # list with a new time makes Xcode plan the whole build again.
   postGenCommand: >-
     git ls-files --cached --others --exclude-standard -- '*.swift'
     ':!:spikes/*' ':!:*ThirdParty/*' | sed 's|^|$(SRCROOT)/|'
-    > PracticeKit.xcodeproj/swift-files.xcfilelist
+    > PracticeKit.xcodeproj/swift-files.xcfilelist.new &&
+    cd PracticeKit.xcodeproj &&
+    if cmp -s swift-files.xcfilelist.new swift-files.xcfilelist;
+    then rm swift-files.xcfilelist.new;
+    else mv swift-files.xcfilelist.new swift-files.xcfilelist; fi
 settings:
   base:
     SWIFT_VERSION: "6.0"
