@@ -98,7 +98,9 @@ the removal ends.
 One guided practice session: what was planned, when it ran, how it ended
 (finished, stopped early, or interrupted: the app or window closed, the
 person removed) and how it felt. How it ended is set exactly when its end
-is. Its planned minutes are its steps'. It keeps the seconds it spent
+is. Its planned minutes are its timed steps', so tuning is left out of
+them as of its practiced time, and the two compare (the Journal's "13 of
+13 min planned", Session Saved, a report). It keeps the seconds it spent
 paused and tuning, which the run measures: paused at each resume, tuning
 at each move to another step, and both as it ends. A session ended as
 the app opens, or finished without a run, keeps what was saved last, so
