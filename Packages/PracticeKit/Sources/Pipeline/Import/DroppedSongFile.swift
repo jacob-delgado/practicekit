@@ -176,21 +176,35 @@ public struct DroppedSongs: Sendable {
         let read: Read
     }
 
-    fileprivate let reads: AsyncStream<Arrival>
     /// How many of the drop's items offer a song's file.
-    fileprivate let songsOffered: Int
+    private let songsOffered: Int
+    /// What the drop gave, gathered as each item answers, in the handler
+    /// it answers in: one task, begun with the drop, as the answers come
+    /// on the items' own threads, so every ask has the same answer.
+    private let gathering: Task<Taken, Never>
+
+    /// The songs whose `reads` arrive, `songsOffered` of them.
+    fileprivate init(reads: AsyncStream<Arrival>, songsOffered: Int) {
+        self.songsOffered = songsOffered
+        gathering = Task { await Self.gather(songsOffered, from: reads) }
+    }
 
     /// Whether none of the drop's items offers a song's file, so the drop
     /// isn't taken.
     public var isEmpty: Bool { songsOffered == 0 }
 
-    /// What the drop gave, once each of its songs' files is read; asked
-    /// once.
+    /// What the drop gave, once each of its songs' files is read: the
+    /// same however often it is asked.
     public func taken() async -> Taken {
+        await gathering.value
+    }
+
+    /// What `count` items' `reads` gave, once each has answered.
+    private static func gather(_ count: Int, from reads: AsyncStream<Arrival>) async -> Taken {
         var arrivals: [Arrival] = []
         for await arrival in reads {
             arrivals.append(arrival)
-            if arrivals.count == songsOffered { break }
+            if arrivals.count == count { break }
         }
         var files: [DroppedSongFile] = []
         var notRead: [NotRead] = []

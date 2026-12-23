@@ -107,6 +107,25 @@ struct DroppedSongFileTests {
         #expect(taken.notice == nil)
     }
 
+    /// Asked again, a drop gives the songs it gave, never waiting for
+    /// reads it has given already.
+    @Test(.timeLimit(.minutes(1)))
+    func askedAgainADropGivesTheSameSongs() async throws {
+        // Arrange
+        let song = try Self.song()
+        defer { try? FileManager.default.removeItem(at: song.deletingLastPathComponent()) }
+        let provider = NSItemProvider(contentsOf: song, contentType: .wav, openInPlace: true)
+        let songs = DroppedSongFile.reading([provider])
+        let first = await songs.taken()
+
+        // Act
+        let again = await songs.taken()
+
+        // Assert
+        #expect(!again.files.isEmpty)
+        #expect(again.files.map(\.url) == first.files.map(\.url))
+    }
+
     /// A file lent only for the drop is gone moments after, before Import
     /// reads it, so it is copied, named as it was.
     @Test func aFileLentOnlyForTheDropIsCopiedForImportToRead() async throws {
