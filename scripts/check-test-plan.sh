@@ -6,9 +6,9 @@
 # Usage:
 #   scripts/check-test-plan.sh
 #
-# TestPlans/Unit.xctestplan is the scheme's default plan: what ⌘U, the Xcode
-# MCP's RunAllTests and `just test-plan` run. Xcode reads its test targets
-# from the plan alone, so a test target added to Package.swift runs in
+# TestPlans/Unit.xctestplan is the scheme's default plan: what ⌘U and the
+# Xcode MCP's RunAllTests run. Xcode reads its test targets from the plan
+# alone, so a test target added to Package.swift runs in
 # `swift test` but not there until the plan names it; one the plan names that
 # the package no longer has fails the run; and a target from anywhere else,
 # the UI tests above all, would make RunAllTests start the UI suite, which
