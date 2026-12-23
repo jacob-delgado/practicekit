@@ -63,7 +63,7 @@ struct PracticeProgressView: View {
                 gettingBetter
                 rangeHeader
                 if model.rangeRead?.isShown == true { ReadingProgress(model: model) }
-                totals
+                ProgressTotals(model: model)
                 BestTempoChart(model: model, songs: songs, names: names) { model.refresh() }
                 MinutesChart(
                     days: model.minutesByDay,
@@ -200,52 +200,40 @@ struct PracticeProgressView: View {
     }
 
     /// The range, at the head of what it governs: the totals and the
-    /// charts, not the comparison above, whose window is fixed.
+    /// charts, not the comparison above, whose window is fixed. Under its
+    /// title where the window is too narrow for both on a line, as the
+    /// picker's segments don't shrink and squeezed the title to a letter
+    /// a line.
     private var rangeHeader: some View {
-        HStack(alignment: .firstTextBaseline) {
-            Text("Totals and charts").font(.title2.weight(.semibold))
-                .accessibilityAddTraits(.isHeader)
-            Spacer()
-            Picker(
-                "Range",
-                selection: Binding(
-                    get: { model.rangeRead?.range ?? model.range }, set: { model.choose($0) })
-            ) {
-                ForEach(ProgressModel.Range.allCases) { Text($0.rawValue).tag($0) }
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .firstTextBaseline) {
+                rangeTitle
+                Spacer()
+                rangePicker
             }
-            .pickerStyle(.segmented)
-            .labelsHidden()
-            .fixedSize()
+            VStack(alignment: .leading, spacing: 8) {
+                rangeTitle
+                rangePicker
+            }
         }
     }
 
-    private var totals: some View {
-        Grid(alignment: .topLeading, horizontalSpacing: 28, verticalSpacing: 10) {
-            GridRow {
-                // "5 hours, 50 minutes", spelled out as a summary's time
-                // is, where "350 min" left the sum to the reader.
-                Total(
-                    value: Duration.seconds(model.minutesPracticed * 60).formatted(
-                        .units(allowed: [.hours, .minutes], width: .wide)),
-                    label: "Practiced")
-                // Not "in a row": the method lets a run survive one
-                // day off a week (Streak.days).
-                Total(
-                    value: "\(model.streak.current)",
-                    label: "Day streak (longest \(model.streak.longest))",
-                    note: "One day off a week")
-                Total(value: "\(model.sessionCount)", label: "Sessions")
-                Total(value: "\(model.lessons)", label: "Lessons")
-                Total(value: "\(model.cards.learned)", label: "Cards learned")
-            }
-            if !model.songsByStatus.isEmpty {
-                GridRow {
-                    ForEach(model.songsByStatus, id: \.0) { status, count in
-                        Total(value: "\(count)", label: Self.songs(status))
-                    }
-                }
-            }
+    private var rangeTitle: some View {
+        Text("Totals and charts").font(.title2.weight(.semibold))
+            .accessibilityAddTraits(.isHeader)
+    }
+
+    private var rangePicker: some View {
+        Picker(
+            "Range",
+            selection: Binding(
+                get: { model.rangeRead?.range ?? model.range }, set: { model.choose($0) })
+        ) {
+            ForEach(ProgressModel.Range.allCases) { Text($0.rawValue).tag($0) }
         }
+        .pickerStyle(.segmented)
+        .labelsHidden()
+        .fixedSize()
     }
 
     private var noticed: some View {
@@ -299,29 +287,6 @@ struct PracticeProgressView: View {
     }
 }
 
-/// A big number and what it counts.
-private struct Total: View {
-    let value: String
-    let label: String
-    /// A line under the label on how it is counted.
-    var note: String?
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(value).font(.title.weight(.semibold)).monospacedDigit()
-            // Primary: secondary gray is for large text only.
-            Text(label).font(.caption)
-            if let note {
-                Text(note).font(.caption)
-            }
-        }
-        // Read as "Sessions, 1": what it counts, then the count.
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel([label, note].compactMap { $0 }.joined(separator: ", "))
-        .accessibilityValue(value)
-    }
-}
-
 #Preview("Three weeks of practice") {
     ProgressPreview(.practiced()) { model in
         PracticeProgressView(
@@ -329,6 +294,16 @@ private struct Total: View {
             startSession: {})
     }
     .frame(width: 900, height: 900)
+}
+
+#Preview("Three weeks of practice, in the narrowest window") {
+    // The main window at its least, 760 points, less the sidebar's 240.
+    ProgressPreview(.practiced()) { model in
+        PracticeProgressView(
+            model: model, songs: PreviewLibrary.songs, names: PreviewLibrary.names,
+            startSession: {})
+    }
+    .frame(width: 520, height: 900)
 }
 
 #Preview("Three weeks of practice, dark") {
