@@ -88,8 +88,8 @@ struct InvariantTests {
 
     /// A Debug launch checks the rules that count rows as the journal
     /// opens, and leaves to tests those that walk a history row by row
-    /// (an order, a section's song, a chord's spelling, a session's day),
-    /// seconds on a decade of practice.
+    /// (an order, a section's song, a chord's spelling, a session's day,
+    /// a day summary folded afresh), seconds on a decade of practice.
     @Test func theRulesWalkingHistoryRowByRowAreLeftOutAtOpen() {
         // Act
         let atOpen = Set(Journal.openingInvariantRuleNames)
@@ -97,7 +97,7 @@ struct InvariantTests {
         // Assert
         let walking = Journal.invariantRuleNames.filter {
             $0.hasPrefix("order ") || $0.hasPrefix("position ") || $0.hasPrefix("song ")
-                || $0.hasPrefix("day ") || $0.hasSuffix(".chord")
+                || $0.hasPrefix("day ") || $0.hasPrefix("derived ") || $0.hasSuffix(".chord")
         }
         #expect(!walking.isEmpty)
         #expect(atOpen.isDisjoint(with: walking))

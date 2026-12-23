@@ -191,6 +191,7 @@ extension Journal {
     /// in another window, while nothing named it, never fails the save: a
     /// slip in one is kept without its part, and a run through one isn't
     /// kept, as no part reads as the whole song; its run is still counted.
+    /// One kept after its session ended folds its day's summaries afresh.
     public func keepRunThrough(
         _ rating: ReviewRun.Rating, ofRunAt playedAt: Date, in step: SessionStep
     ) throws {
@@ -213,6 +214,7 @@ extension Journal {
                 kept.rate(rating, parts: parts)
                 run.runThrough = kept
             }
+            try rederiveIfEnded(step.session)
         }
     }
 

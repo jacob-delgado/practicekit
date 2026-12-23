@@ -44,6 +44,10 @@ public final class Journal {
         /// A session already ended, ended again: it ends once, as it
         /// first did.
         case sessionEnded
+        /// A write changed what a person's day summaries are folded from
+        /// without folding them afresh: the journal's own mistake, which
+        /// only a Debug build checks for. It names the day.
+        case derivedFactsNotKept(String)
     }
 
     /// The container, which a read of its own opens a context on.
@@ -171,6 +175,9 @@ public final class Journal {
         do {
             result = try work()
             try refuseRowsOfPeopleRemoved()
+            #if DEBUG
+                try checkDerivedFactsKept()
+            #endif
         } catch {
             context.rollback()
             throw error

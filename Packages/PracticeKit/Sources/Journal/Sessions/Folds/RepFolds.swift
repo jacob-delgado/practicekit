@@ -122,7 +122,7 @@ public struct LineSpeed: Equatable, Sendable {
 
 extension SessionFacts {
     /// The steps that play its song: none for a session on no song.
-    private var songSteps: [StepFacts] {
+    var songSteps: [StepFacts] {
         song == nil ? [] : steps.filter(\.playsTheSessionsSong)
     }
 
@@ -149,6 +149,33 @@ extension SessionFacts {
                 rep.speed.map { LineSpeed(section: stretch.coverage.section, day: day, speed: $0) }
             }
         }
+    }
+
+    /// Each clean rep's speed over the whole song or a section, its cold
+    /// run included, on its day, in the steps that play its song: the
+    /// day's best, which momentum weighs.
+    public var bestSpeeds: [LineSpeed] {
+        songSteps.flatMap(\.stretches).flatMap { stretch -> [LineSpeed] in
+            guard stretch.coverage.makesALine else { return [] }
+            return stretch.reps.filter(\.isClean).compactMap { rep in
+                rep.speed.map { LineSpeed(section: stretch.coverage.section, day: day, speed: $0) }
+            }
+        }
+    }
+
+    /// The speed its song was last played at in it: the last rep with a
+    /// speed in the steps that play its song, in an eyes-closed step only
+    /// when no other has one, as ``PracticeSession/songTempoBPM`` picks
+    /// its tempo; nil with none.
+    public var lastSpeed: Double? {
+        let steps = songSteps
+        return Self.lastSpeed(in: steps.filter { $0.step.kind != .eyesClosed })
+            ?? Self.lastSpeed(in: steps)
+    }
+
+    /// The speed of the last rep of `steps` with one.
+    private static func lastSpeed(in steps: [StepFacts]) -> Double? {
+        steps.flatMap(\.reps).filter { $0.speed != nil }.max { $0.playedAt < $1.playedAt }?.speed
     }
 
     /// Its first cold run of the whole song with a speed, in the steps

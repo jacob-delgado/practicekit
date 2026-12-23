@@ -18,7 +18,7 @@ struct TimingSeed {
     /// Raised with any change to what the seed writes, so a decade seeded
     /// otherwise is never timed as this one: the seed's folder is named
     /// by it.
-    static let version = 4
+    static let version = 5
     static let days = 3_650
     static let concentratedDays = 1_000
     /// Ana's last days on her song, played at its full speed.

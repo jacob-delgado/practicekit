@@ -6,7 +6,7 @@ extension Journal {
     /// `docs/data-model.md`, *Rules a journal keeps*.
     static var invariantRules: [InvariantRule] {
         keyRules + positionRules + oneWayLinks.map(linkRule) + sessionFaceRules + itemFaceRules
-            + replyFaceRules + songFaceRules + chordRules + sectionRules + dayRules
+            + replyFaceRules + songFaceRules + chordRules + sectionRules + dayRules + summaryRules
             + [commentSessionRule, importingSongRule]
     }
 

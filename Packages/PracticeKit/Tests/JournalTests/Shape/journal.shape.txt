@@ -287,6 +287,20 @@ model ScaleProgress
   passedAt: Date?
   scaleID: String
 
+model SectionDaySummary
+  -- owner: person's own
+  -- natural key: (person, song, sectionID, dayValue)
+  index: (binary, person, song, dayValue)
+  person -> Person, to-one, one way, required
+  -- delete rule: nullify
+  song -> SongRecord, to-one, one way, required
+  -- delete rule: nullify
+  bestSpeed: Double?
+  dayValue: Int
+  fastestSpeed: Double?
+  heldSpeed: Double?
+  sectionID: UUID
+
 model SectionRecord
   -- owner: a song's fact
   -- natural key: (id)
@@ -347,6 +361,28 @@ model SongChord
   id: UUID
   position: Int
   symbol: String
+
+model SongDaySummary
+  -- owner: person's own
+  -- natural key: (person, song, dayValue)
+  index: (binary, person, song, dayValue)
+  person -> Person, to-one, one way, required
+  -- delete rule: nullify
+  song -> SongRecord, to-one, one way, required
+  -- delete rule: nullify
+  bestSpeed: Double?
+  coldRanOverAPart: Bool
+  coldRunClean: Bool
+  coldRunGuitarOff: Bool
+  coldRunKeyShifted: Bool
+  coldRunSpeed: Double?
+  dayValue: Int
+  fastestSpeed: Double?
+  heldSpeed: Double?
+  lastSpeed: Double?
+  passed: Bool
+  practiced: Bool
+  ranThrough: Bool
 
 model SongProgress
   -- owner: person's own

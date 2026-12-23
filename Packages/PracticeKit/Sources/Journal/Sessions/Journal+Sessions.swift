@@ -35,7 +35,9 @@ extension Journal {
     /// as it was heard, over what of the song it `covering`, and, over a
     /// section or a plain loop, the `loop` it was played over. A song's
     /// speed only in a step that plays a song, and a metronome's tempo
-    /// only in one that plays none (``Failure/wrongKindOfTempo``).
+    /// only in one that plays none (``Failure/wrongKindOfTempo``). A rep
+    /// kept after its session ended, as Try Again keeps one, folds its
+    /// day's summaries afresh.
     public func recordRep(
         clean: Bool, coldRun: Bool, tempo: RepTempo, guitar: GuitarPart = .heard,
         keyShiftSemitones: Int = 0, covering: RepCoverage = .wholeSong,
@@ -49,6 +51,7 @@ extension Journal {
             rep.isGuitarOff = guitar == .silent
             rep.keyShiftSemitones = keyShiftSemitones
             try mark(rep, covering: covering, over: loop)
+            try rederiveIfEnded(step.session)
         }
     }
 
