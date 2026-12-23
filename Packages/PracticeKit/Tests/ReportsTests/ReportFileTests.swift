@@ -1,6 +1,7 @@
 import Foundation
 import Journal
 import Reports
+import Synchronization
 import Testing
 
 /// A report's package on disk: the name it is saved or shared under, what
@@ -100,6 +101,35 @@ struct ReportFileTests {
         // Assert: the second alone, the first's take gone with it
         #expect(try PracticeReport.read(from: package).id == second.id)
         #expect(!Self.exists(PracticeReport.file(of: take, in: package)))
+    }
+
+    /// A report's takes can take a while to copy, so the save runs away
+    /// from the main actor, wherever it is asked for, and the window
+    /// that asked goes on meanwhile.
+    @Test func aSaveRunsAwayFromTheMainActor() async throws {
+        // Arrange: a report saved with its take, to save over
+        let folder = try Self.folder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let take = Self.take()
+        let package = folder.appending(path: "Sam.practicekit")
+        let report = try Self.report(carrying: [take])
+        let recordings = [take.id: folder.appending(path: "take.flac")]
+        try report.write(to: package, recordings: recordings)
+        // The save's replace, noting the thread it runs on.
+        let onTheMainThread = Mutex<[Bool]>([])
+        let replace: @Sendable (URL, URL) throws -> Void = { url, written in
+            onTheMainThread.withLock { $0.append(Thread.isMainThread) }
+            _ = try FileManager.default.replaceItemAt(url, withItemAt: written)
+        }
+
+        // Act
+        try await report.writeInBackground(
+            to: package, recordings: recordings, replaceItem: replace)
+
+        // Assert: saved, away from the main thread
+        #expect(onTheMainThread.withLock { $0 } == [false])
+        #expect(try PracticeReport.read(from: package).id == report.id)
+        #expect(Self.exists(PracticeReport.file(of: take, in: package)))
     }
 
     /// A take whose sound has gone fails the save partway, its other

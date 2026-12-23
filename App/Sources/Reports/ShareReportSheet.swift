@@ -2,42 +2,10 @@ import AppKit
 import AudioEngine
 import Journal
 import Library
-import Observation
 import Practice
 import PracticeVocabulary
 import Reports
 import SwiftUI
-
-/// The window's Share Practice Report sheet, and whose report it makes:
-/// one object per window, published to the File menu. (A closure published
-/// instead changed on every redraw, so the menu and the window redrew each
-/// other without end.)
-@MainActor
-@Observable
-final class ReportSharing {
-    /// Whose report the open sheet makes, nil while it's closed. A switch
-    /// to someone else closes it, so it never saves under someone else's
-    /// name with this person's notes, or sends someone else's notes
-    /// without asking which to keep private.
-    var person: Person?
-    /// UI tests only: write this week's report and open it for review,
-    /// since a test can't drive the file panel that opens one.
-    var reviewsThisWeek = false
-    /// UI tests only: open a copy of this week's report for review, as
-    /// from another file, the way the file panel opens one.
-    var reviewsThisWeekFromACopy = false
-    @ObservationIgnored private let practicing: Person?
-
-    /// The sheet for `practicing`'s report, nil while nobody practices.
-    init(for practicing: Person?) {
-        self.practicing = practicing
-    }
-
-    /// Opens the sheet on the report of the person it's for.
-    func open() {
-        person = practicing
-    }
-}
 
 /// File → Share Practice Report…: which days, and which days' notes to keep
 /// private, then a .practicekit file to send by AirDrop, Messages or Mail.
@@ -52,6 +20,9 @@ struct ShareReportSheet: View {
 
     let journal: Journal
     let person: Person
+    /// Whose report the window's sheet makes, which says how a write
+    /// ended once the sheet is gone.
+    let sharing: ReportSharing
     /// The update of their practice history, which a report reads, so the
     /// sheet waits for it.
     let practiceHistory: PracticeHistoryUpdate
@@ -72,6 +43,8 @@ struct ShareReportSheet: View {
     @State private var includesRecordings = true
     /// Why the last Share or Save didn't work, until the next starts.
     @State private var problem: String?
+    /// The report being written meanwhile, if any.
+    @State private var writing = ShareReportButtons.Writing.nothing
     /// The days chosen, and the takes recorded in them, read when they
     /// change.
     @State private var days = DaysRead.reading
@@ -110,6 +83,29 @@ struct ShareReportSheet: View {
                 "Your sessions, steps and song statuses for these days. Songs go by name: the songs' own audio is never sent, only your recordings if you include them."
             )
             .fixedSize(horizontal: false, vertical: true)
+            // The report written is the one chosen as Share or Save was
+            // clicked: a note made private meanwhile would still go.
+            choices.disabled(writing != .nothing)
+            if let problem { TintedIconLabel.problem(problem) }
+            ShareReportButtons(
+                writing: writing,
+                hasSomethingToSend: days.canShare(includingRecordings: includesRecordings),
+                shareAnchor: $shareAnchor
+            ) {
+                dismiss()
+            } share: {
+                share()
+            } save: {
+                save()
+            }
+        }
+        .task(id: DaysChosen(range: range, from: from, to: to)) { readDays() }
+    }
+
+    /// Which days, which of their notes and whether the person's takes go
+    /// in the report, and what holds it back.
+    private var choices: some View {
+        VStack(alignment: .leading, spacing: 14) {
             Picker("Days", selection: $range) {
                 ForEach(Range.allCases) { Text($0.rawValue).tag($0) }
             }
@@ -160,22 +156,14 @@ struct ShareReportSheet: View {
             case nil:
                 EmptyView()
             }
-            if let problem { TintedIconLabel.problem(problem) }
-            HStack {
-                Spacer()
-                Button("Cancel", role: .cancel) { dismiss() }
-                    .keyboardShortcut(.cancelAction)
-                // AirDrop sends the report's package as it is and Mail zips
-                // it; services that can't take a folder aren't offered.
-                Button("Share…") { share() }
-                    .background(ShareAnchor(view: $shareAnchor))
-                    .disabled(!days.canShare(includingRecordings: includesRecordings))
-                Button("Save Report…") { save() }
-                    .keyboardShortcut(.defaultAction)
-                    .disabled(!days.canShare(includingRecordings: includesRecordings))
-            }
         }
-        .task(id: DaysChosen(range: range, from: from, to: to)) { readDays() }
+    }
+
+    /// The report of the days chosen as of `now`, and what goes along.
+    private func draft(at now: Date) -> ReportDraft {
+        ReportDraft(
+            journal: journal, person: person, songs: songs, interval: interval(at: now),
+            privateDays: privateDays, takes: includesRecordings ? takes : [])
     }
 
     /// What the days in the report depend on.
@@ -229,19 +217,31 @@ struct ShareReportSheet: View {
         let folder = FileManager.default.temporaryDirectory.appending(
             path: "Shared Reports/\(UUID().uuidString)")
         let url = folder.appending(path: fileName(madeAt: now))
-        do {
-            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-            try ReportDraft(
-                journal: journal, person: person, songs: songs, interval: interval(at: now),
-                privateDays: privateDays, takes: includesRecordings ? takes : []
-            ).write(to: url)
-        } catch {
-            problem = "The report could not be made. Try again."
-            return
+        let draft = draft(at: now)
+        writing = .sharing
+        Task {
+            defer { writing = .nothing }
+            let made: Bool
+            do {
+                try FileManager.default.createDirectory(
+                    at: folder, withIntermediateDirectories: true)
+                try await draft.write(to: url)
+                made = true
+            } catch {
+                made = false
+            }
+            guard sharing.isShowing(person) else {
+                sharing.shareDropped(of: person)
+                return
+            }
+            guard made else {
+                problem = "The report could not be made. Try again."
+                return
+            }
+            guard let shareAnchor else { return }
+            NSSharingServicePicker(items: [url])
+                .show(relativeTo: shareAnchor.bounds, of: shareAnchor, preferredEdge: .minY)
         }
-        guard let shareAnchor else { return }
-        NSSharingServicePicker(items: [url])
-            .show(relativeTo: shareAnchor.bounds, of: shareAnchor, preferredEdge: .minY)
     }
 
     private func save() {
@@ -252,14 +252,18 @@ struct ShareReportSheet: View {
         let panel = NSSavePanel()
         panel.nameFieldStringValue = fileName(madeAt: now)
         guard panel.runModal() == .OK, let url = panel.url else { return }
-        do {
-            try ReportDraft(
-                journal: journal, person: person, songs: songs, interval: interval(at: now),
-                privateDays: privateDays, takes: includesRecordings ? takes : []
-            ).write(to: url)
-            dismiss()
-        } catch {
-            problem = "The report could not be saved. Choose another place and try again."
+        let draft = draft(at: now)
+        writing = .saving
+        Task {
+            defer { writing = .nothing }
+            do {
+                try await draft.write(to: url)
+                dismiss()
+            } catch let error where !sharing.isShowing(person) {
+                sharing.saveFailed(draft, at: url, with: error)
+            } catch {
+                problem = "The report could not be saved. Choose another place and try again."
+            }
         }
     }
 }
@@ -278,16 +282,23 @@ struct ReportDraft {
     /// The takes that go along, as the person was offered them.
     var takes: [Take] = []
 
-    /// Writes the report package at `url`, its takes in `recordings/`.
+    /// The report, read from the journal, and its takes' files by
+    /// identity.
     @MainActor
-    func write(to url: URL) throws {
+    func made() throws -> (report: PracticeReport, recordings: [UUID: URL]) {
         var report = try PracticeReport.make(
             from: journal, for: person, in: interval, privateDays: privateDays,
             cleanInARow: AppSettings.rules.cleanToPass)
         report.recordings = takes.map(\.recording)
-        try report.write(
-            to: url,
-            recordings: Dictionary(uniqueKeysWithValues: takes.map { ($0.recording.id, $0.file) }))
+        return (report, Dictionary(uniqueKeysWithValues: takes.map { ($0.recording.id, $0.file) }))
+    }
+
+    /// Writes the report package at `url`, its takes in `recordings/`,
+    /// copied away from the main actor.
+    @MainActor
+    func write(to url: URL) async throws {
+        let (report, recordings) = try made()
+        try await report.writeInBackground(to: url, recordings: recordings)
     }
 
     /// `person`'s takes of `songs` recorded in `interval`, oldest first:
@@ -357,20 +368,6 @@ private struct NotesToShare: View {
     }
 }
 
-/// Hands back the AppKit view behind a SwiftUI control, so an AppKit
-/// popover (the share picker) can point at it.
-private struct ShareAnchor: NSViewRepresentable {
-    @Binding var view: NSView?
-
-    func makeNSView(context: Context) -> NSView {
-        let anchor = NSView()
-        DispatchQueue.main.async { view = anchor }
-        return anchor
-    }
-
-    func updateNSView(_ nsView: NSView, context: Context) {}
-}
-
 #Preview("Nothing to share yet") {
     let library = PreviewLibrary.empty()
     return Group {
@@ -378,6 +375,7 @@ private struct ShareAnchor: NSViewRepresentable {
         if let person = library.person {
             ShareReportSheet(
                 journal: journal, person: person,
+                sharing: ReportSharing(for: person, problems: library.problems.owned(by: nil)),
                 practiceHistory: PracticeHistoryUpdate(journal: journal))
         } else {
             LibraryProblemBanner(problems: library.problems)
@@ -392,6 +390,7 @@ private struct ShareAnchor: NSViewRepresentable {
         if let person = library.person {
             ShareReportSheet(
                 journal: journal, person: person,
+                sharing: ReportSharing(for: person, problems: library.problems.owned(by: nil)),
                 practiceHistory: PracticeHistoryUpdate(journal: journal),
                 songs: PreviewLibrary.songs, findTakes: previewTakes(of:recordedBy:in:))
         } else {
@@ -401,6 +400,33 @@ private struct ShareAnchor: NSViewRepresentable {
 }
 
 #if DEBUG
+    extension ShareReportSheet {
+        /// The sheet as a report it began is written, for a preview.
+        func previewing(_ writing: ShareReportButtons.Writing) -> Self {
+            var sheet = self
+            sheet._writing = State(initialValue: writing)
+            return sheet
+        }
+    }
+
+    #Preview("Preparing the report to share, its choices dimmed") {
+        let library = previewWithNote()
+        return Group {
+            let journal = library.journal
+            if let person = library.person {
+                ShareReportSheet(
+                    journal: journal, person: person,
+                    sharing: ReportSharing(for: person, problems: library.problems.owned(by: nil)),
+                    practiceHistory: PracticeHistoryUpdate(journal: journal),
+                    songs: PreviewLibrary.songs, findTakes: previewTakes(of:recordedBy:in:)
+                )
+                .previewing(.sharing)
+            } else {
+                LibraryProblemBanner(problems: library.problems)
+            }
+        }
+    }
+
     #Preview("Waiting for the practice history's update") {
         let library = PreviewLibrary.practiced()
         return Group {
@@ -408,6 +434,8 @@ private struct ShareAnchor: NSViewRepresentable {
             if let person = library.person {
                 ShareReportSheet(
                     journal: journal, person: person,
+                    sharing: ReportSharing(
+                        for: person, problems: library.problems.owned(by: nil)),
                     practiceHistory: PracticeHistoryUpdate(journal: journal).previewing(
                         .rebuilding(DerivedFacts.Progress(done: 40, of: 120))))
             } else {
@@ -423,6 +451,8 @@ private struct ShareAnchor: NSViewRepresentable {
             if let person = library.person {
                 ShareReportSheet(
                     journal: journal, person: person,
+                    sharing: ReportSharing(
+                        for: person, problems: library.problems.owned(by: nil)),
                     practiceHistory: PracticeHistoryUpdate(journal: journal).previewing(.failed))
             } else {
                 LibraryProblemBanner(problems: library.problems)
