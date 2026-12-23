@@ -22,6 +22,9 @@ settings:
 packages:
   PracticeKit:
     path: Packages/PracticeKit
+# In the Project navigator, to open in Xcode's test plan editor.
+fileGroups:
+  - TestPlans
 targets:
   PracticeKit:
     type: application
@@ -125,20 +128,34 @@ schemes:
   PracticeKit:
     build:
       targets:
-        PracticeKit: all
+        # Not for testing: the unit tests need only the package, and the UI
+        # tests' target builds the app it depends on.
+        PracticeKit: [run, profile, analyze, archive]
     test:
-      # Coverage of the app's own code while the UI tests drive it; read by
-      # scripts/app-coverage.sh (the package has its own, from swift test).
-      gatherCoverageData: true
-      coverageTargets:
-        - PracticeKit
-      # No screen captures of XCTest's own: a screenshot before and after
-      # every click and key cost three quarters of a second a test. A test
-      # that fails attaches its window instead (App/UITests/UITestCase.swift).
-      captureScreenshotsAutomatically: false
-      # Screenshots, not a screen recording of every test, if captures are
-      # ever turned on again: on CI's virtual display the recorder stopped
-      # answering, and every test after it hung waiting to start one.
-      preferredScreenCaptureFormat: screenshots
-      targets:
-        - PracticeKitUITests
+      # Test plans hold what each test run is; JSON keeps no comments, so
+      # their reasons are here.
+      testPlans:
+        # The unit tests, every test target of Packages/PracticeKit, with
+        # code coverage: what ⌘U and the Xcode MCP's RunAllTests run.
+        # Tools/TestShape's tests stay out: a plan runs only the targets
+        # of packages the project references, and referencing that lint
+        # tool would make every resolve of the app's packages fetch
+        # swift-syntax too. `just test` runs them.
+        - path: TestPlans/Unit.xctestplan
+          defaultPlan: true
+        # The UI suite, run only on purpose (just test-ui-only):
+        # - coverage of the app's own code while the tests drive it,
+        #   read by scripts/check-app-coverage.sh;
+        # - no screen captures of XCTest's own: a screenshot before and
+        #   after every click and key cost three quarters of a second a
+        #   test. A test that fails attaches its window instead
+        #   (App/UITests/UITestCase.swift);
+        # - screenshots, not a screen recording of every test, if
+        #   captures are ever turned on again: on CI's virtual display
+        #   the recorder stopped answering, and every test after it hung
+        #   waiting to start one;
+        # - a test that runs past three minutes has hung (the slowest
+        #   takes about one on CI): it fails on its own, with a spindump
+        #   of the app in the result bundle, instead of holding the whole
+        #   run until the job's limit.
+        - path: TestPlans/UI.xctestplan

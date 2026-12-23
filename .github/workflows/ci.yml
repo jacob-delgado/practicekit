@@ -175,8 +175,8 @@ jobs:
       # build and launch before them take up to 4.6 and the coverage after
       # them 0.8 (44); and a test whose app hangs takes 3 until the hang
       # sampler ends it, and 3 more if its retry hangs too: 50. A test that
-      # runs past its time allowance ends its runner at 3, unretried (just's
-      # ui_test_flags and ui_test_retry).
+      # runs past its time allowance ends its runner at 3, unretried (the UI
+      # test plan, TestPlans/UI.xctestplan, and just's ui_test_retry).
       # Spotlight indexing a fresh build slowed the app's launch past
       # XCTest's limit; the runner needs no search index.
       - name: Turn off Spotlight

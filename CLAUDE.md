@@ -240,12 +240,21 @@ down.
 - **A view change is looked at, not assumed**: `RenderPreview` the view's
   previews (`App/CLAUDE.md`, *Previews*), open the image, and check it
   against the HIG before calling the change done.
-- **Never `RunAllTests`.** The scheme's test action is the whole UI suite:
-  over an hour and a half that holds the screen (*Testing*). Run the
-  touched screens' suites with `just test-ui-only`, which first checks the
-  app settles after launch and stops a hung test after three minutes;
-  Xcode's `RunSomeTests` does neither. Unit tests live in the package,
-  outside the Xcode scheme: `just test` and `just test-cover` run them.
+- **Tests run from the scheme's test plans** (`TestPlans/`). `Unit`, the
+  default, holds every test target of the package, with code coverage:
+  ⌘U, `RunAllTests` and `RunSomeTests` run it, and `GetCodeCoverage`
+  reads the last run's coverage. Its overall figure counts the test files
+  too, so it isn't the number the floors in `justfile` hold (`just
+  test-cover` gives that): ask it about one file, with `files:` and the
+  end of the file's path. `XcodeListTestPlans` lists the plans and
+  which is active, and `XcodeSwitchTestPlan` changes it for good, so
+  switch back to `Unit` after. `GetTestList` lists the active plan's
+  tests once a `BuildProject` with `buildForTesting` has built them.
+- **The `UI` plan runs only through `just test-ui-only`**, never through
+  `RunAllTests` or `RunSomeTests`: the whole suite takes over an hour and
+  a half and holds the screen (*Testing*), and the recipe first checks
+  that the app settles after launch, which Xcode's tools don't. Before
+  `RunAllTests`, check with `XcodeListTestPlans` that `Unit` is active.
 - **Done means what *Testing* says**: `just check`, and for a change a person
   can see, the touched screens' UI suites. Xcode builds into its own
   DerivedData, apart from `just`'s, and runs none of the lint gates. A

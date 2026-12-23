@@ -22,9 +22,11 @@ app_coverage_min_lines := "80"
 # The app the UI tests launch, as the system shows it running.
 app_executable := derived_data + "/Build/Products/Debug/PracticeKit.app/Contents/MacOS/PracticeKit"
 xcodebuild := "xcodebuild -project PracticeKit.xcodeproj -scheme PracticeKit -destination 'platform=macOS' -derivedDataPath " + derived_data
-# A UI test fails after three minutes, with a spindump, unless its runner
-# hangs along with the app; on CI the hang sampler ends that app instead.
-ui_test_flags := "-test-timeouts-enabled YES -default-test-execution-time-allowance 180 -maximum-test-execution-time-allowance 180"
+# The UI suite's test plan: the scheme's default plan is the unit tests', so
+# every UI run names it. It fails a UI test after three minutes, with a
+# spindump, unless its runner hangs along with the app; on CI the hang
+# sampler ends that app instead (project.yml says what else it holds).
+ui_test_plan := "-testPlan UI"
 # CI's parts run a failed UI test once more, straight after it, in the same
 # test runner: a stall gets a second chance, and a real failure fails twice.
 # A test whose app hung is retried too, as the hang sampler ends the app and
@@ -137,20 +139,16 @@ test-cover:
     scripts/package-coverage.sh {{ package }}/.build/out/Products/Debug > tmp/package-coverage.json
     scripts/check-coverage.sh tmp/package-coverage.json {{ coverage_min_lines }} {{ coverage_min_regions }}
 
-# A test that runs past three minutes has hung (the slowest takes about
-# one on CI): it fails on its own, with a spindump of the app in the result
-# bundle, instead of holding the whole run until the job's limit.
-#
 # UI tests, including Apple's accessibility audit
 test-ui: check-launch
-    {{ xcodebuild }} test -quiet {{ ui_test_flags }}
+    {{ xcodebuild }} test -quiet {{ ui_test_plan }}
     xcrun xccov view --archive --json "$(ls -td {{ derived_data }}/Logs/Test/*.xcresult | head -1)" > tmp/app-coverage.json
     scripts/check-app-coverage.sh {{ app_coverage_min_lines }} tmp/app-coverage.json
     scripts/check-ui-test-leftovers.sh
 
 # Chosen UI test suites or tests (LearnUITests, LearnUITests/testX), audits included
 test-ui-only +tests: check-launch
-    {{ xcodebuild }} test -quiet {{ ui_test_flags }} $(printf -- '-only-testing:PracticeKitUITests/%s ' {{ tests }})
+    {{ xcodebuild }} test -quiet {{ ui_test_plan }} $(printf -- '-only-testing:PracticeKitUITests/%s ' {{ tests }})
 
 # One of several parts of the UI tests, as CI runs them side by side, keeping its coverage,
 # and samples of an app a hung test left stuck (tmp/hang-samples). CI, passed on to the
@@ -158,7 +156,7 @@ test-ui-only +tests: check-launch
 # whose window server freezes stops the part within two minutes, keeping on CI a spindump
 # of the window server beside the samples (scripts/run-watching-window-server.sh).
 test-ui-shard shard shards: check-launch
-    scripts/sample-hung-app.sh "{{ app_executable }}" tmp/hang-samples & watcher=$!; trap 'kill "${watcher}" 2>/dev/null || true' EXIT; only="$(scripts/ui-test-shard.sh {{ shard }} {{ shards }} | sed 's|^|-only-testing:PracticeKitUITests/|')"; TEST_RUNNER_CI="${CI:-}" WINDOW_SERVER_SPINDUMP="${CI:+tmp/hang-samples/window-server-spindump.txt}" scripts/run-watching-window-server.sh {{ xcodebuild }} test -quiet {{ ui_test_flags }} {{ ui_test_retry }} ${only}
+    scripts/sample-hung-app.sh "{{ app_executable }}" tmp/hang-samples & watcher=$!; trap 'kill "${watcher}" 2>/dev/null || true' EXIT; only="$(scripts/ui-test-shard.sh {{ shard }} {{ shards }} | sed 's|^|-only-testing:PracticeKitUITests/|')"; TEST_RUNNER_CI="${CI:-}" WINDOW_SERVER_SPINDUMP="${CI:+tmp/hang-samples/window-server-spindump.txt}" scripts/run-watching-window-server.sh {{ xcodebuild }} test -quiet {{ ui_test_plan }} {{ ui_test_retry }} ${only}
     xcrun xccov view --archive --json "$(ls -td {{ derived_data }}/Logs/Test/*.xcresult | head -1)" > tmp/ui-coverage-{{ shard }}.json
     scripts/check-ui-test-leftovers.sh
 
