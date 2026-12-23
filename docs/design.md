@@ -2451,7 +2451,12 @@ suggestion the user takes is recorded.
   tab's), it says what to do: "Played as written, the tab sounds 2 frets
   lower than the song: put a capo on fret 2, or go back to the original
   key", with *Use Capo 2* (*Take Capo Off*) and *Original Key* (or the Key
-  that fits); a tab for another tuning, "This tab is for Drop D and your
+  that fits). The capo it offers is never above fret 7, where a capo
+  cramps the frets too much to help, or above the person's own capo
+  where that is higher (a person at capo 9 isn't told to take it off):
+  a tab whose fix would need one higher offers Key alone; and while a
+  session's step holds Key, the note offers no capo, as Key's row and
+  the chord lane don't. A tab for another tuning, "This tab is for Drop D and your
   guitar is in Standard: retune to play its frets as written", with
   *Tuning and Capo…*; where a bar
   picks out its chord (every note the
