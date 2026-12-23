@@ -1845,8 +1845,9 @@ suggestion the user takes is recorded.
   can't be opened (its permissions changed, say) is left out, and a banner
   names it, says its songs and practice are kept, and offers *Show in
   Finder* (every such folder) and *Try Again*, which reads every window's
-  list again; the rest are listed. A reviewer's reply isn't taken in
-  until it opens.
+  list again; the rest are listed. A reviewer's reply is taken in all
+  the same: it names its songs by the folders' names, which the
+  library's list of songs holds without a folder being opened.
 - **Songs PracticeKit has no details for**, folders in the library the
   practice history doesn't know (after it started afresh, or a song from
   another Mac or a Debug build), aren't listed: a notice above the

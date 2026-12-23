@@ -192,10 +192,13 @@ struct LibraryScannerTests {
         #expect(scan.unopenedFolders == [folder.songPath(closed)])
     }
 
-    @Test func everySongOrNoneRefusesALibraryWithASongItCantOpen() throws {
-        // Arrange: a song, and one PracticeKit may not open
+    /// A reply names its songs by their IDs, so taking one in lists the
+    /// songs' folders and opens none of them, nor any song's tracks, which
+    /// would read every drums file on a drive that may be slow.
+    @Test func songsForAReplyAreListedWithoutOpeningOne() async throws {
+        // Arrange: a song, and one whose folder PracticeKit may not open
         let folder = try TemporaryFolder()
-        try folder.writeSong(title: "Song")
+        let open = try folder.writeSong(title: "Song")
         let closed = try folder.writeSong(title: "Other")
         let locked = folder.url.appending(path: folder.songPath(closed)).path(percentEncoded: false)
         defer {
@@ -209,11 +212,11 @@ struct LibraryScannerTests {
         }
         try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: locked)
 
-        // Act & Assert: work that needs every song (taking in a reply
-        // that names one) never goes on with some
-        #expect(throws: LibraryProblems.FoldersNotOpened.self) {
-            try LibraryScanner.completeScan(in: folder.library)
-        }
+        // Act
+        let ids = try await LibraryScanner.songIDs(in: folder.library)
+
+        // Assert
+        #expect(ids == [open, closed])
     }
 
     @Test func aScanInTheBackgroundFindsWhatAScanAtOnceDoes() async throws {

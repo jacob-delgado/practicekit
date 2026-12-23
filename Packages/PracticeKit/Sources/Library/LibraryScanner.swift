@@ -141,20 +141,6 @@ public enum LibraryScanner {
         return Scan(folders: found, unopenedFolders: unopened)
     }
 
-    /// Every song folder in the library, or none: a folder that can't be
-    /// opened throws ``LibraryProblems/FoldersNotOpened``, for work that
-    /// would go wrong without one of its songs (taking in a reply that
-    /// names it). ``scan(in:fileManager:)`` lists the rest.
-    public static func completeScan(
-        in location: LibraryLocation, fileManager: FileManager = .default
-    ) throws -> Scan {
-        let scan = try scan(in: location, fileManager: fileManager)
-        guard scan.unopenedFolders.isEmpty else {
-            throw LibraryProblems.FoldersNotOpened(scan.unopenedFolders, in: location.folder)
-        }
-        return scan
-    }
-
     /// The song folder of `id` at `folder`; throws when it can't be listed.
     private static func songFolder(
         _ id: SongID, at folder: URL, fileManager: FileManager
