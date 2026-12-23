@@ -31,8 +31,12 @@ struct PersonMenu: View {
         }
         .buttonStyle(.borderless)
         // Open while a session holds who's practicing, to say what's left
-        // to do and show the session: dimmed, it said neither.
+        // to do and show the session: dimmed, it said neither. Help sets
+        // the accessibility hint as well as the tooltip, and VoiceOver
+        // reads why in the value already, so the hint is cleared and why
+        // read once.
         .help(model.whyHeld ?? "")
+        .accessibilityHint(Text(""))
         .accessibilityLabel("Who's practicing: \(model.current?.name ?? "nobody")")
         .accessibilityValue(model.whyHeld ?? "")
         .popover(named: "Who's practicing", isPresented: $isOpen, arrowEdge: .bottom) {
