@@ -526,6 +526,20 @@ private func grouped(_ meter: Meter) -> MetronomeModel {
         .frame(width: 560, height: 780)
 }
 
+#Preview("At the slowest tempo a person sets, 30 BPM: − dimmed") {
+    let model = MetronomeModel(offline: true)
+    model.settings.tempoBPM = 30
+    return MetronomeView(model: model)
+        .frame(width: 560, height: 780)
+}
+
+#Preview("At the fastest tempo a person sets, 240 BPM: + dimmed") {
+    let model = MetronomeModel(offline: true)
+    model.settings.tempoBPM = 240
+    return MetronomeView(model: model)
+        .frame(width: 560, height: 780)
+}
+
 #Preview("Stopped, dark") {
     MetronomeView(model: MetronomeModel(offline: true))
         .frame(width: 560, height: 780)
