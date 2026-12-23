@@ -15,18 +15,20 @@ struct PlayOverTheClickPlayedOnTests {
         control.isClickPlayedOn = true
         let before = ClickPlayedOnFixture.render(renderer, control, blocks: 60)
 
-        // Act: Play, the song's click on
+        // Act: Play, the song's click on, past the click it hands over on
         control.isPlaying = true
         control.isClickPlayedOn = false
-        let after = ClickPlayedOnFixture.render(renderer, control, blocks: 120)
+        let after = ClickPlayedOnFixture.render(renderer, control, blocks: 170)
 
         // Assert: one click every half second throughout, give or take
-        // a frame or two
-        let onsets = clickStarts(in: before + after)
+        // a frame or two, each a click alone
+        let output = before + after
+        let onsets = clickStarts(in: output)
         let gaps = zip(onsets.dropFirst(), onsets).map { $0 - $1 }
-        #expect(onsets.count == 5)
+        #expect(onsets.count == 6)
         #expect(onsets.first == 3_075)
         #expect(gaps.allSatisfy { abs($0 - 22_050) <= 2 })
+        #expect(startsNotOneClick(in: output, sampleRate: ClickPlayedOnFixture.rate).isEmpty)
     }
 
     /// Once the song's own click takes over, the click played on stays
