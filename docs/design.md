@@ -3303,7 +3303,10 @@ read as written.
   once and stops there, a place to stop, rather than start again, which
   never said it was done: "That's all 12 Intervals cards, each asked
   once. Go again, or choose another deck above." with *Go Again*
-  (Return), which deals it anew from its first card. Due ends as it
+  (Return), which deals it again in a new order, the cards that pass
+  said Not Yet to first, so a second pass is answered from the card, not
+  from where it sits (A Fifth Up keeps its own order only the first time
+  through). Due ends as it
   empties, on its nothing-due sentence. *Play the
   sound* on every card; ear-training cards play an interval, a scale over
   a drone, or a mode's backing chords. Leitner boxes: box 1 daily, box 2 every 3 days,

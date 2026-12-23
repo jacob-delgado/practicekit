@@ -29,7 +29,8 @@ struct UnreadCardsTests {
 
         // Act
         let next = try deal.answered(
-            beside: Self.gMajor, standings: .unread, now: Self.monday, hearing: Self.onA)
+            knewIt: true, beside: Self.gMajor, standings: .unread, now: Self.monday,
+            hearing: Self.onA)
 
         // Assert
         #expect(next.face == .unread)
@@ -41,7 +42,8 @@ struct UnreadCardsTests {
             .intervals, beside: Self.gMajor, standings: .read([:]), on: Self.monday,
             hearing: Self.onA
         ).turned().answered(
-            beside: Self.gMajor, standings: .unread, now: Self.monday, hearing: Self.onA)
+            knewIt: true, beside: Self.gMajor, standings: .unread, now: Self.monday,
+            hearing: Self.onA)
         let order = CardDeck.intervals.cards(
             beside: Self.gMajor, dealtOn: Self.monday, dealt: [:], standings: [:],
             now: Self.monday)

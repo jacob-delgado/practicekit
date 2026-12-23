@@ -81,30 +81,36 @@ public enum Cards {
 
     /// `cards` in an order of the day: the same all day, another tomorrow,
     /// never the order they were written in, where each answer follows from
-    /// the one before (E, F, G… up a string).
+    /// the one before (E, F, G… up a string). Each `pass` through a deck
+    /// after the first, 0, has another, so a deck asked again isn't
+    /// answered from where each card sits.
     public static func inDailyOrder(
-        _ cards: [Card], on date: Date, calendar: Calendar = .current
+        _ cards: [Card], on date: Date, pass: Int = 0, calendar: Calendar = .current
     ) -> [Card] {
         let parts = calendar.dateComponents([.year, .month, .day], from: date)
         let day = (parts.year ?? 0) * 10_000 + (parts.month ?? 0) * 100 + (parts.day ?? 0)
-        return cards.sorted { mixed($0.id, day) < mixed($1.id, day) }
+        let seed = pass == 0 ? "\(day)" : "\(day).\(pass)"
+        return cards.sorted { mixed($0.id, seed) < mixed($1.id, seed) }
     }
 
     /// The Fretboard deck in an order of the day, the low E string's cards
     /// first and then the A string's, where a beginner learns root notes
     /// for barre and power chords, then the rest.
-    public static func fretboardInDailyOrder(on date: Date, calendar: Calendar = .current) -> [Card]
-    {
+    public static func fretboardInDailyOrder(
+        on date: Date, pass: Int = 0, calendar: Calendar = .current
+    ) -> [Card] {
         let lowE = fretboard(onString: 6)
         let aString = fretboard(onString: 5)
         let rest = (1...4).flatMap(fretboard(onString:))
-        return [lowE, aString, rest].flatMap { inDailyOrder($0, on: date, calendar: calendar) }
+        return [lowE, aString, rest].flatMap {
+            inDailyOrder($0, on: date, pass: pass, calendar: calendar)
+        }
     }
 
     /// The Chord Notes decks in an order of the day, the open chords a
     /// beginner plays first (E, Em, A, Am, D, Dm, G, C), then the rest.
     public static func chordNotesInDailyOrder(
-        on date: Date, calendar: Calendar = .current
+        on date: Date, pass: Int = 0, calendar: Calendar = .current
     ) -> [Card] {
         let openChords: [(Int, ChordQuality)] = [
             (4, .major), (4, .minor), (9, .major), (9, .minor), (2, .major), (2, .minor),
@@ -113,14 +119,14 @@ public enum Cards {
         let open = openChords.map { chordNotes(of: Key(PitchClass($0)), $1) }
         let openIDs = Set(open.map(\.id))
         let rest = chordNotes.filter { !openIDs.contains($0.id) }
-        return [open, rest].flatMap { inDailyOrder($0, on: date, calendar: calendar) }
+        return [open, rest].flatMap { inDailyOrder($0, on: date, pass: pass, calendar: calendar) }
     }
 
-    /// FNV-1a over the day, then the card's id: a scramble that is the same
-    /// on every launch, as Swift's own hashing is not. The day goes first,
-    /// so every byte after it carries it through.
-    private static func mixed(_ id: String, _ day: Int) -> UInt64 {
-        "\(day)|\(id)".utf8.reduce(UInt64(14_695_981_039_346_656_037)) { hash, byte in
+    /// FNV-1a over the day and pass, then the card's id: a scramble that
+    /// is the same on every launch, as Swift's own hashing is not. The
+    /// seed goes first, so every byte after it carries it through.
+    private static func mixed(_ id: String, _ seed: String) -> UInt64 {
+        "\(seed)|\(id)".utf8.reduce(UInt64(14_695_981_039_346_656_037)) { hash, byte in
             (hash ^ UInt64(byte)) &* 1_099_511_628_211
         }
     }

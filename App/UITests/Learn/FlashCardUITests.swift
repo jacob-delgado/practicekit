@@ -147,7 +147,7 @@ final class FlashCardUITests: UITestCase {
         // Act: Return goes again
         app.typeKey(.return, modifierFlags: [])
 
-        // Assert: the first card again
+        // Assert: the deck again, from card 1
         XCTAssertTrue(app.buttons["Show Answer"].appears(within: 5))
         XCTAssertTrue(first.appears(within: 5))
     }
