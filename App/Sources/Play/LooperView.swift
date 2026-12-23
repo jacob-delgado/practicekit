@@ -109,6 +109,10 @@ struct LooperView: View {
         switch model.power {
         case .off:
             startButton
+            if let notice = model.notice {
+                Text(notice.sentence)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             whyItCantStart
         case .stopped:
             // As a hardware looper's Stop: the loop is kept until Clear.

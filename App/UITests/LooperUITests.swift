@@ -213,8 +213,10 @@ final class LooperUITests: UITestCase {
         XCTAssertTrue(paused.buttons["Turn Amp On"].exists, "its own way on")
     }
 
+    /// The first loop cut short is left out, by the amp going off or by
+    /// Stop Looper, which says so until the next Start.
     @MainActor
-    func testTheAmpGoingOffMidRecordingLeavesTheLayerOut() throws {
+    func testAFirstLoopCutShortIsLeftOut() throws {
         // Arrange: four bars being recorded, over ten seconds
         let app = openLooper()
         app.radioButtons["4 bars"].click()
@@ -238,6 +240,24 @@ final class LooperUITests: UITestCase {
         // Assert: nothing kept to loop, ready to record again
         XCTAssertTrue(
             status(app, "Ready: Record starts on the next bar.").appears(within: 5))
+
+        // Act: recording again, then Stop Looper as it records
+        app.buttons["Record"].click()
+        XCTAssertTrue(status(app, "Recording…").appears(within: 10), "recording again")
+        app.buttons["Stop Looper"].click()
+
+        // Assert: off, saying the take went
+        let cut = status(app, "Stopped before the first loop finished, so nothing was kept.")
+        XCTAssertTrue(cut.appears(within: 5), "Stop's cut said")
+        XCTAssertFalse(app.buttons["Clear"].exists, "nothing kept to clear")
+
+        // Act: start again
+        app.buttons["Start Looper"].click()
+
+        // Assert: said until then
+        XCTAssertTrue(
+            status(app, "Ready: Record starts on the next bar.").appears(within: 5), "started")
+        XCTAssertFalse(cut.exists, "the cut no longer said")
     }
 
     /// The only check of the looper's own guard (`LooperModel.start`,

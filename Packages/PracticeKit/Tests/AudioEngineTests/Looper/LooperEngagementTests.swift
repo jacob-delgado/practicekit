@@ -83,16 +83,28 @@ struct LooperEngagementTests {
         #expect(engagement == .stopped)
     }
 
-    @Test(arguments: [LoopTrack.Phase.empty, .armed, .recording])
-    func stoppingWithNoLayerFinishedTurnsTheLooperOff(phase: LoopTrack.Phase) throws {
+    @Test(arguments: [LoopTrack.Phase.empty, .armed])
+    func stoppingWithNothingRecordedTurnsTheLooperOff(phase: LoopTrack.Phase) throws {
         // Arrange
         var engagement = LooperEngagement.engaged(droppedLayer: false, rigStopsSeen: 0)
 
         // Act
         let stopping = try engagement.stop(at: phase, layers: 0)
 
-        // Assert: nothing to keep
+        // Assert: nothing to keep, nothing to say
         #expect(stopping == .keepsNothing)
+        #expect(engagement == .off)
+    }
+
+    @Test func stoppingDuringTheFirstRecordingCutsItShort() throws {
+        // Arrange
+        var engagement = LooperEngagement.engaged(droppedLayer: false, rigStopsSeen: 0)
+
+        // Act
+        let stopping = try engagement.stop(at: .recording, layers: 0)
+
+        // Assert: off, the first loop cut short, which is said
+        #expect(stopping == .cutFirstLoop)
         #expect(engagement == .off)
     }
 
