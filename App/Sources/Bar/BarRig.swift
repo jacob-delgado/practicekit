@@ -4,7 +4,8 @@ import SwiftUI
 
 // The rig in the player bar (docs/design.md, *Bottom of every screen*):
 // while it is on, its controls or a button that opens them, and in a
-// session its level and that button at the bar's end.
+// session its level and that button at the bar's end; where it stopped
+// by itself, Amp Stopped in their place.
 
 /// The rig, while it is on and no session is: the guitar's level, which
 /// rig (opening Play), Previous and Next, the tuner, and Stop. It keeps
@@ -48,6 +49,63 @@ struct RigInASession: View {
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Rig")
     }
+}
+
+/// The rig stopped by itself, as the sound devices changed or the
+/// guitar's sound stopped, and its controls went from the bar with it,
+/// while no session is: kept said, on every screen, where Play's note is
+/// out of sight. "Amp Stopped" behind a yellow warning sign where it fits
+/// whole, else the sign alone, as the rig's own controls give way.
+struct AmpStopped: View {
+    let rig: PlayModel
+    let problem: InputProblem
+    let showPlay: () -> Void
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            AmpStoppedButton(rig: rig, problem: problem, showPlay: showPlay)
+                .fixedSize()
+            AmpStoppedButton(rig: rig, problem: problem, showPlay: showPlay)
+                .labelStyle(.iconOnly)
+        }
+    }
+}
+
+/// The rig stopped by itself, in a session: the warning sign alone, at
+/// the bar's end where the rig's button was, one form on every step as
+/// that button is.
+struct AmpStoppedInASession: View {
+    let rig: PlayModel
+    let problem: InputProblem
+    let showPlay: () -> Void
+
+    var body: some View {
+        AmpStoppedButton(rig: rig, problem: problem, showPlay: showPlay)
+            .labelStyle(.iconOnly)
+            .fixedSize()
+    }
+}
+
+/// Amp Stopped, which opens Play, whose note says why and turns it on
+/// again; its help tag says why too.
+private struct AmpStoppedButton: View {
+    let rig: PlayModel
+    let problem: InputProblem
+    let showPlay: () -> Void
+
+    var body: some View {
+        Button(action: showPlay) {
+            TintedIconLabel(
+                title: title, systemImage: "exclamationmark.triangle.fill", tint: .yellow
+            )
+            .lineLimit(1)
+        }
+        .help("\(problem.sentence(turnOn: rig.turnOn(by: rig.toggleTitle))) Show Play.")
+        // Named with its sign alone too.
+        .accessibilityLabel(title)
+    }
+
+    private var title: String { "\(rig.switchName) Stopped" }
 }
 
 /// A button named for the rig, which opens its controls in a popover.
@@ -208,6 +266,20 @@ extension View {
     .padding()
 }
 
+#Preview("The amp stopped by itself: its name, or where it doesn't fit, its sign") {
+    VStack(alignment: .trailing, spacing: 12) {
+        AmpStopped(rig: stoppedRig(), problem: .devicesChanged, showPlay: {})
+        AmpStopped(rig: stoppedRig(), problem: .devicesChanged, showPlay: {})
+            .frame(width: 40)
+    }
+    .padding()
+}
+
+#Preview("The amp stopped by itself, in a session: its sign") {
+    AmpStoppedInASession(rig: stoppedRig(), problem: .devicesChanged, showPlay: {})
+        .padding()
+}
+
 /// Play, offline and on, as previews show it.
 @MainActor
 private func onRig() -> PlayModel {
@@ -215,4 +287,12 @@ private func onRig() -> PlayModel {
         journal: PreviewLibrary.practiced().journal, problems: LibraryProblems(), offline: true)
     rig.toggle()
     return rig
+}
+
+/// Play, offline, stopped as the sound devices changed.
+@MainActor
+private func stoppedRig() -> PlayModel {
+    PlayModel(
+        journal: PreviewLibrary.practiced().journal, problems: LibraryProblems(), offline: true,
+        state: .stoppedByItself(.devicesChanged))
 }

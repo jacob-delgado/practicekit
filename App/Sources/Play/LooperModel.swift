@@ -66,7 +66,8 @@ final class LooperModel {
             switch play.state {
             case .playing: .on
             case .stopped: .paused(.turnedOff, droppedLayer: droppedLayer)
-            case .unavailable(let problem): .paused(.cantPlay(problem), droppedLayer: droppedLayer)
+            case .unavailable(let problem), .stoppedByItself(let problem):
+                .paused(.cantPlay(problem), droppedLayer: droppedLayer)
             }
         }
     }
@@ -96,8 +97,8 @@ final class LooperModel {
     /// which Start Looper, turning the rig on, meets; nil while it can
     /// play, or the looper is in it, its pause saying why.
     var rigProblem: InputProblem? {
-        guard !isOn, case .unavailable(let problem) = play.state else { return nil }
-        return problem
+        guard !isOn else { return nil }
+        return play.state.problem
     }
 
     /// Whether the loop can change tempo or length: not once recorded.
