@@ -44,7 +44,7 @@ struct ChartCard<ChartContent: View, Values: View, Accessory: View, Footer: View
                     .accessibilityLabel(title)
                     .accessibilityIdentifier("Chart: \(title)")
                 footer
-                DisclosureGroup("Show values", isExpanded: $showsValues) {
+                Disclosure("Show values", isExpanded: $showsValues) {
                     VStack(alignment: .leading, spacing: 4) { values }
                 }
             }

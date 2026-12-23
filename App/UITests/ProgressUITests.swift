@@ -59,8 +59,9 @@ final class ProgressUITests: UITestCase {
 
     /// One rated session on Progress: counted in the totals, "Too soon to
     /// compare" in place of a row of verdicts, what fills each chart, the
-    /// week's bar of how it felt as VoiceOver reads it, the audit, and
-    /// pointing at today's minutes.
+    /// week's bar of how it felt as VoiceOver reads it, the audit,
+    /// pointing at today's minutes, and the minutes' values shown from
+    /// their disclosure's title.
     @MainActor
     func testOneRatedSessionShowsInProgress() throws {
         // Arrange: one short session, rated About Right, too little to
@@ -118,6 +119,17 @@ final class ProgressUITests: UITestCase {
         let note =
             "Pointed at \(Date.now.formatted(.dateTime.month().day())): 0 of 5 min planned"
         XCTAssertTrue(chart.descendants(matching: .any)[note].appears(within: 5), note)
+
+        // Act: click the title of the minutes' values, the first a chart
+        // lists here, at the disclosure's middle, as a Mac disclosure
+        // opens from its title too
+        let page = app.scrollViews.containing(.any, identifier: "Chart: Minutes a day").firstMatch
+        let values = app.disclosureTriangles["Show values"].firstMatch
+        ColdRunUITests.scroll(page, toShow: values)
+        values.click()
+
+        // Assert: today's minutes listed
+        XCTAssertTrue(ColdRunUITests.text("0 of 5 min planned", in: app).appears(within: 5))
     }
 
     @MainActor

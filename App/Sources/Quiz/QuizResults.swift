@@ -43,6 +43,7 @@ struct QuizResults: View {
 private struct Summary: View {
     let model: QuizModel
     let result: QuizResult
+    @State private var showsPointsRule = false
 
     var body: some View {
         let streak = model.summary.streak
@@ -62,7 +63,9 @@ private struct Summary: View {
             // Read every day of the first week, then folded away, where
             // repeated daily it was noise.
             if model.summary.quizDays > Self.daysPointsAreExplained {
-                DisclosureGroup("How points work") { pointsRule.padding(.top, 4) }
+                Disclosure("How points work", isExpanded: $showsPointsRule) {
+                    pointsRule.padding(.top, 4)
+                }
             } else {
                 pointsRule
             }

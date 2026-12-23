@@ -134,7 +134,7 @@ private struct Feedback: View {
         VStack(alignment: .leading, spacing: 8) {
             if outcome == .right {
                 TintedIconLabel.success("Right").font(.headline)
-                DisclosureGroup("Why", isExpanded: $showsWhy) {
+                Disclosure("Why", isExpanded: $showsWhy) {
                     Text(question.explanation).fixedSize(horizontal: false, vertical: true)
                 }
             } else {

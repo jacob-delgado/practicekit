@@ -28,9 +28,10 @@ struct HowToPlay: View {
 /// instructions don't read as the review's.
 struct FoldedHowToPlay: View {
     let step: ScaleStep
+    @State private var isExpanded = false
 
     var body: some View {
-        DisclosureGroup {
+        Disclosure(isExpanded: $isExpanded) {
             HowToPlayLines(step: step).padding(.top, 6)
         } label: {
             Text("How to play it").font(.headline)
