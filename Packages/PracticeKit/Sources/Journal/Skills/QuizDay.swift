@@ -33,6 +33,13 @@ public final class QuizDay {
     /// Its answers; removed with it.
     @Relationship(deleteRule: .cascade, inverse: \QuizAnswer.quizDay)
     var answers: [QuizAnswer]? = []
+    /// Each topic's standing at its end, once ended; removed with it.
+    /// Derived (``QuizDayStanding``).
+    @Relationship(deleteRule: .cascade, inverse: \QuizDayStanding.quizDay)
+    var standings: [QuizDayStanding]? = []
+    /// How many answers it holds, once ended; none while under way.
+    /// Derived: only ``apply(answerCount:)`` sets it.
+    public private(set) var answerCount = 0
 
     /// `person`'s quiz on `day`, started at `date`.
     init(person: Person, day: DayNumber, startedAt date: Date) {
@@ -47,6 +54,13 @@ public final class QuizDay {
     /// Whether it is under way, or how it ended.
     public var state: State {
         endedAt.map { .ended(at: $0, early: endedEarly) } ?? .running
+    }
+
+    /// Keeps `answerCount`, the fold's, leaving the row unchanged when it
+    /// holds it already.
+    func apply(answerCount: Int) {
+        guard answerCount != self.answerCount else { return }
+        self.answerCount = answerCount
     }
 }
 
@@ -150,23 +164,28 @@ extension Journal {
         }
     }
 
-    /// Keeps `answer` in `quiz`.
+    /// Keeps `answer` in `quiz`; one kept after the quiz ended moves the
+    /// standings of its day and every ended day after it.
     public func record(_ answer: QuizDay.Answer, in quiz: QuizDay) throws {
         try write {
             context.insert(QuizAnswer(answer, in: quiz))
+            if quiz.endedAt != nil { try rederiveQuiz(quiz.person, from: quiz.day) }
         }
     }
 
-    /// Ends `quiz` at `date`, early when the person left it.
+    /// Ends `quiz` at `date`, early when the person left it, and keeps the
+    /// standings at its end, and at the end of every ended day after it.
     public func endQuiz(_ quiz: QuizDay, early: Bool, at date: Date) throws {
         try write {
             quiz.endedAt = date
             quiz.endedEarly = early
+            try rederiveQuiz(quiz.person, from: quiz.day)
         }
     }
 
     /// Ends each of `person`'s quizzes from a day before `date`'s that is
-    /// still under way, left when the app quit: early, as it started.
+    /// still under way, left when the app quit: early, as it started; and
+    /// keeps the standings from the first of them on.
     public func endUnfinishedQuizzes(
         for person: Person, before date: Date, calendar: Calendar = .current
     ) throws {
@@ -183,6 +202,7 @@ extension Journal {
                 quiz.endedAt = quiz.startedAt
                 quiz.endedEarly = true
             }
+            if let first = open.map(\.day).min() { try rederiveQuiz(person, from: first) }
         }
     }
 
