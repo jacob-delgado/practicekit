@@ -53,6 +53,26 @@ final class ClickUITests: UITestCase {
         XCTAssertTrue(bar(app).buttons["Start the Click"].appears(within: 5))
     }
 
+    /// The tempo is as wide as its longest wording, "Click off: 100 BPM",
+    /// so the bar's controls keep their places as the click starts.
+    @MainActor
+    func testTheTempoKeepsItsWidthAsTheClickStarts() throws {
+        // Arrange
+        let app = FixtureLibrary(songs: ["Song A"], screen: Self.wide).launch()
+        let off = bar(app).buttons["Click off: 100 BPM"]
+        XCTAssertTrue(off.appears(within: 10))
+        let widthOff = off.frame.width
+
+        // Act
+        app.typeKey("k", modifierFlags: .command)
+
+        // Assert
+        let on = bar(app).buttons["Click: 100 BPM"]
+        XCTAssertTrue(on.appears(within: 5))
+        XCTAssertEqual(on.frame.width, widthOff, accuracy: 0.5)
+        app.typeKey("k", modifierFlags: .command)
+    }
+
     /// The flow test of the bar's Faster and Slower: other tests start
     /// with the click at their tempo (`FixtureLibrary.clickBPM`), set as
     /// the Metronome window's slider and Tap Tempo set it.
