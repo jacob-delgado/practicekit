@@ -156,7 +156,7 @@ final class ProgressUITests: UITestCase {
         // Arrange: one fretboard card known in Theory and Cards
         let app = FixtureLibrary(songs: ["Song A"]).launch()
         app.outlines["Songs"].staticTexts["Theory and Cards"].click()
-        app.radioButtons["Fretboard"].click()
+        app.chooseDeck("Fretboard")
         XCTAssertTrue(app.buttons["Show Answer"].appears(within: 10))
         app.typeKey(.return, modifierFlags: [])
         XCTAssertTrue(app.buttons["I Knew It"].appears(within: 5))
