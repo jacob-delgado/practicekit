@@ -138,9 +138,14 @@ final class LyricsLane {
 
     /// Keeps `removed` again, and offers Redo Remove Lyrics. Not over
     /// lyrics the song has now, kept in another window since, which stay,
-    /// and end Undo and Redo here.
+    /// and end Undo and Redo here; nor when the journal can't be read,
+    /// which the read says.
     private func putBack(_ removed: SongLyrics) {
-        guard read(), lyrics == nil else {
+        guard read() else {
+            undo.end()
+            return
+        }
+        guard lyrics == nil else {
             problem = "This song's lyrics were changed in another window, so they stay as they are."
             undo.end()
             return
