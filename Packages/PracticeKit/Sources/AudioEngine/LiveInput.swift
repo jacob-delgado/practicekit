@@ -35,6 +35,9 @@ public final class LiveInput: SampleSource {
 
     private let engine = AVAudioEngine()
     private var devices: DeviceChangeObserver?
+    /// The Mac's default input changing, heard while the engine isn't
+    /// running: a start that found no input left it stopped.
+    private var defaultInput: DefaultInputObserver?
     /// Told as the device changes, from a start until the next.
     private var deviceChanged: (@MainActor @Sendable () -> Void)?
 
@@ -43,6 +46,20 @@ public final class LiveInput: SampleSource {
         devices = DeviceChangeObserver(engine: engine) { [weak self] in
             self?.deviceChanged?()
         }
+        do {
+            defaultInput = try DefaultInputObserver { [weak self] in self?.defaultInputChanged() }
+        } catch {
+            // Carrying on: an input plugged in after a start found none
+            // is then heard only as a screen opens again.
+            defaultInput = nil
+        }
+    }
+
+    /// The Mac's default input changed: told as the device changing,
+    /// unless the engine runs, whose own change tells it.
+    private func defaultInputChanged() {
+        guard !engine.isRunning else { return }
+        deviceChanged?()
     }
 
     /// The name of the sound input chosen in System Settings ("Scarlett

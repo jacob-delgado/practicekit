@@ -254,6 +254,16 @@ struct LooperView: View {
         .padding()
 }
 
+#Preview("Looper that can't start, no sound input") {
+    let play = PlayModel(
+        journal: PreviewLibrary.inMemoryJournal(), problems: LibraryProblems(), offline: true,
+        state: .unavailable(.noInput))
+    UserDefaults.previews.set(true, forKey: AppSettings.showsLooper)
+    return LooperView(model: LooperModel(play: play, offline: true), starting: {})
+        .frame(width: 720, alignment: .leading)
+        .padding()
+}
+
 #Preview("Looper paused, the guitar's sound stopped") {
     // As the rig says it lost its input, which an offline rig never does.
     let play = PlayModel(

@@ -41,7 +41,12 @@ applies.
   telling its looper, and says so (`stoppedByDeviceChange`) rather than
   start again by itself, as on the Mac's own microphone and speakers the
   guitar would howl. Connections keep their formats through a change, so
-  `RigPlayer` connects anew as it starts at another format.
+  `RigPlayer` connects anew as it starts at another format. An engine
+  that never started, its input having no channels, hears of no change:
+  `DefaultInputObserver` listens to Core Audio for the Mac's default
+  input changing (`kAudioHardwarePropertyDefaultInputDevice`), on a
+  thread of Core Audio's, and sends it on the same way, for `LiveInput`
+  to tell while its engine isn't running.
 
 ## On the render and input threads, never
 
@@ -322,7 +327,10 @@ recorded, never listed, played, changed or sent for anyone else.
 - **A device change is posted by the test**
   (`DeviceChangeObserverTests`), as the engine would post it, and a
   source double changes device under the tuner's input
-  (`TunerInputTests`); a real one needs an interface plugged in by hand.
+  (`TunerInputTests`); a real one needs an interface plugged in by hand,
+  as does the default input changing, which only the Mac's own Sound
+  settings change (`DefaultInputObserverTests` checks only that Core
+  Audio takes the listener).
 - **A test can't check** the rules above. Nothing counts allocations or
   lock waits, so "never allocates" holds by construction and review, and
   both sides of a crossing run on one thread, so no test sees a race. Nor
