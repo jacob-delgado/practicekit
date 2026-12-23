@@ -2447,7 +2447,9 @@ suggestion the user takes is recorded.
   light it and isn't taken. A file Finder drags is imported from where
   it is; one lent only for the drop, as Mail lends an attachment or
   Voice Memos a recording, is copied as it drops, for Import to read
-  later, and the copy is removed as the app quits. An empty list says
+  later, and the copy is removed as the app quits. A drop none of whose
+  files came through queues nothing and leaves the window where it is.
+  An empty list says
   *Drop Songs Here* with *Import Songs…*, which sits above the list once
   it holds a song: one name for it everywhere, the File menu's too.
 - **The separation model**, called the *instrument separator* on screen
