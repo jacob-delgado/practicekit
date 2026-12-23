@@ -39,6 +39,7 @@ struct ChordChangesView: View {
             .padding(24)
             .frame(maxWidth: 900, alignment: .leading)
         }
+        .onAppear { model.readSongAgain() }
     }
 
     private var subtitle: String {

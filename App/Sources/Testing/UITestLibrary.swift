@@ -277,15 +277,20 @@
         /// Keeps the sections of `song` its name asks for: one with "Parts"
         /// in it has a verse and a chorus marked, after its sections were
         /// found, as only a song opened before can have; opening it finds
-        /// none beside them.
+        /// none beside them. One also ending in "Chorded" has them over its
+        /// found chords (``keepFoundChords(of:id:in:)``): the verse to 6
+        /// seconds, before the first F, and the chorus to 24, holding every
+        /// F, so F is said to sound in the chorus.
         @MainActor
         private static func keepSections(of song: String, id: SongID, in journal: Journal) throws {
             guard song.contains("Parts") else { return }
+            let chorusStart: Double = song.hasSuffix("Chorded") ? 6 : 2
+            let chorusEnd: Double = song.hasSuffix("Chorded") ? 24 : 4
             try journal.keepFoundSections([], of: id, leeway: 0)
             try journal.setSections(
                 SongSections([
-                    SongSection(name: "Verse", start: 0, end: 2),
-                    SongSection(name: "Chorus", start: 2, end: 4),
+                    SongSection(name: "Verse", start: 0, end: chorusStart),
+                    SongSection(name: "Chorus", start: chorusStart, end: chorusEnd),
                 ]), of: id)
         }
 

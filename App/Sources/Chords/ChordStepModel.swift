@@ -101,6 +101,16 @@ final class ChordStepModel {
         readScores()
     }
 
+    /// Reads the song's key and sections again as the step shows again:
+    /// the session keeps the step, and the song's step, after it, may have
+    /// chosen the key or named a section since. Its files, read once, are
+    /// left, so a damaged one isn't said again.
+    func readSongAgain() {
+        guard case .song(let song) = source else { return }
+        readKey(of: song)
+        readSections(of: song)
+    }
+
     /// Reads the song's key as the journal keeps it now: the session's
     /// song may have had its key heard since the library listed it.
     private func readKey(of song: Song) {

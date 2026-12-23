@@ -165,6 +165,47 @@ final class ChordStepUITests: UITestCase {
         chooser.buttons["Use This Key"].click()
     }
 
+    /// The step comes before the song's, where its sections are named;
+    /// back on it, the chords outside the key say where they sound by the
+    /// names given there.
+    @MainActor
+    func testAChorusRenamedInTheSongStepIsNamedBackInTheChords() throws {
+        // Arrange: G D C F, F only in the chorus, taken in G major; then
+        // on to the song's step
+        let song = "Song Long Parts Chorded"
+        let app = FixtureLibrary(songs: [song]).launch()
+        app.startSession("15 min", song: song, drills: ["Chord changes"])
+        for _ in 0..<3 { app.typeKey(.rightArrow, modifierFlags: .command) }
+        XCTAssertTrue(app.buttons["Use These Chords"].appears(within: 5))
+        app.buttons["Use These Chords"].click()
+        app.buttons["Change Key…"].click()
+        chooseKey(in: app, mode: "Major")
+        let borrowed = { (place: String) in
+            self.text(
+                in: app, beginning: "\(place) borrows F (♭VII)",
+                spoken: "\(place) borrows F major (flat 7)")
+        }
+        XCTAssertTrue(borrowed("The chorus").appears(within: 5))
+        app.typeKey(.rightArrow, modifierFlags: .command)
+        let chorus = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Chorus, '"))
+            .firstMatch
+        XCTAssertTrue(chorus.appears(within: 10))
+
+        // Act: the chorus renamed in the song's player, then back
+        chorus.click()
+        app.buttons["Rename…"].click()
+        let name = app.sheets.textFields.firstMatch
+        XCTAssertTrue(name.appears(within: 5))
+        name.click()
+        app.typeKey("a", modifierFlags: .command)
+        app.typeText("Big Chorus")
+        app.sheets.buttons["Save"].click()
+        app.typeKey(.leftArrow, modifierFlags: .command)
+
+        // Assert: F said to sound in the chorus as it is named now
+        XCTAssertTrue(borrowed("The big chorus").appears(within: 5))
+    }
+
     @MainActor
     func testTheChordsFollowTheSongsKeyShift() throws {
         // Arrange: G D C F found in a G major song saved up 2 frets, in a
