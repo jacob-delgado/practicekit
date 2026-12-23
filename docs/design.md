@@ -110,6 +110,23 @@ the sentence as the screen shows, and again at each Try Again or Start
 Over that fails, once for all the windows. Try Again that works opens
 every window afresh.
 
+**While the practice history updates,** after a build that sums up
+practice another way, each page that reads those sums (Today, so Start
+waits, Progress, the Journal page, the Daily Quiz and the Share
+Practice Report sheet) shows the update in its place, for the person
+practicing, until it ends. Under way: "Updating Your Practice
+History…", "This version of PracticeKit sums up your practice a new
+way, so it's going over everything you've played. Nothing is lost.",
+with a bar for how far it has come. Failed: "Can't Update Your
+Practice History", "Nothing you've practiced is lost, and your songs
+still play from the sidebar. Click Try Again." with *Try Again*
+(Return). Once Try Again has failed, the sentence begins "Trying again
+didn't work. A newer PracticeKit may fix it: click Check for Updates."
+with *Check for Updates…* (Return) first and *Try Again* beside it; in
+a build that can't update itself, "Trying again didn't work.
+Installing the newest PracticeKit may fix it." with *Try Again*
+(Return) alone. Choosing someone else begins theirs afresh.
+
 **When the journal started afresh,** the main window says so once, as an
 alert with *OK* (Return) and *Show in Finder*, by a flag in the app's
 settings. After a change of shape set the earlier journal aside, once

@@ -40,3 +40,19 @@ struct UpdateCommands: Commands {
         }
     }
 }
+
+/// Check for Updates…, as a page offers it. Each checks the app's one
+/// updater, so any two are the same action: equal, so SwiftUI tells a
+/// page's environment unchanged, where a bare closure never compares.
+struct CheckForUpdatesAction: Equatable {
+    /// Checks now and shows what it finds.
+    let check: () -> Void
+
+    static func == (_: Self, _: Self) -> Bool { true }
+}
+
+extension EnvironmentValues {
+    /// Check for Updates…, where this build can update itself; nil where
+    /// it can't. A page only a newer PracticeKit may get past offers it.
+    @Entry var checkForUpdates: CheckForUpdatesAction?
+}

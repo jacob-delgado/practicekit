@@ -82,8 +82,11 @@ struct ShareReportSheet: View {
         VStack(alignment: .leading, spacing: 14) {
             Text("Share Practice Report").sheetTitleStyle()
             if let state = practiceHistory.state {
-                PracticeHistoryUpdateView(state: state, tryAgain: practiceHistory.update)
-                    .fixedSize(horizontal: false, vertical: true)
+                PracticeHistoryUpdateView(
+                    state: state, triedAgain: practiceHistory.triedAgain,
+                    tryAgain: practiceHistory.tryAgain
+                )
+                .fixedSize(horizontal: false, vertical: true)
                 HStack {
                     Spacer()
                     Button("Cancel", role: .cancel) { dismiss() }

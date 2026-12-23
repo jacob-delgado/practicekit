@@ -23,6 +23,9 @@ final class PracticeHistoryUpdate: PersonSwitchParticipant {
     /// Where the update of the person practicing is; nil while their
     /// practice history reads as it is.
     private(set) var state: DerivedFacts.State?
+    /// Whether the update was begun again by Try Again since the person
+    /// was chosen: a failure then says trying again didn't work.
+    private(set) var triedAgain = false
     @ObservationIgnored private let journal: Journal
     /// Whose practice history is updated: whoever practices.
     @ObservationIgnored private var person: Person?
@@ -49,8 +52,16 @@ final class PracticeHistoryUpdate: PersonSwitchParticipant {
             stop()
         case .building:
             self.person = person
+            triedAgain = false
             update()
         }
+    }
+
+    /// Try Again, once the update failed: updates it again, from the
+    /// beginning.
+    func tryAgain() {
+        triedAgain = true
+        update()
     }
 
     /// Updates the practice history of whoever practices, from the

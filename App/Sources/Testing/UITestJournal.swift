@@ -119,7 +119,9 @@
         private static let practiceHistoryOutOfDate =
             ProcessInfo.processInfo.environment["PRACTICEKIT_UI_TEST_JOURNAL"]
             == "practice-history-out-of-date"
-        private static var hasFailedPracticeHistoryUpdate = false
+        /// How many of the practice history's updates failed, as the test
+        /// asks: the first two.
+        private static var practiceHistoryUpdatesFailed = 0
         /// Whether the test let the practice history's update go on, from
         /// the File menu under UI test.
         static var practiceHistoryUpdateGoesOn = false
@@ -134,17 +136,18 @@
         }
 
         /// What the practice history's update runs between its writes:
-        /// under a test that asks for it out of date, the first update
-        /// fails, and the next waits at each turn until the test lets it
-        /// go on, so each state stays while the test reads it; otherwise
-        /// anything else the main actor has to do.
+        /// under a test that asks for it out of date, the first two
+        /// updates fail, at launch and at the first Try Again, and the next
+        /// waits at each turn until the test lets it go on, so each state
+        /// stays while the test reads it; otherwise anything else the main
+        /// actor has to do.
         static func betweenPracticeHistoryWrites() async throws {
             guard practiceHistoryOutOfDate else {
                 await Task.yield()
                 return
             }
-            guard hasFailedPracticeHistoryUpdate else {
-                hasFailedPracticeHistoryUpdate = true
+            guard practiceHistoryUpdatesFailed >= 2 else {
+                practiceHistoryUpdatesFailed += 1
                 throw CocoaError(.fileReadUnknown)
             }
             // Looked at ten times a second, for the test's menu click.
