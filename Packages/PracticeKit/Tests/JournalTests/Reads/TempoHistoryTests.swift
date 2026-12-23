@@ -77,9 +77,13 @@ struct TempoHistoryTests {
         #expect(read.allSatisfy { $0.total == 40 })
     }
 
-    // A cursor that loses its place reads the same sessions again forever.
-    @Test(.timeLimit(.minutes(1)))
-    func sessionsBegunAtOneMomentAreEachReadOnce() async throws {
+    /// A read past every session kept: a cursor that lost its place.
+    private struct ReadAgain: Error {}
+
+    // A cursor that loses its place reads the same sessions again forever:
+    // a read past the twenty kept stops it, where a time limit would count
+    // every other test's turn between slices too.
+    @Test func sessionsBegunAtOneMomentAreEachReadOnce() async throws {
         // Arrange: more sessions begun together than one slice reads
         let journal = try Journal.inMemory(knowing: Self.song)
         let sam = try journal.addPerson(named: "Sam", role: .student)
@@ -88,7 +92,11 @@ struct TempoHistoryTests {
 
         // Act
         _ = try await journal.tempoHistory(
-            of: sam, before: Self.end, inARow: 5, each: { ids += $0.map(\.id) })
+            of: sam, before: Self.end, inARow: 5,
+            each: { sessions in
+                ids += sessions.map(\.id)
+                if ids.count > 20 { throw ReadAgain() }
+            })
 
         // Assert
         #expect(ids.count == 20 && Set(ids).count == 20)
