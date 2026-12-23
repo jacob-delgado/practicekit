@@ -107,7 +107,9 @@ struct GeneralSettingsView: View {
                 }
             } label: {
                 Text("Record from")
-                Text(recordingFrom).foregroundStyle(.primary)
+                // A label's second line is drawn small and gray, which
+                // fails the contrast audit (App/CLAUDE.md).
+                Text(recordingFrom).font(.body).foregroundStyle(.primary)
             }
             .task {
                 inputName = LiveInput.chosenName
@@ -119,11 +121,12 @@ struct GeneralSettingsView: View {
                 Text("Plan a break in long sessions")
                 // As SessionPlan.suggest places breaks, by the person's rules.
                 let rules = AppSettings.rules
-                // Primary, not the gray a switch gives its description,
-                // which fails the contrast audit at body size.
+                // Body size and primary, not the small gray a switch gives
+                // its description, which fails the contrast audit.
                 Text(
                     "Sessions over \(rules.longSessionMinutes) minutes are split into even stretches of up to \(rules.longestStretchMinutes) minutes, with \(rules.breakMinutes) minutes off the guitar between them."
                 )
+                .font(.body)
                 .foregroundStyle(.primary)
             }
             // A grouped form's switch shows its name beside it, not on it:

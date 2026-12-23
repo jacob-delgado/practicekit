@@ -14,11 +14,12 @@ struct OnlineLookupToggles: View {
     var body: some View {
         Toggle(isOn: $choice.coverArt) {
             Text("Look up missing cover art")
-            // Primary, not the gray a switch gives its description, which
-            // fails the contrast audit at body size (App/CLAUDE.md).
+            // Body size and primary, not the small gray a switch gives its
+            // description, which fails the contrast audit (App/CLAUDE.md).
             Text(
                 "Asks Apple's iTunes Search (itunes.apple.com) for songs with no artwork, sending the song's artist and title."
             )
+            .font(.body)
             .foregroundStyle(.primary)
         }
         .accessibilityLabel("Look up missing cover art")
@@ -27,6 +28,7 @@ struct OnlineLookupToggles: View {
             Text(
                 "Asks LRCLIB (lrclib.net), a free, open lyrics database, sending the song's title, artist, album and length."
             )
+            .font(.body)
             .foregroundStyle(.primary)
         }
         .accessibilityLabel("Look up lyrics")

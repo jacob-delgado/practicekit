@@ -72,9 +72,9 @@ struct MixerInspector: View {
             Section("Tuning") {
                 Toggle(isOn: $model.correctsTuning) {
                     Text("Match Your Tuner")
-                    // The system draws a switch's second line gray, which
-                    // fails contrast at this size.
-                    Text(tuningWords).foregroundStyle(.primary)
+                    // The system draws a switch's second line small and
+                    // gray, which fails contrast.
+                    Text(tuningWords).font(.body).foregroundStyle(.primary)
                 }
                 .accessibilityLabel("Match Your Tuner")
                 // The label set above drops the second line; VoiceOver
