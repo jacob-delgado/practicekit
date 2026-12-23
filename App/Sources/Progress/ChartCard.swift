@@ -154,7 +154,7 @@ struct LegendEntry: View {
     } accessory: {
         Button("Choose Song or Section…") {}
     } footer: {
-        Text("Full speed, 5 clean in a row since Dec 6.")
+        Text("First held at full speed on Dec 6.")
     }
     .frame(width: 812)
     .padding()

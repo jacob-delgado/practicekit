@@ -3597,9 +3597,11 @@ suggestion the user takes is recorded.
   BPM", "Full speed, about 76 BPM" while the song's tempo is estimated,
   as the session says it), as its name in the plot sat on a gridline or a point. Once the whole song holds full speed
   the chart says so, then the step left, which only another day's first
-  play can take: "Full speed, 5 clean in a row since Dec 6." and "Last
-  step: clean cold runs on 2 different days, each the first time you
-  play it that day. A session on the song sets the cold run up for you:
+  play can take: "First held at full speed on Dec 6." ("today" for
+  today's), the day it was first held, not a streak since, as the line
+  may drop below it after; and "Last step: clean cold runs on 2
+  different days, each the first time you play it that day. A session
+  on the song sets the cold run up for you:
   full speed, the band's key, the song's guitar off. A miss starts the 2
   days over.", the days left said as the coach says them (the song's
   guitar, not the mixer's No guitar, which leaves a solo or a muted part
