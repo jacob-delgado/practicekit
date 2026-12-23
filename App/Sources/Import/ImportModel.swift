@@ -248,6 +248,9 @@ final class ImportModel {
     /// one.
     private func arrived(_ item: ImportQueue.Item, as song: SavedSong, said sentence: String) async
     {
+        #if DEBUG
+            if UITestLibrary.isActive { UITestImport.damageAStem(of: song.stems) }
+        #endif
         previews[item.id] = StemPreviewModel(song.stems)
         onImported()
         say(sentence)
