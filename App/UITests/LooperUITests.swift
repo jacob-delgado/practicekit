@@ -31,7 +31,8 @@ final class LooperUITests: UITestCase {
 
     /// A recording waits for the next bar, then loops it as one layer; an
     /// overdub adds a layer, Undo takes it off, and Clear leaves the looper
-    /// ready to record again.
+    /// ready to record again. Along the way: Undo during an overdub
+    /// cancels it, as on a hardware looper.
     @MainActor
     func testARecordingLoopsAndOverdubUndoAndClearChangeIt() throws {
         // Arrange: one bar at 90 BPM, under three seconds
@@ -45,6 +46,21 @@ final class LooperUITests: UITestCase {
         // Assert: it loops, and can be layered
         XCTAssertTrue(status(app, "Looping 1 bar, 1 layer.").appears(within: 10))
         XCTAssertTrue(app.buttons["Overdub"].exists)
+
+        // Act: an overdub cancelled as it waits, or, pressed just before
+        // the loop's top, as it records
+        app.buttons["Overdub"].click()
+        let overdub = firstToAppear(
+            status(app, "Waiting for the next bar…"), or: status(app, "Recording…"), within: 5)
+        XCTAssertNotNil(overdub, "the overdub armed or recording")
+        app.buttons["Undo"].click()
+
+        // Assert: the one layer loops on, and no second comes, a loop on
+        let undone = ContinuousClock.now
+        XCTAssertTrue(status(app, "Looping 1 bar, 1 layer.").appears(within: 5), "cancelled")
+        XCTAssertTrue(
+            status(app, "Looping 1 bar, 2 layers.").staysAway(for: 4, since: undone),
+            "the overdub cancelled, not recorded")
 
         // Act: a second layer, undone, then all cleared
         app.buttons["Overdub"].click()

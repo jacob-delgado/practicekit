@@ -314,7 +314,13 @@ extension LooperModel {
         sendControl()
     }
 
+    /// Takes the newest layer off, or, during an overdub, armed or
+    /// recording, cancels it, as on a hardware looper: said, as the
+    /// status line goes back to the loop with no change of count to hear.
     func undo() {
+        if phase == .armed || phase == .recording {
+            AccessibilityNotification.Announcement("Overdub cancelled.").post()
+        }
         control.undo += 1
         sendControl()
     }

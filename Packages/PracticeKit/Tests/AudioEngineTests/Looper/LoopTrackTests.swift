@@ -117,6 +117,37 @@ struct LoopTrackTests {
         #expect(track.phase == .empty)
     }
 
+    @Test(arguments: [LoopTrack.Phase.armed, .recording])
+    func undoDuringAnOverdubCancelsIt(_ phase: LoopTrack.Phase) throws {
+        // Arrange: a one-bar loop of 0.1s, then an overdub of 0.2s armed
+        // for the next loop start (6,000), or recording from it
+        let track = LoopTrack(sampleRate: Self.rate)
+        var control = Self.control()
+        Self.render(track, control, frames: 1)
+        control.record += 1
+        Self.render(track, control, frames: 1_999)
+        [Float](repeating: 0.1, count: 2_000).withUnsafeBufferPointer {
+            track.capture($0, at: 2_000)
+        }
+        Self.render(track, control, frames: 2_500)
+        control.record += 1
+        Self.render(track, control, frames: phase == .armed ? 100 : 2_000)
+        [Float](repeating: 0.2, count: 500).withUnsafeBufferPointer {
+            track.capture($0, at: 6_000)
+        }
+        try #require(track.phase == phase)
+
+        // Act
+        control.undo += 1
+        Self.render(track, control, frames: 4_000)
+        let heard = Self.render(track, control, frames: 10)
+
+        // Assert: the overdub gone, the first layer looping alone
+        #expect(track.phase == .looping)
+        #expect(track.layerCount == 1)
+        #expect(abs(heard[0] - 0.1) < 0.000_1)
+    }
+
     @Test func anOverdubCutByAStopLeavesTheLayersLooping() {
         // Arrange: a one-bar loop of 0.1s, and 0.2s being overdubbed on it
         let track = LoopTrack(sampleRate: Self.rate)

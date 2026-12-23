@@ -17,7 +17,8 @@ public struct LooperReading: Equatable, Sendable {
 /// with nothing to see: that it began recording, or that a layer finished
 /// and it loops, with how many. Undo, Clear and Overdub are the person's
 /// own presses, and a layer the rig's stop left out is said with the
-/// pause, so none of them is news.
+/// pause, so none of them is news here; an overdub Undo cancels, which
+/// changes no count, the looper's model says as Undo is pressed.
 public enum LooperNews: Equatable, Sendable {
     /// It began recording a layer.
     case recording
