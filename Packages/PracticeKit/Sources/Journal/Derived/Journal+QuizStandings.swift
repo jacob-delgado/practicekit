@@ -267,8 +267,7 @@ extension QuizDay {
                 named.map { ($0, $1.standing) }, uniquingKeysWith: { first, _ in first }),
             misses: Dictionary(
                 named.map { ($0, $1.misses) }, uniquingKeysWith: { first, _ in first }),
-            answerCount: answerCount, namedAnswerCount: namedAnswerCount,
-            rightAnswerCount: rightAnswerCount)
+            namedAnswerCount: namedAnswerCount, rightAnswerCount: rightAnswerCount)
     }
 }
 

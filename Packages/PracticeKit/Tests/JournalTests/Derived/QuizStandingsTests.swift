@@ -130,7 +130,7 @@ struct QuizStandingsTests {
         var generator = SeededGenerator(seed: seed)
         let journal = try Journal.inMemory()
         let sam = try journal.addPerson(named: "Sam", role: .student)
-        var answerCounts: [DayNumber: Int] = [:]
+        var quizDays: [DayNumber] = []
 
         // Act: days in a random order, each ended as it was taken, or at
         // the next launch
@@ -145,7 +145,7 @@ struct QuizStandingsTests {
             if Bool.random(using: &generator) {
                 try journal.endQuiz(quiz, early: false, at: quiz.startedAt + 600)
             }
-            answerCounts[quiz.day] = answers.count
+            quizDays.append(quiz.day)
         }
         try journal.endUnfinishedQuizzes(
             for: sam, before: Self.noon + 30 * Self.dayLength, calendar: Self.calendar)
@@ -153,12 +153,11 @@ struct QuizStandingsTests {
         // Assert
         #expect(
             try Self.kept(sam, in: journal)
-                == Self.ratedByTheQuiz(sam, on: Array(answerCounts.keys), in: journal))
+                == Self.ratedByTheQuiz(sam, on: quizDays, in: journal))
         let facts = try journal.quizStandings(of: sam, days: Self.days)
-        #expect(facts.mapValues(\.answerCount) == answerCounts)
         #expect(
             try facts.mapValues { Counted(named: $0.namedAnswerCount, right: $0.rightAnswerCount) }
-                == Self.scoredByTheQuiz(sam, on: Array(answerCounts.keys), in: journal))
+                == Self.scoredByTheQuiz(sam, on: quizDays, in: journal))
     }
 
     @Test func aDayUnderWayKeepsNoStandings() throws {
@@ -254,8 +253,8 @@ struct QuizStandingsTests {
 
     /// A way to break a day's standings, and the rules that find it.
     enum Break: CaseIterable, Sendable, CustomTestStringConvertible {
-        case ratingChanged, bestNoRank, answeredBelowZero, answerCountChanged
-        case namedAnswerCountChanged, rightAnswerCountChanged
+        case ratingChanged, bestNoRank, answeredBelowZero, namedAnswerCountChanged
+        case rightAnswerCountChanged
 
         var testDescription: String { "\(self)" }
 
@@ -267,8 +266,7 @@ struct QuizStandingsTests {
             // the fold starts every topic, so only the face finds it.
             case .bestNoRank: ["face QuizDayStanding.standing"]
             case .answeredBelowZero: ["face QuizDayStanding.standing", "derived QuizDayStanding"]
-            case .answerCountChanged, .namedAnswerCountChanged, .rightAnswerCountChanged:
-                ["derived QuizDay"]
+            case .namedAnswerCountChanged, .rightAnswerCountChanged: ["derived QuizDay"]
             }
         }
 
@@ -283,7 +281,6 @@ struct QuizStandingsTests {
             case .ratingChanged: chords.setValue(forKey: \.rating, to: 1_234)
             case .bestNoRank: chords.setValue(forKey: \.best, to: 9)
             case .answeredBelowZero: chords.setValue(forKey: \.answered, to: -1)
-            case .answerCountChanged: chords.quizDay.setValue(forKey: \.answerCount, to: 9)
             case .namedAnswerCountChanged:
                 chords.quizDay.setValue(forKey: \.namedAnswerCount, to: 9)
             case .rightAnswerCountChanged:
