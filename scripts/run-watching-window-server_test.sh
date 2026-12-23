@@ -71,6 +71,22 @@ EOF
 chmod +x "${starts_child}"
 readonly starts_child child="${workdir}/child.pid"
 
+# started waits, ten seconds at most, for the script <pid> to be watching,
+# its traps set, as the sleep its loop waits in shows, and for its command
+# to have started its child: a loaded runner can take seconds to, and a
+# stop sent before races their start, which is no test of what it ends.
+#   started <pid>
+started() {
+  for _ in {1..50}; do
+    if [[ -s "${child}" ]] && pgrep -x -P "$1" sleep >/dev/null; then
+      return 0
+    fi
+    sleep 0.2
+  done
+  echo "the script didn't start watching and its command's child within ten seconds"
+  return 98
+}
+
 # check_child sets `survived` when the child the command started is still
 # running a couple of seconds after the script ended, and ends it.
 #   check_child <what ended it>
@@ -99,6 +115,17 @@ leaves_nothing() {
   return "${status}"
 }
 
+# processes_under prints <pid> and every process under it, as ps sees
+# them: shown when a case fails, what ran as it sent its stop.
+#   processes_under <pid>
+processes_under() {
+  local pids="$1" next="$1"
+  while next="$(pgrep -d , -P "${next}")"; do
+    pids+=",${next}"
+  done
+  ps -o pid,ppid,pgid,stat,command -p "${pids}" || true
+}
+
 # stopped_by runs the script on a command that starts a child, sends the
 # script itself a signal, and fails when the child outlives it.
 #   stopped_by <signal>
@@ -107,7 +134,12 @@ stopped_by() {
   rm -f "${child}"
   env "${quick[@]}" WINDOW_SERVER_PROBE=true "${watch}" "${starts_child}" "${child}" &
   watcher=$!
-  sleep 2
+  # shellcheck disable=SC2310 # started only returns a status
+  if ! started "${watcher}"; then
+    kill "${watcher}"
+    return 98
+  fi
+  processes_under "${watcher}"
   kill "-$1" "${watcher}"
   wait "${watcher}" || status=$?
   check_child "the script"
@@ -126,8 +158,17 @@ ctrl_c() {
     script -q /dev/null "${watch}" "${starts_child}" "${child}" </dev/null >/dev/null 2>&1 &
   terminal=$!
   set +m
-  sleep 2.5
-  watchdog="$(pgrep -P "${terminal}" | head -1)"
+  # script(1) starts the script as its child.
+  for _ in {1..50}; do
+    watchdog="$(pgrep -P "${terminal}" | head -1)"
+    [[ -z "${watchdog}" ]] || break
+    sleep 0.2
+  done
+  # shellcheck disable=SC2310 # started only returns a status
+  if ! started "${watchdog:-0}"; then
+    kill "${terminal}"
+    return 98
+  fi
   foreground="$(ps -o tpgid= -p "${watchdog}" | tr -d ' ')"
   kill -INT -- "-${foreground}"
   wait "${terminal}" || true
