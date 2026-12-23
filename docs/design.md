@@ -2181,8 +2181,10 @@ suggestion the user takes is recorded.
   Trash, so it can't come back."), and ends there, as a Mac's Undo that
   can't restore does. Where the
   Trash won't take the file (a drive without one), it stays in the
-  song's folder renamed "Removed tab-…", which the tab panel says, so
-  *Add Again* never brings the tab back and *Undo* still does. Importing a
+  song's folder renamed "Removed tab-…", which the tab panel says
+  plainly, not as a problem, as the tab was removed as asked, with *Show
+  in Finder*; *Add Again* never brings the tab back and *Undo* still
+  does. Importing a
   tab ends that Undo, as does a tab changed in another window, which
   stays ("This song's tab was changed in another window, so it stays as
   it is."). Repeats and first and second endings are

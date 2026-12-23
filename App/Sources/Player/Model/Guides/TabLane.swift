@@ -34,6 +34,13 @@ final class TabLane {
     var isChoosingFile = false
     /// What went wrong, while it says something.
     private(set) var problem: String?
+    /// The tab just removed, while Edit › Undo can bring it back: where
+    /// its file went, which the panel says where the Trash wouldn't take
+    /// it.
+    private(set) var removal: SongTab.Removal?
+    /// Moves the tab's file to the Trash, returning where it went: the
+    /// app's (``AppTrash``); a preview's own, never the Mac's.
+    @ObservationIgnored var trash: (URL) throws -> URL = AppTrash.moveItem
     /// Edit › Undo and Redo of removing the tab, offered while the song's
     /// view shows (`PlayerView`).
     @ObservationIgnored let undo = UndoOffers()
@@ -83,6 +90,7 @@ final class TabLane {
         guard tab != adopted else { return }
         let isAnother = tab?.id != adopted?.id
         adopted = tab
+        removal = nil
         if isAnother { readParts() }
         place()
     }
@@ -143,13 +151,13 @@ final class TabLane {
     /// of the Redo.
     func remove() {
         guard let tab = adopted else { return }
-        let (journal, song, folder) = (journal, song, folder)
+        let (journal, song, folder, trash) = (journal, song, folder, trash)
         problems.attempt(.notSaved("\(name)'s tab")) { [weak self] in
-            let removal = try SongTab.remove(tab, from: folder, trash: AppTrash.moveItem) {
+            let removal = try SongTab.remove(tab, from: folder, trash: trash) {
                 try journal.setTab(nil, ofSong: song)
             }
             self?.show(nil, parts: [])
-            if case .setAside(let file) = removal { self?.problem = Self.setAside(file) }
+            self?.removal = removal
             self?.undo.offer(Self.removingName) { [weak self] in
                 self?.putBack(tab, from: removal)
             }
@@ -158,13 +166,6 @@ final class TabLane {
 
     /// What Edit › Undo and Redo name removing the tab.
     private static let removingName = "Remove Tab"
-
-    /// Says where the removed tab's `file` is, as the Trash wouldn't take
-    /// it: in the song's folder, renamed so Add Again won't bring it back.
-    private static func setAside(_ file: URL) -> String {
-        "The tab is removed, but the Trash wouldn't take its file, so it's kept in the song's "
-            + "folder as “\(file.lastPathComponent)”."
-    }
 
     /// Puts back `tab`, removed, its file from where `removal` left it,
     /// and offers Redo Remove Tab. Not over a tab imported in another
@@ -185,6 +186,7 @@ final class TabLane {
                 try journal.setTab(tab, ofSong: song)
             }
             guard let self else { return }
+            self.removal = nil
             guard putBack == .putBack else {
                 problem = "The tab's file is no longer in the Trash, so it can't come back."
                 undo.end()
@@ -220,6 +222,7 @@ final class TabLane {
         adopted = tab
         self.parts = parts
         problem = nil
+        removal = nil
         place()
         NotificationCenter.default.post(name: .libraryChanged, object: nil)
     }
