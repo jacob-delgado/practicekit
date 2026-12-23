@@ -154,26 +154,6 @@ struct SongReviewsTests {
         #expect(reviews == SongReviews(latest: nil, lastReviewed: nil, stoppedInARow: 0))
     }
 
-    @Test func aSongsRunsInADayAreReadOldestFirst() throws {
-        // Arrange: Song A reviewed on days 1, 2 (twice) and 3
-        let journal = try Journal.inMemory(knowing: songA)
-        let sam = try journal.addPerson(named: "Sam", role: .student)
-        for day in [1.0, 2.25, 2.5, 3] {
-            try Self.review(songA, Self.stopped, by: sam, day: day, in: journal)
-        }
-
-        // Act
-        let runs = try journal.reviewRuns(
-            ofSong: songA, for: sam,
-            in: DateInterval(start: Self.monday + 2 * Self.day, duration: Self.day))
-
-        // Assert
-        #expect(
-            runs.map(\.playedAt) == [
-                Self.monday + 2.25 * Self.day + 60, Self.monday + 2.5 * Self.day + 60,
-            ])
-    }
-
     /// Sam learned Song A on Monday and ran it through over the week,
     /// each sitting ended: whole and in parts, clean, stopped and
     /// slipping, a play-through among them, two on Friday; Song C, not in

@@ -337,7 +337,7 @@ extension Journal {
     public func reviews(
         ofSong song: SongID, for person: Person, since: Date?, before date: Date
     ) throws -> SongReviews {
-        guard let wanted = try runThroughs(of: song, for: person, from: .distantPast, to: date)
+        guard let wanted = try runThroughs(of: song, for: person, before: date)
         else { return .none }
         var tally = ReviewTally(since: since)
         try readNewestFirst(
@@ -349,22 +349,11 @@ extension Journal {
         return tally.song
     }
 
-    /// `person`'s runs through `song` played in `interval`, oldest first.
-    public func reviewRuns(
-        ofSong song: SongID, for person: Person, in interval: DateInterval
-    ) throws -> [ReviewRun] {
-        guard
-            let wanted = try runThroughs(
-                of: song, for: person, from: interval.start, to: interval.end)
-        else { return [] }
-        return try context.fetch(wanted.newestFirst()).map(\.run).reversed()
-    }
-
-    /// `person`'s runs through `song` played from `start` until `end`,
-    /// through the review steps that played the song, by their own link,
-    /// so only its runs are read; nil for a song the journal doesn't know.
+    /// `person`'s runs through `song` played before `end`, through the
+    /// review steps that played the song, by their own link, so only its
+    /// runs are read; nil for a song the journal doesn't know.
     private func runThroughs(
-        of song: SongID, for person: Person, from start: Date, to end: Date
+        of song: SongID, for person: Person, before end: Date
     ) throws -> RunThroughsWanted? {
         guard let recordID = try existingRecord(of: song)?.persistentModelID else { return nil }
         let personID = person.persistentModelID
@@ -374,14 +363,13 @@ extension Journal {
                     $0.reviewedSong?.persistentModelID == recordID
                         && $0.session.person.persistentModelID == personID
                 }))
-        return RunThroughsWanted(steps: steps, start: start, end: end)
+        return RunThroughsWanted(steps: steps, end: end)
     }
 }
 
-/// The run throughs played in some steps from a start until an end.
+/// The run throughs played in some steps before an end.
 private struct RunThroughsWanted {
     let steps: [PersistentIdentifier]
-    let start: Date
     let end: Date
 
     /// The fetch of those past `cursor`, newest first: played no later
@@ -389,12 +377,12 @@ private struct RunThroughsWanted {
     func newestFirst(
         past cursor: PageCursor<PersistentIdentifier> = PageCursor(from: .distantFuture)
     ) -> FetchDescriptor<RunThroughRecord> {
-        let (steps, start, end) = (steps, start, end)
+        let (steps, end) = (steps, end)
         let (edge, readAtIt) = (cursor.edge, cursor.readAtIt)
         return FetchDescriptor<RunThroughRecord>(
             predicate: #Predicate {
-                steps.contains($0.rep.step.persistentModelID) && $0.rep.playedAt >= start
-                    && $0.rep.playedAt < end && $0.rep.playedAt <= edge
+                steps.contains($0.rep.step.persistentModelID) && $0.rep.playedAt < end
+                    && $0.rep.playedAt <= edge
                     && !readAtIt.contains($0.persistentModelID)
             },
             sortBy: [SortDescriptor(\.rep.playedAt, order: .reverse)])

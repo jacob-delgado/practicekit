@@ -131,10 +131,8 @@ extension Scene {
         guard !since.isEmpty else { return 0 }
         var reach = now
         for (song, learned) in since {
-            let runs = try journal.reviewRuns(
-                ofSong: song, for: person,
-                in: DateInterval(start: learned ?? .distantPast, end: now))
-            let settled = runs.last { $0.isWholeReview && $0.ending != .stopped }?.playedAt
+            let settled = try settledReview(
+                of: song, by: person, since: learned, before: now, in: journal)
             reach = min(reach, settled ?? learned ?? .distantPast)
         }
         // The session holding the run began within the half hour before it.
@@ -142,5 +140,24 @@ extension Scene {
             for: person, in: DateInterval(start: reach.addingTimeInterval(-3_600), end: now)
         ).count
         return (read + walkPage - 1) / walkPage * walkPage
+    }
+
+    /// When `person` last reviewed `song` whole without stopping, since
+    /// `since` and before `date`: each read of its reviews names the
+    /// newest whole review, and how many stopped in a row from it, so the
+    /// next read goes on from before it while they stopped.
+    @MainActor
+    private static func settledReview(
+        of song: SongID, by person: Person, since: Date?, before date: Date,
+        in journal: Journal
+    ) throws -> Date? {
+        var before = date
+        while true {
+            let reviews = try journal.reviews(
+                ofSong: song, for: person, since: since, before: before)
+            guard let last = reviews.lastReviewed else { return nil }
+            if reviews.stoppedInARow == 0 { return last }
+            before = last
+        }
     }
 }

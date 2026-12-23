@@ -21,7 +21,6 @@ private let songE = SongID()
 @MainActor
 struct ReviewRunTests {
     private static let noon = Date(timeIntervalSince1970: 1_796_040_000)
-    private static let ever = DateInterval(start: .distantPast, end: .distantFuture)
     /// Song B's verse and bridge, as the journal keeps them.
     private static let sections = [
         SongSection(name: "Verse", start: 0, end: 30),
@@ -75,11 +74,14 @@ struct ReviewRunTests {
 
         // Assert: a miss, never read as kept going
         #expect(
-            try journal.reviewRuns(ofSong: songB, for: sam, in: Self.ever) == [
-                ReviewRun(
+            try journal.tally(of: step).runThrough?.rating
+                == ReviewRun.Rating(kind: .review, ending: .missed))
+        #expect(
+            try journal.reviews(ofSong: songB, for: sam, since: nil, before: .distantFuture)
+                .latest
+                == ReviewRun(
                     item: PracticeItem.song(songB).key, playedAt: Self.noon + 60,
-                    rating: ReviewRun.Rating(kind: .review, ending: .missed))
-            ])
+                    rating: ReviewRun.Rating(kind: .review, ending: .missed)))
     }
 
     @Test func answeringTheQuestionsKeepsThemWithTheSameRun() throws {
@@ -96,10 +98,11 @@ struct ReviewRunTests {
         rating.slippedIn = Self.bridge
         try journal.keepRunThrough(rating, ofRunAt: Self.noon + 60, in: step)
 
-        // Assert
-        let runs = try journal.reviewRuns(ofSong: songB, for: sam, in: Self.ever)
-        #expect(runs.map(\.ending) == [.stopped])
-        #expect(runs.map(\.slippedIn) == [Self.bridge])
+        // Assert: one run, as last answered
+        let kept = try journal.tally(of: step).runThrough?.rating
+        #expect(kept?.ending == .stopped)
+        #expect(kept?.slippedIn == Self.bridge)
+        #expect(try journal.rowCounts()["RunThroughRecord"] == 1)
     }
 
     @Test func aPlayThroughOfOnePartIsKeptAsPlayed() throws {
@@ -114,9 +117,9 @@ struct ReviewRunTests {
             in: step, of: journal)
 
         // Assert
-        let runs = try journal.reviewRuns(ofSong: songB, for: sam, in: Self.ever)
-        #expect(runs.map(\.kind) == [.playThrough])
-        #expect(runs.map(\.part) == [Self.verse])
+        let rating = try journal.tally(of: step).runThrough?.rating
+        #expect(rating?.kind == .playThrough)
+        #expect(rating?.part == Self.verse)
     }
 
     @Test func aSlipInAPartRemovedSinceIsKeptWithoutItsPart() throws {
@@ -136,9 +139,9 @@ struct ReviewRunTests {
 
         // Assert: how it went is kept; where it slipped is gone with the
         // part
-        let runs = try journal.reviewRuns(ofSong: songB, for: sam, in: Self.ever)
-        #expect(runs.map(\.ending) == [.keptGoing])
-        #expect(runs.map(\.slippedIn) == [nil])
+        let rating = try journal.tally(of: step).runThrough?.rating
+        #expect(rating?.ending == .keptGoing)
+        #expect(rating != nil && rating?.slippedIn == nil)
     }
 
     @Test func aRunThroughOfAPartRemovedBeforeItWasKeptIsLeftOutItsRunKept() throws {
@@ -156,8 +159,9 @@ struct ReviewRunTests {
 
         // Assert: never kept as a run through the whole song; the run is
         // still counted
-        #expect(try journal.reviewRuns(ofSong: songB, for: sam, in: Self.ever).isEmpty)
-        #expect(try journal.tally(of: step).line == "1 clean at 92 BPM, 0 misses")
+        let tally = try journal.tally(of: step)
+        #expect(tally.runThrough == nil)
+        #expect(tally.line == "1 clean at 92 BPM, 0 misses")
     }
 
     @Test func aRunThroughsPartOfAnotherSongIsRefused() throws {
@@ -188,11 +192,10 @@ struct ReviewRunTests {
         }
 
         // Act
-        let runs = try journal.reviewRuns(ofSong: songB, for: sam, in: Self.ever)
         let tally = try journal.tally(of: step)
 
         // Assert: its reps are counted as they were
-        #expect(runs.isEmpty)
+        #expect(tally.runThrough == nil)
         #expect(tally.line == "2 clean at 80 BPM, 1 miss")
     }
 
@@ -253,9 +256,9 @@ struct ReviewRunTests {
                 + "100 BPM")
     }
 
-    @Test func aSongsRunsComeOldestFirstAndNotAnotherPersons() throws {
+    @Test func aSongsLatestRunIsThePersonsOwnPlayed() throws {
         // Arrange: Sam's reviews of Song B the next day, then today, Ana's
-        // today, and Sam's review of Song B not played yet
+        // later the next day, and Sam's review of Song B not played yet
         let journal = try Journal.inMemory(knowing: songA, songB, songC, songD, songE)
         let ana = try journal.addPerson(named: "Ana", role: .student)
         let sam = try journal.addPerson(named: "Sam", role: .student)
@@ -269,15 +272,17 @@ struct ReviewRunTests {
             clean: true, clean, in: try Self.review(.song(songB), by: sam, in: journal),
             of: journal)
         try Self.runThrough(
-            clean: true, clean, in: try Self.review(.song(songB), by: ana, in: journal),
+            clean: true, clean,
+            in: try Self.review(.song(songB), by: ana, in: journal, at: Self.noon + 90_000),
             of: journal)
         _ = try Self.review(.song(songB), by: sam, in: journal, at: Self.noon + 2 * 86_400)
 
         // Act
-        let runs = try journal.reviewRuns(ofSong: songB, for: sam, in: Self.ever)
+        let reviews = try journal.reviews(
+            ofSong: songB, for: sam, since: nil, before: .distantFuture)
 
-        // Assert: a review never played has no run
-        #expect(runs.map(\.playedAt) == [Self.noon + 60, Self.noon + 86_400 + 60])
+        // Assert: not Ana's, and a review never played has no run
+        #expect(reviews.latest?.playedAt == Self.noon + 86_400 + 60)
     }
 
     @Test func removingAPersonRemovesTheirRunThroughs() async throws {
@@ -301,9 +306,8 @@ struct ReviewRunTests {
         #expect(
             try journal.rowCounts()["RunThroughRecord"] == 1)
         #expect(
-            try journal.reviewRuns(ofSong: songB, for: ana, in: Self.ever).map(\.ending) == [
-                .stopped
-            ])
+            try journal.reviews(ofSong: songB, for: ana, since: nil, before: .distantFuture)
+                .latest?.ending == .stopped)
     }
 
     @Test func aRatingWaitsForItsRunToBeSaved() throws {
