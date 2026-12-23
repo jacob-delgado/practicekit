@@ -144,9 +144,10 @@ struct FlowLayout: Layout {
         for row in rows(for: subviews, width: bounds.width) {
             var x = bounds.minX
             for index in row.indices {
-                let size = subviews[index].sizeThatFits(.unspecified)
+                let offer = offer(to: subviews[index], inRowOf: bounds.width)
+                let size = subviews[index].sizeThatFits(offer)
                 subviews[index].place(
-                    at: CGPoint(x: x, y: y + row.height - size.height), proposal: .unspecified)
+                    at: CGPoint(x: x, y: y + row.height - size.height), proposal: offer)
                 x += size.width + spacing
             }
             y += row.height + spacing
@@ -163,8 +164,21 @@ struct FlowLayout: Layout {
             let row = rows(for: subviews, width: bounds.width).first,
             let first = row.indices.first
         else { return nil }
-        let placed = subviews[first].dimensions(in: .unspecified)
+        let placed = subviews[first].dimensions(
+            in: offer(to: subviews[first], inRowOf: bounds.width))
         return bounds.minY + row.height - placed.height + placed[.firstTextBaseline]
+    }
+
+    /// Its ideal size, or a row's width where that's narrower, on a row of
+    /// its own: a view that can narrow, a segmented picker or a sentence,
+    /// does, where at its ideal width it ran past the row's ends and was
+    /// cut off. With no width to fit (`width` 0, as when asked for an
+    /// ideal size), its ideal.
+    private func offer(to subview: LayoutSubview, inRowOf width: CGFloat) -> ProposedViewSize {
+        guard width > 0, subview.sizeThatFits(.unspecified).width > width else {
+            return .unspecified
+        }
+        return ProposedViewSize(width: width, height: nil)
     }
 
     /// One row: which subviews, and its width and height.
@@ -179,7 +193,7 @@ struct FlowLayout: Layout {
         var rows: [Row] = []
         var current = Row()
         for index in subviews.indices {
-            let size = subviews[index].sizeThatFits(.unspecified)
+            let size = subviews[index].sizeThatFits(offer(to: subviews[index], inRowOf: width))
             let needed = current.indices.isEmpty ? size.width : current.width + spacing + size.width
             if !current.indices.isEmpty, needed > width {
                 rows.append(current)

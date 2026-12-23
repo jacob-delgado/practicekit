@@ -119,21 +119,31 @@ struct SectionActions: View {
         .accessibilityLabel("Section")
     }
 
-    /// Segments, not a pop-up, which fails the accessibility audit.
+    /// Segments, not a pop-up, which fails the accessibility audit. Where
+    /// the row is narrower than they and their label would like
+    /// (``FlowLayout``), as beside a session's steps with the mixer open,
+    /// the label goes above them and they narrow to the row: at their own
+    /// width they ran past the player's edges.
     private func rig(_ section: SongSection) -> some View {
-        Picker(
-            "Rig",
-            selection: Binding(
-                get: { model.rigSlot(of: section) }, set: { model.setRig($0, for: section) })
-        ) {
-            Text("Keep").tag(RigSlot?.none)
-            ForEach(RigSlot.allCases, id: \.self) { slot in
-                Text(slot.name).tag(RigSlot?.some(slot))
+        BesideOrUnder(besideSpacing: 8, underSpacing: 4) {
+            // The picker's hidden label names it for VoiceOver.
+            Text("Rig").accessibilityHidden(true)
+            Picker(
+                "Rig",
+                selection: Binding(
+                    get: { model.rigSlot(of: section) }, set: { model.setRig($0, for: section) })
+            ) {
+                Text("Keep").tag(RigSlot?.none)
+                ForEach(RigSlot.allCases, id: \.self) { slot in
+                    Text(slot.name).tag(RigSlot?.some(slot))
+                }
             }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .help(
+                "The rig the Play window switches to for this section; Keep leaves the rig that's on"
+            )
         }
-        .pickerStyle(.segmented)
-        .fixedSize()
-        .help("The rig the Play window switches to for this section; Keep leaves the rig that's on")
     }
 }
 
@@ -201,6 +211,17 @@ struct NameSheet: View {
         renaming: .constant(nil)
     )
     .frame(width: 720)
+    .padding()
+}
+
+#Preview("A section's actions in a session, the mixer open") {
+    let model = PlayerModel.preview()
+    // The player's width there, 321 points, less its padding.
+    return SectionActions(
+        model: model, section: model.sections.all.first { !$0.isConfirmed },
+        renaming: .constant(nil)
+    )
+    .frame(width: 273)
     .padding()
 }
 
