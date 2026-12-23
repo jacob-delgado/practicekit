@@ -5,6 +5,16 @@ ten, the ratings, the scoring, and the run of a day's quiz. The
 package's `CLAUDE.md` still applies; this names the state machine that
 lives here, so a change to it starts from its type and its tests.
 
+## What lives elsewhere
+
+- **The topics, the ranks and a topic's standing** (`QuizTopic`,
+  `QuizRank`, `QuizStanding`: its rating, the expected score, the bands
+  and `answering(_:right:)`) are in PracticeVocabulary, so the journal
+  folds a quiz day's answers with the same step the quiz takes, without
+  importing Quiz. Quiz keeps the questions, the planner, the scoring,
+  the standings over a history (`QuizRating`) and the words said about
+  a standing (`keptRankSaid`, `RatingChange`).
+
 ## State machine
 
 - **Daily Quiz run** (`Run/QuizRun.swift`): a run always has a question

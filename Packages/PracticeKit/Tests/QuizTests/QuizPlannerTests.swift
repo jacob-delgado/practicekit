@@ -1,4 +1,5 @@
 import Foundation
+import PracticeVocabulary
 import Quiz
 import Testing
 

@@ -5,7 +5,9 @@ method a session's step played (`MethodStep`) and the kind it is shown as
 (`StepKind`), what a step or a goal works on (`PracticeItem`),
 why the coach offered help, what it suggested and how far a slow-down
 slows (`HelpReason`, `CoachSuggestion`, `SlowDown`), how a quiz question
-went (`QuizOutcome`), the day a session, a play or a goal counts for
+went (`QuizOutcome`), what it asks about and how hard (`QuizTopic`,
+`QuizRank`) and a topic's standing with its rating step
+(`QuizStanding`), the day a session, a play or a goal counts for
 (`DayNumber`, a count of days, one definition of a day for every
 module), the four stems (`Stem`), a stem's fader strip (`StemSettings`, `Placement`), a
 song's own click (`SongClickSetting`), and in `Song/` a song's facts as
@@ -27,6 +29,13 @@ without importing Practice, Quiz, Library or AudioEngine. The package's
   journal keeps a day as a number and reads by one; every other module
   takes a `DayNumber` from a date and compares, subtracts or converts it
   back with `start(in:)`.
+- **A quiz topic's standing is here, not in Quiz,** because the journal
+  folds each quiz day's answers onto the day before's standings with
+  `QuizStanding.answering(_:right:)`, and the journal can't import Quiz
+  (as the clean-in-a-row count, `PracticeMethod.cleanInARow`, came
+  here for the journal's folds). The bands'
+  starts a chart marks are `package`; the words said about a standing
+  (`keptRankSaid`, `RatingChange`) stay in Quiz with its screens.
 - **Values only.** No file I/O, no SwiftData, no audio: a type that needs
   any of them stays in its module, with an extension there if it must
   reach one of these (`PracticeStep.item(pathScale:review:)` in

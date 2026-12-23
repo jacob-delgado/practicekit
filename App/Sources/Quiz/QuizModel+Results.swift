@@ -1,4 +1,5 @@
 import Foundation
+import PracticeVocabulary
 import Quiz
 
 /// What the results and charts show, all derived from the answers.
