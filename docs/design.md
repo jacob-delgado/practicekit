@@ -756,7 +756,9 @@ through the Mac's own microphone and speakers it would howl, so where
 that microphone is the input now the note says "…Put on headphones,
 then choose Turn Amp On.", the headphones line showing under it. An
 input that stops by itself, one unplugged with no other change, keeps
-the sentence above. Free play isn't practice unless counted: "Time here isn't logged as
+the sentence above. VoiceOver hears the note's sentence as the amp stops
+by itself, as the note shows at Play's top, out of its place, and on
+another page not at all. Free play isn't practice unless counted: "Time here isn't logged as
 practice unless you count it when you stop." under the button, and after a
 stretch of it *Count this as practice* and *Start today's session*.
 
@@ -894,7 +896,9 @@ choose it in Sound settings, then choose Turn Amp On." over *Open Sound
 Settings*; after the devices changed, "Paused: your Mac's sound devices
 changed. … Choose Turn Amp On to keep looping." (or "Put on headphones,
 then choose Turn Amp On."). VoiceOver hears it as it pauses
-("Looper paused: the amp is off. Your layers are kept."), and each time
+("Looper paused: the amp is off. Your layers are kept."; "Looper
+paused. Your layers are kept." after the amp stopped by itself, queued
+behind Play's sentence, which says why), and each time
 the amp can't start, from the pause's button, Play's or Space, its focus
 moves to the pause's sentence, which says why now; the keyboard's stays
 on *Turn Amp On*, which every pause shows. *Stop
