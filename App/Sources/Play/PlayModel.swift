@@ -1,3 +1,4 @@
+import Accessibility
 import AudioEngine
 import Foundation
 import Journal
@@ -149,11 +150,14 @@ final class PlayModel {
     }
 
     /// The rig stopped playing by itself, for `problem`: said, with the
-    /// button that turns it on again, and its playing recorded; the
-    /// looper in it pauses.
+    /// button that turns it on again, and to VoiceOver, which hears only
+    /// the sound stop and the note come at Play's top, out of its place;
+    /// its playing recorded; the looper in it pauses.
     private func stoppedByItself(_ problem: InputProblem) {
         guard isPlaying else { return }
         state = .unavailable(problem)
+        AccessibilityNotification.Announcement(problem.sentence(turnOn: turnOn(by: toggleTitle)))
+            .post()
         if let stretch = timing.rigStopped(at: .now) { recordPlaying(stretch) }
     }
 

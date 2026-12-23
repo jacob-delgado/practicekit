@@ -108,7 +108,9 @@ extension LooperModel.PauseReason {
     }
 
     /// What VoiceOver hears as the looper pauses: "Looper paused: the amp
-    /// is off. Your layers are kept."
+    /// is off. Your layers are kept." Play says why the rig stopped by
+    /// itself, in its note's words, so that pause leaves the why out:
+    /// "Looper paused. Your layers are kept."
     func announcement(droppedLayer: Bool, layers: Int, switchName: String) -> String {
         let other = droppedLayer ? "other " : ""
         let kept: String? =
@@ -117,9 +119,9 @@ extension LooperModel.PauseReason {
             case 1: "Your \(other)layer is kept."
             default: "Your \(other)layers are kept."
             }
-        return Self.joined(
-            "Looper paused: \(cause(switchName: switchName)).", droppedLayer ? Self.leftOut : nil,
-            kept)
+        let why = self == .turnedOff ? ": \(cause(switchName: switchName))" : ""
+        let paused = "Looper paused\(why)."
+        return Self.joined(paused, droppedLayer ? Self.leftOut : nil, kept)
     }
 
     private static let leftOut = "The layer you were recording was left out."

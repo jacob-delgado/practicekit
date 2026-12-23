@@ -307,10 +307,12 @@ extension LooperModel {
     /// says why.
     private func announcePause() {
         guard case .paused(let reason, let droppedLayer) = power else { return }
-        AccessibilityNotification.Announcement(
+        var said = AttributedString(
             reason.announcement(
-                droppedLayer: droppedLayer, layers: layers, switchName: play.switchName)
-        ).post()
+                droppedLayer: droppedLayer, layers: layers, switchName: play.switchName))
+        // Behind Play's word of why the amp stopped, never over it.
+        said.accessibilitySpeechAnnouncementPriority = .low
+        AccessibilityNotification.Announcement(said).post()
     }
 
 }
