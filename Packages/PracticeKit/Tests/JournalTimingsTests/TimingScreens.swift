@@ -14,9 +14,6 @@ struct TimingScreens {
     struct Screen {
         let name: String
         let scene: Scene
-        /// The rows a walk or a history read reads, where they decide
-        /// the cost; nil where they don't.
-        let rowsRead: String?
         let read: @MainActor (TimingScreens) async throws -> Turns
     }
 
@@ -49,50 +46,52 @@ struct TimingScreens {
     let calendar = TimingSeed.calendar
 
     /// Every screen timed, in the table's order: Ana's at noon on the day
-    /// timed, her start again at fewer sessions on her song, Sam's Today,
-    /// and the update of Ana's practice history, then of Sam's.
+    /// timed, her start again at fewer sessions on her song, the writes
+    /// that fold her days afresh, Sam's Today, and the update of Ana's
+    /// practice history, then of Sam's.
     static func all(_ shape: Shape) -> [Screen] {
         let (ana, sam) = (shape.ana, shape.sam)
         let today = { (scene: Scene) in
-            Screen(name: "Today's refresh", scene: scene, rowsRead: scene.walkSaid) {
+            Screen(name: "Today's refresh", scene: scene) {
                 try await $0.todayRefresh()
             }
         }
         let start = { (name: String, scene: Scene) in
-            Screen(name: name, scene: scene, rowsRead: scene.history.said) {
+            Screen(name: name, scene: scene) {
                 try $0.one { try $0.sessionStart() }
             }
         }
         let starts = shape.anaEarlier.map {
-            start("A session's start, \($0.history.sessions) sessions on its song", $0)
+            start("A session's start, \($0.sessionsOnSong) sessions on its song", $0)
         }
         return [today(ana)]
             + [
-                Screen(name: "Today's refresh, short plans", scene: sam, rowsRead: sam.walkSaid) {
+                Screen(name: "Today's refresh, short plans", scene: sam) {
                     try await $0.todayRefresh()
                 },
                 start("A session's start", ana),
             ] + starts + [
-                Screen(name: "A step passing", scene: ana, rowsRead: nil) {
+                Screen(name: "A step passing", scene: ana) {
                     try $0.stepPassing()
-                },
-                Screen(name: "The tempo sheet", scene: ana, rowsRead: nil) {
+                }
+            ] + writes(ana) + [
+                Screen(name: "The tempo sheet", scene: ana) {
                     try await $0.tempoSheet()
                 },
-                Screen(name: "A Journal month", scene: ana, rowsRead: nil) {
+                Screen(name: "A Journal month", scene: ana) {
                     try await $0.journalMonth()
                 },
             ] + quizzes(ana) + [
-                Screen(name: "Progress, 30 Days", scene: ana, rowsRead: nil) {
+                Screen(name: "Progress, 30 Days", scene: ana) {
                     try await $0.progress(lastDays: 30)
                 },
-                Screen(name: "Progress, All", scene: ana, rowsRead: nil) {
+                Screen(name: "Progress, All", scene: ana) {
                     try await $0.progress(lastDays: nil)
                 },
-                Screen(name: "A report's starting tempos", scene: ana, rowsRead: nil) {
+                Screen(name: "A report's starting tempos", scene: ana) {
                     try $0.one { try $0.report() }
                 },
-                Screen(name: "A library reload", scene: ana, rowsRead: nil) {
+                Screen(name: "A library reload", scene: ana) {
                     try $0.one { try $0.libraryReload() }
                 },
             ] + player(ana) + rebuild(ana) + rebuild(sam, said: ", Sam")
@@ -102,10 +101,10 @@ struct TimingScreens {
     /// person and song.
     static func player(_ scene: Scene) -> [Screen] {
         [
-            Screen(name: "The player's open", scene: scene, rowsRead: nil) {
+            Screen(name: "The player's open", scene: scene) {
                 try await $0.playerOpen()
             },
-            Screen(name: "Play and pause", scene: scene, rowsRead: nil) {
+            Screen(name: "Play and pause", scene: scene) {
                 try $0.one { try $0.playAndPause() }
             },
         ]

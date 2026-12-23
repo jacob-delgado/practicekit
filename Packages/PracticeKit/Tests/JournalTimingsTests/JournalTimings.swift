@@ -24,7 +24,6 @@ struct JournalTimings {
     /// least.
     struct Row {
         let screen: String
-        let rowsRead: String?
         let cold: Double
         let coldMedian: Double
         let longestTurn: Double
@@ -78,12 +77,15 @@ struct JournalTimings {
         return wanted.split(separator: ",").contains { screen.name.contains($0) }
     }
 
-    /// The seeded decade for this journal version and seed, seeded first
-    /// if there is none.
+    /// The seeded decade for this journal's shape and seed, seeded first
+    /// if there is none. By shape, not only version: a branch changes the
+    /// shape before its version is raised, and a journal opened on a seed
+    /// of another shape starts empty, as it never migrates.
     private static func seeded() throws -> URL {
         let folder = try #require(Self.folder)
+        let shape = Journal.shape.fingerprint.prefix(12)
         let seeded = folder.appending(
-            path: "decade-v\(Journal.schemaVersion)-s\(TimingSeed.version)")
+            path: "decade-v\(Journal.schemaVersion)-\(shape)-s\(TimingSeed.version)")
         guard !FileManager.default.fileExists(atPath: seeded.path(percentEncoded: false)) else {
             return seeded
         }
@@ -178,7 +180,7 @@ struct JournalTimings {
         }
         let least = cold.min { $0.total < $1.total } ?? TimingScreens.Turns()
         return Row(
-            screen: screen.name, rowsRead: screen.rowsRead, cold: least.total,
+            screen: screen.name, cold: least.total,
             coldMedian: median(cold.map(\.total)), longestTurn: least.longest,
             longestPlace: least.longestPlace, warm: warm.map(\.total).min() ?? 0,
             writeAfter: writes.min() ?? 0)
@@ -211,16 +213,16 @@ struct JournalTimings {
         lines +=
             shape.said + [
                 "",
-                "| Screen | Rows read | Cold file and fresh context | Median | Longest turn | Warm "
+                "| Screen | Cold file and fresh context | Median | Longest turn | Warm "
                     + "| Write after | Over the bar |",
-                "|---|---|---|---|---|---|---|---|",
+                "|---|---|---|---|---|---|---|",
             ]
         for row in rows {
             var figures = [row.cold, row.coldMedian, row.longestTurn, row.warm, row.writeAfter]
                 .map { String(format: "%.1f", $0) }
             if !row.longestPlace.isEmpty { figures[2] += " (\(row.longestPlace))" }
             lines.append(
-                "| \(row.screen) | \(row.rowsRead ?? "") | \(figures.joined(separator: " | ")) "
+                "| \(row.screen) | \(figures.joined(separator: " | ")) "
                     + "| \(row.overTheBar) |")
         }
         let table = lines.joined(separator: "\n")

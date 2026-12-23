@@ -213,7 +213,7 @@ maps the rest.
   read context that never saves.
 - **Each screen's reads are timed, as a screen waits for them:** `just
   journal-timings` (`Tests/JournalTimingsTests`) seeds a decade once per
-  journal version and seed version (`TimingSeed.version`, raised with
+  journal shape and seed version (`TimingSeed.version`, raised with
   any change to what it writes), in one time zone: four people and 300
   songs, one person on a single song for her last 1,000 days, another
   on short plans that review nothing. It then times what each screen
@@ -223,7 +223,10 @@ maps the rest.
   median, and the load. A screen's main-actor waits, its longest turn
   and the write after it, each aim at 50 ms or less for that person;
   the table flags each over it. A screen whose reads change changes
-  there too, so the table stays the app's.
+  there too, so the table stays the app's. So does a write that folds
+  days afresh as it saves (a session's end, a loop saved as a section,
+  the update of a person's practice history, each turn of it), as it
+  waits there as long as a read.
 - **No predicate crosses an optional to-one partway along a key path.**
   `$0.step.session.song` makes Core Data join the whole path with
   `LEFT OUTER JOIN` and scan the base table, growing with the whole
