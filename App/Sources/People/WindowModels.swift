@@ -133,7 +133,7 @@ final class WindowModels: PersonSwitchParticipant {
         player?.pause()
         personal.setlistRun?.stop()
         personal.setlistRun = nil
-        looper.stop()
+        looper.stopAndClear()
         play.stop()
         playAlong.stop()
         scaleListener.stopForSwitch()

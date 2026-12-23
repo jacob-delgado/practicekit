@@ -868,9 +868,16 @@ can't play says its problem ("Paused: your guitar's sound stopped.",
 to the note at the top of Play, which says what puts it right, with no
 button that would only fail again. VoiceOver hears it as it pauses
 ("Looper paused: the amp is off. Your layers are kept."). *Stop
-Looper*, a Play Along, or leaving Play empties it. A looper whose
-amp can't start stays off, Play saying why: it never shows *Recording…*
-with nothing playing. The guitar is recorded as
+Looper*, a Play Along, or leaving Play stops it as a hardware looper's
+Stop does, keeping its layers: out of the rig, "Looper: stopped",
+"Stopped. Your 2 layers are kept: Start Looper plays them again, and
+Clear removes them." (with "The layer being recorded wasn't kept." when
+Stop cut one), *Start Looper* playing them on from where they stopped,
+and *Clear* beside it letting them go; nothing recorded goes without
+Clear, but for choosing someone else to practice, as what one person
+played isn't looped for another. A looper whose amp can't start stays
+as it was, Play saying why: it never shows *Recording…* with nothing
+playing. The guitar is recorded as
 heard through the rig, or without its effects. Captured guitar is placed by host time, back
 by the input and output latency; as the amp comes back on, or the rig is
 rewired, capture starts afresh from the guitar played then, leaving out

@@ -9,8 +9,9 @@ import XCTest
 /// participants of its own. Where each participant in a switch
 /// (`PersonSwitchParticipant`) is shown at work: the window's
 /// (`WindowModels`) in the song, amp and groove, song played along with,
-/// setlist and report tests here; the metronome's and the pedals' in
-/// their tests here; the tuner's in
+/// setlist and report tests here, and the looper in
+/// `LooperUITests.testChoosingSomeoneElseLetsTheLayersGo`; the
+/// metronome's and the pedals' in their tests here; the tuner's in
 /// `LaunchTunerUITests.testAGuitarTunedAtLaunchIsStillPlannedToTuneForSomeoneElse`;
 /// the Review window's in
 /// `WhoIsPracticingUITests.testChoosingSomeoneElseStopsTheTakeAndSignsAsThem`;

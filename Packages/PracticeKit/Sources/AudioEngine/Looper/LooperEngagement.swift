@@ -1,7 +1,9 @@
 /// Whether the looper is in the rig's engine. Its clock runs only while
 /// the rig plays, so whether it plays or waits is the rig's to say and is
 /// never kept here: in the rig and the rig playing, it plays; in the rig
-/// and the rig stopped, it waits, its layers kept.
+/// and the rig stopped, it waits, its layers kept. Stopped, it is out of
+/// the rig with its layers kept, as a hardware looper's Stop keeps its
+/// loop: Start plays them on, and Clear lets them go.
 ///
 /// A layer armed or being recorded as the rig stops is left out: the rig
 /// tells the looper as it stops its engine, and ``LoopTrack`` leaves the
@@ -10,6 +12,10 @@
 public enum LooperEngagement: Equatable, Sendable {
     /// Out of the rig, with no layers.
     case off
+    /// Out of the rig, its layers kept for it to go in again;
+    /// `droppedLayer` says whether Stop left out a layer armed or being
+    /// recorded.
+    case stopped(droppedLayer: Bool)
     /// In the rig, its layers kept; `droppedLayer` says whether the rig,
     /// as it last stopped, left out a layer armed or being recorded, and
     /// `rigStopsSeen` how many times the rig had stopped by then, so a
@@ -17,14 +23,16 @@ public enum LooperEngagement: Equatable, Sendable {
     /// counts.
     case engaged(droppedLayer: Bool, rigStopsSeen: Int)
 
-    /// Why the looper can't start or stop.
+    /// Why the looper can't start, stop or be cleared.
     public enum Refusal: Error, Equatable, Sendable {
-        /// It is in the rig already.
+        /// It is in the rig already, where its render thread clears it.
         case alreadyOn
         /// The rig isn't playing: nothing would keep the loop's time.
         case rigNotPlaying
         /// It is out of the rig already.
         case alreadyOff
+        /// It is off, with no layers to clear.
+        case nothingKept
     }
 
     /// What the rig, as the looper looks at it, asks of it.
@@ -41,21 +49,37 @@ public enum LooperEngagement: Equatable, Sendable {
     }
 
     /// Whether it is in the rig, playing or waiting.
-    public var isOn: Bool { self != .off }
+    public var isOn: Bool {
+        if case .engaged = self { true } else { false }
+    }
 
     /// The looper goes into a rig that plays, which has stopped
-    /// `rigStops` times so far; one that doesn't, or a looper in it
-    /// already, refuses.
+    /// `rigStops` times so far, with the layers it kept if it was
+    /// stopped; a rig that doesn't play, or a looper in it already,
+    /// refuses.
     public mutating func start(rigPlaying: Bool, rigStops: Int) throws(Refusal) {
-        guard self == .off else { throw .alreadyOn }
+        guard !isOn else { throw .alreadyOn }
         guard rigPlaying else { throw .rigNotPlaying }
         self = .engaged(droppedLayer: false, rigStopsSeen: rigStops)
     }
 
-    /// The looper comes out of the rig, its layers gone.
-    public mutating func stop() throws(Refusal) {
+    /// The looper comes out of the rig at `phase`, with `layers`
+    /// finished: it keeps them, stopped, leaving out a layer armed or
+    /// being recorded, which its clock stopping cut; with none finished,
+    /// it is off.
+    public mutating func stop(at phase: LoopTrack.Phase, layers: Int) throws(Refusal) {
         guard isOn else { throw .alreadyOff }
-        self = .off
+        self = layers > 0 ? .stopped(droppedLayer: phase == .armed || phase == .recording) : .off
+    }
+
+    /// A stopped looper lets its layers go, and is off. In the rig, its
+    /// render thread clears them, and it stays in; off, it has none.
+    public mutating func clear() throws(Refusal) {
+        switch self {
+        case .off: throw .nothingKept
+        case .engaged: throw .alreadyOn
+        case .stopped: self = .off
+        }
     }
 
     /// The rig as the looper looks at it: stopped `stops` times so far,
