@@ -11,13 +11,14 @@
 42 CantPlayUITests
 34 ChordChooserUITests
 76 ChordPairUITests
+117 ChordStepUITests
 91 ChordsUITests
 124 ClickUITests
 167 CoachCountUITests
 101 CoachUITests
 166 ColdRunUITests
 148 DrillChoiceUITests
-174 DrillStepUITests
+83 DrillStepUITests
 76 EditPlanUITests
 59 ExportUITests
 42 FlashCardUITests
