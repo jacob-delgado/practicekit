@@ -196,26 +196,31 @@ final class DrillChoiceUITests: UITestCase {
         XCTAssertTrue(asking)
         XCTAssertTrue(clickTaken)
         XCTAssertTrue(ear.staticTexts["Ear: 10 of 10 right. Passed."].appears(within: 5))
-        let right = NSPredicate(
-            format: "label BEGINSWITH %@ OR value BEGINSWITH %@", "Round 10: right, that was G ",
-            "Round 10: right, that was G ")
-        XCTAssertTrue(ear.descendants(matching: .any).matching(right).firstMatch.exists)
+        XCTAssertTrue(ear.saying(beginning: "Round 10: right, that was G ").exists)
         XCTAssertTrue(ear.buttons["Check Again"].exists, "passed, not offered as if not started")
         XCTAssertFalse(ear.buttons["Start the Ear Check"].exists)
         XCTAssertTrue(bar.buttons["Stop the Click"].appears(within: 5))
     }
 
+    /// Along the way, a round is answered by its key, as a hand on the
+    /// guitar answers it.
     @MainActor
     func testAnEarCheckStartedOnOneModeEndsWhenAnotherIsChosen() throws {
-        // Arrange: G Mixolydian's ear check, its first round answered
+        // Arrange: G Mixolydian's ear check started
         let app = FixtureLibrary(songs: ["Song A"]).launch()
         startSession(on: "G", "Mixolydian", in: app)
         let ear = app.groups["Ear check"]
         XCTAssertTrue(ear.buttons["Start the Ear Check"].appears(within: 10))
         ear.buttons["Start the Ear Check"].click()
-        ear.buttons["ear-right-choice"].click()
-        let secondRound = ear.staticTexts["Round 2 of 10: which did you hear? 1 right so far."]
+        XCTAssertTrue(ear.buttons["ear-right-choice"].appears(within: 5))
+
+        // Act: round 1 answered by its key, 2 for G Mixolydian
+        app.typeKey("2", modifierFlags: [])
+
+        // Assert: on to round 2, round 1 said
+        let secondRound = ear.saying(beginning: "Round 2 of 10: which did you hear?")
         XCTAssertTrue(secondRound.appears(within: 5))
+        XCTAssertTrue(ear.saying(beginning: "Round 1: ").exists)
 
         // Act: A Dorian chosen in the step
         app.buttons["Choose Scale…"].click()
@@ -328,5 +333,16 @@ final class DrillChoiceUITests: UITestCase {
             howTo.staticTexts[
                 "Over the drone, listen for F: it is the note that makes G Mixolydian sound like itself."
             ].exists)
+    }
+}
+
+extension XCUIElement {
+    /// What inside says, as its label or value, something beginning
+    /// `start`: an ear check's round, whose count right varies.
+    @MainActor
+    fileprivate func saying(beginning start: String) -> XCUIElement {
+        descendants(matching: .any).matching(
+            NSPredicate(format: "label BEGINSWITH %@ OR value BEGINSWITH %@", start, start)
+        ).firstMatch
     }
 }
