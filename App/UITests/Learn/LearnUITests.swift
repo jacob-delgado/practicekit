@@ -72,7 +72,8 @@ final class LearnUITests: UITestCase {
         XCTAssertTrue(app.buttons["G flat major, also written F sharp major"].exists)
     }
 
-    /// Along the way, the window is titled for the screen it shows.
+    /// Along the way, the window is titled for the screen it shows, and
+    /// its two pickers are named apart for VoiceOver.
     @MainActor
     func testTheLearnPagePassesTheAccessibilityAudit() throws {
         // Arrange
@@ -82,6 +83,12 @@ final class LearnUITests: UITestCase {
         XCTAssertTrue(
             app.windows["Theory and Cards"].appears(within: 5), "the window titled Theory and Cards"
         )
+        // Assert: the pickers named apart
+        let named = { (name: String) in app.descendants(matching: .any)[name].firstMatch }
+        XCTAssertTrue(named("Keys or Modes").exists, "the toolbar's picker named Keys or Modes")
+        XCTAssertTrue(named("Neck shows").exists, "the neck's picker named Neck shows")
+        XCTAssertFalse(named("Show").exists, "no picker named only Show")
+        // Assert: the audit
         let screenshot = XCTAttachment(screenshot: app.windows.firstMatch.screenshot())
         screenshot.name = "learn"
         screenshot.lifetime = .keepAlways
