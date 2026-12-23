@@ -3,17 +3,9 @@ import Journal
 import PracticeVocabulary
 import Quiz
 
-/// The journal's quiz answers as the quiz's records, and what the planner
-/// remembers of them.
+/// The journal's quiz answers as the quiz's records, what the planner
+/// remembers of them, and the ratings the charts draw.
 enum QuizRecords {
-    /// Every answer `person` has given, in the order asked.
-    @MainActor
-    static func all(in journal: Journal, for person: Person) throws -> [QuizAnswerRecord] {
-        try answers(
-            in: journal, for: person, during: DateInterval(start: .distantPast, end: .distantFuture)
-        )
-    }
-
     /// The answers `person` gave on the days that begin in `interval`, in
     /// the order asked.
     @MainActor
@@ -48,11 +40,14 @@ enum QuizRecords {
             misses: recall.misses, lastTen: recall.lastTen)
     }
 
-    /// Each topic's rating at the end of each quiz day on or after `start`.
-    static func ratingPoints(_ records: [QuizAnswerRecord], from start: Date) -> [RatingPoint] {
-        QuizRating.history(from: records).filter { $0.day >= start }.flatMap { day in
+    /// Each topic's rating at the end of each quiz day `sums` holds
+    /// standings for, oldest first, each day at its start in `calendar`.
+    static func ratingPoints(_ sums: QuizSums, calendar: Calendar) -> [RatingPoint] {
+        sums.standings.sorted { $0.key < $1.key }.flatMap { day, standings in
             QuizTopic.allCases.map { topic in
-                RatingPoint(day: day.day, topic: topic, rating: day.ratings[topic] ?? 800)
+                RatingPoint(
+                    day: day.start(in: calendar), topic: topic,
+                    rating: (standings[topic] ?? .start).rating)
             }
         }
     }
