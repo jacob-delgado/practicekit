@@ -247,13 +247,7 @@ struct MainWindow: View {
             .modifier(FollowsRemoval(library: library, removal: removal))
             .modifier(AsksForSongTitle(rename: rename))
             .modifier(TakesDroppedSongs(queue: queue, problems: problems))
-            .fileImporter(
-                isPresented: $imports.isChoosingFiles, allowedContentTypes: [.audio, .movie],
-                allowsMultipleSelection: true
-            ) { result in
-                if case .success(let files) = result { queue(files) }
-            }
-            .fileDialogMessage(imports.panelMessage.map { Text($0) })
+            .modifier(ChoosesSongFiles(imports: imports, queue: queue))
             .modifier(AsksToDownload(imports: imports, sheet: sheetInWindow))
     }
 

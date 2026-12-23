@@ -2727,7 +2727,12 @@ suggestion the user takes is recorded.
   A drop none of whose files came through queues nothing and leaves the
   window where it is. An empty list says
   *Drop Songs Here* with *Import Songs…*, which sits above the list once
-  it holds a song: one name for it everywhere, the File menu's too.
+  it holds a song: one name for it everywhere, the File menu's too. An
+  Open panel that can't open the files chosen is said in an alert on
+  the window, never passed over: "Couldn't Open the Files", "The files
+  you chose couldn't be opened. Choose them again, or drag them onto
+  this window.", with *Choose Again…* (Return), which opens the panel
+  again, and *Cancel*.
 - **The separation model**, called the *instrument separator* on screen
   as in Settings › Storage ("separation model" was jargon), downloads
   once, when the first song is imported. Its question says what it does
