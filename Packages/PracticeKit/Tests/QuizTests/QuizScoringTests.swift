@@ -12,9 +12,14 @@ struct QuizScoringTests {
 
     private static let monday = Date(timeIntervalSince1970: 1_795_996_800)
 
-    private static func day(_ offset: Int, score: Int = 7) -> QuizScoring.Day {
-        QuizScoring.Day(
-            day: monday + Double(offset) * 86_400, score: score, points: 0, seconds: 120)
+    /// The day `offset` after Monday.
+    private static func day(_ offset: Int) -> DayNumber {
+        DayNumber(monday + Double(offset) * 86_400, in: calendar)
+    }
+
+    /// The quiz days `offsets` after Monday, each scored 7.
+    private static func scores(_ offsets: [Int]) -> [DayNumber: Int] {
+        Dictionary(uniqueKeysWithValues: offsets.map { (day($0), 7) })
     }
 
     @Test(arguments: [
@@ -33,11 +38,10 @@ struct QuizScoringTests {
     /// run, and the streak counts the days taken.
     @Test func theStreakLetsOneDayOffAWeekPass() {
         // Arrange: Monday to Wednesday, Thursday off, then Friday and Saturday
-        let days = [0, 1, 2, 4, 5].map { Self.day($0) }
+        let scores = Self.scores([0, 1, 2, 4, 5])
 
         // Act
-        let streak = QuizScoring.streak(
-            days, today: Self.monday + 5 * 86_400, calendar: Self.calendar)
+        let streak = QuizScoring.streak(scores, today: Self.day(5))
 
         // Assert
         #expect(streak.current == 5)
@@ -46,11 +50,10 @@ struct QuizScoringTests {
 
     @Test func todaysQuizNotYetTakenKeepsYesterdaysRun() {
         // Arrange
-        let days = [0, 1].map { Self.day($0) }
+        let scores = Self.scores([0, 1])
 
         // Act
-        let streak = QuizScoring.streak(
-            days, today: Self.monday + 2 * 86_400, calendar: Self.calendar)
+        let streak = QuizScoring.streak(scores, today: Self.day(2))
 
         // Assert
         #expect(streak.current == 2)
@@ -58,11 +61,10 @@ struct QuizScoringTests {
 
     @Test func aSecondDayOffInAWeekEndsTheRun() {
         // Arrange: Monday and Tuesday, then Wednesday and Thursday off
-        let days = [0, 1].map { Self.day($0) }
+        let scores = Self.scores([0, 1])
 
         // Act
-        let streak = QuizScoring.streak(
-            days, today: Self.monday + 4 * 86_400, calendar: Self.calendar)
+        let streak = QuizScoring.streak(scores, today: Self.day(4))
 
         // Assert
         #expect(streak.current == 0)
@@ -71,11 +73,10 @@ struct QuizScoringTests {
 
     @Test func perfectTensAreCounted() {
         // Arrange
-        let days = [Self.day(0, score: 10), Self.day(1, score: 9), Self.day(2, score: 10)]
+        let scores = [Self.day(0): 10, Self.day(1): 9, Self.day(2): 10]
 
         // Act
-        let streak = QuizScoring.streak(
-            days, today: Self.monday + 2 * 86_400, calendar: Self.calendar)
+        let streak = QuizScoring.streak(scores, today: Self.day(2))
 
         // Assert
         #expect(streak.perfect == 2)

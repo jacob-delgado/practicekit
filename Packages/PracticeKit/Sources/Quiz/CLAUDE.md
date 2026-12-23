@@ -19,6 +19,14 @@ lives here, so a change to it starts from its type and its tests.
   from what the journal keeps (`Journal.quizRecall(of:)`), never every
   answer; `QuizMemory(history:)` is the same rule over every answer,
   and the journal's tests hold the two equal (`QuizRecallTests`).
+- **The days' scores and the standings at their ends** (the streak,
+  perfect 10s and days ever, the rating charts, the standings before
+  today and now) the app reads from what each ended quiz day keeps
+  (`Journal.quizSums(of:from:)`, `quizStandings(of:endingBefore:)`),
+  and only the last 30 days' answers, for their points and time;
+  `QuizScoring.days(from:)` and `QuizRating` are the same rules over
+  every answer, and the journal's tests hold them equal
+  (`QuizSumsTests`).
 
 ## State machine
 

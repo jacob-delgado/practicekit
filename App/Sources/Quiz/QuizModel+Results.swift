@@ -1,24 +1,13 @@
 import Foundation
+import Journal
 import PracticeVocabulary
 import Quiz
 
-/// What the results and charts show, all derived from the answers.
+/// What the results and charts show.
 extension QuizModel {
     /// Today's results, once the quiz is done.
     var result: QuizResult? {
         if case .done(let result) = phase { result } else { nil }
-    }
-
-    /// Works out the streak, the last 30 days and the rating charts from
-    /// the answers, once each time they change.
-    func summarize(now: Date = .now) {
-        let start =
-            calendar.date(byAdding: .day, value: -29, to: calendar.startOfDay(for: now)) ?? now
-        let days = QuizScoring.days(from: history)
-        summary = QuizSummary(
-            streak: QuizScoring.streak(days, today: now, calendar: calendar),
-            recentDays: days.filter { $0.day >= start },
-            ratingPoints: QuizRecords.ratingPoints(history, from: start), quizDays: days.count)
     }
 
     /// How today's quiz moved `topic`'s rating.
@@ -34,6 +23,21 @@ struct QuizSummary {
     var ratingPoints: [RatingPoint] = []
     /// Days with a quiz ever, the 30 days' charts' or not.
     var quizDays = 0
+}
+
+extension QuizSummary {
+    /// The summary of `sums`, read with standings from the first of the
+    /// last 30 days, whose answers are `recentAnswers`, as of `today`.
+    init(
+        _ sums: QuizSums, recentAnswers: [QuizAnswerRecord], today: DayNumber,
+        calendar: Calendar
+    ) {
+        streak = QuizScoring.streak(
+            Dictionary(sums.days.map { ($0.day, $0.right) }, uniquingKeysWith: max), today: today)
+        recentDays = QuizScoring.days(from: recentAnswers)
+        ratingPoints = QuizRecords.ratingPoints(sums, calendar: calendar)
+        quizDays = sums.days.count
+    }
 }
 
 /// One topic's rating at the end of one day, for the charts.

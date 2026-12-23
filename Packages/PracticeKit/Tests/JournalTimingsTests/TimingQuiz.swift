@@ -5,9 +5,9 @@ import Quiz
 
 /// The Quiz screen (App/Sources/Quiz/QuizModel.swift) and the Journal
 /// page's quiz days (App/Sources/Journal/JournalModel.swift), as
-/// `QuizRecords` reads them: the open over every answer, as values from a
-/// throwaway context; the planner over a row a question and the newest
-/// days' answers.
+/// `QuizRecords` reads them: the open over a row a quiz day and the
+/// standings of the last 30 days, with those days' answers; the planner
+/// over a row a question and the newest days' answers.
 extension TimingScreens {
     /// The quiz's screens timed, in the table's order, for `scene`'s
     /// person.
@@ -29,25 +29,29 @@ extension TimingScreens {
         ]
     }
 
-    /// The Quiz screen's open (`refresh()`'s `load`): every answer, the
-    /// standings before today and now, and whether today's quiz was
-    /// taken. Nearly all of it is the read of every answer, as values
-    /// from a throwaway context, so the writing context holds none.
+    /// The Quiz screen's open (`refresh()`'s `load`): the days' scores
+    /// and the last 30 days' standings and answers (`summarize`), the
+    /// standings before today, and whether today's quiz was taken, each
+    /// read as values from a throwaway context, so the writing context
+    /// holds none.
     func quizOpen() throws {
-        let history = try quizRecords()
         let today = calendar.startOfDay(for: now)
-        _ = QuizRating.standings(from: history.filter { $0.day < today })
-        _ = QuizRating.standings(from: history)
+        let start = calendar.date(byAdding: .day, value: -29, to: today) ?? today
+        let sums = try journal.quizSums(of: person, from: DayNumber(start, in: calendar))
+        let recent = try quizRecords(during: DateInterval(start: start, end: .distantFuture))
+        _ = QuizScoring.streak(
+            Dictionary(sums.days.map { ($0.day, $0.right) }, uniquingKeysWith: max),
+            today: DayNumber(today, in: calendar))
+        _ = QuizScoring.days(from: recent)
+        _ = try journal.quizStandings(of: person, endingBefore: DayNumber(today, in: calendar))
         _ = try journal.quizDay(for: person, on: now, calendar: calendar)
     }
 
     /// The planner at today's quiz's start (`begin(for:in:at:)`): what
     /// it remembers (`QuizRecords.memory`: a row a question, the newest
     /// ended day's misses and the newest days' answers), the learned
-    /// cards, and the day's slots and first question. Start's open, which
-    /// still reads every answer, is the row above; this leaves out
-    /// `begin`'s two `QuizRating.standings` passes and the `startQuiz`
-    /// write.
+    /// cards, and the day's slots and first question. Start's open is the
+    /// row above; this leaves out the `startQuiz` write.
     func quizPlanner() throws {
         let recall = try journal.quizRecall(of: person)
         let memory = QuizMemory(
@@ -78,10 +82,8 @@ extension TimingScreens {
 
     /// The answers `person` gave on the days that begin in `interval`, in
     /// the order asked (App/Sources/Quiz/QuizRecords.swift,
-    /// `answers(in:for:during:)`); every answer by default.
-    private func quizRecords(
-        during interval: DateInterval = DateInterval(start: .distantPast, end: .distantFuture)
-    ) throws -> [QuizAnswerRecord] {
+    /// `answers(in:for:during:)`).
+    private func quizRecords(during interval: DateInterval) throws -> [QuizAnswerRecord] {
         try journal.quizAnswers(for: person, in: interval, calendar: calendar).compactMap { kept in
             let answer = kept.answer
             guard let topic = QuizTopic(rawValue: answer.topic),

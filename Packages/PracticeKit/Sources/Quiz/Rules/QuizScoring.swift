@@ -102,16 +102,13 @@ public enum QuizScoring {
         }
     }
 
-    /// The streak of `days` as of `today`, by practice's rule: one day off
-    /// a week keeps the run, so the app has one streak rule, not two.
-    public static func streak(
-        _ days: [Day], today: Date, calendar: Calendar = .current
-    ) -> Streak {
-        let run = Practice.Streak.days(
-            practiced: Set(days.map { DayNumber($0.day, in: calendar) }),
-            today: DayNumber(today, in: calendar))
+    /// The streak of the quiz days `scores`, each day's score by its day,
+    /// as of `today`, by practice's rule: one day off a week keeps the
+    /// run, so the app has one streak rule, not two.
+    public static func streak(_ scores: [DayNumber: Int], today: DayNumber) -> Streak {
+        let run = Practice.Streak.days(practiced: Set(scores.keys), today: today)
         return Streak(
             current: run.current, longest: run.longest,
-            perfect: days.filter { $0.score == 10 }.count)
+            perfect: scores.values.count { $0 == QuizPlanner.length })
     }
 }

@@ -27,13 +27,9 @@ final class QuizModel {
     private var standingsOutsideAQuiz: [QuizTopic: QuizStanding] = [:]
     /// Each topic's rating before today's quiz, for today's change.
     private(set) var startingStandings: [QuizTopic: QuizStanding] = [:]
-    /// Every answer before today and today's.
-    private(set) var history: [QuizAnswerRecord] = [] {
-        didSet { summarize() }
-    }
-    /// What the results and charts show, worked out once when the answers
-    /// change rather than on every redraw (by ``summarize(now:)``).
-    var summary = QuizSummary()
+    /// What the results and charts show, read once when the answers
+    /// change rather than on every redraw (by ``summarize(_:now:)``).
+    private(set) var summary = QuizSummary()
 
     @ObservationIgnored private let journal: Journal
     @ObservationIgnored private let problems: PersonProblems
@@ -87,10 +83,10 @@ final class QuizModel {
 
     /// Reads `person`'s ratings, and today's results if the quiz was taken.
     private func load(for person: Person, from journal: Journal, now: Date) throws {
-        history = try QuizRecords.all(in: journal, for: person)
         let today = calendar.startOfDay(for: now)
-        startingStandings = QuizRating.standings(from: history.filter { $0.day < today })
-        standingsOutsideAQuiz = QuizRating.standings(from: history)
+        standingsOutsideAQuiz = try summarize(person, now: now).now
+        startingStandings = try journal.quizStandings(
+            of: person, endingBefore: DayNumber(today, in: calendar))
         if try journal.quizDay(for: person, on: now, calendar: calendar) != nil {
             phase = .done(
                 QuizResult(
@@ -197,11 +193,27 @@ final class QuizModel {
         }
         if let person {
             problems.attempt(.notRead("your quizzes")) { [self] in
-                history = try QuizRecords.all(in: journal, for: person)
+                try summarize(person, now: now)
             }
         }
         standingsOutsideAQuiz = run.standings
         phase = .done(QuizResult(asked: run.asked))
+    }
+
+    /// Reads `person`'s streak, last 30 days and rating charts as of
+    /// `now` into ``summary``: the days' scores and the standings at
+    /// their ends as the journal keeps them, and only the 30 days'
+    /// answers, for their points and time. Returns the sums read.
+    @discardableResult
+    private func summarize(_ person: Person, now: Date) throws -> QuizSums {
+        let start =
+            calendar.date(byAdding: .day, value: -29, to: calendar.startOfDay(for: now)) ?? now
+        let sums = try journal.quizSums(of: person, from: DayNumber(start, in: calendar))
+        let recent = try QuizRecords.answers(
+            in: journal, for: person, during: DateInterval(start: start, end: .distantFuture))
+        summary = QuizSummary(
+            sums, recentAnswers: recent, today: DayNumber(now, in: calendar), calendar: calendar)
+        return sums
     }
 
     /// Plays the current question's sound again, if it has one; its time
