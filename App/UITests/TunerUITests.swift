@@ -98,14 +98,24 @@ final class TunerUITests: UITestCase {
         XCTAssertTrue(tuner.buttons["1st string, high E♭"].exists)
     }
 
+    /// Audits the tuner, then again with its list of tunings open: a
+    /// popover, which the audit reaches only while it shows.
     @MainActor
     func testTheTunerPassesTheAccessibilityAudit() throws {
         // Arrange
         let app = openTuner()
-        XCTAssertTrue(
-            app.windows["Tuner"].staticTexts["5th string, A"].appears(within: 10))
+        let tuner = app.windows["Tuner"]
+        XCTAssertTrue(tuner.staticTexts["5th string, A"].appears(within: 10))
 
-        // Act & Assert
+        // Act & Assert: the tuner
+        try app.auditAccessibility()
+
+        // Act: open the list of tunings
+        tuner.buttons["Tuning: Standard"].click()
+
+        // Assert: listed, and audited open
+        XCTAssertTrue(
+            app.popovers.radioButtons["Drop D"].appears(within: 5), "the tunings are listed")
         try app.auditAccessibility()
     }
 
