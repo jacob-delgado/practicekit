@@ -118,9 +118,8 @@ struct SongFoundAgainTests {
         #expect(found.album == nil)
     }
 
-    /// A tagged mix names its song before any newer untagged one, less
-    /// what export added to its tags, and gives a song that had no album
-    /// none.
+    /// A tagged mix names its song, less what export added to its tags,
+    /// and gives a song that had no album none.
     @Test func anMP3MixWithNoAlbumGivesNoAlbum() async throws {
         // Arrange
         let workspace = try Workspace()
@@ -131,7 +130,6 @@ struct SongFoundAgainTests {
             tags: MP3Encoder.Tags(
                 title: "Harbor Road [guitar only] (120 BPM)", artist: "The Tide",
                 album: "Practice (Practice Tracks)"))
-        try Self.writeMix("Night Drive - drums only.flac", of: folder, madeSecondsAgo: 60)
 
         // Act
         let found = try await SongFoundAgain.found(in: folder)
@@ -140,6 +138,58 @@ struct SongFoundAgainTests {
         #expect(found.title == "Harbor Road")
         #expect(found.artist == "The Tide")
         #expect(found.album == nil)
+    }
+
+    /// A song renamed after its last tagged export comes back under its
+    /// new title, from its newest mix's file name, keeping the artist and
+    /// album its tagged mix gives: its mixes folder holds only its own.
+    @Test func aSongRenamedSinceItsLastTaggedExportComesBackUnderItsNewTitle() async throws {
+        // Arrange
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let folder = try await Self.importedFolder(in: workspace)
+        try Self.writeMix(
+            "Harbor Road - guitar only - 120 BPM.mp3", of: folder, madeSecondsAgo: 3_600,
+            tags: MP3Encoder.Tags(
+                title: "Harbor Road [guitar only] (120 BPM)", artist: "The Tide",
+                album: "Low Water (Practice Tracks)"))
+        try Self.writeMix("Harbor Lights - drums only.flac", of: folder, madeSecondsAgo: 60)
+
+        // Act
+        let found = try await SongFoundAgain.found(in: folder)
+
+        // Assert
+        #expect(found.title == "Harbor Lights")
+        #expect(found.artist == "The Tide")
+        #expect(found.album == "Low Water")
+    }
+
+    /// A song exported tagged, then untagged, never renamed, comes back
+    /// under its tagged title exactly: its file's name holds the title
+    /// made safe for a file, "/" and ":" as "-", and the tag holds it
+    /// whole.
+    @Test(arguments: [
+        "AC/DC: Thunderstruck", ".38 Special", String(repeating: "Long ", count: 60) + "Road",
+    ])
+    func aTitleMadeSafeForAFileNameComesBackAsTagged(_ title: String) async throws {
+        // Arrange
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let folder = try await Self.importedFolder(in: workspace)
+        let variant = try #require(ExportVariant.all(transpose: Semitones(0), speeds: []).first)
+        try Self.writeMix(
+            variant.fileName(title: title, tempo: 120, fileExtension: "mp3"), of: folder,
+            madeSecondsAgo: 3_600,
+            tags: MP3Encoder.Tags(title: variant.title(song: title, tempo: 120)))
+        try Self.writeMix(
+            variant.fileName(title: title, tempo: 120, fileExtension: "flac"), of: folder,
+            madeSecondsAgo: 60)
+
+        // Act
+        let found = try await SongFoundAgain.found(in: folder)
+
+        // Assert
+        #expect(found.title == title)
     }
 
     /// A folder whose tracks aren't whole can't be found again.
