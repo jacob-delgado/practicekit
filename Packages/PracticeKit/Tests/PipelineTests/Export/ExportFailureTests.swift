@@ -61,6 +61,22 @@ struct ExportFailureTests {
         #expect(Set(sentences).count == failures.count)
     }
 
+    /// A mixes folder that can't be read says where to look, step by
+    /// step, as every library that can't be reached does: most are on the
+    /// Mac itself, so a drive is named only as an if.
+    @Test func anUnreadMixesFolderSaysHowToCheckTheLibrary() {
+        // Act
+        let sentence = ExportFailure.mixesNotRead.explanation(for: "Harbor Road")
+
+        // Assert
+        #expect(
+            sentence
+                == "Harbor Road's mixes folder couldn't be read, so it wasn't exported. Check "
+                + "that your library's folder opens in Finder (Settings › Library › Show in "
+                + "Finder). If it's on an external drive, check that the drive is connected. "
+                + "Then export again.")
+    }
+
     /// A song that failed partway says how far it got, the mixes made
     /// first being kept, before what to do.
     @Test func aSongThatFailedPartwaySaysHowFarItGot() {

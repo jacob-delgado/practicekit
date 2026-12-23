@@ -121,9 +121,7 @@ struct ImportView: View {
             HStack(alignment: .firstTextBaseline) {
                 Text(model.savedWhere)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                Button("Show in Finder") {
-                    NSWorkspace.shared.activateFileViewerSelecting([model.libraryFolder])
-                }
+                Button("Show in Finder") { NSWorkspace.shared.show(model.libraryInFinder) }
             }
             // Said only when it is short: need and free side by side, every
             // time, left the sum to the person.

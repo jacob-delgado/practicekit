@@ -240,8 +240,9 @@ final class ImportModel {
         separatorDownloadsOntoTheLibraryDisk ? separation.downloadStillToCome : 0
     }
 
-    /// The library's folder, for Show in Finder.
-    var libraryFolder: URL { library.folder }
+    /// How Show in Finder shows the library: its folder, or the nearest
+    /// folder above it there is where it can't be reached.
+    var libraryInFinder: LibraryLocation.InFinder { library.inFinder }
 
     /// Where songs are saved, in words.
     var savedWhere: String { whereSaved }

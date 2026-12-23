@@ -60,6 +60,9 @@ final class StorageModel {
     private(set) var modelSize = ModelSize.measuring
     /// Why the last deletion didn't happen, to say so.
     private(set) var problem: String?
+    /// Why the library's folder isn't there, where its songs couldn't be
+    /// read for that: its drive not connected, or the folder gone.
+    private(set) var whyNotThere: String?
     /// Whether the library's disk has a Trash, where mixes put aside,
     /// which Export can't make again, go as a song's mixes are deleted;
     /// without one, they're deleted for good, and the question says so.
@@ -95,8 +98,10 @@ final class StorageModel {
         hasTrash = await location.hasTrash()
         do {
             reading = .read(try await readSongs(location))
+            whyNotThere = nil
         } catch {
             // Said in place of the songs, with Try Again.
+            whyNotThere = await location.whyNotThere()
             reading = .failed
         }
         modelSize = await sizeModel().map(ModelSize.bytes) ?? .notDownloaded
@@ -227,6 +232,14 @@ extension StorageModel {
         StorageModel(
             location: previewLocation,
             readSongs: { _ in throw CocoaError(.fileReadNoPermission) }, sizeModel: { nil })
+    }
+
+    /// For previews: a library on a drive that isn't connected, said
+    /// as the reason its songs can't be read.
+    static func previewOnADriveNotConnected() -> StorageModel {
+        StorageModel(
+            location: LibraryLocation(folder: URL(filePath: "/Volumes/Guitar/PracticeKit")),
+            readSongs: { _ in throw CocoaError(.fileReadNoSuchFile) }, sizeModel: { nil })
     }
 
     private static let previewLocation = LibraryLocation(folder: PreviewLibrary.folder)

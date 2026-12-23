@@ -40,7 +40,8 @@ struct StorageSettingsView: View {
                 // gone.
                 if model.reading == .failed {
                     TintedIconLabel.problem(
-                        "PracticeKit can't read the library folder. Check that it's there in Finder, or choose another."
+                        model.whyNotThere
+                            ?? "PracticeKit can't read the library folder. If it's on an external drive, connect it, then click Try Again. Otherwise, click Show in Finder to check that it's there, or click Choose… to use another folder."
                     )
                     .fixedSize(horizontal: false, vertical: true)
                 }
@@ -49,9 +50,7 @@ struct StorageSettingsView: View {
                     if model.reading == .failed {
                         Button("Try Again") { Task { await model.load() } }
                     }
-                    Button("Show in Finder") {
-                        NSWorkspace.shared.activateFileViewerSelecting([model.location.folder])
-                    }
+                    Button("Show in Finder") { NSWorkspace.shared.show(model.location.inFinder) }
                     Button("Choose…") { isChoosingFolder = true }
                 }
                 Toggle("Keep this Mac awake while importing", isOn: $keepAwake)
@@ -260,4 +259,8 @@ private func storagePreview(_ model: StorageModel) -> some View {
 
 #Preview("Library folder unreadable") {
     storagePreview(.previewUnreadable())
+}
+
+#Preview("Library on a drive not connected") {
+    storagePreview(.previewOnADriveNotConnected())
 }

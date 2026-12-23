@@ -75,7 +75,7 @@ enum ReportFiles {
             // Without the songs, suggestions would lose the song they
             // name: better not taken in than taken in wrong.
             return alert(
-                "Your library's songs couldn't be read, so this reply wasn't taken in. Check that your library's drive is connected, then open the reply again."
+                "Your library's songs couldn't be read, so this reply wasn't taken in. \(LibraryLocation.checkTheFolder) Then open the reply again."
             )
         }
         do {

@@ -149,7 +149,9 @@ struct MixesCopyTests {
         #expect(
             report.problems == [
                 "Harbor Road's mixes folder couldn't be read, so its mixes weren't copied. Check "
-                    + "that your library's drive is connected, then click Copy Mixes To… again."
+                    + "that your library's folder opens in Finder (Settings › Library › Show in "
+                    + "Finder). If it's on an external drive, check that the drive is connected. "
+                    + "Then click Copy Mixes To… again."
             ])
         #expect(try Fixture.names(in: chosen) == ["Night Drive"])
         #expect(report.summary == "Copied \(Fixture.mixesEach) mixes into “Practice Mixes”.")

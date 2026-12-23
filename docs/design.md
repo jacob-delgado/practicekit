@@ -4197,8 +4197,23 @@ A report is one `.practicekit` file sent by AirDrop, Messages, Mail or Files.
   audit), then its buttons on a line of their own, so every row's wrap
   alike. A library folder that can't be read is said first, under the
   folder, with the problem's icon ("PracticeKit can't read the library
-  folder. Check that it's there in Finder, or choose another."), and
-  *Try Again* beside *Show in Finder* and *Choose…*; the sizes read
+  folder. If it's on an external drive, connect it, then click Try
+  Again. Otherwise, click Show in Finder to check that it's there, or
+  click Choose… to use another folder."), and *Try Again* beside *Show
+  in Finder* and *Choose…*. Where the folder isn't there, the sentence
+  says why as far as the Mac can tell (`LibraryLocation.whyNotThere`):
+  its drive isn't connected ("The drive “Guitar”, which holds your
+  library, isn't connected. Connect it, then click Try Again."), or it,
+  or a folder on the way to it, is gone from the one that held it
+  ("There's no “PracticeKit” folder in “Music” any more. If you moved
+  or renamed it, click Choose… and choose it where it is now.", or,
+  for a folder above it, "…which held your library. If you moved or
+  renamed it, click Choose… and choose the “PracticeKit” folder inside
+  it."). Show in Finder selects the folder in the one holding it, or,
+  where it isn't there, opens the nearest folder above it that is, so
+  it never shows nothing, nor a parent folder with nothing selected
+  that looks as if the library were in it (`LibraryLocation.inFinder`);
+  the sizes read
   "Unknown", and the songs, with what deleting does, aren't shown, as
   none was read, never as if they were gone. The model and the journal
   are never deleted here.

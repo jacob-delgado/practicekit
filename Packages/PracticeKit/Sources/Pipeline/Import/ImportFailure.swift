@@ -110,7 +110,7 @@ public enum ImportFailure: Error, Equatable, Sendable {
         case .diskFull:
             "There isn't enough free space on the disk for this song. Make room, then choose \(command)."
         case .libraryGone:
-            "PracticeKit couldn't reach your library to save this song's new tracks. \(LibraryLocation.connectTheDrive), then choose \(command)."
+            "PracticeKit couldn't reach your library to save this song's new tracks. \(LibraryLocation.checkTheFolder) Then choose \(command)."
         case .songInTheTrash:
             "The song was moved to the Trash while PracticeKit made its tracks, so the new tracks weren't saved. Choose \(command) to import this file as a new song."
         case .songGone(let name, let now): Self.whereSongWent(name, now: now, command: command)
