@@ -23,10 +23,31 @@ struct TheoryLessonTests {
         let steps = try #require(keys.firstIndex { $0.text.contains("W-W-H-W-W-W-H") })
         let sharps = try #require(keys.firstIndex { $0.id == "keys.sharps" })
 
-        // Assert: before, numbered, and G major up the low E string to hear
+        // Assert: before, numbered, and E major up the low E string from
+        // the open string to hear, drawn with its steps
         #expect(steps < sharps)
         #expect(keys[steps].text.contains("G is 1, A 2, B 3, C 4, D 5, E 6, F♯ 7"))
-        #expect(keys[steps].hear?.sound == .melody([43, 45, 47, 48, 50, 52, 54, 55]))
+        #expect(keys[steps].hear?.label == "Hear E Major Up the Low E String")
+        #expect(keys[steps].hear?.sound == .melody([40, 42, 44, 45, 47, 49, 51, 52]))
+        #expect(keys[steps].figure == .majorScaleSteps)
+    }
+
+    /// Intervals are named by the scale's numbers, so the scale comes
+    /// second, tied to lesson 1's half steps, and the intervals third.
+    @Test func theMajorScaleComesSecondAndTheIntervalsNameItsNumbers() throws {
+        // Act
+        let ids = TheoryLesson.keys.prefix(3).map(\.id)
+        let scale = try #require(TheoryLesson.keys.first { $0.id == "keys.major-scale" })
+        let intervals = try #require(TheoryLesson.keys.first { $0.id == "keys.intervals" })
+
+        // Assert
+        #expect(ids == ["keys.notes", "keys.major-scale", "keys.intervals"])
+        #expect(
+            scale.text.contains(
+                "C major is the natural notes: lesson 1’s E to F and B to C are its 3 to 4 and 7 to 8."
+            ))
+        #expect(
+            intervals.text.hasPrefix("Intervals take their names from the major scale’s numbers"))
     }
 
     @Test func noLessonNumbersAChordBeforeTheLessonThatTeachesTheNumerals() throws {

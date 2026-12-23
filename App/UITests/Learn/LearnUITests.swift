@@ -137,7 +137,7 @@ final class LearnUITests: UITestCase {
         // Arrange: lesson 2 chosen, ahead of the path
         let app = openLearn()
         let first = app.buttons["1. Notes and half steps"]
-        let second = app.buttons["2. Intervals by sound and fret"]
+        let second = app.buttons["2. The major scale’s steps"]
         XCTAssertTrue(first.appears(within: 5))
         XCTAssertEqual(first.value as? String, "Next")
         second.click()
@@ -166,7 +166,7 @@ final class LearnUITests: UITestCase {
         XCTAssertEqual(first.value as? String, "Done")
         XCTAssertEqual(second.value as? String, "Next")
         XCTAssertTrue(
-            named("Next lesson: Intervals by sound and fret (Keys, lesson 2)").appears(within: 5))
+            named("Next lesson: The major scale’s steps (Keys, lesson 2)").appears(within: 5))
         try app.auditAccessibility()
     }
 
@@ -174,13 +174,13 @@ final class LearnUITests: UITestCase {
     func testTheIntervalsLessonHasItsSoundOnTheKeysPage() throws {
         // Arrange: lesson 1 chosen, which has no sound
         let app = openLearn()
-        let lesson = app.buttons["2. Intervals by sound and fret"]
+        let lesson = app.buttons["3. Intervals by sound and fret"]
         XCTAssertTrue(lesson.appears(within: 5))
 
         // Act
         lesson.click()
 
-        // Assert: lesson 2's button, which plucks its intervals
+        // Assert: lesson 3's button, which plucks its intervals
         XCTAssertTrue(app.buttons["Hear a Fifth, Then a Major Third"].appears(within: 5))
         try app.auditAccessibility()
     }

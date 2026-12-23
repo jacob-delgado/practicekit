@@ -3339,7 +3339,7 @@ read as written.
   fold of most windows, as above them they would push the card, whose
   button Return presses, out of sight; so the top of the page, under
   its title, names the next lesson, "Next lesson: The major scale's
-  steps (Keys, lesson 3)", the path's on Keys and the first Modes
+  steps (Keys, lesson 2)", the path's on Keys and the first Modes
   lesson not done on Modes, with *Show Lesson*, which chooses it,
   scrolls to its text, and moves VoiceOver there and the keyboard to
   its row. Each lesson's mark is a check when done, an
@@ -3356,12 +3356,17 @@ read as written.
   fret is blank ("Blank fret: a sharp or flat, between two letters"),
   and its names hidden, as the page's neck's are, while a Fretboard card
   asks;
-  lesson 2 the fourth and the minor third too, each sound named by a
-  tune ("Twinkle, Twinkle", "When the Saints"); lesson 3 the major
-  scale's steps, W-W-H-W-W-W-H, its notes numbered 1 to 7 from home
-  ("in G major, G is 1, A 2, … F♯ 7"), as the sharps' lesson after it
-  leans on "the new key's 7th note", played up the low E string from
-  fret 3 and heard with *Hear G Major Up the Low E String*; a lesson on
+  lesson 2 the major scale's steps, W-W-H-W-W-W-H, its notes numbered
+  1 to 7 from home, as the intervals take their names from those
+  numbers and the sharps' lesson leans on "the new key's 7th note"; it
+  ties itself to lesson 1 (C major is the natural notes, lesson 1's E
+  to F and B to C its 3 to 4 and 7 to 8, the same steps from G needing
+  F♯), and draws the scale up the low E string from the open string, E
+  major to fret 12, its notes numbered 1 to 8 with W or H over each
+  step, heard with *Hear E Major Up the Low E String*; lesson 3 the
+  intervals, named by the scale's numbers, the fourth and the minor
+  third too, each sound named by a tune ("Twinkle, Twinkle", "When the
+  Saints"); a lesson on
   the relative minor, the inner ring, before chords, lesson 6, which
   leaves the numerals ("Em is G major's vi") to the next; lesson 7 builds a
   chord from 1, 3 and 5, says the 3 is 4 frets from the 1 in a major
