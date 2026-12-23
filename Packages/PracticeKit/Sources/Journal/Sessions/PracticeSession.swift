@@ -48,8 +48,9 @@ public final class PracticeSession {
     var endingValue: String?
     /// Seconds spent paused.
     public internal(set) var pausedSeconds = 0.0
-    /// Seconds spent tuning, pauses left out, kept as it ends: none until
-    /// then. Its practiced time leaves them out.
+    /// Seconds spent tuning, pauses left out: kept at each move to another
+    /// step while it runs, and as it ends. Its practiced time leaves them
+    /// out.
     public internal(set) var tuningSeconds = 0.0
     /// How it felt, as a ``Feeling`` raw value.
     var feelingValue: String?
@@ -113,18 +114,6 @@ public final class PracticeSession {
     /// read.
     public var practicedSeconds: Double? {
         endedAt.map { max(0, $0.timeIntervalSince(startedAt) - pausedSeconds - tuningSeconds) }
-    }
-
-    /// Its tuning where no run measured it (ended as the app opened after
-    /// a quit, or finished without one): the seconds from entering each
-    /// Tune step to leaving it, or to `end`, at most its time less
-    /// `pausedSeconds`.
-    func tuningByItsSteps(endingAt end: Date, pausedSeconds: Double) -> Double {
-        let spanned = (steps ?? []).filter { $0.kind == .tune }.reduce(0.0) { total, step in
-            guard let start = step.startedAt else { return total }
-            return total + max(0, (step.endedAt ?? end).timeIntervalSince(start))
-        }
-        return min(spanned, max(0, end.timeIntervalSince(startedAt) - pausedSeconds))
     }
 }
 

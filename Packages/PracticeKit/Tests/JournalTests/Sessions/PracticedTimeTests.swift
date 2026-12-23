@@ -45,15 +45,16 @@ struct PracticedTimeTests {
         #expect(session.practicedSeconds == 0)
     }
 
-    @Test func aSessionLeftOpenLeavesOutItsTuneStepsSpan() throws {
-        // Arrange: three minutes tuning, then the song until a rep at ten
-        // past, and the app quit
+    @Test func aSessionLeftOpenLeavesOutTheTuningKept() throws {
+        // Arrange: three minutes tuning, kept as the song's step began,
+        // then the song until a rep at ten past, and the app quit
         let journal = try Journal.inMemory()
         let session = try Self.tuneThenSong(in: journal)
         let (tune, song) = (session.orderedSteps[0], session.orderedSteps[1])
         try journal.enter(tune, at: Self.noon)
         try journal.leave(tune, at: Self.noon + 180)
         try journal.enter(song, at: Self.noon + 180)
+        try journal.saveTuning(session, seconds: 180)
         try journal.recordRep(
             clean: true, coldRun: false, tempo: .unmeasured, in: song, at: Self.noon + 600)
 
@@ -64,41 +65,79 @@ struct PracticedTimeTests {
         #expect(session.practicedSeconds == 420)
     }
 
-    @Test func aSessionLeftOpenTunedNoLongerThanItRanUnpaused() throws {
-        // Arrange: four minutes from entering Tune to leaving it, then the
-        // song until a rep at five past, three and a third minutes paused,
-        // and the app quit
+    @Test func aSessionLeftOpenAfterGoingBackToTuneLeavesOutOnlyItsTuning() throws {
+        // Arrange: two minutes tuning, ten warming up, back to Tune for
+        // one, then the song until a rep at twenty past, and the app quit
         let journal = try Journal.inMemory()
-        let session = try Self.tuneThenSong(in: journal)
-        let (tune, song) = (session.orderedSteps[0], session.orderedSteps[1])
-        try journal.enter(tune, at: Self.noon)
-        try journal.leave(tune, at: Self.noon + 240)
-        try journal.enter(song, at: Self.noon + 240)
-        try journal.recordRep(
-            clean: true, coldRun: false, tempo: .unmeasured, in: song, at: Self.noon + 300)
-        try journal.savePaused(session, seconds: 200)
+        let session = try Self.backToTune(in: journal)
 
         // Act
         try journal.endUnfinishedSessions(startedBefore: Self.noon + 3_600)
 
-        // Assert: its tuning is at most the 100 seconds it ran unpaused
-        #expect(session.tuningSeconds == 100)
-        #expect(session.practicedSeconds == 0)
+        // Assert: seventeen minutes, not the seven left once the span from
+        // first entering Tune to last leaving it is taken out
+        #expect(session.practicedSeconds == 1_020)
     }
 
-    @Test func aSessionFinishedWithoutItsRunLeavesOutItsTuneStepsSpan() throws {
-        // Arrange: three minutes tuning, then ten on the song
+    @Test func aSessionLeftOpenInTuneAddsNoTuningFromThatVisit() throws {
+        // Arrange: two minutes tuning, the song until a rep at ten past,
+        // then back to Tune, and the app quit there
         let journal = try Journal.inMemory()
-        let session = try Self.tuneThenSong(in: journal)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let session = try journal.startSession(
+            for: sam, song: nil, steps: [(.tune, 2), (.song, 10)], at: Self.noon)
         let (tune, song) = (session.orderedSteps[0], session.orderedSteps[1])
         try journal.enter(tune, at: Self.noon)
-        try journal.leave(tune, at: Self.noon + 180)
-        try journal.enter(song, at: Self.noon + 180)
+        try journal.leave(tune, at: Self.noon + 120)
+        try journal.enter(song, at: Self.noon + 120)
+        try journal.saveTuning(session, seconds: 120)
+        try journal.recordRep(
+            clean: true, coldRun: false, tempo: .unmeasured, in: song, at: Self.noon + 600)
+        try journal.leave(song, at: Self.noon + 600)
+        try journal.enter(tune, at: Self.noon + 600)
 
         // Act
-        try journal.finish(session, at: Self.noon + 780, pausedSeconds: 0)
+        try journal.endUnfinishedSessions(startedBefore: Self.noon + 3_600)
+
+        // Assert: it ends as Tune was entered again, so eight minutes
+        #expect(session.endedAt == Self.noon + 600)
+        #expect(session.practicedSeconds == 480)
+    }
+
+    @Test func aSessionFinishedWithoutItsRunLeavesOutTheTuningKept() throws {
+        // Arrange: two minutes tuning, ten warming up, back to Tune for
+        // one, then the song
+        let journal = try Journal.inMemory()
+        let session = try Self.backToTune(in: journal)
+
+        // Act
+        try journal.finish(session, at: Self.noon + 1_200, pausedSeconds: 0)
 
         // Assert
-        #expect(session.practicedSeconds == 600)
+        #expect(session.practicedSeconds == 1_020)
+    }
+
+    /// Sam's session that tunes for two minutes from noon, warms up for
+    /// ten, goes back to Tune for one, then plays the song until a rep at
+    /// twenty past, the tuning kept at each move as the app keeps it.
+    private static func backToTune(in journal: Journal) throws -> PracticeSession {
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let session = try journal.startSession(
+            for: sam, song: nil, steps: [(.tune, 2), (.warmUp, 10), (.song, 10)], at: noon)
+        let (tune, warmUp, song) =
+            (session.orderedSteps[0], session.orderedSteps[1], session.orderedSteps[2])
+        try journal.enter(tune, at: noon)
+        try journal.leave(tune, at: noon + 120)
+        try journal.enter(warmUp, at: noon + 120)
+        try journal.saveTuning(session, seconds: 120)
+        try journal.leave(warmUp, at: noon + 720)
+        try journal.enter(tune, at: noon + 720)
+        try journal.saveTuning(session, seconds: 120)
+        try journal.leave(tune, at: noon + 780)
+        try journal.enter(song, at: noon + 780)
+        try journal.saveTuning(session, seconds: 180)
+        try journal.recordRep(
+            clean: true, coldRun: false, tempo: .unmeasured, in: song, at: noon + 1_200)
+        return session
     }
 }

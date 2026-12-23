@@ -96,10 +96,11 @@ the removal ends.
 One guided practice session: what was planned, when it ran, how it ended
 (finished, stopped early, or interrupted: the app or window closed, the
 person removed) and how it felt. How it ended is set exactly when its end
-is. Its planned minutes are its steps'. As it ends it keeps the seconds
-it spent paused and tuning: the run measures both, and a session ended
-as the app opens, or finished without a run, takes its Tune steps' span,
-at most its time less its pauses. Its practiced time is its time less
+is. Its planned minutes are its steps'. It keeps the seconds it spent
+paused and tuning, which the run measures: paused at each resume, tuning
+at each move to another step, and both as it ends. A session ended as
+the app opens, or finished without a run, keeps what was saved last, so
+a Tune step it was left in adds none. Its practiced time is its time less
 both, as tuning isn't practice: worked out, never stored, and so is every
 streak, from its steps and reps. It keeps the day it counts for, in the
 time zone it began in.

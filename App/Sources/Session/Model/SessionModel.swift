@@ -535,9 +535,11 @@ extension SessionModel {
         let moment = run.standing(at: date)
         let left = record.orderedSteps[from]
         let entered = record.orderedSteps[step]
-        problems.attempt(.notSaved("the move to another step")) { [journal] in
+        let tuning = run.tuningSeconds
+        problems.attempt(.notSaved("the move to another step")) { [journal, record] in
             try journal.leave(left, at: moment)
             try journal.enter(entered, at: moment)
+            try journal.saveTuning(record, seconds: tuning)
         }
     }
 
