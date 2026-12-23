@@ -100,12 +100,11 @@ struct MinutesChart: View {
         "\(day.day.formatted(.dateTime.month().day())): \(minutes(day))"
     }
 
-    /// "12 of 15 min planned", or "12 min, none planned" on a day of
-    /// playing counted as practice.
+    /// "12 of 15 min planned", "40 min, 25 planned" past the plan, or "12
+    /// min, none planned" on a day of playing counted as practice.
     private static func minutes(_ day: ProgressModel.DayMinutes) -> String {
-        let practiced = Int(day.practiced.rounded())
-        guard day.planned > 0 else { return "\(practiced) min, none planned" }
-        return "\(practiced) of \(Int(day.planned)) min planned"
+        MinutesAgainstPlan.words(
+            practiced: Int(day.practiced.rounded()), planned: Int(day.planned))
     }
 }
 

@@ -3411,8 +3411,9 @@ suggestion the user takes is recorded.
   even one with no figure, ends them.
 - **Right:** days newest first, each **collapsible**. Collapsed: date,
   *Lesson* badge, minutes against plan first and then the runs ("22 of
-  30 min · 14 clean, 3 misses": showing up is the habit a novice
-  controls, and the 12-week block measures it), a colored dot and words
+  30 min planned · 14 clean, 3 misses", and past the plan "40 min, 30
+  planned", as "40 of 30" reads as a share: showing up is the habit a
+  novice controls, and the 12-week block measures it), a colored dot and words
   for how it felt, goals met, songs. Expanded: summary, key numbers, goals, what
   happened (time-stamped), the person's notes ("What broke, and what fixed
   it"), teacher comments, and *Mark as Lesson Day* (or *Unmark Lesson
@@ -3618,7 +3619,9 @@ suggestion the user takes is recorded.
   against the plan, a dash across each day's bar named "Planned" in the
   legend, its axis up to the first gridline half a step or more above
   the tallest bar or plan, so a hovered day's note sits over them, not
-  on them; clean reps
+  on them, the note and the values saying a day as the journal does
+  ("12 of 15 min planned", "40 min, 25 planned", "12 min, none
+  planned"); clean reps
   over a rolling 5 sessions with events marked; how sessions felt by week;
   chord changes per minute per pair, each pair its own color and shape;
   best times to practice (day × time of

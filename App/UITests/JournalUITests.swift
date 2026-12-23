@@ -52,7 +52,7 @@ final class JournalUITests: UITestCase {
         let row = app.staticTexts.matching(
             NSPredicate(
                 format:
-                    "label ENDSWITH 'of 5 min · 1 clean, 1 miss' OR value ENDSWITH 'of 5 min · 1 clean, 1 miss'"
+                    "label ENDSWITH 'of 5 min planned · 1 clean, 1 miss' OR value ENDSWITH 'of 5 min planned · 1 clean, 1 miss'"
             ))
         XCTAssertTrue(row.firstMatch.exists)
         // At the song's last tempo when it has one
