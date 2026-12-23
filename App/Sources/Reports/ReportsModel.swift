@@ -111,12 +111,11 @@ enum ReportFiles {
     private static func refuse(
         _ otherVersion: PracticeReport.OtherVersion, checkForUpdates: (() -> Void)?
     ) {
-        guard case .newer = otherVersion, let checkForUpdates else {
-            return alert(otherVersion.sentence)
-        }
+        let sentence = otherVersion.sentence(canCheckForUpdates: checkForUpdates != nil)
+        guard case .newer = otherVersion, let checkForUpdates else { return alert(sentence) }
         let alert = NSAlert()
         alert.messageText = "Couldn't Open"
-        alert.informativeText = otherVersion.sentence
+        alert.informativeText = sentence
         alert.addButton(withTitle: "Check for Updates…")
         alert.addButton(withTitle: "Cancel")
         if alert.runModal() == .alertFirstButtonReturn { checkForUpdates() }

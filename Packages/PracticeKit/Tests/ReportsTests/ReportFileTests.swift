@@ -274,37 +274,51 @@ struct ReportFileTests {
         #expect(taken == .init(brought: 1, takenBack: 0))
     }
 
-    nonisolated private static let otherVersions: [(PracticeReport.OtherVersion, String)] = [
-        (
-            .older(personName: "Sam"),
-            "This report is from an older version of PracticeKit, which this one can't read. "
-                + "Ask Sam to update PracticeKit, then share the report again."
-        ),
-        (
-            .newer(.report),
-            "This report is from a newer version of PracticeKit. Check for updates, then open "
-                + "it again."
-        ),
-        (
-            .newer(.reply),
-            "This reply is from a newer version of PracticeKit. Check for updates, then open it "
-                + "again."
-        ),
-        (
-            .newer(nil),
-            "This file is from a newer version of PracticeKit. Check for updates, then open it "
-                + "again."
-        ),
+    /// A refusal, whether the app can check for updates, and what it says.
+    struct Refusal: Sendable, CustomTestStringConvertible {
+        let otherVersion: PracticeReport.OtherVersion
+        let canCheckForUpdates: Bool
+        let said: String
+
+        var testDescription: String { "\(otherVersion), updates: \(canCheckForUpdates)" }
+    }
+
+    nonisolated private static let otherVersions: [Refusal] = [
+        Refusal(
+            otherVersion: .older(personName: "Sam"), canCheckForUpdates: true,
+            said: "This report is from an older version of PracticeKit, which this one can't "
+                + "read. Ask Sam to update PracticeKit, then share the report again."),
+        Refusal(
+            otherVersion: .older(personName: "Sam"), canCheckForUpdates: false,
+            said: "This report is from an older version of PracticeKit, which this one can't "
+                + "read. Ask Sam to update PracticeKit, then share the report again."),
+        Refusal(
+            otherVersion: .newer(.report), canCheckForUpdates: true,
+            said: "This report is from a newer version of PracticeKit. Check for updates, then "
+                + "open it again."),
+        Refusal(
+            otherVersion: .newer(.reply), canCheckForUpdates: true,
+            said: "This reply is from a newer version of PracticeKit. Check for updates, then "
+                + "open it again."),
+        Refusal(
+            otherVersion: .newer(nil), canCheckForUpdates: true,
+            said: "This file is from a newer version of PracticeKit. Check for updates, then "
+                + "open it again."),
+        Refusal(
+            otherVersion: .newer(.report), canCheckForUpdates: false,
+            said: "This report is from a newer version of PracticeKit. Install the newest "
+                + "PracticeKit to open it."),
     ]
 
+    /// A newer file's sentence names Check for Updates only where the app
+    /// offers it, as the journal screen's does.
     @Test(arguments: otherVersions)
-    func aFileAnotherVersionWroteSaysWhatToDoNext(
-        refusal: PracticeReport.OtherVersion, said: String
-    ) {
+    func aFileAnotherVersionWroteSaysWhatToDoNext(refusal: Refusal) {
         // Act
-        let sentence = refusal.sentence
+        let sentence = refusal.otherVersion.sentence(
+            canCheckForUpdates: refusal.canCheckForUpdates)
 
         // Assert
-        #expect(sentence == said)
+        #expect(sentence == refusal.said)
     }
 }

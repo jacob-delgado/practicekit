@@ -128,15 +128,18 @@ extension PracticeReport {
 
         /// What the person opening it is told, with what to do next: an
         /// older report opens once its person updates and shares it again;
-        /// a newer file, once this PracticeKit is updated.
-        public var sentence: String {
+        /// a newer file, once this PracticeKit is updated, by Check for
+        /// Updates where the app offers it, as the journal screen says.
+        public func sentence(canCheckForUpdates: Bool) -> String {
             switch self {
             case .older(let personName):
                 "This report is from an older version of PracticeKit, which this one can't "
                     + "read. Ask \(personName) to update PracticeKit, then share the report again."
             case .newer(let kind):
-                "This \(Self.name(of: kind)) is from a newer version of PracticeKit. Check for "
-                    + "updates, then open it again."
+                "This \(Self.name(of: kind)) is from a newer version of PracticeKit. "
+                    + (canCheckForUpdates
+                        ? "Check for updates, then open it again."
+                        : "Install the newest PracticeKit to open it.")
             }
         }
 
