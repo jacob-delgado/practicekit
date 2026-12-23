@@ -51,7 +51,7 @@ final class PersonModels: Identifiable {
         quiz = QuizModel(for: person, journal: journal, problems: problems, silent: offline)
         setlists = SetlistsModel(for: person, journal: journal, problems: problems)
         songStatus = SongStatusModel(for: person, journal: journal, problems: problems)
-        reportSharing = ReportSharing(for: person)
+        reportSharing = ReportSharing(for: person, problems: problems)
     }
 
     /// Reads what the window shows of the person beside its screens, which

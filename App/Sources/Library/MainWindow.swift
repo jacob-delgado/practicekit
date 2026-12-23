@@ -209,8 +209,8 @@ struct MainWindow: View {
             .focusedSceneValue(\.exporter, exports)
             .sheet(item: Bindable(reportSharing).person) { person in
                 ShareReportSheet(
-                    journal: journal, person: person, practiceHistory: practiceHistory,
-                    songs: library.songs)
+                    journal: journal, person: person, sharing: reportSharing,
+                    practiceHistory: practiceHistory, songs: library.songs)
             }
             .focusedSceneValue(\.reportSharing, reportSharing)
             .modifier(

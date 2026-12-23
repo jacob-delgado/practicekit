@@ -25,6 +25,27 @@ extension PracticeReport {
             _ = try FileManager.default.replaceItemAt($0, withItemAt: $1)
         }
     ) throws {
+        try writeWhole(to: url, recordings: files, replaceItem: replaceItem)
+    }
+
+    /// Writes the package at `url` as ``write(to:recordings:replaceItem:)``
+    /// does, away from the caller's actor: the takes' files can take a while to
+    /// copy, and the window that saves goes on meanwhile.
+    @concurrent
+    public func writeInBackground(
+        to url: URL, recordings files: [UUID: URL] = [:],
+        replaceItem: @escaping @Sendable (URL, URL) throws -> Void = {
+            _ = try FileManager.default.replaceItemAt($0, withItemAt: $1)
+        }
+    ) async throws {
+        try writeWhole(to: url, recordings: files, replaceItem: replaceItem)
+    }
+
+    /// The package written whole in the system's folder for replacements,
+    /// then put in place of what was at `url`.
+    private func writeWhole(
+        to url: URL, recordings files: [UUID: URL], replaceItem: (URL, URL) throws -> Void
+    ) throws {
         let fileManager = FileManager.default
         let staging = try fileManager.url(
             for: .itemReplacementDirectory, in: .userDomainMask, appropriateFor: url, create: true)

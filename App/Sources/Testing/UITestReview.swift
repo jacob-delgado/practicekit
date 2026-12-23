@@ -132,7 +132,8 @@ struct ReviewsThisWeek: ViewModifier {
                 journal: journal, person: person, songs: songs, interval: interval,
                 takes: ReportDraft.takes(of: songs, recordedBy: person, in: interval))
             do {
-                try draft.write(to: url)
+                let made = try draft.made()
+                try made.report.write(to: url, recordings: made.recordings)
                 guard version != PracticeReport.currentVersion else { return url }
                 var report = try PracticeReport.read(from: url)
                 report.version = version
