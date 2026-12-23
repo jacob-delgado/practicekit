@@ -282,7 +282,7 @@ final class ProgressModel {
     ) async throws -> RangeFigures {
         var sessions = RangeFigures(span: span, calendar: calendar)
         try await journal.readSliceBySlice(
-            of: person, before: span.end, calendar: calendar,
+            of: person, in: span, calendar: calendar,
             each: { [journal] in sessions.add($0, from: journal) },
             sessionsRead: { [weak self] in self?.noteRead($0) })
         let played = try journal.countedPlaySeconds(for: person, in: span, calendar: calendar)

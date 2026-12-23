@@ -54,16 +54,17 @@ struct SliceBySliceReadTests {
         return Practiced(journal: journal, sam: sam, alex: alex)
     }
 
-    /// The days after the start of the sessions of `person` read a slice
-    /// at a time from `journal`, in the order read, with `sessionsRead`
-    /// told after each slice.
+    /// The days after the start of the sessions of `person` on the days
+    /// of `span` read a slice at a time from `journal`, in the order read,
+    /// with `sessionsRead` told after each slice.
     private static func daysRead(
         of person: Person, in journal: Journal,
+        span: DateInterval = DateInterval(start: .distantPast, end: end),
         sessionsRead: (SessionsRead) -> Void = { _ in }
     ) async throws -> [Int] {
         var days: [Int] = []
         try await journal.readSliceBySlice(
-            of: person, before: end, calendar: .current,
+            of: person, in: span, calendar: .current,
             each: { sessions in
                 days += sessions.map {
                     Int(($0.startedAt.timeIntervalSince(start) / day).rounded())
@@ -91,6 +92,25 @@ struct SliceBySliceReadTests {
         #expect(read.allSatisfy { $0.total == 40 })
     }
 
+    /// Progress's 30 days: the sessions of the range's days alone, and
+    /// what it counts toward them.
+    @Test func aRangesReadHandsOnlyTheSessionsOfItsDays() async throws {
+        // Arrange
+        let practiced = try Self.journal(days: Array(0..<40))
+        let thirtieth = Calendar.current.startOfDay(for: Self.start + 30 * Self.day)
+        let range = DateInterval(start: thirtieth, end: Self.end)
+        var read: [SessionsRead] = []
+
+        // Act
+        let days = try await Self.daysRead(of: practiced.sam, in: practiced.journal, span: range) {
+            read.append($0)
+        }
+
+        // Assert
+        #expect(days == Array(30..<40))
+        #expect(read.last?.total == 10)
+    }
+
     /// A read past every session kept: a cursor that lost its place.
     private struct ReadAgain: Error {}
 
@@ -106,7 +126,7 @@ struct SliceBySliceReadTests {
 
         // Act
         try await journal.readSliceBySlice(
-            of: sam, before: Self.end, calendar: .current,
+            of: sam, in: DateInterval(start: .distantPast, end: Self.end), calendar: .current,
             each: { sessions in
                 ids += sessions.map(\.id)
                 if ids.count > 20 { throw ReadAgain() }

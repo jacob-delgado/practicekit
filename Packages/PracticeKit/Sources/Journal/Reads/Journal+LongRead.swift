@@ -1,4 +1,5 @@
 import Foundation
+import PracticeVocabulary
 import SwiftData
 
 /// A read too long for one turn of the main actor, cut into slices (the
@@ -36,9 +37,10 @@ extension Journal {
         return try await read(longRead)
     }
 
-    /// As a long read, hands `each` `person`'s finished sessions begun
-    /// before `end`, a few at a time, oldest first, and `sessionsRead` how
-    /// far it has come after each slice; between slices the main actor
+    /// As a long read, hands `each` `person`'s finished sessions on the
+    /// days that begin within `span` in `calendar`, the days they count
+    /// for, a few at a time, oldest first, and `sessionsRead` how far it
+    /// has come after each slice; between slices the main actor
     /// runs anything else. It reads in a context of its own that never
     /// saves, so it changes nothing, and each slice is fetched afresh, so
     /// a row deleted between slices is never read, and a write landing
@@ -49,13 +51,14 @@ extension Journal {
     /// the session. Throws `CancellationError` once its task is cancelled or
     /// `person`'s removal begins.
     public func readSliceBySlice(
-        of person: Person, before end: Date, calendar: Calendar,
+        of person: Person, in span: DateInterval, calendar: Calendar,
         each: ([PracticeSession]) throws -> Void, sessionsRead: (SessionsRead) -> Void
     ) async throws {
+        let days = DayNumber.rawValues(beginningIn: span, in: calendar)
         try await readAtLength(of: person) { read in
             try await readSliceBySlice(
-                SessionSlicing(of: person, before: end), calendar: calendar, read: read,
-                each: each, sessionsRead: sessionsRead)
+                SessionSlicing(of: person, on: days), calendar: calendar,
+                read: read, each: each, sessionsRead: sessionsRead)
         }
     }
 
@@ -84,26 +87,27 @@ extension Journal {
     }
 }
 
-/// The fetches of one long read of a person's finished sessions begun
-/// before an end.
+/// The fetches of one long read of a person's finished sessions on a
+/// range of days.
 struct SessionSlicing {
     let person: PersistentIdentifier
-    let end: Date
+    /// The raw values of the days read.
+    let days: Range<Int>
 
-    /// `person`'s finished sessions begun before `end`.
-    init(of person: Person, before end: Date) {
+    /// `person`'s finished sessions on `days`.
+    init(of person: Person, on days: Range<Int>) {
         self.person = person.persistentModelID
-        self.end = end
+        self.days = days
     }
 
     /// How many sessions there are to read.
     func count(in reading: ModelContext) throws -> Int {
-        let (personID, end) = (person, end)
+        let (personID, first, end) = (person, days.lowerBound, days.upperBound)
         return try reading.fetchCount(
             FetchDescriptor<PracticeSession>(
                 predicate: #Predicate {
-                    $0.person.persistentModelID == personID && $0.startedAt < end
-                        && $0.endedAt != nil
+                    $0.person.persistentModelID == personID && $0.dayValue >= first
+                        && $0.dayValue < end && $0.endedAt != nil
                 }))
     }
 
@@ -112,10 +116,11 @@ struct SessionSlicing {
     func sessions(
         after cursor: PageCursor<UUID>, count: Int, in reading: ModelContext
     ) throws -> [PracticeSession] {
-        let (personID, end, after, readAtIt) = (person, end, cursor.edge, cursor.readAtIt)
+        let (personID, first, end) = (person, days.lowerBound, days.upperBound)
+        let (after, readAtIt) = (cursor.edge, cursor.readAtIt)
         let inRange = #Predicate<PracticeSession> {
-            $0.person.persistentModelID == personID && $0.startedAt >= after
-                && $0.startedAt < end
+            $0.person.persistentModelID == personID && $0.dayValue >= first
+                && $0.dayValue < end && $0.startedAt >= after
         }
         let finishedAndNew = #Predicate<PracticeSession> {
             $0.endedAt != nil && !readAtIt.contains($0.id)

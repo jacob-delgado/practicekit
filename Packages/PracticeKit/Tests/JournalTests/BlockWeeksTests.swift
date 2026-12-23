@@ -401,7 +401,8 @@ extension BlockWeeksTests {
 
         // Act: the page's read begins once Progress's has read a slice
         try await journal.readSliceBySlice(
-            of: sam, before: end, calendar: Self.calendar, each: { sessions += $0.count },
+            of: sam, in: DateInterval(start: .distantPast, end: end), calendar: Self.calendar,
+            each: { sessions += $0.count },
             sessionsRead: { _ in
                 guard page == nil else { return }
                 page = Task {
@@ -430,7 +431,8 @@ extension BlockWeeksTests {
         // and Sam's removal once it has read another
         await #expect(throws: CancellationError.self) {
             try await journal.readSliceBySlice(
-                of: sam, before: Self.monday + 40 * Self.day, calendar: Self.calendar,
+                of: sam, in: DateInterval(start: .distantPast, end: Self.monday + 40 * Self.day),
+                calendar: Self.calendar,
                 each: { _ in },
                 sessionsRead: { _ in
                     guard page != nil else {

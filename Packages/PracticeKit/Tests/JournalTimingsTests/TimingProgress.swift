@@ -20,7 +20,7 @@ extension TimingScreens {
         var turnBegan = clock.now
         var rangeFigures = RangeFigures(span: span, calendar: calendar)
         try await journal.readSliceBySlice(
-            of: person, before: now, calendar: calendar,
+            of: person, in: span, calendar: calendar,
             each: { [journal] sessions in
                 rangeFigures.add(sessions, from: journal)
                 turns.each.append(JournalTimings.milliseconds(clock.now - turnBegan))
