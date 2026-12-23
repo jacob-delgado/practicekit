@@ -103,8 +103,9 @@ public final class ReviewModel {
                     + "go on from. If \(leaving) now, comments you send \(name) next may show up "
                     + "twice for \(name).")
         }
-        // Written as sent, the sentence before says it all.
-        if writtenHere.keeping == .notKept, sentCopy.problem != .notKept(draft) {
+        // Written as sent, nothing written is lost: the reply sent holds
+        // it, kept, or said in the sentence before.
+        if writtenHere.keeping == .notKept, !sentCopy.holds(draft) {
             lost.append(
                 "This Mac couldn't keep your reply to \(name)'s report as you wrote it. If "
                     + "\(leaving) now, what you wrote since it was last kept is lost.")
