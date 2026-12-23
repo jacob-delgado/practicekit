@@ -1816,7 +1816,11 @@ suggestion the user takes is recorded.
   reading gone, never frozen on it; with no input left it says so,
   "No sound input is connected. Connect your guitar or a microphone to
   your Mac, then choose it in Sound settings.", beside Open Sound
-  Settings, and one plugged in then is heard.
+  Settings, and one plugged in then, or chosen there, is heard: the
+  Mac's default input changing starts it again, as its engine, never
+  started with no input, hears of no change of its own. Play and the
+  looper, whose start the person presses, name it instead: "…choose it
+  in Sound settings, then choose Turn Amp On." (or *Start Looper*).
 - **Warm-up** (3 minutes, the hands, not a scale): the day's exercise from a
   weekly rotation: spider (frets 5–8, 60 BPM, two notes per click), finger
   order (one permutation per day, named by its frets, "frets 5, 7, 6, 8

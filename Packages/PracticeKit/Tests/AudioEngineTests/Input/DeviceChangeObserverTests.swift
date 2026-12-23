@@ -53,3 +53,16 @@ struct DeviceChangeObserverTests {
         withExtendedLifetime(observer) {}
     }
 }
+
+/// Hearing that the Mac's default sound input changed, which an input
+/// that found none to hear can't hear from its engine.
+@MainActor
+struct DefaultInputObserverTests {
+    @Test func coreAudioTakesTheListenerAndLetsItGo() {
+        // Act & Assert: listening, then let go as the observer goes
+        #expect(throws: Never.self) {
+            let observer = try DefaultInputObserver {}
+            withExtendedLifetime(observer) {}
+        }
+    }
+}

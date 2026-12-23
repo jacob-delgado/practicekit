@@ -36,8 +36,9 @@ enum InputProblem: Equatable {
         case .microphoneNotAllowed:
             "PracticeKit can't hear your guitar: it isn't allowed to use the microphone."
         case .noInput:
-            "No sound input is connected. Connect your guitar or a microphone to your Mac, then "
-                + "choose it in Sound settings."
+            "No sound input is connected. Connect your guitar or a microphone to your Mac, "
+                + (turnOn.map { "choose it in Sound settings, then choose \($0.title)." }
+                    ?? "then choose it in Sound settings.")
         case .inputStopped:
             "Your guitar's sound stopped. Check that your guitar or microphone is still connected"
                 + (turnOn.map { ", then choose \($0.title)." } ?? ".")
