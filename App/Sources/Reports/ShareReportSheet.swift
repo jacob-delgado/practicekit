@@ -338,9 +338,10 @@ private struct NotesToShare: View {
                     // note was which had to be remembered.
                     Toggle(isOn: isShared(noted.day)) {
                         Text(dayName)
-                        // Primary, not the gray a switch gives its
-                        // description, which fails the contrast audit.
-                        Text(noted.text).lineLimit(2).foregroundStyle(.primary)
+                        // Primary at body size, not the small gray a
+                        // switch gives its description, which fails the
+                        // contrast audit.
+                        Text(noted.text).lineLimit(2).font(.body).foregroundStyle(.primary)
                     }
                     .accessibilityLabel("\(dayName): \(noted.text)")
                 }
