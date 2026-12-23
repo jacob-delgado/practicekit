@@ -68,6 +68,32 @@ struct ImportSweepTests {
         #expect(swept.trashed.count == 1)
     }
 
+    /// A week counts from the newest change anywhere in it: a folder made
+    /// long ago can hold a file another Mac wrote this week.
+    @Test func whatAnotherMacChangedThisWeekIsLeftThoughItsFolderIsOld() async throws {
+        // Arrange: another Mac's import, its folders old, one file in it
+        // written a day before this Mac opens the library
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let left = ".importing/\(UUID())/\(UUID())/\(UUID())"
+        try Self.leave("drums.flac", at: "\(left)/replaced/stems-1", in: workspace)
+        try Self.leave("bass.flac", at: "\(left)/replaced/stems-1", in: workspace)
+        let recent = workspace.library.folder.appending(path: "\(left)/replaced/stems-1/bass.flac")
+        try FileManager.default.setAttributes(
+            [.modificationDate: Self.pastAnyImport.addingTimeInterval(-86_400)],
+            ofItemAtPath: recent.path(percentEncoded: false))
+        let trash = FakeTrash(in: workspace)
+
+        // Act
+        let swept = await Self.sweep(
+            workspace, on: UUID().uuidString, trash: trash, at: Self.pastAnyImport)
+
+        // Assert: left whole, as that Mac may be importing it still
+        #expect(trash.names.isEmpty)
+        #expect(workspace.leftovers.count == 2)
+        #expect(swept == SweptTracks())
+    }
+
     @Test func whatAnotherMacLeftGoesToTheTrashNotDeleted() async throws {
         // Arrange: another Mac's import stopped dead as it wrote its tracks
         let workspace = try Workspace()
