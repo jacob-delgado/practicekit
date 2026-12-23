@@ -48,43 +48,47 @@ enum ReportFiles {
         case .report:
             reviewReport(url)
         case .reply:
-            let open = OpenLibrary.current()
             guard let journal else {
                 return alert(
                     "Your practice history isn't open, so this reply wasn't taken in. Click Try Again in the PracticeKit window, then open the reply again."
                 )
             }
-            let songs: [(id: SongID, title: String)]
-            do {
-                let scan = try LibraryScanner.completeScan(in: open.location)
-                songs = scan.songs(knowing: try journal.journal.songs(withIDs: scan.ids)).map {
-                    ($0.id, $0.name)
-                }
-            } catch let unopened as LibraryProblems.FoldersNotOpened {
-                let isOne = unopened.folders.count == 1
-                let folders = unopened.folders.map { "“\($0)”" }.formatted(.list(type: .and))
-                return alert(
-                    "Couldn't open the \(isOne ? "folder" : "folders") \(folders) in your library, so this reply wasn't taken in: any suggestions for songs in \(isOne ? "it" : "them") would be lost. Check that you can open \(isOne ? "it" : "them") in Finder, then open the reply again."
-                )
-            } catch {
-                // Without the songs, suggestions would lose the song they
-                // name: better not taken in than taken in wrong.
-                return alert(
-                    "Your library's songs couldn't be read, so this reply wasn't taken in. Check that your library's drive is connected, then open the reply again."
-                )
+            let location = OpenLibrary.current().location
+            Task { await takeIn(file, to: journal, from: location) }
+        }
+    }
+
+    /// Takes the reply `file` into `journal`, the songs it may name those
+    /// of the library at `location`, listed away from the main actor
+    /// without opening one, and says what it did.
+    private static func takeIn(
+        _ file: PracticeReport, to journal: OpenJournal, from location: LibraryLocation
+    ) async {
+        let songs: [(id: SongID, title: String)]
+        do {
+            let ids = try await LibraryScanner.songIDs(in: location)
+            // In their folders' order, as a scan lists them: of two songs
+            // with one title, a reply names the first.
+            songs = try journal.journal.songs(withIDs: ids)
+                .sorted { $0.key.folderName < $1.key.folderName }.map { ($0.key, $0.value.title) }
+        } catch {
+            // Without the songs, suggestions would lose the song they
+            // name: better not taken in than taken in wrong.
+            return alert(
+                "Your library's songs couldn't be read, so this reply wasn't taken in. Check that your library's drive is connected, then open the reply again."
+            )
+        }
+        do {
+            let taken = try file.takeIn(to: journal.journal, songs: songs)
+            journal.people.reload()
+            if taken != .nothing {
+                NotificationCenter.default.post(name: .replyTakenIn, object: file.personID)
             }
-            do {
-                let taken = try file.takeIn(to: journal.journal, songs: songs)
-                journal.people.reload()
-                if taken != .nothing {
-                    NotificationCenter.default.post(name: .replyTakenIn, object: file.personID)
-                }
-                alert(Self.sentence(taken, from: file.reviewer), title: "Reply Received")
-            } catch PracticeReport.ReplyFailure.unknownPerson {
-                alert("This reply is for \(file.personName), who doesn't practice on this Mac.")
-            } catch {
-                alert("This reply could not be taken in.")
-            }
+            alert(Self.sentence(taken, from: file.reviewer), title: "Reply Received")
+        } catch PracticeReport.ReplyFailure.unknownPerson {
+            alert("This reply is for \(file.personName), who doesn't practice on this Mac.")
+        } catch {
+            alert("This reply could not be taken in.")
         }
     }
 
