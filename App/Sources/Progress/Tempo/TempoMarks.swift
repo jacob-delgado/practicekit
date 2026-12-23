@@ -12,7 +12,7 @@ struct TempoMarks: ChartContent {
     /// The line charted.
     let held: [DayTempo]
     /// Behind a section's line, its whole song's.
-    let wholeSong: [DayTempo]
+    let wholeSongHeld: [DayTempo]
     let coldRuns: [ColdRunPoint]
     /// The full speed, and what the dashed line is called.
     let fullSpeed: (bpm: Int, name: String)?
@@ -29,7 +29,7 @@ struct TempoMarks: ChartContent {
 
     /// The line charted, and behind a section's its whole song's.
     @ChartContentBuilder private var lines: some ChartContent {
-        ForEach(wholeSong, id: \.day) { point in
+        ForEach(wholeSongHeld, id: \.day) { point in
             LineMark(x: .value("Day", point.day, unit: .day), y: .value("BPM", point.bpm))
                 .foregroundStyle(by: .value("Run", TempoSeries.wholeSong))
             PointMark(x: .value("Day", point.day, unit: .day), y: .value("BPM", point.bpm))

@@ -19,17 +19,17 @@ struct SongSectionTempos: View {
 
     let song: String
     let sections: [Row]
-    /// The section played since the song's line last moved.
-    let heldSince: String?
+    /// The name of the section played since the song's line last moved.
+    let laterHeldSectionName: String?
     let chart: (TempoLine) -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            if let heldSince {
+            if let laterHeldSectionName {
                 // After a great chorus, a still line read as the app
                 // losing it.
                 Text(
-                    "Your latest runs in a row were of \(heldSince) on its own: \(song)'s line moves when you play it start to finish."
+                    "Your latest runs in a row were of \(laterHeldSectionName) on its own: \(song)'s line moves when you play it start to finish."
                 )
                 .fixedSize(horizontal: false, vertical: true)
             }
@@ -70,7 +70,7 @@ struct SongSectionTempos: View {
             .init(
                 line: TempoLine(song: harborRoad, sectionID: .solo), name: "Guitar Solo", bpm: 58),
         ],
-        heldSince: "Chorus"
+        laterHeldSectionName: "Chorus"
     ) { _ in }
     .frame(width: 812, alignment: .leading)
     .padding()
@@ -86,7 +86,7 @@ struct SongSectionTempos: View {
                 line: TempoLine(song: morningLight, sectionID: SectionID()), name: name,
                 bpm: 60 + index * 2)
         },
-        heldSince: nil
+        laterHeldSectionName: nil
     ) { _ in }
     .frame(width: 812, alignment: .leading)
     .padding()

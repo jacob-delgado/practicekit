@@ -32,7 +32,8 @@ struct BestTempoChart: View {
 
     var body: some View {
         ChartCard(
-            title: title, about: about, whatFillsIt: model.tempo.best.isEmpty ? whatFillsIt : nil
+            title: title, about: about,
+            whatFillsIt: model.tempo.heldEachDay.isEmpty ? whatFillsIt : nil
         ) {
             chart
         } values: {
@@ -69,7 +70,7 @@ struct BestTempoChart: View {
     private var chart: some View {
         Chart {
             TempoMarks(
-                held: model.tempo.best, wholeSong: model.tempo.wholeSong,
+                held: model.tempo.heldEachDay, wholeSongHeld: model.tempo.wholeSongHeldEachDay,
                 coldRuns: model.tempo.coldRuns, fullSpeed: fullSpeed.map { ($0, fullSpeedName) },
                 ableToPlayDay: model.tempo.ableToPlayDay,
                 pointedAt: hovered.flatMap { day in describe(day).map { (day, $0) } })
@@ -78,7 +79,8 @@ struct BestTempoChart: View {
         .chartSymbolScale(domain: TempoSeries.names, range: TempoSeries.shapes)
         .chartLegend(position: .bottom, alignment: .leading) { legend }
         .chartLegend(
-            model.tempo.coldRuns.isEmpty && model.tempo.wholeSong.isEmpty && fullSpeed == nil
+            model.tempo.coldRuns.isEmpty && model.tempo.wholeSongHeldEachDay.isEmpty
+                && fullSpeed == nil
                 ? .hidden : .visible
         )
         // Along the axis, not above it, where the Able to Play line's name
@@ -121,7 +123,8 @@ struct BestTempoChart: View {
                 ) { markAbleToPlay(song) }
             }
             SongSectionTempos(
-                song: song.name, sections: sectionRows, heldSince: model.tempo.sectionHeldSince,
+                song: song.name, sections: sectionRows,
+                laterHeldSectionName: model.tempo.laterHeldSectionName,
                 chart: show)
         }
     }
@@ -133,7 +136,7 @@ struct BestTempoChart: View {
         let charted = Set(model.tempo.coldRuns.map(ColdRunKind.init))
         return HStack(spacing: 16) {
             LegendEntry(name: TempoSeries.held, symbol: "circle.fill", color: .accentColor)
-            if !model.tempo.wholeSong.isEmpty {
+            if !model.tempo.wholeSongHeldEachDay.isEmpty {
                 LegendEntry(name: TempoSeries.wholeSong, symbol: "circle.fill", color: .gray)
             }
             ForEach(ColdRunKind.allCases.filter { charted.contains($0) }, id: \.self) {
@@ -153,14 +156,16 @@ struct BestTempoChart: View {
     /// less than the line.
     private var fastest: [DayTempo] {
         let held = Dictionary(
-            model.tempo.best.map { ($0.day, $0.bpm) }, uniquingKeysWith: { first, _ in first })
+            model.tempo.heldEachDay.map { ($0.day, $0.bpm) },
+            uniquingKeysWith: { first, _ in first })
         return model.tempo.fastestRuns.filter { $0.bpm > held[$0.day] ?? 0 }
     }
 
     /// The tempo axis, from every point charted and the full speed.
     private var axis: ClosedRange<Int> {
         let bpms =
-            (model.tempo.best + model.tempo.wholeSong).map(\.bpm) + model.tempo.coldRuns.map(\.bpm)
+            (model.tempo.heldEachDay + model.tempo.wholeSongHeldEachDay).map(\.bpm)
+            + model.tempo.coldRuns.map(\.bpm)
         // Never drawn without a point: the card says what fills it then.
         return TempoAxis.domain(bpms: bpms, fullSpeedBPM: fullSpeed) ?? 0...100
     }
@@ -169,7 +174,7 @@ struct BestTempoChart: View {
     /// oldest first.
     private var days: [Date] {
         Set(
-            (model.tempo.best + fastest + model.tempo.wholeSong).map(\.day)
+            (model.tempo.heldEachDay + fastest + model.tempo.wholeSongHeldEachDay).map(\.day)
                 + model.tempo.coldRuns.map(\.day) + model.tempo.coldRunsOverALoop
         )
         .sorted()
@@ -180,10 +185,10 @@ struct BestTempoChart: View {
         let line: TempoDay.Line =
             model.tempo.line?.sectionID == nil
             ? .wholeSong(coldRun: coldRun(on: day))
-            : .section(wholeSongBPM: model.tempo.wholeSong.first { $0.day == day }?.bpm)
+            : .section(wholeSongBPM: model.tempo.wholeSongHeldEachDay.first { $0.day == day }?.bpm)
         return TempoDay(
             inARow: AppSettings.rules.cleanToPass,
-            heldBPM: model.tempo.best.first { $0.day == day }?.bpm,
+            heldBPM: model.tempo.heldEachDay.first { $0.day == day }?.bpm,
             fastestBPM: model.tempo.fastestRuns.first { $0.day == day }?.bpm, line: line)
     }
 
