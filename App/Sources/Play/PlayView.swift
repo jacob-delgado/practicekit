@@ -98,7 +98,7 @@ struct PlayView: View {
                 playButton
                 // Named on screen, where a bare bar said nothing.
                 HStack(spacing: 6) {
-                    Text("Guitar in").accessibilityHidden(true)
+                    Text("Guitar in").fixedSize().accessibilityHidden(true)
                     ProgressView(value: Double(model.level))
                         .frame(width: 120)
                         .tint(model.level > 0.9 ? .yellow : .green)
@@ -116,8 +116,11 @@ struct PlayView: View {
                                 .onDisappear { pedals.cancelLearning() }
                         }
                 }
-                notice
             }
+            // Under the row, not in it: beside the button, the meter and
+            // Pedals… it had a sliver of the smallest window, a word to a
+            // line, and squeezed "Guitar in" to a letter to a line.
+            notice
             // Under the button that stopped the playing, where the eye is,
             // not at the foot of the page past the amp.
             played
@@ -249,12 +252,16 @@ private struct PedalsSheet: View {
     }
 }
 
-/// Play for a preview: the rig silent and off any input, with `setUp`
+/// Play for a preview, `width` wide (472, the page at the smallest
+/// window): the rig silent and off any input, in `state`, with `setUp`
 /// done.
 @MainActor
-private func playPreview(setUp: (PlayModel) -> Void = { _ in }) -> some View {
+private func playPreview(
+    width: CGFloat = 960, state: PlayModel.State = .stopped, setUp: (PlayModel) -> Void = { _ in }
+) -> some View {
     let library = PreviewLibrary.practiced()
-    let play = PlayModel(journal: library.journal, problems: library.problems, offline: true)
+    let play = PlayModel(
+        journal: library.journal, problems: library.problems, offline: true, state: state)
     setUp(play)
     return PlayView(
         model: play, along: PlayAlongModel(offline: true),
@@ -262,7 +269,7 @@ private func playPreview(setUp: (PlayModel) -> Void = { _ in }) -> some View {
         songs: PreviewLibrary.playableSongs, playSong: { _ in }, importSongs: {},
         startSession: {}
     )
-    .frame(width: 960, height: 760)
+    .frame(width: width, height: 760)
 }
 
 #Preview("Rig A, stopped") {
@@ -274,6 +281,10 @@ private func playPreview(setUp: (PlayModel) -> Void = { _ in }) -> some View {
         play.slot = 1
         play.toggle()
     }
+}
+
+#Preview("After the sound devices changed, the narrowest window") {
+    playPreview(width: 472, state: .stoppedByItself(.devicesChanged))
 }
 
 #Preview("My pedal's sound") {

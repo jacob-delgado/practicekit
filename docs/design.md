@@ -753,7 +753,8 @@ Turn Amp On.", naming the button that starts it again as it reads then
 (*Turn Amp On* or *Turn Sound On*). One not allowed the microphone
 says so beside *Open Privacy Settings*. Sound devices that change while
 it plays, input or output (headphones or an audio interface plugged in
-or out, AirPods connecting), stop it: the note at the top of Play says
+or out, AirPods connecting), stop it: the note at the top of Play, under the row
+of Turn Amp On and the level, with the page's width to itself, says
 so in the top button's words, "Your Mac's sound devices changed, so the
 amp stopped. Choose Turn Amp On to play again.", and the looper pauses
 with it in the same words. Nothing turns the amp on again by itself:
@@ -872,7 +873,9 @@ and lasts 1, 2 or 4 bars; *Overdub* adds a layer from the next loop start;
 The status line says what it waits for: "Waiting for the next bar…"
 before the first loop, "Waiting for the top of the loop…" before an
 overdub. *Undo* takes the newest off, or, during an overdub, armed or recording,
-cancels it, as on an RC or a Ditto; *Clear* empties it. VoiceOver hears
+cancels it, as on an RC or a Ditto; *Clear* empties it. Where the four
+don't fit side by side, as on Play at the smallest window, *Stop
+Looper* takes a line of its own under the others. VoiceOver hears
 it begin recording ("Recording") and each layer it finishes ("Looping 1
 bar, 2 layers."), as the person, playing, can't read the line that says
 so, and an overdub cancelled ("Overdub cancelled."), which changes no
