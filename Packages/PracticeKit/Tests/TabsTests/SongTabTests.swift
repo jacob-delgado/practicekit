@@ -119,16 +119,16 @@ struct SongTabTests {
             var forgotten = false
 
             // Act
-            let trashed = try SongTab.remove(tab, from: song, trash: trash.move) {
+            let removal = try SongTab.remove(tab, from: song, trash: trash.move) {
                 forgotten = true
             }
 
             // Assert
-            let name = "tab-\(tab.id.uuidString).musicxml"
+            let name = "Removed tab-\(tab.id.uuidString).musicxml"
             #expect(forgotten)
             #expect(try Self.files(in: song) == [])
             #expect(try Self.files(in: trash.folder) == [name])
-            #expect(trashed == trash.folder.appending(path: name))
+            #expect(removal == .trashed(trash.folder.appending(path: name)))
         }
     }
 
@@ -146,20 +146,60 @@ struct SongTabTests {
         }
     }
 
-    /// A Trash that won't take the file, as on a drive without one, leaves
-    /// it beside the song, unnamed, for Undo to name again.
-    @Test func aTabTheTrashWouldntTakeStaysBesideTheSongForUndo() throws {
+    /// A Trash that won't take the file, as on a drive without one.
+    private static func refusing(_ file: URL) throws -> URL { throw Refused() }
+
+    /// Where the Trash won't take the file, it's set aside beside the
+    /// song under a name Add Again doesn't read as a tab, so a song added
+    /// again doesn't bring back the tab removed.
+    @Test func aTabTheTrashWouldntTakeIsSetAsideWhereAddAgainDoesntLook() throws {
         try inSongFolder { song in
             // Arrange
             let tab = try Self.adoptedTab(in: song)
 
             // Act
-            let refusing: (URL) throws -> URL = { _ in throw Refused() }
-            let trashed = try SongTab.remove(tab, from: song, trash: refusing) {}
-            try SongTab.putBack(tab, from: trashed, in: song) {}
+            let removal = try SongTab.remove(tab, from: song, trash: Self.refusing) {}
 
             // Assert
-            #expect(trashed == nil)
+            let name = "Removed tab-\(tab.id.uuidString).musicxml"
+            #expect(removal == .setAside(song.appending(path: name)))
+            #expect(try Self.files(in: song) == [name])
+            #expect(SongTab.foundAgain(in: song) == nil)
+        }
+    }
+
+    @Test func aTabSetAsideIsPutBackByUndo() throws {
+        try inSongFolder { song in
+            // Arrange
+            let tab = try Self.adoptedTab(in: song)
+            let removal = try SongTab.remove(tab, from: song, trash: Self.refusing) {}
+
+            // Act
+            try SongTab.putBack(tab, from: removal, in: song) {}
+
+            // Assert
+            #expect(try SongTab.parts(of: tab, in: song).count == 1)
+            #expect(try Self.files(in: song) == ["tab-\(tab.id.uuidString).musicxml"])
+        }
+    }
+
+    /// Neither the Trash nor a new name beside the song: nothing is
+    /// removed, the journal still naming the tab, rather than a file Add
+    /// Again would bring back.
+    @Test func aTabThatCantBeTrashedNorSetAsideIsntRemoved() throws {
+        try inSongFolder { song in
+            // Arrange: a folder nothing can be renamed in
+            let tab = try Self.adoptedTab(in: song)
+            let files = FileManager.default
+            try files.setAttributes([.posixPermissions: 0o555], ofItemAtPath: song.path)
+            defer { try? files.setAttributes([.posixPermissions: 0o755], ofItemAtPath: song.path) }
+            var forgotten = false
+
+            // Act & Assert
+            #expect(throws: (any Error).self) {
+                try SongTab.remove(tab, from: song, trash: Self.refusing) { forgotten = true }
+            }
+            #expect(!forgotten)
             #expect(try SongTab.parts(of: tab, in: song).count == 1)
         }
     }
@@ -170,11 +210,11 @@ struct SongTabTests {
         try inSongFolderAndTrash { song, trash in
             // Arrange
             let tab = try Self.adoptedTab(in: song)
-            let trashed = try SongTab.remove(tab, from: song, trash: trash.move) {}
+            let removal = try SongTab.remove(tab, from: song, trash: trash.move) {}
             var kept = false
 
             // Act
-            try SongTab.putBack(tab, from: trashed, in: song) { kept = true }
+            try SongTab.putBack(tab, from: removal, in: song) { kept = true }
 
             // Assert
             #expect(kept)
@@ -187,14 +227,15 @@ struct SongTabTests {
         try inSongFolderAndTrash { song, trash in
             // Arrange
             let tab = try Self.adoptedTab(in: song)
-            let trashed = try SongTab.remove(tab, from: song, trash: trash.move) {}
+            let removal = try SongTab.remove(tab, from: song, trash: trash.move) {}
 
             // Act & Assert
             #expect(throws: Refused.self) {
-                try SongTab.putBack(tab, from: trashed, in: song) { throw Refused() }
+                try SongTab.putBack(tab, from: removal, in: song) { throw Refused() }
             }
             #expect(try Self.files(in: song) == [])
-            #expect(try Self.files(in: trash.folder) == ["tab-\(tab.id.uuidString).musicxml"])
+            #expect(
+                try Self.files(in: trash.folder) == ["Removed tab-\(tab.id.uuidString).musicxml"])
         }
     }
 
@@ -204,13 +245,12 @@ struct SongTabTests {
         try inSongFolderAndTrash { song, trash in
             // Arrange
             let tab = try Self.adoptedTab(in: song)
-            let trashed = try #require(
-                try SongTab.remove(tab, from: song, trash: trash.move) {})
-            try FileManager.default.removeItem(at: trashed)
+            let removal = try SongTab.remove(tab, from: song, trash: trash.move) {}
+            try FileManager.default.removeItem(at: try #require(removal.file))
             var kept = false
 
             // Act
-            try SongTab.putBack(tab, from: trashed, in: song) { kept = true }
+            try SongTab.putBack(tab, from: removal, in: song) { kept = true }
 
             // Assert
             #expect(kept)

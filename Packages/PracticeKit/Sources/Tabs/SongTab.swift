@@ -35,49 +35,89 @@ public enum SongTab {
         if let replaced, let old = Self.file(of: replaced, in: songFolder) { deleteUnnamed(old) }
     }
 
-    /// Removes the song's tab, `tab`: has the journal forget it with
-    /// `forget`, and only then moves its file to the Trash with `trash`,
-    /// which returns where it went there, for Undo to put it back
-    /// (``putBack(_:from:in:keep:)``). The file stays should `forget`
-    /// throw. Nil with no file to move, or when the Trash won't take it,
-    /// as on a drive without one: it stays beside the song, unnamed, for
-    /// Undo to name again.
-    public static func remove(
-        _ tab: AdoptedTab, from songFolder: URL, trash: (URL) throws -> URL,
-        forget: () throws -> Void
-    ) throws -> URL? {
-        try forget()
-        guard let file = file(of: tab, in: songFolder) else { return nil }
-        do {
-            return try trash(file)
-        } catch {
-            // Left beside the song: no tab names it, so nothing reads it
-            // until Undo names it again.
-            return nil
+    /// Where a removed tab's file went, for Undo to put it back from.
+    public enum Removal: Equatable, Sendable {
+        /// None was beside the song.
+        case noFile
+        /// Moved to the Trash, to this place there.
+        case trashed(URL)
+        /// Kept beside the song, as the Trash wouldn't take it (on a drive
+        /// without one), under a name Add Again doesn't read as a tab:
+        /// "Removed tab-<id>.gp".
+        case setAside(URL)
+
+        /// Where the file is now; nil with none.
+        public var file: URL? {
+            switch self {
+            case .noFile: nil
+            case .trashed(let file), .setAside(let file): file
+            }
         }
     }
 
-    /// Puts back `tab`, removed: moves its file from `trashed`, where it
-    /// went in the Trash, back beside the song in `songFolder`, then has
-    /// the journal name it again with `keep`. Should `keep` throw, the
-    /// file goes back to the Trash. With no file in the Trash, emptied
-    /// since, or nil, as the Trash never took it, the tab is named again
-    /// as it is: its file beside the song, or none, which the player says
-    /// it can't read, with Import Tab Again.
+    /// Removes the song's tab, `tab`: sets its file aside, has the journal
+    /// forget it with `forget`, and only then moves the file to the Trash
+    /// with `trash`, for Undo to put it back
+    /// (``putBack(_:from:in:keep:)``). Set aside first, no file the
+    /// journal forgot is ever left where Add Again would bring the tab
+    /// back. Throws, changing nothing, when the file can't be set aside or
+    /// `forget` throws.
+    public static func remove(
+        _ tab: AdoptedTab, from songFolder: URL, trash: (URL) throws -> URL,
+        forget: () throws -> Void
+    ) throws -> Removal {
+        guard let file = file(of: tab, in: songFolder) else {
+            try forget()
+            return .noFile
+        }
+        let files = FileManager.default
+        let setAside = songFolder.appending(path: setAsidePrefix + file.lastPathComponent)
+        try files.moveItem(at: file, to: setAside)
+        do {
+            try forget()
+        } catch {
+            do {
+                try files.moveItem(at: setAside, to: file)
+            } catch {
+                // Left set aside, the tab still named: the player says it
+                // can't read it, with Import Tab Again.
+            }
+            throw error
+        }
+        do {
+            return .trashed(try trash(setAside))
+        } catch {
+            // Refused, as on a drive without a Trash: kept where it is,
+            // which the player says, and Undo puts it back from there.
+            return .setAside(setAside)
+        }
+    }
+
+    /// What a removed tab's file kept beside the song is named before its
+    /// own name, so Add Again doesn't read it as a tab.
+    private static let setAsidePrefix = "Removed "
+
+    /// Puts back `tab`, removed: moves its file back beside the song in
+    /// `songFolder` from where `removal` left it, then has the journal
+    /// name it again with `keep`. Should `keep` throw, the file goes back
+    /// there. With no file where it went, the Trash emptied since, or
+    /// none removed, the tab is named again as it is: without its file,
+    /// which the player says it can't read, with Import Tab Again.
     public static func putBack(
-        _ tab: AdoptedTab, from trashed: URL?, in songFolder: URL, keep: () throws -> Void
+        _ tab: AdoptedTab, from removal: Removal, in songFolder: URL, keep: () throws -> Void
     ) throws {
         let files = FileManager.default
-        guard let trashed, files.fileExists(atPath: trashed.path(percentEncoded: false)) else {
+        guard let moved = removal.file, files.fileExists(atPath: moved.path(percentEncoded: false))
+        else {
             return try keep()
         }
-        let file = songFolder.appending(path: fileName(of: tab, kind: trashed.pathExtension))
-        try files.moveItem(at: trashed, to: file)
+        let file = songFolder.appending(path: fileName(of: tab, kind: moved.pathExtension))
+        try files.moveItem(at: moved, to: file)
         do {
             try keep()
         } catch {
             do {
-                try files.moveItem(at: file, to: trashed)
+                try files.moveItem(at: file, to: moved)
             } catch {
                 // Left beside the song, unnamed: a stray, as a file
                 // deleteUnnamed couldn't delete is.
