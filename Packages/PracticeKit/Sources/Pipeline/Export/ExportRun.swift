@@ -97,6 +97,8 @@ public struct ExportRun: Equatable, Sendable {
         /// The sheet was closed, or a copy begun, while a copy ran or
         /// stopped.
         case copying
+        /// Export Again was asked for where no song failed.
+        case nothingFailed
     }
 
     /// What the sheet shows, or showed last.
@@ -223,6 +225,32 @@ public struct ExportRun: Equatable, Sendable {
             mode = .finished(report, mixes: mixes)
         case .choosing, .finished:
             break
+        }
+    }
+
+    /// Whether the export's end offers Export Again: songs failed, each
+    /// said with what puts it right, then "export again"; the sheet open,
+    /// and no copy of its mixes running.
+    public var offersExportAgain: Bool {
+        switch mode {
+        case .finished(_, .ofSongs(.copying)), .finished(_, .ofSongs(.stopping)): false
+        case .finished(let report, _): isOpen && !report.problems.isEmpty
+        case .choosing, .exporting, .stopping: false
+        }
+    }
+
+    /// Begins exporting `songs`, those of the export ended that failed,
+    /// again, as Export Again does once a failure's cause is put right:
+    /// the mixes made stay, so only the rest are made. Refused where it
+    /// isn't offered (``offersExportAgain``).
+    public mutating func startAgain(songs: [String]) throws(Refusal) {
+        switch mode {
+        case .finished(_, .ofSongs(.copying)), .finished(_, .ofSongs(.stopping)):
+            throw .copying
+        case .finished where offersExportAgain:
+            mode = .exporting(Progress(song: songs.first ?? "", songCount: songs.count))
+        case .choosing, .exporting, .stopping, .finished:
+            throw .nothingFailed
         }
     }
 

@@ -231,6 +231,10 @@ The machines:
   over every mode. A many-song export's end copies its mixes into one
   folder (`ExportRun.Mixes.ofSongs`, `MixesCopy`): not copied, copying,
   stopping, copied, and again; the sheet stays open while it copies.
+  An end where songs failed offers Export Again (`offersExportAgain`,
+  `startAgain`): the songs that failed, as they are now in the window's
+  library (`exportAgain(current:)`; one gone since is said gone), with
+  the same choices, only what they miss made.
   Export is refused off the choices, closing while an export or a copy
   runs or stops, and a copy with none to make, all ruled out by the
   sheet's buttons (the
@@ -255,6 +259,6 @@ The machines:
   export first (`copyMixes(of:options:counted:into:)`), so one button
   and one copy serve both. The app's `ExportModel` keeps only the window's side: the
   choices, the count of what they make, and the sheet's buttons. Tests:
-  `ExportRunnerTests`, `ExportFailureTests`, `MixesCopyTests`,
-  `MixesCopyNeverReplacesTests`, `MadeMixesOfferTests`; UI tests:
-  `ExportUITests`.
+  `ExportRunnerTests`, `ExportFailureTests`, `ExportAgainTests`,
+  `MixesCopyTests`, `MixesCopyNeverReplacesTests`, `MadeMixesOfferTests`;
+  UI tests: `ExportUITests`.

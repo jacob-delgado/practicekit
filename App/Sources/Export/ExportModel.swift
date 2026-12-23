@@ -106,6 +106,17 @@ final class ExportModel {
         }
     }
 
+    /// The sheet's Export Again: the songs of the export ended that
+    /// failed, exported again as they are now among `songs`, the
+    /// library's, with its choices, only what they miss made.
+    func exportAgain(current songs: [Song]) {
+        do {
+            try runner.exportAgain(current: songs)
+        } catch {
+            Mistake.report("Export Again was refused off the sheet's buttons: \(error)")
+        }
+    }
+
     /// The sheet's Stop: the export ends once the mix in hand is made, or
     /// the copy of its mixes once the mix in hand is copied.
     func stop() {

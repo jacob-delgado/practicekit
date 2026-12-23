@@ -231,6 +231,11 @@ struct ExportSheet: View {
                     .disabled(true)
             case .finished(_, let mixes):
                 sendOn(mixes)
+                if model.run.offersExportAgain {
+                    // What each failure's sentence says to do once its
+                    // cause is put right.
+                    Button("Export Again") { model.exportAgain(current: songs) }
+                }
                 Button("Done") { model.close() }
                     .keyboardShortcut(.defaultAction)
             }

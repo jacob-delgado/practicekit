@@ -24,10 +24,13 @@ public final class ExportRunner {
     @ObservationIgnored private let exportSong: ExportSong
     /// The export running, which Stop cancels.
     @ObservationIgnored private var work: Task<Void, Never>?
-    /// The songs of the export last begun, and its choices: what Copy
-    /// Mixes To… copies the mixes of.
+    /// The songs of the export last begun, as Export Again last found
+    /// them, and its choices: what Copy Mixes To… copies the mixes of.
     @ObservationIgnored private var exported: (songs: [Song], options: SongExporter.Options) =
         ([], SongExporter.Options())
+    /// The songs of the export last ended that failed: what Export Again
+    /// exports again.
+    @ObservationIgnored private var failed: [Song.ID] = []
     /// The copy of its mixes running, which Stop cancels.
     @ObservationIgnored private var copyWork: Task<Void, Never>?
 
@@ -75,9 +78,33 @@ public final class ExportRunner {
         let mixes = songs.reduce(0) { $0 + (counted[$1.id] ?? 0) }
         try run.start(songs: songs.map(\.name), mixes: mixes)
         exported = (songs, options)
-        let work = Task { await export(songs, options: options, counted: counted) }
+        return begin(songs, counted: counted, gone: [])
+    }
+
+    /// Runs the export of `songs` the run has begun, with the export's
+    /// choices, saying first that `gone` are gone.
+    private func begin(
+        _ songs: [Song], counted: [Song.ID: Int], gone: [Song]
+    ) -> Task<Void, Never> {
+        let work = Task { await export(songs, counted: counted, gone: gone) }
         self.work = work
         return work
+    }
+
+    /// Exports the songs of the export ended that failed again, as they
+    /// are now among `current`, the library's songs, with its choices:
+    /// Export Again, once a failure's cause is put right, makes only
+    /// what they still miss, and says a song gone from `current` gone.
+    /// Returns the export's work, for a caller that waits for it to end.
+    /// Refused where no song failed (``ExportRun/startAgain(songs:)``).
+    @discardableResult
+    public func exportAgain(current: [Song]) throws(ExportRun.Refusal) -> Task<Void, Never> {
+        let now = Dictionary(current.map { ($0.id, $0) }) { first, _ in first }
+        let unexported = exported.songs.filter { failed.contains($0.id) }
+        let again = unexported.compactMap { now[$0.id] }
+        try run.startAgain(songs: again.map(\.name))
+        exported.songs = exported.songs.map { now[$0.id] ?? $0 }
+        return begin(again, counted: [:], gone: unexported.filter { now[$0.id] == nil })
     }
 
     /// Stops the export once the mix in hand is made, or the copy of its
@@ -95,10 +122,13 @@ public final class ExportRunner {
         try run.close()
     }
 
-    private func export(
-        _ songs: [Song], options: SongExporter.Options, counted: [Song.ID: Int]
-    ) async {
+    private func export(_ songs: [Song], counted: [Song.ID: Int], gone: [Song]) async {
+        let options = exported.options
         var report = ExportReport()
+        for song in gone {
+            report.add(problem: ExportFailure.songGone.explanation(for: song.name))
+        }
+        var failed = gone.map(\.id)
         var made = 0
         var isWhole = true
         for (index, song) in songs.enumerated() {
@@ -123,15 +153,18 @@ public final class ExportRunner {
                 report.add(
                     problem: ExportFailure(interrupted).explanation(
                         for: song.name, made: interrupted.kept, of: interrupted.total))
+                failed.append(song.id)
             } catch {
                 songMade = 0
                 report.add(problem: ExportFailure(error).explanation(for: song.name))
+                failed.append(song.id)
             }
             run.settle(song: index + 1, made: songMade, counted: counted[song.id] ?? 0)
             made += songMade
         }
         if !isWhole { report.stop() }
-        run.end(with: report, mixes: mixes(of: songs))
+        self.failed = failed
+        run.end(with: report, mixes: mixes(of: exported.songs))
         work = nil
     }
 
