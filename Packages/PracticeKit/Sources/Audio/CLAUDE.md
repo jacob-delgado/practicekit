@@ -8,7 +8,10 @@ applies; this names the state that lives here.
 
 - **Sound file playing** (`SoundPlayback`): `stopped` or
   `playing(sound)`; a sound's end stops it unless another started
-  since. Tests: `SoundPlaybackTests`.
+  since. Tests: `SoundPlaybackTests`. `SoundFilePlayer` plays the file
+  and says its end on the main actor, never once stopped or another
+  started. Tests: `SoundFilePlayerTests`, whose sound played to its end
+  runs only on a Mac with a sound output, which a CI runner may lack.
 - **Sounds in turn** (`SoundSequence`): no enum, as the task playing
   is the whole state. A new sequence, or `stop()`, ends the one
   playing, so sounds never overlap; its waits go through a seam a test
