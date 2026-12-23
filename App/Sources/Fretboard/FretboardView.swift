@@ -42,6 +42,10 @@ struct FretboardView: View {
     var squared: Set<String> = []
     /// The pentatonic the squares are added to, named in the key.
     var pentatonic: String?
+    /// Notes drawn as a dashed ring round the finger, by "string-fret":
+    /// a finger lifted just above its string, as the independence warm-up
+    /// lifts one while the rest stay down.
+    var lifted: Set<String> = []
     /// Whether a key under the board says what its marks mean.
     var showsKey = false
     /// How the strings are named at the left.
@@ -73,6 +77,7 @@ struct FretboardView: View {
         let shown: [FretboardKey.Mark?] = [
             notes.contains(where: \.isRoot) ? .home : nil,
             showsFingers ? .finger : nil,
+            lifted.isEmpty ? nil : .lifted,
             marked.isEmpty
                 ? nil : .makesTheMode(markedAre ?? "The note that makes the mode"),
             squared.isEmpty ? nil : .added(to: pentatonic),
@@ -264,6 +269,7 @@ struct FretboardView: View {
             x: center.x - radius, y: center.y - radius, width: radius * 2, height: radius * 2)
         let place = "\(note.string)-\(note.fret)"
         let isMarked = marked.contains(place)
+        let isLifted = lifted.contains(place)
         let color: Color = note.isRoot ? Self.home : isMarked ? .purple : .accentColor
         // The note that makes the mode is a diamond, so its shape says it as
         // well as its color.
@@ -281,6 +287,9 @@ struct FretboardView: View {
             context.stroke(shape, with: .color(color), lineWidth: 1)
         } else if note.fret == 0 {
             context.stroke(shape, with: .color(color), lineWidth: 2)
+        } else if isLifted {
+            context.stroke(
+                shape, with: .color(color), style: StrokeStyle(lineWidth: 1.5, dash: [3, 2]))
         } else {
             context.fill(shape, with: .color(color))
         }
@@ -302,7 +311,8 @@ struct FretboardView: View {
                         weight: .semibold)
                 )
                 .foregroundStyle(
-                    note.fret == 0 ? .primary : Self.ink(on: color, in: context.environment)),
+                    note.fret == 0 || isLifted
+                        ? .primary : Self.ink(on: color, in: context.environment)),
                 at: center)
         }
     }
