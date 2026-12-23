@@ -4,14 +4,18 @@ import AudioEngine
 /// What the looper says of itself: its status line, and the changes
 /// VoiceOver is told.
 extension LooperModel {
-    /// What the looper says in place of its status until the next Start
-    /// or Record.
+    /// What the looper says of a take or layers that went, until the next
+    /// Start or Record.
     enum Notice: Equatable {
         /// The input runs at another rate now, so the layers kept went.
         case layersLostToTheRate
+        /// Stop cut the first loop short, so nothing was kept.
+        case firstLoopCut
 
         var sentence: String {
             switch self {
+            case .firstLoopCut:
+                "Stopped before the first loop finished, so nothing was kept."
             case .layersLostToTheRate:
                 "The new sound device runs at another rate, so your layers can't play at the "
                     + "right speed and pitch: record them again."

@@ -903,7 +903,11 @@ Clear removes them."; Stop during an overdub ends it there and keeps
 it with them, as a looper punches out, the rest of its pass silent, for
 Undo to take off once it plays again, while Stop as an overdub waits for
 the loop's top cancels it and says nothing of it, as nothing was
-recorded. *Start Looper* plays them on from the loop's top, as a
+recorded. Stop as the first loop records leaves the looper off, as a
+loop not yet its length can't loop, and says so, on screen under *Start
+Looper* and to VoiceOver, until the next Start: "Stopped before the
+first loop finished, so nothing was kept." *Start Looper* plays the
+layers kept on from the loop's top, as a
 hardware looper does (the drums' bar starts there too), and *Clear*
 beside it lets them go; nothing recorded goes without
 Clear, but for choosing someone else to practice, as what one person

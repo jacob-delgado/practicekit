@@ -29,6 +29,9 @@ public enum LooperEngagement: Equatable, Sendable {
         case keeps(layers: Int)
         /// Nothing: no layer was finished.
         case keepsNothing
+        /// Nothing: the first loop was being recorded, which, its length
+        /// unfinished, can't loop.
+        case cutFirstLoop
     }
 
     /// Why the looper can't start, stop or be cleared.
@@ -74,13 +77,15 @@ public enum LooperEngagement: Equatable, Sendable {
     /// Stop takes the looper out of the rig at `phase`, with `layers`
     /// finished: it keeps them, stopped, and an overdub being recorded,
     /// which ends there, as a hardware looper punches out; one armed
-    /// recorded nothing. With none finished, it is off. The rig's own stop
-    /// is ``followRig(stops:playing:at:)``'s, which leaves the overdub out.
+    /// recorded nothing. With none finished, it is off, a first loop
+    /// being recorded cut short. The rig's own stop is
+    /// ``followRig(stops:playing:at:)``'s, which leaves the overdub out.
     public mutating func stop(at phase: LoopTrack.Phase, layers: Int) throws(Refusal) -> Stopping {
         guard isOn else { throw .alreadyOff }
         let kept = phase == .recording && layers > 0 ? layers + 1 : layers
         self = kept > 0 ? .stopped : .off
-        return kept > 0 ? .keeps(layers: kept) : .keepsNothing
+        if kept > 0 { return .keeps(layers: kept) }
+        return phase == .recording ? .cutFirstLoop : .keepsNothing
     }
 
     /// A stopped looper lets its layers go, and is off. In the rig, its

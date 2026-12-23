@@ -40,8 +40,9 @@ final class LooperModel {
     @ObservationIgnored private var polling: Task<Void, Never>?
     /// Follows the rig as it plays and stops, while the looper is in it.
     @ObservationIgnored private var following: Task<Void, Never>?
-    /// What the looper says in place of its status, until the next Start
-    /// or Record: why the layers it kept went.
+    /// What the looper says, until the next Start or Record, of a take
+    /// or layers that went: in place of its status while on, under Start
+    /// Looper while off.
     private(set) var notice: Notice?
 
     /// A looper for `play`'s rig, playing in its engine, or, `offline`,
@@ -132,6 +133,7 @@ final class LooperModel {
     /// recorded ending there among them; Clear lets them go.
     func stop() {
         guard isOn else { return }
+        notice = nil
         leaveTheRig()
         do {
             switch try engagement.stop(at: phase, layers: layers) {
@@ -142,6 +144,10 @@ final class LooperModel {
                 phase = .looping
             case .keepsNothing:
                 empty()
+            case .cutFirstLoop:
+                empty()
+                notice = .firstLoopCut
+                AccessibilityNotification.Announcement(Notice.firstLoopCut.sentence).post()
             }
         } catch {
             Mistake.report("The looper in the rig refused to stop: \(error)")
