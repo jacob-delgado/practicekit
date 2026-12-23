@@ -96,7 +96,7 @@ struct SessionHelpTests {
 
     @Test func aSlowDownOnASongWithNoTempoSaysItsShareOfFullSpeed() throws {
         // Arrange: a song no one has found or set a tempo for
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory()
         try journal.begin(
             FoundSong(
                 id: theSong, title: "A song", recordingSeconds: 180, stemsID: UUID(),

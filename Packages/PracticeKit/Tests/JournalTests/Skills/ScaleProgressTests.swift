@@ -9,7 +9,7 @@ struct ScaleProgressTests {
 
     @Test func aScaleIsPassedWhenEveryPartOfItsGateIs() throws {
         // Arrange
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory()
         let sam = try journal.addPerson(named: "Sam", role: .student)
 
         // Act: two parts on Monday, the last on Tuesday
@@ -31,7 +31,7 @@ struct ScaleProgressTests {
 
     @Test func passingAPartTwiceCountsItOnce() throws {
         // Arrange
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory()
         let sam = try journal.addPerson(named: "Sam", role: .student)
 
         // Act
@@ -46,7 +46,7 @@ struct ScaleProgressTests {
 
     @Test func eachPersonHasTheirOwnProgressAndItGoesWithThem() async throws {
         // Arrange
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory()
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let alex = try journal.addPerson(named: "Alex", role: .student)
         try journal.pass(
@@ -64,7 +64,7 @@ struct ScaleProgressTests {
 
     @Test func aScaleMarkedKnownGoesBackToThePartsItHad() throws {
         // Arrange: "one" passed, then every part at once ("I know this one")
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory()
         let sam = try journal.addPerson(named: "Sam", role: .student)
         try journal.pass("one", of: "A-minor", allParts: Self.gate, for: sam, at: Self.monday)
         for part in Self.gate {
@@ -81,7 +81,7 @@ struct ScaleProgressTests {
 
     @Test func aScaleMarkedKnownWithNothingBeforeIsForgotten() throws {
         // Arrange
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory()
         let sam = try journal.addPerson(named: "Sam", role: .student)
         for part in Self.gate {
             try journal.pass(part, of: "A-minor", allParts: Self.gate, for: sam, at: Self.monday)

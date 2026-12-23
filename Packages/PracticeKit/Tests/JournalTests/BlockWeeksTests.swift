@@ -374,9 +374,11 @@ extension BlockWeeksTests {
             weeks.map(\.metGoal) == [false, false, false, true] + Array(repeating: false, count: 8))
     }
 
-    /// Sam's forty days of practice, and Alex's one, in a journal.
+    /// Sam's forty days of practice, and Alex's one, in a journal: a long
+    /// history, its rules left unchecked after each save.
     private static func fortyDays() throws -> (journal: Journal, sam: Person) {
-        let journal = try Self.journal()
+        let journal = try Journal.uncheckedInMemory(knowing: songA, songB)
+        try journal.setSections(SongSections([verse, chorus]), of: songA)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let alex = try journal.addPerson(named: "Alex", role: .student)
         for offset in 0..<40 {

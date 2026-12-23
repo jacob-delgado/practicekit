@@ -20,7 +20,7 @@ struct SongTrashTests {
     ) throws -> (
         Journal, SongID
     ) {
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory()
         let song = SongID()
         let found = FoundSong(
             id: song, title: "Harbor Road", recordingSeconds: 214.5, stemsID: UUID())

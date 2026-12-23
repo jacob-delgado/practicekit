@@ -11,7 +11,7 @@ struct CardReviewTests {
 
     @Test func aCardStandsInTheBoxOfItsLastAnswer() throws {
         // Arrange
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory()
         let sam = try journal.addPerson(named: "Sam", role: .student)
 
         // Act: right into box 2, then wrong back to box 1
@@ -28,7 +28,7 @@ struct CardReviewTests {
 
     @Test func aCardAnsweredBeforeTheLookBackKeepsItsBoxAlone() throws {
         // Arrange
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory()
         let sam = try journal.addPerson(named: "Sam", role: .student)
         try journal.review(card: "circle-G", wasRight: true, box: 3, for: sam, at: Self.noon)
 
@@ -42,7 +42,7 @@ struct CardReviewTests {
 
     @Test func eachPersonStandsWithTheirOwnCards() throws {
         // Arrange: Alex answers the same card later
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory()
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let alex = try journal.addPerson(named: "Alex", role: .student)
         try journal.review(card: "circle-G", wasRight: true, box: 2, for: sam, at: Self.noon)
@@ -62,7 +62,7 @@ struct CardReviewTests {
 
     @Test func answersAreCountedForTheCardsAsked() throws {
         // Arrange: G twice, D once
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory()
         let sam = try journal.addPerson(named: "Sam", role: .student)
         try journal.review(card: "circle-G", wasRight: false, box: 1, for: sam, at: Self.noon)
         try journal.review(card: "circle-G", wasRight: true, box: 2, for: sam, at: Self.noon + 60)
@@ -77,7 +77,7 @@ struct CardReviewTests {
 
     @Test func removingAPersonRemovesTheirCardsAndAnswersAlone() async throws {
         // Arrange
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory()
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let alex = try journal.addPerson(named: "Alex", role: .student)
         for person in [sam, alex] {

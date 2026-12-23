@@ -10,7 +10,7 @@ struct CardAnswerTests {
 
     @Test func everyAnswerIsKeptInOrder() throws {
         // Arrange
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory()
         let sam = try journal.addPerson(named: "Sam", role: .student)
 
         // Act: G missed, then right; D right
@@ -27,7 +27,7 @@ struct CardAnswerTests {
 
     @Test func onlyTheIntervalsAnswersAreRead() throws {
         // Arrange: one answer today, one the day after
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory()
         let sam = try journal.addPerson(named: "Sam", role: .student)
         try journal.review(card: "circle-G", wasRight: true, box: 2, for: sam, at: Self.noon)
         try journal.review(

@@ -302,6 +302,18 @@ copies kept current so a screen reads a few rows instead of a history.
   person removal may use it.
 - Group sessions, reps and counted plays by their `day`, never by
   `calendar.startOfDay` of a time.
+- **Tests check the derived rows after every save.** The tests'
+  `Journal.inMemory(knowing:)` sets `afterSaving` (`JournalInvariants`
+  SPI) to run the rules that walk a history
+  (`walkingInvariantViolations()`, the summaries' fold among them) after
+  each save, and records each broken one as an issue of the test.
+  `uncheckedInMemory(knowing:)` is only for a long-history suite, where
+  a walk at every save is quadratic, and a test that writes what the
+  app never would on purpose, as a rule's own test does.
+  `DaySummaryPropertyTests` writes seeded random histories through every
+  write in data-model.md's derived-data table and compares the rows with
+  the shipped readers; `JOURNAL_PROPERTY_SEEDS=500 just test` runs more
+  seeds than the default 12, and a failing seed replays as its argument.
 
 ## State machines
 

@@ -11,7 +11,7 @@ struct PacedStepsTests {
 
     @Test func eachEndedStepKeepsItsPlannedAndActualSeconds() throws {
         // Arrange
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory()
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try journal.startSession(
             for: sam, song: nil, steps: [(.tune, 2), (.song, 3)], at: Self.noon)
@@ -31,7 +31,7 @@ struct PacedStepsTests {
 
     @Test func aStepIsPacedOnceItsSessionEndsWithItsTime() throws {
         // Arrange: tuning and a song; the song cut short
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory()
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try journal.startSession(
             for: sam, song: nil, steps: [(.tune, 2), (.song, 3)], at: Self.noon)

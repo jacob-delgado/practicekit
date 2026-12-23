@@ -37,7 +37,7 @@ struct SongTimeTests {
     @Test func aLongHistoryIsReadASliceAtATimeWithTheAppFreeBetween() async throws {
         // Arrange: more sessions and plays than a slice holds, the plays
         // all begun at one moment, past a slice's end
-        let journal = try Journal.inMemory(knowing: songA, songB)
+        let journal = try Journal.uncheckedInMemory(knowing: songA, songB)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         for index in 0..<301 {
             let began = Self.start + Double(index) * 100
@@ -66,7 +66,7 @@ struct SongTimeTests {
     func aPlayKeptWhileTheReadRunsIsInItsResultOnce(keptInTurn turn: Int) async throws {
         // Arrange: a full slice of Sam's 2 s plays of Song A, and a pause
         // landing in the read's turn `turn`: the 90 s play from 30,000 s
-        let journal = try Journal.inMemory(knowing: songA, songB)
+        let journal = try Journal.uncheckedInMemory(knowing: songA, songB)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         for index in 0..<1_000 {
             try journal.recordPlay(

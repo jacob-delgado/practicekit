@@ -11,7 +11,7 @@ struct SetlistTests {
 
     @Test func aSetlistKeepsItsSongsInOrderRepeatsIncluded() throws {
         // Arrange
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory()
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let setlist = try journal.addSetlist(named: "Friday", for: sam, at: Self.noon)
 
@@ -29,7 +29,7 @@ struct SetlistTests {
 
     @Test func aSetlistsSongsSetAgainTakeThePlaceOfTheOldOnes() throws {
         // Arrange
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory()
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let setlist = try journal.addSetlist(named: "Friday", for: sam, at: Self.noon)
         let songA = SongID()
@@ -46,7 +46,7 @@ struct SetlistTests {
 
     @Test func theSetlistWrittenToReadsItsNewSongsAtOnce() throws {
         // Arrange: Friday holding A, read
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory()
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let setlist = try journal.addSetlist(named: "Friday", for: sam, at: Self.noon)
         let songA = SongID()
@@ -71,7 +71,7 @@ struct SetlistTests {
 
     @Test func eachPersonHasTheirOwnSetlists() throws {
         // Arrange
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory()
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let alex = try journal.addPerson(named: "Alex", role: .student)
 
@@ -87,7 +87,7 @@ struct SetlistTests {
     /// changed around it: it may come back by Put Back.
     @Test func aSetlistHoldingASongInTheTrashCanStillBeChanged() throws {
         // Arrange: Friday holding A, B and C, with A and B in the Trash
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory()
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let setlist = try journal.addSetlist(named: "Friday", for: sam, at: Self.noon)
         let (songA, songB, songC, songD) = (SongID(), SongID(), SongID(), SongID())
@@ -108,7 +108,7 @@ struct SetlistTests {
     /// the setlist yet, is refused.
     @Test func aSongInTheTrashCantBeAddedToASetlist() throws {
         // Arrange
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory()
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let setlist = try journal.addSetlist(named: "Friday", for: sam, at: Self.noon)
         let (songA, songB) = (SongID(), SongID())
@@ -125,7 +125,7 @@ struct SetlistTests {
 
     @Test func setlistsAreListedOldestFirstAndCanBeRenamedAndRemoved() throws {
         // Arrange
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory()
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let second = try journal.addSetlist(named: "Second", for: sam, at: Self.noon + 60)
         let first = try journal.addSetlist(named: "First", for: sam, at: Self.noon)
@@ -140,7 +140,7 @@ struct SetlistTests {
 
     @Test func setlistsGoWithThePerson() async throws {
         // Arrange
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory()
         let sam = try journal.addPerson(named: "Sam", role: .student)
         _ = try journal.addPerson(named: "Alex", role: .student)
         try journal.addSetlist(named: "Friday", for: sam, at: Self.noon)

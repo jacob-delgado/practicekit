@@ -8,7 +8,7 @@ struct OnlineLookupsTests {
 
     @Test func aPersonNotYetAskedHasNoChoice() throws {
         // Arrange
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory()
 
         // Act
         let sam = try journal.addPerson(named: "Sam", role: .student)
@@ -19,7 +19,7 @@ struct OnlineLookupsTests {
 
     @Test func eachPersonChoosesForThemselvesAndCanChangeTheirMind() throws {
         // Arrange
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory()
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let alex = try journal.addPerson(named: "Alex", role: .student)
 

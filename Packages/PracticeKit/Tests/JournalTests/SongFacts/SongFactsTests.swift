@@ -19,7 +19,7 @@ struct SongFactsTests {
 
     @Test func aSongBegunIsListedOnceItsImportFinishes() throws {
         // Arrange
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory()
         let song = SongID()
         let stemsID = UUID()
         try journal.begin(Self.harborRoad(song, stemsID: stemsID), at: Self.noon)
@@ -40,7 +40,7 @@ struct SongFactsTests {
 
     @Test func aSongBegunAgainIsRefused() throws {
         // Arrange
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory()
         let song = SongID()
         try journal.begin(Self.harborRoad(song))
 
@@ -50,7 +50,7 @@ struct SongFactsTests {
 
     @Test func aSongFinishedTwiceStaysListed() throws {
         // Arrange
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory()
         let song = SongID()
         try journal.begin(Self.harborRoad(song))
         try journal.finish(song)
@@ -64,7 +64,7 @@ struct SongFactsTests {
 
     @Test func aSongNeverBegunCantBeFinished() throws {
         // Arrange
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory()
 
         // Act & Assert
         #expect(throws: Journal.Failure.songUnknown) { try journal.finish(SongID()) }
@@ -72,7 +72,7 @@ struct SongFactsTests {
 
     @Test func historyNamesNoSongStillImporting() throws {
         // Arrange
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory()
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let song = SongID()
         try journal.begin(Self.harborRoad(song))
@@ -85,7 +85,7 @@ struct SongFactsTests {
 
     @Test func historyNamesNoSongTheJournalDoesntKnow() throws {
         // Arrange
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory()
         let sam = try journal.addPerson(named: "Sam", role: .student)
 
         // Act & Assert
@@ -96,7 +96,7 @@ struct SongFactsTests {
 
     @Test func aSongImportedAgainPlaysItsNewTracksUnderThePersonsTitle() throws {
         // Arrange
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory()
         let song = SongID()
         try journal.begin(Self.harborRoad(song))
         try journal.finish(song)
@@ -119,7 +119,7 @@ struct SongFactsTests {
 
     @Test func aSongTheJournalDoesntKnowCantBeUpdatedOrRenamed() throws {
         // Arrange
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory()
         let song = SongID()
 
         // Act & Assert
@@ -133,7 +133,7 @@ struct SongFactsTests {
 
     @Test func aScanFinishesAnImportCutShortOnceItsFolderMovedIn() throws {
         // Arrange
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory()
         let song = SongID()
         try journal.begin(Self.harborRoad(song), at: Self.noon)
 
@@ -146,7 +146,7 @@ struct SongFactsTests {
 
     @Test func aScanBegunBeforeAnImportBeganLeavesItImporting() throws {
         // Arrange
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory()
         let song = SongID()
         try journal.begin(Self.harborRoad(song), at: Self.noon)
 
@@ -159,7 +159,7 @@ struct SongFactsTests {
 
     @Test func aScanWithoutASongsFolderLeavesItImporting() throws {
         // Arrange
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory()
         let song = SongID()
         try journal.begin(Self.harborRoad(song), at: Self.noon)
 
@@ -175,7 +175,7 @@ struct SongFactsTests {
     /// or one never begun, is left as it is.
     @Test func anAbandonedImportForgetsItsSongButNeverOneReady() throws {
         // Arrange
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory()
         let (importing, ready) = (SongID(), SongID())
         try journal.begin(Self.harborRoad(importing))
         try journal.begin(Self.harborRoad(ready))
@@ -197,7 +197,7 @@ struct SongFactsTests {
     /// speed; taking the confirmation back leaves the found.
     @Test func aSongKeepsTheTempoFoundAndTheOneConfirmedApart() throws {
         // Arrange
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory()
         let song = SongID()
         var found = Self.harborRoad(song)
         found.foundTempoBPM = 91.6
@@ -233,7 +233,7 @@ struct SongFactsTests {
     /// of it again, leaves the choice as it is.
     @Test func aSongKeepsTheKeyHeardAndTheOneChosenApart() throws {
         // Arrange
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory()
         let song = SongID()
         try journal.begin(Self.harborRoad(song))
         try journal.finish(song)
@@ -261,7 +261,7 @@ struct SongFactsTests {
 
     @Test func aSongTheJournalDoesntHaveReadyTakesNoKey() throws {
         // Arrange
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory()
         let song = SongID()
         try journal.begin(Self.harborRoad(song))
         let key = ModalScale(home: PitchClass(0), mode: .ionian)
@@ -278,7 +278,7 @@ struct SongFactsTests {
     /// which finds no tuning.
     @Test func aSongKeepsHowItWasRecordedThroughImportAgain() throws {
         // Arrange
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory()
         let song = SongID()
         try journal.begin(Self.harborRoad(song))
         try journal.finish(song)
@@ -305,7 +305,7 @@ struct SongFactsTests {
     @Test(arguments: GuitarSetup.capoFrets)
     func aBandsCapoOnAnyFretACapoGoesOnHoldsTogether(fret: Int) throws {
         // Arrange
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory()
         let song = SongID()
         try journal.begin(Self.harborRoad(song))
         try journal.finish(song)
@@ -320,7 +320,7 @@ struct SongFactsTests {
     @Test(arguments: [GuitarSetup.capoFrets.lowerBound - 1, GuitarSetup.capoFrets.upperBound + 1])
     func aBandsCapoOffTheFretsACapoGoesOnBreaksTheSongsFace(fret: Int) throws {
         // Arrange
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory()
         let song = SongID()
         try journal.begin(Self.harborRoad(song))
         try journal.finish(song)
@@ -334,7 +334,7 @@ struct SongFactsTests {
 
     @Test func aSongTheJournalDoesntHaveReadyTakesNoTuning() throws {
         // Arrange
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory()
         let song = SongID()
         try journal.begin(Self.harborRoad(song))
 
@@ -346,7 +346,7 @@ struct SongFactsTests {
 
     @Test func theSongsTitlesAreTheReadySongsAlone() throws {
         // Arrange
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory()
         let ready = SongID()
         let importing = SongID()
         try journal.begin(Self.harborRoad(ready))
@@ -365,7 +365,7 @@ struct SongFactsTests {
     /// one still importing, says it's gone rather than seem untitled.
     @Test func aSongIsNamedByTheTitleKeptOrSaidToBeGone() throws {
         // Arrange
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory()
         let (kept, importing) = (SongID(), SongID())
         try journal.begin(Self.harborRoad(kept))
         try journal.finish(kept)
@@ -383,7 +383,7 @@ struct SongFactsTests {
     /// every link to a song, those left empty among them.
     @Test func aSongImportingBesideHistoryHoldsTogether() throws {
         // Arrange
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory()
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let played = SongID()
         try journal.know(played)

@@ -26,7 +26,7 @@ struct ScaleFactsTests {
         // on day 5, then played from memory twelve times; his G-1 slipped
         // on day 2, its second part not passed again, then played five
         // times; Alex played Am-1 later than any of Sam's runs
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory()
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let alex = try journal.addPerson(named: "Alex", role: .student)
         for scale in ["Am-1", "G-1"] { try Self.pass(scale, for: sam, in: journal) }
@@ -61,7 +61,7 @@ struct ScaleFactsTests {
 
     @Test func aScaleNotPlayedFromMemoryHasNoRuns() throws {
         // Arrange
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory()
         let sam = try journal.addPerson(named: "Sam", role: .student)
         try journal.pass("one", of: "Am-1", allParts: Self.gate, for: sam, at: Self.monday)
 

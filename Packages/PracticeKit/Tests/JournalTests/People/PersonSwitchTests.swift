@@ -10,7 +10,7 @@ struct PersonSwitchTests {
     private let sam: Person
 
     init() throws {
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory()
         alex = try journal.addPerson(named: "Alex", role: .student)
         sam = try journal.addPerson(named: "Sam", role: .student)
     }

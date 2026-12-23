@@ -18,7 +18,7 @@ struct PracticedTimeTests {
 
     @Test func theTuningItsRunMeasuredIsLeftOut() throws {
         // Arrange
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory()
         let session = try Self.tuneThenSong(in: journal)
 
         // Act: three minutes tuning, ten on the song, one paused
@@ -32,7 +32,7 @@ struct PracticedTimeTests {
 
     @Test func aSessionThatOnlyTunedIsNoPractice() throws {
         // Arrange
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory()
         let session = try Self.tuneThenSong(in: journal)
 
         // Act: stopped two and a half minutes into tuning, which isn't
@@ -48,7 +48,7 @@ struct PracticedTimeTests {
     @Test func aSessionLeftOpenLeavesOutItsTuneStepsSpan() throws {
         // Arrange: three minutes tuning, then the song until a rep at ten
         // past, and the app quit
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory()
         let session = try Self.tuneThenSong(in: journal)
         let (tune, song) = (session.orderedSteps[0], session.orderedSteps[1])
         try journal.enter(tune, at: Self.noon)
@@ -68,7 +68,7 @@ struct PracticedTimeTests {
         // Arrange: four minutes from entering Tune to leaving it, then the
         // song until a rep at five past, three and a third minutes paused,
         // and the app quit
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory()
         let session = try Self.tuneThenSong(in: journal)
         let (tune, song) = (session.orderedSteps[0], session.orderedSteps[1])
         try journal.enter(tune, at: Self.noon)
@@ -88,7 +88,7 @@ struct PracticedTimeTests {
 
     @Test func aSessionFinishedWithoutItsRunLeavesOutItsTuneStepsSpan() throws {
         // Arrange: three minutes tuning, then ten on the song
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory()
         let session = try Self.tuneThenSong(in: journal)
         let (tune, song) = (session.orderedSteps[0], session.orderedSteps[1])
         try journal.enter(tune, at: Self.noon)

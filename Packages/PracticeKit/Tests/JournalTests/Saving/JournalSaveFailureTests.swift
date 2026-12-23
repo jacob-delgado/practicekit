@@ -25,7 +25,7 @@ struct JournalSaveFailureTests {
     private static let invalid = NSError(domain: NSCocoaErrorDomain, code: 1570)
 
     private static func journal(on store: Store) throws -> Journal {
-        try Journal(storage: .inMemory) {
+        try Journal.inMemory {
             if let failure = store.failure { throw failure }
         }
     }
@@ -118,7 +118,7 @@ struct JournalSaveFailureTests {
     @Test func aWriteThatThrowsPartWayKeepsNoneOfItsRows() throws {
         // Arrange: Sam being removed, so his session is refused once its
         // rows are in
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory()
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let alex = try journal.addPerson(named: "Alex", role: .student)
         try journal.beginRemoving(sam)
