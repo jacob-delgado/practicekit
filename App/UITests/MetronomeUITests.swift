@@ -182,7 +182,7 @@ final class MetronomeUITests: UITestCase {
         }
         let tapped =
             window.buttons["Tempo"].value as? String
-        window.buttons["Faster"].click()
+        window.buttons["Click Faster"].click()
         window.buttons["Beat 1: accent"].click()
         window.buttons["Beat 1: normal"].click()
 
