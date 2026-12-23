@@ -3,8 +3,8 @@ import Practice
 import SwiftUI
 import Theory
 
-/// The ear part of a mode's gate: five rounds the app plays and grades,
-/// the mode or its home's major or minor over a drone; four right passes.
+/// The ear part of a mode's gate: ten rounds the app plays and grades,
+/// the mode or its home's major or minor over a drone; nine right passes.
 struct EarCheckRow: View {
     let step: ScaleStep
     let isPassed: Bool
@@ -51,14 +51,17 @@ struct EarCheckRow: View {
         .accessibilityLabel("Ear check")
     }
 
+    /// How many rounds the check plays.
+    private var rounds: Int { check?.rounds.count ?? EarCheck.roundCount }
+
     private var status: String {
         switch check?.state {
         case .asking(let round, let right):
-            "Round \(round + 1) of \(check?.rounds.count ?? 5): which did you hear? \(right) right so far."
+            "Round \(round + 1) of \(rounds): which did you hear? \(right) right so far."
         case .done(let right) where right >= EarCheck.needed:
-            "Ear: \(right) of \(check?.rounds.count ?? 5) right. Passed."
+            "Ear: \(right) of \(rounds) right. Passed."
         case .done(let right):
-            "Ear: \(right) of \(check?.rounds.count ?? 5). Try again another day; it needs \(EarCheck.needed)."
+            "Ear: \(right) of \(rounds). Try again another day; it needs \(EarCheck.needed)."
         case nil:
             step.describe(.ear)
         }
@@ -124,25 +127,28 @@ private func earCheckPreview(passed: Bool, check: EarCheck? = nil) -> some View 
     earCheckPreview(passed: true)
 }
 
-/// A check whose rounds play the mode, then the major, in turn, answered
-/// `heard`, in order.
-private func earCheck(answered heard: [EarCheck.Sound]) -> EarCheck {
-    let rounds: [EarCheck.Sound] = [.mode, .majorOrMinor, .mode, .majorOrMinor, .mode]
-    return heard.reduce(EarCheck(rounds: rounds)) { $0.answering($1) }
+/// The rounds of a check that plays the mode, then the major, in turn.
+private let inTurn = (0..<EarCheck.roundCount).map {
+    $0.isMultiple(of: 2) ? EarCheck.Sound.mode : .majorOrMinor
 }
 
-#Preview("G Mixolydian, round 3 of 5, 2 right so far") {
-    earCheckPreview(passed: false, check: earCheck(answered: [.mode, .majorOrMinor]))
+/// A check playing `inTurn`, its first `right` rounds answered right and
+/// the `wrong` after them wrong.
+private func earCheck(right: Int, wrong: Int = 0) -> EarCheck {
+    let heard = inTurn.prefix(right + wrong).enumerated().map { index, sound in
+        index < right ? sound : (sound == .mode ? .majorOrMinor : .mode)
+    }
+    return heard.reduce(EarCheck(rounds: inTurn)) { $0.answering($1) }
 }
 
-#Preview("G Mixolydian, 4 of 5 right: passed") {
-    earCheckPreview(
-        passed: true,
-        check: earCheck(answered: [.mode, .majorOrMinor, .mode, .majorOrMinor, .majorOrMinor]))
+#Preview("G Mixolydian, round 3 of 10, 2 right so far") {
+    earCheckPreview(passed: false, check: earCheck(right: 2))
 }
 
-#Preview("G Mixolydian, 2 of 5 right: try another day") {
-    earCheckPreview(
-        passed: false,
-        check: earCheck(answered: [.majorOrMinor, .mode, .mode, .majorOrMinor, .majorOrMinor]))
+#Preview("G Mixolydian, 9 of 10 right: passed") {
+    earCheckPreview(passed: true, check: earCheck(right: 9, wrong: 1))
+}
+
+#Preview("G Mixolydian, 7 of 10 right: try another day") {
+    earCheckPreview(passed: false, check: earCheck(right: 7, wrong: 3))
 }

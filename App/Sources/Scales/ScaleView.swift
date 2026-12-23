@@ -229,7 +229,8 @@ struct ScaleView: View {
             "Play each part \(cleanToPass) times clean in a row, at its tempo or faster, counting each run with Clean or Miss"
         let row = " A miss starts the row again; a slower run or a rest leaves it where it is."
         guard step.gate.contains(.ear) else { return played + "." + row }
-        return played + ", and get \(EarCheck.needed) right in the ear check." + row
+        return played
+            + ", and get \(EarCheck.needed) of \(EarCheck.roundCount) right in the ear check." + row
     }
 
     @ViewBuilder

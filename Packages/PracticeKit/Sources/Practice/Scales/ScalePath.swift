@@ -100,7 +100,7 @@ public enum GatePart: String, CaseIterable, Sendable {
     /// leaning on the note that makes it and ending on home.
     case sound
     /// Telling a mode from its home's major or minor by ear, graded by the
-    /// app: 4 of 5 right.
+    /// app: 9 of 10 right.
     case ear
 
     /// What to play.
@@ -112,7 +112,8 @@ public enum GatePart: String, CaseIterable, Sendable {
         case .shape:
             "Shape: home to home and back at 60 BPM or faster, one note per click or two. Last run eyes closed, relaxed and even."
         case .sound: "Sound: one minute over the backing chords and the drone"
-        case .ear: "Ear: tell it from its home's major or minor, 4 of 5 right"
+        case .ear:
+            "Ear: tell it from its home's major or minor, \(EarCheck.needed) of \(EarCheck.roundCount) right"
         }
     }
 
@@ -188,7 +189,7 @@ extension ScaleStep {
             // major or minor (E♭ for D♯), so the two plainly share it.
             let plain = "\(home) \(yardstick == .major ? "major" : "natural minor")"
             return
-                "Ear: tell \(plain) from \(scale.name) over a drone, \(EarCheck.needed) of 5 right. The app checks it."
+                "Ear: tell \(plain) from \(scale.name) over a drone, \(EarCheck.needed) of \(EarCheck.roundCount) right. The app checks it."
         default:
             return part.title
         }
