@@ -1851,7 +1851,7 @@ suggestion the user takes is recorded.
 - **Songs PracticeKit has no details for**, folders in the library the
   practice history doesn't know (after it started afresh, or a song from
   another Mac or a Debug build), aren't listed: a notice above the
-  player bar says what comes back and what doesn't, "3 songs in your
+  player bar says what comes back and what doesn't, "Three songs in your
   library aren't listed: PracticeKit no longer has their details. Add
   Again lists them with their tracks. Their names come back only from
   mixes you exported; their sections, chords and lyrics, and any key,
@@ -1873,11 +1873,14 @@ suggestion the user takes is recorded.
   it starts without them; its help says so. Tracks an earlier
   PracticeKit made keep no gain in their tags, as it was kept in the
   history alone, and tracks already scaled can't give it back: for
-  those songs alone the notice adds "Its tracks were made by an earlier
-  PracticeKit, so it will play a little quieter until you import its
-  file again." (of several, "2 of them have tracks made by an earlier
-  PracticeKit, so they will play a little quieter until you import
-  their files again.").
+  those songs alone the notice adds "It may play a little quieter, as
+  an earlier PracticeKit made its tracks." (of several, "Two of them
+  may play a little quieter, as an earlier PracticeKit made their
+  tracks."), "may" as tracks that needed no lowering lost nothing, and
+  a count that begins a sentence spelled out. What brings them back is
+  in *Add Again*'s help, not the notice: importing the song's file
+  again, which brings a song still without a name in as a new song,
+  as an import finds a song by its title.
   While it adds, the notice counts the songs, "Adding 2 of 3 songs
   again…", with a bar and *Stop*, which offers the songs left again, as
   each song's tracks are read whole and a large library takes minutes;
