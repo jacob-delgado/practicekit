@@ -42,6 +42,16 @@ private struct WindowReporter: NSViewRepresentable {
     }
 }
 
+extension View {
+    /// Names the popover this view fills, for VoiceOver to say what opened
+    /// and for Apple's accessibility audit, which fails a popover with no
+    /// description: SwiftUI leaves a popover's own window without a name,
+    /// and a label on what it holds doesn't give it one.
+    func popoverNamed(_ name: String) -> some View {
+        background(WindowReader { $0.setAccessibilityLabel(name) })
+    }
+}
+
 #Preview("Behind a view, drawing nothing") {
     Text("The window this is in is read, and nothing more is drawn.")
         .padding()
