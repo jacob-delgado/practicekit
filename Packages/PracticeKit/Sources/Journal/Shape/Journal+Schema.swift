@@ -53,7 +53,8 @@ extension Journal {
         }
     }
 
-    /// Every column that stores an enum's raw value.
+    /// Every column that stores an enum's raw value, a rank's number
+    /// among them.
     private static let storedEnums: [JournalShape.StoredEnum] = [
         .init("Goal.itemKindValue", PracticeItemKind.self),
         .init("Goal.kindValue", Goal.Kind.self),
@@ -65,6 +66,8 @@ extension Journal {
         .init("PracticeSession.endingValue", PracticeSession.Ending.self),
         .init("PracticeSession.feelingValue", PracticeSession.Feeling.self),
         .init("QuizAnswer.outcomeValue", QuizOutcome.self),
+        .init("QuizAnswer.rank", QuizRank.self),
+        .init("QuizDayStanding.best", QuizRank.self),
         .init("QuizDayStanding.topicValue", QuizTopic.self),
         .init("QuizQuestionSummary.outcomeValue", QuizOutcome.self),
         .init("ReportSuggestion.answerValue", SuggestionAnswer.self),

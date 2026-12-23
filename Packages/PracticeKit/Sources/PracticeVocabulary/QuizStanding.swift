@@ -26,12 +26,13 @@ public enum QuizTopic: String, CaseIterable, Sendable, Codable, Comparable {
 }
 
 /// How hard a question is, and how far a student has come in a topic.
+/// The journal keeps a rank as its number, so each is written out.
 public enum QuizRank: Int, CaseIterable, Sendable, Codable, Comparable {
     case beginner = 1
-    case developing
-    case intermediate
-    case advanced
-    case expert
+    case developing = 2
+    case intermediate = 3
+    case advanced = 4
+    case expert = 5
 
     /// How the rank reads on screen.
     public var title: String {

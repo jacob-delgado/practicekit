@@ -28,7 +28,8 @@ public struct JournalShape: Sendable {
     public struct StoredEnum: Sendable {
         /// The model and column, as "Goal.kindValue".
         public let column: String
-        /// Every raw value the enum has.
+        /// Every raw value the enum has: a string as it is, a number with
+        /// its case ("1=beginner").
         public let rawValues: [String]
 
         /// The column `column` storing `type`'s raw values.
@@ -36,6 +37,15 @@ public struct JournalShape: Sendable {
         where Stored.RawValue == String {
             self.column = column
             rawValues = type.allCases.map(\.rawValue)
+        }
+
+        /// The column `column` storing `type`'s numbers, each listed with
+        /// its case, as a number alone names none: a case renumbered, or
+        /// two swapped, would read back a stored row as another.
+        public init<Stored: CaseIterable & RawRepresentable>(_ column: String, _ type: Stored.Type)
+        where Stored.RawValue == Int {
+            self.column = column
+            rawValues = type.allCases.map { "\($0.rawValue)=\($0)" }
         }
     }
 

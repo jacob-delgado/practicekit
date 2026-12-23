@@ -504,6 +504,8 @@ enum Person.roleValue: student, teacher
 enum PracticeSession.endingValue: finished, stopped, interrupted
 enum PracticeSession.feelingValue: tooHard, aboutRight, tooEasy
 enum QuizAnswer.outcomeValue: right, wrong, unanswered
+enum QuizAnswer.rank: 1=beginner, 2=developing, 3=intermediate, 4=advanced, 5=expert
+enum QuizDayStanding.best: 1=beginner, 2=developing, 3=intermediate, 4=advanced, 5=expert
 enum QuizDayStanding.topicValue: fretboard, keysAndScales, circleOfFifths, chords, earTraining
 enum QuizQuestionSummary.outcomeValue: right, wrong, unanswered
 enum RepRecord.coverageValue: song, section, loop, click
