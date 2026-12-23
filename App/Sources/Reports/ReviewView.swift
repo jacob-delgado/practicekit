@@ -368,10 +368,13 @@ private struct UnreadableReport: View {
     }
 
     /// Check for Updates… for a newer version's report, where the app has
-    /// it; nothing for an older one's, which its person shares again.
+    /// it, pressed by Return as the page's only way on; nothing for an
+    /// older one's, which its person shares again.
     private func actions(for otherVersion: PracticeReport.OtherVersion) -> [EmptyStateView.Action] {
         guard case .newer = otherVersion, let checkForUpdates else { return [] }
-        return [.init(title: "Check for Updates…", perform: checkForUpdates)]
+        return [
+            .init(title: "Check for Updates…", shortcut: .defaultAction, perform: checkForUpdates)
+        ]
     }
 }
 
