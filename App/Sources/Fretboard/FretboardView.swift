@@ -42,9 +42,9 @@ struct FretboardView: View {
     var squared: Set<String> = []
     /// The pentatonic the squares are added to, named in the key.
     var pentatonic: String?
-    /// Notes drawn as a dashed ring round the finger, by "string-fret":
-    /// a finger lifted just above its string, as the independence warm-up
-    /// lifts one while the rest stay down.
+    /// Notes whose finger is ringed by dashes, by "string-fret": the one
+    /// that lifts a little off its fret, then goes back down, as the
+    /// independence warm-up has one do while the rest stay down.
     var lifted: Set<String> = []
     /// Whether a key under the board says what its marks mean.
     var showsKey = false
@@ -161,7 +161,7 @@ struct FretboardView: View {
             x: layout.x(fretLine: frets.lowerBound), y: layout.y(string: 1),
             width: layout.x(fretLine: frets.upperBound) - layout.x(fretLine: frets.lowerBound),
             height: layout.y(string: 6) - layout.y(string: 1))
-        context.fill(Path(neck), with: .color(.secondary.opacity(0.08)))
+        context.fill(Path(neck), with: Self.neckTint)
         for fret in frets {
             var line = Path()
             line.move(to: CGPoint(x: layout.x(fretLine: fret), y: neck.minY))
@@ -258,6 +258,21 @@ struct FretboardView: View {
         }
     }
 
+    /// The dashed ring round the finger that lifts, on the board's own
+    /// background, which the string stops at.
+    private func drawLiftingRing(
+        around center: CGPoint, radius: CGFloat, color: Color, in context: inout GraphicsContext
+    ) {
+        let ring = radius * FretboardLayout.homeRing
+        let halo = Path(
+            ellipseIn: CGRect(
+                x: center.x - ring, y: center.y - ring, width: ring * 2, height: ring * 2))
+        context.fill(halo, with: .style(.background))
+        context.fill(halo, with: Self.neckTint)
+        context.stroke(
+            halo, with: .color(color), style: StrokeStyle(lineWidth: 1.5, dash: [3, 2]))
+    }
+
     private func drawNote(
         _ note: FretNote, in context: inout GraphicsContext, _ layout: FretboardLayout,
         as dot: FretboardLayout.Dot
@@ -288,8 +303,9 @@ struct FretboardView: View {
         } else if note.fret == 0 {
             context.stroke(shape, with: .color(color), lineWidth: 2)
         } else if isLifted {
-            context.stroke(
-                shape, with: .color(color), style: StrokeStyle(lineWidth: 1.5, dash: [3, 2]))
+            // Down like the rest, as the exercise starts.
+            drawLiftingRing(around: center, radius: radius, color: color, in: &context)
+            context.fill(shape, with: .color(color))
         } else {
             context.fill(shape, with: .color(color))
         }
@@ -311,8 +327,7 @@ struct FretboardView: View {
                         weight: .semibold)
                 )
                 .foregroundStyle(
-                    note.fret == 0 || isLifted
-                        ? .primary : Self.ink(on: color, in: context.environment)),
+                    note.fret == 0 ? .primary : Self.ink(on: color, in: context.environment)),
                 at: center)
         }
     }
@@ -335,6 +350,9 @@ extension FretboardView {
 
     /// How much of its color a faded note's dot is filled with.
     static let fadedFill = 0.25
+
+    /// The neck's own shade, over the window's background.
+    private static let neckTint = GraphicsContext.Shading.color(.secondary.opacity(0.08))
 
     /// Home's orange: the system's in the dark appearance; darker in the
     /// light one, where the system's measured 2.1:1 against the board, under

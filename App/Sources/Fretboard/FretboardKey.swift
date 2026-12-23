@@ -10,7 +10,8 @@ struct FretboardKey: View {
     /// A mark the board can show.
     enum Mark: Hashable {
         case home, finger
-        /// A dashed ring: a finger lifted just above its string.
+        /// A dashed ring round a finger: the one that lifts a little off
+        /// its fret, then goes back down.
         case lifted
         /// A diamond: the note, or notes, a mode changes from its home's
         /// major or minor.
@@ -31,7 +32,8 @@ struct FretboardKey: View {
             switch self {
             case .home: "Home note (root)"
             case .finger: "Finger: 1 index, 2 middle, 3 ring, 4 pinky"
-            case .lifted: "Dashed: the finger lifted, just above its string"
+            case .lifted:
+                "Dashed ring: the finger that lifts a little off its fret, then goes back down"
             case .makesTheMode(let words): words
             case .added(let pentatonic): "Added to \(pentatonic ?? "the pentatonic")"
             case .lit(let words): words
@@ -129,8 +131,16 @@ struct FretboardKey: View {
                         .foregroundStyle(FretboardView.ink(on: .accentColor, in: environment))
                 }
         case .lifted:
+            // A finger's dot in its dashed ring, as much smaller as the
+            // board draws it.
             Circle().strokeBorder(
-                Color.accentColor, style: StrokeStyle(lineWidth: 1.5, dash: [3, 2]))
+                Color.accentColor, style: StrokeStyle(lineWidth: 1.5, dash: [3, 2])
+            )
+            .overlay {
+                Circle().fill(Color.accentColor)
+                    .frame(
+                        width: 14 / FretboardLayout.homeRing, height: 14 / FretboardLayout.homeRing)
+            }
         case .makesTheMode: Diamond().fill(.purple)
         case .added: RoundedRectangle(cornerRadius: 3).fill(Color.accentColor)
         case .lit: Circle().fill(Color.accentColor)
