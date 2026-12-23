@@ -74,22 +74,28 @@ struct PlaybackCommands: Commands {
         Binding(get: { player?.focus }, set: { playerWithoutASheet?.focus = $0 })
     }
 
-    /// Whether the player in front shows a lane for each stem.
+    /// Whether the player in front shows the song's chords; changed only
+    /// with no sheet over it, as the menu's other items for the song.
     private var showsChords: Binding<Bool> {
         Binding(
-            get: { player?.chordLane.isShown ?? false }, set: { player?.chordLane.isShown = $0 })
+            get: { player?.chordLane.isShown ?? false },
+            set: { playerWithoutASheet?.chordLane.isShown = $0 })
     }
 
     private var showsTab: Binding<Bool> {
-        Binding(get: { player?.tabLane.isShown ?? false }, set: { player?.tabLane.isShown = $0 })
+        Binding(
+            get: { player?.tabLane.isShown ?? false },
+            set: { playerWithoutASheet?.tabLane.isShown = $0 })
     }
 
     private var showsNotes: Binding<Bool> {
-        Binding(get: { player?.showsNotes ?? false }, set: { player?.showsNotes = $0 })
+        Binding(
+            get: { player?.showsNotes ?? false }, set: { playerWithoutASheet?.showsNotes = $0 })
     }
 
     private var showsLyrics: Binding<Bool> {
-        Binding(get: { player?.showsLyrics ?? false }, set: { player?.showsLyrics = $0 })
+        Binding(
+            get: { player?.showsLyrics ?? false }, set: { playerWithoutASheet?.showsLyrics = $0 })
     }
 
     /// The mixer's No guitar: the guitar part off for playing it yourself.
@@ -102,8 +108,10 @@ struct PlaybackCommands: Commands {
             })
     }
 
+    /// Whether the player in front shows a lane for each stem.
     private var showsStems: Binding<Bool> {
-        Binding(get: { player?.showsStems ?? false }, set: { player?.showsStems = $0 })
+        Binding(
+            get: { player?.showsStems ?? false }, set: { playerWithoutASheet?.showsStems = $0 })
     }
 
     var body: some Commands {
@@ -113,8 +121,10 @@ struct PlaybackCommands: Commands {
             let click = Click(metronome: metronome, focused: player)
             Button(click.isRunning ? "Stop the Click" : "Start the Click") { click.toggle() }
                 .keyboardShortcut("k", modifiers: .command)
-            Button("Move Accent") { player?.moveAccent() }
-                .disabled(player?.hasBeats != true || player?.songClick.isOn != true)
+            Button("Move Accent") { playerWithoutASheet?.moveAccent() }
+                .disabled(
+                    playerWithoutASheet?.hasBeats != true
+                        || playerWithoutASheet?.songClick.isOn != true)
             // Dimmed at the slowest and fastest tempo a person sets, as
             // the bar's − and + are.
             let tempo = click.shownMetronome?.settings.tempoBPM
@@ -262,30 +272,32 @@ struct PlaybackCommands: Commands {
             .keyboardShortcut("i", modifiers: [.command, .option])
             .disabled(mixerShown == nil)
             Divider()
+            // The song's lanes, panels and zoom, dimmed under its sheets
+            // as the Playback menu's items for it are.
             Toggle("Show Each Instrument", isOn: showsStems)
                 .keyboardShortcut("l", modifiers: [.command, .shift])
-                .disabled(player == nil)
+                .disabled(playerWithoutASheet == nil)
             Toggle("Show Chords", isOn: showsChords)
                 .keyboardShortcut("c", modifiers: [.command, .control])
-                .disabled(player == nil)
+                .disabled(playerWithoutASheet == nil)
             Toggle("Show Tab", isOn: showsTab)
                 .keyboardShortcut("t", modifiers: [.command, .control])
-                .disabled(player == nil)
+                .disabled(playerWithoutASheet == nil)
             Toggle("Show Notes", isOn: showsNotes)
                 .keyboardShortcut("n", modifiers: [.command, .control])
-                .disabled(player == nil)
+                .disabled(playerWithoutASheet == nil)
             Toggle("Show Lyrics", isOn: showsLyrics)
                 .keyboardShortcut("l", modifiers: [.command, .option])
-                .disabled(player == nil)
-            Button("Zoom In") { player?.zoomIn() }
+                .disabled(playerWithoutASheet == nil)
+            Button("Zoom In") { playerWithoutASheet?.zoomIn() }
                 .keyboardShortcut("=", modifiers: .command)
-                .disabled(player == nil)
-            Button("Zoom Out") { player?.zoomOut() }
+                .disabled(playerWithoutASheet == nil)
+            Button("Zoom Out") { playerWithoutASheet?.zoomOut() }
                 .keyboardShortcut("-", modifiers: .command)
-                .disabled(player == nil)
-            Button("Whole Song") { player?.zoomToFit() }
+                .disabled(playerWithoutASheet == nil)
+            Button("Whole Song") { playerWithoutASheet?.zoomToFit() }
                 .keyboardShortcut("0", modifiers: .command)
-                .disabled(player == nil)
+                .disabled(playerWithoutASheet == nil)
             Divider()
         }
     }
