@@ -20,7 +20,7 @@ final class FlashCardUITests: UITestCase {
         ).firstMatch
 
         // Act: open the Fretboard deck
-        app.radioButtons["Fretboard"].click()
+        app.chooseDeck("Fretboard")
 
         // Assert: its question, its place alone on the neck, its note
         // hidden, and lesson 1's natural notes nameless meanwhile
@@ -71,7 +71,7 @@ final class FlashCardUITests: UITestCase {
     func testTheCardsMenuAnswersACardAndEachDeckButtonOpensItsDeck() throws {
         // Arrange
         let app = openLearn()
-        app.radioButtons["Fretboard"].click()
+        app.chooseDeck("Fretboard")
         XCTAssertTrue(app.buttons["Show Answer"].appears(within: 5))
         let cards = app.menuBars.menuBarItems["Cards"]
 
@@ -90,7 +90,7 @@ final class FlashCardUITests: UITestCase {
         XCTAssertTrue(app.buttons["Show Answer"].appears(within: 5))
 
         // Act: the Chord Notes deck
-        app.radioButtons["Chord Notes"].click()
+        app.chooseDeck("Chord Notes")
 
         // Assert: an open chord's notes asked, not a scale's
         let chordNotes = app.staticTexts.matching(
@@ -101,7 +101,7 @@ final class FlashCardUITests: UITestCase {
         XCTAssertTrue(chordNotes.firstMatch.appears(within: 5))
 
         // Act: the Intervals deck
-        app.radioButtons["Intervals"].click()
+        app.chooseDeck("Intervals")
 
         // Assert: an interval asked, by ear or by size
         let interval = app.staticTexts.matching(
@@ -119,7 +119,7 @@ final class FlashCardUITests: UITestCase {
     func testADeckCountsItsCardsAndEndsWithGoAgain() throws {
         // Arrange: the Which Mode deck, whose count doesn't follow the page
         let app = openLearn()
-        app.radioButtons["Which Mode"].click()
+        app.chooseDeck("Which Mode")
         let first = app.staticTexts.matching(
             NSPredicate(
                 format: "label BEGINSWITH %@ OR value BEGINSWITH %@", "Card 1 of ", "Card 1 of ")
@@ -169,7 +169,7 @@ final class FlashCardUITests: UITestCase {
         XCTAssertTrue(app.buttons["Clean"].appears(within: 10))
         let sidebar = app.outlines["Songs"]
         sidebar.staticTexts["Theory and Cards"].click()
-        app.radioButtons["Fretboard"].click()
+        app.chooseDeck("Fretboard")
         XCTAssertTrue(app.buttons["Show Answer"].appears(within: 5))
 
         // Act: Return on the card
@@ -212,7 +212,7 @@ final class FlashCardUITests: UITestCase {
     func testWhichModeCardsAreHeardAndAnswered() throws {
         // Arrange
         let app = openLearn()
-        app.radioButtons["Which Mode"].click()
+        app.chooseDeck("Which Mode")
         // The deck is in an order of the day: by ear, on a home and sound
         // drawn for the showing, or what makes a mode
         let prompt = app.staticTexts.matching(
