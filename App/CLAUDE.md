@@ -104,6 +104,15 @@ package's Journal module, where its transitions are tested).
   land beside the new journal's. Every write of an update stands on its
   own, so the next begins from the start. A new page that reads those
   sums waits too.
+- **A model that reads those sums waits while they update**, wherever
+  it reads: in its page's `.task`, or in `readAgain()` after Try
+  Again's work, which reads every page while their views wait. The
+  journal throws `derivedFactsUpdating` for such a read, and the banner
+  hears it as `LibraryProblems.JournalFailure.updating`
+  (`OpenLibrary.journalFailure`): never said, nothing to try again, the
+  model keeping what it showed. Its page reads again as it shows once
+  the update ends. Read them only through `problems.attempt` or
+  `problems.read`, so a new reader waits the same way.
 - **The host holds `journal.lock`** in the app's own folder for as
   long as the app runs, so a second copy says the journal is open
   elsewhere instead of opening it.
@@ -116,7 +125,8 @@ package's Journal module, where its transitions are tested).
   `PracticeHistoryUpdateUITests`, each set up by
   `PRACTICEKIT_UI_TEST_JOURNAL` (`FixtureLibrary.journal`:
   `unopenable`, `save-fails`, `earlier-version`, `kept-in-library`,
-  `practice-history-out-of-date`).
+  `practice-history-out-of-date`,
+  `practice-history-out-of-date-read-fails`).
 
 ## Who's practicing
 

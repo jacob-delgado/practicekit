@@ -174,6 +174,9 @@ public final class LibraryProblems {
         /// The journal refused the change as invalid, and would again:
         /// nothing of it was kept, and the journal carries on.
         case refusedAsInvalid
+        /// What the journal derives from a person's history is being
+        /// updated: a read of it waits for the update, as its page does.
+        case updating
         /// Any other of the journal's failures.
         case other
     }
@@ -328,6 +331,9 @@ public final class LibraryProblems {
         if problem.isRead, let owner = problem.owner, owner != practicing { return }
         if let owner = problem.owner, removedOwners.contains(owner.id) { return }
         let journalFailure = journalFailure(error)
+        // Nothing failed: the read waits for the journal's update, as its
+        // page does, and reads again as the page shows once more.
+        if journalFailure == .updating { return }
         // Nothing can do it: the journal's screen says what it lost, and
         // work made under a journal since closed holds that journal.
         let isClosed = isJournalClosed || begun.opening < journalOpenings

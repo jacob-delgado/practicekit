@@ -14,10 +14,12 @@ final class OpenLibrary {
 
     /// How `error` failed in the journal, nil when it isn't one of the
     /// journal's: a change the store refused as invalid would be refused
-    /// again, so nothing offers to try it again.
+    /// again, so nothing offers to try it again; a read of what the
+    /// journal derives while it updates it waits, as its page does.
     static func journalFailure(_ error: any Error) -> LibraryProblems.JournalFailure? {
         switch error as? Journal.Failure {
         case .notSaved: .refusedAsInvalid
+        case .derivedFactsUpdating: .updating
         case .some: .other
         case nil: nil
         }

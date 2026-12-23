@@ -100,6 +100,45 @@ final class PracticeHistoryUpdateUITests: UITestCase {
             "Today offers Start Session once the update ends")
     }
 
+    /// The glue of a read's wait into the banner (`OpenLibrary.journalFailure`,
+    /// whose `.updating` `JournalProblemsTests` pins unsaid): launched
+    /// with Sam's practice history out of date and a read that fails
+    /// once, Try Again on the banner works while Today says the update
+    /// is under way, and reading every page again then says no page
+    /// couldn't be read: each waits for the update, as its page does.
+    /// Once the update goes on, Today shows itself, Start Session with
+    /// it.
+    @MainActor
+    func testTryAgainWhileThePracticeHistoryUpdatesLeavesThePagesWaiting() throws {
+        // Arrange
+        var library = FixtureLibrary(songs: ["Song A"])
+        library.journal = .practiceHistoryOutOfDateReadFails
+        let app = library.launch()
+        let updating = Self.text("Updating Your Practice History…", in: app)
+        XCTAssertTrue(updating.appears(within: 10), "Today says the update is under way")
+        let banner = app.descendants(matching: .any)["Library problem"]
+        XCTAssertTrue(banner.appears(within: 5), "the banner says the test's read failed")
+
+        // Act: Try Again, which reads every page again
+        banner.buttons["Try Again"].click()
+
+        // Assert: nothing said, and Today still waits
+        XCTAssertTrue(banner.disappears(within: 5), "the banner goes, saying nothing")
+        XCTAssertTrue(updating.exists, "Today still waits for the update")
+        try app.auditAccessibility()
+
+        // Act: let the update go on
+        app.menuBars.menuBarItems["File"].click()
+        app.menuItems["Let the Practice History Update"].click()
+
+        // Assert: Today shows itself, Start Session with it, and nothing said
+        XCTAssertTrue(updating.disappears(within: 10), "the update ends")
+        XCTAssertTrue(
+            app.buttons["Start Session"].firstMatch.appears(within: 5),
+            "Today offers Start Session once the update ends")
+        XCTAssertFalse(banner.exists, "no page said it couldn't be read")
+    }
+
     /// What a failed update says is safe, and still works.
     private static let nothingLost =
         "Nothing you've practiced is lost, and your songs still play from the sidebar."

@@ -245,4 +245,8 @@ enum JournalSetUp: String {
     /// an earlier build's would be: its first update fails, and the next
     /// waits at each turn until File › Let the Practice History Update.
     case practiceHistoryOutOfDate = "practice-history-out-of-date"
+    /// The practice history of the person practicing is out of date, and
+    /// its update waits at each turn until File › Let the Practice
+    /// History Update; a read fails once at launch, its Try Again working.
+    case practiceHistoryOutOfDateReadFails = "practice-history-out-of-date-read-fails"
 }
