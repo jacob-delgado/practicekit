@@ -312,9 +312,9 @@ extension Journal {
 
     /// The days that begin in `interval` in `calendar` and count as
     /// practice for `person`, and whether each was full or short: a day
-    /// with a finished session, however short, or playing counted as
-    /// practice, each on the day it counts for; and a lesson day, which is
-    /// full.
+    /// with a finished session that has practice in it, however little,
+    /// but not one that only tuned, or playing counted as practice, each
+    /// on the day it counts for; and a lesson day, which is full.
     public func practiceDays(
         for person: Person, in interval: DateInterval, calendar: Calendar = .current
     ) throws -> [DayNumber: JournalDay.Kind] {

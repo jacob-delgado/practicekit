@@ -52,17 +52,22 @@ extension PracticeReport {
     /// "Practiced on 4 days: 95 of 120 minutes", the seconds added before
     /// they are rounded: four sittings of 7 min 30 s are 30 min, not 32.
     /// A session is never counted past a day, as a report from another
-    /// Mac can say any number.
+    /// Mac can say any number, and a day whose sessions only tuned isn't
+    /// one practiced.
     private var practiceLine: String {
-        let days = Set(sessions.map(\.day)).count
-        let seconds = sessions.map { session in
-            Self.withinADay(session.practicedSeconds ?? Double(session.practicedMinutes) * 60)
-        }
+        let days = Set(sessions.filter { Self.practiced($0) > 0 }.map(\.day)).count
+        let seconds = sessions.map { Self.withinADay(Self.practiced($0)) }
         let practiced = Int((seconds.reduce(0, +) / 60).rounded())
         let planned = sessions.map { Int(Self.withinADay(Double($0.plannedMinutes) * 60) / 60) }
             .reduce(0, +)
         return
             "Practiced on \(days) \(days == 1 ? "day" : "days"): \(practiced) of \(Self.minutes(planned))"
+    }
+
+    /// The seconds `session` practiced, from its minutes in a report that
+    /// keeps no seconds.
+    private static func practiced(_ session: Session) -> Double {
+        session.practicedSeconds ?? Double(session.practicedMinutes) * 60
     }
 
     /// `seconds`, no fewer than none and no more than a day's.
