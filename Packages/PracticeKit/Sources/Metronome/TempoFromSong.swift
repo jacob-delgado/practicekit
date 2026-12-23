@@ -38,8 +38,16 @@ public struct TempoFromSong<Song: Hashable & Sendable>: Equatable, Sendable {
     public mutating func following(
         _ song: Song, playingAt songBPM: Double, metronomeAt current: Double
     ) -> Double? {
-        guard taken == Taken(song: song, bpm: current) else { return nil }
+        guard isFollowing(song, metronomeAt: current) else { return nil }
         return take(songBPM, of: song)
+    }
+
+    /// Whether the metronome, at `current` beats a minute, follows
+    /// `song`'s speed: it still has the tempo it last took, from that
+    /// song. Over once its tempo is set otherwise, or another song's
+    /// taken.
+    public func isFollowing(_ song: Song, metronomeAt current: Double) -> Bool {
+        taken == Taken(song: song, bpm: current)
     }
 
     /// Takes `song`'s tempo, `songBPM`, as the click keeps it.
