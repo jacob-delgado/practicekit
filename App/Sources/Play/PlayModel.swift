@@ -113,8 +113,8 @@ final class PlayModel {
         .init(title: title, switchName: switchName, needsHeadphones: needsHeadphones)
     }
 
-    /// The rate the rig plays at, for a looper made to play in it.
-    var outputSampleRate: Double { offline ? 48_000 : player.outputSampleRate }
+    /// The rate the rig's input runs at, which a looper in it records at.
+    var inputSampleRate: Double { offline ? 48_000 : player.inputSampleRate }
 
     /// Plays `looper` in the rig's engine (not under UI test, where there is
     /// no engine), recording the guitar after the rig or dry.

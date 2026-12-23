@@ -129,9 +129,11 @@ public final class RigPlayer {
     private var looperTapped = false
     private var looperWet = true
 
-    /// The rate the rig plays at: a looper for it is made at this rate.
-    public var outputSampleRate: Double {
-        engine.mainMixerNode.outputFormat(forBus: 0).sampleRate
+    /// The rate the input runs at, as the devices there are now give it:
+    /// a looper records the input's samples one for one, so it is made at
+    /// this rate, the engine's mixer converting what it plays.
+    public var inputSampleRate: Double {
+        engine.inputNode.outputFormat(forBus: 0).sampleRate
     }
 
     /// Plays `looper` in the rig's engine, on the same clock as the guitar,

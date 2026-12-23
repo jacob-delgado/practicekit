@@ -907,7 +907,15 @@ the button that puts it right ("PracticeKit can't hear your guitar: it
 isn't allowed to use the microphone." *Open Privacy Settings*), as
 Play's note at the page's top is out of sight from there: it never
 shows *Recording…* with nothing playing. The guitar is recorded as
-heard through the rig, or without its effects. Captured guitar is placed by host time, back
+heard through the rig, or without its effects. The looper runs at the
+input's rate, as it records the input's samples one for one (the engine
+converts what it plays for the output), and its drums' bar is made at
+that rate too. Where Start Looper, or the amp coming back on, meets an
+input at another rate than the kept layers were recorded at (an
+interface plugged in at 44.1 kHz), the looper is made anew at the new
+rate, and says why its layers went, on screen and to VoiceOver, until
+Record: "The new sound device runs at another rate, so your layers
+can't play at the right speed and pitch: record them again." Captured guitar is placed by host time, back
 by the input and output latency; as the amp comes back on, or the rig is
 rewired, capture starts afresh from the guitar played then, leaving out
 what reached the looper as the engine stopped, which would land late and

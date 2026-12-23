@@ -40,6 +40,9 @@ final class LooperModel {
     @ObservationIgnored private var polling: Task<Void, Never>?
     /// Follows the rig as it plays and stops, while the looper is in it.
     @ObservationIgnored private var following: Task<Void, Never>?
+    /// What the looper says in place of its status, until the next Start
+    /// or Record: why the layers it kept went.
+    private(set) var notice: Notice?
 
     /// A looper for `play`'s rig, playing in its engine, or, `offline`,
     /// in a track rendered here.
@@ -106,6 +109,7 @@ final class LooperModel {
         guard !isOn else { return }
         if !play.isPlaying { play.toggle() }
         guard play.isPlaying else { return }
+        notice = nil
         backEnd = intoTheRig()
         do {
             try engagement.start(rigPlaying: play.isPlaying, rigStops: play.stops)
@@ -149,9 +153,9 @@ final class LooperModel {
 /// What plays the looper: into the rig and out of it, kept or let go.
 extension LooperModel {
     /// What plays the looper in the rig: the one it kept as it stopped,
-    /// or a new one, put in.
+    /// if it runs at the input's rate, or a new one, put in.
     private func intoTheRig() -> BackEnd {
-        switch backEnd ?? newBackEnd() {
+        switch fitToTheInput() {
         case .rig(let looper):
             play.attach(looper, wet: throughRig)
             return .rig(looper)
@@ -160,13 +164,33 @@ extension LooperModel {
         }
     }
 
-    /// A looper with nothing recorded, for the rig's engine or, offline,
-    /// rendered here as it polls. Its requests count from none: a new
-    /// looper acts on every count it hasn't seen, so one handed the last
-    /// looper's would record at once.
+    /// The looper kept, if it runs at the rate of the input it records,
+    /// as the devices there are now give it; otherwise a new one, the
+    /// layers kept let go, and said.
+    private func fitToTheInput() -> BackEnd {
+        let fit = LooperFit(
+            looperRate: backEnd?.sampleRate, layers: layers, inputRate: play.inputSampleRate)
+        if case .keeps = fit, let backEnd { return backEnd }
+        if case .makesAnew(layersLost: true) = fit { layersLostToTheRate() }
+        return newBackEnd()
+    }
+
+    /// The input runs at another rate now, so the looper's layers would
+    /// play off speed and pitch: they go, and the looper says why.
+    private func layersLostToTheRate() {
+        phase = .empty
+        layers = 0
+        notice = .layersLostToTheRate
+        AccessibilityNotification.Announcement(Notice.layersLostToTheRate.sentence).post()
+    }
+
+    /// A looper with nothing recorded, at the input's rate, for the rig's
+    /// engine or, offline, rendered here as it polls. Its requests count
+    /// from none: a new looper acts on every count it hasn't seen, so one
+    /// handed the last looper's would record at once.
     private func newBackEnd() -> BackEnd {
         control = LooperControl()
-        let rate = play.outputSampleRate
+        let rate = play.inputSampleRate
         return offline
             ? .offline(LoopTrack(sampleRate: rate), stopsTaken: play.stops)
             : .rig(RigLooper(sampleRate: rate))
@@ -238,11 +262,25 @@ extension LooperModel {
         readLooper()
         switch engagement.followRig(stops: stops, playing: playing, at: phase) {
         case .unchanged: break
-        case .plays: poll()
+        case .plays: playOn()
         case .stopped(let droppedLayer, let playsAgain):
             rigStopped(droppedLayer: droppedLayer)
-            if playsAgain { poll() } else { announcePause() }
+            if playsAgain { playOn() } else { announcePause() }
         }
+    }
+
+    /// Plays on in the rig as it plays again, made anew first if the
+    /// input it records now runs at another rate.
+    private func playOn() {
+        let fit = LooperFit(
+            looperRate: backEnd?.sampleRate, layers: layers, inputRate: play.inputSampleRate)
+        if case .makesAnew = fit {
+            play.detachLooper()
+            backEnd = intoTheRig()
+            sendBacking()
+            sendControl()
+        }
+        poll()
     }
 
     /// The rig stopped: the loop's clock stopped with its engine, so
@@ -271,6 +309,7 @@ extension LooperModel {
     /// Records the first loop, or overdubs a layer, from the next bar or
     /// loop start.
     func record() {
+        notice = nil
         control.record += 1
         sendControl()
     }
@@ -302,17 +341,19 @@ extension LooperModel {
         if case .rig(let looper) = backEnd { looper.control = control }
     }
 
+    /// Hands the looper one bar of the groove, at the looper's own rate,
+    /// which it plays inside a bar counted at that rate; empty for a click.
     private func sendBacking() {
+        guard let backEnd else { return }
         let bar: [Float] =
             switch backing {
             case .groove(let style):
-                DrumGroove.samples(style: style, bpm: bpm, sampleRate: play.outputSampleRate)
+                DrumGroove.samples(style: style, bpm: bpm, sampleRate: backEnd.sampleRate)
             case .click: []
             }
         switch backEnd {
         case .rig(let looper): looper.use(groove: bar)
         case .offline(let track, _): track.use(groove: bar)
-        case nil: break
         }
     }
 
@@ -409,6 +450,14 @@ extension LooperModel {
         /// rig's stops itself, `stopsTaken` so far, as the engine's looper
         /// does on its render thread.
         case offline(LoopTrack, stopsTaken: Int)
+
+        /// The rate it runs at: the input's as it was made.
+        @MainActor var sampleRate: Double {
+            switch self {
+            case .rig(let looper): looper.sampleRate
+            case .offline(let track, _): track.sampleRate
+            }
+        }
     }
 
     /// Why a paused looper waits: what stopped the rig it plays in.
@@ -431,7 +480,7 @@ extension LooperModel {
     static func inRig(of play: PlayModel) -> LooperModel {
         let looper = LooperModel(play: play, offline: true)
         looper.backEnd = .offline(
-            LoopTrack(sampleRate: play.outputSampleRate), stopsTaken: play.stops)
+            LoopTrack(sampleRate: play.inputSampleRate), stopsTaken: play.stops)
         looper.engagement = .engaged(droppedLayer: false, rigStopsSeen: play.stops)
         return looper
     }
@@ -442,7 +491,7 @@ extension LooperModel {
     static func stopped(in play: PlayModel, layers: Int) -> LooperModel {
         let looper = LooperModel(play: play, offline: true)
         looper.bars = 1
-        let track = LoopTrack(sampleRate: play.outputSampleRate)
+        let track = LoopTrack(sampleRate: play.inputSampleRate)
         let bar = LoopTrack.framesPerBar(bpm: looper.bpm, sampleRate: track.sampleRate)
         var silence = [Float](repeating: 0, count: bar)
         for _ in 0..<layers {
