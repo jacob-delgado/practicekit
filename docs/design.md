@@ -2180,7 +2180,8 @@ suggestion the user takes is recorded.
   File menu too, with *Import Lyrics File…* and *Remove Lyrics*. *Remove Tab* is in the tab's menu (and a VoiceOver action on its
   heading), never a trash can one stray click empties. It moves the
   tab's file to the Trash, and *Edit › Undo Remove Tab* puts it back
-  (*Redo* removes it again); with the Trash emptied since, *Undo*
+  (*Redo* removes it again), which the panel says meanwhile: "Edit ›
+  Undo Remove Tab (⌘Z) brings it back."; with the Trash emptied since, *Undo*
   changes nothing and says so ("The tab's file is no longer in the
   Trash, so it can't come back."), and ends there, as a Mac's Undo that
   can't restore does. Where the
@@ -2245,7 +2246,8 @@ suggestion the user takes is recorded.
   VoiceOver action on the heading), never a trash can beside them, and
   leaves a mark (`lyricsRemovedAt`) so they aren't looked up again unasked.
   *Edit › Undo Remove Lyrics* keeps them again, mark cleared (*Redo*
-  removes them again); lyrics kept since, by an import or a lookup here
+  removes them again), which the panel says meanwhile: "Edit › Undo
+  Remove Lyrics (⌘Z) brings them back."; lyrics kept since, by an import or a lookup here
   or in another window, end that Undo and stay ("This song's lyrics were
   changed in another window, so they stay as they are.").
 - **Tuning and capo** (#35): a song carries the tuning it was recorded in

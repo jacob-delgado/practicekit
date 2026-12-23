@@ -38,6 +38,9 @@ final class TabLane {
     /// its file went, which the panel says where the Trash wouldn't take
     /// it.
     private(set) var removal: SongTab.Removal?
+    /// Whether Edit › Undo Remove Tab is offered for the tab just
+    /// removed, which the panel says: while the song's view shows.
+    var offersUndoRemove: Bool { removal != nil && undo.isOpen }
     /// Moves the tab's file to the Trash, returning where it went: the
     /// app's (``AppTrash``); a preview's own, never the Mac's.
     @ObservationIgnored var trash: (URL) throws -> URL = AppTrash.moveItem
@@ -164,8 +167,9 @@ final class TabLane {
         }
     }
 
-    /// What Edit › Undo and Redo name removing the tab.
-    private static let removingName = "Remove Tab"
+    /// What Edit › Undo and Redo name removing the tab, as the panel
+    /// says it too.
+    static let removingName = "Remove Tab"
 
     /// Puts back `tab`, removed, its file from where `removal` left it,
     /// and offers Redo Remove Tab. Not over a tab imported in another
