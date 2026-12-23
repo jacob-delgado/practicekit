@@ -125,21 +125,27 @@ final class RunInputUITests: UITestCase {
 
         // Assert: counted in again, the run recorded on into the song from
         // the middle of the 64-second song, not from the top, which would
-        // take half a minute to get there
+        // take half a minute to get there. The clock stands at 0:32 through
+        // the count-in, so only a later time says the song came in: a run
+        // marked before then keeps no take.
         XCTAssertTrue(stopRecording.stays(for: 1), "the run's take not dropped by the move")
-        let middle = "0:3[0-6]"
-        let fromTheMiddle = app.staticTexts.matching(
-            NSPredicate(format: "label MATCHES %@ OR value MATCHES %@", middle, middle)
+        let pastTheMiddle = "0:3[4-9]"
+        let intoTheSong = app.staticTexts.matching(
+            NSPredicate(
+                format: "label MATCHES %@ OR value MATCHES %@", pastTheMiddle, pastTheMiddle)
         ).firstMatch
-        XCTAssertTrue(fromTheMiddle.appears(within: 15), "into the song from its middle")
+        XCTAssertTrue(intoTheSong.appears(within: 15), "into the song from its middle")
         XCTAssertTrue(stopRecording.exists, "the run recorded into the song")
 
         // Act: the run is marked
         app.typeKey(.return, modifierFlags: [])
 
         // Assert: its take kept for the report, from where it came in
-        let take = app.checkBoxes.matching(
-            NSPredicate(format: "label BEGINSWITH 'Take 1, from 0:3'"))
-        XCTAssertTrue(take.firstMatch.appears(within: 10), "the run's take kept, from the middle")
+        let takes = app.checkBoxes.matching(NSPredicate(format: "label BEGINSWITH 'Take '"))
+        let take = takes.matching(NSPredicate(format: "label BEGINSWITH 'Take 1, from 0:3'"))
+        XCTAssertTrue(
+            take.firstMatch.appears(within: 10),
+            "the run's take kept, from the middle; takes listed: "
+                + "\(takes.allElementsBoundByIndex.map(\.label))")
     }
 }
