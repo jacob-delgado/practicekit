@@ -2817,11 +2817,19 @@ suggestion the user takes is recorded.
   notification and its skip name that song, as does *Separate Again* on
   one the library already has. A file that isn't there any more (moved,
   or on a disk since disconnected) and a disk that filled each say what
-  to do, and can be imported again. A song whose new tracks went in but
-  whose tempo and pitch, or artwork, couldn't be saved after says just
-  that ("The new tracks are in, but its artwork wasn't saved. Choose
-  Separate Again to try once more."), never that the library is as it
-  was, even when Stop came too late.
+  to do, and can be imported again. A song whose tracks went in but
+  not all that goes with them says just that, never that the library is
+  as it was, even when Stop came too late: a new song the journal
+  couldn't mark ready, its details saved, "The song's tracks are in, but
+  it couldn't be added to your songs while your practice history can't
+  be saved. Once Try Again opens your practice history, the song is
+  added.", with no *Separate Again* and no button of its own: the
+  failed save closed the journal, so every window shows its screen,
+  whose *Try Again* opens it afresh, and that first look at the
+  library lists the song; so *Clear Finished* takes it;
+  a song separated again whose artwork couldn't be written, "The new
+  tracks are in, but its artwork wasn't saved. Separate Again saves it,
+  and takes a few minutes."
 - **A song's title** is its file's title tag, else the file's name, and
   *Rename…* in its row's menu changes it; its folder in the library's
   `Songs/` is named for its ID, so a rename moves nothing and its practice

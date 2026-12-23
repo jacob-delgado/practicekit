@@ -63,13 +63,15 @@ public struct ImportQueue: Equatable, Sendable {
         }
 
         /// Whether the person is finished with it: in the library, or
-        /// failed for good. A song stopped, or failed where importing it
+        /// failed for good, or in it without what its command can't save.
+        /// A song stopped, or failed or partly imported where importing it
         /// again may help, isn't: it waits for Import Again.
         public var isFinished: Bool {
             switch self {
             case .imported, .alreadyInLibrary: true
             case .failed(let failure): !failure.canTryAgain
-            case .waiting, .importing, .stopping, .partlyImported, .stopped: false
+            case .partlyImported(_, let unsaved, _): !unsaved.canTryAgain
+            case .waiting, .importing, .stopping, .stopped: false
             }
         }
 
@@ -82,12 +84,13 @@ public struct ImportQueue: Equatable, Sendable {
         }
 
         /// Whether importing it again can help: a song in the library can
-        /// be repaired, a stopped one finished, and some failures may not
-        /// happen twice. A song just imported would only be made again
-        /// the same.
+        /// be repaired, a stopped one finished, a song separated again
+        /// given its artwork, and some failures may not happen twice. A
+        /// song just imported would only be made again the same.
         public var canImportAgain: Bool {
             switch self {
-            case .alreadyInLibrary, .partlyImported, .stopped: true
+            case .alreadyInLibrary, .stopped: true
+            case .partlyImported(_, let unsaved, _): unsaved.canTryAgain
             case .failed(let failure): failure.canTryAgain
             case .waiting, .importing, .stopping, .imported: false
             }
