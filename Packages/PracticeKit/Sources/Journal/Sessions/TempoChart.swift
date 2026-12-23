@@ -117,7 +117,7 @@ public struct TempoChart: Equatable, Sendable {
         ableToPlayDay = song.flatMap { read.canPlay[$0] }.map(calendar.startOfDay)
             .flatMap { $0 >= read.firstDay ? $0 : nil }
         songSections = song.map { held.latestTempos(ofSectionsOf: $0, from: read.firstDay) } ?? []
-        laterHeldSectionName = song.flatMap(held.sectionHeldSinceWholeSong)
+        laterHeldSectionName = song.flatMap(held.laterHeldSectionName)
     }
 
     /// The same read, charting `line`, or the most recent line if it has

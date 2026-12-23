@@ -83,7 +83,8 @@ struct BestTempoChart: View {
     private var chart: some View {
         Chart {
             TempoMarks(
-                held: model.tempo.heldEachDay, wholeSongHeld: model.tempo.wholeSongHeldEachDay,
+                heldEachDay: model.tempo.heldEachDay,
+                wholeSongHeldEachDay: model.tempo.wholeSongHeldEachDay,
                 coldRuns: model.tempo.coldRuns, fullSpeed: fullSpeed.map { ($0, fullSpeedName) },
                 ableToPlayDay: model.tempo.ableToPlayDay,
                 pointedAt: hovered.flatMap { day in describe(day).map { (day, $0) } })

@@ -88,7 +88,7 @@ public struct HeldTempoLines: Equatable, Sendable {
     /// The name of the section of `song` held on the latest day after the
     /// whole song's last: why the song's line stayed still while practice
     /// moved one of its parts. Nil with none since, or no whole-song line.
-    public func sectionHeldSinceWholeSong(_ song: SongID) -> String? {
+    public func laterHeldSectionName(_ song: SongID) -> String? {
         guard let songDay = songs[song]?.last?.day else { return nil }
         return (sections[song] ?? [])
             .compactMap { section in section.days.last.map { (section.name, $0.day) } }

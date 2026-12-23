@@ -10,9 +10,9 @@ import SwiftUI
 /// shape under its own dot, and a fifth name in the legend, said little.
 struct TempoMarks: ChartContent {
     /// The line charted.
-    let held: [DayTempo]
+    let heldEachDay: [DayTempo]
     /// Behind a section's line, its whole song's.
-    let wholeSongHeld: [DayTempo]
+    let wholeSongHeldEachDay: [DayTempo]
     let coldRuns: [ColdRunPoint]
     /// The full speed, and what the dashed line is called.
     let fullSpeed: (bpm: Int, name: String)?
@@ -29,7 +29,7 @@ struct TempoMarks: ChartContent {
 
     /// The line charted, and behind a section's its whole song's.
     @ChartContentBuilder private var lines: some ChartContent {
-        ForEach(wholeSongHeld, id: \.day) { point in
+        ForEach(wholeSongHeldEachDay, id: \.day) { point in
             LineMark(x: .value("Day", point.day, unit: .day), y: .value("BPM", point.bpm))
                 .foregroundStyle(by: .value("Run", TempoSeries.wholeSong))
             PointMark(x: .value("Day", point.day, unit: .day), y: .value("BPM", point.bpm))
@@ -37,7 +37,7 @@ struct TempoMarks: ChartContent {
                 .symbol(by: .value("Run", TempoSeries.wholeSong))
                 .symbolSize(30)
         }
-        ForEach(held, id: \.day) { point in
+        ForEach(heldEachDay, id: \.day) { point in
             LineMark(x: .value("Day", point.day, unit: .day), y: .value("BPM", point.bpm))
                 .foregroundStyle(by: .value("Run", TempoSeries.held))
             PointMark(x: .value("Day", point.day, unit: .day), y: .value("BPM", point.bpm))
