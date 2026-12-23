@@ -54,6 +54,9 @@ struct LyricsPanel: View {
 
     private var missing: some View {
         VStack(alignment: .leading, spacing: 8) {
+            if model.lyricsLane.offersUndoRemove {
+                Text("Edit › Undo \(LyricsLane.removingName) (⌘Z) brings them back.")
+            }
             Text("No lyrics for this song yet.")
             HStack {
                 Button("Import Lyrics File…") { model.isChoosingLyricsFile = true }
@@ -164,6 +167,17 @@ private struct LyricsLines: View {
 
 #Preview("No lyrics, looking up turned off") {
     LyricsPanel(model: .preview())
+        .frame(width: 720)
+        .padding()
+}
+
+#Preview("Lyrics just removed, Edit › Undo offered") {
+    let model = PlayerModel.preview().keepingLyrics(
+        SongLyrics(lines: [SongLyrics.Line(time: 0, text: "Down along the harbor road")]))
+    // The panel's Undo, as its view shows.
+    model.lyricsLane.undo.open(on: UndoManager())
+    model.lyricsLane.remove()
+    return LyricsPanel(model: model)
         .frame(width: 720)
         .padding()
 }

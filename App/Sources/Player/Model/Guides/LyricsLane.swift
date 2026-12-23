@@ -26,6 +26,9 @@ final class LyricsLane {
     /// whether the lyrics were removed couldn't be read: the panel looks
     /// them up again on each.
     private(set) var lookupsAskedFor = 0
+    /// Whether Edit › Undo Remove Lyrics is offered for the lyrics just
+    /// removed, which the panel says.
+    private(set) var offersUndoRemove = false
     /// Edit › Undo and Redo of removing the lyrics, offered while the
     /// song's view shows (`PlayerView`).
     @ObservationIgnored let undo = UndoOffers()
@@ -130,17 +133,20 @@ final class LyricsLane {
             try journal.removeLyrics(of: song)
             self?.kept = .read(nil)
             self?.undo.offer(Self.removingName) { [weak self] in self?.putBack(removed) }
+            self?.offersUndoRemove = self?.undo.isOpen ?? false
         }
     }
 
-    /// What Edit › Undo and Redo name removing the lyrics.
-    private static let removingName = "Remove Lyrics"
+    /// What Edit › Undo and Redo name removing the lyrics, as the panel
+    /// says it too.
+    static let removingName = "Remove Lyrics"
 
     /// Keeps `removed` again, and offers Redo Remove Lyrics. Not over
     /// lyrics the song has now, kept in another window since, which stay,
     /// and end Undo and Redo here; nor when the journal can't be read,
     /// which the read says.
     private func putBack(_ removed: SongLyrics) {
+        offersUndoRemove = false
         guard read() else {
             undo.end()
             return
@@ -196,6 +202,7 @@ final class LyricsLane {
     /// Lyrics can't put lyrics back over these.
     private func keep(_ found: SongLyrics) {
         problem = nil
+        offersUndoRemove = false
         let (journal, song) = (journal, song)
         problems.attempt(.notSaved("\(name)'s lyrics")) { [weak self] in
             try journal.keepLyrics(found, of: song)

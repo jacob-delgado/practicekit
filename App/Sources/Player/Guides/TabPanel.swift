@@ -29,12 +29,12 @@ struct TabPanel: View {
                 timing
                 TabFitNote(model: model, tab: tab)
             } else if lane.adopted == nil {
+                if let removal = lane.removal {
+                    RemovedTabNote(removal: removal, offersUndo: lane.offersUndoRemove)
+                }
                 Text(
                     "No tab yet. Import a Guitar Pro 7 or 8 (.gp) or MusicXML (.musicxml, .mxl) file: tab websites offer them to download, and Guitar Pro and MuseScore save them. Have an older .gp5 or .gpx? Open it in MuseScore (free) and export it as MusicXML. Tabs found online are often wrong in places: check them by ear."
                 )
-            }
-            if lane.adopted == nil, case .setAside(let file) = lane.removal {
-                SetAsideTabNote(file: file)
             }
             if let problem = lane.problem {
                 TintedIconLabel.problem(problem)
@@ -509,9 +509,23 @@ private var previewTabChords: ChordTimeline {
         .showingProblems(of: model)
 }
 
+#Preview("A tab just removed, Edit › Undo offered") {
+    let model = PlayerModel.preview(withTabIn: "Tab, removed")
+    // Where the file goes, not the Mac's Trash; the panel's Undo as
+    // its view shows.
+    model.tabLane.trash = { $0 }
+    model.tabLane.undo.open(on: UndoManager())
+    model.tabLane.remove()
+    return TabPanel(model: model)
+        .frame(width: 720)
+        .padding()
+        .showingProblems(of: model)
+}
+
 #Preview("A tab removed, the Trash wouldn't take its file") {
     let model = PlayerModel.preview(withTabIn: "Tab, set aside")
     model.tabLane.trash = { _ in throw CocoaError(.fileWriteNoPermission) }
+    model.tabLane.undo.open(on: UndoManager())
     model.tabLane.remove()
     return TabPanel(model: model)
         .frame(width: 720)
