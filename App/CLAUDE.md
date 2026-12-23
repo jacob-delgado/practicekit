@@ -525,8 +525,14 @@ The root's binding references apply; these are the decisions already made:
   - everything behind a sheet, which VoiceOver can't reach until it closes;
   - contrast it cannot measure: text scrolled out of the window, on the
     translucent sidebar where it depends on the window behind, or anywhere
-    on a 1x screen like CI's, where small text antialiases to gray. Run
-    `just test-ui` on Retina to check contrast.
+    on a 1x screen like CI's, where small text antialiases to gray.
+
+  **Contrast isn't checked anywhere yet.** The filter reads a Retina
+  screen's scale as 1 as well, so it drops every contrast issue Apple's
+  audit reports, locally as on CI, until that's fixed. No audit run shows
+  that a text is readable: measure it in a light-mode Retina render of
+  its preview, the text's color against what's behind it, 4.5:1 for body
+  text.
 
   Each exception says why in that file. Never widen the filter to make a
   test pass; fix the view. A pop-up menu fails the audit's action check, so
