@@ -66,22 +66,28 @@ final class ClickUITests: UITestCase {
 
     /// The flow test of the bar's Faster and Slower: other tests start
     /// with the click at their tempo (`FixtureLibrary.clickBPM`), set as
-    /// the Metronome window's slider and Tap Tempo set it.
+    /// the Metronome window's slider and Tap Tempo set it. From two digits
+    /// to three, the tempo keeps its width, so the bar doesn't shift.
     @MainActor
     func testFasterSlowerAndTheMetronomeWindow() throws {
         // Arrange
-        let app = FixtureLibrary(songs: ["Song A"], screen: Self.wide).launch()
-        XCTAssertTrue(bar(app).buttons["Click off: 100 BPM"].appears(within: 10))
+        let app = FixtureLibrary(songs: ["Song A"], screen: Self.wide, clickBPM: 95).launch()
+        let twoDigits = bar(app).buttons["Click off: 95 BPM"]
+        XCTAssertTrue(twoDigits.appears(within: 10))
+        let widthAt95 = twoDigits.frame.width
 
         // Act: faster twice, slower once, then the tempo opens the window
         bar(app).buttons["Click Faster"].click()
         bar(app).buttons["Click Faster"].click()
         bar(app).buttons["Click Slower"].click()
-        let tempo = bar(app).buttons["Click off: 105 BPM"].appears(within: 5)
-        bar(app).buttons["Click off: 105 BPM"].click()
+        let threeDigits = bar(app).buttons["Click off: 100 BPM"]
+        let moved = threeDigits.appears(within: 5)
+        let widthAt100 = threeDigits.frame.width
+        threeDigits.click()
 
         // Assert
-        XCTAssertTrue(tempo)
+        XCTAssertTrue(moved)
+        XCTAssertEqual(widthAt100, widthAt95, accuracy: 0.5, "the tempo as wide at 100 as at 95")
         XCTAssertTrue(app.windows["Metronome"].appears(within: 5))
     }
 
