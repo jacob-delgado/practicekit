@@ -102,6 +102,7 @@ struct Lessons: View {
             let lesson = lessons[model.lessonIndex]
             VStack(alignment: .leading, spacing: 8) {
                 Text(lesson.text).fixedSize(horizontal: false, vertical: true)
+                if let figure = lesson.figure { self.figure(figure) }
                 HStack(spacing: 16) {
                     if let hear = lesson.hear {
                         Button(hear.label, systemImage: "play.fill") { listen(to: hear) }
@@ -114,6 +115,28 @@ struct Lessons: View {
             .padding(.horizontal, 14).padding(.vertical, 10)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(.tint.opacity(0.12), in: .rect(cornerRadius: 12))
+        }
+    }
+
+    /// What a lesson draws under its text: for lesson 1, the natural notes
+    /// to fret 12, E and F, B and C as diamonds, so its half steps show a
+    /// fret apart where the page's neck shows only the chosen key.
+    @ViewBuilder
+    private func figure(_ figure: TheoryLesson.Figure) -> some View {
+        switch figure {
+        case .naturalNotes:
+            let notes = NaturalNotes.onTheNeck
+            let place = { (note: FretNote) in "\(note.string)-\(note.fret)" }
+            FretboardView(
+                notes: notes, frets: 0...12,
+                summary:
+                    "Fretboard: the natural notes, frets 0 to 12; E to F and B to C are a fret apart, the other letters two; click a note to hear it",
+                labels: Dictionary(
+                    uniqueKeysWithValues: notes.map { (place($0), NaturalNotes.name(of: $0)) }),
+                marked: Set(notes.filter(NaturalNotes.isHalfStep).map(place)),
+                markedAre: "E and F, B and C: a half step apart, with no note between",
+                showsKey: true,
+                play: { model.play(note: $0) })
         }
     }
 

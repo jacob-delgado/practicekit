@@ -44,6 +44,13 @@ public struct TheoryLesson: Hashable, Sendable, Identifiable {
         public let sound: Sound
     }
 
+    /// What a lesson draws beside its text.
+    public enum Figure: Hashable, Sendable {
+        /// The natural notes on the neck, E–F and B–C marked
+        /// (``NaturalNotes``).
+        case naturalNotes
+    }
+
     /// Stable whatever the home, for the journal: "modes.mixolydian".
     public let id: String
     /// Its chapter.
@@ -54,6 +61,8 @@ public struct TheoryLesson: Hashable, Sendable, Identifiable {
     public let text: String
     /// Its button, if it has one.
     public let hear: Hear?
+    /// What it draws, if anything.
+    public var figure: Figure?
 
     /// `lesson`'s status, given the IDs of the lessons marked done.
     public static func status(of lesson: TheoryLesson, done: Set<String>) -> Status {

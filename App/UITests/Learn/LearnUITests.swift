@@ -72,8 +72,9 @@ final class LearnUITests: UITestCase {
         XCTAssertTrue(app.buttons["G flat major, also written F sharp major"].exists)
     }
 
-    /// Along the way, the window is titled for the screen it shows, and
-    /// its two pickers are named apart for VoiceOver.
+    /// Along the way, the window is titled for the screen it shows, its
+    /// two pickers are named apart for VoiceOver, and lesson 1, chosen as
+    /// next, draws its natural notes, which the audit then reads.
     @MainActor
     func testTheLearnPagePassesTheAccessibilityAudit() throws {
         // Arrange
@@ -88,6 +89,13 @@ final class LearnUITests: UITestCase {
         XCTAssertTrue(named("Keys or Modes").exists, "the toolbar's picker named Keys or Modes")
         XCTAssertTrue(named("Neck shows").exists, "the neck's picker named Neck shows")
         XCTAssertFalse(named("Show").exists, "no picker named only Show")
+        // Assert: lesson 1's neck
+        let naturals = "Fretboard: the natural notes, frets 0 to 12"
+        XCTAssertTrue(
+            app.images.matching(
+                NSPredicate(
+                    format: "label BEGINSWITH %@ OR value BEGINSWITH %@", naturals, naturals)
+            ).firstMatch.exists, "lesson 1's natural notes")
         // Assert: the audit
         let screenshot = XCTAttachment(screenshot: app.windows.firstMatch.screenshot())
         screenshot.name = "learn"
