@@ -184,8 +184,7 @@ struct LooperView: View {
         journal: PreviewLibrary.inMemoryJournal(), problems: LibraryProblems(), offline: true,
         state: .unavailable(.inputStopped)
     )
-    let looper = LooperModel(
-        play: play, offline: true, engagement: .engaged(droppedLayer: false, rigStopsSeen: 0))
+    let looper = LooperModel.inRig(of: play)
     UserDefaults.previews.set(true, forKey: AppSettings.showsLooper)
     return LooperView(model: looper, starting: {})
         .frame(width: 720, alignment: .leading)
