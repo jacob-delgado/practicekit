@@ -33,6 +33,10 @@ public final class PracticePlayer {
     private var takesGeneration = 0
     private let output: Output
     private lazy var recorder = TakeRecorder(engine: engine)
+    /// Offline (in tests), the song frame the take being recorded starts
+    /// at: where the song stood as it began, or where a seek asked since
+    /// moves it, as Play's own jump does. On a device the first block the
+    /// song is heard in places it; offline no block carries the time.
     private var offlineTakeStart: Int?
     /// When a take recorded now began: only a block played after it places
     /// the take.
@@ -316,8 +320,8 @@ public final class PracticePlayer {
     /// where the song is.
     private func stopRecording(endingAt end: Int?) -> Recording? {
         guard output == .speakers else {
-            // Recorded from the position, where a count-in brings the song
-            // in: no count-in to leave out.
+            // Recorded from where the song plays since the take began,
+            // where a count-in brings the song in: no count-in to leave out.
             defer { offlineTakeStart = nil }
             let stop = end ?? position
             guard let start = offlineTakeStart, stop > start else { return nil }
@@ -375,6 +379,7 @@ public final class PracticePlayer {
     /// A seek to `frame` newer than any asked for before.
     private func nextSeek(toFrame frame: Int, countingIn countIn: CountIn?) -> SeekRequest {
         seekGeneration += 1
+        if offlineTakeStart != nil { offlineTakeStart = frame }
         return SeekRequest(frame: frame, generation: seekGeneration, countIn: countIn)
     }
 

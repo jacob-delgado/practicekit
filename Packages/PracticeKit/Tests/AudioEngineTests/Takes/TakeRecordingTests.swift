@@ -154,6 +154,34 @@ struct TakeRecordingTests {
         #expect(take.speed == 1)
     }
 
+    /// Record where Play first jumps, as at the song's end: the input
+    /// starts, then Play jumps the song back. The take is placed where the
+    /// song plays from after the jump, as on a device the first block
+    /// played since it began places it, never where the song stood.
+    @Test func aTakeBegunAsPlayJumpsStartsWhereTheSongPlaysFrom() throws {
+        // Arrange: offline, paused three seconds into the song
+        let rate = 44_100.0
+        let silence = [Float](repeating: 0, count: Int(rate * 4))
+        var stems: [Stem: AudioSamples] = [:]
+        for stem in Stem.allCases {
+            stems[stem] = AudioSamples(channels: [silence, silence], sampleRate: rate)
+        }
+        let player = try PracticePlayer(stems: stems, output: .offline)
+        player.seek(toSeconds: 3)
+        _ = try player.renderOffline(frames: 512)
+
+        // Act: Record, which plays from the top, a second
+        try player.startRecording(channel: 0)
+        player.play(fromFrame: 0)
+        _ = try player.renderOffline(frames: 44_100)
+        let recording = player.stopRecording()
+
+        // Assert: kept, from the top
+        let take = try #require(recording).take()
+        #expect(take.sourceStart == 0)
+        #expect(abs(take.samples.count - 44_100) <= 4_096)
+    }
+
     @Test(arguments: [1.0, 0.5])
     func aTakeEndingAtAFrameKeepsWhatAnswersTheSongBeforeIt(speed: Double) {
         // Arrange: a second of playing from song frame 1,000, as a take
