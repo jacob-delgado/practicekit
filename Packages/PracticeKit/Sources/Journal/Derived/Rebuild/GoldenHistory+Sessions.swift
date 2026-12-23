@@ -4,15 +4,16 @@ import PracticeVocabulary
 extension GoldenHistory {
     /// Its sessions, oldest first, each a write can keep as it is: the
     /// last under way.
-    public static let sessions = [
-        everyCombination, partsAndOtherSteps, acrossMidnight, tuneOnly, onNoSong, loopsAndReviews,
-        reviewsAndMisses, underWay,
-    ]
+    public static let sessions =
+        [
+            everyCombination, partsAndOtherSteps, acrossMidnight, tuneOnly, onNoSong,
+            loopsAndReviews, reviewsAndMisses,
+        ] + edgeCaseSessions + [underWay]
 
     /// Sessions holding what no write keeps, which a fold still reads: a
     /// rep that said nothing of what it covered, in a step on the whole
     /// song and in one on a part, and a section's rep kept without its
-    /// section.
+    /// section, beside others and alone on a day.
     public static let foldOnlySessions = [
         GoldenSession(
             startedAt: moment(day: 6, hour: 10), song: songA,
@@ -25,7 +26,8 @@ extension GoldenHistory {
                 GoldenStep(
                     .song, reps: held(at: [0.5, 0.5, 0.5, 0.5, 0.5], from: (6, 10.3), .orphan)),
             ],
-            endedAt: moment(day: 6, hour: 10.5))
+            endedAt: moment(day: 6, hour: 10.5)),
+        orphanAlone,
     ]
 
     /// Every step that plays the session's song, each with every coverage
@@ -208,12 +210,14 @@ extension GoldenHistory {
 
     /// A session still under way, which no fold reads.
     private static let underWay = GoldenSession(
-        startedAt: moment(day: 5, hour: 10), song: songA,
+        startedAt: moment(day: 18, hour: 10), song: songA,
         steps: [
-            GoldenStep(.song, reps: held(at: [1, 1, 1, 1, 1], from: (5, 10.1), .wholeSong)),
+            GoldenStep(.song, reps: held(at: [1, 1, 1, 1, 1], from: (18, 10.1), .wholeSong)),
             GoldenStep(
                 .review, reviewed: songC,
-                reps: [RepFacts(songSpeed: 1, isClean: true, playedAt: moment(day: 5, hour: 10.2))],
+                reps: [
+                    RepFacts(songSpeed: 1, isClean: true, playedAt: moment(day: 18, hour: 10.2))
+                ],
                 rating: ReviewRun.Rating(kind: .review, ending: .clean)),
         ],
         endedAt: nil)

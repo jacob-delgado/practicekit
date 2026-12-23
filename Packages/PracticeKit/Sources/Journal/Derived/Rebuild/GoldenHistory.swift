@@ -13,7 +13,9 @@ import PracticeVocabulary
 /// section renamed; reviews of the session's song and of another, both
 /// kinds, whole and of a part, kept going and stopped; and quiz answers
 /// over every topic and rank, some of names the quiz no longer has, two
-/// at one place.
+/// at one place. Each case a rule decides has a day or a song of its
+/// own besides, where nothing stronger decides the same output, so a
+/// change to the rule moves the fingerprint.
 @_spi(DerivedFactsTesting)
 public enum GoldenHistory {
     /// The calendar its days are counted in.
@@ -38,6 +40,21 @@ public enum GoldenHistory {
             placed: GoldenPlacing(status: .workingOn, at: moment(day: 0, hour: 9))),
         GoldenSong(
             id: songC, placed: GoldenPlacing(status: .fullyLearned, at: moment(day: 0, hour: 9))),
+        GoldenSong(
+            id: songD, sections: [SongSection(id: verseD, name: "Verse", start: 0, end: 10)],
+            placed: GoldenPlacing(status: .workingOn, at: moment(day: 0, hour: 9))),
+        GoldenSong(
+            id: songE, sections: [SongSection(id: verseE, name: "Verse", start: 0, end: 10)],
+            placed: GoldenPlacing(status: .ableToPlay, at: moment(day: 0, hour: 9))),
+        GoldenSong(
+            id: songF, placed: GoldenPlacing(status: .ableToPlay, at: moment(day: 0, hour: 9))),
+        GoldenSong(
+            id: songG, placed: GoldenPlacing(status: .ableToPlay, at: moment(day: 0, hour: 9))),
+        GoldenSong(
+            id: songH, placed: GoldenPlacing(status: .ableToPlay, at: moment(day: 8, hour: 9))),
+        GoldenSong(
+            id: songI,
+            placed: GoldenPlacing(status: .ableToPlay, at: moment(day: 8, hour: songIPlacedHour))),
     ]
 
     /// Its ended quiz days and one under way, oldest first.
@@ -78,7 +95,7 @@ public enum GoldenHistory {
 
     /// The moment `hour` hours into the day `day` days after March 1,
     /// 2027, UTC.
-    static func moment(day: Int, hour: Double) -> Date {
+    public static func moment(day: Int, hour: Double) -> Date {
         Date(timeIntervalSince1970: 1_803_859_200 + Double(day) * 86_400 + hour * 3_600)
     }
 
@@ -88,11 +105,26 @@ public enum GoldenHistory {
     }
 
     static let songA = SongID(id(0xA1))
-    static let songB = SongID(id(0xB2))
+    /// Working On, a review of it kept: one not in Can play counts none.
+    public static let songB = SongID(id(0xB2))
     static let songC = SongID(id(0xC3))
+    /// A day of its own for each case of a day's rule.
+    public static let songD = SongID(id(0xD4))
+    /// A whole review, then a play-through and a part's review.
+    public static let songE = SongID(id(0xE5))
+    /// A review that stopped, then one that kept going.
+    public static let songF = SongID(id(0xF6))
+    /// A clean review, then two that stopped.
+    public static let songG = SongID(id(0x07))
+    /// A review that stopped before the song came into Can play.
+    public static let songH = SongID(id(0x08))
+    /// A review at the moment the song came into Can play.
+    public static let songI = SongID(id(0x09))
     static let verse = SectionID(id(0x51))
     static let chorus = SectionID(id(0x52))
     static let solo = SectionID(id(0x53))
+    static let verseD = SectionID(id(0x54))
+    static let verseE = SectionID(id(0x55))
 
     private static func answer(
         _ order: Int, _ question: String, _ topic: QuizTopic, rank: Int, _ outcome: QuizOutcome
