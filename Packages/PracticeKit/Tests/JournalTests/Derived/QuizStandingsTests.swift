@@ -55,17 +55,16 @@ struct QuizStandingsTests {
         return quiz
     }
 
-    /// `person`'s standings at the end of each of `endedDays`, as the
-    /// quiz rates their answers so far: every answer of an ended day by
-    /// then, as the quiz reads them.
-    private static func ratedByTheQuiz(
+    /// `person`'s answers on `endedDays` as the quiz reads them: those of
+    /// a topic and a rank it names.
+    private static func records(
         _ person: Person, on endedDays: [DayNumber], in journal: Journal
-    ) throws -> [DayNumber: [QuizTopic: QuizStanding]] {
+    ) throws -> [QuizAnswerRecord] {
         let interval = DateInterval(
             start: days.lowerBound.start(in: calendar), end: days.upperBound.start(in: calendar))
         let answers = try journal.quizAnswers(for: person, in: interval, calendar: calendar)
             .filter { endedDays.contains($0.day) }
-        let records = answers.compactMap { kept -> QuizAnswerRecord? in
+        return answers.compactMap { kept -> QuizAnswerRecord? in
             let answer = kept.answer
             guard let topic = QuizTopic(rawValue: answer.topic),
                 let rank = QuizRank(rawValue: answer.rank)
@@ -75,11 +74,47 @@ struct QuizStandingsTests {
                 questionID: answer.questionID, topic: topic, rank: rank, outcome: answer.outcome,
                 seconds: answer.seconds)
         }
+    }
+
+    /// `person`'s standings at the end of each of `endedDays`, as the
+    /// quiz rates their answers so far: every answer of an ended day by
+    /// then, as the quiz reads them.
+    private static func ratedByTheQuiz(
+        _ person: Person, on endedDays: [DayNumber], in journal: Journal
+    ) throws -> [DayNumber: [QuizTopic: QuizStanding]] {
+        let records = try records(person, on: endedDays, in: journal)
         return Dictionary(
             uniqueKeysWithValues: endedDays.map { day in
                 let start = day.start(in: calendar)
                 return (day, QuizRating.standings(from: records.filter { $0.day <= start }))
             })
+    }
+
+    /// How many answers the quiz reads on each of `endedDays`, and its
+    /// score, as the quiz sums them up: none on a day it reads none of.
+    private static func scoredByTheQuiz(
+        _ person: Person, on endedDays: [DayNumber], in journal: Journal
+    ) throws -> [DayNumber: Counted] {
+        let records = try records(person, on: endedDays, in: journal)
+        let scores = Dictionary(
+            uniqueKeysWithValues: QuizScoring.days(from: records).map {
+                (DayNumber($0.day, in: calendar), $0.score)
+            })
+        return Dictionary(
+            uniqueKeysWithValues: endedDays.map { day in
+                let start = day.start(in: calendar)
+                return (
+                    day,
+                    Counted(
+                        named: records.count { $0.day == start }, right: scores[day] ?? 0)
+                )
+            })
+    }
+
+    /// A day's answers the quiz reads, and its right ones.
+    struct Counted: Equatable {
+        let named: Int
+        let right: Int
     }
 
     /// `person`'s standings at the end of each ended day, as kept.
@@ -119,9 +154,11 @@ struct QuizStandingsTests {
         #expect(
             try Self.kept(sam, in: journal)
                 == Self.ratedByTheQuiz(sam, on: Array(answerCounts.keys), in: journal))
+        let facts = try journal.quizStandings(of: sam, days: Self.days)
+        #expect(facts.mapValues(\.answerCount) == answerCounts)
         #expect(
-            try journal.quizStandings(of: sam, days: Self.days).mapValues(\.answerCount)
-                == answerCounts)
+            try facts.mapValues { Counted(named: $0.namedAnswerCount, right: $0.rightAnswerCount) }
+                == Self.scoredByTheQuiz(sam, on: Array(answerCounts.keys), in: journal))
     }
 
     @Test func aDayUnderWayKeepsNoStandings() throws {
@@ -218,6 +255,7 @@ struct QuizStandingsTests {
     /// A way to break a day's standings, and the rules that find it.
     enum Break: CaseIterable, Sendable, CustomTestStringConvertible {
         case ratingChanged, bestNoRank, answeredBelowZero, answerCountChanged
+        case namedAnswerCountChanged, rightAnswerCountChanged
 
         var testDescription: String { "\(self)" }
 
@@ -229,7 +267,8 @@ struct QuizStandingsTests {
             // the fold starts every topic, so only the face finds it.
             case .bestNoRank: ["face QuizDayStanding.standing"]
             case .answeredBelowZero: ["face QuizDayStanding.standing", "derived QuizDayStanding"]
-            case .answerCountChanged: ["derived QuizDay"]
+            case .answerCountChanged, .namedAnswerCountChanged, .rightAnswerCountChanged:
+                ["derived QuizDay"]
             }
         }
 
@@ -245,6 +284,10 @@ struct QuizStandingsTests {
             case .bestNoRank: chords.setValue(forKey: \.best, to: 9)
             case .answeredBelowZero: chords.setValue(forKey: \.answered, to: -1)
             case .answerCountChanged: chords.quizDay.setValue(forKey: \.answerCount, to: 9)
+            case .namedAnswerCountChanged:
+                chords.quizDay.setValue(forKey: \.namedAnswerCount, to: 9)
+            case .rightAnswerCountChanged:
+                chords.quizDay.setValue(forKey: \.rightAnswerCount, to: 9)
             }
         }
     }

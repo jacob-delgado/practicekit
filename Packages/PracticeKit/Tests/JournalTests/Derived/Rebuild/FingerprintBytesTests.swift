@@ -77,9 +77,11 @@ struct FingerprintBytesTests {
         // Arrange
         let standing = QuizStanding(rating: 900, answered: 3, best: .developing)
         let quizDay = QuizDayFacts(
-            standings: [.chords: standing], misses: [.chords: 1], answerCount: 3)
+            standings: [.chords: standing], misses: [.chords: 1], answerCount: 3,
+            namedAnswerCount: 2, rightAnswerCount: 1)
         let changes: [(inout QuizDayFacts) -> Void] = [
             { $0.standings = [:] }, { $0.misses = [:] }, { $0.answerCount = 4 },
+            { $0.namedAnswerCount = 3 }, { $0.rightAnswerCount = 2 },
         ]
         let standingChanges: [(inout QuizDayFacts) -> Void] = [
             { $0.standings[.chords] = QuizStanding(rating: 901, answered: 3, best: .developing) },

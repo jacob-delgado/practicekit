@@ -106,7 +106,7 @@ extension Journal {
 
     /// Keeps `facts` in `quizDay` and `rows`, its standings.
     private func keep(_ facts: QuizDayFacts, of quizDay: QuizDay, in rows: [QuizDayStanding]) {
-        quizDay.apply(answerCount: facts.answerCount)
+        quizDay.apply(facts)
         var kept: Set<QuizTopic> = []
         for row in rows {
             if let topic = row.topic, let standing = facts.standings[topic],
@@ -267,7 +267,8 @@ extension QuizDay {
                 named.map { ($0, $1.standing) }, uniquingKeysWith: { first, _ in first }),
             misses: Dictionary(
                 named.map { ($0, $1.misses) }, uniquingKeysWith: { first, _ in first }),
-            answerCount: answerCount)
+            answerCount: answerCount, namedAnswerCount: namedAnswerCount,
+            rightAnswerCount: rightAnswerCount)
     }
 }
 

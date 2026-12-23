@@ -29,7 +29,8 @@ public struct AnswerFacts: Hashable, Sendable {
 }
 
 /// A quiz day as its end leaves it: each topic's standing and misses so
-/// far, and how many answers the day holds.
+/// far, how many answers the day holds, and how many of them the quiz
+/// scores and were right.
 public struct QuizDayFacts: Equatable, Sendable {
     /// Each topic's standing after the day's answers.
     public var standings: [QuizTopic: QuizStanding]
@@ -37,14 +38,23 @@ public struct QuizDayFacts: Equatable, Sendable {
     public var misses: [QuizTopic: Int]
     /// The day's answers, every one kept.
     public var answerCount: Int
+    /// The day's answers of a topic and a rank the quiz names, which its
+    /// scores and streak read; right, wrong or left.
+    public var namedAnswerCount: Int
+    /// Those of them that were right: the day's score.
+    public var rightAnswerCount: Int
 
-    /// `standings` and `misses`, after `answerCount` answers.
+    /// `standings` and `misses`, after `answerCount` answers,
+    /// `namedAnswerCount` of them named and `rightAnswerCount` right.
     public init(
-        standings: [QuizTopic: QuizStanding], misses: [QuizTopic: Int], answerCount: Int
+        standings: [QuizTopic: QuizStanding], misses: [QuizTopic: Int], answerCount: Int,
+        namedAnswerCount: Int, rightAnswerCount: Int
     ) {
         self.standings = standings
         self.misses = misses
         self.answerCount = answerCount
+        self.namedAnswerCount = namedAnswerCount
+        self.rightAnswerCount = rightAnswerCount
     }
 }
 
@@ -69,7 +79,8 @@ public struct QuizLatestAnswer: Equatable, Sendable {
 /// The one rule of a quiz day's standings at its end: each topic's
 /// standing at the end of the day before, with the day's answers taken in
 /// the order asked, as the quiz rates them (``QuizStanding/answering(_:right:)``),
-/// and each topic's misses counted on. An answer of a topic or rank the
+/// each topic's misses counted on, and the day's answers the quiz names
+/// and its right ones counted. An answer of a topic or rank the
 /// quiz no longer names counts for nothing, as the quiz's records leave
 /// it out; one left unanswered, or of an outcome no build names, is a
 /// miss that moves no rating. A question's latest answer is its last in
@@ -83,7 +94,7 @@ public enum QuizStandingsFold {
         standings: Dictionary(
             uniqueKeysWithValues: QuizTopic.allCases.map { ($0, QuizStanding.start) }),
         misses: Dictionary(uniqueKeysWithValues: QuizTopic.allCases.map { ($0, 0) }),
-        answerCount: 0)
+        answerCount: 0, namedAnswerCount: 0, rightAnswerCount: 0)
 
     /// The day `answers` make of `previous`, the end of the day before:
     /// its answers in the order asked.
@@ -91,10 +102,15 @@ public enum QuizStandingsFold {
         var facts = QuizDayFacts(
             standings: start.standings.merging(previous.standings) { _, kept in kept },
             misses: start.misses.merging(previous.misses) { _, kept in kept },
-            answerCount: answers.count)
+            answerCount: answers.count, namedAnswerCount: 0, rightAnswerCount: 0)
         for answer in asked(answers) {
             guard let topic = answer.topic, let rank = answer.rank else { continue }
-            if answer.outcome != .right { facts.misses[topic, default: 0] += 1 }
+            facts.namedAnswerCount += 1
+            if answer.outcome == .right {
+                facts.rightAnswerCount += 1
+            } else {
+                facts.misses[topic, default: 0] += 1
+            }
             guard answer.outcome != .unanswered else { continue }
             facts.standings[topic] = facts.standings[topic, default: .start].answering(
                 rank, right: answer.outcome == .right)

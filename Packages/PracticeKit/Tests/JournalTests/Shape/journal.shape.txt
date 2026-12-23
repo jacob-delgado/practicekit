@@ -182,6 +182,8 @@ model QuizDay
   endedAt: Date?
   endedEarly: Bool
   id: UUID
+  namedAnswerCount: Int
+  rightAnswerCount: Int
   startedAt: Date
 
 model QuizDayStanding

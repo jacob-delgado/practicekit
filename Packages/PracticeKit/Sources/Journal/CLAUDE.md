@@ -285,7 +285,8 @@ maps the rest.
 
 `SongDaySummary` and `SectionDaySummary`, `SongProgress`'s review
 columns (`lastWholeReviewAt`, `wholeReviewsStoppedInARow`),
-`QuizDayStanding` with `QuizDay.answerCount`, and `QuizQuestionSummary`
+`QuizDayStanding` with `QuizDay`'s answer counts (`answerCount`,
+`namedAnswerCount`, `rightAnswerCount`), and `QuizQuestionSummary`
 (`Derived/`) are derived: copies kept current so a screen reads a few
 rows instead of a history.
 

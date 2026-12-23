@@ -38,8 +38,14 @@ public final class QuizDay {
     @Relationship(deleteRule: .cascade, inverse: \QuizDayStanding.quizDay)
     var standings: [QuizDayStanding]? = []
     /// How many answers it holds, once ended; none while under way.
-    /// Derived: only ``apply(answerCount:)`` sets it.
+    /// Derived: only ``apply(_:)`` sets it.
     public private(set) var answerCount = 0
+    /// How many of them are of a topic and a rank the quiz names, once
+    /// ended; none while under way. Derived: only ``apply(_:)`` sets it.
+    public private(set) var namedAnswerCount = 0
+    /// How many of those were right, its score, once ended; none while
+    /// under way. Derived: only ``apply(_:)`` sets it.
+    public private(set) var rightAnswerCount = 0
 
     /// `person`'s quiz on `day`, started at `date`.
     init(person: Person, day: DayNumber, startedAt date: Date) {
@@ -56,11 +62,16 @@ public final class QuizDay {
         endedAt.map { .ended(at: $0, early: endedEarly) } ?? .running
     }
 
-    /// Keeps `answerCount`, the fold's, leaving the row unchanged when it
-    /// holds it already.
-    func apply(answerCount: Int) {
-        guard answerCount != self.answerCount else { return }
-        self.answerCount = answerCount
+    /// Keeps the counts of `facts`, the fold's, leaving each column
+    /// unchanged when it holds its count already.
+    func apply(_ facts: QuizDayFacts) {
+        if facts.answerCount != answerCount { answerCount = facts.answerCount }
+        if facts.namedAnswerCount != namedAnswerCount {
+            namedAnswerCount = facts.namedAnswerCount
+        }
+        if facts.rightAnswerCount != rightAnswerCount {
+            rightAnswerCount = facts.rightAnswerCount
+        }
     }
 }
 

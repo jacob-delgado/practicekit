@@ -475,8 +475,11 @@ A day's Daily Quiz: written at Start, which uses up the calendar day it
 was started on, and ended when the last question is answered or the
 person leaves it (a quiz still under way from an earlier day ends early,
 as it started). Its answers are its own. It also keeps, derived, how many
-answers the day holds; its standings at the day's end are
-`QuizDayStanding` rows.
+answers the day holds, how many of them are of a topic and a rank the
+quiz names, and how many of those were right, its score: the quiz's
+streak, its perfect 10s and its days ever read them without reading a
+day's answers. Its standings at the day's end are `QuizDayStanding`
+rows.
 
 ### `QuizAnswer`
 
@@ -652,7 +655,7 @@ keeps those answers in rows, or columns, of their own.
 | --- | --- | --- |
 | `SongDaySummary`, `SectionDaySummary` | the person's ended sessions that day | ending a session; saving a loop as a section; a rep, step, or run through written after the end |
 | `SongProgress.lastWholeReviewAt`, `wholeReviewsStoppedInARow` | whole reviews since `cameIntoCanPlayAt`, in ended sessions | ending a session; rating a run through after the end; a review moved to another song after the end; coming into Can play |
-| `QuizDayStanding`, `QuizDay.answerCount` | the previous ended quiz day's standings and the day's answers | ending a quiz; an answer kept after the end |
+| `QuizDayStanding`, `QuizDay`'s answer counts | the previous ended quiz day's standings and the day's answers | ending a quiz; an answer kept after the end |
 | `QuizQuestionSummary` | the question's answers in the person's ended quiz days | ending a quiz; an answer kept after the end |
 
 Speeds are shares of full speed, so a tempo correction changes no
@@ -841,8 +844,9 @@ person being removed.
 - `derived QuizDayStanding`: each ended quiz day's standings, what its
   person's answers fold to from their first day, one row a topic; a
   day under way keeps none.
-- `derived QuizDay`: each ended quiz day's answer count, its answers'
-  count; a day under way's is none.
+- `derived QuizDay`: each ended quiz day's answer counts: its answers,
+  those of a topic and a rank the quiz names, and those of them right;
+  a day under way's are none.
 - `derived QuizQuestionSummary`: a question's latest answer, the last of
   its person's answers to it in the ended quiz days, one row a question
   answered so.
