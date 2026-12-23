@@ -306,9 +306,11 @@ rows instead of a history.
   recompute itself, in the same `write {}`.** Add the write to
   data-model.md's derived-data table. Debug builds fail a write that
   changed an input without it (`Failure.derivedFactsNotKept`): before
-  saving, each day, song and quiz day the write's inserted and changed
-  rows are inputs of is folded afresh and compared with what is kept.
-  The check leaves out a person whose rows are being rebuilt.
+  saving, each day, song and quiz day the write's inserted, changed and
+  deleted rows are inputs of is folded afresh, the context's pending
+  changes processed so a deleted row leaves the relationships that list
+  it, and compared with what is kept. The check leaves out a person
+  whose rows are being rebuilt.
 - **Two answers at one place** (the same `order` on one quiz day, which
   the app never writes and the order rule flags) are taken in the order
   of their stored values: order, question, topic, rank, outcome. A

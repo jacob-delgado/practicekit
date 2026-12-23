@@ -4,33 +4,60 @@ import SwiftData
 
 extension Journal {
     /// Debug builds' check of a write before it saves: each derived fact
-    /// the write changed an input of, by a row it inserted or changed, is
-    /// folded afresh from its rows and compared with what is kept. One
-    /// that differs fails the write (``Failure/derivedFactsNotKept``): a
-    /// write into an ended session that skipped its recompute. It never
-    /// writes, and leaves out anyone being removed, and anyone whose rows
-    /// were built with other folds: a rebuild leaves their later quiz days
-    /// on the earlier folds until its slice reaches them.
+    /// the write changed an input of, by a row it inserted, changed or
+    /// deleted, is folded afresh from its rows and compared with what is
+    /// kept. One that differs fails the write
+    /// (``Failure/derivedFactsNotKept``): a write into an ended session
+    /// that skipped its recompute. It never writes, and leaves out anyone
+    /// being removed, and anyone whose rows were built with other folds: a
+    /// rebuild leaves their later quiz days on the earlier folds until its
+    /// slice reaches them.
     func checkDerivedFactsKept() throws {
-        let touched = context.insertedModelsArray + context.changedModelsArray
-        try checkDaySummariesKept(touchedBy: touched)
-        try checkReviewFactsKept(touchedBy: touched)
-        try checkQuizStandingsKept(touchedBy: touched)
+        let touched =
+            context.insertedModelsArray + context.changedModelsArray + context.deletedModelsArray
+        let days = Self.summaryDays(touchedBy: touched)
+        let songs = try reviewedSongs(touchedBy: touched)
+        let quizDays = Self.quizDays(touchedBy: touched)
+        // A model deleted stays in the relationships that list it until
+        // the context processes its changes, as a save does first: the
+        // folds below read the rows as the save will keep them.
+        context.processPendingChanges()
+        try checkDaySummariesKept(on: days)
+        try checkReviewFactsKept(of: songs)
+        try checkQuizStandingsKept(from: quizDays)
     }
 
-    /// Each person's quiz days from the first ended day `models` change an
-    /// input of (an answer, the day's own row, a standing, or a question's
-    /// latest answer) through their newest, folded afresh on the end kept
-    /// before it and compared with what each keeps, and with the latest
-    /// answers to their questions: a late answer moves every day after
-    /// its own.
-    private func checkQuizStandingsKept(touchedBy models: [any PersistentModel]) throws {
+    /// Deletes `model` in a write of its own and recomputes nothing, as a
+    /// write that forgot its recompute would, for a Debug build to refuse
+    /// (``Failure/derivedFactsNotKept``) when `model` is an input of a
+    /// derived row.
+    @_spi(DerivedFactsTesting)
+    public func deleteForgettingTheRecompute(_ model: some PersistentModel) throws {
+        try write { context.delete(model) }
+    }
+
+    /// Each person's first ended quiz day `models` change an input of (an
+    /// answer, the day's own row, a standing, or a question's latest
+    /// answer), by the person's id.
+    private static func quizDays(
+        touchedBy models: [any PersistentModel]
+    ) -> [PersistentIdentifier: (person: Person, from: DayNumber)] {
         var touched: [PersistentIdentifier: (person: Person, from: DayNumber)] = [:]
         for model in models {
-            guard let (person, day) = Self.quizDay(touchedBy: model) else { continue }
+            guard let (person, day) = quizDay(touchedBy: model) else { continue }
             let earlier = touched[person.persistentModelID]?.from ?? day
             touched[person.persistentModelID] = (person, min(earlier, day))
         }
+        return touched
+    }
+
+    /// Each person's quiz days from the first `touched` names through
+    /// their newest, folded afresh on the end kept before it and compared
+    /// with what each keeps, and with the latest answers to their
+    /// questions: a late answer moves every day after its own.
+    private func checkQuizStandingsKept(
+        from touched: [PersistentIdentifier: (person: Person, from: DayNumber)]
+    ) throws {
         guard !touched.isEmpty else { return }
         let removed = Set(try idsOfPeopleRemoved())
         for (personID, (person, day)) in touched
@@ -63,16 +90,25 @@ extension Journal {
         return (quizDay.person, quizDay.day)
     }
 
-    /// Each person's day `models` change an input of (a rep, a run
+    /// Each person's days `models` change an input of (a rep, a run
     /// through, a step or an ended session's own row, or a summary
-    /// itself), folded afresh and compared with its summaries, speeds to
-    /// a billionth.
-    private func checkDaySummariesKept(touchedBy models: [any PersistentModel]) throws {
+    /// itself), by the person's id.
+    private static func summaryDays(
+        touchedBy models: [any PersistentModel]
+    ) -> [PersistentIdentifier: (person: Person, days: Set<DayNumber>)] {
         var touched: [PersistentIdentifier: (person: Person, days: Set<DayNumber>)] = [:]
         for model in models {
-            guard let (person, day) = Self.summaryDay(touchedBy: model) else { continue }
+            guard let (person, day) = summaryDay(touchedBy: model) else { continue }
             touched[person.persistentModelID, default: (person, [])].days.insert(day)
         }
+        return touched
+    }
+
+    /// Each person's days `touched` names, folded afresh and compared with
+    /// their summaries, speeds to a billionth.
+    private func checkDaySummariesKept(
+        on touched: [PersistentIdentifier: (person: Person, days: Set<DayNumber>)]
+    ) throws {
         guard !touched.isEmpty else { return }
         let removed = Set(try idsOfPeopleRemoved())
         for (personID, (person, days)) in touched
@@ -109,13 +145,19 @@ extension Journal {
     }
 
     /// Each person's song whose whole reviews `models` change an input
-    /// of, its progress folded afresh and compared with what it keeps: a
-    /// run through, or a review step, of an ended session, the song a
-    /// step reviewed before this write too; an ended session, for every
+    /// of: a run through, or a review step, of an ended session, the song
+    /// a step reviewed before this write too; an ended session, for every
     /// song it kept a run through of; and a song's progress itself.
-    private func checkReviewFactsKept(touchedBy models: [any PersistentModel]) throws {
+    private func reviewedSongs(touchedBy models: [any PersistentModel]) throws -> Set<ReviewedSong>
+    {
         var touched: Set<ReviewedSong> = []
         for model in models { touched.formUnion(try reviewedSongs(touchedBy: model)) }
+        return touched
+    }
+
+    /// Each song's progress `touched` names, folded afresh and compared
+    /// with what it keeps.
+    private func checkReviewFactsKept(of touched: Set<ReviewedSong>) throws {
         guard !touched.isEmpty else { return }
         let removed = Set(try idsOfPeopleRemoved())
         for key in touched where !removed.contains(key.personUUID) && key.isCurrent {

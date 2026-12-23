@@ -1,5 +1,5 @@
 import Foundation
-@_spi(JournalInvariants) import Journal
+@_spi(DerivedFactsTesting) @_spi(JournalInvariants) import Journal
 import PracticeVocabulary
 import SwiftData
 import Testing
@@ -189,6 +189,35 @@ struct DaySummaryWritesTests {
         #expect(try journal.rowCounts()["SectionDaySummary"] == 1)
         #expect(try journal.daySummaries(of: alex, days: Self.day...Self.day).songs.count == 1)
         #expect(try journal.invariantViolations() == [])
+    }
+
+    /// An input of an ended day deleted: a rep, or the whole session.
+    enum Deleted: CaseIterable {
+        case rep, session
+    }
+
+    @Test(arguments: Deleted.allCases)
+    func aWriteThatDeletesAnInputOfADayAndKeepsItsSummariesFails(_ deleted: Deleted) throws {
+        // Arrange: Sam's ended session of five clean at 80, then one at 90
+        let journal = try Journal.uncheckedInMemory(knowing: songA)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let session = try DaySummaryFixture.start(songA, for: sam, in: journal)
+        let step = try #require(session.orderedSteps.first)
+        var played = DaySummaryFixture.Reps(step: step, journal: journal)
+        try played.reps(atBPM: [80, 80, 80, 80, 80, 90])
+        try DaySummaryFixture.end(session, in: journal)
+        let fastest = try #require(step.orderedReps.last)
+
+        // Act & Assert: deleted, its day folded from it as before
+        #expect(
+            throws: Journal.Failure.derivedFactsNotKept(
+                "the day summaries of person \(sam.id) on day \(Self.day.rawValue)")
+        ) {
+            switch deleted {
+            case .rep: try journal.deleteForgettingTheRecompute(fastest)
+            case .session: try journal.deleteForgettingTheRecompute(session)
+            }
+        }
     }
 
     @Test func aWriteIntoADayWhoseSummariesWereLeftBehindFails() throws {
