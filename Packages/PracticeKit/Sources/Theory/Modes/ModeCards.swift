@@ -210,25 +210,19 @@ extension Cards {
         return card(
             .modesOnEveryHome, "\(id)-chords",
             "Home \(modal.notes[0]), chords \(names.joined(separator: " – ")). Which mode?",
-            "\(modal.name): \(giveaway(modal, backing: backing, names: names))",
+            "\(modal.name): \(giveaway(modal))",
             .progression(backing.map(\.tonesMIDI)))
     }
 
-    /// "the C chord holds C, the ♭7."; for Locrian, its diminished home
-    /// chord; for major and minor, that they are plain.
-    private static func giveaway(
-        _ modal: ModalScale, backing: [ModeGuide.BackingChord], names: [String]
-    ) -> String {
-        if modal.mode == .locrian {
-            return "its home chord, \(names.first ?? ""), is diminished."
+    /// What gives `modal` away, as the mode panel's diamond marks it: "the C
+    /// chord holds C, the ♭7."; for Locrian, its diminished home chord; for
+    /// major and minor, that they are plain.
+    private static func giveaway(_ modal: ModalScale) -> String {
+        guard let giveaway = ModeGuide.giveawayChord(of: modal) else {
+            return color(of: modal) + "."
         }
-        guard let chord = backing.dropFirst().first, let name = names.dropFirst().first,
-            !modal.changes.isEmpty
-        else { return color(of: modal) + "." }
-        let held = modal.changes.filter { change in
-            chord.chord.pitches.contains { PitchClass(name: change.note) == $0 }
-        }
-        let notes = held.map { "\($0.note), the \($0.said)" }.joined(separator: " and ")
-        return "the \(name) chord holds \(notes)."
+        if giveaway.isHome { return "its home chord, \(giveaway.name), is diminished." }
+        let notes = giveaway.held.map { "\($0.note), the \($0.said)" }.joined(separator: " and ")
+        return "the \(giveaway.name) chord holds \(notes)."
     }
 }

@@ -63,6 +63,37 @@ public enum ModeGuide {
         }
     }
 
+    /// The chord that gives a mode away, which the mode panel marks with a
+    /// diamond and its Which Mode card names, and the notes that make the
+    /// mode it holds.
+    public struct Giveaway: Hashable, Sendable {
+        /// The chord, as the backing plays it.
+        public let chord: BackingChord
+        /// Its name without a slash chord's bass: "F", "Bdim".
+        public let name: String
+        /// The notes that make the mode that it holds.
+        public let held: [ModalScale.Change]
+        /// Whether it is home, as Locrian's diminished home chord is.
+        public let isHome: Bool
+    }
+
+    /// What gives `scale` away: the chord the backing plays against home,
+    /// or for Locrian its home chord, diminished, as Phrygian's backing
+    /// plays the same ♭II beside home. Nil for major and minor, the
+    /// yardsticks, which nothing gives away.
+    public static func giveawayChord(of scale: ModalScale) -> Giveaway? {
+        guard !scale.mode.isYardstick else { return nil }
+        let backing = backing(of: scale)
+        let isHome = scale.mode == .locrian
+        guard let chord = isHome ? backing.first : backing.dropFirst().first else { return nil }
+        let held = scale.changes.filter { change in
+            chord.chord.pitches.contains { PitchClass(name: change.note) == $0 }
+        }
+        guard !held.isEmpty else { return nil }
+        let name = chord.symbol.split(separator: "/").first.map(String.init) ?? chord.symbol
+        return Giveaway(chord: chord, name: name, held: held, isHome: isHome)
+    }
+
     /// The mode in plain words, naming the note that makes it.
     public static func summary(of mode: Mode) -> String {
         switch mode {

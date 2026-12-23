@@ -21,6 +21,26 @@ struct ModeGuideTests {
         #expect(wrong.isEmpty, "\(mode): \(wrong)")
     }
 
+    /// The Which Mode card and the mode panel give one reason for a mode:
+    /// the card's answer names the chord the panel's diamond marks.
+    @Test(arguments: Mode.allCases.filter { !$0.isYardstick })
+    func theCardAndThePanelNameOneGiveawayChord(mode: Mode) throws {
+        for home in Self.everyHome {
+            // Arrange
+            let scale = ModalScale(home: home, mode: mode)
+            let card = try #require(Cards.about(scale).first { $0.id.hasSuffix("-chords") })
+
+            // Act
+            let panel = try #require(ModeGuide.giveaway(of: scale))
+            let marked = try #require(panel.firstMatch(of: /marks the (\S+) chord/)).output.1
+
+            // Assert
+            #expect(
+                card.answer.contains(" \(marked) ") || card.answer.contains(" \(marked),"),
+                "\(scale.name): the panel marks \(marked); the card says \(card.answer)")
+        }
+    }
+
     @Test func aBackingIsSpelledAsItsScaleIs() throws {
         // Arrange: G♭ Ionian as G♭ major writes it, and C♭ Lydian, its
         // Lydian, where the scale chooser writes F♯ Ionian and B Lydian

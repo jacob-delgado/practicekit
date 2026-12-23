@@ -138,14 +138,15 @@ struct ModePanelTests {
         let mixolydian = ModeGuide.giveaway(of: try Self.scale("G", .mixolydian))
         let locrian = ModeGuide.giveaway(of: try Self.scale("B", .locrian))
 
-        // Assert: Locrian's C chord holds its C, not its F
+        // Assert: Locrian's home chord holds its F, not its C, as its Which
+        // Mode card says: the ♭II beside it is Phrygian's too
         #expect(
             mixolydian
                 == "The diamond marks the F chord: the backing plays it against home because it holds F, the note that makes the mode."
         )
         #expect(
             locrian
-                == "The diamond marks the C chord: the backing plays it against home because it holds C, one of the notes that make the mode."
+                == "The diamond marks the Bdim chord, home: it holds F, one of the notes that make the mode, so it is diminished."
         )
     }
 
