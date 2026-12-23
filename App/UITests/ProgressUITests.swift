@@ -25,6 +25,7 @@ final class ProgressUITests: UITestCase {
             app.staticTexts["How long do you plan to practice?"].appears(within: 5))
     }
 
+    /// Along the way, the time practiced, a summary, is spelled out.
     @MainActor
     func testBestCleanTempoAnswersFirst() throws {
         // Arrange: days enough to compare
@@ -49,6 +50,11 @@ final class ProgressUITests: UITestCase {
             return measure.frame.minY
         }
         XCTAssertEqual(tops, tops.sorted())
+
+        // Assert: seven sessions of 15 minutes, in hours and minutes
+        let practiced = app.staticTexts.matching(
+            NSPredicate(format: "label == 'Practiced' AND value == '1 hour, 45 minutes'"))
+        XCTAssertTrue(practiced.firstMatch.exists, "Practiced, 1 hour, 45 minutes")
     }
 
     /// One rated session on Progress: counted in the totals, "Too soon to
