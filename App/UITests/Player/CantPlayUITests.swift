@@ -1,7 +1,8 @@
 import XCTest
 
-/// A song that can't load or reach the speakers, or what plays along on
-/// Play that can't, says why and offers a way on.
+/// A song that can't load or reach the speakers, what plays along on
+/// Play that can't, or Play's amp stopped under it, says why and offers a
+/// way on.
 final class CantPlayUITests: UITestCase {
     /// The window is titled for the song that can't play.
     @MainActor
@@ -113,5 +114,36 @@ final class CantPlayUITests: UITestCase {
         // Assert: the drone, with nothing said against it
         XCTAssertTrue(app.buttons["Start Drone"].appears(within: 5))
         XCTAssertFalse(said.exists)
+    }
+
+    /// The sound devices changing under the rig as it starts stops it,
+    /// and Play's note says so in its top button's words. Under UI test
+    /// the rig has no engine, so the change is the hook's
+    /// (`soundDevicesChangeAsPlayStartsAgain`); `RigPlayerTests` pins
+    /// that a real engine's change stops the rig and tells Play.
+    @MainActor
+    func testTheAmpStopsAndSaysSoAsTheSoundDevicesChange() throws {
+        // Arrange: the amp on and off, the devices to change at the next
+        // start
+        var library = FixtureLibrary(songs: ["Song A"])
+        library.soundDevicesChangeAsPlayStartsAgain = true
+        let app = library.launch()
+        let play = app.outlines["Songs"].staticTexts["Play"]
+        XCTAssertTrue(play.appears(within: 10))
+        play.click()
+        app.buttons["Turn Amp On"].click()
+        let turnOff = app.buttons["Turn Amp Off"].firstMatch
+        XCTAssertTrue(turnOff.appears(within: 5), "on at its first start")
+        turnOff.click()
+
+        // Act
+        app.buttons["Turn Amp On"].firstMatch.click()
+
+        // Assert: stopped, saying why, its button ready to play again
+        let note = app.staticTexts[
+            "Your Mac's sound devices changed, so the amp stopped. Choose Turn Amp On to play again."
+        ]
+        XCTAssertTrue(note.appears(within: 5), "Play's note says the sound devices changed")
+        XCTAssertTrue(app.buttons["Turn Amp On"].exists, "the amp is off, its button ready")
     }
 }

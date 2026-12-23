@@ -58,7 +58,7 @@ final class PlayModel {
         self.problems = problems
         self.offline = offline
         self.state = state
-        player.stoppedByDeviceChange = { [weak self] in self?.stoppedByItself() }
+        player.stoppedByDeviceChange = { [weak self] in self?.devicesChanged() }
     }
 
     /// The rig in the chosen slot, changed knob by knob.
@@ -107,6 +107,12 @@ final class PlayModel {
     /// Play's top button: "Turn Amp On", or "Turn Sound Off".
     var toggleTitle: String { "Turn \(switchName) \(isPlaying ? "Off" : "On")" }
 
+    /// The way to start playing again after it stopped, by `title`'s
+    /// button ("Turn Amp On", or "Start Looper"), for a problem's note.
+    func turnOn(by title: String) -> InputProblem.TurnOn {
+        .init(title: title, switchName: switchName, needsHeadphones: needsHeadphones)
+    }
+
     /// The rate the rig plays at, for a looper made to play in it.
     var outputSampleRate: Double { offline ? 48_000 : player.outputSampleRate }
 
@@ -131,17 +137,23 @@ final class PlayModel {
         do {
             try change(player)
         } catch {
-            stoppedByItself()
+            stoppedByItself(.inputStopped)
         }
     }
 
-    /// The rig stopped playing by itself: its engine couldn't start again
-    /// once rewired, or the sound devices changed under it (an audio
-    /// interface plugged in or out). Said, with the button that turns it
-    /// on again, and its playing recorded; the looper in it pauses.
-    private func stoppedByItself() {
+    /// The sound devices changed under the rig as it played, input or
+    /// output (headphones or an audio interface plugged in or out), which
+    /// stopped it: said, as Turn Amp On plays on the devices there are now.
+    private func devicesChanged() {
+        stoppedByItself(.devicesChanged)
+    }
+
+    /// The rig stopped playing by itself, for `problem`: said, with the
+    /// button that turns it on again, and its playing recorded; the
+    /// looper in it pauses.
+    private func stoppedByItself(_ problem: InputProblem) {
         guard isPlaying else { return }
-        state = .unavailable(.inputStopped)
+        state = .unavailable(problem)
         if let stretch = timing.rigStopped(at: .now) { recordPlaying(stretch) }
     }
 
@@ -171,6 +183,11 @@ final class PlayModel {
         }
         if offline {
             begin()
+            #if DEBUG
+                if UITestLibrary.soundDevicesChangeAsPlayStartsAgain, stops > 0 {
+                    devicesChanged()
+                }
+            #endif
             return
         }
         do {

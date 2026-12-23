@@ -176,14 +176,20 @@ struct PlayView: View {
 
     @ViewBuilder
     private var notice: some View {
+        let headphones = Label(
+            "Use headphones: the Mac's microphone would hear its own speakers.",
+            systemImage: "headphones"
+        )
+        .font(.caption)
         if case .unavailable(let problem) = model.state {
-            InputProblemView(problem: problem, turnOn: model.toggleTitle)
+            // The headphones line under a problem too: after the devices
+            // change, the Mac's own microphone and speakers can be left.
+            VStack(alignment: .leading, spacing: 8) {
+                InputProblemView(problem: problem, turnOn: model.turnOn(by: model.toggleTitle))
+                if model.needsHeadphones { headphones }
+            }
         } else if model.needsHeadphones {
-            Label(
-                "Use headphones: the Mac's microphone would hear its own speakers.",
-                systemImage: "headphones"
-            )
-            .font(.caption)
+            headphones
         }
     }
 

@@ -12,11 +12,26 @@ enum InputProblem: Equatable {
     /// The input stopped while playing: a guitar's interface or a USB
     /// microphone unplugged, most likely.
     case inputStopped
+    /// The Mac's sound devices changed while playing, input or output
+    /// (headphones or an audio interface plugged in or out, AirPods
+    /// connecting), which stopped it: it plays again on the devices there
+    /// are now.
+    case devicesChanged
 
-    /// What happened and what to do, in a sentence or two; `turnOn`
-    /// names the button that starts the input again after it stopped,
-    /// "Turn Amp On", where the screen has one.
-    func sentence(turnOn: String? = nil) -> String {
+    /// The screen's way to start the input again after it stopped: its
+    /// button, as it reads now ("Turn Amp On", "Start Looper"), what it
+    /// switches on ("Amp", or "Sound" with the pedal's own sound), and
+    /// whether the input is now the Mac's own microphone, which would hear
+    /// its speakers.
+    struct TurnOn: Equatable {
+        var title: String
+        var switchName = "Amp"
+        var needsHeadphones = false
+    }
+
+    /// What happened and what to do, in a sentence or two, naming the
+    /// screen's button that starts the input again, if it has one.
+    func sentence(turnOn: TurnOn? = nil) -> String {
         switch self {
         case .microphoneNotAllowed:
             "PracticeKit can't hear your guitar: it isn't allowed to use the microphone."
@@ -25,8 +40,22 @@ enum InputProblem: Equatable {
                 + "choose it in Sound settings."
         case .inputStopped:
             "Your guitar's sound stopped. Check that your guitar or microphone is still connected"
-                + (turnOn.map { ", then choose \($0)." } ?? ".")
+                + (turnOn.map { ", then choose \($0.title)." } ?? ".")
+        case .devicesChanged:
+            Self.devicesChanged(turnOn: turnOn)
         }
+    }
+
+    /// "Your Mac's sound devices changed, so the amp stopped. Choose Turn
+    /// Amp On to play again.", or, with the Mac's own microphone now the
+    /// input, "…Put on headphones, then choose Turn Amp On."
+    private static func devicesChanged(turnOn: TurnOn?) -> String {
+        guard let turnOn else { return "Your Mac's sound devices changed, so playing stopped." }
+        let stopped =
+            "Your Mac's sound devices changed, so the \(turnOn.switchName.lowercased()) stopped."
+        return turnOn.needsHeadphones
+            ? "\(stopped) Put on headphones, then choose \(turnOn.title)."
+            : "\(stopped) Choose \(turnOn.title) to play again."
     }
 
     /// The System Settings pane that puts it right, and the button that
@@ -41,7 +70,7 @@ enum InputProblem: Equatable {
         case .noInput:
             URL(string: "x-apple.systempreferences:com.apple.preference.sound?input")
                 .map { ("Open Sound Settings", $0) }
-        case .inputStopped:
+        case .inputStopped, .devicesChanged:
             nil
         }
     }
@@ -82,9 +111,8 @@ enum InputProblem: Equatable {
 struct InputProblemView: View {
     let problem: InputProblem
     var alignment = HorizontalAlignment.leading
-    /// The screen's button that starts the input again, as it reads now:
-    /// "Turn Amp On", or "Turn Sound On".
-    var turnOn: String?
+    /// The screen's button that starts the input again, if it has one.
+    var turnOn: InputProblem.TurnOn?
     @Environment(\.openURL) private var openURL
 
     var body: some View {
@@ -109,9 +137,25 @@ struct InputProblemView: View {
 }
 
 #Preview("The sound stopped, on Play with My Pedal's sound") {
-    InputProblemView(problem: .inputStopped, turnOn: "Turn Sound On")
+    InputProblemView(
+        problem: .inputStopped, turnOn: .init(title: "Turn Sound On", switchName: "Sound")
+    )
+    .frame(width: 480)
+    .padding()
+}
+
+#Preview("The sound devices changed, on Play") {
+    InputProblemView(problem: .devicesChanged, turnOn: .init(title: "Turn Amp On"))
         .frame(width: 480)
         .padding()
+}
+
+#Preview("The sound devices changed to the Mac's own, on Play") {
+    InputProblemView(
+        problem: .devicesChanged, turnOn: .init(title: "Turn Amp On", needsHeadphones: true)
+    )
+    .frame(width: 480)
+    .padding()
 }
 
 #Preview("Microphone not allowed, centered") {
