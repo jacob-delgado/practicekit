@@ -116,6 +116,18 @@ public final class LoopTrack {
         if loopFrames > 0 { frame = loopStart }
     }
 
+    /// Stop Looper took the looper out of the rig as it played: called on
+    /// the render thread before its first block after it goes in again,
+    /// in place of ``rigStopped(recordsAsked:)``, which this is but for
+    /// one thing. An overdub being recorded ends where Stop was pressed
+    /// and is kept, the rest of its pass silent, as a hardware looper
+    /// punches out, for Undo to take off; one armed, which recorded
+    /// nothing, or a first loop not finished, is left out.
+    public func takenOut(recordsAsked: Int) {
+        if phase == .recording, layerCount > 0 { layerCount += 1 }
+        rigStopped(recordsAsked: recordsAsked)
+    }
+
     /// Writes captured guitar, `samples` played at clock frame `start`
     /// (latency already taken off), into the layer being recorded.
     public func capture(_ samples: UnsafeBufferPointer<Float>, at start: Int) {

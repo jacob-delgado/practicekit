@@ -98,4 +98,27 @@ struct RigLooperTests {
         #expect(looper.layerCount == 2)
         #expect(heard[6_000..<8_000].elementsEqual((4_000..<6_000).map { Float($0) / 10_000 }))
     }
+
+    @Test func stopLooperKeepsAnOverdubBeingRecorded() {
+        // Arrange: a one-bar loop of silence, and an overdub recording
+        // from the loop's top (2,000) for half a bar
+        let looper = Self.looper()
+        looper.control.record += 1
+        for index in 0..<4 {
+            Self.play(looper, [Float](repeating: 0, count: Self.block), at: Double(index) / 2)
+        }
+        looper.control.record += 1
+        for index in 4..<6 {
+            Self.play(looper, Self.guitar(from: index * Self.block), at: Double(index) / 2)
+        }
+
+        // Act: Stop Looper as it records, then Start Looper
+        looper.takenOut()
+        looper.restartCapture()
+        Self.play(looper, [Float](repeating: 0, count: Self.block), at: 13)
+
+        // Assert: the overdub kept as played
+        #expect(looper.layerCount == 2)
+        #expect(looper.phase == .looping)
+    }
 }

@@ -3,7 +3,8 @@
 /// never kept here: in the rig and the rig playing, it plays; in the rig
 /// and the rig stopped, it waits, its layers kept. Stopped, it is out of
 /// the rig with its layers kept, as a hardware looper's Stop keeps its
-/// loop: Start plays them on, and Clear lets them go.
+/// loop, an overdub Stop ended among them: Start plays them on, and Clear
+/// lets them go.
 ///
 /// A layer armed or being recorded as the rig stops is left out: the rig
 /// tells the looper as it stops its engine, and ``LoopTrack`` leaves the
@@ -12,16 +13,23 @@
 public enum LooperEngagement: Equatable, Sendable {
     /// Out of the rig, with no layers.
     case off
-    /// Out of the rig, its layers kept for it to go in again;
-    /// `droppedLayer` says whether Stop left out a layer armed or being
-    /// recorded.
-    case stopped(droppedLayer: Bool)
+    /// Out of the rig, its layers kept for it to go in again.
+    case stopped
     /// In the rig, its layers kept; `droppedLayer` says whether the rig,
     /// as it last stopped, left out a layer armed or being recorded, and
     /// `rigStopsSeen` how many times the rig had stopped by then, so a
     /// stop the looper didn't see before the rig played again still
     /// counts.
     case engaged(droppedLayer: Bool, rigStopsSeen: Int)
+
+    /// What Stop keeps.
+    public enum Stopping: Equatable, Sendable {
+        /// The layers finished, and an overdub being recorded, which ends
+        /// where Stop was pressed: `layers` in all.
+        case keeps(layers: Int)
+        /// Nothing: no layer was finished.
+        case keepsNothing
+    }
 
     /// Why the looper can't start, stop or be cleared.
     public enum Refusal: Error, Equatable, Sendable {
@@ -63,13 +71,16 @@ public enum LooperEngagement: Equatable, Sendable {
         self = .engaged(droppedLayer: false, rigStopsSeen: rigStops)
     }
 
-    /// The looper comes out of the rig at `phase`, with `layers`
-    /// finished: it keeps them, stopped, leaving out a layer armed or
-    /// being recorded, which its clock stopping cut; with none finished,
-    /// it is off.
-    public mutating func stop(at phase: LoopTrack.Phase, layers: Int) throws(Refusal) {
+    /// Stop takes the looper out of the rig at `phase`, with `layers`
+    /// finished: it keeps them, stopped, and an overdub being recorded,
+    /// which ends there, as a hardware looper punches out; one armed
+    /// recorded nothing. With none finished, it is off. The rig's own stop
+    /// is ``followRig(stops:playing:at:)``'s, which leaves the overdub out.
+    public mutating func stop(at phase: LoopTrack.Phase, layers: Int) throws(Refusal) -> Stopping {
         guard isOn else { throw .alreadyOff }
-        self = layers > 0 ? .stopped(droppedLayer: phase == .armed || phase == .recording) : .off
+        let kept = phase == .recording && layers > 0 ? layers + 1 : layers
+        self = kept > 0 ? .stopped : .off
+        return kept > 0 ? .keeps(layers: kept) : .keepsNothing
     }
 
     /// A stopped looper lets its layers go, and is off. In the rig, its

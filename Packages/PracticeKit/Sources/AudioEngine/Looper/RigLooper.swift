@@ -74,6 +74,16 @@ public final class RigLooper {
     package func rigStopped() {
         // Before the releasing count: a block that sees the stop sees these.
         shared.recordsAskedByStop.store(control.record, ordering: .relaxed)
+        shared.stopKeepsOverdub.store(false, ordering: .relaxed)
+        shared.rigStops.wrappingAdd(1, ordering: .releasing)
+    }
+
+    /// Stop Looper took the looper out of the rig as it played; the rig
+    /// says so as it takes it out. As ``rigStopped()``, but an overdub
+    /// being recorded ends there and is kept, as far as it was played.
+    package func takenOut() {
+        shared.recordsAskedByStop.store(control.record, ordering: .relaxed)
+        shared.stopKeepsOverdub.store(true, ordering: .relaxed)
         shared.rigStops.wrappingAdd(1, ordering: .releasing)
     }
 
@@ -150,6 +160,9 @@ final class LooperShared: @unchecked Sendable {
     /// actor as the rig stops it, and the Records asked by the latest stop.
     let rigStops = Atomic<Int>(0)
     let recordsAskedByStop = Atomic<Int>(0)
+    /// Whether the latest stop was Stop Looper's as the rig played, which
+    /// keeps an overdub being recorded; the rig's own stop leaves it out.
+    let stopKeepsOverdub = Atomic<Bool>(false)
     let phase = Atomic<Int>(0)
     let layers = Atomic<Int>(0)
     let beat = Atomic<Int>(0)
@@ -177,8 +190,17 @@ final class LooperShared: @unchecked Sendable {
             // rig's stop cut.
             let stops = rigStops.load(ordering: .acquiring)
             if stops != rigStopsTaken {
+                // Stop Looper keeps an overdub only as the one stop not
+                // taken up: a rig's stop before it cut the take already.
+                let keepsOverdub =
+                    stopKeepsOverdub.load(ordering: .relaxed) && stops == rigStopsTaken &+ 1
+                let asked = recordsAskedByStop.load(ordering: .relaxed)
                 rigStopsTaken = stops
-                track.rigStopped(recordsAsked: recordsAskedByStop.load(ordering: .relaxed))
+                if keepsOverdub {
+                    track.takenOut(recordsAsked: asked)
+                } else {
+                    track.rigStopped(recordsAsked: asked)
+                }
             }
             _ = groove.withLockIfAvailable { bar in
                 if let bar { track.use(groove: bar) }

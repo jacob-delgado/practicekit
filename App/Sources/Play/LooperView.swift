@@ -110,13 +110,13 @@ struct LooperView: View {
         case .off:
             startButton
             whyItCantStart
-        case .stopped(let droppedLayer):
+        case .stopped:
             // As a hardware looper's Stop: the loop is kept until Clear.
             HStack(spacing: 12) {
                 startButton
                 Button("Clear", systemImage: "trash") { model.clear() }
             }
-            Text(Self.stopped(droppedLayer: droppedLayer, layers: model.layers))
+            Text(Self.stopped(layers: model.layers))
                 .fixedSize(horizontal: false, vertical: true)
             whyItCantStart
         case .on, .paused:
@@ -171,16 +171,14 @@ struct LooperView: View {
     }
 
     /// What a stopped looper keeps, and the way on: "Stopped. Your 2
-    /// layers are kept: Start Looper plays them from the top, and Clear removes
-    /// them."
-    static func stopped(droppedLayer: Bool, layers: Int) -> String {
-        let kept =
-            layers == 1
-            ? "Your 1 layer is kept: Start Looper plays it from the top, and Clear removes it."
-            : "Your \(layers) layers are kept: Start Looper plays them from the top, and Clear "
-                + "removes them."
-        let leftOut: String? = droppedLayer ? "The layer being recorded wasn't kept." : nil
-        return ["Stopped.", leftOut, kept].compactMap(\.self).joined(separator: " ")
+    /// layers are kept: Start Looper plays them from the top, and Clear
+    /// removes them."
+    static func stopped(layers: Int) -> String {
+        layers == 1
+            ? "Stopped. Your 1 layer is kept: Start Looper plays it from the top, and Clear "
+                + "removes it."
+            : "Stopped. Your \(layers) layers are kept: Start Looper plays them from the top, "
+                + "and Clear removes them."
     }
 }
 

@@ -301,3 +301,60 @@ struct LoopTrackTests {
         }
     }
 }
+
+/// Stop Looper as it records: an overdub kept as played, anything else
+/// left out, as at the rig's own stop.
+extension LoopTrackTests {
+    @Test func stopLooperKeepsAnOverdubAsPlayedSoFar() throws {
+        // Arrange: a one-bar loop of 0.1s, and 0.2s overdubbed on its first
+        // 500 frames as it records from 6,000
+        let track = LoopTrack(sampleRate: Self.rate)
+        var control = Self.control()
+        Self.render(track, control, frames: 1)
+        control.record += 1
+        Self.render(track, control, frames: 1_999)
+        [Float](repeating: 0.1, count: 2_000).withUnsafeBufferPointer {
+            track.capture($0, at: 2_000)
+        }
+        Self.render(track, control, frames: 2_500)
+        control.record += 1
+        Self.render(track, control, frames: 2_000)
+        [Float](repeating: 0.2, count: 500).withUnsafeBufferPointer {
+            track.capture($0, at: 6_000)
+        }
+        try #require(track.phase == .recording)
+
+        // Act: Stop Looper, then Start Looper, at the loop's top
+        track.takenOut(recordsAsked: control.record)
+        let heard = Self.render(track, control, frames: 2_000)
+
+        // Assert: the overdub kept as played, silent past where it stopped
+        #expect(track.layerCount == 2)
+        #expect(track.phase == .looping)
+        #expect(abs(heard[0] - 0.3) < 0.000_1)
+        #expect(abs(heard[1_000] - 0.1) < 0.000_1)
+    }
+
+    @Test(arguments: [LoopTrack.Phase.armed, .recording])
+    func stopLooperLeavesOutAnArmedOverdubOrAFirstLoop(_ phase: LoopTrack.Phase) throws {
+        // Arrange: an overdub armed on a one-bar loop, or the first loop
+        // recording
+        let track = LoopTrack(sampleRate: Self.rate)
+        var control = Self.control()
+        Self.render(track, control, frames: 1)
+        control.record += 1
+        Self.render(track, control, frames: phase == .armed ? 4_500 : 2_500)
+        if phase == .armed { control.record += 1 }
+        Self.render(track, control, frames: 10)
+        try #require(track.phase == phase)
+        let finished = track.layerCount
+
+        // Act
+        track.takenOut(recordsAsked: control.record)
+        Self.render(track, control, frames: 10)
+
+        // Assert: nothing recorded kept, nothing finished lost
+        #expect(track.layerCount == finished)
+        #expect(track.phase == (finished > 0 ? .looping : .empty))
+    }
+}

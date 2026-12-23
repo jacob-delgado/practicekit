@@ -75,8 +75,8 @@ final class LooperUITests: UITestCase {
     }
 
     /// Stop Looper keeps the layers, as a hardware looper's Stop does:
-    /// Start Looper plays them on, an overdub adding to them, and Clear,
-    /// beside it, lets them go.
+    /// Start Looper plays them on, an overdub adding to them, Stop as one
+    /// records keeps it with them, and Clear, beside it, lets them go.
     @MainActor
     func testStopKeepsTheLayersUntilClear() throws {
         // Arrange: a loop recorded
@@ -105,9 +105,20 @@ final class LooperUITests: UITestCase {
         XCTAssertTrue(
             status(app, "Looping 1 bar, 2 layers.").appears(within: 10), "overdubbed on it")
 
-        // Act: stop, then clear
+        // Act: Stop as a third layer records, as a looper punches out
+        app.buttons["Overdub"].click()
+        XCTAssertTrue(status(app, "Recording…").appears(within: 10), "the overdub recording")
         app.buttons["Stop Looper"].click()
-        XCTAssertTrue(app.buttons["Start Looper"].appears(within: 5), "stopped again")
+
+        // Assert: the overdub kept with the others, as far as played
+        XCTAssertTrue(
+            status(
+                app,
+                "Stopped. Your 3 layers are kept: Start Looper plays them from the top, and "
+                    + "Clear removes them."
+            ).appears(within: 5), "the overdub kept")
+
+        // Act: clear
         app.buttons["Clear"].click()
 
         // Assert: nothing kept, and a start records afresh
@@ -217,7 +228,8 @@ final class LooperUITests: UITestCase {
         XCTAssertTrue(
             status(
                 app,
-                "Paused while the amp is off. The layer being recorded wasn't kept. Turn the amp on to record."
+                "Paused while the amp is off. The layer you were recording was left out. Turn the "
+                    + "amp on to record."
             ).appears(within: 5))
 
         // Act: the amp back on, by the button beside the pause
