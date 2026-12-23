@@ -1,4 +1,5 @@
 import Analysis
+import AppKit
 import Audio
 import Library
 import Observation
@@ -45,6 +46,18 @@ final class StemPreviewModel {
 
     /// The stem playing; nil while none is.
     var playing: Stem? { playback.sound }
+
+    /// Whether `stem`'s waveform is still being read.
+    func isReading(_ stem: Stem) -> Bool {
+        files != nil && peaks[stem] == nil && !unreadable.contains(stem)
+    }
+
+    /// The files of the stems that couldn't be read, in the stems' order,
+    /// to show in Finder.
+    var unreadableFiles: [URL] {
+        guard let files else { return [] }
+        return Stem.allCases.filter(unreadable.contains).map(files.url(for:))
+    }
 
     /// Plays `stem` alone, or stops it if it is the one playing.
     func toggle(_ stem: Stem) {
@@ -112,6 +125,9 @@ extension StemPreviewModel {
 struct StemPreviewView: View {
     @State var model: StemPreviewModel
     let song: String
+    /// Makes the song's tracks again from its row's file, asked first:
+    /// for tracks it can't read.
+    let separateAgain: () -> Void
     /// Whether the song has scrolled into view, which is when its stems
     /// are read: the queue builds every row, and a long queue's songs,
     /// shown at once, each read a stem at the same time.
@@ -122,26 +138,24 @@ struct StemPreviewView: View {
             ForEach(Stem.allCases, id: \.self) { stem in
                 HStack(spacing: 8) {
                     Text(stem.displayName).frame(width: 110, alignment: .leading)
-                    if model.unreadable.contains(stem) {
-                        Text("Couldn't be read")
-                            .frame(maxWidth: .infinity, minHeight: 22, alignment: .leading)
-                    } else {
-                        MiniWaveform(peaks: model.peaks[stem] ?? [])
-                            .frame(height: 22)
-                            .accessibilityHidden(true)
-                    }
+                    waveform(of: stem)
                     Button {
                         model.toggle(stem)
                     } label: {
                         // One width for both, so the waveform never jumps.
                         Text(model.playing == stem ? "Stop" : "Listen").frame(minWidth: 52)
                     }
+                    // Nothing to hear: dimmed, as the row says why.
+                    .disabled(model.unreadable.contains(stem))
                     .accessibilityLabel(
                         model.playing == stem
                             ? "Stop \(stem.displayName)"
                             : "Listen to \(stem.displayName) of \(song)")
                 }
                 .font(.callout)
+            }
+            if !model.unreadable.isEmpty {
+                unreadableNote.font(.callout)
             }
             if model.soundNotStarted {
                 SoundNotStartedNote(pressAgain: "Listen").font(.callout)
@@ -157,6 +171,52 @@ struct StemPreviewView: View {
             if hasBeenSeen { await model.load() }
         }
         .onDisappear { model.stop() }
+    }
+}
+
+extension StemPreviewView {
+    /// What a stem's row shows: its waveform, a spinner while it is read,
+    /// or that it couldn't be.
+    @ViewBuilder
+    fileprivate func waveform(of stem: Stem) -> some View {
+        if model.unreadable.contains(stem) {
+            Text("Couldn't be read")
+                .frame(maxWidth: .infinity, minHeight: 22, alignment: .leading)
+        } else if model.isReading(stem) {
+            ProgressView()
+                .controlSize(.small)
+                .frame(maxWidth: .infinity, minHeight: 22, alignment: .leading)
+                .accessibilityLabel("Reading \(stem.displayName)")
+        } else {
+            MiniWaveform(peaks: model.peaks[stem] ?? [])
+                .frame(height: 22)
+                .accessibilityHidden(true)
+        }
+    }
+
+    /// Tracks that couldn't be read, and what to do: look for them in
+    /// Finder, or make them again from the file the row imported.
+    fileprivate var unreadableNote: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            TintedIconLabel.problem(Self.unreadable(count: model.unreadable.count))
+                .fixedSize(horizontal: false, vertical: true)
+            HStack {
+                Button("Show in Finder") {
+                    NSWorkspace.shared.activateFileViewerSelecting(model.unreadableFiles)
+                }
+                .accessibilityLabel("Show the Unreadable Tracks of \(song) in Finder")
+                Button("Separate Again…", action: separateAgain)
+                    .accessibilityLabel("Separate \(song) Again…")
+            }
+        }
+        .padding(.top, 4)
+    }
+
+    /// What `count` tracks that couldn't be read mean, and what to do.
+    fileprivate static func unreadable(count: Int) -> String {
+        count == 1
+            ? "A track couldn't be read, so it can't be played. Separate Again makes the song's tracks again from this file."
+            : "\(count) tracks couldn't be read, so they can't be played. Separate Again makes the song's tracks again from this file."
     }
 }
 
@@ -189,7 +249,7 @@ private struct MiniWaveform: View {
                 .other: StemPreviewModel.previewPeaks(beat: 13, level: 0.7),
                 .vocals: StemPreviewModel.previewPeaks(beat: 21, level: 0.8),
             ]),
-        song: "Harbor Road"
+        song: "Harbor Road", separateAgain: {}
     )
     .frame(width: 560)
     .padding()
@@ -198,7 +258,7 @@ private struct MiniWaveform: View {
 #Preview("Reading the stems") {
     StemPreviewView(
         model: .preview(peaks: [.drums: StemPreviewModel.previewPeaks(beat: 4, level: 0.9)]),
-        song: "Harbor Road"
+        song: "Harbor Road", separateAgain: {}
     )
     .frame(width: 560)
     .padding()
@@ -214,7 +274,7 @@ private struct MiniWaveform: View {
                 .vocals: [],
             ],
             unreadable: [.vocals]),
-        song: "Harbor Road"
+        song: "Harbor Road", separateAgain: {}
     )
     .frame(width: 560)
     .padding()
@@ -230,7 +290,7 @@ private struct MiniWaveform: View {
                 .vocals: StemPreviewModel.previewPeaks(beat: 21, level: 0.8),
             ],
             soundNotStarted: true),
-        song: "Harbor Road"
+        song: "Harbor Road", separateAgain: {}
     )
     .frame(width: 560)
     .padding()

@@ -81,7 +81,8 @@ struct ImportView: View {
                             preview: item.status.isImported ? model.previews[item.id] : nil,
                             separator: separator, mixesGoToTheTrash: model.libraryHasTrash,
                             stop: { model.stop(item.id) }, remove: { model.remove(item.id) },
-                            importAgain: { model.importAgain(item.id) })
+                            importAgain: { model.importAgain(item.id) },
+                            separateAgain: { model.separateAgain(item.id) })
                     }
                 }
             }

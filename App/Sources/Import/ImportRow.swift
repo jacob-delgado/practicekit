@@ -33,6 +33,9 @@ struct ImportRow: View {
     let stop: () -> Void
     let remove: () -> Void
     let importAgain: () -> ImportRunner.AgainAnswer
+    /// Makes the tracks of the song imported here again from its file:
+    /// Separate Again… for its tracks that can't be read.
+    let separateAgain: () -> Void
     @State private var isAskingToReplace = false
     /// Whether the row is too narrow for a progress bar beside its words,
     /// which it squeezed into a word a line: the bar goes under them.
@@ -81,8 +84,10 @@ struct ImportRow: View {
                     }
                 }
                 if let preview {
-                    StemPreviewView(model: preview, song: name)
-                        .padding(.top, 4)
+                    StemPreviewView(model: preview, song: name) {
+                        isAskingToReplace = true
+                    }
+                    .padding(.top, 4)
                 }
                 if isNarrow, item.status.progress != nil {
                     progress.padding(.top, 4)
@@ -95,6 +100,18 @@ struct ImportRow: View {
             actions
         }
         .padding(.vertical, 4)
+        .confirmationDialog(
+            "Separate “\(item.songInLibrary ?? name)” again?",
+            isPresented: $isAskingToReplace, titleVisibility: .visible
+        ) {
+            Button("Separate Again") {
+                // Imported here, its tracks are made again only for the
+                // note on those that can't be read.
+                if item.status.isImported { separateAgain() } else { _ = importAgain() }
+            }
+        } message: {
+            Text(separateAgainQuestion)
+        }
         .onGeometryChange(for: Bool.self) { geometry in
             geometry.size.width < Self.narrowestBesideBar
         } action: {
@@ -136,14 +153,6 @@ struct ImportRow: View {
                         if importAgain() == .asksFirst { isAskingToReplace = true }
                     }
                 }
-            }
-            .confirmationDialog(
-                "Separate “\(item.songInLibrary ?? name)” again?",
-                isPresented: $isAskingToReplace, titleVisibility: .visible
-            ) {
-                Button("Separate Again") { _ = importAgain() }
-            } message: {
-                Text(separateAgainQuestion)
             }
         }
         switch item.status {
@@ -278,7 +287,7 @@ struct ImportRow: View {
                     (stem, StemPreviewModel.previewPeaks(beat: 4 + Double(index), level: 0.9))
                 })),
         separator: .separatingIt, mixesGoToTheTrash: true,
-        stop: {}, remove: {}, importAgain: { .nothing }
+        stop: {}, remove: {}, importAgain: { .nothing }, separateAgain: {}
     )
     .frame(width: 640)
     .padding()

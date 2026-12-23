@@ -207,6 +207,47 @@ struct ImportQueueCommandTests {
         #expect(queue.items.first?.status == .imported(as: "First", found: nil))
     }
 
+    /// A song just imported whose tracks can't be read is separated
+    /// again from its own file, the song it is in the library kept.
+    @Test(arguments: [
+        ImportQueue.Status.imported(as: "First", found: nil),
+        .partlyImported(as: "First", without: .artwork, found: nil),
+    ])
+    func separateAgainPutsASongImportedHereBackInLine(status: ImportQueue.Status) throws {
+        // Arrange
+        var queue = ImportQueue()
+        queue.add([first]) { _ in nil }
+        let item = try queue.beginRequired()
+        switch status {
+        case .partlyImported(let song, let unsaved, _):
+            queue.notePartlyImported(item.id, as: song, without: unsaved)
+        default: queue.noteImported(item.id, as: "First")
+        }
+
+        // Act
+        try queue.separateAgain(item.id)
+
+        // Assert
+        #expect(queue.next?.id == item.id)
+        #expect(queue.items.first?.again == .separateAgain(song: "First"))
+    }
+
+    /// Only a song imported here is separated again from the note on its
+    /// tracks: any other has Import Again, or nothing to make again.
+    @Test(arguments: [
+        ImportQueue.Status.waiting, .importing(.init()), .stopping(.init()),
+        .alreadyInLibrary(as: "First"), .stopped, .failed(.unexpected),
+    ])
+    func separateAgainIsRefusedForASongNotImportedHere(status: ImportQueue.Status) {
+        // Arrange
+        var queue = ImportQueue(showing: [.init(file: first, status: status)])
+        let item = queue.items[0]
+
+        // Act & Assert
+        #expect(throws: ImportQueue.Refusal.wouldNotHelp) { try queue.separateAgain(item.id) }
+        #expect(queue.items.first?.status == status)
+    }
+
     @Test func importAgainRetriesAFailureItCanHelp() throws {
         // Arrange
         var queue = ImportQueue()

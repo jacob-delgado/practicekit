@@ -2771,8 +2771,16 @@ suggestion the user takes is recorded.
   *Stop*, which stops it at once.
 - **Now importing:** cover art and tags from the file; stages (reading,
   tempo/key/tuning/sections, separating, saving); each instrument's waveform
-  fills in as it is separated, with *Listen* when ready (*Stop* while it
-  plays, *Listen* again once it is stopped or plays to its end; a sound
+  fills in as it is separated, a spinner in its place while it is read,
+  with *Listen* when ready (*Stop* while it
+  plays, *Listen* again once it is stopped or plays to its end; a track
+  that can't be read says "Couldn't be read" in its row, its *Listen*
+  dimmed, and under the rows "A track couldn't be read, so it can't be
+  played. Separate Again makes the song's tracks again from this
+  file.", with *Show in Finder* and *Separate Again…*, which asks as
+  the row's Separate Again does, then makes the tracks again from the
+  file the row imported, never asking for it, as the player's *Import
+  Again…* must, having no file; a sound
   output that won't start is said under the rows, "Your Mac couldn't
   play sound. In Sound settings, choose your speakers or headphones,
   then press Listen again.", beside Open Sound Settings…, VoiceOver

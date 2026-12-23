@@ -243,6 +243,14 @@ public final class ImportRunner {
         return .queued
     }
 
+    /// Makes the tracks of the song `id`, imported here, again from its
+    /// file, as Separate Again does where a track it saved can't be read
+    /// (``ImportQueue/separateAgain(_:)``). Refused for any other.
+    public func separateAgain(_ id: ImportQueue.Item.ID) throws(ImportQueue.Refusal) {
+        try queue.separateAgain(id)
+        start()
+    }
+
     /// Takes every song finished with off the list.
     public func clearFinished() {
         queue.clearFinished()
