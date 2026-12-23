@@ -35,15 +35,7 @@ final class ReportsUITests: UITestCase {
         // Arrange: a take of Song A, recorded today
         let app = FixtureLibrary(songs: ["Song A"]).launch()
         app.outlines["Songs"].staticTexts["Song A"].click()
-        XCTAssertTrue(app.buttons["Record"].appears(within: 10))
-        app.typeKey("r", modifierFlags: [])
-        XCTAssertTrue(app.buttons["Stop Recording"].appears(within: 5))
-        // Recording a moment, so the take holds sound to keep.
-        sleep(2)
-        app.typeKey("r", modifierFlags: [])
-        XCTAssertTrue(
-            app.checkBoxes.matching(NSPredicate(format: "label BEGINSWITH 'Take 1, from '"))
-                .firstMatch.appears(within: 5))
+        app.recordTheSongToItsEnd()
 
         // Act
         app.menuBars.menuBarItems["File"].click()
@@ -83,12 +75,7 @@ final class ReportsUITests: UITestCase {
         let menu = personMenu(in: app)
         waitUntil(menu, reads: "Who's practicing: Alex")
         app.outlines["Songs"].staticTexts["Song A"].click()
-        XCTAssertTrue(app.buttons["Record"].appears(within: 10))
-        app.typeKey("r", modifierFlags: [])
-        XCTAssertTrue(app.buttons["Stop Recording"].appears(within: 5))
-        // Recording a moment, so the take holds sound to keep.
-        sleep(2)
-        app.typeKey("r", modifierFlags: [])
+        app.recordTheSongToItsEnd()
         let take = app.checkBoxes.matching(NSPredicate(format: "label BEGINSWITH 'Take 1, from '"))
             .firstMatch
         XCTAssertTrue(take.appears(within: 5), "Alex's take is listed")

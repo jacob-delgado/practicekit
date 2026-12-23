@@ -215,14 +215,9 @@ final class PlayerUITests: UITestCase {
         // Arrange
         let app = try launch()
         app.outlines["Songs"].staticTexts["Song A"].click()
-        XCTAssertTrue(app.buttons["Record"].appears(within: 10))
 
-        // Act: R records (and plays) for a couple of seconds, R again stops
-        app.typeKey("r", modifierFlags: [])
-        XCTAssertTrue(app.buttons["Stop Recording"].appears(within: 5))
-        // Recording a moment, so the take holds sound to keep.
-        sleep(2)
-        app.typeKey("r", modifierFlags: [])
+        // Act: R records (and plays) the song to its end, which keeps it
+        app.recordTheSongToItsEnd()
 
         // Assert: one take, heard; then muted, then deleted (each read back
         // from disk off the main thread, so waited for)

@@ -154,23 +154,13 @@ final class PeopleUITests: UITestCase {
         XCTAssertTrue(songAHasNoTakesLeft(in: app), "Alex's take was deleted with Alex")
     }
 
-    /// Records a take of Song A, a moment long, for the one practicing.
+    /// Records a take of Song A, to its end, for the one practicing.
     @MainActor
     private func recordATakeOfSongA(
         in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line
     ) {
         app.outlines["Songs"].staticTexts["Song A"].click()
-        XCTAssertTrue(
-            app.buttons["Record"].appears(within: 10), "Song A opens", file: file, line: line)
-        app.typeKey("r", modifierFlags: [])
-        XCTAssertTrue(
-            app.buttons["Stop Recording"].appears(within: 5), "recording", file: file, line: line)
-        // Recording a moment, so the take holds sound to keep.
-        sleep(2)
-        app.typeKey("r", modifierFlags: [])
-        let take = app.checkBoxes.matching(NSPredicate(format: "label BEGINSWITH 'Take 1, from '"))
-        XCTAssertTrue(
-            take.firstMatch.appears(within: 5), "the take is kept", file: file, line: line)
+        app.recordTheSongToItsEnd(file: file, line: line)
     }
 
     /// Asks to remove `name` from Settings › People, opening Settings,
