@@ -1644,8 +1644,8 @@ suggestion the user takes is recorded.
   major from G Mixolydian.") and its button is *Check Again*, never
   looking as if not yet started; a check missed after that keeps the
   pass ("Ear: 7 of 10 right this time; it stays passed."). The two answers are keyed 1 and 2, as the Daily
-  Quiz's choices are, each key shown beside its button, for a hand on
-  the guitar. **The coach passes the gate:** each run is
+  Quiz's choices are, each key shown beside its button and in the
+  Answer menu, for a hand on the guitar. **The coach passes the gate:** each run is
   counted with Clean or Miss, and 5 clean in a row pass the part being
   played, at its tempo or faster to the click (one note per click at 80,
   two at 60, a mode's shape at 60 or faster, one note per click or two,
@@ -3495,7 +3495,9 @@ Ten questions a day, once a day, drilling what Theory and cards teaches
   names, in its order, when it asks which ("Is the second note higher or
   lower?": Higher, Lower), so the answer reads as the question asks; or
   four choices (three wrong ones drawn from each question's plausible
-  pool); keys 1 to 4, or T and F; Return for next; Space replays a sound. Straight after each answer: right, or the answer
+  pool); keys 1 to 4, or T and F, each choice in the Answer menu under
+  its key (*Choice 1* to *Choice 4*, *True* and *False*, dimmed while no
+  question asks); Return for next; Space replays a sound. Straight after each answer: right, or the answer
   and why; a major-or-minor chord missed offers *Hear Major, Then Minor*,
   the same chord both ways on its root, the contrast a teacher plays.
 - **Necks:** a chord's shape shown on the neck crosses the strings it
