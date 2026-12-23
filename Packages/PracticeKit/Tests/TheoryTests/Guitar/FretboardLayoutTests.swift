@@ -53,6 +53,20 @@ struct FretboardLayoutTests {
         #expect(radius == FretboardLayout.smallestRadius)
     }
 
+    /// A dot's label about its radius high, a pair a little smaller to
+    /// fit, but never under 10 points, where 8-point dots drew them at 6.4
+    /// and 8.8.
+    @Test(arguments: [
+        (CGFloat(8), 1, CGFloat(10)), (8, 2, 10), (20, 1, 22), (20, 2, 16),
+    ])
+    func aDotsLabelReadsAtTenPointsOrMore(radius: CGFloat, characters: Int, size: CGFloat) {
+        // Act
+        let drawn = FretboardLayout.labelSize(characters: characters, radius: radius)
+
+        // Assert
+        #expect(abs(drawn - size) < 0.001)
+    }
+
     @Test func aCrampedBoardsHomeRingsClearTheNextString() {
         // Arrange: strings under 10 points apart
         let layout = FretboardLayout(size: CGSize(width: 400, height: 114), frets: 0...12)
