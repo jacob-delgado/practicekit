@@ -732,7 +732,15 @@ each note sounds against home." A groove's row is *Style*, not a second
 *Groove*. *Turn Amp On* turns the guitar on through the rig, and *Turn Amp
 Off* off, one verb flipped (*Turn Sound On* and *Off* when the pedal's own
 sound passes through); the amp's pilot light is lit, amber, only while it
-is on. Free play isn't practice unless counted: "Time here isn't logged as
+is on. An input that can't be heard says so at the top of Play, in
+words that fit a guitar cabled in and a microphone alike: "No sound
+input is connected. Connect your guitar or a microphone to your Mac,
+then choose it in Sound settings.", beside *Open Sound Settings*; and
+once it stops after Play started it, "Your guitar's sound stopped.
+Check that your guitar or microphone is still connected, then choose
+Turn Amp On.", naming the button that starts it again as it reads then
+(*Turn Amp On* or *Turn Sound On*). One not allowed the microphone
+says so beside *Open Privacy Settings*. Free play isn't practice unless counted: "Time here isn't logged as
 practice unless you count it when you stop." under the button, and after a
 stretch of it *Count this as practice* and *Start today's session*.
 
@@ -1033,6 +1041,20 @@ shift every later layer; tempo and length lock once a loop exists.
   whole window with the step list at the side. In the toolbar it's a
   toggle, which looks pressed while Focus is on and which VoiceOver reads
   as on or off. Completed and later steps can be clicked to jump to them.
+  On the session's screen the window puts its sidebar away for the
+  person's own two choices, Focus and the mixer kept open, and the
+  steps' panel and its coach stay where they are. Either turning on puts
+  it away, even beside the other; with both off the sidebar is as the
+  person left it (hidden if they had hidden it, shown if they showed it
+  meanwhile, until a reason turns on again). Neither counts on another
+  screen: the song's page or Import mid-session keeps its sidebar. The
+  mixer kept open puts it away whatever the step shows, so nothing
+  slides from a step with a song to one without; the mixer itself shows
+  only while a step plays a song. No width decides it: the layout
+  follows the person's choices, not the window's width. Beside the steps
+  the player never goes narrower than 240 points (the session sets it;
+  the library's player has no minimum of its own), and has about 320 at
+  a 922-point window.
 - **Main view by step:** *Tune* shows the tuner; *Warm-up* shows the finger
   pattern on the fretboard; *Scale* replaces the song with the scale on the
   fretboard; *Chord changes* shows the chord view; song steps (*Cold run*
@@ -1205,20 +1227,34 @@ counts, and the capo, which the step holds with Key for the run. What
 it asks of the capo is absolute: it names the shapes to play, as Key's
 row does, on the person's guitar as tuned, once the song's key is
 read, and never points at the chord lane, hidden by default. A capo
-Tuning and Capo know moves by the frets Key moved, keeping the shapes
-the person played ("Key was up 1 fret (B♭ minor): the band plays in
-its own key, A minor, for this run. Take your capo off and play Am
-shapes."), and the chord lane, its "Shapes for capo 1" and Tuning and
-Capo show the run's capo, so none of them disagrees with the coach;
-where no fret keeps the shapes, the capo comes off, Key at the band's
-key without one ("… Take your capo off and play C shapes."). The app
-knows a capo only for the visit it was set in, so with none known the
-coach names the shapes to play without one, right whatever capo is on
-("… For this run, play Am shapes with no capo."). Until the song's key
-is read it asks only the capo's move it knows ("… Take your capo off
-first."), and nothing with none known; an octave asks nothing of the
-capo. While the step holds Key, Key's row offers no capo: that Key is
-the run's. Set Up for the Cold Run works the band's key and the capo
+Tuning and Capo know moves by the frets Key moved, or to the fret an
+octave from there (the lower first) where that is below the nut or
+would move the band's key, keeping the shapes the person played ("Key
+was up 1 fret (B♭ minor): the band plays in its own key, A minor, for
+this run. Take your capo off and play Am shapes."), and the chord
+lane, its "Shapes for capo 1" and Tuning and Capo show the run's capo,
+so none of them disagrees with the coach. It never goes above fret 7,
+or above the person's own capo where that is higher; where no such
+fret keeps the shapes at the band's key, the capo comes off, Key at
+the band's key without one ("… Take your capo off and play C
+shapes."). Where the step holds no capo, the line names the shapes to
+play behind the person's own ("… Play G♯m shapes with your capo on
+fret 1."); the app knows a capo only for the visit it was set in, so
+with none known it names the shapes to play without one, right
+whatever capo is on ("… Play Am shapes with no capo."). Until the
+song's key is read it asks only the capo's move it knows: a move that
+keeps the shapes says "… Take your capo off and play the same
+shapes." or "… Move your capo to fret 2 and play the same shapes.",
+and a capo that comes off because only a fret too high keeps them,
+"… Take your capo off: your shapes would need it too high up the
+neck."; it asks nothing with none known, nor for an octave. While the
+step holds Key, Key's row offers no capo: that Key is the run's. Once
+the person moves Key, which ends the step's hold on it, the capo the
+step still holds is said as it is, with the shapes to play behind it
+at Key now once the song's key is read: "Your capo is still off for
+this run, so play B♭m shapes.", "Your capo is still on fret 2 for
+this run, so play Am shapes." ("Your capo is still off for this run."
+until it is read). Set Up for the Cold Run works the band's key and the capo
 out again on every press, from the tuning as it is then and the
 person's own Key and capo as they were before the run; a capo the
 person set as the step held is theirs, left on, Key at the band's key
@@ -1322,10 +1358,34 @@ plays from the top as you're recorded." Play (Space), or Record (R),
 then plays the song from the top after two bars of clicks on the
 song's own click grid, timed in its own render callback, the last a
 click before its first and a pickup counted as the end of the last
-bar; the take records from the first click, and keeps what answers the
-song from its first frame (none, stopped in the count-in by Record).
-Paused in the count-in, the take isn't made and stays armed, and the
-next Play counts in again. Until the
+bar; the take records from the first click. From the top it keeps
+what answers the song from its first frame; counted in to its loop's
+start, or after a move, it keeps what it heard from the count-in's
+last beat, the beat before the song comes in (a pickup or an early
+strum on it is the part's), faded in over 10 ms, and fades out where
+a loop's end cuts it. The kept beat is never after where the song
+comes in: a count-in counts in to the first beat found at or after
+the entry, so where that beat is more than one away (an intro with no
+steady beat, a move into a stretch with none found), its last clicks
+play over the song, and the take keeps from the entry, as from the
+top it keeps from the song's first frame. A take stopped before the
+song comes in keeps nothing (as one stopped in the count-in by
+Record). Paused in the count-in, the take isn't made and stays armed,
+and the next Play counts in again. A move in the run's count-in
+counts it in again, and the run is still recorded; so does a change
+of the loop there (set, cleared, nudged, ], a part's Loop), to the new
+loop's start where it was counting in to the old one's, else from
+where the song stands, the run recorded on into the new loop's first
+pass. ] and a part's Loop count in once, to the new loop's start where
+they go, not again for the move there. Counted in again with no loop
+where a clean run can no longer be the whole song's (what was played
+with no loop since the last run counts with the rest of the song from
+where it counts in, `PlayedSinceLastRun.wholeSongShare`), as after a
+click on the waveform in its count-in, the coach says so under the
+run's recording line, and aloud as it counts in there: "From 1:30 a
+clean run won't count as the whole song. Go back to the start to count
+in from the top." A miss is the whole song's however far it got.
+Until the
 song's beats are found there is nothing to count on: "Press Play: the
 song plays from the top as you're recorded." It stops as the run is
 marked, the song playing on, and is listed under the session in the
@@ -2297,9 +2357,14 @@ suggestion the user takes is recorded.
   placeholder that reads as the answer, and behind a capo or on a guitar
   tuned down, to type the shape played ("Shapes for capo 2: type the
   shape you play. A G shape here sounds as A."). There, a chord says both
-  names, the shape and what it sounds as: "G (sounds A)". When a capo
-  makes the song's chords easier than the person's does, the lane says so
-  ("Easier with capo 3: G shapes.", *Use Capo 3*). Kept for everyone
+  names, the shape and what it sounds as: "G (sounds A)". When a move of
+  the capo makes the song's chords easier than the person's does, the
+  lane offers it in Tuning and Capo's words: "Easiest with capo 3: G
+  shapes." where the move is the easiest capo, "Easier with capo 2: G
+  shapes." where it isn't, and where the person's capo is the band's,
+  what the move leaves ("Easier with capo 2: G shapes. The record's part
+  is played at capo 7."), with *Use Capo 3* (*Take Capo Off* for none).
+  Kept for everyone
   in the journal. Finding over a person's chords asks first, naming
   them as they came: *Find Chords Again…*, "Replace your corrected
   chords?", for a draft found and corrected, and *Find Chords…*,
@@ -2429,10 +2494,46 @@ suggestion the user takes is recorded.
   song's key is suggested with its shapes: the key Key shows, as chosen
   or as its chords and sound suggest (a mode as the major or minor of
   its home), so the advice never contradicts it; the sound's guess
-  alone only until that key is read. After a shift into a key
-  whose easiest shapes need a capo, the Key row offers it too ("Or capo 1
-  and play E shapes", *Use Capo 1*), under Key where the row doesn't fit
-  beside a session's steps, never squeezed. When it does, the tab's note
+  alone only until that key is read. The line names the capo, then its
+  shapes, as the chord lane does: "Easiest with capo 3: G shapes.",
+  "Easiest with no capo: G shapes." A move of the person's capo, on,
+  off or along the neck, is offered by one rule: a move (any fret to 7,
+  or none) only where its shapes rank as easy as the ones the person's
+  capo gives or easier (G D C A E, then Em Am, the order where each
+  key's barre chords fall; any open ones where theirs aren't) and it
+  costs less (a capo 1 + its fret, none 0); of those, the cheapest.
+  Shapes rank as easy only 12 frets apart, so a capo on 12 is offered
+  *Take Capo Off*. Up to fret 7, a capo whose shapes rank easier than
+  every cheaper move's stays: C♯ behind capo 6 (G shapes) keeps it, and
+  C behind capo 10 (D shapes) is offered capo 5 (G). No advice offers a
+  capo above fret 7, where it cramps the frets too much to help, and a
+  capo above it always gets an offer: the move the rule allows, else the
+  easiest capo (F behind capo 10, G shapes: capo 3, D shapes). No Key
+  move for a run or capo it holds asks for one above fret 7 or the
+  person's own capo, whichever is higher (a person at capo 9 isn't told
+  to take it off). D minor isn't an open key (its Gm, B♭ and F are
+  barres): a D minor song is offered capo 5 with Am shapes, E♭ minor
+  capo 6. The line calls the move it offers "Easier" where it isn't the
+  easiest capo: a song in A behind capo 7 (D shapes) reads "Easier with
+  capo 2: G shapes." beside *Use Capo 2*, and in E behind capo 4,
+  "Easier with capo 2: D shapes."; where it is the easiest, "Easiest
+  with no capo: G shapes." Where the person's capo is left on as easy (a
+  tie, or shapes easier than the song's own), it reads "Keep your capo
+  on fret 2: G shapes." Where the person's capo is the band's (theirs on
+  the band's fret, above none), the move is still offered, and the line
+  says after it what the move leaves: "Easier with capo 2: G shapes. The
+  record's part is played at capo 7." (a song in A recorded at capo 7
+  with D shapes), only while Key is the record's: once Key is shifted
+  the band's fret no longer plays along with the song, and Key's row
+  offers its capo there, so the note never sits beside Key's offer. A
+  guitar in an open tuning is offered no capo and no shapes named, as
+  its shapes are its own. While a session's step holds Key, the sheet
+  names no easiest capo, as Key's row and the chord lane don't. After a
+  shift into a key whose easiest shapes need a capo, the Key row offers
+  it too ("Or capo 1 and play E shapes", *Use Capo 1*), and after a
+  shift onto a key whose own shapes are easier than the capo's, taking
+  it off ("Or play G shapes with no capo", *Take Capo Off*): beside Key
+  where the row fits, else under it, Key's value never cut. When it does, the tab's note
   names the capo without a second *Use Capo* button, and the chord lane
   leaves it to the Key row. *Tuning and Capo…* starts with the person's guitar
   (their capo), then the ways to play along, and hides how the song was
@@ -2665,9 +2766,14 @@ suggestion the user takes is recorded.
   the loop again from its first time, as Play at the song's end plays
   the song again, and so does Record, whose take answers that first
   time; a take ends, kept, as the loop moves on from the time it
-  answers, and where the song is moved elsewhere by anything but Play
-  or Record (] in the loop, a click on the waveform, a section), as the
-  rest of it would play against the wrong place; fewer times chosen than the loop has played counts them again,
+  answers, as the loop changes (set, cleared, an edge moved, [ or ]
+  inside it, a loop dragged, a part's Loop), and where the song is
+  moved elsewhere by anything but Play or Record (a click on the
+  waveform, a section), as the rest of it would play against the wrong
+  place, and VoiceOver hears why: "Recording stopped as the loop
+  changed. Your take is kept." ([ and ] in one announcement with the
+  loop's own), "Recording stopped as the song moved. Your take is
+  kept."; fewer times chosen than the loop has played counts them again,
   the time playing its first; instruments on/off ("Off: you play
   this"), with *No guitar* first in the mixer (and Playback › No Guitar,
   on G, where a pedal reaches it), which turns off Guitar &
@@ -2792,7 +2898,7 @@ suggestion the user takes is recorded.
   Again…* must, having no file; a sound
   output that won't start is said under the rows, "Your Mac couldn't
   play sound. In Sound settings, choose your speakers or headphones,
-  then press Listen again.", beside Open Sound Settings…, VoiceOver
+  then press Listen again.", beside Open Sound Settings, VoiceOver
   hearing it as it appears); found so far (tempo and pitch), the
   recording's pitch in plain words, from the person's tuner ("a
   little flat" under 20 cents, "flat" from there, "in tune with your
@@ -3978,7 +4084,7 @@ A report is one `.practicekit` file sent by AirDrop, Messages, Mail or Files.
   that won't play says why under it: its sound couldn't be read from
   the report, or the Mac's sound output didn't start ("Your Mac
   couldn't play sound. In Sound settings, choose your speakers or
-  headphones, then press Play again.", beside Open Sound Settings…,
+  headphones, then press Play again.", beside Open Sound Settings,
   VoiceOver hearing it as it appears). At the top, under the days and
   the counts of sessions and lessons, the days at a glance, a line each,
   any with nothing to say left out: "Practiced on 4 days: 95 of 120
