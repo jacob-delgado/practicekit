@@ -4,6 +4,21 @@ import AudioEngine
 /// What the looper says of itself: its status line, and the changes
 /// VoiceOver is told.
 extension LooperModel {
+    /// What the looper says in place of its status until the next Start
+    /// or Record.
+    enum Notice: Equatable {
+        /// The input runs at another rate now, so the layers kept went.
+        case layersLostToTheRate
+
+        var sentence: String {
+            switch self {
+            case .layersLostToTheRate:
+                "The new sound device runs at another rate, so your layers can't play at the "
+                    + "right speed and pitch: record them again."
+            }
+        }
+    }
+
     /// What it is doing while on, in its status line: "Recording…".
     var status: String {
         switch phase {

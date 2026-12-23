@@ -165,7 +165,8 @@ struct LooperView: View {
                 turnOn: model.rigTurnOn, turnRigOn: model.turnRigOn,
                 startsRefused: model.rigStartsRefused)
         } else {
-            Text(model.status)
+            Text(model.notice?.sentence ?? model.status)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 
