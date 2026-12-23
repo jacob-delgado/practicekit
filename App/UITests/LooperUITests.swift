@@ -59,7 +59,8 @@ final class LooperUITests: UITestCase {
     }
 
     /// Stop Looper keeps the layers, as a hardware looper's Stop does:
-    /// Start Looper plays them on, and Clear, beside it, lets them go.
+    /// Start Looper plays them on, an overdub adding to them, and Clear,
+    /// beside it, lets them go.
     @MainActor
     func testStopKeepsTheLayersUntilClear() throws {
         // Arrange: a loop recorded
@@ -79,11 +80,14 @@ final class LooperUITests: UITestCase {
             ).appears(within: 5), "the layer kept")
         XCTAssertTrue(app.buttons["Clear"].isEnabled, "Clear beside Start Looper")
 
-        // Act: start again
+        // Act: start again, and overdub on the kept layer
         app.buttons["Start Looper"].click()
-
-        // Assert: the layer plays on
         XCTAssertTrue(status(app, "Looping 1 bar, 1 layer.").appears(within: 5), "played on")
+        app.buttons["Overdub"].click()
+
+        // Assert: the kept layer survived the start, a second on it
+        XCTAssertTrue(
+            status(app, "Looping 1 bar, 2 layers.").appears(within: 10), "overdubbed on it")
 
         // Act: stop, then clear
         app.buttons["Stop Looper"].click()
