@@ -1921,8 +1921,10 @@ suggestion the user takes is recorded.
   passed ("Passed today", "Passed Dec 1").
   The click moves to the part's tempo. *I Know This One* marks the whole
   scale passed for a player who can play it already, and *Undo* (or
-  Edit › Undo) puts it back as it was; an Undo that couldn't be saved
-  says so ("That could not be undone. Try again.") until one is. Under
+  Edit › Undo) puts it back as it was, while the step shows (its help
+  says "Undo takes it back until you leave this step."), and Edit › Redo
+  marks it known again; an Undo that couldn't be saved says so ("That
+  could not be undone. Try again.") until one is, and offers no Redo. Under
   the gate, *Your scale
   path: scale 2 of 16* shows where a scale on the path sits: the one
   before it, it, and the three after, each with its frets ("A minor
