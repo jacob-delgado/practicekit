@@ -4,7 +4,11 @@ import SwiftUI
 /// A stompbox: its own finish, an LED with On or Off beside it, one row of
 /// knobs, a name plate and a footswitch (docs/design.md, *Play*).
 struct PedalView: View {
-    /// A pedal's enamel, lighter at its top, as each make paints its own.
+    /// A pedal's enamel, lighter at its top, as each make paints its own:
+    /// its top dark enough for the white words drawn on it to meet 4.5:1
+    /// (App/CLAUDE.md), measured at the top, where it is lightest: gate
+    /// 5.5:1, drive 5.4:1, echo 5.5:1, room 5.8:1, and more off, faded
+    /// toward the board.
     struct Finish {
         let top: Color
         let bottom: Color
@@ -13,7 +17,7 @@ struct PedalView: View {
             top: Color(red: 0.36, green: 0.42, blue: 0.49),
             bottom: Color(red: 0.24, green: 0.29, blue: 0.35))
         static let drive = Finish(
-            top: Color(red: 0.24, green: 0.56, blue: 0.35),
+            top: Color(red: 0.20, green: 0.47, blue: 0.30),
             bottom: Color(red: 0.14, green: 0.38, blue: 0.23))
         static let echo = Finish(
             top: Color(red: 0.24, green: 0.41, blue: 0.69),
@@ -39,7 +43,7 @@ struct PedalView: View {
                     .shadow(color: isOn ? .red : .clear, radius: 4)
                 Text(isOn ? "On" : "Off")
                     .font(.caption2.weight(.semibold))
-                    .foregroundStyle(.white.opacity(0.9))
+                    .foregroundStyle(.white)
             }
             .accessibilityHidden(true)
             HStack(spacing: 8) {
@@ -50,7 +54,7 @@ struct PedalView: View {
             .foregroundStyle(.white)
             Text(name)
                 .font(.system(.headline, design: .rounded).weight(.heavy))
-                .foregroundStyle(.white.opacity(0.9))
+                .foregroundStyle(.white)
                 .accessibilityHidden(true)
             // A plain metal footswitch, with no state word on it, as on a
             // real pedal: a word there read as what pressing it does.
@@ -76,12 +80,15 @@ struct PedalView: View {
             }
         }
         .padding(12)
+        // Off, its paint fades toward the board, never its words, which
+        // keep their contrast.
         .background(
             LinearGradient(
-                colors: [finish.top, finish.bottom], startPoint: .top, endPoint: .bottom),
+                colors: [finish.top, finish.bottom], startPoint: .top, endPoint: .bottom
+            )
+            .opacity(isOn ? 1 : 0.85),
             in: .rect(cornerRadius: 10)
         )
-        .opacity(isOn ? 1 : 0.85)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("\(name.capitalized) pedal")
     }
@@ -201,25 +208,38 @@ private struct CabinetCorners: View {
     }
 }
 
-#Preview("Drive pedal, on") {
+#Preview("Drive pedal, on and off, on the board") {
     @Previewable @State var rig = Rig(name: "Crunch")
     @Previewable @State var isOn = true
-    PedalView(
-        name: "DRIVE", finish: .drive, isOn: $isOn,
-        knobs: [
-            ("Drive", $rig.drive.drive), ("Tone", $rig.drive.tone), ("Level", $rig.drive.level),
-        ]
-    )
+    @Previewable @State var isOff = false
+    HStack(spacing: 16) {
+        PedalView(
+            name: "DRIVE", finish: .drive, isOn: $isOn,
+            knobs: [
+                ("Drive", $rig.drive.drive), ("Tone", $rig.drive.tone),
+                ("Level", $rig.drive.level),
+            ]
+        )
+        PedalView(
+            name: "DRIVE", finish: .drive, isOn: $isOff,
+            knobs: [
+                ("Drive", $rig.drive.drive), ("Tone", $rig.drive.tone),
+                ("Level", $rig.drive.level),
+            ]
+        )
+    }
     .padding()
+    .background(Color.pedalboard)
 }
 
-#Preview("Gate pedal, off") {
+#Preview("Gate pedal, off, on the board") {
     @Previewable @State var rig = Rig(name: "Clean")
     PedalView(
         name: "GATE", finish: .gate, isOn: $rig.gate.isOn,
         knobs: [("Threshold", $rig.gate.threshold)]
     )
     .padding()
+    .background(Color.pedalboard)
 }
 
 #Preview("The amp") {

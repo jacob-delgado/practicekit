@@ -389,8 +389,13 @@ The root's binding references apply; these are the decisions already made:
   gray box, not a pedal. The amp head and its cabinet, as dark as their
   tolex, sit inside a `.separator` hairline, which keeps their edges on
   a dark window, and every text and control around the hardware stays
-  the system's. SwiftLint's `system_colors_only` refuses a color made
-  from numbers elsewhere.
+  the system's. Words drawn on the hardware (a pedal's On or Off, its
+  name, a knob's label) meet 4.5:1 against the finish under them, at
+  its lightest, on and off, measured and written beside the colors
+  (`PedalView.Finish`), as the audit never checks them: they are hidden
+  from VoiceOver, which hears the control instead. A pedal that's off
+  fades its paint, never its words. SwiftLint's `system_colors_only`
+  refuses a color made from numbers elsewhere.
 - **Type has three roles, one face each**, so a person tells at a glance
   whether they are on a page or in a dialog over it. Each role is one
   modifier on the title's `Text`, which sets its face and marks it a
