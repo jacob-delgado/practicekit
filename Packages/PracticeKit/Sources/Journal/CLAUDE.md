@@ -58,7 +58,8 @@ maps the rest.
 - **Everything a person owns links to them one way** (songs' progress,
   play time, change drills, setlists, sessions, goals, card reviews, quiz
   days, scale progress, lesson days, Theory lessons done, reviewers'
-  replies and day summaries; `person: Person`, no inverse). They are found by a predicate
+  replies, day summaries and quiz questions' latest answers;
+  `person: Person`, no inverse). They are found by a predicate
   on that link (`$0.person.persistentModelID == personID`). A new model
   linked so joins `Journal.oneWayLinks` (`People/OneWayLink.swift`), which
   the removal reads, and is a `PersonsRow` (`People/PersonsRow.swift`),
