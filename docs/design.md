@@ -333,9 +333,11 @@ Two strips stay visible on every screen, and the bar holds the click:
      the player, in its *Click* row. On a
      song whose beats weren't found, or are still being sought, the
      metronome starts at the song's tempo at its speed, not the last one
-     set, and once the search ends without beats, the *Click* row says the
-     drums have no steady beat; a tempo the speed trainer or the person
-     sets after that stays when the click stops and starts again.
+     set, and follows the song's speed as it changes while it keeps that
+     tempo (not a session step's own); once the search ends without
+     beats, the *Click* row says the drums have no steady beat; a tempo
+     the speed trainer or the person sets after that stays when the click
+     stops and starts again, and when the song's speed changes.
    - The song's click is turned on in the player's controls, its *Click*
      row's box reading *Click along with the band*, which says what it
      does alone, followed by words of its own, in the text's color:

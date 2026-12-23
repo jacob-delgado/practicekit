@@ -123,6 +123,9 @@ final class PlayerModel {
     /// Told as the song stops playing, paused or at its end: a step's
     /// click held silent as it played comes back (``ClickHandOff/holdsTheMetronome``).
     @ObservationIgnored var onPaused: (() -> Void)?
+    /// Told as the song's speed changes: a metronome still at the tempo
+    /// it took from the song follows it (``TempoFromSong``).
+    @ObservationIgnored var onSpeedChanged: (() -> Void)?
     /// The stretch of playing in progress: since when, and what records it.
     @ObservationIgnored private var playingStretch:
         (since: Date, record: ((Date, Double) -> Void)?)?
@@ -252,6 +255,7 @@ final class PlayerModel {
         didSet {
             player?.speed = speed
             songClick.followSpeed(from: oldValue)
+            onSpeedChanged?()
             applyLoopRest()  // the rest is in seconds of real time
             saveSettings()
         }
