@@ -84,6 +84,9 @@ with types `feat fix chore docs refactor test perf build ci revert style`.
 - The body explains why, wrapped at 72 characters.
 - One logical change per commit; a pull request may hold several.
 - A breaking change puts `!` in the subject and a `BREAKING CHANGE:` footer.
+- Mark a change breaking only when it breaks something. To give a release a
+  number of its own, add a `Release-As: 0.6.0` footer; the next release pull
+  request takes that number (*Releasing*).
 - Name issues in the pull request, not the commit message. release-please
   lists every issue a commit mentions as "closes" in its release pull
   request, so merging a release closes them all, finished or not.
@@ -124,6 +127,13 @@ approval in the `release` environment, signs the update, attests the build,
 publishes the GitHub release (disk image, update zip, SBOM, provenance,
 SHA256SUMS) and adds the update to the appcast. Pre-releases (`v1.2.0-rc.1`)
 are published as pre-releases and never offered as updates.
+
+Before 1.0, release-please raises the patch for a feature and the minor for
+a breaking change (`bump-patch-for-minor-pre-major` in
+`release-please-config.json`). Each big feature gets a minor release of its
+own (0.6, 0.7, …): the last commit of its pull request carries a
+`Release-As: 0.6.0` footer, which sets the next release's number whatever
+the commits since the last release would give.
 
 One-time setup, in the repository's settings:
 
