@@ -2940,9 +2940,14 @@ suggestion the user takes is recorded.
   capo." Every mix already made says where they are and how to make
   them again ("Every mix of Harbor Road is already made, in “mixes” in
   the song's folder in your library. To make them again, turn on
-  “Replace mixes already made”."), and *Show in Finder* takes Export's
-  place as the default button, as the mixes made are what the person
-  came for, to send on; Replace brings Export back; so do mixes made
+  “Replace mixes already made”."), and what sends them on takes
+  Export's place as the default button, as the mixes made are what the
+  person came for: *Show in Finder* for one song, and for many *Copy
+  Mixes To…*, the end's button (below), which runs the export, making
+  none but renaming any made at another tempo, and then the copy, the
+  sheet going to the copy's bar and its end (cancelling its panel
+  leaves the sheet on its choices, nothing run); Replace brings Export
+  back; so do mixes made
   for a tempo the song no longer has (its tempo set or changed since),
   counted as made and said apart ("Renames 8 mixes whose names give
   the song's old tempo. Their sound doesn't change.", as only a mix's
@@ -2972,7 +2977,45 @@ suggestion the user takes is recorded.
   failed partway, how far it got ("3 of its 8 mixes were made, and are kept."), those
   mixes counted in the bar, which never goes back, and in "Made 12
   mixes."; the rest still export;
-  Show in Finder is offered only where there are mixes to show. While
+  Show in Finder is offered only where there are mixes to show: one
+  song's, its mixes folder. Many songs' mixes are each in their own
+  song's folder in the library, which Finder can't show together, so
+  the end says so ("Each song's mixes are in its own folder in your
+  library. To send them on, Copy Mixes To… puts them together in a
+  folder you choose.") and offers *Copy Mixes To…* in Show in Finder's
+  place: a folder panel (with *New Folder*; its button *Copy*; "Choose
+  a folder for the mixes. Each song's mixes go in a folder named for
+  the song."), then
+  each song's mixes copied into a folder named for its title there
+  ("Harbor Road", a second song of the title "Harbor Road 2"), a bar
+  meanwhile ("Copying the mixes of Harbor Road…", "21 of 112 mixes")
+  with *Stop*, which finishes the mix in hand ("Stopping after copying
+  this mix…" meanwhile), and then Finder shows them. Nothing in the folder chosen is ever replaced,
+  as it is the person's, and nothing is asked: a mix the same as
+  one there already, under its name or numbered beside a file of its
+  name, is left as it is, so copying again adds nothing, and any other
+  file of a mix's name is kept, the mix copied beside it numbered as
+  Finder's Keep Both numbers it ("Harbor Road - drums only - 120 BPM
+  2.m4a"), as is a mix made again since it was last copied, the earlier
+  copy maybe one sent on; a mix moves in only where nothing is, in one
+  step, never over a file that appeared meanwhile (checked first on a
+  disk that can't refuse in that step, as FAT, exFAT and a server's
+  can't); a mix is never left half copied, and a song's folder the copy
+  made and couldn't use goes only if nothing came into it. Its end is
+  said under the export's ("Copied 112 mixes into “Practice Mixes”.",
+  "Copied 104 of 112 …", "Stopped after copying 21 of 112 mixes.",
+  "Every mix was already there in “Practice Mixes”."), with the mixes
+  already there ("8 mixes were already there.") and the files kept,
+  naming up to three songs' folders ("In Harbor Road, Morning Light,
+  and Night Drive, 3 files there already had mixes' names. They were
+  kept, and the new mixes copied beside them, their names ending in a
+  number. To send only this export's mixes, click Copy Mixes To… and
+  choose an empty folder."), and a song whose mixes couldn't be copied with why
+  and what to do ("The mixes of Harbor Road couldn't be copied, as its
+  folder in “Practice Mixes” can't be changed. Unlock it in Finder, or
+  click Copy Mixes To… and choose another folder."; a full disk ends
+  the copy; a folder chosen that can't be changed is said before any
+  is copied). While
   any sheet, panel or alert shows on the window, the File menu's commands that would show
   another (*New Setlist…*, *Import Songs…*, *Export Practice Mixes…*,
   *Move to Trash…*, *Share Practice Report…*) are dimmed, as one asked

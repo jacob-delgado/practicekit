@@ -17,8 +17,19 @@ public struct ExportRun: Equatable, Sendable {
         /// An export stopped, making the mix in hand, where it was.
         case stopping(Progress)
         /// What the export came to, stopped or not, and where its mixes
-        /// are, to show in Finder.
-        case finished(ExportReport, folder: URL?)
+        /// are, to show in Finder or copy.
+        case finished(ExportReport, mixes: Mixes)
+    }
+
+    /// Where an export's mixes are, for its end to offer them.
+    public enum Mixes: Equatable, Sendable {
+        /// None to show: its one song gone, or none made.
+        case none
+        /// One song's, in its mixes folder, to show in Finder.
+        case inFolder(URL)
+        /// Many songs', each in its own song's folder, to copy into one
+        /// folder the person chooses: not yet, copying, or copied.
+        case ofSongs(MixesCopy.State)
     }
 
     /// The song being exported, which of how many, and its mixes so far.
@@ -80,6 +91,12 @@ public struct ExportRun: Equatable, Sendable {
         case notChoosing
         /// The sheet was closed while an export ran or stopped.
         case exporting
+        /// Mixes were to be copied where there are none to: no export of
+        /// many songs ended, with the sheet open.
+        case nothingToCopy
+        /// The sheet was closed, or a copy begun, while a copy ran or
+        /// stopped.
+        case copying
     }
 
     /// What the sheet shows, or showed last.
@@ -106,11 +123,12 @@ public struct ExportRun: Equatable, Sendable {
         isOpen = true
     }
 
-    /// Opens the sheet on its choices, for a new export; an export
-    /// running or stopping goes on, shown.
+    /// Opens the sheet on its choices, for a new export; an export, or a
+    /// copy of its mixes, running or stopping goes on, shown.
     public mutating func open() {
         switch mode {
-        case .exporting, .stopping:
+        case .exporting, .stopping, .finished(_, .ofSongs(.copying)),
+            .finished(_, .ofSongs(.stopping)):
             break
         case .choosing, .finished:
             mode = .choosing
@@ -183,34 +201,79 @@ public struct ExportRun: Equatable, Sendable {
         }
     }
 
-    /// Stop: the export ends once the mix in hand is made. With none
-    /// running, nothing changes.
+    /// Stop: the export ends once the mix in hand is made, and a copy of
+    /// its mixes once the mix in hand is copied. With none running,
+    /// nothing changes.
     public mutating func stop() {
         switch mode {
         case .exporting(let progress):
             mode = .stopping(progress)
+        case .finished(let report, .ofSongs(.copying(let progress))):
+            mode = .finished(report, mixes: .ofSongs(.stopping(progress)))
         case .choosing, .stopping, .finished:
             break
         }
     }
 
-    /// The export ended with `report`, its mixes in `folder`; with none
-    /// running or stopping, nothing changes.
-    public mutating func end(with report: ExportReport, folder: URL?) {
+    /// The export ended with `report`, its mixes where `mixes` says; with
+    /// none running or stopping, nothing changes.
+    public mutating func end(with report: ExportReport, mixes: Mixes) {
         switch mode {
         case .exporting, .stopping:
-            mode = .finished(report, folder: folder)
+            mode = .finished(report, mixes: mixes)
         case .choosing, .finished:
             break
         }
     }
 
-    /// Closes the sheet, by Cancel or Done; refused while an export runs
-    /// or stops.
+    /// Begins copying a many-song export's mixes into one folder, once
+    /// it has ended, and again once copied. Refused with none to copy:
+    /// one song's export, or none ended with the sheet open; and while a
+    /// copy runs or stops.
+    public mutating func startCopy() throws(Refusal) {
+        switch mode {
+        case .finished(let report, .ofSongs(.notCopied)) where isOpen,
+            .finished(let report, .ofSongs(.copied)) where isOpen:
+            mode = .finished(report, mixes: .ofSongs(.copying(MixesCopy.Progress())))
+        case .finished(_, .ofSongs(.copying)), .finished(_, .ofSongs(.stopping)):
+            throw .copying
+        case .choosing, .exporting, .stopping, .finished:
+            throw .nothingToCopy
+        }
+    }
+
+    /// The copy has come to `progress`, the mix in hand as it stops too;
+    /// with none running or stopping, nothing changes.
+    public mutating func countCopy(_ progress: MixesCopy.Progress) {
+        switch mode {
+        case .finished(let report, .ofSongs(.copying)):
+            mode = .finished(report, mixes: .ofSongs(.copying(progress)))
+        case .finished(let report, .ofSongs(.stopping)):
+            mode = .finished(report, mixes: .ofSongs(.stopping(progress)))
+        case .choosing, .exporting, .stopping, .finished:
+            break
+        }
+    }
+
+    /// The copy ended with `copy`, the export's end still shown; with
+    /// none running or stopping, nothing changes.
+    public mutating func endCopy(with copy: MixesCopy.Report) {
+        switch mode {
+        case .finished(let report, .ofSongs(.copying)), .finished(let report, .ofSongs(.stopping)):
+            mode = .finished(report, mixes: .ofSongs(.copied(copy)))
+        case .choosing, .exporting, .stopping, .finished:
+            break
+        }
+    }
+
+    /// Closes the sheet, by Cancel or Done; refused while an export, or a
+    /// copy of its mixes, runs or stops: the sheet says how it ends.
     public mutating func close() throws(Refusal) {
         switch mode {
         case .exporting, .stopping:
             throw .exporting
+        case .finished(_, .ofSongs(.copying)), .finished(_, .ofSongs(.stopping)):
+            throw .copying
         case .choosing, .finished:
             isOpen = false
         }

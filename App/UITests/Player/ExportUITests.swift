@@ -233,11 +233,16 @@ final class ExportUITests: UITestCase {
         // Act
         stop.click()
 
-        // Assert: stopped, not "every mix was already there"
+        // Assert: stopped, not "every mix was already there"; the many
+        // songs' mixes offered to copy into one folder, as Finder can't
+        // show them together
         let stopped = app.staticTexts.matching(
             NSPredicate(format: "label BEGINSWITH 'Stopped ' OR value BEGINSWITH 'Stopped '"))
         XCTAssertTrue(stopped.firstMatch.appears(within: 60))
         XCTAssertFalse(app.staticTexts["Every mix was already there."].exists)
+        XCTAssertTrue(
+            app.sheets.buttons["Copy Mixes To…"].isEnabled, "the mixes offered to copy")
+        XCTAssertFalse(app.sheets.buttons["Show in Finder"].exists)
     }
 
     /// ⌘E under the running export's sheet is dimmed: the export goes on,

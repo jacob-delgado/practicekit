@@ -125,7 +125,6 @@ struct ExportPlanTests {
                 + "your library. To make them again, turn on “Replace mixes already made”.")
         #expect(plan.makesNothing)
         #expect(plan.everyMixIsMade)
-        #expect(plan.mixesFolder == song.folder.appending(path: "mixes"))
     }
 
     @Test func everySongIsCountedTogether() async throws {

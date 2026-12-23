@@ -227,13 +227,16 @@ public struct ExportPlan: Equatable, Sendable {
     /// counted may still make some.
     public var makesNothing: Bool { filesToMake == 0 && filesRenamed == 0 && songsUncounted == 0 }
 
-    /// Where the mixes are, to show in Finder: one song's mixes folder,
-    /// or the library's folder, holding every song's.
-    public var mixesFolder: URL? {
-        switch songs {
-        case .chosen(let song): song.folder.appending(path: "mixes")
-        case .every(let songs, _): songs.first?.libraryFolder
-        }
+    /// Where the mixes are once every one is made, for the sheet to offer
+    /// them in Export's place: one song's mixes folder, to show in Finder;
+    /// many songs', each in its own song's folder, which Finder can't show
+    /// together, to copy into one (``MixesCopy``). Nil while any is still
+    /// to make or rename, or uncounted: then Export is offered.
+    public var madeMixes: ExportRun.Mixes? {
+        guard everyMixIsMade else { return nil }
+        let all = songs.all
+        guard all.count == 1, let song = all.first else { return .ofSongs(.notCopied) }
+        return .inFolder(SongFolder.mixes(in: song.folder))
     }
 
     /// Whether every mix is made already, kept, none to rename, and none
@@ -401,7 +404,7 @@ public struct ExportPlan: Equatable, Sendable {
 
     /// Up to three songs by name, then how many more: "Harbor Road, Night
     /// Drive, Low Tide, and 4 more".
-    private static func named(_ songs: [String]) -> String {
+    static func named(_ songs: [String]) -> String {
         let shown = songs.count > 3 ? Array(songs.prefix(3)) + ["\(songs.count - 3) more"] : songs
         return shown.formatted(.list(type: .and))
     }

@@ -226,20 +226,35 @@ The machines:
 - **The export sheet and its run** (`Export/ExportRun.swift`): whether the
   Export Practice Mixes sheet is open, and its mode: `choosing`,
   `exporting(progress)`, `stopping(progress)` until the mix in hand is
-  made, or `finished(report, folder:)`, kept as it was while closed, so
+  made, or `finished(report, mixes:)`, kept as it was while closed, so
   the sheet doesn't change as it slides away. Each transition switches
-  over every mode. Export is refused off the choices, and closing while
-  an export runs or stops, both ruled out by the sheet's buttons (the
+  over every mode. A many-song export's end copies its mixes into one
+  folder (`ExportRun.Mixes.ofSongs`, `MixesCopy`): not copied, copying,
+  stopping, copied, and again; the sheet stays open while it copies.
+  Export is refused off the choices, closing while an export or a copy
+  runs or stops, and a copy with none to make, all ruled out by the
+  sheet's buttons (the
   app reports a refusal with `Mistake.report`); opening it while an
   export runs shows the export, and a song reached, mixes counted or an
   end with none running change nothing. An export running or stopping is
   making mixes (`makingMixes`), which Quit asks about before losing:
-  one running it stops, one stopping loses the mix in hand. Tests:
-  `ExportRunTests`.
+  one running it stops, one stopping loses the mix in hand; a copy
+  isn't, as what it copied is whole. Tests: `ExportRunTests`,
+  `ExportRunCopyTests`.
 - **`ExportRunner`: a window's export.** Holds the run and its task:
   the songs in order, each with its options adapted to its tuning, a
-  song's failure listed while the rest go on, Stop, and the folder Show
-  in Finder opens (one song's mixes, none when it has none, or many
-  songs' library). The app's `ExportModel` keeps only the window's side: the
+  song's failure listed while the rest go on, Stop, and where the mixes
+  are: one song's folder for Show in Finder, none when it has none, or
+  many songs', which Copy Mixes To… copies off the main actor, each
+  song's into a folder named for it, each mix whole (a hidden working
+  file, then moved in), never over anything there: the same mix there
+  is left, any other file of its name kept and the mix moved in beside
+  it, numbered, and a song's folder it made and couldn't use removed
+  only if empty (`rmdir`). On the choices, every mix made, the plan names
+  them alike (`ExportPlan.madeMixes`), and Copy Mixes To… runs the
+  export first (`copyMixes(of:options:counted:into:)`), so one button
+  and one copy serve both. The app's `ExportModel` keeps only the window's side: the
   choices, the count of what they make, and the sheet's buttons. Tests:
-  `ExportRunnerTests`, `ExportFailureTests`; UI tests: `ExportUITests`.
+  `ExportRunnerTests`, `ExportFailureTests`, `MixesCopyTests`,
+  `MixesCopyNeverReplacesTests`, `MadeMixesOfferTests`; UI tests:
+  `ExportUITests`.

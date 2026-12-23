@@ -106,9 +106,35 @@ final class ExportModel {
         }
     }
 
-    /// The sheet's Stop: the export ends once the mix in hand is made.
+    /// The sheet's Stop: the export ends once the mix in hand is made, or
+    /// the copy of its mixes once the mix in hand is copied.
     func stop() {
         runner.stop()
+    }
+
+    /// The sheet's Copy Mixes To…: copies many songs' mixes into `folder`,
+    /// once their export has ended, or from the choices, every mix made,
+    /// once it has run, and returns the songs' folders there, for Finder
+    /// to show; none when it copied none, or was stopped. What its button
+    /// rules out elsewhere is refused.
+    func copyMixes(into folder: URL, selected: Song?, all songs: [Song]) async -> [URL] {
+        let copy: Task<Void, Never>
+        do {
+            if case .choosing = run.mode {
+                copy = try runner.copyMixes(
+                    of: targets(selected: selected, all: songs).all, options: options(),
+                    counted: plan?.mixesEach ?? [:], into: folder)
+            } else {
+                copy = try runner.copyMixes(into: folder)
+            }
+        } catch {
+            Mistake.report("Copy Mixes To… was refused off the sheet's buttons: \(error)")
+            return []
+        }
+        await copy.value
+        guard case .finished(_, .ofSongs(.copied(let report))) = run.mode, !report.wasStopped
+        else { return [] }
+        return report.folders
     }
 
     /// The sheet's Cancel and Done, which close it.

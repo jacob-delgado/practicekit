@@ -291,7 +291,7 @@ public struct SongExporter: Sendable {
     }
 
     /// The files in the song's mixes folder; none when it has none yet.
-    fileprivate static func existingFiles(in song: Song) throws -> [String] {
+    static func existingFiles(in song: Song) throws -> [String] {
         let mixes = song.folder.appending(path: "mixes").path(percentEncoded: false)
         do {
             return try FileManager.default.contentsOfDirectory(atPath: mixes)
@@ -361,6 +361,24 @@ extension SongExporter {
 }
 
 extension SongExporter.Options {
+    /// The mixes of `song` these options make that are in its mixes
+    /// folder at its tempo now, each a file's name there, in order: what
+    /// its export made or kept. Throws
+    /// ``SongExporter/Failure/mixesNotRead`` when the folder can't be
+    /// read.
+    func made(for song: Song) throws -> [String] {
+        let existing = try SongExporter.existingFiles(in: song)
+        let fileExtension = format.fileExtension
+        let variants = ExportVariant.all(transpose: transpose, speeds: slowerSpeeds)
+        return existing.filter { name in
+            variants.contains {
+                $0.names(name, fileExtension: fileExtension)
+                    && $0.namesTempo(song.tempo.bpm, in: name, fileExtension: fileExtension)
+            }
+        }
+        .sorted()
+    }
+
     /// The mixes of `song` made for a tempo it no longer has, by variant,
     /// each a file's name in its mixes folder: counted as made, to be
     /// renamed and retagged, never made again. None where these options

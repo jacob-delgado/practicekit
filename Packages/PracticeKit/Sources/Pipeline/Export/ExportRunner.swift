@@ -24,6 +24,12 @@ public final class ExportRunner {
     @ObservationIgnored private let exportSong: ExportSong
     /// The export running, which Stop cancels.
     @ObservationIgnored private var work: Task<Void, Never>?
+    /// The songs of the export last begun, and its choices: what Copy
+    /// Mixes To… copies the mixes of.
+    @ObservationIgnored private var exported: (songs: [Song], options: SongExporter.Options) =
+        ([], SongExporter.Options())
+    /// The copy of its mixes running, which Stop cancels.
+    @ObservationIgnored private var copyWork: Task<Void, Never>?
 
     /// Exports from `library` with ``SongExporter``, which puts the mixes
     /// made from tracks made again meanwhile in `trashItem`
@@ -68,16 +74,19 @@ public final class ExportRunner {
     {
         let mixes = songs.reduce(0) { $0 + (counted[$1.id] ?? 0) }
         try run.start(songs: songs.map(\.name), mixes: mixes)
+        exported = (songs, options)
         let work = Task { await export(songs, options: options, counted: counted) }
         self.work = work
         return work
     }
 
-    /// Stops the export once the mix in hand is made; the mixes made
-    /// stay.
+    /// Stops the export once the mix in hand is made, or the copy of its
+    /// mixes once the mix in hand is copied; what is made or copied
+    /// stays.
     public func stop() {
         run.stop()
         work?.cancel()
+        copyWork?.cancel()
     }
 
     /// Closes the sheet, by Cancel or Done; refused while an export runs
@@ -122,7 +131,7 @@ public final class ExportRunner {
             made += songMade
         }
         if !isWhole { report.stop() }
-        run.end(with: report, folder: folder(showing: songs))
+        run.end(with: report, mixes: mixes(of: songs))
         work = nil
     }
 
@@ -140,12 +149,58 @@ public final class ExportRunner {
         }
     }
 
-    /// The folder Show in Finder opens: one song's mixes, none when it
-    /// has none, or many songs' library.
-    private func folder(showing songs: [Song]) -> URL? {
-        guard songs.count == 1, let song = songs.first else { return library.folder }
-        let mixes = song.folder.appending(path: "mixes")
+    /// Where the export's mixes are: one song's folder, for Show in
+    /// Finder, none when it has none, or many songs', to copy into one.
+    private func mixes(of songs: [Song]) -> ExportRun.Mixes {
+        guard songs.count == 1, let song = songs.first else { return .ofSongs(.notCopied) }
+        let mixes = SongFolder.mixes(in: song.folder)
         return FileManager.default.fileExists(atPath: mixes.path(percentEncoded: false))
-            ? mixes : nil
+            ? .inFolder(mixes) : .none
+    }
+
+    /// Exports `songs` from the choices, as ``start(_:options:counted:)``
+    /// does, then copies their mixes into `folder`, as
+    /// ``copyMixes(into:)`` does: Copy Mixes To… where every mix is made,
+    /// so the export makes none, but renames any made at another tempo.
+    /// Stopped as it exports, nothing is copied. Returns the work, for a
+    /// caller that waits for it to end. Refused off the choices.
+    @discardableResult
+    public func copyMixes(
+        of songs: [Song], options: SongExporter.Options, counted: [Song.ID: Int] = [:],
+        into folder: URL
+    ) throws(ExportRun.Refusal) -> Task<Void, Never> {
+        let export = try start(songs, options: options, counted: counted)
+        return Task {
+            await export.value
+            guard case .finished(let report, .ofSongs(.notCopied)) = run.mode,
+                !report.wasStopped
+            else { return }
+            do {
+                await (try copyMixes(into: folder)).value
+            } catch {
+                // The sheet was closed as the export ended: nothing is
+                // copied that it can't show.
+            }
+        }
+    }
+
+    /// Copies the mixes of the many-song export just ended into `folder`,
+    /// each song's into a folder of its own named for it (``MixesCopy``),
+    /// off the main actor. Returns the copy's work, for a caller that
+    /// waits for it to end. Refused with none to copy, or while a copy
+    /// runs (``ExportRun/startCopy()``).
+    @discardableResult
+    public func copyMixes(into folder: URL) throws(ExportRun.Refusal) -> Task<Void, Never> {
+        try run.startCopy()
+        let (songs, options) = exported
+        let work = Task {
+            let copy = await MixesCopy.copy(songs, options: options, into: folder) { progress in
+                Task { @MainActor in self.run.countCopy(progress) }
+            }
+            run.endCopy(with: copy)
+            copyWork = nil
+        }
+        copyWork = work
+        return work
     }
 }

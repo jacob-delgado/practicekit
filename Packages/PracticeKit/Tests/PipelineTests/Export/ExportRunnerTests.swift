@@ -219,7 +219,7 @@ struct ExportRunnerTests {
         #expect(report.wasStopped)
     }
 
-    @Test func oneSongsExportShowsItsMixesAndManySongsTheLibrary() async throws {
+    @Test func oneSongsExportShowsItsMixesAndManySongsOffersToCopyThem() async throws {
         // Arrange
         let workspace = try Workspace()
         defer { workspace.remove() }
@@ -239,14 +239,14 @@ struct ExportRunnerTests {
         try await many.start(songs, options: Self.options()).value
 
         // Assert
-        guard case .finished(_, let oneFolder) = one.run.mode,
-            case .finished(_, let manyFolder) = many.run.mode
+        guard case .finished(_, let oneSongs) = one.run.mode,
+            case .finished(_, let manySongs) = many.run.mode
         else {
             Issue.record("Not finished: \(one.run.mode), \(many.run.mode)")
             return
         }
-        #expect(oneFolder == songs[0].folder.appending(path: "mixes"))
-        #expect(manyFolder == workspace.library.folder)
+        #expect(oneSongs == .inFolder(SongFolder.mixes(in: songs[0].folder)))
+        #expect(manySongs == .ofSongs(.notCopied))
     }
 
     /// Moved to the Trash from another window or Settings as the export
@@ -265,12 +265,12 @@ struct ExportRunnerTests {
         try await runner.start([song], options: Self.options()).value
 
         // Assert
-        guard case .finished(let report, let folder) = runner.run.mode else {
+        guard case .finished(let report, let mixes) = runner.run.mode else {
             Issue.record("Not finished: \(runner.run.mode)")
             return
         }
         #expect(report.problems == [ExportFailure.songGone.explanation(for: song.name)])
-        #expect(folder == nil)
+        #expect(mixes == ExportRun.Mixes.none)
         #expect(!FileManager.default.fileExists(atPath: song.folder.path(percentEncoded: false)))
     }
 

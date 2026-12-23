@@ -21,15 +21,28 @@ enum ItemName {
     /// `text` as one item's name (``safe(_:maximumBytes:)``), numbered as
     /// the Finder numbers a copy where `isTaken` says another item has
     /// it: the first free of it, "… 2", "… 3" and on, each shortened to
-    /// fit its number. Nil when nothing is left of `text`.
-    static func free(_ text: String, isTaken: (String) -> Bool) -> String? {
-        for number in 1... {
-            let suffix = number == 1 ? "" : " \(number)"
-            guard let base = safe(text, maximumBytes: maximumBytes - suffix.utf8.count) else {
-                return nil
+    /// fit its number in `maximumBytes`. Nil when nothing is left of
+    /// `text`.
+    static func free(
+        _ text: String, maximumBytes: Int = maximumBytes, isTaken: (String) -> Bool
+    ) -> String? {
+        numbered(text, maximumBytes: maximumBytes).first { !isTaken($0) }
+    }
+
+    /// `text` as one item's name (``safe(_:maximumBytes:)``), then
+    /// numbered as the Finder numbers a copy, "… 2", "… 3" and on, each
+    /// shortened to fit its number in `maximumBytes`; none once nothing
+    /// is left of `text`.
+    static func numbered(_ text: String, maximumBytes: Int = maximumBytes) -> some Sequence<String>
+    {
+        (1...).lazy
+            .map { number in
+                let suffix = number == 1 ? "" : " \(number)"
+                return safe(text, maximumBytes: maximumBytes - suffix.utf8.count).map {
+                    $0 + suffix
+                }
             }
-            if !isTaken(base + suffix) { return base + suffix }
-        }
-        return nil
+            .prefix { $0 != nil }
+            .compactMap(\.self)
     }
 }
