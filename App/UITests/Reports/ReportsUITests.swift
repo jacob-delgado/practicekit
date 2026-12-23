@@ -133,7 +133,9 @@ final class ReportsUITests: UITestCase {
     }
 
     /// Weeks of noted days leave the sheet's buttons on the screen: a
-    /// switch a day, unscrolled, put Save Report… below a laptop's.
+    /// switch a day, unscrolled, put Save Report… below a laptop's. And the
+    /// sheet passes the audit with its notes listed, as the others audit it
+    /// without them.
     @MainActor
     func testWeeksOfNotesLeaveTheButtonsOnTheScreen() throws {
         // Arrange: a note on each of the 20 days before today
@@ -155,6 +157,7 @@ final class ReportsUITests: UITestCase {
         let save = app.sheets.buttons["Save Report…"]
         XCTAssertTrue(save.satisfies(within: 5) { $0.isHittable }, "Save Report… is on the screen")
         XCTAssertTrue(app.sheets.buttons["Cancel"].isHittable, "Cancel is on the screen")
+        try app.auditAccessibility()
         app.sheets.buttons["Cancel"].click()
     }
 
