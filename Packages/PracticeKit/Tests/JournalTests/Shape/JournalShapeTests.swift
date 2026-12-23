@@ -65,6 +65,37 @@ struct JournalShapeTests {
         #expect(lines.contains("enum Person.roleValue: student, teacher"))
     }
 
+    /// A column that keeps an Int raw value lists each with its case, so
+    /// a case renumbered, or two swapped, is a raw value lost, as a
+    /// string's renamed is: a rank kept as 2 would read back another.
+    @Test(arguments: ["QuizAnswer.rank", "QuizDayStanding.best"])
+    func aStoredRankListsEachValueWithItsCase(_ column: String) {
+        // Act
+        let lines = Journal.shape.lines.filter { $0.hasPrefix("enum \(column):") }
+
+        // Assert
+        #expect(
+            lines == [
+                "enum \(column): 1=beginner, 2=developing, 3=intermediate, 4=advanced, 5=expert"
+            ])
+    }
+
+    /// An Int raw value renumbered at a version leaves its entry out of
+    /// date, as a string's renamed does.
+    @Test func aRenumberedRawValueLeavesItsEntryOutOfDate() {
+        // Arrange
+        let record = JournalVersions().recording(
+            JournalShape(schema: Self.plain, version: 1, enums: [.init("Tune.level", Level.self)]))
+        let renumbered = JournalShape(
+            schema: Self.plain, version: 1, enums: [.init("Tune.level", RenumberedLevel.self)])
+
+        // Act
+        let problems = record.problems(with: renumbered)
+
+        // Assert
+        #expect(problems == [.outOfDate(version: 1)])
+    }
+
     /// A column that keeps an enum's raw value is named for it, `…Value`,
     /// a string, and every such column lists its enum's values, so one
     /// left out of `storedEnums`, whose raw value renamed would then go
@@ -372,6 +403,10 @@ struct JournalShapeTests {
 private enum Mood: String, CaseIterable { case calm, wild }
 private enum RenamedMood: String, CaseIterable { case calm, fierce }
 private enum MoreMoods: String, CaseIterable { case calm, wild, sad }
+
+/// A tune's level, kept as a number; then with its numbers moved up one.
+private enum Level: Int, CaseIterable { case easy = 1, hard = 2 }
+private enum RenumberedLevel: Int, CaseIterable { case easy = 2, hard = 3 }
 
 // Seven small shapes, each a tune and its takes, differing from the plain
 // one in one way.

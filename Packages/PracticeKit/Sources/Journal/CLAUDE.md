@@ -22,7 +22,9 @@ maps the rest.
   back main's entry, and run `just journal-shape` again. A column that
   stores an enum's raw value is a string named `…Value` and goes in
   `storedEnums`, so the listing shows its values (`JournalShapeTests`
-  finds one left out).
+  finds one left out). A rank kept as its number (`QuizAnswer.rank`,
+  `QuizDayStanding.best`) goes there too, each number listed with its
+  case (`1=beginner`), so a case renumbered is a raw value lost.
 - **A column is a plain value**: `Bool`, `Int`, `Double`, `String`,
   `Date`, `UUID`, `Data` and the like, optional or in an array, never a
   struct SwiftData encodes. The listing names such a struct alone, so a
