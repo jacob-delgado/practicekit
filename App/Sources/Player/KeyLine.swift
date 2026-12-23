@@ -10,7 +10,7 @@ import Theory
 /// below it down a line, under a pointer about to click one.
 struct KeyLine: View {
     let model: PlayerModel
-    let learn: ((Key) -> Void)?
+    let learn: ((ModalScale) -> Void)?
 
     var body: some View {
         if model.likelyKey == nil, model.beatSearch != .underWay {
@@ -26,9 +26,7 @@ struct KeyLine: View {
                 .font(.callout)
                 .help(help)
             if let learn {
-                // A minor key or a mode is on the circle with the major key
-                // of its notes.
-                let link = Button("Learn This Key") { model.likelyKey.map { learn($0.parent) } }
+                let link = Button("Learn This Key") { model.likelyKey.map(learn) }
                     .buttonStyle(.link)
                     .help("Its key on the circle of fifths, the fretboard and its cards")
                 if model.likelyKey == nil { link.hidden() } else { link }

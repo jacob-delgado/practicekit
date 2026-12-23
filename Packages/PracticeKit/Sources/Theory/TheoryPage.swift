@@ -40,7 +40,7 @@ public enum TheoryPage: Hashable, Sendable {
     /// turns to C major, E Aeolian to E minor, and G major to G Ionian.
     public func showing(_ chapter: TheoryLesson.Chapter) -> TheoryPage {
         switch chapter {
-        case .keys: .keys(key, on: modal.mode == .aeolian ? .relativeMinor : .major)
+        case .keys: .keys(key, on: Self.ring(of: modal))
         case .modes: .modes(modal)
         }
     }
@@ -65,6 +65,21 @@ public enum TheoryPage: Hashable, Sendable {
             return Cards.about(modal).contains { $0.id == card.id }
                 || (modal.mode.isYardstick && showing(.keys).answers(card))
         }
+    }
+
+    /// The page with a song's key chosen, in the view it is in, as Learn
+    /// This Key chooses it: a minor song's own key, A minor on Keys and A
+    /// Aeolian on Modes, never the C major of its notes; a song in another
+    /// mode its parent key on Keys, as Keys shows a mode.
+    public func choosing(_ songKey: ModalScale) -> TheoryPage {
+        choosing(songKey.parent, on: Self.ring(of: songKey))
+    }
+
+    /// The circle's ring `modal` is at on Keys: an Aeolian is the minor
+    /// key it is, on the inner ring; any other mode is at its parent's
+    /// major.
+    private static func ring(of modal: ModalScale) -> Key.Ring {
+        modal.mode == .aeolian ? .relativeMinor : .major
     }
 
     /// The decks whose answer is a chord, so the home chord shown answers

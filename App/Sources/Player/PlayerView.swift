@@ -52,7 +52,7 @@ struct PlayerView: View {
         importAgain: ((_ songName: String) -> Void)? = nil,
         loaded: ((PlayerModel.Phase) -> Void)? = nil,
         closing: ((PlayerModel) -> Void)? = nil,
-        learn: ((Key) -> Void)? = nil, practice: (() -> Void)? = nil
+        learn: ((ModalScale) -> Void)? = nil, practice: (() -> Void)? = nil
     ) {
         self.init(
             model: PlayerModel(
@@ -72,7 +72,7 @@ struct PlayerView: View {
         importAgain: ((_ songName: String) -> Void)? = nil,
         loaded: ((PlayerModel.Phase) -> Void)? = nil,
         closing: ((PlayerModel) -> Void)? = nil,
-        learn: ((Key) -> Void)? = nil, practice: (() -> Void)? = nil
+        learn: ((ModalScale) -> Void)? = nil, practice: (() -> Void)? = nil
     ) {
         _model = State(initialValue: model)
         ownersMixer = mixerShown
@@ -96,8 +96,8 @@ struct PlayerView: View {
     /// Told as the player closes, with what it shows then: a session
     /// takes a run marked on another screen as played so.
     private let closing: ((PlayerModel) -> Void)?
-    /// Opens Theory and Cards on a key ("Learn with this song").
-    private let learn: ((Key) -> Void)?
+    /// Opens Theory and Cards on the song's key (Learn This Key).
+    private let learn: ((ModalScale) -> Void)?
 
     /// Opened from Play to play along: the guitar part off once it loads.
     private let guitarOff: Bool

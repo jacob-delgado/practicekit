@@ -3059,9 +3059,11 @@ read as written.
   *Show Its Modes* or a lesson, comes back for them after switching
   people or relaunching; with none ever chosen, the page opens on the
   chapter of the lesson they are on. A song's *Learn This Key* chooses
-  its key in the view the page is on: on Modes, the key's family from
-  its own major (C Ionian for a song in C), never the mode left there
-  under another key's name.
+  its key itself in the view the page is on: on Keys, a minor song's
+  minor on the inner ring (A minor, never the C major of its notes), and
+  a song in another mode its parent key; on Modes, the key's family from
+  its own major or minor (C Ionian for a song in C, A Aeolian for one in
+  A minor), never the mode left there under another key's name.
 - **Keys: circle of fifths** (major outer, relative minor inner, each
   key's count of sharps or flats outside it: "1♯", "3♭", none for C;
   where its notes are written both ways, both counts, stacked in the

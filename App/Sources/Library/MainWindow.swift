@@ -624,8 +624,8 @@ extension MainWindow {
                     // step: a run marked after it closes takes in what
                     // it played.
                     closing: { session?.songPagePlayerClosing($0) },
-                    learn: { key in
-                        learn.choose(key)
+                    learn: { songKey in
+                        learn.choose(songKey: songKey)
                         library.selection = .learn
                     },
                     practice: {
