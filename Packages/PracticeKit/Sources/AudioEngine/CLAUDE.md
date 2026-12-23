@@ -286,6 +286,15 @@ recorded, never listed, played, changed or sent for anyone else.
   takes a `PlaybackControl` block by block; a player built with
   `output: .offline` runs its real render block through
   `renderOffline(frames:)`. Both are deterministic to the sample.
+  `RigLooper` runs its own render and capture blocks with the host times
+  a device would give them (`renderOffline(frames:atHostTime:)`,
+  `receiveOffline(_:atHostTime:)`), as its capture is placed by them
+  (`RigLooperTests`).
+- **The looper's UI tests drive a stand-in.** Under UI test there is no
+  engine, so `LooperModel` renders a `LoopTrack` itself and takes up the
+  rig's stops as `LooperShared`'s render block does; `RigLooper`'s own
+  blocks, and the capture they place, are checked only in
+  `RigLooperTests`.
 - **A test can check** what is heard and where (samples, the playhead, a
   halt, the loop's passes), that a hand-off keeps what it handed (a `weak`
   reference, as `HandoffTests` does), and that a control copied each block
@@ -293,12 +302,12 @@ recorded, never listed, played, changed or sent for anyone else.
 - **A test can't check** the rules above. Nothing counts allocations or
   lock waits, so "never allocates" holds by construction and review, and
   both sides of a crossing run on one thread, so no test sees a race. Nor
-  can it see a device: offline `presentationLatency` is 0, blocks carry no
-  host time (no take anchor is published), and recording offline records
-  silence from where the song plays once the take began: the position, or
-  where a seek since moved it, as Play's own jump does. No test opens the
-  speakers or an input (`.speakers`, `RigPlayer`, `LiveInput`); CI has
-  none.
+  can it see a device: offline `presentationLatency` is 0, a player's
+  blocks carry no host time (no take anchor is published), and recording
+  offline records silence from where the song plays once the take began:
+  the position, or where a seek since moved it, as Play's own jump does.
+  No test opens the speakers or an input (`.speakers`, `RigPlayer`,
+  `LiveInput`); CI has none.
 
 ## Explicit state machines
 

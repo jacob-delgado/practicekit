@@ -70,16 +70,61 @@ public final class RigLooper {
     /// again, before it records any more, the looper leaves out the layer
     /// armed or being recorded, which the guitar no longer reached, and
     /// every Record asked by now: none is asked while the rig is stopped.
-    func rigStopped() {
+    public func rigStopped() {
         // Before the releasing count: a block that sees the stop sees these.
         shared.recordsAskedByStop.store(control.record, ordering: .relaxed)
         shared.rigStops.wrappingAdd(1, ordering: .releasing)
     }
 
-    /// Starts capturing afresh: the next block's time sets where it lands,
-    /// and what the ring held from before is left unread.
-    func restartCapture() {
+    /// Starts capturing afresh, as the rig's engine starts again or is
+    /// rewired: the next block's time sets where it lands, and what the
+    /// ring held from before is left unread.
+    public func restartCapture() {
         shared.firstHost.store(0, ordering: .releasing)
+    }
+
+    /// Renders `frames` through the looper's own render block, the block
+    /// heard at host time `hostTime`, and returns them: for tests, which
+    /// open no device. A block rendered offline carries no host time, and
+    /// the guitar captured is placed by it.
+    public func renderOffline(frames: Int, atHostTime hostTime: UInt64) -> [Float] {
+        var out = [Float](repeating: 0, count: frames)
+        var time = Self.timeStamp(hostTime)
+        var isSilence = ObjCBool(false)
+        let render = shared.renderBlock()
+        out.withUnsafeMutableBufferPointer { samples in
+            var list = AudioBufferList(
+                mNumberBuffers: 1,
+                mBuffers: AudioBuffer(
+                    mNumberChannels: 1, mDataByteSize: UInt32(frames * 4),
+                    mData: samples.baseAddress))
+            _ = render(&isSilence, &time, AVAudioFrameCount(frames), &list)
+        }
+        return out
+    }
+
+    /// Hands `samples` to the looper's capture of the guitar as it comes
+    /// in, through its own receiver block, the block arriving at host time
+    /// `hostTime`: for tests, which open no input.
+    public func receiveOffline(_ samples: [Float], atHostTime hostTime: UInt64) {
+        var time = Self.timeStamp(hostTime)
+        let receive = shared.receiverBlock()
+        var copy = samples
+        copy.withUnsafeMutableBufferPointer { buffer in
+            var list = AudioBufferList(
+                mNumberBuffers: 1,
+                mBuffers: AudioBuffer(
+                    mNumberChannels: 1, mDataByteSize: UInt32(buffer.count * 4),
+                    mData: buffer.baseAddress))
+            _ = receive(&time, AVAudioFrameCount(buffer.count), &list)
+        }
+    }
+
+    private static func timeStamp(_ hostTime: UInt64) -> AudioTimeStamp {
+        var time = AudioTimeStamp()
+        time.mHostTime = hostTime
+        time.mFlags = .hostTimeValid
+        return time
     }
 }
 
