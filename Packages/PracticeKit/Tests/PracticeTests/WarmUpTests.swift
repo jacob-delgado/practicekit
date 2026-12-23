@@ -115,6 +115,25 @@ struct WarmUpTests {
         #expect(WarmUp.fingerOrder([1, 3, 2, 4]).title == "Finger order 1-3-2-4")
     }
 
+    @Test(arguments: 1...4)
+    func independenceDrawsTheFingerItLiftsApart(finger: Int) {
+        // Arrange
+        let exercise = WarmUp.independence(lifting: finger)
+
+        // Act
+        let lifted = exercise.lifted
+
+        // Assert: the one lifted, on its fret of the G string, among the four
+        #expect(lifted == FretNote(string: 3, fret: 4 + finger, finger: finger))
+        #expect(exercise.notes.count == 4)
+    }
+
+    @Test(arguments: [WarmUp.spider, .fingerOrder([1, 3, 2, 4]), .loosening])
+    func anotherWarmUpLiftsNoFinger(_ exercise: WarmUp) {
+        // Act & Assert
+        #expect(exercise.lifted == nil)
+    }
+
     @Test func looseningHasNothingToFretButSaysWhatToDo() {
         // Act & Assert
         #expect(WarmUp.loosening.notes.isEmpty)

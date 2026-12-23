@@ -149,6 +149,13 @@ public enum WarmUp: Equatable, Sendable {
         }
     }
 
+    /// The finger the exercise lifts, among its notes, drawn apart from
+    /// those that stay down: independence's; none for another.
+    public var lifted: FretNote? {
+        guard case .independence(let finger) = self else { return nil }
+        return notes.first { $0.finger == finger }
+    }
+
     /// The closing check every warm-up ends with.
     public static let pressureCheck =
         "Last, the least pressure that rings: play one note, ease off until it buzzes, then press just enough for it to ring clean."

@@ -10,6 +10,8 @@ struct FretboardKey: View {
     /// A mark the board can show.
     enum Mark: Hashable {
         case home, finger
+        /// A dashed ring: a finger lifted just above its string.
+        case lifted
         /// A diamond: the note, or notes, a mode changes from its home's
         /// major or minor.
         case makesTheMode(String)
@@ -29,6 +31,7 @@ struct FretboardKey: View {
             switch self {
             case .home: "Home note (root)"
             case .finger: "Finger: 1 index, 2 middle, 3 ring, 4 pinky"
+            case .lifted: "Dashed: the finger lifted, just above its string"
             case .makesTheMode(let words): words
             case .added(let pentatonic): "Added to \(pentatonic ?? "the pentatonic")"
             case .lit(let words): words
@@ -125,6 +128,9 @@ struct FretboardKey: View {
                     Text("1").font(.system(size: 9, weight: .semibold))
                         .foregroundStyle(FretboardView.ink(on: .accentColor, in: environment))
                 }
+        case .lifted:
+            Circle().strokeBorder(
+                Color.accentColor, style: StrokeStyle(lineWidth: 1.5, dash: [3, 2]))
         case .makesTheMode: Diamond().fill(.purple)
         case .added: RoundedRectangle(cornerRadius: 3).fill(Color.accentColor)
         case .lit: Circle().fill(Color.accentColor)
@@ -189,7 +195,8 @@ private struct Diamond: Shape {
 extension FretboardKey.Mark {
     /// Every mark, for the previews.
     fileprivate static let all: [Self] = [
-        .home, .finger, .makesTheMode("F (♭7): the note that turns G major into G Mixolydian"),
+        .home, .finger, .lifted,
+        .makesTheMode("F (♭7): the note that turns G major into G Mixolydian"),
         .added(to: "G major pentatonic"),
         .lit("Bright: the chord's notes, to land on"), .openString,
         .faded(.otherPositions, withOpenStrings: true),
