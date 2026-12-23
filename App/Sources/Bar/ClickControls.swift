@@ -160,17 +160,27 @@ struct ClickControls: View {
     /// the rest. A button, not a pop-up menu, which assistive apps can't
     /// press.
     private var tempoButton: some View {
-        Button(tempoSaid) { openWindow(id: "metronome") }
-            .monospacedDigit()
-            .fixedSize()
-            .help(
-                songWhoseClickShows.map {
-                    "\(click.songsClickNote($0)). Open the Metronome window. Clicking twice a "
-                        + "beat, or on every other? Correct the tempo in Song Tempo… (⌥⌘B)"
-                } ?? "Open the Metronome window"
-            )
-            .accessibilityValue(songWhoseClickShows.map(click.songsClickNote) ?? "")
-            .accessibilityHint("Opens the Metronome window")
+        Button {
+            openWindow(id: "metronome")
+        } label: {
+            // As wide as its longest wording, so the bar keeps its width
+            // as the click starts and stops.
+            ZStack {
+                Text(tempoSaidAtMost).hidden()
+                Text(tempoSaid)
+            }
+        }
+        .accessibilityLabel(tempoSaid)
+        .monospacedDigit()
+        .fixedSize()
+        .help(
+            songWhoseClickShows.map {
+                "\(click.songsClickNote($0)). Open the Metronome window. Clicking twice a "
+                    + "beat, or on every other? Correct the tempo in Song Tempo… (⌥⌘B)"
+            } ?? "Open the Metronome window"
+        )
+        .accessibilityValue(songWhoseClickShows.map(click.songsClickNote) ?? "")
+        .accessibilityHint("Opens the Metronome window")
     }
 
     /// "Click: 92 BPM", "Click off: 92 BPM", or the song's own click as
@@ -179,6 +189,14 @@ struct ClickControls: View {
         if let song = songWhoseClickShows { return click.songsClickTitle(song) }
         let tempo = metronome.settings.saidTempo
         return metronome.isRunning ? "Click: \(tempo)" : "Click off: \(tempo)"
+    }
+
+    /// The tempo's longest wording as the click starts and stops at this
+    /// tempo, which the button is as wide as: "Click off: 92 BPM", or a
+    /// song's own click's "Click at Play: about 92 BPM".
+    private var tempoSaidAtMost: String {
+        if let song = songWhoseClickShows { return "Click at Play: " + song.aboutClickTempo }
+        return "Click off: \(metronome.settings.saidTempo)"
     }
 
     /// " (-)": the Playback menu's key for a speed button, said only for
