@@ -338,11 +338,8 @@ final class LearnModel {
     }
 
     /// The chosen key's home, away and home again: a major's I, IV, V, I,
-    /// a minor's i, iv, v, i.
-    var cadence: [ModeChord] {
-        let chords = modal.chords()
-        return [0, 3, 4, 0].map { chords[$0] }
-    }
+    /// a minor's i, iv, V7, i (``ModalScale/cadence``).
+    var cadence: [ModeChord] { modal.cadence }
 
     /// The cadence played: away from home and back.
     func playCadence() {

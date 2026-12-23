@@ -252,6 +252,18 @@ public struct ModalScale: Hashable, Sendable {
     public func chords(sevenths: Bool = false) -> [ModeChord] {
         (0..<7).map { ModeChord(scale: self, degree: $0, sevenths: sevenths) }
     }
+
+    /// Home, away and home again: I, IV, V, I; a minor key's i, iv, V7,
+    /// i, its V the major's on its home, as most songs in it play it, the
+    /// leading tone pulling home.
+    public var cadence: [ModeChord] {
+        let chords = chords()
+        let five = mode == .aeolian ? homeMajor.chords(sevenths: true)[4] : chords[4]
+        return [chords[0], chords[3], five, chords[0]]
+    }
+
+    /// The major on this scale's home, home written as it is here.
+    var homeMajor: ModalScale { ModalScale(home: home, mode: .ionian, writtenAs: notes[0]) }
 }
 
 /// A pentatonic box and the two notes a mode adds to it.

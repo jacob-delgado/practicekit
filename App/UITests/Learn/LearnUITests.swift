@@ -29,12 +29,12 @@ final class LearnUITests: UITestCase {
         // Act
         eMinor.click()
 
-        // Assert: E minor, its chords from E, and its i, iv, v, i
+        // Assert: E minor, its chords from E, and its i, iv, V7, i
         XCTAssertTrue(app.staticTexts["E minor on the neck"].appears(within: 5), "E minor shown")
         XCTAssertTrue(app.buttons["1: E minor"].exists, "its i chord, Em")
         XCTAssertTrue(app.buttons["flat 3: G major"].exists, "its ♭III, G")
         XCTAssertTrue(
-            app.buttons["Hear E minor, A minor, B minor, E minor"].exists, "its i, iv, v, i")
+            app.buttons["Hear E minor, A minor, B seven, E minor"].exists, "its i, iv, V7, i")
         XCTAssertTrue(eMinor.isSelected, "Em chosen, not G")
         XCTAssertFalse(app.buttons["G major"].isSelected, "G major not chosen")
     }

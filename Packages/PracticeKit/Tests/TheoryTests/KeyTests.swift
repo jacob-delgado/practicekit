@@ -84,15 +84,15 @@ struct KeyTests {
         ),
         (
             "G", .relativeMinor,
-            "1 sharp: F♯. Relative major: G major. Beside it on the circle: A minor, a fifth below, and B minor, a fifth above. Their chords, Am and Bm, are its iv and v."
+            "1 sharp: F♯. Relative major: G major. Beside it on the circle: A minor, a fifth below, and B minor, a fifth above. Their chords, Am and Bm, are its iv and v. Many songs in E minor play B or B7, the V, in place of Bm: its D♯ leads up to E."
         ),
         (
             "C♯", .relativeMinor,
-            "7 sharps: F♯, C♯, G♯, D♯, A♯, E♯, B♯. Relative major: C♯ major. Beside it on the circle: D♯ minor, a fifth below, and F minor, a fifth above. Their chords, D♯m and E♯m (the same as Fm), are its iv and v."
+            "7 sharps: F♯, C♯, G♯, D♯, A♯, E♯, B♯. Relative major: C♯ major. Beside it on the circle: D♯ minor, a fifth below, and F minor, a fifth above. Their chords, D♯m and E♯m (the same as Fm), are its iv and v. Many songs in A♯ minor play E♯ or E♯7, the V, in place of E♯m: its G𝄪 leads up to A♯."
         ),
         (
             "F♯", .relativeMinor,
-            "6 sharps: F♯, C♯, G♯, D♯, A♯, E♯. Relative major: F♯ major. Beside it on the circle: G♯ minor, a fifth below, and A♯ minor (the same notes as B♭ minor), a fifth above. Their chords, G♯m and A♯m, are its iv and v."
+            "6 sharps: F♯, C♯, G♯, D♯, A♯, E♯. Relative major: F♯ major. Beside it on the circle: G♯ minor, a fifth below, and A♯ minor (the same notes as B♭ minor), a fifth above. Their chords, G♯m and A♯m, are its iv and v. Many songs in D♯ minor play A♯ or A♯7, the V, in place of A♯m: its C𝄪 leads up to D♯."
         ),
     ])
     func theKeyBesideTheCircleIsSaidFromItsOwnHome(
@@ -117,6 +117,27 @@ struct KeyTests {
         #expect(eMinor.everydayName == "E minor")
         #expect(chords.map(\.name) == ["Em", "F♯dim", "G", "Am", "Bm", "C", "D"])
         #expect(chords.map(\.numeral) == ["i", "ii°", "♭III", "iv", "v", "♭VI", "♭VII"])
+    }
+
+    /// Home, away and home again: a minor key's on its V7, B7 in E minor,
+    /// whose leading tone pulls home, as most songs in it play.
+    @Test(arguments: [
+        ("G", Key.Ring.major, ["G", "C", "D", "G"], ["I", "IV", "V", "I"]),
+        ("G", .relativeMinor, ["Em", "Am", "B7", "Em"], ["i", "iv", "V7", "i"]),
+        ("F", .relativeMinor, ["Dm", "Gm", "A7", "Dm"], ["i", "iv", "V7", "i"]),
+    ])
+    func theCadenceGoesHomeOnTheV(
+        tonic: String, ring: Key.Ring, names: [String], numerals: [String]
+    ) throws {
+        // Arrange
+        let scale = try Self.key(tonic).scale(on: ring)
+
+        // Act
+        let cadence = scale.cadence
+
+        // Assert
+        #expect(cadence.map(\.name) == names)
+        #expect(cadence.map(\.numeral) == numerals)
     }
 
     @Test(arguments: [("F♯", "G♭"), ("D♭", "C♯"), ("B", "C♭"), ("G♭", "F♯")])
