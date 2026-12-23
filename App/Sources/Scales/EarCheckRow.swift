@@ -36,11 +36,14 @@ struct EarCheckRow: View {
                     Button("Start the Ear Check", action: start)
                 }
             }
+            if let answered = check?.lastAnswered {
+                said(answered).padding(.leading, 24)
+            }
             if check?.playing != nil {
                 HStack {
                     Button("Play It Again", systemImage: "arrow.counterclockwise", action: play)
                     ForEach([EarCheck.Sound.majorOrMinor, .mode], id: \.self) { sound in
-                        Button(name(sound)) { answer(sound) }
+                        Button(name(sound).titleCased) { answer(sound) }
                             .accessibilityIdentifier(identifier(sound))
                     }
                 }
@@ -67,11 +70,37 @@ struct EarCheckRow: View {
         }
     }
 
-    /// "G Major" or "G Mixolydian", as a button says it.
+    /// "G major" or "G Mixolydian".
     private func name(_ sound: EarCheck.Sound) -> String {
         let hearable = Hearable(step.scale)
         let line = sound == .mode ? hearable.line : hearable.yardstick
-        return (line?.name ?? "").titleCased
+        return line?.name ?? ""
+    }
+
+    /// The round just answered, right or not, and what it played, so
+    /// each answer teaches the ear: "Round 3: right, that was G
+    /// Mixolydian."
+    private func said(_ answered: EarCheck.Answered) -> some View {
+        HStack(spacing: 6) {
+            Image(systemName: answered.wasRight ? "checkmark.circle.fill" : "xmark.circle.fill")
+                .foregroundStyle(answered.wasRight ? .green : .red)
+                .accessibilityHidden(true)
+            Text(sentence(answered))
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    /// "Round 3: right, that was G Mixolydian." or "Round 3: not quite,
+    /// that was G major.", numbered so it isn't read as the round asked.
+    private func sentence(_ answered: EarCheck.Answered) -> String {
+        let verdict = answered.wasRight ? "right" : "not quite"
+        return "Round \(answeredRound): \(verdict), that was \(name(answered.played))."
+    }
+
+    /// The round answered last, from 1: the one before the round asked,
+    /// or the last once done.
+    private var answeredRound: Int {
+        if case .asking(let round, _) = check?.state { round } else { rounds }
     }
 
     private func start() {
@@ -88,6 +117,11 @@ struct EarCheckRow: View {
 
     private func answer(_ heard: EarCheck.Sound) {
         check = check?.answering(heard)
+        // VoiceOver stays on the button pressed, which the next round
+        // keeps, so the answer's verdict is said aloud.
+        if let answered = check?.lastAnswered {
+            AccessibilityNotification.Announcement(sentence(answered)).post()
+        }
         if check?.playing != nil {
             play()
             return
@@ -143,6 +177,10 @@ private func earCheck(right: Int, wrong: Int = 0) -> EarCheck {
 
 #Preview("G Mixolydian, round 3 of 10, 2 right so far") {
     earCheckPreview(passed: false, check: earCheck(right: 2))
+}
+
+#Preview("G Mixolydian, round 4 of 10, the last answer wrong") {
+    earCheckPreview(passed: false, check: earCheck(right: 2, wrong: 1))
 }
 
 #Preview("G Mixolydian, 9 of 10 right: passed") {

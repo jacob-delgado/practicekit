@@ -191,10 +191,15 @@ final class DrillChoiceUITests: UITestCase {
         try app.auditAccessibility()
         for _ in 0..<10 { ear.buttons["ear-right-choice"].click() }
 
-        // Assert: it took the click while it played, passed, and gave it back
+        // Assert: it took the click while it played, passed, said the last
+        // round right, and gave the click back
         XCTAssertTrue(asking)
         XCTAssertTrue(clickTaken)
         XCTAssertTrue(ear.staticTexts["Ear: 10 of 10 right. Passed."].appears(within: 5))
+        let right = NSPredicate(
+            format: "label BEGINSWITH %@ OR value BEGINSWITH %@", "Round 10: right, that was G ",
+            "Round 10: right, that was G ")
+        XCTAssertTrue(ear.descendants(matching: .any).matching(right).firstMatch.exists)
         XCTAssertTrue(bar.buttons["Stop the Click"].appears(within: 5))
     }
 
