@@ -1,14 +1,15 @@
 import Foundation
-@_spi(JournalInvariants) import Journal
+@_spi(DerivedFactsTesting) @_spi(JournalInvariants) import Journal
 import PracticeVocabulary
 import Testing
 
 /// Seeded random histories of every write that changes what a day's
-/// summaries or a song's reviews fold from, each kept through the
-/// journal's own writes: the summaries and the review facts stay what a
-/// fold of their sessions gives (the derived rules after every save and
-/// at the end), and say what the shipped readers of the history say. A failing seed is named in the test's arguments, so
-/// it replays as it failed. `JOURNAL_PROPERTY_SEEDS=500 just test` runs
+/// summaries, a song's reviews or a quiz day's standings fold from, each
+/// kept through the journal's own writes: what is derived stays what a
+/// fold of its rows gives (the derived rules after every save and at the
+/// end), and says what the shipped readers of the history say; and so
+/// does a rebuild's, with writes between its slices. A failing seed is
+/// named in the test's arguments, so it replays as it failed. `JOURNAL_PROPERTY_SEEDS=500 just test` runs
 /// that many seeds instead of the default few.
 @MainActor
 struct DaySummaryPropertyTests {
@@ -41,6 +42,46 @@ struct DaySummaryPropertyTests {
         #expect(try history.journal.invariantViolations() == [])
         for person in history.people {
             #expect(try history.summarizedLines(of: person) == history.shippedLines(of: person))
+            #expect(try history.keptReviews(of: person) == history.shippedReviews(of: person))
+        }
+    }
+
+    /// A rebuild of Sam's rows, a session a slice, with random writes of
+    /// either person's at each turn: each write recomputes what it
+    /// touched, and each slice counts reviews on only where the slices
+    /// before and the writes between leave it able to.
+    @Test(arguments: seeds)
+    func aRebuildWithRandomWritesBetweenItsSlicesEndsAsTheFoldsGive(seed: UInt64) async throws {
+        // Arrange: Sam's rows built with other folds, and no check after
+        // each save, which a rebuild's slices leave partway
+        var history = try RandomHistory(seed: seed)
+        try history.write(RandomHistory.writes)
+        let (journal, sam) = (history.journal, history.people[0])
+        try journal.forgetDerivedFactsFingerprint(of: sam)
+        journal.afterSaving = nil
+        var turns = 0
+
+        // Act: rebuild
+        try await journal.rebuildDerivedFacts(
+            for: sam, sessionsASlice: 1,
+            between: {
+                turns += 1
+                try history.write(RandomHistory.writesBetweenSlices)
+            })
+
+        // Assert: rebuilt, and summaries as shipped
+        #expect(turns > 2)
+        #expect(journal.derivedFactsAreCurrent(for: sam))
+        #expect(try journal.invariantViolations() == [])
+        for person in history.people {
+            #expect(try history.summarizedLines(of: person) == history.shippedLines(of: person))
+        }
+
+        // Act: end the rest, as the app's next open does
+        try journal.endUnfinishedSessions(startedBefore: .distantFuture)
+
+        // Assert: reviews as shipped
+        for person in history.people {
             #expect(try history.keptReviews(of: person) == history.shippedReviews(of: person))
         }
     }

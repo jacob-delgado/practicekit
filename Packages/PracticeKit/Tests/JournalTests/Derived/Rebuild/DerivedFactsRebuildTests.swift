@@ -138,6 +138,47 @@ struct DerivedFactsRebuildTests {
         #expect(try stale.journal.walkingInvariantViolations() == [])
     }
 
+    /// A write between two slices that counts a song's reviews afresh
+    /// keeps them all, newer than the slices still to come: those slices
+    /// count afresh too, never on from it, or each stopped review would
+    /// count again.
+    @Test
+    func reviewsCountedAfreshBetweenSlicesAreCountedOnce() async throws {
+        // Arrange: Song B reviewed on three days, each review stopped,
+        // its review facts broken
+        let stale = try StaleJournal(knowing: [songA, songB]) { journal, sam in
+            try journal.setStatus(.ableToPlay, of: songB, for: sam, at: Self.noon - Self.day)
+            for day in 0..<3 {
+                try Self.reviews(
+                    [(songB, .stopped)], for: sam, at: Self.noon + Double(day) * Self.day,
+                    in: journal)
+            }
+        } breaking: { other in
+            for row in try other.fetch(FetchDescriptor<SongProgress>()) {
+                row.setValue(forKey: \.wholeReviewsStoppedInARow, to: 7)
+            }
+        }
+        var turns = 0
+
+        // Act: after the first day's slice, Song B out of Can play and
+        // back since before its reviews, which counts all three afresh
+        try await stale.journal.rebuildDerivedFacts(
+            for: stale.sam, sessionsASlice: 1,
+            between: {
+                turns += 1
+                guard turns == 2 else { return }
+                for (status, minutes) in [(SongProgress.Status.workingOn, 1.0), (.ableToPlay, 2)] {
+                    try stale.journal.setStatus(
+                        status, of: songB, for: stale.sam, at: Self.noon - Self.day + minutes * 60)
+                }
+            })
+
+        // Assert
+        #expect(turns > 3)
+        #expect(try stale.journal.reviewFacts(of: stale.sam)[songB]?.stoppedInARow == 3)
+        #expect(try stale.journal.walkingInvariantViolations() == [])
+    }
+
     @Test
     func aRebuildCutShortStartsAgainAndEnds() async throws {
         // Arrange: sessions on three days, their summaries deleted

@@ -20,20 +20,23 @@ struct SeededGenerator: RandomNumberGenerator {
     }
 }
 
-/// Two people's practice of two songs over three days, written at random
-/// through the journal's own writes: every one that changes what a day's
-/// summaries or a song's reviews fold from (§2.4 of the derived-data
-/// design), and some that change nothing they read. Each write is one
-/// the app could make, so none is refused: a person's sessions each keep
-/// to a slot of their own, as one session runs at a time, and a rep kept
-/// after its session ended was played before that end, as Try Again
-/// keeps one. Each session begins in UTC, in Kiritimati, fourteen hours
+/// Two people's practice of two songs, and their Daily Quizzes, over
+/// three days, written at random through the journal's own writes: every
+/// one that changes what a day's summaries, a song's reviews or a quiz
+/// day's standings fold from (§2.4 of the derived-data design), and some
+/// that change nothing they read. Each write is one the app could make,
+/// so none is refused: a person's sessions each keep to a slot of their
+/// own, as one session runs at a time, a rep kept after its session ended
+/// was played before that end, and an answer is kept at its quiz's next
+/// place, after it ended too, as Try Again keeps one. Each session begins in UTC, in Kiritimati, fourteen hours
 /// ahead, or in Pago Pago, eleven behind, so a person's next session
 /// often counts for the day before: the date line crossed eastward.
 @MainActor
 struct RandomHistory {
     /// How many writes a history makes.
     static let writes = 60
+    /// How many writes are made at each turn of a rebuild.
+    static let writesBetweenSlices = 3
     /// The calendar the readers read in, and some sessions begin in.
     static let calendar = DaySummaryFixture.calendar
     /// The calendars the sessions begin in.
@@ -81,6 +84,9 @@ struct RandomHistory {
     private var sections: [SongID: [SongSection]] = [:]
     private var riffSaved: SectionID?
     private var songBInTrash = false
+    private var quizzes: [QuizDay] = []
+    /// Each quiz's answers kept, by its id.
+    private var answersKept: [UUID: Int] = [:]
 
     init(seed: UInt64) throws {
         generator = SeededGenerator(seed: seed)
@@ -106,7 +112,7 @@ struct RandomHistory {
         }
     }
 
-    /// The writes a history makes, each with its share of a hundred rolls.
+    /// The writes a history makes, each with its share of the rolls.
     private static let writesByShare: [(rolls: Int, write: (inout Self) throws -> Void)] = [
         (12, { try $0.start() }),
         (39, { try $0.recordRep() }),
@@ -119,12 +125,17 @@ struct RandomHistory {
         (4, { try $0.setStatus() }),
         (4, { try $0.changeSections() }),
         (5, { try $0.trashOrPutBack() }),
+        (6, { try $0.startQuiz() }),
+        (14, { try $0.answer() }),
+        (4, { try $0.endQuiz() }),
+        (2, { try $0.endUnfinishedQuizzes() }),
     ]
+    private static let rolls = writesByShare.map(\.rolls).reduce(0, +)
 
     /// Makes `count` writes at random.
     mutating func write(_ count: Int) throws {
         for _ in 0..<count {
-            var roll = Int.random(in: 0..<100, using: &generator)
+            var roll = Int.random(in: 0..<Self.rolls, using: &generator)
             for (rolls, write) in Self.writesByShare {
                 guard roll < rolls else {
                     roll -= rolls
@@ -327,6 +338,53 @@ struct RandomHistory {
     private mutating func pickPart(of song: SongID) -> SongSection? {
         let parts = sections[song] ?? []
         return parts.isEmpty ? nil : pick(parts)
+    }
+}
+
+/// A history's quiz writes.
+extension RandomHistory {
+    /// The questions a quiz asks, and the topics they're asked in: one
+    /// the quiz no longer names among them, as a rank past Expert is.
+    private static let questions = ["fret-e", "key-g", "circle-d", "chord-am"]
+    private static let topics = QuizTopic.allCases.map(\.rawValue) + ["retired"]
+
+    /// Starts a person's quiz on one of the three days, unless they took
+    /// that day's.
+    private mutating func startQuiz() throws {
+        let start =
+            Self.firstDay + Double(Int.random(in: 0..<(3 * 24), using: &generator)) * 3_600
+        let quiz = try journal.startQuiz(
+            for: pick(people), at: start, calendar: pick(Self.calendars))
+        if let quiz { quizzes.append(quiz) }
+    }
+
+    /// Keeps an answer at a quiz's next place, at a rank from Beginner to
+    /// one past Expert.
+    private mutating func answer() throws {
+        guard !quizzes.isEmpty else { return }
+        let quiz = pick(quizzes)
+        let order = answersKept[quiz.id, default: 0]
+        answersKept[quiz.id] = order + 1
+        let answer = QuizDay.Answer(
+            order: order, questionID: pick(Self.questions), topic: pick(Self.topics),
+            rank: Int.random(in: 1...6, using: &generator), outcome: pick(QuizOutcome.allCases),
+            choice: "", seconds: 4)
+        try journal.record(answer, in: quiz)
+    }
+
+    private mutating func endQuiz() throws {
+        let open = quizzes.filter { $0.state == .running }
+        guard !open.isEmpty else { return }
+        let quiz = pick(open)
+        try journal.endQuiz(quiz, early: chance(0.3), at: quiz.startedAt + 300)
+    }
+
+    /// Ends a person's quizzes of the days before one, as the app's next
+    /// open does.
+    private mutating func endUnfinishedQuizzes() throws {
+        let date = Self.firstDay + Double(Int.random(in: 0..<(4 * 24), using: &generator)) * 3_600
+        try journal.endUnfinishedQuizzes(
+            for: pick(people), before: date, calendar: pick(Self.calendars))
     }
 }
 
