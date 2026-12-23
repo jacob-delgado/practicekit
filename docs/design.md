@@ -3071,7 +3071,7 @@ read as written.
   chords numbered from E as the Modes view numbers Aeolian's (i, ii°,
   ♭III, iv, v, ♭VI, ♭VII), its scale over a drone on E and *Hear Em, Am,
   Bm, Em*; *Show Its Modes* opens E Aeolian, and Keys shows an Aeolian
-  as the minor key it is. Lessons 3 and 4 give the rule for the next one:
+  as the minor key it is. Lessons 4 and 5 give the rule for the next one:
   a new sharp is the new key's 7th note, a fifth above the last; a new
   flat its 4th, a fourth above the last, and from B♭ on a key is named by
   its next-to-last flat. A key written two ways shows its other name
@@ -3099,7 +3099,7 @@ read as written.
   G*), each saying after its name what it plays instead of the key's
   notes, "(G Mixolydian: F, not F♯)", "(G minor: B♭, E♭ and F, not B,
   E and F♯)", as two headings alone read as two lists of the same
-  songs; five of each until *Show All 9*. Lesson 6 says
+  songs; five of each until *Show All 9*. Lesson 7 says
   what the numerals mean: upper case major, lower case minor, °
   diminished.
 - **Modes: the key's family on the circle.** An arc covers the seven notes
@@ -3313,13 +3313,17 @@ read as written.
   and C as diamonds, as the page's neck shows only the key chosen, where
   fret 1's F and fret 4's G♯ are blank in G major;
   lesson 2 the fourth and the minor third too, each sound named by a
-  tune ("Twinkle, Twinkle", "When the Saints"); a lesson on the
-  relative minor, the inner ring, before chords, lesson 5, which leaves
-  the numerals ("Em is G major's vi") to the next; lesson 6 builds a
+  tune ("Twinkle, Twinkle", "When the Saints"); lesson 3 the major
+  scale's steps, W-W-H-W-W-W-H, its notes numbered 1 to 7 from home
+  ("in G major, G is 1, A 2, … F♯ 7"), as the sharps' lesson after it
+  leans on "the new key's 7th note", played up the low E string from
+  fret 3 and heard with *Hear G Major Up the Low E String*; a lesson on
+  the relative minor, the inner ring, before chords, lesson 6, which
+  leaves the numerals ("Em is G major's vi") to the next; lesson 7 builds a
   chord from 1, 3 and 5, says the 3 is 4 frets from the 1 in a major
   chord and 3 in a minor one, names the vi as the relative minor's
   home chord, and gives I, IV, V, I to play with open chords in G, D
-  and A (G – C – D – G, D – G – A – D, A – D – E – A); lesson 7 has a
+  and A (G – C – D – G, D – G – A – D, A – D – E – A); lesson 8 has a
   task, finding home on the E and A strings and sliding a shape there,
   from the one shape the Keys lessons lean on: A minor pentatonic box
   1, slid from fret 5 to fret 3, is G minor pentatonic. The eight
