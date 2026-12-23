@@ -138,7 +138,10 @@ struct ExportSheet: View {
     private var fileNamesKey: some View {
         if isRead, let fileNames = model.plan?.fileNames, !fileNames.isEmpty {
             Button("What the file names mean") { showsFileNames.toggle() }
-                .popover(isPresented: $showsFileNames, arrowEdge: .bottom) {
+                .popover(
+                    named: "What the file names mean", isPresented: $showsFileNames,
+                    arrowEdge: .bottom
+                ) {
                     VStack(alignment: .leading, spacing: 6) {
                         ForEach(fileNames, id: \.self) { sentence in
                             Text(sentence).fixedSize(horizontal: false, vertical: true)

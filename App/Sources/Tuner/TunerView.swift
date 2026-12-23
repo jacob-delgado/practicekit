@@ -190,7 +190,7 @@ private struct TuningChooser: View {
         }
         .accessibilityLabel("Tuning: \(tuning.name)")
         .accessibilityHint("Lists the tunings to choose from")
-        .popover(isPresented: $isChoosing, arrowEdge: .bottom) {
+        .popover(named: "Tunings", isPresented: $isChoosing, arrowEdge: .bottom) {
             // Choosing one closes the list, as choosing from a menu does.
             Picker("Tuning", selection: Binding(get: { tuning }, set: choose)) {
                 ForEach(GuitarTuning.allCases, id: \.self) { Text($0.name).tag($0) }

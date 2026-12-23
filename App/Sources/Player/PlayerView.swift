@@ -374,8 +374,8 @@ private struct StatusControl: View {
             HStack {
                 Text(model.status(of: song).map(SongStatusModel.title) ?? "Not sorted yet")
                 Button("Change…") { isChoosing = true }
-                    .popover(isPresented: $isChoosing) {
-                        picker.pickerStyle(.radioGroup).padding(12).popoverNamed("Song status")
+                    .popover(named: "Song status", isPresented: $isChoosing) {
+                        picker.pickerStyle(.radioGroup).padding(12)
                     }
             }
         }
