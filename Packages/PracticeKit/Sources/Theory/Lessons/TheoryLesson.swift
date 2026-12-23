@@ -49,6 +49,9 @@ public struct TheoryLesson: Hashable, Sendable, Identifiable {
         /// The natural notes on the neck, E–F and B–C marked
         /// (``NaturalNotes``).
         case naturalNotes
+        /// The major scale up one string, numbered, its steps between
+        /// (``MajorScaleSteps``).
+        case majorScaleSteps
     }
 
     /// Stable whatever the home, for the journal: "modes.mixolydian".

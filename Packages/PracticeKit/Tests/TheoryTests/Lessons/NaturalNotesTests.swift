@@ -9,7 +9,7 @@ struct NaturalNotesTests {
 
         // Assert
         #expect(first.figure == .naturalNotes)
-        #expect(TheoryLesson.keys.dropFirst().allSatisfy { $0.figure == nil })
+        #expect(TheoryLesson.keys.dropFirst().allSatisfy { $0.figure != .naturalNotes })
     }
 
     @Test func theLowEStringRunsTheLettersToFret12() {

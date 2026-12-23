@@ -138,9 +138,10 @@ struct Lessons: View {
 
     /// What a lesson draws under its text: for lesson 1, the natural notes
     /// to fret 12, E and F, B and C as diamonds, so its half steps show a
-    /// fret apart where the page's neck shows only the chosen key. Its
-    /// names wait, as the page's neck's do, while a Fretboard card asks
-    /// what they would answer.
+    /// fret apart where the page's neck shows only the chosen key, its
+    /// names waiting, as the page's neck's do, while a Fretboard card asks
+    /// what they would answer; for the major scale's, its steps up one
+    /// string.
     @ViewBuilder
     private func figure(_ figure: TheoryLesson.Figure) -> some View {
         switch figure {
@@ -165,6 +166,8 @@ struct Lessons: View {
             if hidesNames {
                 Text("The lesson's note names are hidden until you show the card's answer.")
             }
+        case .majorScaleSteps:
+            MajorScaleStepsFigure()
         }
     }
 
@@ -191,6 +194,94 @@ struct Lessons: View {
     private func play(_ sound: StepSound, of scale: ModalScale) {
         model.showMode(scale)
         listener.play(sound, of: Hearable(scale), click: metronome)
+    }
+}
+
+/// The major scale up the low E string from the open string, as the
+/// lesson draws it: each note numbered from home on its fret, home in the
+/// board's orange, and W or H over the step to the next.
+private struct MajorScaleStepsFigure: View {
+    @Environment(\.self) private var environment
+    private let notes = MajorScaleSteps.onTheLowE
+    private let steps = MajorScaleSteps.steps
+    private static let radius: CGFloat = 11
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Canvas { context, size in draw(in: &context, size) }
+                .frame(height: 84)
+                .accessibilityElement()
+                .accessibilityLabel(summary)
+                .accessibilityAddTraits(.isImage)
+            Text("W: a whole step, two frets. H: a half step, one fret. Orange: home, 1 and 8.")
+        }
+    }
+
+    /// "The major scale up the low E string: 1 on the open string, 2 at
+    /// fret 2, … whole, whole, half, …".
+    private var summary: String {
+        let places = notes.map { note in
+            note.fret == 0 ? "1 on the open string" : "\(note.number) at fret \(note.fret)"
+        }
+        let words = steps.map { $0 == .whole ? "whole" : "half" }
+        return
+            "The major scale up the low E string: \(places.joined(separator: ", ")); its steps \(words.joined(separator: ", "))"
+    }
+
+    private func draw(in context: inout GraphicsContext, _ size: CGSize) {
+        let nut: CGFloat = 56
+        let fretWidth = (size.width - nut - 8) / 12
+        let stringY = size.height * 0.5
+        let x = { (fret: Int) in fret == 0 ? nut - 20 : nut + (CGFloat(fret) - 0.5) * fretWidth }
+        context.draw(
+            Text("E").font(.callout).foregroundStyle(.secondary), at: CGPoint(x: 8, y: stringY))
+        var lines = Path()
+        lines.move(to: CGPoint(x: nut - 20, y: stringY))
+        lines.addLine(to: CGPoint(x: nut + 12 * fretWidth, y: stringY))
+        for fret in 1...12 {
+            let fretX = nut + CGFloat(fret) * fretWidth
+            lines.move(to: CGPoint(x: fretX, y: stringY - 14))
+            lines.addLine(to: CGPoint(x: fretX, y: stringY + 14))
+            context.draw(
+                Text("\(fret)").font(.caption).foregroundStyle(.secondary),
+                at: CGPoint(x: x(fret), y: stringY + 32))
+        }
+        context.stroke(lines, with: .color(.secondary), lineWidth: 1.5)
+        var nutLine = Path()
+        nutLine.move(to: CGPoint(x: nut, y: stringY - 14))
+        nutLine.addLine(to: CGPoint(x: nut, y: stringY + 14))
+        context.stroke(nutLine, with: .color(.primary), lineWidth: 5)
+        for (step, pair) in zip(steps, zip(notes, notes.dropFirst())) {
+            context.draw(
+                Text(step.rawValue).font(.callout.weight(.semibold)),
+                at: CGPoint(x: (x(pair.0.fret) + x(pair.1.fret)) / 2, y: stringY - 28))
+        }
+        for note in notes { drawNote(note, at: CGPoint(x: x(note.fret), y: stringY), in: &context) }
+    }
+
+    /// A note as the board draws it: home orange, an open string a ring.
+    private func drawNote(
+        _ note: MajorScaleSteps.Note, at center: CGPoint, in context: inout GraphicsContext
+    ) {
+        let isHome = note.number == 1 || note.number == 8
+        let color = isHome ? FretboardView.home : Color.accentColor
+        let dot = Path(
+            ellipseIn: CGRect(
+                x: center.x - Self.radius, y: center.y - Self.radius, width: Self.radius * 2,
+                height: Self.radius * 2))
+        if note.fret == 0 {
+            context.fill(dot, with: .style(.background))
+            context.stroke(dot, with: .color(color), lineWidth: 2)
+        } else {
+            context.fill(dot, with: .color(color))
+        }
+        context.draw(
+            Text("\(note.number)").font(
+                .system(size: FretboardLayout.smallestLabel + 2, weight: .semibold)
+            )
+            .foregroundStyle(
+                note.fret == 0 ? .primary : FretboardView.ink(on: color, in: environment)),
+            at: center)
     }
 }
 
@@ -244,6 +335,10 @@ private func lessonsPreview(
 
 #Preview("Lesson 1 beside a Fretboard card asking") {
     lessonsPreview(deck: .fretboard)
+}
+
+#Preview("The major scale's steps") {
+    lessonsPreview(done: 1)
 }
 
 #Preview("Two done") {

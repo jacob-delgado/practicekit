@@ -1,7 +1,7 @@
 extension TheoryLesson {
-    /// The Keys chapter, in order: notes, intervals, the major scale's
-    /// steps, the circle's sharps and flats, the relative minor, a key's
-    /// chords, and finding a key on the neck.
+    /// The Keys chapter, in order: notes, the major scale's steps, the
+    /// intervals its numbers name, the circle's sharps and flats, the
+    /// relative minor, a key's chords, and finding a key on the neck.
     public static let keys = [
         TheoryLesson(
             id: "keys.notes", chapter: .keys, title: "Notes and half steps",
@@ -9,19 +9,20 @@ extension TheoryLesson {
                 "Each fret is a half step, and two frets a whole step. Letter names are a whole step apart, with a sharp or flat between, except E to F and B to C, a half step with nothing between: the low E string runs E, F at fret 1, F♯ at 2, G at 3. Name every note on the low E and A strings up to fret 12, then check yourself with the Fretboard cards.",
             hear: nil, figure: .naturalNotes),
         TheoryLesson(
+            id: "keys.major-scale", chapter: .keys, title: "The major scale’s steps",
+            text:
+                "A major scale climbs from home to home in seven steps: whole, whole, half, whole, whole, whole, half (W-W-H-W-W-W-H), or 2, 2, 1, 2, 2, 2 and 1 frets on one string. Number its notes from home, 1 to 7, and the 8th is home again: the half steps fall from 3 to 4 and from 7 to 8. C major is the natural notes: lesson 1’s E to F and B to C are its 3 to 4 and 7 to 8. From G, the same steps need F♯ for the half step from 7 to 8: G is 1, A 2, B 3, C 4, D 5, E 6, F♯ 7, which is why G major has a sharp. Play it up the low E string from the open string, as drawn, saying each number: that is E major.",
+            hear: Hear(
+                label: "Hear E Major Up the Low E String",
+                sound: .melody([40, 42, 44, 45, 47, 49, 51, 52])),
+            figure: .majorScaleSteps),
+        TheoryLesson(
             id: "keys.intervals", chapter: .keys, title: "Intervals by sound and fret",
             text:
-                "A perfect fifth is 7 frets, and a perfect fourth 5. A major third is 4 frets and a minor third 3: the third makes a chord major or minor. Play each on one string and listen: the fifth is the leap that starts “Twinkle, Twinkle, Little Star”, and the major third the first two notes of “When the Saints Go Marching In”. Then check yourself with the Intervals cards. A fifth is also 2 frets up on the next thinner string: play the two notes together and that’s a power chord. A fourth is the same fret on the next thinner string, as you tune. From the G string to the B, add a fret to each.",
+                "Intervals take their names from the major scale’s numbers, counted from the lower note: a perfect fifth is 7 frets, up to the scale’s 5th, and a perfect fourth 5, to its 4th. A major third is 4 frets, to its 3rd, and a minor third 3: the third makes a chord major or minor. Play each on one string and listen: the fifth is the leap that starts “Twinkle, Twinkle, Little Star”, and the major third the first two notes of “When the Saints Go Marching In”. Then check yourself with the Intervals cards. A fifth is also 2 frets up on the next thinner string: play the two notes together and that’s a power chord. A fourth is the same fret on the next thinner string, as you tune. From the G string to the B, add a fret to each.",
             hear: Hear(
                 label: "Hear a Fifth, Then a Major Third",
                 sound: .melody([40, 47, 40, 44]))),
-        TheoryLesson(
-            id: "keys.major-scale", chapter: .keys, title: "The major scale’s steps",
-            text:
-                "A major scale climbs from home to home in seven steps: whole, whole, half, whole, whole, whole, half (W-W-H-W-W-W-H), or 2, 2, 1, 2, 2, 2 and 1 frets on one string. Number its notes from home: in G major, G is 1, A 2, B 3, C 4, D 5, E 6, F♯ 7, and the 8th is G again. The half steps fall from 3 to 4 and from 7 up to home. Play it up the low E string from fret 3 (3, 5, 7, 8, 10, 12, 14, 15), saying each number, then start on fret 5 and the same steps play A major.",
-            hear: Hear(
-                label: "Hear G Major Up the Low E String",
-                sound: .melody([43, 45, 47, 48, 50, 52, 54, 55]))),
         TheoryLesson(
             id: "keys.sharps", chapter: .keys, title: "Each step clockwise adds a sharp",
             text:
