@@ -4034,7 +4034,13 @@ A report is one `.practicekit` file sent by AirDrop, Messages, Mail or Files.
   its tracks and mixes take ("Tracks 140 MB, mixes 48 MB", in the
   primary color, as the gray of a label's second line fails the contrast
   audit), then its buttons on a line of their own, so every row's wrap
-  alike. The model and the journal are never deleted here.
+  alike. A library folder that can't be read is said first, under the
+  folder, with the problem's icon ("PracticeKit can't read the library
+  folder. Check that it's there in Finder, or choose another."), and
+  *Try Again* beside *Show in Finder* and *Choose…*; the sizes read
+  "Unknown", and the songs, with what deleting does, aren't shown, as
+  none was read, never as if they were gone. The model and the journal
+  are never deleted here.
 - **Moving a song to the Trash**: *Move to Trash…* in Settings ›
   Library, in the song's row menu in the sidebar, and *File › Move to
   Trash…* (⌘⌫) for the song the window shows, dimmed with none or while

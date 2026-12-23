@@ -35,8 +35,20 @@ struct StorageSettingsView: View {
                         .lineLimit(1).truncationMode(.middle).textSelection(.enabled)
                         .foregroundStyle(.primary)
                 }
+                // The problem first, by the row and the buttons that put
+                // it right, never down among the songs as if they were
+                // gone.
+                if model.reading == .failed {
+                    TintedIconLabel.problem(
+                        "PracticeKit can't read the library folder. Check that it's there in Finder, or choose another."
+                    )
+                    .fixedSize(horizontal: false, vertical: true)
+                }
                 HStack {
                     Spacer()
+                    if model.reading == .failed {
+                        Button("Try Again") { Task { await model.load() } }
+                    }
                     Button("Show in Finder") {
                         NSWorkspace.shared.activateFileViewerSelecting([model.location.folder])
                     }
@@ -59,15 +71,10 @@ struct StorageSettingsView: View {
                     Text(modelSize).foregroundStyle(.primary)
                 }
             }
-            Section {
-                songs
-            } header: {
-                Text("Songs")
-            } footer: {
-                Text(
-                    "A song's separated tracks are what the player plays: its drums, bass, vocals and everything else, where the guitar is, each apart. Deleting them moves them to the Trash in Finder and keeps the song in your library, but it can't play until you import it again from its original song file. Deleting exported mixes removes only files Export can make again. Moving a song to the Trash moves its whole folder there, with every take recorded along with it, whoever recorded it. To bring it back, choose it under Trash at the end of the main window's sidebar and click Put Back. Emptying the Trash removes it for good; everyone's practice history stays."
-                )
-                .foregroundStyle(.primary)
+            // Unread, there is no song to list or delete, so neither the
+            // list nor what deleting does.
+            if model.reading != .failed {
+                songsSection
             }
             if let problem = model.problem {
                 TintedIconLabel.problem(problem)
@@ -95,6 +102,20 @@ struct StorageSettingsView: View {
         .modifier(ConfirmsSongRemoval(removal: removal))
     }
 
+    /// The songs, each with what it takes and what deleting it does.
+    private var songsSection: some View {
+        Section {
+            songs
+        } header: {
+            Text("Songs")
+        } footer: {
+            Text(
+                "A song's separated tracks are what the player plays: its drums, bass, vocals and everything else, where the guitar is, each apart. Deleting them moves them to the Trash in Finder and keeps the song in your library, but it can't play until you import it again from its original song file. Deleting exported mixes removes only files Export can make again. Moving a song to the Trash moves its whole folder there, with every take recorded along with it, whoever recorded it. To bring it back, choose it under Trash at the end of the main window's sidebar and click Put Back. Emptying the Trash removes it for good; everyone's practice history stays."
+            )
+            .foregroundStyle(.primary)
+        }
+    }
+
     @ViewBuilder private var songs: some View {
         switch model.reading {
         case .pending:
@@ -110,14 +131,8 @@ struct StorageSettingsView: View {
                 }
             }
         case .failed:
-            HStack {
-                Text(
-                    "PracticeKit can't read the library folder. Check that it's there in Finder, or choose another."
-                )
-                .fixedSize(horizontal: false, vertical: true)
-                Spacer()
-                Button("Try Again") { Task { await model.load() } }
-            }
+            // Said by the folder, where Try Again and Choose… are.
+            EmptyView()
         }
     }
 
