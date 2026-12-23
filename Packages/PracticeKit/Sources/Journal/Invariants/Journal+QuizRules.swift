@@ -22,7 +22,8 @@ extension Journal {
                     || kept.rows.count != folded.standings.count
             },
             quizDaysMatchTheirAnswers("QuizDay") { kept, folded in
-                kept.facts.answerCount != folded.answerCount
+                (kept.facts.answerCount, kept.facts.namedAnswerCount, kept.facts.rightAnswerCount)
+                    != (folded.answerCount, folded.namedAnswerCount, folded.rightAnswerCount)
             },
             latestAnswersMatchTheirAnswers,
         ]
@@ -86,8 +87,12 @@ extension Journal {
         }
     }
 
+    /// What a day under way keeps: no standings and no answers.
+    private static let nothingYet = QuizDayFacts(
+        standings: [:], misses: [:], answerCount: 0, namedAnswerCount: 0, rightAnswerCount: 0)
+
     /// What a quiz day keeps: its standings' rows, and the facts they
-    /// and its answer count make.
+    /// and its answer counts make.
     private typealias KeptQuizDay = (rows: [QuizDayStanding], facts: QuizDayFacts)
 
     /// Each person's quiz days keep what their answers fold to from their
@@ -125,7 +130,7 @@ extension Journal {
             let id = quizDay.persistentModelID
             let kept = (rows: rows[id] ?? [], facts: quizDay.facts(rows[id] ?? []))
             guard quizDay.endedAt != nil else {
-                return (kept, QuizDayFacts(standings: [:], misses: [:], answerCount: 0))
+                return (kept, Self.nothingYet)
             }
             let folded = QuizStandingsFold.fold(previous, answers: answers[id] ?? [])
             previous = folded

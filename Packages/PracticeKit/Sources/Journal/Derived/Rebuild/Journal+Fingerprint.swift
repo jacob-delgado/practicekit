@@ -83,7 +83,7 @@ extension Journal {
     @_spi(DerivedFactsTesting)
     public nonisolated static let derivedColumns: [String: Set<String>] = [
         "SongProgress": ["lastWholeReviewAt", "wholeReviewsStoppedInARow"],
-        "QuizDay": ["answerCount"],
+        "QuizDay": ["answerCount", "namedAnswerCount", "rightAnswerCount"],
     ]
 }
 
@@ -251,6 +251,8 @@ public struct FingerprintBytes {
     /// topic by topic.
     public mutating func add(_ facts: QuizDayFacts) {
         add(facts.answerCount)
+        add(facts.namedAnswerCount)
+        add(facts.rightAnswerCount)
         for topic in QuizTopic.allCases.sorted() {
             add(topic.rawValue)
             add(facts.misses[topic] ?? 0)

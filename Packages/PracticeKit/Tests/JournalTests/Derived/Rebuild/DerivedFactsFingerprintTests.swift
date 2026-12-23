@@ -10,7 +10,7 @@ struct DerivedFactsFingerprintTests {
     /// The fingerprint this build's folds give. When it moves, find out
     /// why before you accept it: a fold's output changed, and every
     /// person's derived rows will be rebuilt as the app opens.
-    private static let pinned = "634cfd0dd61d969901481a00e1517d1343e7b3954cbac4865f0e279020da0fa8"
+    private static let pinned = "5a877a9aec0e4dca7d0b6f01251b21f89933b403d2633349bf5a12c106ab06bd"
 
     @Test
     func theFingerprintIsItsPinnedLiteralInEachFreshProcess() async throws {
