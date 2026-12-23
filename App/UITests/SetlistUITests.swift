@@ -151,11 +151,22 @@ final class SetlistUITests: UITestCase {
         // Act: on to Song B at once
         app.buttons["Next Song"].click()
 
-        // Assert: Song B, then at its end, Play Again goes back to the first
-        XCTAssertTrue(text(app, containing: "Song 2 of 2").appears(within: 5))
-        XCTAssertTrue(app.buttons["Play Again"].appears(within: 15))
+        // Assert: Song B played to its end. Its four seconds can pass
+        // between two looks on a slow runner (CI's did, and missed "Song 2
+        // of 2"), so the end, which stays said, is what's read: only Next
+        // Song reaches it before the first song's 64 seconds are up
+        XCTAssertTrue(
+            app.buttons["Play Again"].appears(within: 20), "Next Song moved on to Song B's end")
+        XCTAssertTrue(
+            text(app, containing: "All 2 songs played").exists, "the setlist says it ended")
+
+        // Act: Play Again
         app.buttons["Play Again"].click()
-        XCTAssertTrue(text(app, containing: "Song 1 of 2").appears(within: 5))
+
+        // Assert: back to the first
+        XCTAssertTrue(
+            text(app, containing: "Song 1 of 2").appears(within: 5),
+            "Play Again goes back to the first")
 
         // Act: Escape stops the setlist
         app.typeKey(.escape, modifierFlags: [])
