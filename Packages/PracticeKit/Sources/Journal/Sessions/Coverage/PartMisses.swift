@@ -40,14 +40,14 @@ extension Journal {
     /// over a section of it, or over a loop inside one, in the finished
     /// sessions on the song that count for the day, wherever they began,
     /// and in `session`, the one under way, when it is on the song; and
-    /// the song's run throughs that slipped in a part. Clean in a row
-    /// enough times over a part, or over the whole song, fixes the part:
-    /// its misses before then don't count.
+    /// the run throughs of the song that slipped in a part, in the review
+    /// steps of the same sessions, whatever song each is on. Clean in a
+    /// row enough times over a part, or over the whole song, fixes the
+    /// part: its misses before then don't count.
     public func missesByPart(
         _ song: PartsOfSong, for person: Person, onDayOf date: Date,
         alsoIn session: PracticeSession? = nil, calendar: Calendar = .current
     ) throws -> [SectionID: Int] {
-        guard let day = calendar.dateInterval(of: .day, for: date) else { return [:] }
         let today = DayNumber(date, in: calendar).rawValue
         var played = try context.fetch(
             SessionsWanted(of: person, days: today..<today + 1).oldestFirst())
@@ -61,7 +61,10 @@ extension Journal {
                 PartRun(at: $0.playedAt, over: over, isClean: $0.isClean, stretch: number)
             }
         }
-        for run in try reviewRuns(ofSong: song.song, for: person, in: day) {
+        let reviews = played.flatMap(\.orderedSteps).filter {
+            $0.step == .review && $0.reviewedSong?.songID == song.song
+        }
+        for run in reviews.compactMap(\.runThrough?.run) {
             guard let part = run.slippedIn else { continue }
             runs.append(
                 PartRun(at: run.playedAt, over: .part(part.id), isClean: false, stretch: -1))
