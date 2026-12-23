@@ -96,7 +96,7 @@ struct LearnView: View {
     }
 
     private var shownName: String {
-        model.showing == .keys ? model.key.name : model.modal.name
+        model.showing == .keys ? model.modal.everydayName : model.modal.name
     }
 
     @ViewBuilder
@@ -105,7 +105,7 @@ struct LearnView: View {
         case .keys:
             // Hidden while a card asks what it shows, as the neck hides
             // its names.
-            CircleOfFifths(selected: model.key) { model.choose($0) }
+            CircleOfFifths(selected: model.key, ring: model.ring) { model.choose($0, on: $1) }
                 .opacity(model.circleAnswersTheCard ? 0 : 1)
                 .accessibilityHidden(model.circleAnswersTheCard)
                 .disabled(model.circleAnswersTheCard)
@@ -141,7 +141,7 @@ struct LearnView: View {
             let keyed = songs.compactMap { song in songKeys[song.id].map { (song: song, key: $0) } }
             KeyDetail(
                 model: model, songs: keyed.filter { $0.key.playsTheNotes(of: model.key) },
-                homeSongs: keyed.filter { $0.key.sharesOnlyTheHome(of: model.key) },
+                homeSongs: keyed.filter { $0.key.sharesOnlyTheHome(of: model.modal) },
                 openSong: openSong)
         case .modes:
             ModePanel(model: model, practice: practice)

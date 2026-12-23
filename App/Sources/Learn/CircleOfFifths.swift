@@ -2,12 +2,15 @@ import SwiftUI
 import Theory
 
 /// Twelve major keys round the outside, their relative minors inside; each
-/// is a button that chooses the key and plays its chord. Outside each, its
-/// count of sharps or flats, which its relative minor shares; where the
-/// notes are written both ways, both counts, in the names' order.
+/// is a button that chooses its key, major or minor, and plays its chord.
+/// Outside each, its count of sharps or flats, which its relative minor
+/// shares; where the notes are written both ways, both counts, in the
+/// names' order.
 struct CircleOfFifths: View {
     let selected: Key
-    let choose: (Key) -> Void
+    /// The ring the chosen key is on: its major, or its relative minor.
+    let ring: Key.Ring
+    let choose: (Key, Key.Ring) -> Void
 
     var body: some View {
         GeometryReader { geometry in
@@ -31,12 +34,13 @@ struct CircleOfFifths: View {
                     }
                     keyButton(
                         key, label: key.tonicName, also: other?.tonicName, count: count,
-                        minor: false
+                        on: .major
                     )
                     .position(point(center, radius: size * 0.38, angle))
                     keyButton(
                         key, label: key.relativeMinorName + "m",
-                        also: other.map { $0.relativeMinorName + "m" }, count: count, minor: true
+                        also: other.map { $0.relativeMinorName + "m" }, count: count,
+                        on: .relativeMinor
                     )
                     .position(point(center, radius: size * 0.25, angle))
                 }
@@ -68,15 +72,16 @@ struct CircleOfFifths: View {
             x: center.x + radius * cos(angle.radians), y: center.y + radius * sin(angle.radians))
     }
 
-    /// A key on the circle; where the same notes are also written the other
-    /// way (F♯ and G♭), that spelling sits small beneath it.
+    /// A key on the circle's `ring`; where the same notes are also written
+    /// the other way (F♯ and G♭), that spelling sits small beneath it.
     private func keyButton(
-        _ key: Key, label: String, also: String?, count: String, minor: Bool
+        _ key: Key, label: String, also: String?, count: String, on ring: Key.Ring
     ) -> some View {
+        let minor = ring == .relativeMinor
         // By its notes: C♯ major is chosen on the button that writes it D♭.
-        let isSelected = key.tonic == selected.tonic
+        let isSelected = key.tonic == selected.tonic && ring == self.ring
         return Button {
-            choose(key)
+            choose(key, ring)
         } label: {
             VStack(spacing: -2) {
                 Text(label)
@@ -118,10 +123,10 @@ struct CircleOfFifths: View {
     }
 }
 
-/// The circle at the size the Keys view draws it, `key` chosen.
+/// The circle at the size the Keys view draws it, `key` chosen on `ring`.
 @MainActor
-private func circlePreview(_ key: Key) -> some View {
-    CircleOfFifths(selected: key) { _ in }
+private func circlePreview(_ key: Key, on ring: Key.Ring = .major) -> some View {
+    CircleOfFifths(selected: key, ring: ring) { _, _ in }
         .frame(width: 320, height: 320)
         .padding()
 }
@@ -133,6 +138,10 @@ private func circlePreview(_ key: Key) -> some View {
 #Preview("G chosen, dark") {
     circlePreview(Key(PitchClass(7)))
         .preferredColorScheme(.dark)
+}
+
+#Preview("E minor chosen, inside G") {
+    circlePreview(Key(PitchClass(7)), on: .relativeMinor)
 }
 
 #Preview("C chosen, at the top") {

@@ -5,6 +5,7 @@ struct TheoryPageTests {
     private static let gMajor = Key(PitchClass(7))
     private static let cMajor = Key(PitchClass(0))
     private static let gDorian = ModalScale(home: PitchClass(7), mode: .dorian)
+    private static let eMinor = ModalScale(home: PitchClass(4), mode: .aeolian)
 
     @Test func aKeyChosenWhileTheModesShowShowsThatKeysFamilyFromItsMajor() {
         // Arrange: left on G Dorian, as Learn This Key finds it
@@ -24,6 +25,33 @@ struct TheoryPageTests {
 
         // Assert
         #expect(chosen == .keys(Self.cMajor))
+    }
+
+    @Test func aMinorKeyChosenOnTheInnerRingIsShownAsItself() {
+        // Act: Em, at G major's place on the circle
+        let chosen = TheoryPage.keys(Self.gMajor).choosing(Self.gMajor, on: .relativeMinor)
+
+        // Assert: E minor, not G major
+        #expect(chosen == .keys(Self.gMajor, on: .relativeMinor))
+        #expect(chosen.modal == Self.eMinor)
+        #expect(chosen.modal.everydayName == "E minor")
+        #expect(chosen.key == Self.gMajor)
+    }
+
+    @Test func aMinorKeyShowsItsModesFromItsAeolian() {
+        // Act
+        let modes = TheoryPage.keys(Self.gMajor, on: .relativeMinor).showing(.modes)
+
+        // Assert: E Aeolian, the natural minor it is
+        #expect(modes == .modes(Self.eMinor))
+    }
+
+    @Test func keysShowsAnAeolianAsTheMinorKeyItIs() {
+        // Act
+        let keys = TheoryPage.modes(Self.eMinor).showing(.keys)
+
+        // Assert: E minor, on the inner ring at G major's place
+        #expect(keys == .keys(Self.gMajor, on: .relativeMinor))
     }
 
     @Test func keysShowsTheParentKeyOfTheModeShown() {

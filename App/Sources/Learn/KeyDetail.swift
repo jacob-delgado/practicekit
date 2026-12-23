@@ -3,11 +3,12 @@ import Library
 import SwiftUI
 import Theory
 
-/// The chosen key: its signature, relative minor, neighbors and chords.
+/// The chosen key, major or minor: its signature, the key on the circle's
+/// other ring, its neighbors and its chords, all from its own home.
 struct KeyDetail: View {
     let model: LearnModel
     /// The person's songs made of this key's notes, each with its own key:
-    /// this key, its relative minor, or one of its modes.
+    /// this key, its relative major or minor, or one of its modes.
     let songs: [(song: Song, key: ModalScale)]
     /// The person's songs at home on this key's tonic with other notes: G
     /// Mixolydian or G minor beside G major.
@@ -25,77 +26,82 @@ struct KeyDetail: View {
 
     var body: some View {
         let key = model.key
+        let shown = model.modal
         VStack(alignment: .leading, spacing: 12) {
-            Text(key.name).paneTitleStyle()
+            Text(shown.everydayName).paneTitleStyle()
             // The circle writes the chosen spelling, so the other is
             // chosen here.
             if let other = key.enharmonic {
-                Button("Also written \(other.name)") { model.choose(other) }
+                let otherName = other.scale(on: model.ring).everydayName
+                Button("Also written \(otherName)") { model.choose(other, on: model.ring) }
                     .buttonStyle(.link)
                     .help(
                         "Show the same notes written \(other.usesFlats ? "with flats" : "with sharps")"
                     )
-                    .accessibilityLabel(Spelling.spoken("Also written \(other.name)"))
+                    .accessibilityLabel(Spelling.spoken("Also written \(otherName)"))
             }
-            Text(
-                "\(key.signatureName). Relative minor: \(key.relativeMinorName) minor. Beside it on the circle: \(named(key.neighbors.subdominant)), a fifth below, and \(named(key.neighbors.dominant)), a fifth above. Their chords, \(key.neighborChords[0]) and \(key.neighborChords[1]), are its IV and V."
-            )
-            .fixedSize(horizontal: false, vertical: true)
+            Text(key.summary(on: model.ring))
+                .fixedSize(horizontal: false, vertical: true)
             Text("Its chords").font(.headline)
             LazyVGrid(
                 columns: Array(repeating: GridItem(.flexible(minimum: 44)), count: 4), spacing: 8
             ) {
-                ForEach(Array(key.chords.enumerated()), id: \.offset) { index, chord in
+                ForEach(shown.chords(), id: \.numeral) { chord in
                     Button {
-                        model.play(chord: chord)
+                        model.play(chord: chord.chord)
                     } label: {
                         VStack(spacing: 0) {
-                            Text(Key.numerals[index]).font(.caption)
-                            Text(key.symbol(chord)).fontWeight(.semibold)
+                            Text(chord.numeral).font(.caption)
+                            Text(chord.name).fontWeight(.semibold)
                         }
                         .frame(maxWidth: .infinity)
                     }
                     .accessibilityLabel(
-                        "\(Spelling.spoken(numeral: Key.numerals[index])): "
-                            + Spelling.spoken(chord: chord, as: key.symbol(chord)))
+                        "\(Spelling.spoken(numeral: chord.numeral)): "
+                            + Spelling.spoken(chord: chord.chord, as: chord.name))
                 }
             }
             .accessibilityElement(children: .contain)
-            .accessibilityLabel(Spelling.spoken("Chords in \(key.name)"))
+            .accessibilityLabel(Spelling.spoken("Chords in \(shown.everydayName)"))
             // Wrapping like words, so a narrow panel never cuts a button short.
             FlowLayout(spacing: 8) {
                 hearScale
-                Button("Hear \(cadence.joined(separator: ", "))", systemImage: "play.fill") {
+                Button(
+                    "Hear \(cadence.map(\.name).joined(separator: ", "))", systemImage: "play.fill"
+                ) {
                     model.playCadence()
                 }
-                .help("I, IV, V, I: home, away and home again")
+                .help(
+                    "\(cadence.map(\.numeral).joined(separator: ", ")): home, away and home again"
+                )
                 .accessibilityLabel(
                     "Hear "
-                        + model.key.cadence.map {
-                            Spelling.spoken(chord: $0, as: model.key.symbol($0))
-                        }
+                        + cadence.map { Spelling.spoken(chord: $0.chord, as: $0.name) }
                         .joined(separator: ", "))
                 Button("Show Its Modes") { model.show(.modes) }
             }
-            songList("Your songs that use \(key.name)’s notes", songs) { $0.everydayName }
+            songList("Your songs that use \(shown.everydayName)’s notes", songs) {
+                $0.everydayName
+            }
             // Each with the notes it plays instead of the key's, as the
             // heading alone read as a second list of the same songs.
-            songList("Your other songs on \(key.tonicName)", homeSongs) {
-                $0.named(beside: key) ?? $0.everydayName
+            songList("Your other songs on \(shown.notes[0])", homeSongs) {
+                $0.named(beside: shown) ?? $0.everydayName
             }
         }
         .modifier(
             SharesTheClick(listener: listener, metronome: metronome, leaving: .soundOf(hearable))
         )
-        // Another key plays its own scale, if the scale was playing.
-        .onChange(of: key) {
+        // Another key, or the minor at its place, plays its own scale, if
+        // the scale was playing.
+        .onChange(of: shown) {
             guard listener.sound != .silent, listener.scale != hearable else { return }
             listener.play(listener.sound, of: hearable, click: metronome)
         }
     }
 
-    /// The key's major, as the scale player plays it.
-    private var hearable: Hearable { Hearable(model.key.mode(.ionian)) }
+    /// The key's major or minor, as the scale player plays it.
+    private var hearable: Hearable { Hearable(model.modal) }
 
     /// The key's scale over a drone, through the player the Modes view's
     /// scale uses: in time with its own click, which it borrows from the
@@ -110,7 +116,7 @@ struct KeyDetail: View {
                 hearing ? .silent : .alone(yardstick: false), of: hearable, click: metronome)
         }
         // "Drone" said, as the Modes view's checkbox says it.
-        .help("Up and down over a steady \(model.key.tonicName)")
+        .help("Up and down over a steady \(model.modal.notes[0])")
     }
 
     /// `listed` under `heading`, each a link that opens it, its key as
@@ -145,36 +151,29 @@ struct KeyDetail: View {
         }
     }
 
-    /// I, IV, V, I, as the chord row writes them: "C", "F", "G", "C".
-    private var cadence: [String] {
-        model.key.cadence.map(model.key.symbol)
-    }
-
-    /// A neighbor's name, with the circle's spelling when it's written the
-    /// other way: "C♯ major (the same notes as D♭ major)".
-    private func named(_ key: Key) -> String {
-        let circle = Key(key.tonic)
-        return circle == key ? key.name : "\(key.name) (the same notes as \(circle.name))"
-    }
+    /// Home, away and home again, as the chord row writes them: I, IV, V,
+    /// I ("C", "F", "G", "C"), or a minor's i, iv, v, i.
+    private var cadence: [ModeChord] { model.cadence }
 }
 
-/// The chosen key `key` beside the circle, `width` wide (the panel's
-/// width in a medium window, unless said), with `songs` in it and `sound`
-/// already playing, silently.
+/// The chosen key `key` on `ring` beside the circle, `width` wide (the
+/// panel's width in a medium window, unless said), with `songs` in it and
+/// `sound` already playing, silently.
 @MainActor
 private func keyDetailPreview(
-    _ key: Key, songs: [(Song, ModalScale)] = [], playing sound: StepSound = .silent,
-    width: CGFloat = 420
+    _ key: Key, on ring: Key.Ring = .major, songs: [(Song, ModalScale)] = [],
+    playing sound: StepSound = .silent, width: CGFloat = 420
 ) -> some View {
     let model = LearnModel.preview()
-    model.choose(key)
+    model.choose(key, on: ring)
     let keyed = songs.map { (song: $0, key: $1) }
     let listener = ScaleListener(offline: true)
     let metronome = MetronomeModel(offline: true)
-    listener.play(sound, of: Hearable(key.mode(.ionian)), click: metronome)
+    listener.play(sound, of: Hearable(key.scale(on: ring)), click: metronome)
     return KeyDetail(
         model: model, songs: keyed.filter { $0.key.playsTheNotes(of: key) },
-        homeSongs: keyed.filter { $0.key.sharesOnlyTheHome(of: key) }, openSong: { _ in }
+        homeSongs: keyed.filter { $0.key.sharesOnlyTheHome(of: key.scale(on: ring)) },
+        openSong: { _ in }
     )
     .environment(listener)
     .environment(metronome)
@@ -195,6 +194,19 @@ private func keyDetailPreview(
             (PreviewLibrary.lessFamiliarSong, ModalScale(home: PitchClass(7), mode: .mixolydian)),
             (PreviewLibrary.stemsDeletedSong, ModalScale(home: PitchClass(7), mode: .aeolian)),
         ])
+}
+
+#Preview("E minor, your songs in it and at home on E") {
+    keyDetailPreview(
+        Key(PitchClass(7)), on: .relativeMinor,
+        songs: [
+            (PreviewLibrary.typicalSong, ModalScale(home: PitchClass(4), mode: .aeolian)),
+            (PreviewLibrary.lessFamiliarSong, ModalScale(home: PitchClass(4), mode: .dorian)),
+        ])
+}
+
+#Preview("D♯ minor: a neighbor written the other way") {
+    keyDetailPreview(Key(PitchClass(6)), on: .relativeMinor)
 }
 
 #Preview("G major, its scale playing") {

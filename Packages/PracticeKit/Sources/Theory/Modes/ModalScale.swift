@@ -150,21 +150,22 @@ public struct ModalScale: Hashable, Sendable {
     /// Whether it plays `key`'s notes, as G Mixolydian plays C major's.
     public func playsTheNotes(of key: Key) -> Bool { parent.tonic == key.tonic }
 
-    /// Whether it's at home on `key`'s tonic with other notes, as G
-    /// Mixolydian and G minor are beside G major.
-    public func sharesOnlyTheHome(of key: Key) -> Bool {
-        home == key.tonic && !playsTheNotes(of: key)
+    /// Whether it's at home on `key`'s home with other notes, as G
+    /// Mixolydian and G minor are beside G major, and E Dorian beside E
+    /// minor.
+    public func sharesOnlyTheHome(of key: ModalScale) -> Bool {
+        home == key.home && !playsTheNotes(of: key.parent)
     }
 
-    /// Its everyday name and what it plays where `key`, on the same home,
-    /// has other notes, as the key's list of songs says it after one:
-    /// "G Mixolydian: F, not F♯" beside G major. Written from the key's
-    /// home where that needs no double sharp or flat, so it reads against
-    /// the key's notes. Nil for a scale on another home, or with the
-    /// key's own notes.
-    public func named(beside key: Key) -> String? {
-        guard home == key.tonic else { return nil }
-        let keys = key.spelledScale
+    /// Its everyday name and what it plays where `key`, a major or minor
+    /// on the same home, has other notes, as the key's list of songs says
+    /// it after one: "G Mixolydian: F, not F♯" beside G major. Written from
+    /// the key's home where that needs no double sharp or flat, so it
+    /// reads against the key's notes. Nil for a scale on another home, or
+    /// with the key's own notes.
+    public func named(beside key: ModalScale) -> String? {
+        guard home == key.home else { return nil }
+        let keys = key.notes
         let respelled = ModalScale(home: home, mode: mode, writtenAs: keys[0])
         let written = respelled.notes.contains(where: Spelling.isDouble) ? self : respelled
         let differ = zip(written.notes, keys).filter {

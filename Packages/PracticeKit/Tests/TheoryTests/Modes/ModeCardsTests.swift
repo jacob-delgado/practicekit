@@ -148,6 +148,19 @@ struct ModeCardsTests {
         #expect(cards.contains { $0.prompt == "What is the V chord in D major?" })
     }
 
+    @Test func aMinorKeysCardsBesideThePageLeaveOutTheChordThatIsItsHome() {
+        // Arrange: E minor on the page, at G major's place, whose title and
+        // i chord answer D major's ii
+        let shown = Key(PitchClass(7))
+
+        // Act
+        let cards = Cards.about(shown.neighbors.dominant, besides: shown, on: .relativeMinor)
+
+        // Assert
+        #expect(!cards.contains { $0.prompt == "What is the ii chord in D major?" })
+        #expect(cards.contains { $0.prompt == "What is the iii chord in D major?" })
+    }
+
     @Test func aKeysCardsBesideThePageLeaveOutAnAnswerNamingItBesideItsOtherName() {
         // Arrange: F♯ major on the page, whose cards ask about C♯ major and
         // D♭ major, the circle's spelling

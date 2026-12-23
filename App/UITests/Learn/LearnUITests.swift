@@ -17,6 +17,28 @@ final class LearnUITests: UITestCase {
         XCTAssertTrue(app.buttons["Hear D major, G major, A major, D major"].exists)
     }
 
+    /// The inner ring's minor key is chosen as itself, not as the major
+    /// key outside it.
+    @MainActor
+    func testChoosingAMinorKeyShowsItsOwnChords() throws {
+        // Arrange
+        let app = openLearn()
+        let eMinor = app.buttons["E minor, relative of G major"]
+        XCTAssertTrue(eMinor.appears(within: 5), "Em on the circle's inner ring")
+
+        // Act
+        eMinor.click()
+
+        // Assert: E minor, its chords from E, and its i, iv, v, i
+        XCTAssertTrue(app.staticTexts["E minor on the neck"].appears(within: 5), "E minor shown")
+        XCTAssertTrue(app.buttons["1: E minor"].exists, "its i chord, Em")
+        XCTAssertTrue(app.buttons["flat 3: G major"].exists, "its ♭III, G")
+        XCTAssertTrue(
+            app.buttons["Hear E minor, A minor, B minor, E minor"].exists, "its i, iv, v, i")
+        XCTAssertTrue(eMinor.isSelected, "Em chosen, not G")
+        XCTAssertFalse(app.buttons["G major"].isSelected, "G major not chosen")
+    }
+
     @MainActor
     func testFSharpIsAlsoGFlatAndItsFifthIsCSharp() throws {
         // Arrange

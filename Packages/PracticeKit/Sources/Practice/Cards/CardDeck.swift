@@ -36,7 +36,8 @@ public enum CardDeck: CaseIterable, Hashable, Identifiable, Sendable {
         // none the page answers.
         case .fifthUp:
             switch page {
-            case .keys(let key): Cards.about(key.neighbors.dominant, besides: key)
+            case .keys(let key, let ring):
+                Cards.about(key.neighbors.dominant, besides: key, on: ring)
             case .modes(let modal): Cards.about(modal.fifthUp)
             }
         // Mixed: each Which Mode card is on A, so in a fixed order the

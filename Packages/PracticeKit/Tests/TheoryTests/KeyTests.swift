@@ -77,6 +77,48 @@ struct KeyTests {
         #expect(key.neighborChords == chords)
     }
 
+    @Test(arguments: [
+        (
+            "G", Key.Ring.major,
+            "1 sharp: F♯. Relative minor: E minor. Beside it on the circle: C major, a fifth below, and D major, a fifth above. Their chords, C and D, are its IV and V."
+        ),
+        (
+            "G", .relativeMinor,
+            "1 sharp: F♯. Relative major: G major. Beside it on the circle: A minor, a fifth below, and B minor, a fifth above. Their chords, Am and Bm, are its iv and v."
+        ),
+        (
+            "C♯", .relativeMinor,
+            "7 sharps: F♯, C♯, G♯, D♯, A♯, E♯, B♯. Relative major: C♯ major. Beside it on the circle: D♯ minor, a fifth below, and F minor, a fifth above. Their chords, D♯m and E♯m (the same as Fm), are its iv and v."
+        ),
+        (
+            "F♯", .relativeMinor,
+            "6 sharps: F♯, C♯, G♯, D♯, A♯, E♯. Relative major: F♯ major. Beside it on the circle: G♯ minor, a fifth below, and A♯ minor (the same notes as B♭ minor), a fifth above. Their chords, G♯m and A♯m, are its iv and v."
+        ),
+    ])
+    func theKeyBesideTheCircleIsSaidFromItsOwnHome(
+        tonic: String, ring: Key.Ring, said: String
+    ) throws {
+        // Arrange: E minor, chosen on the inner ring at G's place, is
+        // told from E, as G major is from G
+        let key = try #require(Key(named: tonic))
+
+        // Act & Assert
+        #expect(key.summary(on: ring) == said)
+    }
+
+    @Test func aMinorKeysChordsAreNumberedFromItsOwnHome() throws {
+        // Arrange
+        let eMinor = try Self.key("G").scale(on: .relativeMinor)
+
+        // Act
+        let chords = eMinor.chords()
+
+        // Assert: E minor's i to ♭VII, as the Modes view numbers Aeolian's
+        #expect(eMinor.everydayName == "E minor")
+        #expect(chords.map(\.name) == ["Em", "F♯dim", "G", "Am", "Bm", "C", "D"])
+        #expect(chords.map(\.numeral) == ["i", "ii°", "♭III", "iv", "v", "♭VI", "♭VII"])
+    }
+
     @Test(arguments: [("F♯", "G♭"), ("D♭", "C♯"), ("B", "C♭"), ("G♭", "F♯")])
     func keysWrittenEitherWayKnowTheirOtherName(tonic: String, other: String) throws {
         // Act
