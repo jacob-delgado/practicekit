@@ -3308,7 +3308,10 @@ read as written.
   chosen. Lessons point at
   the circle, the fretboard or the songs. Each lesson teaches what the
   later ones lean on: lesson 1 the whole step, and E to F and B to C a
-  half step with nothing between, so the low E string can be named;
+  half step with nothing between, so the low E string can be named, a
+  neck under its text showing the natural notes to fret 12 with E, F, B
+  and C as diamonds, as the page's neck shows only the key chosen, where
+  fret 1's F and fret 4's G♯ are blank in G major;
   lesson 2 the fourth and the minor third too, each sound named by a
   tune ("Twinkle, Twinkle", "When the Saints"); a lesson on the
   relative minor, the inner ring, before chords, lesson 5, which leaves

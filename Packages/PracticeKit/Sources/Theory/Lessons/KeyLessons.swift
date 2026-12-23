@@ -7,7 +7,7 @@ extension TheoryLesson {
             id: "keys.notes", chapter: .keys, title: "Notes and half steps",
             text:
                 "Each fret is a half step, and two frets a whole step. Letter names are a whole step apart, with a sharp or flat between, except E to F and B to C, a half step with nothing between: the low E string runs E, F at fret 1, F♯ at 2, G at 3. Name every note on the low E and A strings up to fret 12, then check yourself with the Fretboard cards.",
-            hear: nil),
+            hear: nil, figure: .naturalNotes),
         TheoryLesson(
             id: "keys.intervals", chapter: .keys, title: "Intervals by sound and fret",
             text:
