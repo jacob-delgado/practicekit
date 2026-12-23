@@ -172,10 +172,11 @@ struct ClickControls: View {
         Button {
             openWindow(id: "metronome")
         } label: {
-            // As wide as its longest wording, so the bar keeps its width
-            // as the click starts and stops.
+            // As wide as its longest wordings, so the bar keeps its width
+            // as the click starts and stops and its tempo changes.
             ZStack {
                 Text(tempoSaidAtMost).hidden()
+                Text(tempoSaidWidest).hidden()
                 Text(tempoSaid)
             }
         }
@@ -212,6 +213,14 @@ struct ClickControls: View {
     private var tempoSaidAtMost: String {
         if let song = songWhoseClickShows { return "Click at Play: " + song.aboutClickTempo }
         return "Click off: \(metronome.settings.saidTempo)"
+    }
+
+    /// That wording with three digits, as wide as any tempo's: "Click
+    /// off: 240 BPM", so the button doesn't grow from 99 to 100.
+    private var tempoSaidWidest: String {
+        let widest = "\(Int(MetronomeSettings.tempoRange.upperBound)) BPM"
+        if songWhoseClickShows == nil { return "Click off: \(widest)" }
+        return "Click at Play: about \(widest)"
     }
 
     /// " (-)": the Playback menu's key for a speed button, said only for
