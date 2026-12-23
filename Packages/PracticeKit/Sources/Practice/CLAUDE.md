@@ -42,10 +42,12 @@ model holds and replaces (`QuestionGate`).
 
 - **Flash card deal** (`Cards/CardDeal.swift`): the deck dealt, its
   day and the standings it was dealt with, the position, the Which
-  Mode hearing, and a face of `unread`, `empty`, `question(card)` or
-  `answer(card)`. `turned()` and `answered(...)` refuse a face they
-  don't apply to; the card held is the one asked, so an answer is
-  always to it. Each deck's order is `CardDeck.cards(...)`. The app's
+  Mode hearing, a face of `unread`, `empty`, `question(card)`,
+  `answer(card)` or `allAsked(count:)`, and the card's `place` ("3 of
+  12"). `turned()` and `answered(...)` refuse a face they don't apply
+  to; the card held is the one asked, so an answer is always to it. A
+  deck asks each card once and ends at `allAsked`; Due, whose answered
+  cards leave it, ends `empty`. Each deck's order is `CardDeck.cards(...)`. The app's
   `LearnModel` holds one `deal`. Tests: `CardDealTests`,
   `UnreadCardsTests`.
 - **Card standings** (`Leitner.Standings`): `unread` or `read`; no

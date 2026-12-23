@@ -3266,7 +3266,14 @@ read as written.
   Dm, G and C, then the rest, each group in the day's order),
   *Intervals* (by ear and by
   size, lesson 2's, in the day's order too). A deck keeps the order of the
-  day it was chosen while it's open. *Play the
+  day it was chosen while it's open. Each card says where it stands in
+  its deck, "3 of 12" beside its box (Due counts the cards answered with
+  those left, so its count holds as each leaves); a deck asks each card
+  once and stops there, a place to stop, rather than start again, which
+  never said it was done: "That's all 12 Intervals cards, each asked
+  once. Go again, or choose another deck above." with *Go Again*
+  (Return), which deals it anew from its first card. Due ends as it
+  empties, on its nothing-due sentence. *Play the
   sound* on every card; ear-training cards play an interval, a scale over
   a drone, or a mode's backing chords. Leitner boxes: box 1 daily, box 2 every 3 days,
   box 3 weekly; right moves a card due up a box, right before it is due
@@ -3287,7 +3294,7 @@ read as written.
   panel on the page's background, where their circles show. The Cards
   menu holds the card's buttons with their keys: Return's item named
   for what it does now (*Show Answer*, *I Knew It*, *Start Fretboard
-  Cards*, *Learn New Cards* or *Try Again*), *Not Yet* (Delete) and *Play the Sound* (P, to hear it again
+  Cards*, *Learn New Cards*, *Go Again* or *Try Again*), *Not Yet* (Delete) and *Play the Sound* (P, to hear it again
   with both hands on the guitar). While a session takes Return or Delete
   (counting runs, or a review's Kept Going and Where It Slipped), the
   card and the menu give up that key and keep their buttons for the
