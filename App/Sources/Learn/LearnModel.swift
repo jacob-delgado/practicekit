@@ -394,14 +394,8 @@ extension LearnModel {
     }
 
     /// The key or mode a fifth up from the page's, which A Fifth Up asks
-    /// about: "D major" beside G major, "B minor" beside E minor, "D
-    /// Mixolydian" beside G Mixolydian.
-    var fifthUpName: String {
-        switch showing {
-        case .keys: key.neighbors.dominant.scale(on: ring).everydayName
-        case .modes: modal.fifthUp.name
-        }
-    }
+    /// about (``CardDeck/fifthUpName(beside:)``).
+    var fifthUpName: String { CardDeck.fifthUpName(beside: page) }
 
     /// The deck the empty Due deck offers: the Fretboard, where a
     /// beginner starts, to someone who has answered no card, else the

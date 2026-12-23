@@ -1,0 +1,29 @@
+import Foundation
+import Practice
+import Testing
+import Theory
+
+/// The decks: what each is named for beside the page.
+struct CardDeckTests {
+    private static let monday = Date(timeIntervalSince1970: 1_796_040_000)
+    private static let gPlace = Key(PitchClass(7))
+
+    /// Every key card is about a major key, so beside E minor, at G's
+    /// place, the deck a fifth up is D major's, and is named so.
+    @Test(arguments: [
+        (TheoryPage.keys(gPlace), "D major"),
+        (.keys(gPlace, on: .relativeMinor), "D major"),
+        (.modes(ModalScale(home: PitchClass(7), mode: .mixolydian)), "D Mixolydian"),
+    ])
+    func aFifthUpIsNamedForWhatItsCardsAskAbout(_ page: TheoryPage, name: String) {
+        // Act
+        let named = CardDeck.fifthUpName(beside: page)
+        let cards = CardDeck.fifthUp.cards(
+            beside: page, dealtOn: Self.monday, dealt: [:], standings: [:], now: Self.monday)
+
+        // Assert: every card names it
+        #expect(named == name)
+        #expect(!cards.isEmpty)
+        #expect(cards.allSatisfy { $0.prompt.contains(name) || $0.answer.contains(name) })
+    }
+}
