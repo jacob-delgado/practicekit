@@ -236,14 +236,15 @@ struct DerivedFactsRebuildTests {
         #expect(journal.derivedFactsAreCurrent(for: alex))
     }
 
-    /// A session's days a write, or the app's own slices, sized by how
-    /// long the write before took: from two sessions' days on, each
-    /// counting the reviews of every session in it on from the slices
-    /// before.
-    @Test(arguments: [1, nil] as [Int?])
+    /// A session's days a write; three sessions' days, so every slice
+    /// past the first spans days with reviews on any Mac; or the app's
+    /// own slices, sized by how long the write before took: from two
+    /// sessions' days on, each counting the reviews of every session in
+    /// it on from the slices before.
+    @Test(arguments: [1, 3, nil] as [Int?])
     func theGoldenHistoryRebuiltFromNothingIsItsFold(sessionsASlice: Int?) async throws {
         // Arrange: every row derived of the golden history deleted, and
-        // each song's review facts broken
+        // each song's review facts and each quiz day's counts broken
         let stale = try StaleJournal(knowing: []) { journal, sam in
             try GoldenWriter.writeAll(for: sam, in: journal)
         } breaking: { other in
@@ -253,6 +254,11 @@ struct DerivedFactsRebuildTests {
             for row in try other.fetch(FetchDescriptor<QuizQuestionSummary>()) { other.delete(row) }
             for row in try other.fetch(FetchDescriptor<SongProgress>()) {
                 row.setValue(forKey: \.wholeReviewsStoppedInARow, to: 7)
+                row.setValue(forKey: \.lastWholeReviewAt, to: Date(timeIntervalSince1970: 0))
+            }
+            for row in try other.fetch(FetchDescriptor<QuizDay>()) {
+                row.setValue(forKey: \.namedAnswerCount, to: 9)
+                row.setValue(forKey: \.rightAnswerCount, to: 9)
             }
         }
         var reported: [DerivedFacts.Progress] = []
