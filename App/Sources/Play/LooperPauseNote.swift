@@ -4,6 +4,8 @@ import SwiftUI
 /// with the amp off, the button that turns it on, as Play's top button
 /// does; for a rig that can't play, a pointer to Play's note at its top,
 /// which says what puts it right, as a button here would only fail again.
+/// As that button fails, it goes, and VoiceOver's focus moves to the
+/// sentence, which reads the new reason, rather than to nowhere.
 struct LooperPauseNote: View {
     let reason: LooperModel.PauseReason
     let droppedLayer: Bool
@@ -13,6 +15,10 @@ struct LooperPauseNote: View {
     /// Play's top button's title while the rig is off.
     let turnOnTitle: String
     let turnOn: () -> Void
+    /// How many times `turnOn` failed so far.
+    var turnOnsRefused = 0
+
+    @AccessibilityFocusState private var sentenceFocused: Bool
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 12) {
@@ -20,12 +26,14 @@ struct LooperPauseNote: View {
                 reason.sentence(droppedLayer: droppedLayer, layers: layers, switchName: switchName)
             )
             .fixedSize(horizontal: false, vertical: true)
+            .accessibilityFocused($sentenceFocused)
             if reason == .turnedOff {
                 Button(turnOnTitle, action: turnOn)
             }
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Looper paused")
+        .onChange(of: turnOnsRefused) { sentenceFocused = true }
     }
 }
 
