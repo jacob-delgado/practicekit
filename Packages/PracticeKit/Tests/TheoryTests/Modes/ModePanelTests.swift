@@ -146,7 +146,24 @@ struct ModePanelTests {
         )
         #expect(
             locrian
-                == "The diamond marks the Bdim chord, home: it holds F, one of the notes that make the mode, so it is diminished."
+                == "The diamond marks home, Bdim: F, the ♭5, makes the home chord diminished, and no other mode’s home chord is."
+        )
+    }
+
+    /// With Sevenths on, the sentence names the chord the row shows.
+    @Test func theGiveawayNamesTheSeventhChordTheRowShows() throws {
+        // Act
+        let mixolydian = ModeGuide.giveaway(of: try Self.scale("G", .mixolydian), sevenths: true)
+        let locrian = ModeGuide.giveaway(of: try Self.scale("B", .locrian), sevenths: true)
+
+        // Assert
+        #expect(
+            mixolydian
+                == "The diamond marks the F chord (Fmaj7): the backing plays it against home because it holds F, the note that makes the mode."
+        )
+        #expect(
+            locrian
+                == "The diamond marks home, Bm7♭5: F, the ♭5, makes the home chord diminished, and no other mode’s home chord is."
         )
     }
 
