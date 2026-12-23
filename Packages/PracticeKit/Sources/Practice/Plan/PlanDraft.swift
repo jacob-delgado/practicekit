@@ -12,9 +12,12 @@ public struct PlanDraft: Equatable, Sendable {
         case minutesOutOfRange
         /// A plan keeps at least one step.
         case lastStep
+        /// The step isn't timed, so has no minutes to change: Tune.
+        case notTimed
     }
 
-    /// The minutes a step may have.
+    /// The minutes a timed step may have; Tune has none
+    /// (``PracticeVocabulary/StepKind/isTimed``).
     public static let minutesPerStep = 1...60
 
     /// The plan as suggested.
@@ -33,19 +36,23 @@ public struct PlanDraft: Equatable, Sendable {
     /// Whether the person has changed it.
     public var isEdited: Bool { steps != suggested }
 
-    /// Gives step `id` `minutes`; the total follows.
+    /// Gives step `id` `minutes`; the total follows. Tune has none to give.
     public mutating func setMinutes(_ minutes: Int, of id: PlannedStep.ID) throws(EditError) {
-        guard Self.minutesPerStep.contains(minutes) else { throw .minutesOutOfRange }
         guard let index = steps.firstIndex(where: { $0.id == id }) else { throw .noSuchStep }
+        guard steps[index].kind.isTimed else { throw .notTimed }
+        guard Self.minutesPerStep.contains(minutes) else { throw .minutesOutOfRange }
         steps[index].minutes = minutes
     }
 
-    /// Adds `step` for `minutes` at the end.
+    /// Adds `step` for `minutes` at the end; Tune for none, as it isn't
+    /// timed.
     @discardableResult
     public mutating func add(_ step: PracticeStep, minutes: Int) throws(EditError) -> PlannedStep.ID
     {
-        guard Self.minutesPerStep.contains(minutes) else { throw .minutesOutOfRange }
-        let planned = PlannedStep(step, minutes: minutes)
+        guard !step.kind.isTimed || Self.minutesPerStep.contains(minutes) else {
+            throw .minutesOutOfRange
+        }
+        let planned = PlannedStep(step, minutes: step.kind.isTimed ? minutes : 0)
         steps.append(planned)
         return planned.id
     }

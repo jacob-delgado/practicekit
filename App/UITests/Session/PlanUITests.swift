@@ -56,6 +56,9 @@ final class PlanUITests: UITestCase {
 
         // Act: the first sitting, past the shortest session, then back
         app.toolbars.buttons["Start Session"].click()
+        // Past Tune first: the session's time leaves tuning out
+        XCTAssertTrue(app.buttons["I'll Use My Own Tuner"].appears(within: 10))
+        app.menuBars.menuItems["Next Step"].click()
         // The shortest session is 5 s here; the clock rounds, so 6 is past it
         let pastShortest = "Session time ([6-9]|[1-5][0-9]) seconds"
         XCTAssertTrue(

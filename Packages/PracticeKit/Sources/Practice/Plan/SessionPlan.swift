@@ -302,16 +302,17 @@ public enum SessionPlan {
         return steps + [.song(song)]
     }
 
-    /// `steps` given `minutes`: each at least one, the rest by weight,
-    /// rounded so they add up exactly (largest remainder, ties to the more
-    /// important step). With more steps than minutes, the method's own
-    /// steps go first; a chosen item, and a song's cold run alone, never
-    /// do. That cold run shares its song's minutes: a third, rounded, at
+    /// `steps` given `minutes`: each timed step at least one, the rest by
+    /// weight, rounded so they add up exactly (largest remainder, ties to
+    /// the more important step); Tune none, as it isn't timed. With more
+    /// timed steps than minutes, the method's own steps go first; a chosen
+    /// item, and a song's cold run alone, never do. That cold run shares its song's minutes: a third, rounded, at
     /// least one, the rest to the song's reps; every other step's are as
     /// they would be without it.
     private static func allocate(_ planned: [PracticeStep], _ minutes: Int) -> [PlannedStep] {
         var steps = planned
-        for kind in [StepKind.hearIt, .eyesClosed, .review, .tune] where steps.count > minutes {
+        for kind in [StepKind.hearIt, .eyesClosed, .review]
+        where steps.count(where: \.kind.isTimed) > minutes {
             steps.removeAll { $0.kind == kind }
         }
         guard let coldRun = steps.firstIndex(where: \.isColdRun) else {
@@ -353,29 +354,28 @@ public enum SessionPlan {
     /// kept.
     private static func share(_ minutes: Int, among steps: [PracticeStep]) -> [PlannedStep] {
         let length = Length(minutes)
-        let weights = steps.map { weight(of: $0.kind, length) }
+        let weights = steps.map { $0.kind.isTimed ? weight(of: $0.kind, length) : 0 }
         let total = weights.reduce(0, +)
-        let spare = max(0, minutes - steps.count)
+        let spare = max(0, minutes - steps.count(where: \.kind.isTimed))
         let exact = weights.map { total > 0 ? Double(spare) * $0 / total : 0 }
         var whole = exact.map { Int($0.rounded(.down)) }
-        let order = steps.indices.sorted { left, right in
+        let order = steps.indices.filter { steps[$0].kind.isTimed }.sorted { left, right in
             let leftRest = exact[left] - Double(whole[left])
             let rightRest = exact[right] - Double(whole[right])
             if leftRest != rightRest { return leftRest > rightRest }
             return priority(steps[left].kind) < priority(steps[right].kind)
         }
         for index in order.prefix(spare - whole.reduce(0, +)) { whole[index] += 1 }
-        return zip(steps, whole).map { PlannedStep($0, minutes: $1 + 1) }
+        return zip(steps, whole).map { PlannedStep($0, minutes: $0.kind.isTimed ? $1 + 1 : 0) }
     }
 
-    /// Each step's share of the spare minutes by the stretch's length;
-    /// a step not listed has 1.
+    /// Each timed step's share of the spare minutes by the stretch's
+    /// length; a step not listed has 1.
     private static let weights: [Length: [StepKind: Double]] = [
         .short: [.song: 3, .scale: 2, .chordChanges: 2],
         .brief: [.song: 5, .scale: 3, .chordChanges: 3, .warmUp: 2],
         .full: [
-            .song: 6, .chordChanges: 4, .review: 4, .warmUp: 3, .scale: 3, .tune: 2,
-            .eyesClosed: 2,
+            .song: 6, .chordChanges: 4, .review: 4, .warmUp: 3, .scale: 3, .eyesClosed: 2,
         ],
     ]
 

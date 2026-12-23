@@ -398,9 +398,10 @@ public struct PacedStep: Equatable, Sendable {
 
 extension PracticeSession {
     /// Its steps paced as it ended, in order: none while it runs, nor a
-    /// step never entered or cut short.
+    /// step never entered or cut short, nor Tune, which isn't timed
+    /// (``PracticeVocabulary/StepKind/isTimed``), so is never over.
     public var pacedSteps: [PacedStep] {
-        orderedSteps.compactMap { step in
+        orderedSteps.filter(\.kind.isTimed).compactMap { step in
             step.actualSeconds.map {
                 PacedStep(kind: step.kind, plannedSeconds: step.plannedSeconds, actualSeconds: $0)
             }

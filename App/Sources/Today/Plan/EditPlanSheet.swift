@@ -110,14 +110,20 @@ struct EditPlanSheet: View {
                 }
             }
             Spacer()
-            PlusMinus(
-                "\(title) minutes",
-                value: Binding(get: { step.minutes }, set: { setMinutes($0, of: step.id) }),
-                in: PlanDraft.minutesPerStep,
-                names: .init(fewer: "Fewer \(title) Minutes", more: "More \(title) Minutes"),
-                text: "\(step.minutes) min", spoken: "\(step.minutes) minutes", minWidth: 48
-            )
-            .fixedSize()
+            if step.kind.isTimed {
+                PlusMinus(
+                    "\(title) minutes",
+                    value: Binding(get: { step.minutes }, set: { setMinutes($0, of: step.id) }),
+                    in: PlanDraft.minutesPerStep,
+                    names: .init(fewer: "Fewer \(title) Minutes", more: "More \(title) Minutes"),
+                    text: step.kind.minutesSaid(step.minutes),
+                    spoken: step.kind.minutesSpoken(step.minutes), minWidth: 48
+                )
+                .fixedSize()
+            } else {
+                // Tune takes none of the time chosen: nothing to change.
+                Text(step.kind.minutesSaid(step.minutes))
+            }
         }
         .labelStyle(.iconOnly)
         .buttonStyle(.borderless)
@@ -267,13 +273,13 @@ struct EditPlanSheet: View {
     }
 
     /// What an edit that failed needs: nothing. The sheet offers only edits
-    /// that can be made: minutes within the stepper's range, Remove Step
-    /// off for the last step, moves within the list. What can still fail is
-    /// moving a selected step that has since been removed, and there is
-    /// nothing to move.
+    /// that can be made: minutes within the stepper's range, and none for
+    /// Tune, which isn't timed; Remove Step off for the last step; moves
+    /// within the list. What can still fail is moving a selected step that
+    /// has since been removed, and there is nothing to move.
     private static func nothingToDo(_ error: PlanDraft.EditError) {
         switch error {
-        case .noSuchStep, .minutesOutOfRange, .lastStep: break
+        case .noSuchStep, .minutesOutOfRange, .lastStep, .notTimed: break
         }
     }
 }

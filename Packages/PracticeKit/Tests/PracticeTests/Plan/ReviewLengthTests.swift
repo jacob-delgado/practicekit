@@ -38,21 +38,21 @@ struct ReviewLengthTests {
     }
 
     @Test func aReviewTakesTheMinutesItsSongNeedsFromTheSongsReps() throws {
-        // Arrange: half an hour of everything gives the review 4 minutes
+        // Arrange: half an hour of everything gives the review 5 minutes
         let focus = try Self.everything()
         let asPlanned = try SessionPlan.suggest(minutes: 30, focus: focus)
-        let threeTwenty = RunThroughLength(seconds: 200)
+        let fiveThirty = RunThroughLength(seconds: 330)
 
         // Act
-        let plan = try SessionPlan.suggest(minutes: 30, focus: focus, reviewLengths: [threeTwenty])
+        let plan = try SessionPlan.suggest(minutes: 30, focus: focus, reviewLengths: [fiveThirty])
 
-        // Assert: a minute more for the review, a minute fewer of reps
+        // Assert: two minutes more for the review, two fewer of reps
         let reviewBefore = try Self.minutes(of: .review, in: asPlanned)
-        #expect(reviewBefore < threeTwenty.minutes)
-        #expect(try Self.minutes(of: .review, in: plan) == threeTwenty.minutes)
+        #expect(reviewBefore < fiveThirty.minutes)
+        #expect(try Self.minutes(of: .review, in: plan) == fiveThirty.minutes)
         #expect(
             try Self.minutes(of: .song, in: plan)
-                == Self.minutes(of: .song, in: asPlanned) - (threeTwenty.minutes - reviewBefore))
+                == Self.minutes(of: .song, in: asPlanned) - (fiveThirty.minutes - reviewBefore))
         #expect(plan.map(\.step) == asPlanned.map(\.step))
         #expect(plan.map(\.minutes).reduce(0, +) == 30)
         let others = { (steps: [PlannedStep]) in

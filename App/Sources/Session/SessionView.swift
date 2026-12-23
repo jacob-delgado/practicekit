@@ -381,7 +381,7 @@ struct StepsPanel: View {
                             .accessibilityHidden(true)
                             Text(model.title(ofStepAt: index))
                             Spacer()
-                            Text("\(model.record.orderedSteps[index].plannedMinutes) min")
+                            Text(model.record.orderedSteps[index].minutesSaid)
                                 .monospacedDigit()
                         }
                         .contentShape(.rect)

@@ -351,6 +351,28 @@ private struct SessionForms {
     barsInASession(atStep: 1, player: nil)
 }
 
+#Preview("Tune after practice began, at four widths") {
+    let library = PreviewLibrary.practiced()
+    let flow = SessionFlow.preview(
+        library, minutes: 60, song: PreviewLibrary.typicalSong,
+        drills: [.warmUp, .scale, .changes], startedAt: .now.addingTimeInterval(-840))
+    if let session = flow.session {
+        session.go(
+            to: session.kinds.firstIndex(of: .warmUp) ?? 0, at: .now.addingTimeInterval(-800))
+        session.go(to: session.kinds.firstIndex(of: .tune) ?? 0)
+    }
+    return VStack(alignment: .leading, spacing: 12) {
+        ForEach([760.0, 922, 1024, 1200], id: \.self) { width in
+            PlayerBar(
+                player: nil, session: flow.session, rig: rig(on: false, in: library),
+                startSession: {}, showPlay: {}
+            )
+            .frame(width: width)
+        }
+    }
+    .environment(MetronomeModel(offline: true))
+}
+
 #Preview("A song's step, at four widths") {
     barsInASession(atStep: 7, player: songWithBeats(for: "a song's step"))
 }

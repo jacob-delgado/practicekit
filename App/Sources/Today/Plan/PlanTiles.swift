@@ -24,7 +24,7 @@ struct PlanTiles: View {
         let title = names.title(of: step, in: steps)
         let detail = names.detail(of: step, in: steps)
         return VStack(alignment: .leading, spacing: 4) {
-            Text("\(step.minutes) min").font(.caption)
+            Text(step.kind.minutesSaid(step.minutes)).font(.caption)
                 .monospacedDigit()
             Text(title).font(.callout.weight(.semibold))
             if let detail {
@@ -47,14 +47,9 @@ struct PlanTiles: View {
         // which the accessibility audit refuses.
         .accessibilityRepresentation {
             Text(
-                [title, Self.minutes(step.minutes), detail].compactMap { $0 }
+                [title, step.kind.minutesSpoken(step.minutes), detail].compactMap { $0 }
                     .joined(separator: ", "))
         }
-    }
-
-    /// "1 minute", "6 minutes".
-    private static func minutes(_ count: Int) -> String {
-        count == 1 ? "1 minute" : "\(count) minutes"
     }
 
     private func background(_ step: PracticeStep) -> AnyShapeStyle {

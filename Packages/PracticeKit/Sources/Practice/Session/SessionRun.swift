@@ -136,10 +136,18 @@ public struct SessionRun: Equatable, Sendable {
         if case .underway = state { true } else { false }
     }
 
-    /// Seconds practiced by `now`, leaving out pauses and the time Stop was
-    /// being asked.
+    /// Seconds practiced by `now`, leaving out pauses, the time Stop was
+    /// being asked, and tuning, which isn't practice (``tuning(at:)``).
     public func elapsed(at now: Date) -> TimeInterval {
-        max(0, standing(at: now).timeIntervalSince(startedAt) - pausedTotal)
+        max(0, standing(at: now).timeIntervalSince(startedAt) - pausedTotal - tuning(at: now))
+    }
+
+    /// Seconds spent in its Tune steps by `now`, pauses and the time Stop
+    /// was being asked left out: the time its practice leaves out, live,
+    /// where ``tuningSeconds`` is as of the last move.
+    public func tuning(at now: Date) -> TimeInterval {
+        steps.indices.filter { !steps[$0].kind.isTimed }
+            .map { seconds(inStep: $0, at: now) }.reduce(0, +)
     }
 
     /// Whether the run, by `now`, has practiced less than the shortest
@@ -163,9 +171,11 @@ public struct SessionRun: Equatable, Sendable {
         return accrued[step] + Self.span(since, now)
     }
 
-    /// Seconds left in the step on now by `now`; negative once it's over.
-    public func remaining(at now: Date) -> TimeInterval {
-        Double(step.minutes) * minuteLength - seconds(inStep: index, at: now)
+    /// Seconds left in the step on now by `now`; negative once it's over;
+    /// nil on Tune, which isn't timed.
+    public func remaining(at now: Date) -> TimeInterval? {
+        guard step.kind.isTimed else { return nil }
+        return Double(step.minutes) * minuteLength - seconds(inStep: index, at: now)
     }
 
     /// Less time than this in a step is passing through it, not practicing
@@ -173,14 +183,18 @@ public struct SessionRun: Equatable, Sendable {
     private var passingThrough: TimeInterval { minuteLength / 12 }
 
     /// Each step's time once ended, for pacing: nil for a step never entered,
-    /// or the one cut short by a stop or an interruption.
+    /// the one cut short by a stop or an interruption, or Tune, which isn't
+    /// timed.
     public var pacedSeconds: [Double?] {
         guard case .ended(let ending, _) = state else { return [] }
         return accrued.indices.map { step in
             // Only a step with time in it is paced: one passed through (two
             // quick presses of Next leave it a fraction of a second), or
             // visited only while paused, has none to judge.
-            guard entered.contains(step), accrued[step] >= passingThrough else { return nil }
+            // Tune isn't timed, so has no pace.
+            guard entered.contains(step), accrued[step] >= passingThrough,
+                steps[step].kind.isTimed
+            else { return nil }
             if step == index, ending != .finished { return nil }
             return accrued[step]
         }
@@ -191,7 +205,7 @@ public struct SessionRun: Equatable, Sendable {
     /// Tune step cut short by a stop or an interruption included, though
     /// it isn't paced. What the session's practiced time leaves out.
     public var tuningSeconds: TimeInterval {
-        accrued.indices.filter { steps[$0].step == .tune }.map { accrued[$0] }.reduce(0, +)
+        accrued.indices.filter { !steps[$0].kind.isTimed }.map { accrued[$0] }.reduce(0, +)
     }
 
     /// The moment time stands still at by `now`: now while running, else
@@ -342,13 +356,14 @@ public struct SessionRun: Equatable, Sendable {
     /// Whether the step on now has just run out of time at `date` and not
     /// chimed yet; reading it changes nothing.
     public func isChimeDue(at date: Date) -> Bool {
-        isRunning && remaining(at: date) <= 0 && !chimed.contains(index)
+        guard let remaining = remaining(at: date) else { return false }
+        return isRunning && remaining <= 0 && !chimed.contains(index)
     }
 
     /// Advances to `date`: the step on now, once its time is up, for the
     /// chime; nil otherwise.
     public mutating func tick(at date: Date) -> Int? {
-        guard isRunning, remaining(at: date) <= 0, !chimed.contains(index) else { return nil }
+        guard isChimeDue(at: date) else { return nil }
         chimed.insert(index)
         return index
     }

@@ -32,6 +32,17 @@ public enum StepKind: String, CaseIterable, Sendable, Codable {
         }
     }
 
+    /// Whether the step takes minutes of the time the person chose, with a
+    /// countdown, a chime and a pace: every step but tuning, which readies
+    /// the guitar for practice rather than being practice, so its time is
+    /// extra, and isn't counted as practiced either.
+    public var isTimed: Bool {
+        switch self {
+        case .tune: false
+        case .hearIt, .warmUp, .scale, .song, .chordChanges, .review, .eyesClosed, .rest: true
+        }
+    }
+
     /// Whether the step plays its session's song: the song, in any of its
     /// steps, or eyes closed; not hearing it, nor a review, which plays
     /// a song learned before. The journal's folds of held tempos, cold
