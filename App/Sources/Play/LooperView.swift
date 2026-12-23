@@ -163,7 +163,7 @@ struct LooperView: View {
             LooperPauseNote(
                 reason: reason, droppedLayer: droppedLayer, layers: model.layers,
                 turnOn: model.rigTurnOn, turnRigOn: model.turnRigOn,
-                turnOnsRefused: model.turnOnsRefused)
+                startsRefused: model.rigStartsRefused)
         } else {
             Text(model.status)
         }

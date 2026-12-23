@@ -4,8 +4,10 @@ import SwiftUI
 /// buttons, as Play's note at the page's top is out of sight from here:
 /// the one that opens the settings that put a problem right, where it
 /// has one, and the one that turns the rig on, as Play's top button does.
-/// As that button fails, VoiceOver's focus moves to the sentence, which
-/// reads the new reason, rather than staying on a press that did nothing.
+/// As the rig fails to start, from here, Play's button or Space,
+/// VoiceOver's focus moves to the sentence, which reads the new reason,
+/// rather than staying on a press that did nothing; the keyboard's stays
+/// on Turn Amp On, which every pause shows.
 struct LooperPauseNote: View {
     let reason: LooperModel.PauseReason
     let droppedLayer: Bool
@@ -14,8 +16,8 @@ struct LooperPauseNote: View {
     /// it switches on.
     let turnOn: InputProblem.TurnOn
     let turnRigOn: () -> Void
-    /// How many times `turnRigOn` failed so far.
-    var turnOnsRefused = 0
+    /// How many times the rig failed to start so far.
+    var startsRefused = 0
 
     @AccessibilityFocusState private var sentenceFocused: Bool
     @Environment(\.openURL) private var openURL
@@ -34,7 +36,7 @@ struct LooperPauseNote: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Looper paused")
-        .onChange(of: turnOnsRefused) { sentenceFocused = true }
+        .onChange(of: startsRefused) { sentenceFocused = true }
     }
 }
 
