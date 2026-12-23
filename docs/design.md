@@ -926,8 +926,9 @@ played isn't looped for another. A looper whose amp can't start stays
 as it was, saying why under *Start Looper*, where it was pressed, with
 the button that puts it right ("PracticeKit can't hear your guitar: it
 isn't allowed to use the microphone." *Open Privacy Settings*), as
-Play's note at the page's top is out of sight from there: it never
-shows *Recording…* with nothing playing. The guitar is recorded as
+Play's note at the page's top is out of sight from there, and VoiceOver
+hears it, "Looper can't start." and the sentence, at each press: it
+never shows *Recording…* with nothing playing. The guitar is recorded as
 heard through the rig, or without its effects. The looper runs at the
 input's rate, as it records the input's samples one for one (the engine
 converts what it plays for the output), and its drums' bar is made at
