@@ -15,7 +15,18 @@ public final class RigPlayer {
     private let engine = AVAudioEngine()
     private let chain = RigChain()
     private let meter = LevelMeter()
-    private var isConnected = false
+    /// The input's format the rig is connected at; nil until its first
+    /// start. Connections keep their formats as the devices change, so a
+    /// start at another format connects anew.
+    private var connectedFormat: AVAudioFormat?
+    private var devices: DeviceChangeObserver?
+
+    /// Told on the main actor as the sound devices change under the rig
+    /// while it plays (an audio interface plugged in or out): it has
+    /// stopped, as ``stop()`` stops it, the looper in it told. Nothing
+    /// starts it again by itself: on the Mac's own microphone and
+    /// speakers, the guitar would howl.
+    public var stoppedByDeviceChange: (@MainActor () -> Void)?
 
     /// The rig played through.
     public var rig = Rig.starters[0] {
@@ -32,7 +43,19 @@ public final class RigPlayer {
     public private(set) var isRunning = false
 
     /// A player; nothing is heard until ``start()``.
-    public init() {}
+    public init() {
+        devices = DeviceChangeObserver(engine: engine) { [weak self] in
+            self?.devicesChanged()
+        }
+    }
+
+    /// The engine stopped itself as the devices changed: the rig stops
+    /// with it, and says so.
+    private func devicesChanged() {
+        guard isRunning else { return }
+        stop()
+        stoppedByDeviceChange?()
+    }
 
     /// The input's latest peak level, 0 to 1.
     public var inputLevel: Float { meter.peak }
@@ -50,15 +73,8 @@ public final class RigPlayer {
         let input = engine.inputNode
         let format = input.outputFormat(forBus: 0)
         guard format.channelCount > 0, format.sampleRate > 0 else { throw Failure.noInput }
-        if !isConnected {
-            chain.connect(from: input, to: engine.mainMixerNode, in: engine, format: format)
-            input.installTap(onBus: 0, bufferSize: 512, format: format, block: meter.tap())
-            isConnected = true
-            // A looper attached before the first start captures from here on.
-            if looper != nil {
-                disconnectCapture()
-                connectCapture(wet: looperWet)
-            }
+        if format != connectedFormat {
+            connect(input, at: format)
         } else {
             // Started again with a looper paused in it, as the amp comes back
             // on: the input and the output start apart, so the guitar is
@@ -70,6 +86,31 @@ public final class RigPlayer {
         Self.requestLowLatency(engine)
         try engine.start()
         isRunning = true
+    }
+
+    /// Connects `input` through the rig to the output, with its meter, at
+    /// `format`: at the first start, and after the devices changed to
+    /// another format. A looper attached before captures from here on, its
+    /// latency measured on the devices there are now.
+    private func connect(_ input: AVAudioInputNode, at format: AVAudioFormat) {
+        chain.connect(from: input, to: engine.mainMixerNode, in: engine, format: format)
+        // The meter tapped at the format before, if any: one tap a bus.
+        input.removeTap(onBus: 0)
+        input.installTap(onBus: 0, bufferSize: 512, format: format, block: meter.tap())
+        connectedFormat = format
+        guard let looper else { return }
+        disconnectCapture()
+        connectCapture(wet: looperWet)
+        looper.latencyFrames = latencyFrames()
+    }
+
+    /// The input's and the output's latency together, in the input's
+    /// frames: how late a captured sample is heard.
+    private func latencyFrames() -> Int {
+        let input = engine.inputNode
+        let rate = max(input.outputFormat(forBus: 0).sampleRate, 1)
+        return Int(
+            ((input.presentationLatency + engine.outputNode.presentationLatency) * rate).rounded())
     }
 
     /// The looper playing in this engine, if one is attached.
@@ -97,10 +138,7 @@ public final class RigPlayer {
         looperSource = source
         self.looper = looper
         connectCapture(wet: wet)
-        let input = engine.inputNode
-        let rate = max(input.outputFormat(forBus: 0).sampleRate, 1)
-        looper.latencyFrames = Int(
-            ((input.presentationLatency + engine.outputNode.presentationLatency) * rate).rounded())
+        looper.latencyFrames = latencyFrames()
         try restart(ifRunning: wasRunning)
     }
 
@@ -148,7 +186,7 @@ public final class RigPlayer {
         looperWet = wet
         // Before the first start the rig's units aren't in the engine yet;
         // start() connects the capture then.
-        guard let looper, isConnected else { return }
+        guard let looper, connectedFormat != nil else { return }
         looper.restartCapture()
         let input = engine.inputNode
         let format = input.outputFormat(forBus: 0)

@@ -746,7 +746,11 @@ once it stops after Play started it, "Your guitar's sound stopped.
 Check that your guitar or microphone is still connected, then choose
 Turn Amp On.", naming the button that starts it again as it reads then
 (*Turn Amp On* or *Turn Sound On*). One not allowed the microphone
-says so beside *Open Privacy Settings*. Free play isn't practice unless counted: "Time here isn't logged as
+says so beside *Open Privacy Settings*. An audio interface plugged in
+or out while it plays stops it too, as its sound devices change: the
+note says so in the same words, and the looper pauses with it. Nothing
+turns the amp on again by itself: through the Mac's own microphone and
+speakers it would howl. Free play isn't practice unless counted: "Time here isn't logged as
 practice unless you count it when you stop." under the button, and after a
 stretch of it *Count this as practice* and *Start today's session*.
 
@@ -1753,7 +1757,12 @@ suggestion the user takes is recorded.
   tuner the app opens on and the Tune step are one tuner, hearing the
   guitar while any of them shows: closing one never leaves another deaf,
   and the microphone goes off as the last closes, even one closed while
-  the system asks to allow the microphone.
+  the system asks to allow the microphone. An audio interface plugged in
+  or out starts it listening again on the input chosen now, its last
+  reading gone, never frozen on it; with no input left it says so,
+  "No sound input is connected. Connect your guitar or a microphone to
+  your Mac, then choose it in Sound settings.", beside Open Sound
+  Settings, and one plugged in then is heard.
 - **Warm-up** (3 minutes, the hands, not a scale): the day's exercise from a
   weekly rotation: spider (frets 5–8, 60 BPM, two notes per click), finger
   order (one permutation per day, named by its frets, "frets 5, 7, 6, 8

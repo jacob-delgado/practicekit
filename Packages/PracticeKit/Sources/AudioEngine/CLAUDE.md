@@ -30,6 +30,18 @@ applies.
   same: the capture feeds the render thread through a `SampleRing`.
 - **Everything else** is the main actor's, including starting, stopping
   and rewiring an engine.
+- **A device change is heard off the main actor and acted on there.**
+  As the sound devices change under an engine (an audio interface
+  plugged in or out), it stops itself and posts
+  `AVAudioEngineConfigurationChange` on an internal queue of its own,
+  where starting or tearing it down can deadlock and nothing may wait for
+  the main actor. `DeviceChangeObserver` sends it on to its owner in a
+  task, on the main actor: `LiveInput`, which the tuner's input starts
+  again (`TunerListening.deviceChanged()`), and `RigPlayer`, which stops,
+  telling its looper, and says so (`stoppedByDeviceChange`) rather than
+  start again by itself, as on the Mac's own microphone and speakers the
+  guitar would howl. Connections keep their formats through a change, so
+  `RigPlayer` connects anew as it starts at another format.
 
 ## On the render and input threads, never
 
@@ -301,6 +313,10 @@ recorded, never listed, played, changed or sent for anyone else.
   halt, the loop's passes), that a hand-off keeps what it handed (a `weak`
   reference, as `HandoffTests` does), and that a control copied each block
   is plain data (`_isPOD`).
+- **A device change is posted by the test**
+  (`DeviceChangeObserverTests`), as the engine would post it, and a
+  source double changes device under the tuner's input
+  (`TunerInputTests`); a real one needs an interface plugged in by hand.
 - **A test can't check** the rules above. Nothing counts allocations or
   lock waits, so "never allocates" holds by construction and review, and
   both sides of a crossing run on one thread, so no test sees a race. Nor
