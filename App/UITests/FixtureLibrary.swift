@@ -55,6 +55,9 @@ struct FixtureLibrary {
     /// A song a reviewer's reply, taken in, suggests is Able to Play,
     /// waiting on Today for an answer, if any.
     var suggestedAbleToPlay: String?
+    /// The versions of PracticeKit this week's report is written by when
+    /// the test reviews it, one each time, in turn; then by this one.
+    var reviewedAs: [ReportVersion] = []
     /// A song whose folder the app may read but not write to, if any, as
     /// on a drive that went read-only: nothing of it saves.
     var readOnlySong: String?
@@ -120,6 +123,15 @@ struct FixtureLibrary {
         case modelDownloadFails = "model-download-fails"
     }
 
+    /// Which version of PracticeKit wrote a report, as the app's UI-test
+    /// hook writes it.
+    enum ReportVersion: String {
+        /// An earlier one, whose reports this one no longer reads.
+        case older
+        /// A later one, whose reports this one can't read yet.
+        case newer
+    }
+
     /// Scales passed before the test, as the app's UI-test hook passes them.
     enum ScalesPassed: String {
         /// Every scale on the path, weeks ago, which takes weeks of
@@ -163,6 +175,8 @@ struct FixtureLibrary {
             "PRACTICEKIT_UI_TEST_READ_ONLY_SONG": readOnlySong,
             "PRACTICEKIT_UI_TEST_REPLIES": repliesUnreadable ? "unreadable" : nil,
             "PRACTICEKIT_UI_TEST_SUGGESTED_ABLE_TO_PLAY": suggestedAbleToPlay,
+            "PRACTICEKIT_UI_TEST_REVIEWED_AS": reviewedAs.isEmpty
+                ? nil : reviewedAs.map(\.rawValue).joined(separator: ";"),
             "PRACTICEKIT_UI_TEST_MICROPHONE": microphoneRefused
                 ? "refused" : inputFailsToStart ? "no-input" : nil,
             "PRACTICEKIT_UI_TEST_SOUND": soundUnavailable ? "unavailable" : nil,

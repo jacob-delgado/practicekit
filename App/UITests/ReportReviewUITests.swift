@@ -94,6 +94,69 @@ final class ReportReviewUITests: UITestCase {
         XCTAssertEqual(checkTheDrive.count, 1, "the drive to check, said once")
     }
 
+    /// A report another version of PracticeKit wrote opens to a page that
+    /// says so and what to do next, with nothing to press: an older one's
+    /// asks its person to update and share it again; a newer one's, in a
+    /// build that can't update itself, as a UI test's, says to install the
+    /// newest PracticeKit, with no Check for Updates (its preview shows
+    /// the button, pressed by Return). ⌘W closes each, and the audit runs
+    /// on both. The sentences are `ReportFileTests`'; this is the only
+    /// check of `ReviewView`'s glue into them: whether it says the app
+    /// can check for updates.
+    @MainActor
+    func testAReportAnotherVersionWroteSaysWhatToDoNext() throws {
+        // Arrange
+        var library = FixtureLibrary(songs: ["Song A"])
+        library.reviewedAs = [.older, .newer]
+        let app = library.launch()
+        XCTAssertTrue(app.outlines["Songs"].appears(within: 10))
+        let older =
+            "This report is from an older version of PracticeKit, which this one can't read. Ask "
+        let newer =
+            "This report is from a newer version of PracticeKit. Install the newest PracticeKit "
+            + "to open it."
+
+        // Act: review this week's report, as an older PracticeKit wrote it
+        let review = reviewThisWeek(in: app)
+
+        // Assert: it asks its person to update and share it again
+        XCTAssertTrue(review.appears(within: 10), "the review window opens")
+        XCTAssertTrue(
+            review.staticTexts.matching(
+                NSPredicate(format: "label BEGINSWITH %@ OR value BEGINSWITH %@", older, older)
+            ).firstMatch.appears(within: 5),
+            "the page says an older PracticeKit wrote it, and to ask its person to update")
+        XCTAssertFalse(review.buttons["Check for Updates…"].exists, "nothing to update here")
+        try app.auditAccessibility()
+
+        // Act: close it by its key
+        app.typeKey("w", modifierFlags: .command)
+
+        // Assert: closed
+        XCTAssertTrue(review.disappears(within: 5), "⌘W closes the review window")
+
+        // Act: review it again, as a newer PracticeKit wrote it
+        let reopened = reviewThisWeek(in: app)
+
+        // Assert: it says to install the newest PracticeKit, with no button
+        XCTAssertTrue(reopened.appears(within: 10), "the review window opens again")
+        XCTAssertTrue(
+            reopened.staticTexts.matching(
+                NSPredicate(format: "label == %@ OR value == %@", newer, newer)
+            ).firstMatch.appears(within: 5),
+            "the page says a newer PracticeKit wrote it, and to install the newest")
+        XCTAssertFalse(
+            reopened.buttons["Check for Updates…"].exists,
+            "a build that can't update itself offers no Check for Updates")
+        try app.auditAccessibility()
+
+        // Act: close it by its key
+        app.typeKey("w", modifierFlags: .command)
+
+        // Assert: closed
+        XCTAssertTrue(reopened.disappears(within: 5), "⌘W closes it again")
+    }
+
     /// A suggested goal has Today's kinds, so the person's Today can
     /// track it once accepted.
     @MainActor

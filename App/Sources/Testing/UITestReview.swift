@@ -1,6 +1,7 @@
 import Journal
 import Library
 import PracticeVocabulary
+import Reports
 import SwiftUI
 
 /// UI tests only: opens this week's report for review when the test's menu
@@ -56,16 +57,40 @@ struct ReviewsThisWeek: ViewModifier {
         /// The report written this launch: asked for again, it opens
         /// again, as a reviewer opens the same file again.
         private static var written: URL?
+        /// The format versions the test asks this week's report be written
+        /// in, as another PracticeKit would write it, one each time it is
+        /// asked for, in turn (`PRACTICEKIT_UI_TEST_REVIEWED_AS`: `older`,
+        /// `newer`, by semicolons). Once none is left, it is this one's.
+        private static var versionsAsked: [Int] = {
+            let asked = ProcessInfo.processInfo.environment["PRACTICEKIT_UI_TEST_REVIEWED_AS"]
+            return (asked?.split(separator: ";") ?? []).compactMap {
+                switch $0 {
+                // The first format's, which no version since reads.
+                case "older": 1
+                case "newer": PracticeReport.currentVersion + 1
+                default: nil
+                }
+            }
+        }()
 
         /// Writes this week's report, takes included, once a launch, and
-        /// returns where.
+        /// returns where; in the next version the test asks for, if any,
+        /// afresh each time.
         static func write(journal: Journal, person: Person, songs: [Song]) -> URL? {
+            guard versionsAsked.isEmpty else {
+                return makeReport(
+                    journal: journal, person: person, songs: songs,
+                    version: versionsAsked.removeFirst())
+            }
             if let written { return written }
             written = makeReport(journal: journal, person: person, songs: songs)
             return written
         }
 
-        private static func makeReport(journal: Journal, person: Person, songs: [Song]) -> URL? {
+        private static func makeReport(
+            journal: Journal, person: Person, songs: [Song],
+            version: Int = PracticeReport.currentVersion
+        ) -> URL? {
             let calendar = Calendar.current
             guard let week = calendar.dateInterval(of: .weekOfYear, for: .now) else { return nil }
             let url = FileManager.default.temporaryDirectory.appending(
@@ -74,7 +99,18 @@ struct ReviewsThisWeek: ViewModifier {
             let draft = ReportDraft(
                 journal: journal, person: person, songs: songs, interval: interval,
                 takes: ReportDraft.takes(of: songs, recordedBy: person, in: interval))
-            return (try? draft.write(to: url)) == nil ? nil : url
+            do {
+                try draft.write(to: url)
+                guard version != PracticeReport.currentVersion else { return url }
+                var report = try PracticeReport.read(from: url)
+                report.version = version
+                try report.write(to: url)
+                return url
+            } catch {
+                // No review window opens, which the test waiting for it
+                // finds.
+                return nil
+            }
         }
     }
 #endif

@@ -12,11 +12,11 @@ final class PracticeHistoryUpdateUITests: UITestCase {
     /// history out of date, Today says the first update failed and that
     /// songs still play, and Try Again, by its key, begins it again; once
     /// that fails too, Today says trying again didn't work, and Try Again
-    /// begins it once more. Along the way, Progress and the report sheet
-    /// wait as well, and once it is let go on, Progress shows itself and
-    /// Today offers Start Session. The audit runs on each state. A UI
-    /// test's build can't update itself, so Check for Updates… isn't
-    /// offered: its preview shows it.
+    /// begins it once more. Along the way, Progress waits as well, and
+    /// once it is let go on, Progress shows itself and Today offers Start
+    /// Session. The audit runs on each state. A UI test's build can't
+    /// update itself, so Check for Updates… isn't offered: its preview
+    /// shows it. The report sheet's states are the next test's.
     @MainActor
     func testAnOutOfDatePracticeHistoryIsUpdatedBeforeItsPagesShow() throws {
         // Arrange
@@ -69,20 +69,7 @@ final class PracticeHistoryUpdateUITests: UITestCase {
         XCTAssertTrue(app.windows["Progress"].appears(within: 5), "the window shows Progress")
         XCTAssertTrue(updating.exists, "Progress waits for the update")
 
-        // Act: the report
-        app.menuBars.menuBarItems["File"].click()
-        app.menuItems["Share Practice Report…"].click()
-
-        // Assert: it waits too
-        let sheet = app.sheets.firstMatch
-        XCTAssertTrue(sheet.appears(within: 5), "the report's sheet opens")
-        XCTAssertTrue(
-            Self.text("Updating Your Practice History…", in: sheet).appears(within: 5),
-            "the report waits for the update")
-
-        // Act: cancel the report, then let the update go on
-        app.typeKey(.escape, modifierFlags: [])
-        XCTAssertTrue(sheet.disappears(within: 5), "Cancel closes the report's sheet")
+        // Act: let the update go on
         app.menuBars.menuBarItems["File"].click()
         app.menuItems["Let the Practice History Update"].click()
 
@@ -98,6 +85,68 @@ final class PracticeHistoryUpdateUITests: UITestCase {
         XCTAssertTrue(
             app.buttons["Start Session"].firstMatch.appears(within: 5),
             "Today offers Start Session once the update ends")
+    }
+
+    /// The report sheet waits for the update as Today does, showing its
+    /// page (`PracticeHistoryUpdateView`), and this checks the sheet's own
+    /// glue: its keys. Opened once the update failed, it says so, with Try
+    /// Again and Cancel; Try Again, by Return, begins it again, and once
+    /// that fails too, the sheet says trying again didn't work, with no
+    /// Check for Updates in a UI test's build; Return once more begins it
+    /// again, and the sheet says it is under way. Escape cancels the
+    /// sheet. The audit runs on each state.
+    @MainActor
+    func testTheReportSheetWaitsForTheUpdateAndTriesAgainByReturn() throws {
+        // Arrange
+        var library = FixtureLibrary(songs: ["Song A"])
+        library.journal = .practiceHistoryOutOfDate
+        let app = library.launch()
+        let failed = "Can't Update Your Practice History"
+        XCTAssertTrue(Self.text(failed, in: app).appears(within: 10), "Today says it failed")
+        let sheet = app.sheets.firstMatch
+
+        // Act: the report
+        app.menuBars.menuBarItems["File"].click()
+        app.menuItems["Share Practice Report…"].click()
+
+        // Assert: it says the update failed too, with Try Again and Cancel
+        XCTAssertTrue(sheet.appears(within: 5), "the report's sheet opens")
+        XCTAssertTrue(Self.text(failed, in: sheet).appears(within: 5), "the sheet says it failed")
+        XCTAssertTrue(sheet.buttons["Try Again"].exists, "the sheet offers Try Again")
+        XCTAssertTrue(sheet.buttons["Cancel"].exists, "the sheet offers Cancel")
+        try app.auditAccessibility()
+
+        // Act: Try Again, by Return, which fails too
+        app.typeKey(.return, modifierFlags: [])
+
+        // Assert: the sheet says trying again didn't work
+        let triedAgain =
+            "Trying again didn't work. Installing the newest PracticeKit may fix it. "
+            + Self.nothingLost
+        XCTAssertTrue(
+            Self.text(triedAgain, in: sheet).appears(within: 10),
+            "the sheet says trying again didn't work, and that a newer PracticeKit may fix it")
+        XCTAssertFalse(
+            sheet.buttons["Check for Updates…"].exists,
+            "a build that can't update itself offers no Check for Updates")
+        try app.auditAccessibility()
+
+        // Act: Try Again once more, by Return
+        app.typeKey(.return, modifierFlags: [])
+
+        // Assert: the sheet waits for the update, held until the test lets it go on
+        XCTAssertTrue(
+            Self.text("Updating Your Practice History…", in: sheet).appears(within: 5),
+            "the report waits for the update")
+        try app.auditAccessibility()
+
+        // Act: cancel the sheet, by Escape
+        app.typeKey(.escape, modifierFlags: [])
+
+        // Assert: it closes on Today, which waits too
+        XCTAssertTrue(sheet.disappears(within: 5), "Escape closes the report's sheet")
+        XCTAssertTrue(
+            Self.text("Updating Your Practice History…", in: app).exists, "Today waits too")
     }
 
     /// The glue of a read's wait into the banner (`OpenLibrary.journalFailure`,
