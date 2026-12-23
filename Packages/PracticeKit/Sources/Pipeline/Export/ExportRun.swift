@@ -1,4 +1,5 @@
 import Foundation
+import Library
 
 /// The Export Practice Mixes sheet and the export it runs: whether the
 /// sheet is open, and what it shows, the choices, an export running or
@@ -85,6 +86,16 @@ public struct ExportRun: Equatable, Sendable {
     public private(set) var mode = Mode.choosing
     /// Whether the sheet is open.
     public private(set) var isOpen = false
+
+    /// The export making mixes, as leaving would cut it short: running,
+    /// or stopping once the mix in hand is made; nil while none is.
+    public var makingMixes: LeavingQuestion.Export? {
+        switch mode {
+        case .exporting: .running
+        case .stopping: .stopping
+        case .choosing, .finished: nil
+        }
+    }
 
     /// The sheet closed, on its choices.
     public init() {}

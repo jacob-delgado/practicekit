@@ -182,7 +182,7 @@ struct LibrarySwitchQuestionTests {
     @Test func songsWaitingAndAnExportAreAskedAboutAfterWhatTheSwitchEnds() {
         // Arrange
         let question = LeavingQuestion(
-            .choosingAnotherLibrary, songsWaiting: ["Song Three"], isExporting: true,
+            .choosingAnotherLibrary, songsWaiting: ["Song Three"], export: .running,
             goingOn: [Self.session], everythingElseIsSaved: true)
 
         // Act
@@ -199,6 +199,25 @@ struct LibrarySwitchQuestionTests {
                 + "another library also ends your practice session, saved as if you stopped "
                 + "it.\n\nEverything else is saved.")
         #expect(question.choices.map(\.title) == ["Cancel", "Choose Anyway"])
+    }
+
+    /// An export already stopping finishes the mix in hand as its window
+    /// goes, so choosing another library loses nothing of it, and asks
+    /// only about what it ends.
+    @Test(arguments: [[String](), [session]])
+    func anExportStoppingIsntAskedAbout(goingOn: [String]) {
+        // Arrange
+        let question = LeavingQuestion(
+            .choosingAnotherLibrary, export: .stopping, goingOn: goingOn,
+            everythingElseIsSaved: true)
+
+        // Act
+        let needsAsking = question.needsAsking
+
+        // Assert
+        #expect(needsAsking == !goingOn.isEmpty)
+        #expect(!question.text.contains("export"))
+        #expect(!question.choices.map(\.title).contains("Choose Anyway"))
     }
 
     /// A reply this Mac couldn't keep stays in its window as the library

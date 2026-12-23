@@ -1990,9 +1990,13 @@ suggestion the user takes is recorded.
   so none of a window closed is asked about. An export making mixes is asked
   about ("If you quit now, the export stops. The mixes made so far are
   kept, and exporting again goes on from them."), with *Keep
-  Exporting*; the separator's download goes on from where it was at the
-  next launch, and isn't asked about. Each loss after the first is said
-  in full with what it is, as the title names only the first. The alert
+  Exporting*; one already stopping, making the mix in hand, under "A
+  practice mix is still being made" ("The export ends once this mix is
+  made. If you quit now, this mix is lost."), with *Let It Finish*,
+  never said to stop again or kept exporting; the separator's download
+  goes on from where it was at the next launch, and isn't asked about.
+  Each loss after the first is said in full with what it is, as the
+  title names only the first. The alert
   ends "Everything else is saved." only when Quit knows it: not when
   the drive didn't answer. Escape always chooses what stays, whatever
   it is called. Only then does Quit end what quitting ends (a take
@@ -3566,7 +3570,8 @@ A report is one `.practicekit` file sent by AirDrop, Messages, Mail or Files.
   first question names them as Quit's does, with *Keep Importing* or
   *Keep Exporting* first ("If you choose another library now, Song One
   stops, and you'll need to import it again."), and says "Everything
-  else is saved." when it is); *Keep
+  else is saved." when it is; an export already stopping isn't asked
+  about, as it finishes the mix in hand either way); *Keep
   this Mac awake while importing*; space used by separated tracks (the
   stems), exported mixes and the instrument separator (the model), in
   those plain words and the primary color, nothing yet said "None yet",

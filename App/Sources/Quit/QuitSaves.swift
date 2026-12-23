@@ -163,9 +163,8 @@ final class QuitSaves {
             replies: open.compactMap(\.lostAtQuitByReport),
             songsImporting: songs.importing,
             songsWaiting: songs.waiting,
-            isExporting: exports.compactMap(\.part).contains { exports in
-                if case .exporting = exports.run.mode { true } else { false }
-            },
+            // One running is said over one stopping, as it loses more.
+            export: exports.compactMap(\.part).compactMap(\.run.makingMixes).max(),
             goingOn: goingOn,
             // A drive that doesn't answer may not have kept what was
             // written to it.
