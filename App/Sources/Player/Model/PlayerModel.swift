@@ -26,6 +26,7 @@ final class PlayerModel {
             regrid(from: oldValue)
             if song.facts.key != oldValue.facts.key { readKey() }
             tabLane.follow(song.facts.tab)
+            if song.tempo.fullSpeedBPM != oldValue.tempo.fullSpeedBPM { onTempoHeardChanged?() }
         }
     }
     /// Where the key heard in the song is kept, for everyone.
@@ -123,9 +124,10 @@ final class PlayerModel {
     /// Told as the song stops playing, paused or at its end: a step's
     /// click held silent as it played comes back (``ClickHandOff/holdsTheMetronome``).
     @ObservationIgnored var onPaused: (() -> Void)?
-    /// Told as the song's speed changes: a metronome still at the tempo
-    /// it took from the song follows it (``TempoFromSong``).
-    @ObservationIgnored var onSpeedChanged: (() -> Void)?
+    /// Told as the tempo the song plays at changes: its speed, or its
+    /// tempo corrected in Song Tempo, or that undone. A metronome still
+    /// at the tempo it took from the song follows it (``TempoFromSong``).
+    @ObservationIgnored var onTempoHeardChanged: (() -> Void)?
     /// The stretch of playing in progress: since when, and what records it.
     @ObservationIgnored private var playingStretch:
         (since: Date, record: ((Date, Double) -> Void)?)?
@@ -252,7 +254,7 @@ final class PlayerModel {
         didSet {
             player?.speed = speed
             songClick.followSpeed(from: oldValue)
-            onSpeedChanged?()
+            onTempoHeardChanged?()
             applyLoopRest()  // the rest is in seconds of real time
             saveSettings()
         }
