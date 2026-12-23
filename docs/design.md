@@ -263,7 +263,9 @@ Two strips stay visible on every screen, and the bar holds the click:
    *Click Faster* and *Tap Tempo*. VoiceOver hears the bar's click
    controls as the *Click*, whichever click they hold.
    The tempo opens the Metronome window for the meter,
-   accents and spoken count. Practicing to a click is how slow and right
+   accents and spoken count; it keeps its width as the click starts and
+   stops and as its tempo changes, as wide as three digits, so nothing
+   beside it shifts from 99 BPM to 100. Practicing to a click is how slow and right
    becomes fast and right, and beginners skip it because it's harder, so it
    is never more than a key away:
    - A step with a tempo of its own starts the click at it: the warm-up
