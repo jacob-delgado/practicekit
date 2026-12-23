@@ -114,15 +114,31 @@ final class TabUITests: UITestCase {
         XCTAssertFalse(app.descendants(matching: .any)["Chart: Tab"].exists)
     }
 
+    /// File › Import Tab… opens the chooser over the song, and Cancel
+    /// leaves its tab as it was; File › Remove Tab removes it.
     @MainActor
     func testTheFileMenuImportsAndRemovesTheTab() throws {
         // Arrange
         let app = openTab()
         XCTAssertTrue(app.descendants(matching: .any)["Chart: Tab"].appears(within: 5))
-        app.menuBars.menuBarItems["File"].click()
-        XCTAssertTrue(app.menuItems["Import Tab…"].isEnabled)
 
-        // Act
+        // Act: File › Import Tab…
+        app.menuBars.menuBarItems["File"].click()
+        app.menuBars.menuItems["Import Tab…"].click()
+
+        // Assert: the chooser over the song
+        let chooser = app.sheets.firstMatch
+        XCTAssertTrue(chooser.appears(within: 5), "the file chooser")
+
+        // Act: cancelled
+        chooser.buttons["Cancel"].click()
+
+        // Assert: the tab as it was
+        XCTAssertTrue(chooser.disappears(within: 5), "the chooser gone")
+        XCTAssertTrue(app.descendants(matching: .any)["Chart: Tab"].exists, "the tab kept")
+
+        // Act: File › Remove Tab
+        app.menuBars.menuBarItems["File"].click()
         app.menuItems["Remove Tab"].click()
 
         // Assert
