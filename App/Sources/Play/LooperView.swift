@@ -151,7 +151,7 @@ struct LooperView: View {
                 switchName: model.rigSwitchName, turnOnTitle: model.rigToggleTitle,
                 turnOn: model.turnRigOn)
         } else {
-            Text(status)
+            Text(model.status)
         }
     }
 
@@ -165,17 +165,6 @@ struct LooperView: View {
             : "Your \(layers) layers are kept: Start Looper plays them again, and Clear removes them."
         let leftOut: String? = droppedLayer ? "The layer being recorded wasn't kept." : nil
         return ["Stopped.", leftOut, kept].compactMap(\.self).joined(separator: " ")
-    }
-
-    /// What it is doing while on.
-    private var status: String {
-        switch model.phase {
-        case .empty: "Ready: Record starts on the next bar."
-        case .armed: "Waiting for the next bar…"
-        case .recording: "Recording…"
-        case .looping:
-            "Looping \(model.bars) bar\(model.bars == 1 ? "" : "s"), \(model.layers) layer\(model.layers == 1 ? "" : "s")."
-        }
     }
 }
 
