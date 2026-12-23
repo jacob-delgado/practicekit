@@ -52,6 +52,22 @@ extension XCUIApplication {
         XCTAssertTrue(groups["PlayerBar"].buttons["Stop Session"].appears(within: 10))
     }
 
+    /// Chooses `type` on `home` on Today and starts a five-minute session
+    /// of it.
+    @MainActor
+    func startSession(on home: String, _ type: String) {
+        XCTAssertTrue(
+            staticTexts["How long do you plan to practice?"].appears(within: 10))
+        buttons["Choose Scale…"].click()
+        let homes = sheets.radioGroups.matching(identifier: "Key")
+        XCTAssertTrue(homes.firstMatch.appears(within: 5))
+        homes.radioButtons[home].firstMatch.click()
+        chooseType(type)
+        sheets.buttons["Choose"].click()
+        descendants(matching: .any)["5 min"].firstMatch.click()
+        toolbars.buttons["Start Session"].click()
+    }
+
     /// Stops the session from the bar and confirms: what was practiced is
     /// kept, and the summary opens.
     @MainActor
