@@ -267,7 +267,7 @@ final class MetronomeUITests: UITestCase {
         XCTAssertFalse(window.radioButtons["Woodblock"].isEnabled, "Sound")
         let trainer = window.toggle(named: "Speed trainer: faster after clean runs")
         XCTAssertFalse(trainer.isEnabled, "Practice")
-        let slower = window.buttons["Slower Song"]
+        let slower = window.buttons["Song Slower"]
         XCTAssertTrue(slower.appears(within: 5))
         XCTAssertTrue(slower.isEnabled)
 
@@ -278,6 +278,6 @@ final class MetronomeUITests: UITestCase {
         // Assert: its speed can't change here meanwhile
         XCTAssertTrue(app.sheets.firstMatch.appears(within: 10))
         XCTAssertFalse(slower.isEnabled)
-        XCTAssertFalse(window.buttons["Faster Song"].isEnabled)
+        XCTAssertFalse(window.buttons["Song Faster"].isEnabled)
     }
 }
