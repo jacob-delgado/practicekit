@@ -72,7 +72,7 @@ extension Journal {
             try await run.nextTurn(after: between)
             let began = ContinuousClock.now
             let end = try run.endOfSessionDays(from: first, slice: run.slice(size))
-            try write { try rederive(run.person, on: .range(first..<end)) }
+            try write { try rederiveFromSaved(run.person, on: .range(first..<end)) }
             run.done += try run.sessionCount(on: first..<end)
             progress(run.progress)
             size.adjust(took: ContinuousClock.now - began)

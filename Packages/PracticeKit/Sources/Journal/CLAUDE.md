@@ -293,7 +293,8 @@ rows instead of a history.
   total: no `throws`, no preconditions, no `Calendar`, no section
   names.
 - Their columns are `private(set)`. Only `apply(_:)` sets them, and only
-  the recomputes call it: `rederive(_:on:)` for the summaries;
+  the recomputes call it: `rederive(_:on:)` for the summaries
+  (`rederiveFromSaved` in a rebuild);
   `countReviews(endedWith:)`, which counts a song's reviews on from what
   its progress keeps as a session ends, and `refreshReviewFacts`, which
   counts them from scratch where that can't be done; and
@@ -327,10 +328,13 @@ rows instead of a history.
   with; `addPerson` keeps the current one. While a person's differs,
   every derived read of theirs throws `Failure.derivedFactsUpdating`,
   and the app runs `rebuildDerivedFacts(for:)`: their days a slice of
-  whole days a write, each song's reviews from scratch a write a song,
-  their quiz days a slice a write, then the fingerprint, each write a
-  function of the rows at its turn, so it restarts from the beginning
-  when cut short. **When to bump it:** never by hand. A change to a
+  whole days a write (`rederiveFromSaved`, which reads the slice's
+  sessions in a throwaway context: read in the writing context, the
+  whole history stayed registered there, and every save after the
+  rebuild took ~70 ms on the timed decade), each song's reviews from
+  scratch a write a song, their quiz days a slice a write, then the
+  fingerprint, each write a function of the rows at its turn, so it
+  restarts from the beginning when cut short. **When to bump it:** never by hand. A change to a
   fold, a rule it reads or what a recompute keeps moves it, and
   `DerivedFactsFingerprintTests` pins it: when the pinned literal
   moves, find out why before you accept it, since every person's rows
