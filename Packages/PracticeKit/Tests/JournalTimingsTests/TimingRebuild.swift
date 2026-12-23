@@ -8,8 +8,9 @@ import Foundation
 extension TimingScreens {
     /// The rebuild timed, for `scene`'s person, its row named with
     /// `said` after it: in all, and its longest turn. Sam's songs placed
-    /// before the decade and never reviewed are each read back to the
-    /// start of his history by a count of reviews from scratch.
+    /// before the decade and never reviewed, which a count of reviews
+    /// from scratch read back to the start of his history, are counted
+    /// on a slice of days at a time.
     static func rebuild(_ scene: Scene, said: String = "") -> [Screen] {
         [
             Screen(name: "Updating the practice history\(said)", scene: scene, rowsRead: nil) {
