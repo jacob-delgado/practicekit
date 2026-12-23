@@ -321,7 +321,7 @@ public struct ExportPlan: Equatable, Sendable {
         let list = mixes.formatted(.list(type: .and))
         let speeds = slowerSpeeds.filter { $0 != 1 }
         guard !speeds.isEmpty else { return list }
-        let first = Self.spelledOut(slowed.count)
+        let first = slowed.count.spelledOut
         let percents = speeds.map(Self.percent)
         return "\(list); the first \(first) also at \(percents.formatted(.list(type: .and))) speed"
     }
@@ -382,15 +382,6 @@ public struct ExportPlan: Equatable, Sendable {
     /// "75%": a speed as a file's name gives it.
     private static func percent(_ speed: Double) -> String {
         "\(Int((speed * 100).rounded()))%"
-    }
-
-    /// "four": a count said in words, in the sheet's English whatever
-    /// the Mac's language.
-    private static func spelledOut(_ count: Int) -> String {
-        let words = NumberFormatter()
-        words.numberStyle = .spellOut
-        words.locale = Locale(identifier: "en_US")
-        return words.string(from: count as NSNumber) ?? "\(count)"
     }
 
     /// "1 mix", "12 mixes".

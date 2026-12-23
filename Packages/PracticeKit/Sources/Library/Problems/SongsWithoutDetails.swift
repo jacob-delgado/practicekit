@@ -83,7 +83,7 @@ public struct SongsWithoutDetails: Equatable, Sendable {
                     + "Add Again lists it with its tracks. Its name comes back only from a mix "
                     + "you exported; its sections, chords and lyrics, and any key, tempo, tuning "
                     + "or capo you set, need setting up again."
-                : "\(Self.spelledOut(folders.count)) songs in your library aren't listed: "
+                : "\(Self.startingASentence(folders.count)) songs in your library aren't listed: "
                     + "PracticeKit no longer "
                     + "has their details. Add Again lists them with their tracks. Their names "
                     + "come back only from mixes you exported; their sections, chords and "
@@ -120,17 +120,13 @@ public struct SongsWithoutDetails: Equatable, Sendable {
         return switch count {
         case 1: "One of them \(mayPlayQuieter) \(because("its"))."
         case folders.count: "They \(mayPlayQuieter) \(because("their"))."
-        default: "\(Self.spelledOut(count)) of them \(mayPlayQuieter) \(because("their"))."
+        default: "\(Self.startingASentence(count)) of them \(mayPlayQuieter) \(because("their"))."
         }
     }
 
-    /// "Two": a count that begins a sentence, in words, in the notice's
-    /// English whatever the Mac's language.
-    private static func spelledOut(_ count: Int) -> String {
-        let words = NumberFormatter()
-        words.numberStyle = .spellOut
-        words.locale = Locale(identifier: "en_US")
-        let spelled = words.string(from: count as NSNumber) ?? "\(count)"
+    /// "Two": a count that begins a sentence, in words.
+    private static func startingASentence(_ count: Int) -> String {
+        let spelled = count.spelledOut
         return spelled.prefix(1).uppercased() + spelled.dropFirst()
     }
 
