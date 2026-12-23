@@ -269,6 +269,7 @@ private let previewSeparating = ImportModel.PreviewSong(
         .init(file: "Harbor Road.wav", status: .alreadyInLibrary(as: "Harbor Road 2")),
         .init(file: "Old Demo.wav", status: .stopped),
         .init(file: "Notes.pdf", status: .failed(.notAudio)),
+        .init(file: "Bought on Apple Music.m4p", status: .failed(.protected)),
         .init(file: "Silence.aiff", status: .failed(.silent)),
         .init(file: "Interrupted.m4a", status: .failed(.unexpected)),
         .init(

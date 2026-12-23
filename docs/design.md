@@ -2816,7 +2816,11 @@ suggestion the user takes is recorded.
   hint). Import again only where it can help: never for a song just
   imported, which would be made the same again, nor a file that isn't
   audio, can't be read or has no sound, which says so instead (one that
-  isn't audio also names the kinds that are). A failure that may not
+  isn't audio also names the kinds that are), nor a song protected as
+  Apple Music's are (an `.m4p`), which says so as it is added: "This
+  song is protected, as songs from Apple Music are, so PracticeKit can't
+  read it. Import a copy you own, such as an MP3 or a song bought from
+  the iTunes Store." A failure that may not
   happen twice says what to do, naming the row's command: *Import
   Again*, or, for a song the library already has, *Separate Again*,
   asked first, as "Import Again" there read as making a second copy,

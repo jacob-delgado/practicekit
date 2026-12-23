@@ -172,9 +172,10 @@ To add an import failure:
    `init(_:)`: an error enum of the import's own is switched case by
    case, so its new case doesn't compile until it is mapped. Give the
    mapping a row in `ImportFailureTests.anImportsErrorSaysWhyItFailed`.
-2. Write its sentence in `explanation(naming:)`: what happened, then
-   what to do, naming the row's own command (`again`), never a button
-   the row doesn't have.
+2. Write its sentence: for a file that can never be imported, in
+   `refusal`, why and what to choose instead; otherwise in
+   `whatToDo(naming:)`, what happened, then what to do, naming the
+   row's own command (`again`), never a button the row doesn't have.
 3. Decide `canTryAgain`, which also decides whether Clear Finished
    takes the song off.
 4. Know where it is met: as a file is added (`ImportQueue.add`), which

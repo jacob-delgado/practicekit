@@ -191,6 +191,12 @@ public struct SongImporter: Sendable {
         return audioExtensions.contains(fileExtension) || videoExtensions.contains(fileExtension)
     }
 
+    /// Whether `file` is a song protected from copying, as Apple Music's
+    /// are (`.m4p`), which no Mac app can read.
+    public static func isProtected(_ file: URL) -> Bool {
+        file.pathExtension.lowercased() == "m4p"
+    }
+
     /// Whether `file` is a video, whose sound is what gets imported.
     public static func isVideo(_ file: URL) -> Bool {
         videoExtensions.contains(file.pathExtension.lowercased())

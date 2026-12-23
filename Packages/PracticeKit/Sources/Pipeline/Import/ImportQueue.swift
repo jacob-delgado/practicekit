@@ -245,6 +245,7 @@ public struct ImportQueue: Equatable, Sendable {
     }
 
     private static func status(of file: URL, _ songInLibrary: (URL) -> String?) -> Status {
+        if SongImporter.isProtected(file) { return .failed(.protected) }
         guard SongImporter.canImport(file) else { return .failed(.notAudio) }
         return songInLibrary(file).map { .alreadyInLibrary(as: $0) } ?? .waiting
     }
