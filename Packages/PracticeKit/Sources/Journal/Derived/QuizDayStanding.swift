@@ -44,9 +44,13 @@ public final class QuizDayStanding {
 
     /// Keeps `standing` and `misses`, the fold's, leaving the row
     /// unchanged when it holds them already, so a recompute that finds
-    /// nothing new changes nothing.
+    /// nothing new changes nothing. Compared as stored: a best rank this
+    /// build doesn't name reads as the first, but is written afresh.
     func apply(_ standing: QuizStanding, misses: Int) {
-        guard standing != self.standing || misses != self.misses else { return }
+        let held =
+            standing.rating == rating && standing.answered == answered
+            && standing.best.rawValue == best && misses == self.misses
+        guard !held else { return }
         rating = standing.rating
         answered = standing.answered
         best = standing.best.rawValue

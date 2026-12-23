@@ -236,6 +236,34 @@ struct DerivedFactsRebuildTests {
         #expect(journal.derivedFactsAreCurrent(for: alex))
     }
 
+    /// A standing kept with a best rank this build doesn't name, as a
+    /// build naming more ranks may have kept, is written afresh by the
+    /// rebuild, even where the fold finds the first rank, which an
+    /// unnamed one reads as.
+    @Test func aStandingsUnnamedBestRankIsWrittenAfresh() async throws {
+        // Arrange: every standing's best rank one this build doesn't name
+        let stale = try StaleJournal(knowing: []) { journal, sam in
+            try GoldenWriter.writeAll(for: sam, in: journal)
+        } breaking: { other in
+            for row in try other.fetch(FetchDescriptor<QuizDayStanding>()) {
+                row.setValue(forKey: \.best, to: 99)
+            }
+        }
+        let firstRank = GoldenWriter.quizStandings.values.flatMap(\.standings.values)
+            .filter { $0.best == .beginner }
+        try #require(!firstRank.isEmpty, "a standing the fold leaves at the first rank")
+
+        // Act
+        try await stale.journal.rebuildDerivedFacts(for: stale.sam)
+
+        // Assert
+        let bests = try stale.saved {
+            try $0.fetch(FetchDescriptor<QuizDayStanding>()).map(\.best)
+        }
+        #expect(!bests.isEmpty)
+        #expect(bests.allSatisfy { QuizRank(rawValue: $0) != nil })
+    }
+
     /// A session's days a write; three sessions' days, so every slice
     /// past the first spans days with reviews on any Mac; or the app's
     /// own slices, sized by how long the write before took: from two
@@ -328,6 +356,15 @@ struct StaleJournal {
     let journal: Journal
     let sam: Person
     private let folder: TemporaryFolder
+
+    /// What `read` reads of the store as saved, in a context of its own.
+    func saved<Value>(_ read: (ModelContext) throws -> Value) throws -> Value {
+        try read(
+            ModelContext(
+                try ModelContainer(
+                    for: Journal.schema,
+                    configurations: ModelConfiguration(url: folder.file("journal.store")))))
+    }
 
     /// `history` written of Sam in a journal knowing `songs`, then
     /// `breaking` done in another context.
