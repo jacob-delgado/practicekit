@@ -24,21 +24,6 @@ struct PlayView: View {
     @Environment(PedalsModel.self) private var pedals: PedalsModel?
     @State private var showsPedals = false
 
-    private static let finishes: [String: (Color, Color)] = [
-        "GATE": (
-            Color(red: 0.36, green: 0.42, blue: 0.49), Color(red: 0.24, green: 0.29, blue: 0.35)
-        ),
-        "DRIVE": (
-            Color(red: 0.24, green: 0.56, blue: 0.35), Color(red: 0.14, green: 0.38, blue: 0.23)
-        ),
-        "ECHO": (
-            Color(red: 0.24, green: 0.41, blue: 0.69), Color(red: 0.14, green: 0.27, blue: 0.49)
-        ),
-        "ROOM": (
-            Color(red: 0.46, green: 0.33, blue: 0.66), Color(red: 0.31, green: 0.20, blue: 0.47)
-        ),
-    ]
-
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
@@ -206,30 +191,30 @@ struct PlayView: View {
         // Pedals wrap onto a second row on a small window.
         FlowLayout(spacing: 12) {
             PedalView(
-                name: "GATE", finish: Self.finishes["GATE"] ?? (.gray, .gray),
+                name: "GATE", finish: .gate,
                 isOn: $model.rig.gate.isOn,
                 knobs: [("Threshold", $model.rig.gate.threshold)])
             PedalView(
-                name: "DRIVE", finish: Self.finishes["DRIVE"] ?? (.gray, .gray),
+                name: "DRIVE", finish: .drive,
                 isOn: $model.rig.drive.isOn,
                 knobs: [
                     ("Drive", $model.rig.drive.drive), ("Tone", $model.rig.drive.tone),
                     ("Level", $model.rig.drive.level),
                 ])
             PedalView(
-                name: "ECHO", finish: Self.finishes["ECHO"] ?? (.gray, .gray),
+                name: "ECHO", finish: .echo,
                 isOn: $model.rig.echo.isOn,
                 knobs: [
                     ("Time", $model.rig.echo.time), ("Repeats", $model.rig.echo.feedback),
                     ("Mix", $model.rig.echo.mix),
                 ])
             PedalView(
-                name: "ROOM", finish: Self.finishes["ROOM"] ?? (.gray, .gray),
+                name: "ROOM", finish: .room,
                 isOn: $model.rig.room.isOn,
                 knobs: [("Size", $model.rig.room.size), ("Mix", $model.rig.room.mix)])
         }
         .padding(14)
-        .background(Color(white: 0.2), in: .rect(cornerRadius: 12))
+        .background(Color.pedalboard, in: .rect(cornerRadius: 12))
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Pedalboard")
     }
