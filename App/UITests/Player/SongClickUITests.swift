@@ -91,7 +91,7 @@ final class SongClickUITests: UITestCase {
         let before = tempo.label
 
         // Act: faster
-        bar(app).buttons["Faster Song"].click()
+        bar(app).buttons["Song Faster"].click()
 
         // Assert: faster: the song's speed up, and its click's tempo with it
         let moved = NSPredicate(
@@ -100,14 +100,14 @@ final class SongClickUITests: UITestCase {
         XCTAssertFalse(bar(app).buttons["Click Faster"].exists)
 
         // Act: slower
-        bar(app).buttons["Slower Song"].click()
+        bar(app).buttons["Song Slower"].click()
 
         // Assert: slower: back to the speed, and the tempo, it had
         XCTAssertTrue(bar(app).buttons[before].appears(within: 5))
     }
 
     /// − and + beside a song's click are the Playback menu's Slower and
-    /// Faster, named Slower Song and Faster Song, which can't go past the
+    /// Faster, named Song Slower and Song Faster, which can't go past the
     /// speed's limits.
     ///
     /// The only check that the bar's + is dimmed where the speed can't
@@ -126,9 +126,9 @@ final class SongClickUITests: UITestCase {
         for _ in 0..<6 { app.typeKey("=", modifierFlags: []) }
 
         // Assert
-        let faster = bar(app).buttons["Faster Song"]
+        let faster = bar(app).buttons["Song Faster"]
         XCTAssertTrue(faster.appears(within: 5))
         XCTAssertFalse(faster.isEnabled)
-        XCTAssertTrue(bar(app).buttons["Slower Song"].isEnabled)
+        XCTAssertTrue(bar(app).buttons["Song Slower"].isEnabled)
     }
 }
