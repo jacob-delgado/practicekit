@@ -148,9 +148,16 @@ final class TempoUITests: UITestCase {
         "No Guitar",
     ]
 
-    /// Under the player's own sheet the Playback menu's items for the
-    /// song behind it are dimmed, as their keys don't reach it there
-    /// (`TempoUITests.testPlaybackKeysDontActOnTheSongBehindSongTempo`).
+    /// The View menu's items that show the song's lanes and panels, or
+    /// zoom its waveform.
+    private static let songsViewItems = [
+        "Show Each Instrument", "Show Chords", "Show Tab", "Show Notes", "Show Lyrics", "Zoom In",
+        "Zoom Out", "Whole Song",
+    ]
+
+    /// Under the player's own sheet the Playback and View menus' items
+    /// for the song behind it are dimmed, as their keys don't reach it
+    /// there (`TempoUITests.testPlaybackKeysDontActOnTheSongBehindSongTempo`).
     @MainActor
     func testThePlaybackMenuDimsTheSongsItemsUnderSongTempo() throws {
         // Arrange: a song with sections open
@@ -158,20 +165,24 @@ final class TempoUITests: UITestCase {
         app.outlines["Songs"].staticTexts["Song Parts"].click()
         XCTAssertTrue(app.buttons["Set Tempo…"].appears(within: 10))
 
-        // Act: the menu with the song in front
+        // Act: the menus with the song in front
         let withTheSong = app.enabledItems(in: "Playback", of: Self.songsPlaybackItems)
+        let viewedWithTheSong = app.enabledItems(in: "View", of: Self.songsViewItems)
 
         // Assert: each offered
         XCTAssertEqual(withTheSong, Self.songsPlaybackItems)
+        XCTAssertEqual(viewedWithTheSong, Self.songsViewItems)
 
-        // Act: the menu with Song Tempo open over the song
+        // Act: the menus with Song Tempo open over the song
         app.typeKey("b", modifierFlags: [.command, .option])
         let sheet = app.sheets.firstMatch
         XCTAssertTrue(sheet.appears(within: 10))
         let underTheSheet = app.enabledItems(in: "Playback", of: Self.songsPlaybackItems)
+        let viewedUnderTheSheet = app.enabledItems(in: "View", of: Self.songsViewItems)
 
         // Assert: each dimmed
         XCTAssertEqual(underTheSheet, [])
+        XCTAssertEqual(viewedUnderTheSheet, [])
         sheet.buttons["Not Now"].click()
     }
 

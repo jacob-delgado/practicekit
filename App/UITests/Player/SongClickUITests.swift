@@ -49,6 +49,36 @@ final class SongClickUITests: UITestCase {
         XCTAssertTrue(app.staticTexts["Accent on click 1 of 3"].appears(within: 5))
     }
 
+    /// Under the player's sheets Playback › Move Accent is dimmed, as the
+    /// menu's other items for the song behind it are.
+    @MainActor
+    func testMoveAccentIsDimmedUnderSongTempo() throws {
+        // Arrange: the long song's click on
+        let app = FixtureLibrary(songs: ["Song Long"]).launch()
+        XCTAssertTrue(app.outlines["Songs"].appears(within: 10))
+        app.outlines["Songs"].staticTexts["Song Long"].click()
+        let click = app.checkBoxes["Click along with the band"]
+        XCTAssertTrue(click.appears(within: 30))
+        click.click()
+        XCTAssertTrue(app.buttons["Move Accent"].appears(within: 5))
+
+        // Act: the menu with the song in front
+        let withTheSong = app.enabledItems(in: "Playback", of: ["Move Accent"])
+
+        // Assert: offered
+        XCTAssertEqual(withTheSong, ["Move Accent"])
+
+        // Act: the menu with Song Tempo open over the song
+        app.typeKey("b", modifierFlags: [.command, .option])
+        let sheet = app.sheets.firstMatch
+        XCTAssertTrue(sheet.appears(within: 10))
+        let underTheSheet = app.enabledItems(in: "Playback", of: ["Move Accent"])
+
+        // Assert: dimmed
+        XCTAssertEqual(underTheSheet, [])
+        sheet.buttons["Not Now"].click()
+    }
+
     @MainActor
     func testPlusOnASongsClickPlaysTheSongFaster() throws {
         // Arrange: the song open, its beats found, its click's tempo shown
