@@ -62,6 +62,16 @@ public enum CardDeck: CaseIterable, Hashable, Identifiable, Sendable {
         }
     }
 
+    /// What A Fifth Up asks about beside `page`, which names it: "D major"
+    /// beside G major and beside E minor at its place, as every key card
+    /// is about a major key; "D Mixolydian" beside G Mixolydian.
+    public static func fifthUpName(beside page: TheoryPage) -> String {
+        switch page {
+        case .keys(let key, _): key.neighbors.dominant.name
+        case .modes(let modal): modal.fifthUp.name
+        }
+    }
+
     /// The cards due on `now`'s day that Due holds back beside `page`,
     /// which answers them, until the page turns.
     public static func heldBack(

@@ -3226,7 +3226,9 @@ read as written.
   choose another key: this page shows its answer. Or learn new cards
   about D major, …"; turned to G major, a card that asks about it
   gives way to the next), *A Fifth Up*, named for its key or
-  mode ("D major" beside G major, "D Mixolydian" beside G Mixolydian)
+  mode ("D major" beside G major, and beside E minor at its place, as
+  every key card is about a major key; "D Mixolydian" beside G
+  Mixolydian)
   as "a fifth up" is a term before the lesson that teaches it (the key
   or mode a fifth up from the one on the page, spelled by letter as the
   page's neighbors are, so the answer is never on the page; a key's
