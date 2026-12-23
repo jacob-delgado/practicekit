@@ -2431,8 +2431,9 @@ suggestion the user takes is recorded.
   shows the journal's screen while it isn't.
   Behind the sheet, the Playback menu's keys that change what the song
   plays (Record, the loop, sections, speed, key, No Guitar, Pick Out a
-  Range, the other sheets) do nothing, and their items are dimmed, as
-  under the player's other sheets. Importing the song again never replaces a
+  Range, Move Accent, the other sheets), and the View menu's that show
+  its lanes and panels or zoom it, do nothing, and their items are
+  dimmed, as under the player's other sheets. Importing the song again never replaces a
   confirmed tempo with one found afresh; it keeps the new one as the
   tempo found. Runs to the metronome, in a scale or a chord change,
   keep their BPM.
