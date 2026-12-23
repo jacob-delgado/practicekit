@@ -17,8 +17,9 @@
 167 CoachCountUITests
 101 CoachUITests
 166 ColdRunUITests
-148 DrillChoiceUITests
+111 DrillChoiceUITests
 83 DrillStepUITests
+56 EarCheckUITests
 76 EditPlanUITests
 59 ExportUITests
 42 FlashCardUITests

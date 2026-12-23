@@ -61,21 +61,6 @@ final class DrillChoiceUITests: UITestCase {
         XCTAssertTrue(line.firstMatch.appears(within: 5))
     }
 
-    /// Chooses `type` on `home` on Today and starts a five-minute session of it.
-    @MainActor
-    private func startSession(on home: String, _ type: String, in app: XCUIApplication) {
-        XCTAssertTrue(
-            app.staticTexts["How long do you plan to practice?"].appears(within: 10))
-        app.buttons["Choose Scale…"].click()
-        let homes = app.sheets.radioGroups.matching(identifier: "Key")
-        XCTAssertTrue(homes.firstMatch.appears(within: 5))
-        homes.radioButtons[home].firstMatch.click()
-        app.chooseType(type)
-        app.sheets.buttons["Choose"].click()
-        app.descendants(matching: .any)["5 min"].firstMatch.click()
-        app.toolbars.buttons["Start Session"].click()
-    }
-
     @MainActor
     func testChoosingWhileTheScalePlaysGivesTheClickBack() throws {
         // Arrange: the click running on Today
@@ -102,7 +87,7 @@ final class DrillChoiceUITests: UITestCase {
     func testAModesChordsTakeTheClickAndTheBarsClickLeavesTheDrone() throws {
         // Arrange: G Mixolydian's step, its click started at the step's tempo
         let app = FixtureLibrary(songs: ["Song A"]).launch()
-        startSession(on: "G", "Mixolydian", in: app)
+        app.startSession(on: "G", "Mixolydian")
         let bar = app.groups["PlayerBar"]
         XCTAssertTrue(bar.buttons["Stop the Click"].appears(within: 10))
         let chords = app.descendants(matching: .any)["Backing chords: G major, F major over G"]
@@ -127,7 +112,7 @@ final class DrillChoiceUITests: UITestCase {
         // Arrange: G Mixolydian's step, its click started by the step and
         // lent to the backing chords
         let app = FixtureLibrary(songs: ["Song A"]).launch()
-        startSession(on: "G", "Mixolydian", in: app)
+        app.startSession(on: "G", "Mixolydian")
         let bar = app.groups["PlayerBar"]
         XCTAssertTrue(bar.buttons["Stop the Click"].appears(within: 10))
         app.descendants(matching: .any)["Backing chords: G major, F major over G"].click()
@@ -172,68 +157,6 @@ final class DrillChoiceUITests: UITestCase {
 
         // Assert: your click is given back
         XCTAssertTrue(bar.buttons["Stop the Click"].appears(within: 5))
-    }
-
-    @MainActor
-    func testTheEarCheckIsGradedAndGivesTheClickBack() throws {
-        // Arrange: G Mixolydian's step, its click started
-        let app = FixtureLibrary(songs: ["Song A"]).launch()
-        startSession(on: "G", "Mixolydian", in: app)
-        let bar = app.groups["PlayerBar"]
-        XCTAssertTrue(bar.buttons["Stop the Click"].appears(within: 10))
-        let ear = app.groups["Ear check"]
-
-        // Act: start it, then answer each of the ten rounds right
-        ear.buttons["Start the Ear Check"].click()
-        let asking = ear.staticTexts["Round 1 of 10: which did you hear? 0 right so far."]
-            .appears(within: 5)
-        let clickTaken = bar.buttons["Start the Click"].exists
-        try app.auditAccessibility()
-        for _ in 0..<10 { ear.buttons["ear-right-choice"].click() }
-
-        // Assert: it took the click while it played, passed, said the last
-        // round right, and gave the click back
-        XCTAssertTrue(asking)
-        XCTAssertTrue(clickTaken)
-        XCTAssertTrue(ear.staticTexts["Ear: 10 of 10 right. Passed."].appears(within: 5))
-        XCTAssertTrue(ear.saying(beginning: "Round 10: right, that was G ").exists)
-        XCTAssertTrue(ear.buttons["Check Again"].exists, "passed, not offered as if not started")
-        XCTAssertFalse(ear.buttons["Start the Ear Check"].exists)
-        XCTAssertTrue(bar.buttons["Stop the Click"].appears(within: 5))
-    }
-
-    /// Along the way, a round is answered by its key, as a hand on the
-    /// guitar answers it.
-    @MainActor
-    func testAnEarCheckStartedOnOneModeEndsWhenAnotherIsChosen() throws {
-        // Arrange: G Mixolydian's ear check started
-        let app = FixtureLibrary(songs: ["Song A"]).launch()
-        startSession(on: "G", "Mixolydian", in: app)
-        let ear = app.groups["Ear check"]
-        XCTAssertTrue(ear.buttons["Start the Ear Check"].appears(within: 10))
-        ear.buttons["Start the Ear Check"].click()
-        XCTAssertTrue(ear.buttons["ear-right-choice"].appears(within: 5))
-
-        // Act: round 1 answered by its key, 2 for G Mixolydian
-        app.typeKey("2", modifierFlags: [])
-
-        // Assert: on to round 2, round 1 said
-        let secondRound = ear.saying(beginning: "Round 2 of 10: which did you hear?")
-        XCTAssertTrue(secondRound.appears(within: 5))
-        XCTAssertTrue(ear.saying(beginning: "Round 1: ").exists)
-
-        // Act: A Dorian chosen in the step
-        app.buttons["Choose Scale…"].click()
-        let homes = app.sheets.radioGroups.matching(identifier: "Key")
-        XCTAssertTrue(homes.firstMatch.appears(within: 5))
-        homes.radioButtons["A"].firstMatch.click()
-        app.chooseType("Dorian")
-        app.sheets.buttons["Choose"].click()
-
-        // Assert: A Dorian's own check, not yet started
-        XCTAssertTrue(app.staticTexts["A Dorian"].appears(within: 10))
-        XCTAssertTrue(ear.buttons["Start the Ear Check"].appears(within: 5))
-        XCTAssertFalse(secondRound.exists)
     }
 
     @MainActor
@@ -333,16 +256,5 @@ final class DrillChoiceUITests: UITestCase {
             howTo.staticTexts[
                 "Over the drone, listen for F: it is the note that makes G Mixolydian sound like itself."
             ].exists)
-    }
-}
-
-extension XCUIElement {
-    /// What inside says, as its label or value, something beginning
-    /// `start`: an ear check's round, whose count right varies.
-    @MainActor
-    fileprivate func saying(beginning start: String) -> XCUIElement {
-        descendants(matching: .any).matching(
-            NSPredicate(format: "label BEGINSWITH %@ OR value BEGINSWITH %@", start, start)
-        ).firstMatch
     }
 }
