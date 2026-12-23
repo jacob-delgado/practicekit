@@ -746,11 +746,17 @@ once it stops after Play started it, "Your guitar's sound stopped.
 Check that your guitar or microphone is still connected, then choose
 Turn Amp On.", naming the button that starts it again as it reads then
 (*Turn Amp On* or *Turn Sound On*). One not allowed the microphone
-says so beside *Open Privacy Settings*. An audio interface plugged in
-or out while it plays stops it too, as its sound devices change: the
-note says so in the same words, and the looper pauses with it. Nothing
-turns the amp on again by itself: through the Mac's own microphone and
-speakers it would howl. Free play isn't practice unless counted: "Time here isn't logged as
+says so beside *Open Privacy Settings*. Sound devices that change while
+it plays, input or output (headphones or an audio interface plugged in
+or out, AirPods connecting), stop it: the note at the top of Play says
+so in the top button's words, "Your Mac's sound devices changed, so the
+amp stopped. Choose Turn Amp On to play again.", and the looper pauses
+with it in the same words. Nothing turns the amp on again by itself:
+through the Mac's own microphone and speakers it would howl, so where
+that microphone is the input now the note says "…Put on headphones,
+then choose Turn Amp On.", the headphones line showing under it. An
+input that stops by itself, one unplugged with no other change, keeps
+the sentence above. Free play isn't practice unless counted: "Time here isn't logged as
 practice unless you count it when you stop." under the button, and after a
 stretch of it *Count this as practice* and *Start today's session*.
 
@@ -871,7 +877,11 @@ layers are kept. Turn the amp on to keep looping." ("…the sound…" with
 was left out; "…to record." with none kept), beside a button that does
 what the top button does, under its title (*Turn Amp On*); a rig that
 can't play says its problem ("Paused: your guitar's sound stopped.",
-"Paused: PracticeKit isn't allowed to use the microphone.") and points
+"Paused: PracticeKit isn't allowed to use the microphone."); after the
+devices changed, "Paused: your Mac's sound devices changed. Your 2
+layers are kept. Choose Turn Amp On to keep looping." (or "Put on
+headphones, then choose Turn Amp On."), beside *Turn Amp On*; otherwise
+it points
 to the note at the top of Play, which says what puts it right, with no
 button that would only fail again. VoiceOver hears it as it pauses
 ("Looper paused: the amp is off. Your layers are kept."). *Stop

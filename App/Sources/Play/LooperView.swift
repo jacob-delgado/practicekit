@@ -130,7 +130,7 @@ struct LooperView: View {
     @ViewBuilder
     private var whyItCantStart: some View {
         if let problem = model.rigProblem {
-            InputProblemView(problem: problem, turnOn: "Start Looper")
+            InputProblemView(problem: problem, turnOn: model.turnOn(by: "Start Looper"))
                 .accessibilityElement(children: .contain)
                 .accessibilityLabel("Looper can't start")
         }
@@ -162,8 +162,8 @@ struct LooperView: View {
         if case .paused(let reason, let droppedLayer) = model.power {
             LooperPauseNote(
                 reason: reason, droppedLayer: droppedLayer, layers: model.layers,
-                switchName: model.rigSwitchName, turnOnTitle: model.rigToggleTitle,
-                turnOn: model.turnRigOn, turnOnsRefused: model.turnOnsRefused)
+                turnOn: model.rigTurnOn, turnRigOn: model.turnRigOn,
+                turnOnsRefused: model.turnOnsRefused)
         } else {
             Text(model.status)
         }

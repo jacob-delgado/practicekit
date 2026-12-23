@@ -152,6 +152,35 @@ final class LooperUITests: UITestCase {
         XCTAssertTrue(status(app, "Looping 1 bar, 1 layer.").appears(within: 5))
     }
 
+    /// The sound devices changing as the amp comes back on pauses the
+    /// looper again, saying so in the words of Play's note, over its own
+    /// Turn Amp On.
+    @MainActor
+    func testTheSoundDevicesChangingPausesTheLoopWithItsOwnWayOn() throws {
+        // Arrange: a loop recorded, the amp off, the devices to change as
+        // it starts again
+        var library = FixtureLibrary(songs: ["Song A"])
+        library.soundDevicesChangeAsPlayStartsAgain = true
+        let app = openLooper(library)
+        app.buttons["Record"].click()
+        XCTAssertTrue(status(app, "Looping 1 bar, 1 layer.").appears(within: 10))
+        app.groups["PlayerBar"].buttons["Turn Amp Off"].click()
+        let paused = app.groups["Looper paused"]
+        XCTAssertTrue(paused.buttons["Turn Amp On"].appears(within: 5), "paused, amp off")
+
+        // Act
+        paused.buttons["Turn Amp On"].click()
+
+        // Assert
+        XCTAssertTrue(
+            status(
+                app,
+                "Paused: your Mac's sound devices changed. Your 1 layer is kept. "
+                    + "Choose Turn Amp On to keep looping."
+            ).appears(within: 5), "the pause says the devices changed")
+        XCTAssertTrue(paused.buttons["Turn Amp On"].exists, "its own way on")
+    }
+
     @MainActor
     func testTheAmpGoingOffMidRecordingLeavesTheLayerOut() throws {
         // Arrange: four bars being recorded, over ten seconds

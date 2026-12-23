@@ -34,6 +34,15 @@
             ProcessInfo.processInfo.environment["PRACTICEKIT_UI_TEST_MICROPHONE"] == "no-input"
         }
 
+        /// Whether the Mac's sound devices change under Play's rig each
+        /// time it starts again, after it played and stopped, as
+        /// headphones or an interface plugged in do: the looper started
+        /// with the rig then pauses on it.
+        static var soundDevicesChangeAsPlayStartsAgain: Bool {
+            ProcessInfo.processInfo.environment["PRACTICEKIT_UI_TEST_MICROPHONE"]
+                == "devices-change"
+        }
+
         /// Whether the test asks for a quiz of chord boxes only.
         static var quizShowsChordBoxes: Bool {
             ProcessInfo.processInfo.environment["PRACTICEKIT_UI_TEST_QUIZ"] == "chord-boxes"

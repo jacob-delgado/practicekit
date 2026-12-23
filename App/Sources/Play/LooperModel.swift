@@ -67,12 +67,12 @@ final class LooperModel {
         }
     }
 
-    /// What Play's top button switches, in its words: "Amp", or "Sound".
-    var rigSwitchName: String { play.switchName }
+    /// Play's top button as it reads while the rig is off, for the
+    /// button beside a pause that does what it does.
+    var rigTurnOn: InputProblem.TurnOn { play.turnOn(by: play.toggleTitle) }
 
-    /// Play's top button's title, for the button beside a pause that does
-    /// what it does.
-    var rigToggleTitle: String { play.toggleTitle }
+    /// The way to turn the rig on by `title`'s button: "Start Looper".
+    func turnOn(by title: String) -> InputProblem.TurnOn { play.turnOn(by: title) }
 
     /// Turns the rig on, as Play's top button does while it is off. One
     /// that can't start is counted: the button pressed goes, and the
@@ -251,7 +251,7 @@ final class LooperModel {
         guard case .paused(let reason, let droppedLayer) = power else { return }
         AccessibilityNotification.Announcement(
             reason.announcement(
-                droppedLayer: droppedLayer, layers: layers, switchName: rigSwitchName)
+                droppedLayer: droppedLayer, layers: layers, switchName: play.switchName)
         ).post()
     }
 

@@ -82,6 +82,10 @@ struct FixtureLibrary {
     /// Whether the microphone, allowed, can't start, as when its device
     /// is gone.
     var inputFailsToStart = false
+    /// Whether the Mac's sound devices change under Play's rig each time
+    /// it starts again, after it played and stopped, as headphones or an
+    /// audio interface plugged in do.
+    var soundDevicesChangeAsPlayStartsAgain = false
     /// Whether a song's player can't start its sound output, as when the
     /// chosen output device is gone.
     var soundUnavailable = false
@@ -215,7 +219,9 @@ struct FixtureLibrary {
             "PRACTICEKIT_UI_TEST_REVIEWED_AS": reviewedAs.isEmpty
                 ? nil : reviewedAs.map(\.rawValue).joined(separator: ";"),
             "PRACTICEKIT_UI_TEST_MICROPHONE": microphoneRefused
-                ? "refused" : inputFailsToStart ? "no-input" : nil,
+                ? "refused"
+                : inputFailsToStart
+                    ? "no-input" : soundDevicesChangeAsPlayStartsAgain ? "devices-change" : nil,
             "PRACTICEKIT_UI_TEST_SOUND": soundUnavailable ? "unavailable" : nil,
             "PRACTICEKIT_UI_TEST_TUNER": tunerHearsInTune ? "in-tune" : nil,
             "PRACTICEKIT_UI_TEST_QUIZ": quiz,
