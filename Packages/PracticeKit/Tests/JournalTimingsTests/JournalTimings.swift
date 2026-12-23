@@ -48,7 +48,7 @@ struct JournalTimings {
         // seed's did, whatever zone the Mac is in.
         NSTimeZone.default = TimingSeed.timeZone
         let loadBefore = LoadAverage()
-        let seeded = try Self.seeded()
+        let seeded = try await Self.current(Self.seeded())
         let shape = try Shape(of: try Self.clone(seeded))
 
         // Act
@@ -98,6 +98,37 @@ struct JournalTimings {
         print("Seeded the decade in \(took)")
         return seeded
     }
+
+    /// The seeded decade with every person's derived rows as this build's
+    /// folds build them: a clone of `seeded`, each person whose rows
+    /// other folds built rebuilt there once, as the app rebuilds them as
+    /// it next opens, kept beside the seed by the folds' fingerprint, so
+    /// a change of the folds never needs the decade seeded again.
+    private static func current(_ seeded: URL) async throws -> URL {
+        let current = seeded.deletingLastPathComponent().appending(
+            path: "\(seeded.lastPathComponent)-f\(folds)")
+        guard !FileManager.default.fileExists(atPath: current.path(percentEncoded: false)) else {
+            return current
+        }
+        let rebuilding = try clone(seeded)
+        try await rebuildEveryone(in: rebuilding)
+        // Let the rebuild's record of changes go, as a week's use would.
+        _ = try Journal(storage: .folder(rebuilding), now: .now.addingTimeInterval(8 * 86_400))
+        try FileManager.default.moveItem(at: rebuilding, to: current)
+        return current
+    }
+
+    /// Rebuilds the derived rows of each person in the journal in
+    /// `folder` whose rows other folds built.
+    private static func rebuildEveryone(in folder: URL) async throws {
+        let journal = try Journal(storage: .folder(folder))
+        for person in try journal.people() where !journal.derivedFactsAreCurrent(for: person) {
+            try await journal.rebuildDerivedFacts(for: person)
+        }
+    }
+
+    /// The start of the fingerprint of this build's folds.
+    private static var folds: Substring { Journal.derivedFactsFingerprint.prefix(12) }
 
     /// A fresh APFS clone of `seeded`, each file cloned (`clonefile`),
     /// never copied: a file no read has touched since reads as cold as at
@@ -165,8 +196,9 @@ struct JournalTimings {
         _ rows: [Row], shape: Shape, load: (before: LoadAverage, after: LoadAverage)
     ) {
         var lines = [
-            "Journal version \(Journal.schemaVersion), seed \(TimingSeed.version), in "
-                + "\(TimingSeed.timeZone.identifier); ms; least and median of \(runs) runs.",
+            "Journal version \(Journal.schemaVersion), seed \(TimingSeed.version), folds "
+                + "\(folds), in \(TimingSeed.timeZone.identifier); ms; least and median of "
+                + "\(runs) runs.",
             "Load average (1, 5, 15 min): \(load.before.said) at the start, "
                 + "\(load.after.said) at the end.",
             "Cold: a fresh context on a cold file, a fresh APFS clone of the seed, as at the "
