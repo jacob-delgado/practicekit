@@ -3616,7 +3616,9 @@ suggestion the user takes is recorded.
   until the song is marked; the button reads the song's status as it
   is, so a song marked Mastered meanwhile is never moved back; minutes per day
   against the plan, a dash across each day's bar named "Planned" in the
-  legend; clean reps
+  legend, its axis up to the first gridline half a step or more above
+  the tallest bar or plan, so a hovered day's note sits over them, not
+  on them; clean reps
   over a rolling 5 sessions with events marked; how sessions felt by week;
   chord changes per minute per pair, each pair its own color and shape;
   best times to practice (day × time of

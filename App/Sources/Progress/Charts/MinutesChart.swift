@@ -53,9 +53,11 @@ struct MinutesChart: View {
                         // A chart mark keeps its label but not a value
                         .accessibilityLabel("Pointed at \(Self.describe(day))")
                         // Fitted inside the plot: above it, at the right
-                        // edge, the note sat on the axis's name.
+                        // edge, the note sat on the axis's name. The axis
+                        // leaves it room above the bars (MinutesAxis).
                         .annotation(
-                            position: .top, overflowResolution: .init(x: .fit, y: .fit)
+                            position: .top,
+                            overflowResolution: .init(x: .fit(to: .plot), y: .fit(to: .plot))
                         ) {
                             HoverNote(text: Self.describe(day))
                         }
@@ -65,6 +67,8 @@ struct MinutesChart: View {
                 Self.practiced: Color.accentColor, Self.planned: Color.primary,
             ])
             .chartLegend(position: .bottom, alignment: .leading) { legend }
+            .chartYScale(domain: 0...minutesAxis.top)
+            .chartYAxis { AxisMarks(values: .stride(by: Double(minutesAxis.step))) }
             .chartYAxisLabel("Minutes")
             .dayAxis(axis)
             .dayHover(days.map(\.day), selected: $hovered)
@@ -73,6 +77,11 @@ struct MinutesChart: View {
                 LabeledContent(day.day.formatted(.dateTime.month().day()), value: Self.minutes(day))
             }
         }
+    }
+
+    /// Room above the tallest bar or plan for a pointed-at day's note.
+    private var minutesAxis: MinutesAxis {
+        MinutesAxis(highest: days.map { max($0.practiced, $0.planned) }.max() ?? 0)
     }
 
     private static let practiced = "Practiced"

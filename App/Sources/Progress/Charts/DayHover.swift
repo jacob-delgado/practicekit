@@ -45,7 +45,7 @@ extension View {
     }
 }
 
-/// The note a hovered day shows above the chart.
+/// The note a hovered day shows, at the top of the chart's plot.
 struct HoverNote: View {
     let text: String
 

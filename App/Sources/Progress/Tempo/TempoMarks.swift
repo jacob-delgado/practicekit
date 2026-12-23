@@ -91,7 +91,10 @@ struct TempoMarks: ChartContent {
                 .accessibilityLabel("Pointed at \(pointedAt.said)")
                 // Fitted inside the plot: above it, the note sat on the
                 // card's words over the chart.
-                .annotation(position: .top, overflowResolution: .init(x: .fit, y: .fit)) {
+                .annotation(
+                    position: .top,
+                    overflowResolution: .init(x: .fit(to: .plot), y: .fit(to: .plot))
+                ) {
                     HoverNote(text: pointedAt.said)
                 }
         }
