@@ -75,7 +75,7 @@ struct LearnView: View {
                 // Named apart from the neck's picker, as VoiceOver lists both.
                 Picker(
                     "Keys or Modes",
-                    selection: Binding(get: { model.showing }, set: { model.show($0) })
+                    selection: Binding(get: { model.showing }, set: { model.showView($0) })
                 ) {
                     ForEach(LearnModel.Showing.allCases) { Text($0.title).tag($0) }
                 }
@@ -250,7 +250,7 @@ private func mixolydian(showing neckView: NeckChart.View = .fromPentatonic) -> L
     // Opened already, so the page's first refresh keeps Modes rather than
     // turning to the next lesson's chapter.
     model.refresh()
-    model.show(.modes)
+    model.showView(.modes)
     model.choose(ModalScale(home: PitchClass(7), mode: .mixolydian))
     model.neckView = neckView
     return model

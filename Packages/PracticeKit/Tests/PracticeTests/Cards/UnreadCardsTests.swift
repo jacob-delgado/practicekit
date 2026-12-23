@@ -47,7 +47,7 @@ struct UnreadCardsTests {
             now: Self.monday)
 
         // Act
-        let read = unread.read(.read([:]), beside: Self.gMajor, now: Self.monday)
+        let read = unread.cardsRead(as: .read([:]), beside: Self.gMajor, now: Self.monday)
 
         // Assert
         #expect(read.face == .question(order[1]))
@@ -63,7 +63,7 @@ struct UnreadCardsTests {
         let standings = [missed.id: Leitner.Standing(box: 1, reviewed: Self.monday - 86_400)]
 
         // Act
-        let read = unread.read(.read(standings), beside: Self.gMajor, now: Self.monday)
+        let read = unread.cardsRead(as: .read(standings), beside: Self.gMajor, now: Self.monday)
 
         // Assert: the missed card first, as due
         #expect(read.face == .question(missed))
@@ -78,7 +78,7 @@ struct UnreadCardsTests {
         ).turned()
 
         // Act
-        let read = deal.read(.read([:]), beside: Self.gMajor, now: Self.monday)
+        let read = deal.cardsRead(as: .read([:]), beside: Self.gMajor, now: Self.monday)
 
         // Assert
         #expect(read == deal)

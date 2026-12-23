@@ -104,11 +104,9 @@ public struct CardDeal: Equatable, Sendable {
 
     /// The person's cards read again, as `standings`: what couldn't be
     /// asked while they were unread is, at its place; a card showing stays.
-    public func read(
-        _ standings: Leitner.Standings, beside page: TheoryPage, now: Date
-    )
-        -> CardDeal
-    {
+    public func cardsRead(
+        as standings: Leitner.Standings, beside page: TheoryPage, now: Date
+    ) -> CardDeal {
         guard face == .unread else { return self }
         var next = self
         if case .unread = dealtAs { next.dealtAs = standings }

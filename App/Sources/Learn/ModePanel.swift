@@ -319,7 +319,7 @@ private func modePanelPreview(
     width: CGFloat = 520
 ) -> some View {
     let model = LearnModel.preview()
-    model.show(.modes)
+    model.showView(.modes)
     model.choose(Key(PitchClass(home)))
     model.chooseMode(mode)
     model.sevenths = sevenths
