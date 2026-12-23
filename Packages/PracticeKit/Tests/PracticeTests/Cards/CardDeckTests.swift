@@ -26,4 +26,49 @@ struct CardDeckTests {
         #expect(!cards.isEmpty)
         #expect(cards.allSatisfy { $0.prompt.contains(name) || $0.answer.contains(name) })
     }
+
+    /// Beside E minor, D major is a fifth above its relative major, not
+    /// the next key clockwise from E minor, which is B minor.
+    @Test(arguments: [
+        (TheoryPage.keys(gPlace), "D major, the next key clockwise"),
+        (.keys(gPlace, on: .relativeMinor), "D major, the major key a fifth above G major"),
+        (
+            .modes(ModalScale(home: PitchClass(7), mode: .mixolydian)),
+            "D Mixolydian, the same mode a fifth up"
+        ),
+    ])
+    func aFifthUpIsSaidAsWhereItIsFromThePage(_ page: TheoryPage, said: String) {
+        // Act & Assert
+        #expect(CardDeck.fifthUpSaid(beside: page) == said)
+    }
+
+    /// Choose Another Key turns to the first page clockwise that answers
+    /// none of the cards due, so each can be asked.
+    @Test(arguments: [
+        (TheoryPage.keys(gPlace), TheoryPage.keys(Key(PitchClass(9)))),
+        (
+            .modes(ModalScale(home: PitchClass(7), mode: .mixolydian)),
+            .modes(ModalScale(home: PitchClass(9), mode: .mixolydian))
+        ),
+    ])
+    func anotherPageAnswersNoneOfTheCardsDue(_ page: TheoryPage, next: TheoryPage) throws {
+        // Arrange: due today, cards about G and D, majors and Mixolydians
+        let ids = ["keySignatures-G major", "keySignatures-D major"]
+        let modes = [7, 2].flatMap {
+            Cards.about(ModalScale(home: PitchClass($0), mode: .mixolydian))
+        }
+        let due = ids + modes.map(\.id)
+        let standings = Dictionary(
+            uniqueKeysWithValues: due.map {
+                ($0, Leitner.Standing(box: 1, reviewed: Self.monday - 86_400))
+            })
+        try #require(Cards.all.filter { ids.contains($0.id) }.count == 2)
+
+        // Act
+        let another = CardDeck.pageAnsweringNone(
+            after: page, standings: standings, now: Self.monday)
+
+        // Assert: A, two fifths up, as D's page answers D's cards
+        #expect(another == next)
+    }
 }

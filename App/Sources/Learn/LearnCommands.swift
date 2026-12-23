@@ -82,7 +82,7 @@ extension LearnCommands {
     private var returnTitle: String {
         switch theory?.deal.face {
         case .answer: "I Knew It"
-        case .empty: theory?.newCardsTitle ?? "Show Answer"
+        case .empty: theory?.dueWayOnTitle ?? "Show Answer"
         case .allAsked: "Go Again"
         case .unread: "Try Again"
         case .question, nil: "Show Answer"
@@ -102,7 +102,7 @@ extension LearnCommands {
         switch theory.deal.face {
         case .answer: theory.answer(knewIt: true)
         case .question: theory.showAnswer()
-        case .empty: theory.deck = theory.newCardsDeck
+        case .empty: theory.takeDueWayOn()
         case .allAsked: theory.dealAgain()
         case .unread: theory.readCardsAgain()
         }

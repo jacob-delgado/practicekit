@@ -403,7 +403,7 @@ extension LearnModel {
     func title(of deck: CardDeck) -> String {
         switch deck {
         case .due: "Due"
-        case .fifthUp: fifthUpName
+        case .fifthUp: CardDeck.fifthUpName(beside: page)
         case .modes: "Which Mode"
         case .fretboard: "Fretboard"
         case .chordNotes: "Chord Notes"
@@ -425,8 +425,9 @@ extension LearnModel {
     }
 
     /// The key or mode a fifth up from the page's, which A Fifth Up asks
-    /// about (``CardDeck/fifthUpName(beside:)``).
-    var fifthUpName: String { CardDeck.fifthUpName(beside: page) }
+    /// about, and where it is from the page: "D major, the next key
+    /// clockwise" (``CardDeck/fifthUpSaid(beside:)``).
+    var fifthUpSaid: String { CardDeck.fifthUpSaid(beside: page) }
 
     /// The deck the empty Due deck offers: the Fretboard, where a
     /// beginner starts, to someone who has answered no card, else the
@@ -435,6 +436,37 @@ extension LearnModel {
 
     /// The button opening `newCardsDeck`.
     var newCardsTitle: String { standings.isEmpty ? "Start Fretboard Cards" : "Learn New Cards" }
+
+    /// Choose Another Key, or Mode, while due cards wait for the page to
+    /// turn and another page answers none of them; nil while none wait.
+    var anotherPageTitle: String? {
+        guard dueHeldBack > 0, anotherPage != nil else { return nil }
+        return showing == .keys ? "Choose Another Key" : "Choose Another Mode"
+    }
+
+    /// The empty Due deck's default button: another page while cards
+    /// wait for one, else new cards.
+    var dueWayOnTitle: String { anotherPageTitle ?? newCardsTitle }
+
+    /// Presses the empty Due deck's default button.
+    func takeDueWayOn() {
+        if anotherPageTitle != nil { chooseAnotherPage() } else { deck = newCardsDeck }
+    }
+
+    /// Turns to the first page clockwise that answers none of the cards
+    /// due, so Due can ask them, and plays its home chord.
+    func chooseAnotherPage() {
+        switch anotherPage {
+        case .keys(let key, let ring): choose(key, on: ring)
+        case .modes(let modal): choose(modal)
+        case nil: break
+        }
+    }
+
+    /// The first page clockwise that answers none of the cards due.
+    private var anotherPage: TheoryPage? {
+        CardDeck.pageAnsweringNone(after: page, standings: standings, now: .now)
+    }
 
     /// How many cards due now Due holds back beside the page, which
     /// answers them.
