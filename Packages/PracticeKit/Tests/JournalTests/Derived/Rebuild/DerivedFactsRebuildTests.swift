@@ -153,7 +153,7 @@ struct DerivedFactsRebuildTests {
         }
         var turns = 0
 
-        // Act: cut short after its first slice, then again
+        // Act: cut short at its first turn, before any write, then again
         await #expect(throws: CancellationError.self) {
             try await stale.journal.rebuildDerivedFacts(
                 for: stale.sam, sessionsASlice: 1,

@@ -28,6 +28,8 @@ struct JournalTimings {
         let cold: Double
         let coldMedian: Double
         let longestTurn: Double
+        /// Which of the least run's turns was its longest.
+        let longestPlace: String
         let warm: Double
         let writeAfter: Double
 
@@ -147,7 +149,8 @@ struct JournalTimings {
         return Row(
             screen: screen.name, rowsRead: screen.rowsRead, cold: least.total,
             coldMedian: median(cold.map(\.total)), longestTurn: least.longest,
-            warm: warm.map(\.total).min() ?? 0, writeAfter: writes.min() ?? 0)
+            longestPlace: least.longestPlace, warm: warm.map(\.total).min() ?? 0,
+            writeAfter: writes.min() ?? 0)
     }
 
     private static func median(_ values: [Double]) -> Double {
@@ -170,7 +173,8 @@ struct JournalTimings {
                 + "day's first launch; its longest turn is the least run's. Warm: the same "
                 + "context, read again.",
             "Over the bar: the longest turn (\"turn\") or the write after (\"write\") over "
-                + "\(Int(barMilliseconds)) ms, each a wait on the main actor.",
+                + "\(Int(barMilliseconds)) ms, each a wait on the main actor. Which turn was "
+                + "the longest follows it, \"3 of 140\", where there were several.",
         ]
         lines +=
             shape.said + [
@@ -180,8 +184,9 @@ struct JournalTimings {
                 "|---|---|---|---|---|---|---|---|",
             ]
         for row in rows {
-            let figures = [row.cold, row.coldMedian, row.longestTurn, row.warm, row.writeAfter]
+            var figures = [row.cold, row.coldMedian, row.longestTurn, row.warm, row.writeAfter]
                 .map { String(format: "%.1f", $0) }
+            if !row.longestPlace.isEmpty { figures[2] += " (\(row.longestPlace))" }
             lines.append(
                 "| \(row.screen) | \(row.rowsRead ?? "") | \(figures.joined(separator: " | ")) "
                     + "| \(row.overTheBar) |")

@@ -54,6 +54,36 @@ extension Journal {
         }
     }
 
+    /// Forgets the whole reviews every row of `person`'s keeps: a
+    /// rebuild's start, which counts them on from none.
+    func forgetReviewFacts(of person: Person) throws {
+        for row in try progress(of: person) where row.reviewFacts != .none { row.apply(.none) }
+    }
+
+    /// Counts the whole reviews among `runs`, oldest first, on from what
+    /// `person`'s rows of their songs keep: a rebuild's slice, the slices
+    /// before it counted, so counting on from none over every slice in
+    /// turn is the fold from scratch. A row it can't count on is counted
+    /// afresh instead: one a write between two slices counted afresh,
+    /// which holds a review newer than these runs, or one of a session
+    /// whose day came before an earlier session's, across a date line.
+    /// Nothing for someone being removed.
+    func countReviews(on runs: [RunFacts], for person: Person) throws {
+        guard try !idsOfPeopleRemoved().contains(person.id) else { return }
+        for (song, own) in Dictionary(grouping: runs, by: \.song) {
+            // A run's song is its review step's record, so it has one.
+            guard let record = try existingRecord(of: song) else { continue }
+            for row in try progressRows(of: record, for: person) {
+                let (kept, since) = (row.reviewFacts, row.cameIntoCanPlayAt)
+                if ReviewFold.canContinue(kept, with: own, since: since) {
+                    row.apply(ReviewFold.continue(kept, with: own, since: since))
+                } else {
+                    try refreshReviewFacts(of: row)
+                }
+            }
+        }
+    }
+
     /// Counts `progress`'s whole reviews as it comes into Can play at
     /// `date`: none, when every session of its person ended before that
     /// moment, as their newest did; afresh otherwise.

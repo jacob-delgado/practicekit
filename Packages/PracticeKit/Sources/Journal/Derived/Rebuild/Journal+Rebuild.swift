@@ -31,12 +31,14 @@ extension Journal {
     /// folds, then keeps their fingerprint, so their derived reads read
     /// again: their days' summaries a few sessions' days at a time,
     /// oldest first, every day of theirs in one range or another, each
-    /// range one write (`rederive`); each song they placed's whole
-    /// reviews from scratch, a write a song; and their quiz days' standings
-    /// a few days at a time, oldest first. A slice holds whole days, about
-    /// 25 ms of them, or `sessionsASlice` sessions' days. After each write
+    /// range one write (`rederive`), which counts the whole reviews of
+    /// its sessions on from what the ranges before it kept; then their
+    /// quiz days' standings a few days at a time, oldest first. A slice
+    /// holds whole days, about 25 ms of them, starting small as the file
+    /// may be cold, or `sessionsASlice` sessions' days. Before each write
     /// `between` runs (by default the main actor runs anything else
-    /// there), and `progress` says how far it has come. Each write is a
+    /// there), so the reads that set the rebuild up have a turn of their
+    /// own, and `progress` says how far it has come. Each write is a
     /// function of the rows at its turn, so a write landing between two
     /// leaves nothing a later one gets wrong, and a rebuild cut short
     /// starts again from the beginning. Throws `CancellationError` once
@@ -52,8 +54,7 @@ extension Journal {
             var run = try DerivedFactsRebuild(
                 of: person, read: read, in: readingContext(), sessionsASlice: sessionsASlice)
             progress(run.progress)
-            try await rebuildDaySummaries(&run, between: between, progress: progress)
-            try await rebuildReviewFacts(&run, between: between, progress: progress)
+            try await rebuildDaysAndReviews(&run, between: between, progress: progress)
             try await rebuildQuizStandings(&run, between: between, progress: progress)
             try await run.nextTurn(after: between)
             try write { person.derivedFactsFingerprint = Self.derivedFactsFingerprint }
@@ -61,41 +62,32 @@ extension Journal {
     }
 
     /// Folds `run`'s person's days afresh, oldest first, a slice of whole
-    /// days a write, from the first day there is to the last.
-    private func rebuildDaySummaries(
+    /// days a write, from the first day there is to the last; and counts
+    /// the whole reviews of each slice's sessions on from what the slices
+    /// before kept, none before the first. Each session is read once, in
+    /// a context that never saves, where a count from scratch of a song
+    /// placed long ago and seldom reviewed read back through all of them
+    /// in the writing context, in one turn.
+    private func rebuildDaysAndReviews(
         _ run: inout DerivedFactsRebuild, between: () async throws -> Void,
         progress: (DerivedFacts.Progress) -> Void
     ) async throws {
         var first = Int.min
-        var size = SliceSize()
+        var size = SliceSize(sessions: DerivedFactsRebuild.firstSlice)
         while true {
             try await run.nextTurn(after: between)
             let began = ContinuousClock.now
             let end = try run.endOfSessionDays(from: first, slice: run.slice(size))
-            try write { try rederiveFromSaved(run.person, on: .range(first..<end)) }
+            try write {
+                if first == Int.min { try forgetReviewFacts(of: run.person) }
+                let runs = try rederiveFromSaved(run.person, on: .range(first..<end))
+                try countReviews(on: runs, for: run.person)
+            }
             run.done += try run.sessionCount(on: first..<end)
             progress(run.progress)
             size.adjust(took: ContinuousClock.now - began)
             guard end < Int.max else { return }
             first = end
-        }
-    }
-
-    /// Counts the whole reviews of each song `run`'s person placed from
-    /// scratch, a write a song.
-    private func rebuildReviewFacts(
-        _ run: inout DerivedFactsRebuild, between: () async throws -> Void,
-        progress: (DerivedFacts.Progress) -> Void
-    ) async throws {
-        for song in run.songs {
-            try await run.nextTurn(after: between)
-            try write {
-                for row in try progressRows(ofSong: song, for: run.personID) {
-                    try refreshReviewFacts(of: row)
-                }
-            }
-            run.done += 1
-            progress(run.progress)
         }
     }
 
@@ -107,7 +99,7 @@ extension Journal {
         progress: (DerivedFacts.Progress) -> Void
     ) async throws {
         var first = Int.min
-        var size = SliceSize()
+        var size = SliceSize(sessions: DerivedFactsRebuild.firstSlice)
         while true {
             try await run.nextTurn(after: between)
             let began = ContinuousClock.now
@@ -127,19 +119,21 @@ extension Journal {
 
 /// What a rebuild of one person's derived rows reads to slice them, in a
 /// context of its own that never saves, how far it has come, and its
-/// turns: before every write but its first, the caller's `between`, then
-/// a check for its cancellation.
+/// turns: before every write, the caller's `between`, then a check for
+/// its cancellation.
 @MainActor
 private struct DerivedFactsRebuild {
+    /// The sessions' or quiz days' worth of a phase's first slice: few,
+    /// as it reads a file that may be cold, and the slices after are
+    /// sized by how long it took.
+    static let firstSlice = 2
+
     let person: Person
     let personID: PersistentIdentifier
-    /// The songs the person placed, by their records.
-    let songs: [PersistentIdentifier]
     private let read: LongRead
     private let reading: ModelContext
     private let sessionsASlice: Int?
     private let total: Int
-    private var hasWritten = false
     var done = 0
 
     init(
@@ -151,17 +145,8 @@ private struct DerivedFactsRebuild {
         self.sessionsASlice = sessionsASlice
         let personID = person.persistentModelID
         self.personID = personID
-        var placed: [PersistentIdentifier] = []
-        for row in try reading.fetch(
-            FetchDescriptor<SongProgress>(
-                predicate: #Predicate { $0.person.persistentModelID == personID }))
-        where !placed.contains(row.song.persistentModelID) {
-            placed.append(row.song.persistentModelID)
-        }
-        songs = placed
         total =
             try reading.fetchCount(FetchDescriptor(predicate: Self.endedSessions(of: personID)))
-            + placed.count
             + reading.fetchCount(FetchDescriptor(predicate: Self.endedQuizDays(of: personID)))
     }
 
@@ -171,10 +156,9 @@ private struct DerivedFactsRebuild {
     }
 
     /// Waits for the next write's turn.
-    mutating func nextTurn(after between: () async throws -> Void) async throws {
-        if hasWritten { try await between() }
+    func nextTurn(after between: () async throws -> Void) async throws {
+        try await between()
         try read.checkCancellation()
-        hasWritten = true
     }
 
     /// The sessions' or quiz days' worth a slice holds: `sessionsASlice`,

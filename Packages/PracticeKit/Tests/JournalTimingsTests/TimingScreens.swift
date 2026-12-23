@@ -26,6 +26,13 @@ struct TimingScreens {
         var each: [Double] = []
         var total: Double { each.reduce(0, +) }
         var longest: Double { each.max() ?? 0 }
+        /// Which turn was the longest, "3 of 140", so a turn over the bar
+        /// names itself; nothing for a read of one turn.
+        var longestPlace: String {
+            guard each.count > 1, let index = each.indices.max(by: { each[$0] < each[$1] })
+            else { return "" }
+            return "\(index + 1) of \(each.count)"
+        }
     }
 
     static let inARow = 5
@@ -43,7 +50,7 @@ struct TimingScreens {
 
     /// Every screen timed, in the table's order: Ana's at noon on the day
     /// timed, her start again at fewer sessions on her song, Sam's Today,
-    /// and the update of Ana's practice history.
+    /// and the update of Ana's practice history, then of Sam's.
     static func all(_ shape: Shape) -> [Screen] {
         let (ana, sam) = (shape.ana, shape.sam)
         let today = { (scene: Scene) in
@@ -88,7 +95,7 @@ struct TimingScreens {
                 Screen(name: "A library reload", scene: ana, rowsRead: nil) {
                     try $0.one { try $0.libraryReload() }
                 },
-            ] + player(ana) + rebuild(ana)
+            ] + player(ana) + rebuild(ana) + rebuild(sam, said: ", Sam")
     }
 
     /// The player's screens timed, in the table's order, for `scene`'s
