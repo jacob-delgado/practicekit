@@ -183,9 +183,6 @@ final class PlayerModel {
     var beatSearch = BeatSearch.underWay {
         didSet { if hasBeats, oldValue != .found, isPlaying { onPlaysOnItsBeats?() } }
     }
-    /// The song's tempo as the metronome takes it when the beats weren't
-    /// found, for this visit.
-    @ObservationIgnored var metronomeTempo = TempoFromSong()
     /// The tempo of the beats found in the drums, which the click plays
     /// at, or a share of (``clickGrid``); nil until they are found.
     var foundBeatsBPM: Double? { didSet { beatsFound() } }
