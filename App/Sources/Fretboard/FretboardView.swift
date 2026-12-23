@@ -233,7 +233,12 @@ struct FretboardView: View {
             height: low.y - high.y + radius * 2)
         context.fill(Path(roundedRect: bar, cornerRadius: radius), with: .color(.accentColor))
         context.draw(
-            Text("\(barre.finger)").font(.system(size: radius * 1.1, weight: .semibold))
+            Text("\(barre.finger)")
+                .font(
+                    .system(
+                        size: FretboardLayout.labelSize(characters: 1, radius: radius),
+                        weight: .semibold)
+                )
                 .foregroundStyle(Self.ink(on: .accentColor, in: context.environment)),
             at: low)
     }
@@ -292,7 +297,9 @@ struct FretboardView: View {
         {
             context.draw(
                 Text(text).font(
-                    .system(size: radius * (text.count > 1 ? 0.8 : 1.1), weight: .semibold)
+                    .system(
+                        size: FretboardLayout.labelSize(characters: text.count, radius: radius),
+                        weight: .semibold)
                 )
                 .foregroundStyle(
                     note.fret == 0 ? .primary : Self.ink(on: color, in: context.environment)),

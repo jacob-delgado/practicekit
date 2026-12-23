@@ -1521,7 +1521,9 @@ suggestion the user takes is recorded.
   appearance's blue, black 3.6:1 on the light one's); draws a shown dot no smaller than
   8 points across its radius where the strings have room, so its digit
   reads, but never so big that a home note's ring meets the next
-  string's dot; and leaves out an inlay dot wherever it would touch a
+  string's dot; draws a dot's label, a finger or a note's name, about
+  the dot's radius high, two characters a little smaller, and never
+  under 10 points, where the smallest dots drew them at 6.4 and 8.8; and leaves out an inlay dot wherever it would touch a
   note, so none reads as part of one. **Gate:** up and down
   at one note per click at 80 BPM; two notes per click at 60 BPM; then eyes
   closed, relaxed and even, at any tempo; each part 5 clean in a row, and

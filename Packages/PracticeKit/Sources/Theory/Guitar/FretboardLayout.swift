@@ -82,6 +82,18 @@ public struct FretboardLayout: Sendable {
     /// so the finger or degree in it, drawn about its radius high, reads.
     public static let smallestRadius: CGFloat = 8
 
+    /// The smallest a dot's label is drawn, in points: under 10, a finger
+    /// or a note's name was too small to read at a glance.
+    public static let smallestLabel: CGFloat = 10
+
+    /// The point size of a label of `characters` in a dot of `radius`:
+    /// one about the dot's radius high, two a little smaller to fit, and
+    /// never under ``smallestLabel``, so on the smallest dots the label
+    /// fills the dot rather than shrink with it.
+    public static func labelSize(characters: Int, radius: CGFloat) -> CGFloat {
+        max(radius * (characters > 1 ? 0.8 : 1.1), smallestLabel)
+    }
+
     /// A note's radius when drawn as `dot`.
     public func radius(of dot: Dot) -> CGFloat {
         let apart = min(stringGap, fretWidth)
