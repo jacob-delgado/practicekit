@@ -5,7 +5,7 @@ import Testing
 /// A page's read while the journal updates what it derives from a
 /// person's history: it waits for the update, as its page does, so
 /// nothing is said, and Try Again has nothing to redo. The page reads
-/// again as it shows once more.
+/// again as it shows once more. Work that saves is said.
 @MainActor
 struct UpdatingReadsTests {
     /// What the journal throws for a read of what it derives while it
@@ -68,5 +68,20 @@ struct UpdatingReadsTests {
         // Assert
         #expect(!worked)
         #expect(problems.message == nil)
+    }
+
+    /// Work that saves isn't a read that waits: it meets the update, so
+    /// what it would have kept is said, with Try Again.
+    @Test func aSaveThatMeetsTheUpdateIsStillSaid() {
+        // Arrange
+        let problems = Self.problems()
+
+        // Act
+        let worked = problems.attempt(.notSaved("your goal")) { throw Updating() }
+
+        // Assert
+        #expect(!worked)
+        #expect(problems.message != nil)
+        #expect(problems.canTryAgain)
     }
 }
