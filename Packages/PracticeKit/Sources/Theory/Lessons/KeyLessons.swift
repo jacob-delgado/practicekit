@@ -42,7 +42,7 @@ extension TheoryLesson {
         TheoryLesson(
             id: "keys.chords", chapter: .keys, title: "Chords that live in a key",
             text:
-                "The chord row shows the seven chords of the key you choose. Each stacks every other note of the scale, 1, 3 and 5 from its root, and is numbered by the scale note it’s built on: upper case is major (I, IV, V), lower case minor (ii, iii, vi), and ° diminished (vii°). From a chord’s 1 to its 3 is 4 frets in a major chord and 3 in a minor one: G to B in G, E to G in Em. Em, G major’s vi chord, is its relative minor’s home chord. In G major, Hear G, C, D, G plays I, IV, V and I: home, away and home again. Play I, IV, V, I with open chords in G (G – C – D – G), then D (D – G – A – D), then A (A – D – E – A).",
+                "The chord row shows the seven chords of the key you choose. Each stacks every other note of the scale, 1, 3 and 5 from its root, and is numbered by the scale note it’s built on: upper case is major (I, IV, V), lower case minor (ii, iii, vi), and ° diminished (vii°). From a chord’s 1 to its 3 is 4 frets in a major chord and 3 in a minor one: G to B in G, E to G in Em. Em, G major’s vi chord, is its relative minor’s home chord. A minor key’s chords are numbered against the major on its home: Em is i, and E minor’s G, C and D are ♭III, ♭VI and ♭VII, a fret below E major’s G♯, C♯ and D♯. In G major, Hear G, C, D, G plays I, IV, V and I: home, away and home again. Play I, IV, V, I with open chords in G (G – C – D – G), then D (D – G – A – D), then A (A – D – E – A).",
             hear: nil),
         TheoryLesson(
             id: "keys.find-any-key", chapter: .keys, title: "Find any key on the neck",
