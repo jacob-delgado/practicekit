@@ -23,6 +23,9 @@ final class ReportSharing {
     /// UI tests only: write this week's report and open it for review,
     /// since a test can't drive the file panel that opens one.
     var reviewsThisWeek = false
+    /// UI tests only: open a copy of this week's report for review, as
+    /// from another file, the way the file panel opens one.
+    var reviewsThisWeekFromACopy = false
     @ObservationIgnored private let practicing: Person?
 
     /// The sheet for `practicing`'s report, nil while nobody practices.

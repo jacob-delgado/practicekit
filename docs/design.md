@@ -4047,7 +4047,10 @@ A report is one `.practicekit` file sent by AirDrop, Messages, Mail or Files.
   All These Days…*, as a field on the page would take the keyboard as
   the window opens), suggested goals, progress marks (for example
   *Able to play → Mastered*), *Send reply…*. Nothing they open changes their
-  own journal. Each reviewer's reply is their own: the window shows the
+  own journal. A report already open for review, opened again from
+  another file of it (a copy sent twice), brings its window forward
+  with what is written there: a second window would keep its reply
+  over the first's. Each reviewer's reply is their own: the window shows the
   reply of whoever is chosen in the person menu, saying whose under
   the practice's title ("Replying as Ava"), where writing starts, and
   beside *Send reply…* ("This is Ava's reply. Each person who replies
