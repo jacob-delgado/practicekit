@@ -8,10 +8,7 @@ final class ReportReviewUITests: UITestCase {
         // Arrange
         let app = FixtureLibrary(songs: ["Song A"]).launch()
         XCTAssertTrue(app.outlines["Songs"].appears(within: 10))
-        app.menuBars.menuBarItems["File"].click()
-        app.menuItems["Review This Week’s Report"].click()
-        let review = app.windows.matching(NSPredicate(format: "title BEGINSWITH 'Review'"))
-            .firstMatch
+        let review = reviewThisWeek(in: app)
         XCTAssertTrue(review.appears(within: 10))
         let suggest = review.buttons["Suggest a Goal…"]
         XCTAssertTrue(suggest.appears(within: 5))
@@ -44,10 +41,7 @@ final class ReportReviewUITests: UITestCase {
         // Arrange: this week's report, of no session, opened for review
         let app = FixtureLibrary(songs: ["Song A"]).launch()
         XCTAssertTrue(app.outlines["Songs"].appears(within: 10))
-        app.menuBars.menuBarItems["File"].click()
-        app.menuItems["Review This Week’s Report"].click()
-        let review = app.windows.matching(NSPredicate(format: "title BEGINSWITH 'Review'"))
-            .firstMatch
+        let review = reviewThisWeek(in: app)
         let open = review.buttons["Comment on All These Days…"]
         XCTAssertTrue(open.appears(within: 10))
 
@@ -72,12 +66,9 @@ final class ReportReviewUITests: UITestCase {
         XCTAssertTrue(app.outlines["Songs"].appears(within: 10))
 
         // Act
-        app.menuBars.menuBarItems["File"].click()
-        app.menuItems["Review This Week’s Report"].click()
+        let review = reviewThisWeek(in: app)
 
         // Assert: said above Send Reply…, with Try Again
-        let review = app.windows.matching(NSPredicate(format: "title BEGINSWITH 'Review'"))
-            .firstMatch
         let send = review.buttons["Send Reply…"]
         XCTAssertTrue(send.appears(within: 10))
         let copy = "This Mac couldn't read its copy of the reply you sent"
@@ -110,10 +101,7 @@ final class ReportReviewUITests: UITestCase {
         // Arrange: this week's report, opened for review, a goal asked for
         let app = FixtureLibrary(songs: ["Song A"]).launch()
         XCTAssertTrue(app.outlines["Songs"].appears(within: 10))
-        app.menuBars.menuBarItems["File"].click()
-        app.menuItems["Review This Week’s Report"].click()
-        let review = app.windows.matching(NSPredicate(format: "title BEGINSWITH 'Review'"))
-            .firstMatch
+        let review = reviewThisWeek(in: app)
         let suggest = review.buttons["Suggest a Goal…"]
         XCTAssertTrue(suggest.appears(within: 10))
         suggest.click()
@@ -155,10 +143,7 @@ final class ReportReviewUITests: UITestCase {
         // Arrange: two goals in words suggested
         let app = FixtureLibrary(songs: ["Song A"]).launch()
         XCTAssertTrue(app.outlines["Songs"].appears(within: 10))
-        app.menuBars.menuBarItems["File"].click()
-        app.menuItems["Review This Week’s Report"].click()
-        let review = app.windows.matching(NSPredicate(format: "title BEGINSWITH 'Review'"))
-            .firstMatch
+        let review = reviewThisWeek(in: app)
         let suggest = review.buttons["Suggest a Goal…"]
         XCTAssertTrue(suggest.appears(within: 10))
         for words in ["Verse by heart", "Chorus with the click"] {
@@ -201,12 +186,9 @@ final class ReportReviewUITests: UITestCase {
         let name = menu.label.replacingOccurrences(of: "Who's practicing: ", with: "")
 
         // Act
-        app.menuBars.menuBarItems["File"].click()
-        app.menuItems["Review This Week’s Report"].click()
+        let review = reviewThisWeek(in: app)
 
         // Assert: signed as them, nothing asks for a name, and it can go
-        let review = app.windows.matching(NSPredicate(format: "title BEGINSWITH 'Review'"))
-            .firstMatch
         XCTAssertTrue(review.appears(within: 10))
         let send = review.buttons["Send Reply…"]
         XCTAssertTrue(send.appears(within: 5))
@@ -222,6 +204,15 @@ final class ReportReviewUITests: UITestCase {
     /// A session on Song 120 at full speed, the cold run and five clean,
     /// with a take of it recorded before it ends, which felt about right.
     /// A take is heard under the session it was recorded in.
+    /// Asks for this week's report to be reviewed, from the File menu,
+    /// and returns the review window.
+    @MainActor
+    private func reviewThisWeek(in app: XCUIApplication) -> XCUIElement {
+        app.menuBars.menuBarItems["File"].click()
+        app.menuItems["Review This Week’s Report"].click()
+        return app.windows.matching(NSPredicate(format: "title BEGINSWITH 'Review'")).firstMatch
+    }
+
     @MainActor
     private func practiceSong120RecordingATake() -> XCUIApplication {
         let app = FixtureLibrary(songs: ["Song 120"]).launch()
@@ -250,15 +241,12 @@ final class ReportReviewUITests: UITestCase {
         let app = practiceSong120RecordingATake()
 
         // Act: this week's report, opened for review
-        app.menuBars.menuBarItems["File"].click()
-        app.menuItems["Review This Week’s Report"].click()
+        let review = reviewThisWeek(in: app)
 
         // Assert: the session's song at full speed and how it felt, then
         // the step's cold run, each rep's tempo and what they held. What a
         // heading and a step's line say is ReportSessionHeadingTests' and
         // ReportStepLineTests'; that the review shows them is this test's.
-        let review = app.windows.matching(NSPredicate(format: "title BEGINSWITH 'Review'"))
-            .firstMatch
         XCTAssertTrue(review.appears(within: 10))
         let heading = "Song 120 (full speed 120 BPM), felt about right"
         XCTAssertTrue(
