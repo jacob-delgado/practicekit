@@ -110,6 +110,29 @@ final class LyricsUITests: UITestCase {
         XCTAssertFalse(app.staticTexts["First line"].exists)
     }
 
+    /// Edit › Undo Remove Lyrics keeps them again, and Redo removes them
+    /// again.
+    @MainActor
+    func testUndoKeepsRemovedLyricsAgainAndRedoRemovesThem() throws {
+        // Arrange
+        let app = openLyrics(allowingLookup: true)
+        removeLyrics(in: app)
+        XCTAssertTrue(app.buttons["Look Up Lyrics"].appears(within: 5))
+
+        // Act: Undo
+        app.typeKey("z", modifierFlags: .command)
+
+        // Assert: the lines back
+        XCTAssertTrue(app.staticTexts["First line"].appears(within: 5), "the lyrics back")
+
+        // Act: Redo
+        app.typeKey("z", modifierFlags: [.command, .shift])
+
+        // Assert: removed again
+        XCTAssertTrue(app.buttons["Look Up Lyrics"].appears(within: 5), "removed again")
+        XCTAssertFalse(app.staticTexts["First line"].exists)
+    }
+
     @MainActor
     func testRemovedLyricsArentLookedUpAgainOnTheirOwn() throws {
         // Arrange: looked up on their own, then removed

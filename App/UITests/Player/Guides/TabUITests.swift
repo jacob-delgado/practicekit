@@ -114,6 +114,33 @@ final class TabUITests: UITestCase {
         XCTAssertFalse(app.descendants(matching: .any)["Chart: Tab"].exists)
     }
 
+    /// Edit › Undo Remove Tab puts the tab back from the Trash, its bars as
+    /// they were, and Redo removes it again.
+    @MainActor
+    func testUndoPutsARemovedTabBackAndRedoRemovesItAgain() throws {
+        // Arrange: the tab removed from its menu
+        let app = openTab()
+        let tab = app.descendants(matching: .any)["Chart: Tab"]
+        XCTAssertTrue(tab.appears(within: 5))
+        tab.rightClick()
+        app.windows.firstMatch.menuItems["Remove Tab"].click()
+        XCTAssertTrue(app.buttons["Import Tab…"].appears(within: 5))
+
+        // Act: Undo
+        app.typeKey("z", modifierFlags: .command)
+
+        // Assert: the tab back, read from its file
+        XCTAssertTrue(tab.appears(within: 5), "the tab back")
+        XCTAssertTrue(tab.label.hasPrefix("Tab: Bar 1: E string 1"), tab.label)
+
+        // Act: Redo
+        app.typeKey("z", modifierFlags: [.command, .shift])
+
+        // Assert: removed again
+        XCTAssertTrue(app.buttons["Import Tab…"].appears(within: 5), "removed again")
+        XCTAssertFalse(tab.exists)
+    }
+
     /// File › Import Tab… opens the chooser over the song, and Cancel
     /// leaves its tab as it was; File › Remove Tab removes it.
     @MainActor
