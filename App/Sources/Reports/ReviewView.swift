@@ -308,7 +308,7 @@ extension ReviewView {
             Button(
                 isPlaying ? "Stop" : "Play", systemImage: isPlaying ? "stop.fill" : "play.fill"
             ) {
-                takes.toggle(recording, of: url)
+                takes.toggle(recording, of: url, sentBy: report.personName)
             }
             .accessibilityLabel("\(isPlaying ? "Stop" : "Play") \(recording.song) take")
             if isPlaying {
@@ -320,7 +320,9 @@ extension ReviewView {
         if let unplayable = takes.unplayable, unplayable.take == recording.id {
             switch unplayable.failure {
             case .notRead:
-                TintedIconLabel.problem("This take's sound couldn't be read from the report.")
+                UnreadTakeNote(sender: report.personName, report: url) {
+                    takes.toggle(recording, of: url, sentBy: report.personName)
+                }
             case .notStarted:
                 SoundNotStartedNote(pressAgain: "Play")
             }
