@@ -69,8 +69,9 @@ struct GoalEntry: View {
             Text(
                 "\(song) has no tempo yet, so this goal is a share of full speed. Set its tempo in the player (Set Tempo…) to aim at a BPM."
             )
+            // Primary: secondary gray measured 3.95:1 here in light mode,
+            // under the 4.5:1 text needs (App/CLAUDE.md).
             .font(.callout)
-            .foregroundStyle(.secondary)
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: 360, alignment: .leading)
         }
