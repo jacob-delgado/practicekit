@@ -3312,7 +3312,16 @@ read as written.
   numbered within its chapter, in columns that wrap to the window, and
   the chosen lesson's text; choosing a lesson shows its chapter's view,
   and the toolbar's switch changes only the view, never the lesson
-  chosen. Lessons point at
+  chosen. They sit under the circle, the card and the neck, past the
+  fold of most windows, as above them they would push the card, whose
+  button Return presses, out of sight; so the top of the page, under
+  its title, names the next lesson, "Next lesson: The major scale's
+  steps (Keys, lesson 3)", with *Show Lesson*, which chooses it and
+  scrolls down to it. Each lesson's mark is a check when done, an
+  arrow when next and a dashed ring not yet, never a radio button's
+  ring, as a lesson is opened, not one choice of several; and its
+  *Hear* button is a plain one, the card's being the page's one default
+  button. Lessons point at
   the circle, the fretboard or the songs. Each lesson teaches what the
   later ones lean on: lesson 1 the whole step, and E to F and B to C a
   half step with nothing between, so the low E string can be named, a

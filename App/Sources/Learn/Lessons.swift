@@ -49,7 +49,9 @@ struct Lessons: View {
         } label: {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Image(systemName: Self.symbol(for: status))
-                    .foregroundStyle(.tint)
+                    .foregroundStyle(
+                        status == .notStarted ? AnyShapeStyle(.secondary) : AnyShapeStyle(.tint)
+                    )
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("\(number). \(lesson.title)")
@@ -77,13 +79,14 @@ struct Lessons: View {
         .accessibilityAddTraits(isChosen ? .isSelected : [])
     }
 
-    /// Filled with a check when done, a dot in a ring when next, an empty
-    /// ring otherwise.
+    /// A check when done, an arrow when next, a dashed ring not yet: no
+    /// radio button's ring, empty or dotted, as the rows are lessons to
+    /// open, not one choice of several.
     private static func symbol(for status: TheoryLesson.Status) -> String {
         switch status {
         case .done: "checkmark.circle.fill"
-        case .next: "smallcircle.filled.circle"
-        case .notStarted: "circle"
+        case .next: "arrow.right.circle.fill"
+        case .notStarted: "circle.dashed"
         }
     }
 
@@ -105,8 +108,9 @@ struct Lessons: View {
                 if let figure = lesson.figure { self.figure(figure) }
                 HStack(spacing: 16) {
                     if let hear = lesson.hear {
+                        // Not prominent: the card's default button is the
+                        // page's one, which Return presses.
                         Button(hear.label, systemImage: "play.fill") { listen(to: hear) }
-                            .buttonStyle(.borderedProminent)
                             .accessibilityLabel(Spelling.spoken(hear.label))
                     }
                     Toggle("Lesson done", isOn: done(lesson)).toggleStyle(.checkbox)
@@ -163,6 +167,33 @@ struct Lessons: View {
     private func play(_ sound: StepSound, of scale: ModalScale) {
         model.showMode(scale)
         listener.play(sound, of: Hearable(scale), click: metronome)
+    }
+}
+
+/// The path's next lesson, named at the top of the page, past whose fold
+/// the lessons sit, with a button that opens it there; none once every
+/// lesson is done.
+struct NextLesson: View {
+    let model: LearnModel
+    /// Scrolls the page to the lessons.
+    let scrollToLessons: () -> Void
+
+    var body: some View {
+        let lessons = model.lessons
+        if let index = lessons.firstIndex(where: { model.status(of: $0) == .next }) {
+            let lesson = lessons[index]
+            let number = lessons[...index].filter { $0.chapter == lesson.chapter }.count
+            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                Label(
+                    "Next lesson: \(lesson.title) (\(lesson.chapter.title), lesson \(number))",
+                    systemImage: "book")
+                Button("Show Lesson") {
+                    model.chooseLesson(index)
+                    scrollToLessons()
+                }
+                .help("Choose the next lesson and scroll down to it")
+            }
+        }
     }
 }
 
