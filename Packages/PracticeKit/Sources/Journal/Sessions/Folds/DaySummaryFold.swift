@@ -1,22 +1,6 @@
 import Foundation
 import PracticeVocabulary
 
-/// A run through a review kept, as the day folds read it: the song its
-/// step reviewed, which may be another than its session's, and the day
-/// its session counts for.
-public struct RunFacts: Hashable, Sendable {
-    /// The song the review played.
-    public var song: SongID
-    /// The day its session counts for.
-    public var day: DayNumber
-
-    /// A run through `song` in a session counting for `day`.
-    public init(song: SongID, day: DayNumber) {
-        self.song = song
-        self.day = day
-    }
-}
-
 /// A day's first cold run of a whole song with a speed, as its summary
 /// keeps it.
 public struct DayColdRun: Equatable, Sendable {

@@ -266,14 +266,3 @@ private struct SongsOfSessions {
         return record
     }
 }
-
-extension RunFacts {
-    /// The runs through kept in `session`'s review steps, each of the
-    /// song its step reviewed, on the session's day.
-    static func kept(in session: PracticeSession) -> [RunFacts] {
-        session.orderedSteps.compactMap { step in
-            guard step.runThrough != nil, let song = step.reviewedSong?.songID else { return nil }
-            return RunFacts(song: song, day: session.day)
-        }
-    }
-}

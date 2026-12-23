@@ -99,6 +99,44 @@ public struct RepFacts: Equatable, Sendable {
     }
 }
 
+/// A run through a review kept, as the folds read it: the song its step
+/// reviewed, which may be another than its session's, the day its
+/// session counts for, and its rating's stored values. What counts as a
+/// whole review, and as one that stopped, is the review fold's
+/// (``ReviewFold``).
+public struct RunFacts: Hashable, Sendable {
+    /// The song the review played.
+    public var song: SongID
+    /// The day its session counts for.
+    public var day: DayNumber
+    /// When it was played: its rep's moment.
+    public var playedAt: Date
+    /// A review or a play-through.
+    public var kind: ReviewRun.Kind
+    /// The one part it played, by identity; nil for the whole song.
+    public var part: SectionID?
+    /// Whether its rep was clean.
+    public var isClean: Bool
+    /// How a miss went, as kept; nil while not said, and for a clean run.
+    public var miss: ReviewRun.Ending?
+
+    /// A run through `song` in a session counting for `day`, played at
+    /// `playedAt`, rated a `kind` over `part`, clean or not, a miss that
+    /// went as `miss`.
+    public init(
+        song: SongID, day: DayNumber, playedAt: Date, kind: ReviewRun.Kind = .review,
+        part: SectionID? = nil, isClean: Bool = true, miss: ReviewRun.Ending? = nil
+    ) {
+        self.song = song
+        self.day = day
+        self.playedAt = playedAt
+        self.kind = kind
+        self.part = part
+        self.isClean = isClean
+        self.miss = miss
+    }
+}
+
 extension SessionFacts {
     /// `session`'s stored values in the steps that play its song, on its
     /// day.
@@ -130,5 +168,38 @@ extension RepFacts {
             keyShiftSemitones: rep.keyShiftSemitones, playedAt: rep.playedAt,
             coverage: rep.coverageValue.flatMap(RepCoverage.Kind.init(rawValue:)),
             coveredSection: rep.coveredSection?.sectionID, loop: rep.loop)
+    }
+}
+
+extension RunFacts {
+    /// The run through kept in `step`, its first rep's, of the song the
+    /// step reviewed, on its session's day; nil for a step that kept
+    /// none, or reviews no song.
+    init?(keptIn step: SessionStep) {
+        guard let run = step.runThrough, let song = step.reviewedSong?.songID else { return nil }
+        self.init(
+            song: song, day: step.session.day, playedAt: run.rep.playedAt,
+            kind: ReviewRun.Kind(rawValue: run.kindValue) ?? .review, part: run.part?.sectionID,
+            isClean: run.rep.isClean, miss: run.missValue.flatMap(ReviewRun.Ending.init(rawValue:)))
+    }
+
+    /// The runs through kept in `session`'s review steps, in their order.
+    static func kept(in session: PracticeSession) -> [RunFacts] {
+        session.orderedSteps.compactMap(RunFacts.init(keptIn:))
+    }
+
+    /// The runs through kept in `steps`, oldest first: by when each was
+    /// played, then by its session's start and its step's place, so runs
+    /// at one moment go in one order wherever they are read.
+    static func oldestFirst(in steps: some Sequence<SessionStep>) -> [RunFacts] {
+        steps.compactMap { step in
+            RunFacts(keptIn: step).map {
+                (run: $0, session: step.session.startedAt, order: step.order)
+            }
+        }
+        .sorted {
+            ($0.run.playedAt, $0.session, $0.order) < ($1.run.playedAt, $1.session, $1.order)
+        }
+        .map(\.run)
     }
 }

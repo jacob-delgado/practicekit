@@ -22,15 +22,37 @@ struct SeededGenerator: RandomNumberGenerator {
 
 /// Two people's practice of two songs over three days, written at random
 /// through the journal's own writes: every one that changes what a day's
-/// summaries fold from (§2.4 of the derived-data design), and some that
-/// change nothing they read. Each write is one the app could make, so
-/// none is refused.
+/// summaries or a song's reviews fold from (§2.4 of the derived-data
+/// design), and some that change nothing they read. Each write is one
+/// the app could make, so none is refused: a person's sessions each keep
+/// to a slot of their own, as one session runs at a time, and a rep kept
+/// after its session ended was played before that end, as Try Again
+/// keeps one. Each session begins in UTC, in Kiritimati, fourteen hours
+/// ahead, or in Pago Pago, eleven behind, so a person's next session
+/// often counts for the day before: the date line crossed eastward.
 @MainActor
 struct RandomHistory {
     /// How many writes a history makes.
     static let writes = 60
-    /// The calendar the sessions begin in, and the readers read in.
+    /// The calendar the readers read in, and some sessions begin in.
     static let calendar = DaySummaryFixture.calendar
+    /// The calendars the sessions begin in.
+    private static let calendars: [Calendar] =
+        [calendar]
+        + ["Pacific/Kiritimati", "Pacific/Pago_Pago"].map {
+            var calendar = Calendar(identifier: .gregorian)
+            calendar.timeZone = TimeZone(identifier: $0) ?? .gmt
+            return calendar
+        }
+    /// A person's slots for a session each day, three hours each from
+    /// eight in the morning, UTC.
+    private static let slotsADay = 5
+    private static let slotSeconds: TimeInterval = 3 * 3_600
+    /// How far into its slot a session may begin.
+    private static let latestStart: TimeInterval = 30 * 60
+    /// How far into its session a rep may be played, so the session ends
+    /// within its slot.
+    private static let latestRep: TimeInterval = slotSeconds - latestStart - 3_600
     /// The first day's start.
     static var firstDay: Date { DaySummaryFixture.day.start(in: calendar) }
     /// The days read: the three written, and one either side.
@@ -53,6 +75,8 @@ struct RandomHistory {
     private var sessions: [PracticeSession] = []
     /// Each session's last rep, in seconds from its start.
     private var lastPlayed: [UUID: TimeInterval] = [:]
+    /// Each person's slots taken, by person.
+    private var slotsTaken: [UUID: Set<Int>] = [:]
     /// Each song's sections that can be chosen as a step's part.
     private var sections: [SongID: [SongSection]] = [:]
     private var riffSaved: SectionID?
@@ -75,13 +99,19 @@ struct RandomHistory {
                 sections[song, default: []].append(section)
             }
         }
+        for person in people {
+            for song in [Self.songA, Self.songB] {
+                try journal.setStatus(.ableToPlay, of: song, for: person, at: Self.firstDay)
+            }
+        }
     }
 
     /// The writes a history makes, each with its share of a hundred rolls.
     private static let writesByShare: [(rolls: Int, write: (inout Self) throws -> Void)] = [
         (12, { try $0.start() }),
-        (43, { try $0.recordRep() }),
-        (8, { try $0.keepRunThrough() }),
+        (39, { try $0.recordRep() }),
+        (10, { try $0.keepRunThrough() }),
+        (2, { try $0.keepOnceMore() }),
         (5, { try $0.changeStep() }),
         (12, { try $0.end() }),
         (3, { try $0.endUnfinished() }),
@@ -108,15 +138,24 @@ struct RandomHistory {
 
     // MARK: The writes
 
+    /// Starts a session in a slot its person hasn't taken, if one is
+    /// left.
     private mutating func start() throws {
+        let person = pick(people)
+        let taken = slotsTaken[person.id, default: []]
+        let free = (0..<(3 * Self.slotsADay)).filter { !taken.contains($0) }
+        guard !free.isEmpty else { return }
+        let slot = pick(free)
+        slotsTaken[person.id, default: []].insert(slot)
         let song = chance(0.1) ? nil : pick(readySongs)
         let plans = (0..<Int.random(in: 1...3, using: &generator)).map { _ in plan(on: song) }
         var start =
-            Self.firstDay + Double(Int.random(in: 0..<3, using: &generator)) * 86_400
-            + Double(Int.random(in: (8 * 60)..<(24 * 60), using: &generator)) * 60
+            Self.firstDay + Double(slot / Self.slotsADay) * 86_400 + 8 * 3_600
+            + Double(slot % Self.slotsADay) * Self.slotSeconds
+            + Double(Int.random(in: 0..<Int(Self.latestStart), using: &generator))
         while sessions.contains(where: { $0.startedAt == start }) { start += 1 }
         let session = try journal.startSession(
-            for: pick(people), song: song, steps: plans, at: start, calendar: Self.calendar)
+            for: person, song: song, steps: plans, at: start, calendar: pick(Self.calendars))
         sessions.append(session)
     }
 
@@ -134,12 +173,17 @@ struct RandomHistory {
         }
     }
 
+    /// A rep after the session's last, within it: before its end, once
+    /// it ended.
     private mutating func recordRep() throws {
         guard !sessions.isEmpty else { return }
         let session = pick(sessions)
         let step = pick(session.orderedSteps)
         let played =
             (lastPlayed[session.id] ?? 0) + Double(Int.random(in: 1...300, using: &generator))
+        let latest =
+            session.endedAt.map { $0.timeIntervalSince(session.startedAt) } ?? Self.latestRep
+        guard played <= latest else { return }
         lastPlayed[session.id] = played
         guard step.kind.playsSong else {
             let tempo: RepTempo =
@@ -179,9 +223,19 @@ struct RandomHistory {
         guard !reviews.isEmpty else { return }
         let step = pick(reviews)
         guard let run = step.orderedReps.first else { return }
+        let part = step.song.flatMap { chance(0.3) ? pickPart(of: $0) : nil }
         let rating = ReviewRun.Rating(
-            kind: pick(ReviewRun.Kind.allCases), ending: pick(ReviewRun.Ending.allCases))
+            kind: pick(ReviewRun.Kind.allCases),
+            part: part.map { ReviewRun.Part(id: $0.id, name: $0.name) },
+            ending: pick(ReviewRun.Ending.allCases))
         try journal.keepRunThrough(rating, ofRunAt: run.playedAt, in: step)
+    }
+
+    /// Keeps a review's last rep as a run once more, which no fold reads.
+    private mutating func keepOnceMore() throws {
+        let reviews = sessions.flatMap(\.orderedSteps).filter { $0.kind == .review }
+        guard !reviews.isEmpty else { return }
+        try journal.keepOnceMore(in: pick(reviews))
     }
 
     private mutating func changeStep() throws {
@@ -273,6 +327,31 @@ struct RandomHistory {
     private mutating func pickPart(of song: SongID) -> SongSection? {
         let parts = sections[song] ?? []
         return parts.isEmpty ? nil : pick(parts)
+    }
+}
+
+/// A history's reviews, as kept and as the shipped reader reads them.
+extension RandomHistory {
+    /// When `person`'s songs in Can play were last reviewed whole, and
+    /// how many of those reviews stopped in a row, as their progress
+    /// keeps it.
+    func keptReviews(of person: Person) throws -> [SongID: ReviewFacts] {
+        let places = try journal.songPlaces(for: person)
+        return places.reviews.filter { places.canPlayDates[$0.key] != nil }
+    }
+
+    /// The same, as the shipped reader of a song's runs through says it,
+    /// since the song came into Can play: every session's runs, so all
+    /// have ended.
+    func shippedReviews(of person: Person) throws -> [SongID: ReviewFacts] {
+        var reviews: [SongID: ReviewFacts] = [:]
+        for (song, since) in try journal.songPlaces(for: person).canPlayDates {
+            let read = try journal.reviews(
+                ofSong: song, for: person, since: since, before: .distantFuture)
+            reviews[song] = ReviewFacts(
+                lastWholeReviewAt: read.lastReviewed, stoppedInARow: read.stoppedInARow)
+        }
+        return reviews
     }
 }
 

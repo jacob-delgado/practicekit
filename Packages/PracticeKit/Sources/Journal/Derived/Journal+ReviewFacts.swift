@@ -1,0 +1,161 @@
+import Foundation
+import PracticeVocabulary
+import SwiftData
+
+extension Journal {
+    /// How many sessions a page of a song's reviews read from scratch
+    /// takes: a few weeks of daily practice, as Today's walk takes.
+    private static let reviewFactsPage = 25
+
+    /// Counts the whole reviews `session` kept on, as it ends, for each
+    /// song it reviewed that `session`'s person placed: on from what each
+    /// keeps (``ReviewFold/continue(_:with:since:)``), its runs being the
+    /// newest. Where they may not be (an ended session of the person's
+    /// begun after it, or a run no newer than the last review kept), the
+    /// song is counted afresh instead. Nothing for someone being removed.
+    func countReviews(endedWith session: PracticeSession) throws {
+        let person = session.person
+        guard try !idsOfPeopleRemoved().contains(person.id) else { return }
+        let reviewed = Dictionary(
+            grouping: session.orderedSteps.filter { $0.runThrough != nil },
+            by: \.reviewedSong)
+        guard reviewed.keys.contains(where: { $0 != nil }) else { return }
+        let endedSince = try hasEndedSession(of: person, begunAfter: session.startedAt)
+        for case (let song?, let steps) in reviewed {
+            let runs = RunFacts.oldestFirst(in: steps)
+            for progress in try progressRows(of: song, for: person) {
+                let (kept, since) = (progress.reviewFacts, progress.cameIntoCanPlayAt)
+                if endedSince || !ReviewFold.canContinue(kept, with: runs, since: since) {
+                    try refreshReviewFacts(of: progress)
+                } else {
+                    progress.apply(ReviewFold.continue(kept, with: runs, since: since))
+                }
+            }
+        }
+    }
+
+    /// Counts `person`'s whole reviews of `song` afresh, on each of their
+    /// rows of it: a run through rated again after its session ended, or
+    /// a review moved off or onto it. Nothing for someone being removed.
+    func refreshReviewFacts(of song: SongRecord, for person: Person) throws {
+        guard try !idsOfPeopleRemoved().contains(person.id) else { return }
+        for progress in try progressRows(of: song, for: person) {
+            try refreshReviewFacts(of: progress)
+        }
+    }
+
+    /// Counts `progress`'s whole reviews as it comes into Can play at
+    /// `date`: none, when every session of its person ended before that
+    /// moment, as their newest did; afresh otherwise.
+    func countReviewsComingIntoCanPlay(_ progress: SongProgress, at date: Date) throws {
+        let personID = progress.person.persistentModelID
+        var newest = FetchDescriptor<PracticeSession>(
+            predicate: #Predicate { $0.person.persistentModelID == personID },
+            sortBy: [SortDescriptor(\.startedAt, order: .reverse)])
+        newest.fetchLimit = 1
+        guard let session = try context.fetch(newest).first else { return progress.apply(.none) }
+        if let ended = session.endedAt, ended < date { return progress.apply(.none) }
+        try refreshReviewFacts(of: progress)
+    }
+
+    /// Counts `progress`'s whole reviews afresh, from its person's ended
+    /// sessions.
+    private func refreshReviewFacts(of progress: SongProgress) throws {
+        progress.apply(try reviewFactsFromScratch(of: progress))
+    }
+
+    /// `progress`'s whole reviews, folded from scratch.
+    func reviewFactsFromScratch(of progress: SongProgress) throws -> ReviewFacts {
+        try reviewFactsFromScratch(
+            of: progress.song.persistentModelID, for: progress.person,
+            since: progress.cameIntoCanPlayAt)
+    }
+
+    /// `person`'s whole reviews of the song whose record is `songID`
+    /// since `since`, folded from
+    /// scratch: their ended sessions read newest first by their start, a
+    /// page at a time, through the person's index, each page's review
+    /// steps read beside them, until no older run can change the facts.
+    /// A session ends before the person's next begins, its runs within
+    /// it, so every run of a session not read yet is older than the
+    /// oldest start read; the walk never asks a review step for its song,
+    /// a link no index finds.
+    private func reviewFactsFromScratch(
+        of songID: PersistentIdentifier, for person: Person, since: Date?
+    ) throws -> ReviewFacts {
+        guard since != nil else { return .none }
+        let wanted = SessionsWanted(
+            of: person, in: DateInterval(start: .distantPast, end: .distantFuture))
+        let grown = sessionsGrownInThisWrite()
+        var steps: [SessionStep] = []
+        try readNewestFirst(
+            Self.reviewFactsPage, at: \.startedAt, fetch: wanted.newestFirst(past:)
+        ) { sessions in
+            steps += try reviewSteps(in: sessions, grown: grown).filter {
+                $0.reviewedSong?.persistentModelID == songID
+            }
+            guard let oldest = sessions.last?.startedAt else { return .stop }
+            let runs = steps.compactMap(RunFacts.init(keptIn:))
+            return ReviewFold.isSettled(runs, since: since, past: oldest) ? .stop : .goOn
+        }
+        return ReviewFold.fromScratch(
+            newestFirst: RunFacts.oldestFirst(in: steps).reversed(), since: since)
+    }
+
+    /// The review steps of `sessions` that review a song, with their
+    /// reps, in one fetch beside the sessions' own ids; those of a session
+    /// in `grown`, which this write grew (``sessionsGrownInThisWrite()``),
+    /// as they are in hand.
+    private func reviewSteps(
+        in sessions: [PracticeSession], grown: [PersistentIdentifier: PracticeSession]
+    ) throws -> [SessionStep] {
+        let (inHand, others) = (
+            sessions.filter { grown[$0.persistentModelID] != nil },
+            sessions.filter { grown[$0.persistentModelID] == nil }
+        )
+        let ids = others.map(\.persistentModelID)
+        let review = MethodStep.review.rawValue
+        var steps = FetchDescriptor<SessionStep>(
+            predicate: #Predicate {
+                ids.contains($0.session.persistentModelID) && $0.stepValue == review
+                    && $0.reviewedSong != nil
+            })
+        steps.relationshipKeyPathsForPrefetching = [\.reps]
+        return try context.fetch(steps)
+            + inHand.flatMap(\.orderedSteps).filter {
+                $0.step == .review && $0.reviewedSong != nil
+            }
+    }
+
+    /// Whether `person` has an ended session begun after `start`: one
+    /// row at most, through the person's (person, start) index.
+    private func hasEndedSession(of person: Person, begunAfter start: Date) throws -> Bool {
+        let personID = person.persistentModelID
+        var later = FetchDescriptor<PracticeSession>(
+            predicate: #Predicate {
+                $0.person.persistentModelID == personID && $0.startedAt > start
+                    && $0.endedAt != nil
+            })
+        later.fetchLimit = 1
+        return try context.fetchCount(later) > 0
+    }
+
+    /// `person`'s rows of `song`, by their two links: one, unless a rule
+    /// is broken.
+    private func progressRows(of song: SongRecord, for person: Person) throws -> [SongProgress] {
+        try progressRows(ofSong: song.persistentModelID, for: person.persistentModelID)
+    }
+
+    /// The person `personID`'s rows of the song whose record is
+    /// `recordID`, by their two links.
+    func progressRows(
+        ofSong recordID: PersistentIdentifier, for personID: PersistentIdentifier
+    ) throws -> [SongProgress] {
+        return try context.fetch(
+            FetchDescriptor<SongProgress>(
+                predicate: #Predicate {
+                    $0.person.persistentModelID == personID
+                        && $0.song.persistentModelID == recordID
+                }))
+    }
+}

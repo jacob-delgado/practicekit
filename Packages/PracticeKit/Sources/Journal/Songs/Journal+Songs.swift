@@ -46,8 +46,9 @@ extension Journal {
 
     /// Moves `song` to `status` for `person`, keeping when it first
     /// reached Can play; into Can play from outside it, notes when it came
-    /// (``SongPlaces/canPlayDates``), which its reviews count from. Moved
-    /// within Can play, it keeps that date.
+    /// (``SongPlaces/canPlayDates``), and counts its whole reviews from
+    /// that moment afresh (``SongPlaces/reviews``). Moved within Can play,
+    /// it keeps that date and those reviews.
     public func setStatus(
         _ status: SongProgress.Status, of song: SongID, for person: Person, at date: Date = .now
     ) throws {
@@ -69,13 +70,17 @@ extension Journal {
             })
         descriptor.fetchLimit = 1
         guard let progress = try context.fetch(descriptor).first else {
-            return context.insert(
-                SongProgress(person: person, song: record, status: status, at: date))
+            let progress = SongProgress(person: person, song: record, status: status, at: date)
+            context.insert(progress)
+            if status.canPlay { try countReviewsComingIntoCanPlay(progress, at: date) }
+            return
         }
-        if status.canPlay, !progress.status.canPlay { progress.cameIntoCanPlayAt = date }
+        let comesIntoCanPlay = status.canPlay && !progress.status.canPlay
+        if comesIntoCanPlay { progress.cameIntoCanPlayAt = date }
         progress.statusValue = status.rawValue
         progress.changedAt = date
         if status.canPlay, progress.canPlaySince == nil { progress.canPlaySince = date }
+        if comesIntoCanPlay { try countReviewsComingIntoCanPlay(progress, at: date) }
     }
 
     /// Records `seconds` of `person` playing `song` outside a session (nil

@@ -11,6 +11,7 @@ extension Journal {
             .face("tab", of: SongRecord.self, tabBroken),
             .face("state", of: SongRecord.self, stateBroken),
             .face("cameIntoCanPlayAt", of: SongProgress.self, canPlayDateBroken),
+            .face("reviews", of: SongProgress.self, reviewFactsBroken),
             lyricsRemovedRule,
             chordsRule,
         ]
@@ -62,6 +63,19 @@ extension Journal {
     private static var canPlayDateBroken: [Predicate<SongProgress>] {
         let canPlay = SongProgress.Status.allCases.filter(\.canPlay).map(\.rawValue)
         return [#Predicate { canPlay.contains($0.statusValue) && $0.cameIntoCanPlayAt == nil }]
+    }
+
+    /// A song's whole reviews count from when it came into Can play: a
+    /// stopped count only with a last review, none below zero, and no
+    /// last review without that moment or before it.
+    private static var reviewFactsBroken: [Predicate<SongProgress>] {
+        let (never, ever) = (Date.distantFuture, Date.distantPast)
+        return [
+            #Predicate { $0.lastWholeReviewAt == nil && $0.wholeReviewsStoppedInARow != 0 },
+            #Predicate { $0.wholeReviewsStoppedInARow < 0 },
+            #Predicate { $0.cameIntoCanPlayAt == nil && $0.lastWholeReviewAt != nil },
+            #Predicate { ($0.lastWholeReviewAt ?? never) < ($0.cameIntoCanPlayAt ?? ever) },
+        ]
     }
 
     /// A song in the Trash says where its folder went there, and no other
