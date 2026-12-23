@@ -33,7 +33,9 @@ import PracticeVocabulary
         /// `model-download` holds the model downloading until cancelled;
         /// `model-missing` leaves the model missing as the app opens, until
         /// the person downloads it; `model-download-fails` leaves it
-        /// missing too, and its download fails.
+        /// missing too, and its download fails;
+        /// `stem-unreadable` damages each imported song's vocals track
+        /// (``damageAStem(of:)``).
         static let holdsVariable = "PRACTICEKIT_UI_TEST_IMPORT_HOLDS"
 
         /// Whether the model is downloaded as the app opens, as it is
@@ -94,6 +96,20 @@ import PracticeVocabulary
             } catch {
                 // The test finds nothing said, and says so.
                 NSLog("UI test: leaving tracks set aside failed: \(error)")
+            }
+        }
+
+        /// Damages the vocals of `stems`, just imported, as the hold
+        /// asks: written over with bytes that aren't sound, so whatever
+        /// reads it next fails as it would on a track damaged on disk.
+        static func damageAStem(of stems: StemFiles) {
+            guard ProcessInfo.processInfo.environment[holdsVariable] == "stem-unreadable"
+            else { return }
+            do {
+                try Data("Not a track".utf8).write(to: stems.url(for: .vocals))
+            } catch {
+                // The test finds the track read, and says so.
+                NSLog("UI test: damaging a track failed: \(error)")
             }
         }
 

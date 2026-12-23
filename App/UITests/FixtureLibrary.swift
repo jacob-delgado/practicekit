@@ -130,6 +130,9 @@ struct FixtureLibrary {
         /// The separation model, missing as the app opens, and its
         /// download failing, as with no connection.
         case modelDownloadFails = "model-download-fails"
+        /// Each song's vocals track, damaged once the song is imported,
+        /// so its instruments' preview can't read it.
+        case stemUnreadable = "stem-unreadable"
     }
 
     /// Which version of PracticeKit wrote a report, as the app's UI-test
