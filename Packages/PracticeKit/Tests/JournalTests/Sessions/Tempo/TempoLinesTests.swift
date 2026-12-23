@@ -175,10 +175,10 @@ struct TempoLinesTests {
             ])
 
         // Act
-        let since = held.sectionHeldSinceWholeSong(songA)
+        let laterHeld = held.laterHeldSectionName(songA)
 
         // Assert: why the song's line stayed still, when a section moved
-        #expect(since == said)
+        #expect(laterHeld == said)
     }
 
     @Test(arguments: [
