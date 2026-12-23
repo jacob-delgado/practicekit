@@ -25,10 +25,11 @@ public enum CardDeck: CaseIterable, Hashable, Identifiable, Sendable {
 
     /// The deck's cards in the order they are asked, beside `page`, dealt
     /// on `day` with the person's cards standing as `dealt` then and as
-    /// `standings` at `now`.
+    /// `standings` at `now`. Each `pass` through the deck after the first,
+    /// 0, mixes it anew (``Cards/inDailyOrder(_:on:pass:calendar:)``).
     public func cards(
-        beside page: TheoryPage, dealtOn day: Date, dealt: [String: Leitner.Standing],
-        standings: [String: Leitner.Standing], now: Date
+        beside page: TheoryPage, dealtOn day: Date, pass: Int = 0,
+        dealt: [String: Leitner.Standing], standings: [String: Leitner.Standing], now: Date
     ) -> [Card] {
         switch self {
         // In the day's order, so no answer follows from the one before,
@@ -36,29 +37,42 @@ public enum CardDeck: CaseIterable, Hashable, Identifiable, Sendable {
         case .due:
             Leitner.studyOrder(
                 Cards.inDailyOrder(
-                    Self.due(standings, now: now).filter { !page.answers($0) }, on: day),
+                    Self.due(standings, now: now).filter { !page.answers($0) }, on: day,
+                    pass: pass),
                 standings: standings, now: now)
         // A fifth up, so the answer is never the one on the page, and
-        // none the page answers.
+        // none the page answers: in its own order the first time through,
+        // mixed after.
         case .fifthUp:
-            switch page {
-            case .keys(let key, let ring):
-                Cards.about(key.neighbors.dominant, besides: key, on: ring)
-            case .modes(let modal): Cards.about(modal.fifthUp)
+            if pass == 0 {
+                fifthUp(beside: page)
+            } else {
+                Cards.inDailyOrder(fifthUp(beside: page), on: day, pass: pass)
             }
         // Mixed: each Which Mode card is on A, so in a fixed order the
         // order would give the answer before the ear did.
         case .modes:
-            Cards.inDailyOrder(Cards.modes, on: day)
+            Cards.inDailyOrder(Cards.modes, on: day, pass: pass)
         // Due first, the missed first, then new from the low E string.
         case .fretboard:
-            Leitner.studyOrder(Cards.fretboardInDailyOrder(on: day), standings: dealt, now: day)
+            Leitner.studyOrder(
+                Cards.fretboardInDailyOrder(on: day, pass: pass), standings: dealt, now: day)
         // Due first, the missed first, then new from the open chords.
         case .chordNotes:
-            Leitner.studyOrder(Cards.chordNotesInDailyOrder(on: day), standings: dealt, now: day)
+            Leitner.studyOrder(
+                Cards.chordNotesInDailyOrder(on: day, pass: pass), standings: dealt, now: day)
         case .intervals:
             Cards.inDailyOrder(
-                Cards.all.filter { [.intervalsByEar, .intervalSizes].contains($0.deck) }, on: day)
+                Cards.all.filter { [.intervalsByEar, .intervalSizes].contains($0.deck) }, on: day,
+                pass: pass)
+        }
+    }
+
+    /// A Fifth Up's cards beside `page`, in their own order.
+    private func fifthUp(beside page: TheoryPage) -> [Card] {
+        switch page {
+        case .keys(let key, let ring): Cards.about(key.neighbors.dominant, besides: key, on: ring)
+        case .modes(let modal): Cards.about(modal.fifthUp)
         }
     }
 

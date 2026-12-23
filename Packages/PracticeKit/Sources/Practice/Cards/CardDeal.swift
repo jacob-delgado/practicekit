@@ -79,6 +79,14 @@ public struct CardDeal: Equatable, Sendable {
     /// How many cards were answered since the deck was dealt, or since A
     /// Fifth Up started again: Due's left it, so its position can't say.
     private var answeredCount = 0
+    /// Which time through the deck this is, from 0: Go Again deals each
+    /// in another order.
+    private var pass = 0
+    /// The cards said Not Yet to this time through, which Go Again asks
+    /// first.
+    private var notYet: [String] = []
+    /// The cards the last time through said Not Yet to, asked first.
+    private var askedFirst: Set<String> = []
 
     /// `deck` dealt beside `page` on `day`, the person's cards standing as
     /// `standings`, its first card's question showing, heard as `hearing`.
@@ -105,13 +113,29 @@ public struct CardDeal: Equatable, Sendable {
     /// at `now`, heard as `hearing`. A deck whose answered cards leave it
     /// keeps its position, which is then the next card.
     public func answered(
-        beside page: TheoryPage, standings: Leitner.Standings, now: Date, hearing: ModeHearing
+        knewIt: Bool, beside page: TheoryPage, standings: Leitner.Standings, now: Date,
+        hearing: ModeHearing
     ) throws(Refusal) -> CardDeal {
-        guard case .answer = face else { throw .noAnswer }
+        guard case .answer(let card) = face else { throw .noAnswer }
         var next = self
+        if !knewIt { next.notYet.append(card.id) }
         if !deck.answeredCardsLeave { next.position += 1 }
         next.answeredCount += 1
         next.hearing = hearing
+        next.ask(beside: page, standings: standings, now: now)
+        return next
+    }
+
+    /// Go Again: the deck dealt again beside `page` at `now`, the person's
+    /// cards standing as `standings`, in a new order, the cards this pass
+    /// said Not Yet to first.
+    public func dealtAgain(
+        beside page: TheoryPage, standings: Leitner.Standings, now: Date, hearing: ModeHearing
+    ) -> CardDeal {
+        var next = CardDeal(
+            deck: deck, day: now, dealtAs: standings, position: 0, hearing: hearing, face: .empty)
+        next.pass = pass + 1
+        next.askedFirst = Set(notYet)
         next.ask(beside: page, standings: standings, now: now)
         return next
     }
@@ -126,7 +150,11 @@ public struct CardDeal: Equatable, Sendable {
     ) -> CardDeal {
         guard deck.followsThePage || asksAgain(beside: page) else { return self }
         var next = self
-        if deck.followsThePage { (next.position, next.answeredCount) = (0, 0) }
+        // Another key's or mode's cards: a first time through them.
+        if deck.followsThePage {
+            (next.position, next.answeredCount, next.pass) = (0, 0, 0)
+            (next.notYet, next.askedFirst) = ([], [])
+        }
         next.ask(beside: page, standings: standings, now: now)
         return next
     }
@@ -205,8 +233,10 @@ public struct CardDeal: Equatable, Sendable {
         beside page: TheoryPage, standings: Leitner.Standings, now: Date
     ) -> [Card] {
         guard case .read(let standings) = standings else { return [] }
-        return deck.cards(
-            beside: page, dealtOn: day, dealt: dealt, standings: standings, now: now)
+        let cards = deck.cards(
+            beside: page, dealtOn: day, pass: pass, dealt: dealt, standings: standings, now: now)
+        return cards.filter { askedFirst.contains($0.id) }
+            + cards.filter { !askedFirst.contains($0.id) }
     }
 
     /// Where the card at the deal's position stands among `cards`, the

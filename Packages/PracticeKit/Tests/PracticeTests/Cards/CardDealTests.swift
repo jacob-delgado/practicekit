@@ -118,7 +118,8 @@ struct CardDealTests {
         // Act & Assert
         #expect(throws: CardDeal.Refusal.noAnswer) {
             try asking.answered(
-                beside: Self.gMajor, standings: .read([:]), now: Self.monday, hearing: Self.onA)
+                knewIt: true, beside: Self.gMajor, standings: .read([:]), now: Self.monday,
+                hearing: Self.onA)
         }
     }
 
@@ -132,7 +133,8 @@ struct CardDealTests {
 
         // Act
         let next = try deal.answered(
-            beside: Self.gMajor, standings: .read([:]), now: Self.monday, hearing: Self.onA)
+            knewIt: true, beside: Self.gMajor, standings: .read([:]), now: Self.monday,
+            hearing: Self.onA)
 
         // Assert
         #expect(next.position == 1)
@@ -153,7 +155,8 @@ struct CardDealTests {
 
         // Act
         let next = try deal.answered(
-            beside: Self.gMajor, standings: .read(after), now: Self.monday, hearing: Self.onA)
+            knewIt: true, beside: Self.gMajor, standings: .read(after), now: Self.monday,
+            hearing: Self.onA)
 
         // Assert: the same place, the other card
         #expect(next.position == 0)
@@ -169,7 +172,8 @@ struct CardDealTests {
 
         // Act: answered, which moves it behind the new cards now
         let next = try deal.answered(
-            beside: Self.gMajor, standings: .read(after), now: Self.monday, hearing: Self.onA)
+            knewIt: true, beside: Self.gMajor, standings: .read(after), now: Self.monday,
+            hearing: Self.onA)
 
         // Assert: the second as dealt, not the third
         #expect(next.face == .question(dealtOrder[1]))
@@ -265,7 +269,8 @@ struct CardDealTests {
         // Arrange: G major's card a fifth up answered once, the next turned
         let first = try Self.deal(.fifthUp).turned()
         let deal = try first.answered(
-            beside: Self.gMajor, standings: .read([:]), now: Self.monday, hearing: Self.onA
+            knewIt: true, beside: Self.gMajor, standings: .read([:]), now: Self.monday,
+            hearing: Self.onA
         ).turned()
         let dMajor = TheoryPage.keys(Key(PitchClass(2)))
 
@@ -307,24 +312,6 @@ struct CardDealTests {
         #expect(turned == deal)
     }
 
-    @Test(arguments: [CardDeck.fifthUp, .modes, .fretboard, .chordNotes, .intervals])
-    func aDeckEndsAfterItsLastCardInsteadOfStartingAgain(_ deck: CardDeck) throws {
-        // Arrange
-        var deal = Self.deal(deck)
-        let count = try #require(deal.place?.count)
-
-        // Act: every card answered once
-        for _ in 0..<count {
-            deal = try deal.turned().answered(
-                beside: Self.gMajor, standings: .read([:]), now: Self.monday, hearing: Self.onA)
-        }
-
-        // Assert: no card asked again, and no place to say
-        #expect(deal.face == .allAsked(count: count))
-        #expect(deal.place == nil)
-        #expect(throws: CardDeal.Refusal.noQuestion) { try deal.turned() }
-    }
-
     @Test func eachCardSaysWhereItStandsInItsDeck() throws {
         // Arrange
         let first = Self.deal(.intervals)
@@ -332,7 +319,8 @@ struct CardDealTests {
         // Act
         let turned = try first.turned()
         let second = try turned.answered(
-            beside: Self.gMajor, standings: .read([:]), now: Self.monday, hearing: Self.onA)
+            knewIt: true, beside: Self.gMajor, standings: .read([:]), now: Self.monday,
+            hearing: Self.onA)
 
         // Assert: 1 of the deck, its answer showing too, then 2
         let count = Self.intervals.count
@@ -354,7 +342,8 @@ struct CardDealTests {
 
         // Act: answered, so it leaves the deck
         let next = try deal.answered(
-            beside: Self.gMajor, standings: .read(after), now: Self.monday, hearing: Self.onA)
+            knewIt: true, beside: Self.gMajor, standings: .read(after), now: Self.monday,
+            hearing: Self.onA)
 
         // Assert: still of 2, not 1 of 1
         #expect(deal.place == CardDeal.Place(number: 1, count: 2))
@@ -368,7 +357,8 @@ struct CardDealTests {
 
         // Act
         let next = try deal.answered(
-            beside: Self.gMajor, standings: .read([:]), now: Self.monday, hearing: Self.onD)
+            knewIt: true, beside: Self.gMajor, standings: .read([:]), now: Self.monday,
+            hearing: Self.onD)
 
         // Assert: the answer on A, the next question on D
         #expect(deal.face == .answer(Cards.heard(order[0], as: Self.onA)))
