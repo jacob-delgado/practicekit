@@ -373,11 +373,11 @@ extension ScaleView {
 /// The scale step for a preview on an in-memory journal where every
 /// scale in `passed` passed its gate `daysAgo` days before `date` (by
 /// default long enough ago to be past its checks, in the weekly turn),
-/// with `setUp` done.
+/// with `setUp` done, `height` tall.
 @MainActor
 private func scaleStepPreview(
     _ choice: Drill.ScaleChoice, passed: [ScaleStep] = [], daysAgo: Int = 30,
-    on date: Date = .now, setUp: (ScaleModel) -> Void = { _ in }
+    on date: Date = .now, height: CGFloat = 680, setUp: (ScaleModel) -> Void = { _ in }
 ) -> some View {
     let library = PreviewLibrary.empty()
     let model: ScaleModel?
@@ -397,7 +397,7 @@ private func scaleStepPreview(
         model = nil
     }
     if let model { setUp(model) }
-    return framed(model)
+    return framed(model, height: height)
 }
 
 /// A long day's last stretch: the path's first scale recalled, set up by
@@ -412,17 +412,16 @@ private func scaleRecallPreview(setUp: (ScaleModel) -> Void = { _ in }) -> some 
     return framed(model)
 }
 
-/// `model`'s step, as a session shows it.
+/// `model`'s step, as a session shows it, `height` tall: by default a
+/// session's step beside its list, at the window's default size.
 @MainActor
-private func framed(_ model: ScaleModel?) -> some View {
+private func framed(_ model: ScaleModel?, height: CGFloat = 680) -> some View {
     Group {
         if let model { ScaleView(model: model) { model.choose($0) } }
     }
     .environment(ScaleListener(offline: true))
     .environment(MetronomeModel(offline: true))
-    // The size of a session's step beside its list, at the window's
-    // default size.
-    .frame(width: 700, height: 680)
+    .frame(width: 700, height: height)
 }
 
 extension ScaleStep {
@@ -474,6 +473,11 @@ extension ScaleStep {
     scaleStepPreview(.chosen(.gMixolydian)) { model in
         if let part = model.step?.gate.first { model.pass(part) }
     }
+}
+
+// Tall enough to show the ear check under the parts played.
+#Preview("A mode's gate, its ear check in view") {
+    scaleStepPreview(.chosen(.gMixolydian), height: 1250)
 }
 
 #Preview("A scale just passed") {

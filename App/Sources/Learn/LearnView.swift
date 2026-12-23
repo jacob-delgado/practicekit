@@ -278,6 +278,12 @@ private func mixolydian(showing neckView: NeckChart.View = .fromPentatonic) -> L
         .preferredColorScheme(.dark)
 }
 
+#Preview("Keys, E minor chosen") {
+    let model = LearnModel.preview()
+    model.choose(Key(PitchClass(7)), on: .relativeMinor)
+    return learnPreview(model)
+}
+
 #Preview("Keys, a Fretboard card asking") {
     let model = LearnModel.preview()
     model.deck = .fretboard
