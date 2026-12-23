@@ -175,6 +175,92 @@ struct CardDealTests {
         #expect(next.face == .question(dealtOrder[1]))
     }
 
+    /// A card about G major, due again: "What is the key signature of G
+    /// major?", and one about D major.
+    private static let gMajorsSignature = "keySignatures-G major"
+    private static let dMajorsSignature = "keySignatures-D major"
+
+    /// The cards each id names, due Monday: answered three days before in
+    /// the box that comes back every three days.
+    private static func dueOnMonday(_ ids: [String]) -> [String: Leitner.Standing] {
+        Dictionary(uniqueKeysWithValues: ids.map { ($0, answered(3, box: 2)) })
+    }
+
+    @Test func aDueCardThePageAnswersIsHeldBack() throws {
+        // Arrange: G major's and D major's signatures, both due
+        let due = Self.dueOnMonday([Self.gMajorsSignature, Self.dMajorsSignature])
+
+        // Act: due beside G major, whose page writes its own signature
+        let cards = CardDeck.due.cards(
+            beside: Self.gMajor, dealtOn: Self.monday, dealt: due, standings: due,
+            now: Self.monday)
+
+        // Assert: D major's asked; G major's held back
+        #expect(cards.map(\.id) == [Self.dMajorsSignature])
+        let held = CardDeck.heldBack(beside: Self.gMajor, standings: due, now: Self.monday)
+        #expect(held.map(\.id) == [Self.gMajorsSignature])
+    }
+
+    @Test func aDueCardTheNeckNamesIsStillAsked() throws {
+        // Arrange: the Fretboard card whose answer is G, due
+        let due = Self.dueOnMonday(["fretboard-6-3"])
+
+        // Act: due beside G major, whose home chord is also G
+        let cards = CardDeck.due.cards(
+            beside: Self.gMajor, dealtOn: Self.monday, dealt: due, standings: due,
+            now: Self.monday)
+
+        // Assert: a note, not the chord the page shows
+        #expect(cards.map(\.id) == ["fretboard-6-3"])
+    }
+
+    @Test func aDueCardAboutTheModeShownIsHeldBack() throws {
+        // Arrange: a card about G Mixolydian, due
+        let gMixolydian = ModalScale(home: PitchClass(7), mode: .mixolydian)
+        let its = try #require(Cards.about(gMixolydian).first)
+        let due = Self.dueOnMonday([its.id])
+
+        // Act: due beside G Mixolydian, which the page shows
+        let cards = CardDeck.due.cards(
+            beside: .modes(gMixolydian), dealtOn: Self.monday, dealt: due, standings: due,
+            now: Self.monday)
+
+        // Assert
+        #expect(cards.isEmpty)
+    }
+
+    @Test func aDueCardHeldBackIsAskedOnceThePageTurns() throws {
+        // Arrange: only G major's signature due, held back beside G major
+        let due = Self.dueOnMonday([Self.gMajorsSignature])
+        let deal = Self.deal(.due, standings: due)
+        let dMajor = TheoryPage.keys(Key(PitchClass(2)))
+
+        // Act
+        let turned = deal.turningThePage(to: dMajor, standings: .read(due), now: Self.monday)
+
+        // Assert
+        #expect(deal.face == .empty)
+        #expect(turned.face.card?.id == Self.gMajorsSignature)
+    }
+
+    @Test func aDueQuestionThePageTurnsToGivesWayToTheNext() throws {
+        // Arrange: G major's and D major's signatures due beside C major,
+        // G major's asked first
+        let due = Self.dueOnMonday([Self.gMajorsSignature, Self.dMajorsSignature])
+        let cMajor = TheoryPage.keys(Key(PitchClass(0)))
+        let deal = CardDeal.deal(
+            .due, beside: cMajor, standings: .read(due), on: Self.monday, hearing: Self.onA)
+        let asked = try #require(deal.face.card)
+        let page = asked.id == Self.gMajorsSignature ? Self.gMajor : .keys(Key(PitchClass(2)))
+
+        // Act: the page turns to the key it asks about
+        let turned = deal.turningThePage(to: page, standings: .read(due), now: Self.monday)
+
+        // Assert: the other card asked, as the page now answers this one
+        #expect(turned.face.card != nil)
+        #expect(turned.face.card?.id != asked.id)
+    }
+
     @Test func aFifthUpStartsAgainAsThePageTurns() throws {
         // Arrange: G major's card a fifth up answered once, the next turned
         let first = try Self.deal(.fifthUp).turned()

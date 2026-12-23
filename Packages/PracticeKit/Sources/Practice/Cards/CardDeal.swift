@@ -91,15 +91,30 @@ public struct CardDeal: Equatable, Sendable {
     }
 
     /// The page turned to `page`: A Fifth Up asks about it, so it starts
-    /// again on its first card's question; any other deck stays as it is.
+    /// again on its first card's question. Due asks again where what it
+    /// held back may now be asked, or the question showing is one the
+    /// page now answers; any other deck, or an answer showing, stays as
+    /// it is.
     public func turningThePage(
         to page: TheoryPage, standings: Leitner.Standings, now: Date
     ) -> CardDeal {
-        guard deck.followsThePage else { return self }
+        guard deck.followsThePage || asksAgain(beside: page) else { return self }
         var next = self
-        next.position = 0
+        if deck.followsThePage { next.position = 0 }
         next.face = next.question(beside: page, standings: standings, now: now)
         return next
+    }
+
+    /// Whether a deck that holds back what the page answers asks again
+    /// beside `page`: nothing showing, which the page held back, or a
+    /// question the page now answers, which gives way to the next.
+    private func asksAgain(beside page: TheoryPage) -> Bool {
+        guard deck.holdsBackWhatThePageAnswers else { return false }
+        switch face {
+        case .empty: return true
+        case .question(let card): return page.answers(card)
+        case .answer, .unread: return false
+        }
     }
 
     /// The person's cards read again, as `standings`: what couldn't be

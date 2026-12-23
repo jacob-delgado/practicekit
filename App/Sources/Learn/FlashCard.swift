@@ -92,15 +92,30 @@ struct FlashCard: View {
     }
 
     /// Where to start: the low E string for someone who has answered no
-    /// card, the key or mode a fifth up for someone caught up.
+    /// card, the key or mode a fifth up for someone caught up, after the
+    /// cards that wait for the page to turn.
     private var nothingDue: String {
         guard model.newCardsDeck == .fifthUp else {
             return
                 "You haven't learned any cards yet. Start with the notes on the low E string, where G, E and Em have their root."
         }
         let next = model.showing == .keys ? "the next key clockwise" : "the same mode a fifth up"
-        return
-            "No cards are due. Learn new cards about \(model.fifthUpName), \(next), or choose another deck above."
+        let newCards =
+            "new cards about \(model.fifthUpName), \(next), or choose another deck above."
+        guard let waiting else { return "No cards are due. Learn \(newCards)" }
+        return "\(waiting) Or learn \(newCards)"
+    }
+
+    /// The cards due that wait for the page to turn, as this page shows
+    /// their answers: "1 card due is about G major, so it waits until you
+    /// choose another key: this page shows its answer."
+    private var waiting: String? {
+        let count = model.dueHeldBack
+        guard count > 0 else { return nil }
+        let other = model.showing == .keys ? "another key" : "another mode"
+        return count == 1
+            ? "1 card due is about \(model.pageName), so it waits until you choose \(other): this page shows its answer."
+            : "\(count) cards due are about \(model.pageName), so they wait until you choose \(other): this page shows their answers."
     }
 
     /// "New card" for a card not yet answered, else how often it comes
@@ -130,13 +145,13 @@ private func cardPreview(_ deck: CardDeck, answered: Bool = false) -> some View 
         .padding()
 }
 
-/// The Due deck holding a card answered right yesterday in the first box,
-/// which comes back every day: due again today.
+/// The Due deck holding `card`, answered right yesterday in the first
+/// box, which comes back every day: due again today, beside G major.
 @MainActor
-private func dueCardPreview() -> some View {
+private func dueCardPreview(_ card: Card? = Cards.all.first) -> some View {
     let library = PreviewLibrary.empty()
     let journal = library.journal
-    if let person = library.person, let card = Cards.all.first {
+    if let person = library.person, let card {
         let yesterday = Date.now.addingTimeInterval(-24 * 60 * 60)
         library.problems.attempt(.notSaved("the card's review")) {
             try journal.review(card: card.id, wasRight: true, box: 1, for: person, at: yesterday)
@@ -165,6 +180,10 @@ private func dueCardPreview() -> some View {
 
 #Preview("Due: a card from yesterday") {
     dueCardPreview()
+}
+
+#Preview("Due: a card about G major, waiting beside it") {
+    dueCardPreview(Cards.all.first { $0.id == "keySignatures-G major" })
 }
 
 #Preview("A fifth up: a question") {

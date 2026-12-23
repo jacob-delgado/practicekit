@@ -18,6 +18,11 @@ public enum CardDeck: CaseIterable, Hashable, Identifiable, Sendable {
     /// is already the next card.
     public var answeredCardsLeave: Bool { self == .due }
 
+    /// Whether the deck holds back a card the page answers until the page
+    /// turns: Due, which asks about any key or mode. A Fifth Up asks about
+    /// another than the page's, and the others about none.
+    public var holdsBackWhatThePageAnswers: Bool { self == .due }
+
     /// The deck's cards in the order they are asked, beside `page`, dealt
     /// on `day` with the person's cards standing as `dealt` then and as
     /// `standings` at `now`.
@@ -27,11 +32,12 @@ public enum CardDeck: CaseIterable, Hashable, Identifiable, Sendable {
     ) -> [Card] {
         switch self {
         // In the day's order, so no answer follows from the one before,
-        // the missed first.
+        // the missed first; none the page answers.
         case .due:
             Leitner.studyOrder(
-                Cards.inDailyOrder(Self.due(standings, now: now), on: day), standings: standings,
-                now: now)
+                Cards.inDailyOrder(
+                    Self.due(standings, now: now).filter { !page.answers($0) }, on: day),
+                standings: standings, now: now)
         // A fifth up, so the answer is never the one on the page, and
         // none the page answers.
         case .fifthUp:
@@ -54,6 +60,14 @@ public enum CardDeck: CaseIterable, Hashable, Identifiable, Sendable {
             Cards.inDailyOrder(
                 Cards.all.filter { [.intervalsByEar, .intervalSizes].contains($0.deck) }, on: day)
         }
+    }
+
+    /// The cards due on `now`'s day that Due holds back beside `page`,
+    /// which answers them, until the page turns.
+    public static func heldBack(
+        beside page: TheoryPage, standings: [String: Leitner.Standing], now: Date
+    ) -> [Card] {
+        due(standings, now: now).filter(page.answers)
     }
 
     /// The cards answered before that are due on `now`'s day.
