@@ -147,6 +147,40 @@ stopped_by() {
   return "${status}"
 }
 
+# Read as bash starts the script (BASH_ENV): a TERM the moment after the
+# script starts its command, before its next line, as a stop can come.
+# It keys on the line that starts the command: renamed, the stop never
+# comes and the case fails rather than passes.
+stops_at_start="${workdir}/stops-at-start"
+cat >"${stops_at_start}" <<'EOF'
+unset BASH_ENV
+trap 'if [[ "${stop_at_start:-}" == next ]]; then
+  stop_at_start=sent
+  kill -TERM "$$"
+elif [[ "${BASH_COMMAND}" == "in_own_group \"\$@\"" ]]; then
+  stop_at_start=next
+fi' DEBUG
+EOF
+readonly stops_at_start
+
+# stopped_as_it_starts runs the script on a command that starts a child,
+# stops it as it starts the command, and fails when the command outlives
+# it. Once the script has ended, only the command names the command's
+# file, before it runs the file and after, so it is found at once,
+# however slow the runner is to start it.
+stopped_as_it_starts() {
+  local status=0 left pid
+  env "${quick[@]}" WINDOW_SERVER_PROBE=true BASH_ENV="${stops_at_start}" \
+    "${watch}" "${starts_child}" "${child}" || status=$?
+  left="$(pgrep -f -- "${starts_child}")" || return "${status}"
+  echo "the command outlived the script: ${left}"
+  # Its group is its own, with its child in it.
+  while read -r pid; do
+    kill -KILL -- "-${pid}" 2>/dev/null || kill -KILL "${pid}" 2>/dev/null || true
+  done <<<"${left}"
+  return 99
+}
+
 # ctrl_c runs the script in a terminal of its own (script(1) makes one),
 # presses Ctrl-C there, and fails when the command's child outlives it.
 ctrl_c() {
@@ -217,6 +251,8 @@ expect_output 3 "and still stops when the spindump fails, saying so" \
   "couldn't record a spindump" recorded false
 expect_exit 143 "a stop sent to the script ends the command and its child" \
   stopped_by TERM
+expect_exit 143 "a stop as the script starts its command ends the command too" \
+  stopped_as_it_starts
 expect_exit 0 "a Ctrl-C in a terminal ends the command and its child" ctrl_c
 expect_exit 2 "no command" watched true
 expect_output 2 "a time that is not a whole number" "is not a whole number" \

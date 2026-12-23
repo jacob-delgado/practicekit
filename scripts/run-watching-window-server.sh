@@ -118,9 +118,6 @@ record() {
   fi
 }
 
-in_own_group "$@"
-readonly running="${started}"
-
 # stop_command ends the command's process group: ten seconds to end its own
 # way, then it's ended.
 stop_command() {
@@ -132,11 +129,30 @@ stop_command() {
   kill -KILL -- "-${running}" 2>/dev/null || true
   wait "${running}" 2>/dev/null || true
 }
+
+# stop ends the command and then the script, exiting <status>. A stop that
+# comes as the command starts, before the script knows it, is kept for
+# when it does.
+#   stop <status>
+stopped_with=""
+stop() {
+  if [[ -z "${running:-}" ]]; then
+    stopped_with="$1"
+    return
+  fi
+  stop_command
+  exit "$1"
+}
 # The command's group is its own, so a Ctrl-C or a closed terminal reaches
 # only this script: it passes the stop on, and outlives nothing it started.
-trap 'stop_command; exit 130' INT
-trap 'stop_command; exit 143' TERM
-trap 'stop_command; exit 129' HUP
+# Set before the command starts, so no stop finds the script without them.
+trap 'stop 130' INT
+trap 'stop 143' TERM
+trap 'stop 129' HUP
+
+in_own_group "$@"
+readonly running="${started}"
+[[ -z "${stopped_with}" ]] || stop "${stopped_with}"
 
 misses=0
 next_look=$((SECONDS + every))
