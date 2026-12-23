@@ -236,8 +236,12 @@ struct DerivedFactsRebuildTests {
         #expect(journal.derivedFactsAreCurrent(for: alex))
     }
 
-    @Test
-    func theGoldenHistoryRebuiltFromNothingASessionASliceIsItsFold() async throws {
+    /// A session's days a write, or the app's own slices, sized by how
+    /// long the write before took: from two sessions' days on, each
+    /// counting the reviews of every session in it on from the slices
+    /// before.
+    @Test(arguments: [1, nil] as [Int?])
+    func theGoldenHistoryRebuiltFromNothingIsItsFold(sessionsASlice: Int?) async throws {
         // Arrange: every row derived of the golden history deleted, and
         // each song's review facts broken
         let stale = try StaleJournal(knowing: []) { journal, sam in
@@ -255,7 +259,7 @@ struct DerivedFactsRebuildTests {
 
         // Act
         try await stale.journal.rebuildDerivedFacts(
-            for: stale.sam, sessionsASlice: 1, progress: { reported.append($0) })
+            for: stale.sam, sessionsASlice: sessionsASlice, progress: { reported.append($0) })
 
         // Assert
         let (journal, sam, days) = (stale.journal, stale.sam, GoldenWriter.everyDay)
