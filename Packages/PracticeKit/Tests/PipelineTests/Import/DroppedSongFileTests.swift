@@ -1,5 +1,6 @@
 import Foundation
 import Pipeline
+import Synchronization
 import Testing
 import UniformTypeIdentifiers
 
@@ -51,6 +52,31 @@ struct DroppedSongFileTests {
                 Issue.record(error, "the lent file outlived its handler")
             }
             return Progress(totalUnitCount: 1)
+        }
+    }
+
+    /// An item that answers only when told, as a slow source answers
+    /// after the items dropped after it, with its song where it is.
+    private final class AnswersWhenTold: DroppedItem, Sendable {
+        private let song: URL
+        private let handler = Mutex<(@Sendable (URL?, Bool, (any Error)?) -> Void)?>(nil)
+        var registeredContentTypes: [UTType] { [.wav] }
+        var suggestedName: String? { nil }
+
+        init(song: URL) { self.song = song }
+
+        func loadFileRepresentation(
+            for contentType: UTType, openInPlace: Bool,
+            completionHandler: @escaping @Sendable (URL?, Bool, (any Error)?) -> Void
+        ) -> Progress {
+            handler.withLock { $0 = completionHandler }
+            return Progress(totalUnitCount: 1)
+        }
+
+        /// Answers, now.
+        func answer() {
+            let answering = handler.withLock { $0 }
+            answering?(song, true, nil)
         }
     }
 
@@ -262,6 +288,26 @@ struct DroppedSongFileTests {
             at: copies, includingPropertiesForKeys: nil)
         let copiedSongsFolder = copied.url.deletingLastPathComponent().lastPathComponent
         #expect(left.map(\.lastPathComponent) == [copiedSongsFolder], "only the song copied")
+    }
+
+    /// The songs are taken in the drop's order, however their sources
+    /// answer: here the first answers last.
+    @Test func songsAreTakenInTheDropsOrderWhateverOrderTheyAnswerIn() async throws {
+        // Arrange
+        let first = try Self.song(named: "First.wav")
+        let last = try Self.song(named: "Last.wav")
+        defer { try? FileManager.default.removeItem(at: first.deletingLastPathComponent()) }
+        defer { try? FileManager.default.removeItem(at: last.deletingLastPathComponent()) }
+        defer { try? DroppedSongFile.removeCopies() }
+        let slow = AnswersWhenTold(song: first)
+        let songs = DroppedSongFile.reading([slow, LentUntilTheHandlerReturns(song: last)])
+
+        // Act: the first answers once the last has
+        slow.answer()
+        let taken = await songs.taken()
+
+        // Assert
+        #expect(taken.files.map(\.url.lastPathComponent) == ["First.wav", "Last.wav"])
     }
 
     /// Songs not read are named together, and one with no name is "a
