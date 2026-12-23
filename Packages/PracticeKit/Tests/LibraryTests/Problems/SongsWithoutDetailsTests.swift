@@ -23,7 +23,7 @@ struct SongsWithoutDetailsTests {
 
     /// What the notice says of three songs found without details.
     private static let threeFound: String =
-        "3 songs in your library aren't listed: PracticeKit no longer has their details. "
+        "Three songs in your library aren't listed: PracticeKit no longer has their details. "
         + "Add Again lists them with their tracks. Their names come back only from "
         + "mixes you exported; their sections, chords and lyrics, and any key, tempo, "
         + "tuning or capo you set, need setting up again."
@@ -61,29 +61,30 @@ struct SongsWithoutDetailsTests {
     }
 
     /// What the notice says of songs whose tracks keep no gain, after
-    /// what it says of every song found: they play quieter until their
-    /// files are imported again, as nothing else knows their gain.
+    /// what it says of every song found: they may play quieter, as
+    /// nothing else knows their gain, and tracks that needed no lowering
+    /// lost nothing.
     @Test(
         arguments: [
             (
                 [[nil]],
-                oneFound + " Its tracks were made by an earlier PracticeKit, so it will play "
-                    + "a little quieter until you import its file again."
+                oneFound + " It may play a little quieter, as an earlier PracticeKit made its "
+                    + "tracks."
             ),
             (
                 [[nil], [nil], [nil, nil]],
-                threeFound + " Their tracks were made by an earlier PracticeKit, so they will "
-                    + "play a little quieter until you import their files again."
+                threeFound + " They may play a little quieter, as an earlier PracticeKit made "
+                    + "their tracks."
             ),
             (
                 [[nil], [Decibels(-1)], []],
-                threeFound + " One of them has tracks made by an earlier PracticeKit, so it "
-                    + "will play a little quieter until you import its file again."
+                threeFound + " One of them may play a little quieter, as an earlier "
+                    + "PracticeKit made its tracks."
             ),
             (
                 [[nil], [nil], [nil, Decibels(-1)]],
-                threeFound + " 2 of them have tracks made by an earlier PracticeKit, so they "
-                    + "will play a little quieter until you import their files again."
+                threeFound + " Two of them may play a little quieter, as an earlier "
+                    + "PracticeKit made their tracks."
             ),
         ] as [([[Decibels?]], String)])
     func songsWhoseTracksKeepNoGainAreSaidToPlayQuieter(sets: [[Decibels?]], sentence: String) {
@@ -195,7 +196,7 @@ struct SongsWithoutDetailsTests {
         #expect(notice.isShown)
         #expect(notice.progress == nil)
         #expect(notice.canAddAgain)
-        #expect(notice.sentence.contains("3 songs"))
+        #expect(notice.sentence.contains("Three songs"))
     }
 
     /// Put away, the notice stays away while the same songs are found,
@@ -218,7 +219,7 @@ struct SongsWithoutDetailsTests {
 
         // Assert
         #expect(notice.isShown)
-        #expect(notice.sentence.contains("3 songs"))
+        #expect(notice.sentence.contains("Three songs"))
     }
 
     @Test func addAgainIsRefusedWithNoneFound() {

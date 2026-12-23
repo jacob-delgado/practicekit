@@ -83,7 +83,8 @@ public struct SongsWithoutDetails: Equatable, Sendable {
                     + "Add Again lists it with its tracks. Its name comes back only from a mix "
                     + "you exported; its sections, chords and lyrics, and any key, tempo, tuning "
                     + "or capo you set, need setting up again."
-                : "\(folders.count) songs in your library aren't listed: PracticeKit no longer "
+                : "\(Self.spelledOut(folders.count)) songs in your library aren't listed: "
+                    + "PracticeKit no longer "
                     + "has their details. Add Again lists them with their tracks. Their names "
                     + "come back only from mixes you exported; their sections, chords and "
                     + "lyrics, and any key, tempo, tuning or capo you set, need setting up again."
@@ -92,27 +93,30 @@ public struct SongsWithoutDetails: Equatable, Sendable {
     }
 
     /// What the notice says of the songs found whose tracks keep no gain,
-    /// written before PracticeKit kept it with them: they play quieter,
-    /// as nothing else knows how much, until their files are imported
-    /// again. Nil when every one keeps it.
+    /// written before PracticeKit kept it with them: they may play
+    /// quieter, as nothing else knows how much, and tracks that needed no
+    /// lowering lost nothing. Importing a song's file again, which brings
+    /// it back, is Add Again's help's to say. Nil when every one keeps it.
     private var quieter: String? {
         let count = folders.count(where: \.keepsNoGain)
         guard count > 0 else { return nil }
-        guard folders.count > 1 else {
-            return "Its tracks were made by an earlier PracticeKit, so it will play a little "
-                + "quieter until you import its file again."
+        let mayPlayQuieter = "may play a little quieter, as an earlier PracticeKit made"
+        guard folders.count > 1 else { return "It \(mayPlayQuieter) its tracks." }
+        return switch count {
+        case 1: "One of them \(mayPlayQuieter) its tracks."
+        case folders.count: "They \(mayPlayQuieter) their tracks."
+        default: "\(Self.spelledOut(count)) of them \(mayPlayQuieter) their tracks."
         }
-        switch count {
-        case 1:
-            return "One of them has tracks made by an earlier PracticeKit, so it will play a "
-                + "little quieter until you import its file again."
-        case folders.count:
-            return "Their tracks were made by an earlier PracticeKit, so they will play a little "
-                + "quieter until you import their files again."
-        default:
-            return "\(count) of them have tracks made by an earlier PracticeKit, so they will "
-                + "play a little quieter until you import their files again."
-        }
+    }
+
+    /// "Two": a count that begins a sentence, in words, in the notice's
+    /// English whatever the Mac's language.
+    private static func spelledOut(_ count: Int) -> String {
+        let words = NumberFormatter()
+        words.numberStyle = .spellOut
+        words.locale = Locale(identifier: "en_US")
+        let spelled = words.string(from: count as NSNumber) ?? "\(count)"
+        return spelled.prefix(1).uppercased() + spelled.dropFirst()
     }
 
     /// How far Add Again has got, 0 to 1, while it adds; nil otherwise.

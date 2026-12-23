@@ -27,7 +27,7 @@ final class AddAgainUITests: UITestCase {
         let notice = app.descendants(matching: .any)["Songs without details"]
         XCTAssertTrue(notice.appears(within: 10), "the notice shows")
         let sentence =
-            "2 songs in your library aren't listed: PracticeKit no longer has their details. "
+            "Two songs in your library aren't listed: PracticeKit no longer has their details. "
             + "Add Again lists them with their tracks. Their names come back only from mixes "
             + "you exported; their sections, chords and lyrics, and any key, tempo, tuning or "
             + "capo you set, need setting up again."
