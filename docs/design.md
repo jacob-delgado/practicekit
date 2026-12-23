@@ -1625,7 +1625,12 @@ suggestion the user takes is recorded.
   no guess. Each answer is said, right or not, with what the round
   played ("Round 3: right, that was G Mixolydian.", "Round 3: not
   quite, that was G major."), numbered so it isn't read as the round
-  asked, and VoiceOver hears it, so each round teaches the ear. **The coach passes the gate:** each run is
+  asked, and VoiceOver hears it, so each round teaches the ear. A check
+  missed says what next with the button that does it ("Ear: 7 of 10
+  right; it needs 9. Hear the two again, then try again." over *Try
+  Again*); passed, its row says so ("Ear: passed. You told G major from
+  G Mixolydian.") and its button is *Check Again*, never looking as if
+  not yet started. **The coach passes the gate:** each run is
   counted with Clean or Miss, and 5 clean in a row pass the part being
   played, at its tempo or faster to the click (one note per click at 80,
   two at 60, a mode's shape at 60 or faster, one note per click or two,

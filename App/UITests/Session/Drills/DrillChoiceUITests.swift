@@ -200,6 +200,8 @@ final class DrillChoiceUITests: UITestCase {
             format: "label BEGINSWITH %@ OR value BEGINSWITH %@", "Round 10: right, that was G ",
             "Round 10: right, that was G ")
         XCTAssertTrue(ear.descendants(matching: .any).matching(right).firstMatch.exists)
+        XCTAssertTrue(ear.buttons["Check Again"].exists, "passed, not offered as if not started")
+        XCTAssertFalse(ear.buttons["Start the Ear Check"].exists)
         XCTAssertTrue(bar.buttons["Stop the Click"].appears(within: 5))
     }
 
