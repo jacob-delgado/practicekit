@@ -98,6 +98,57 @@ struct SongsWithoutDetailsTests {
         #expect(notice.sentence == sentence)
     }
 
+    /// How a song found keeps its tracks' gain.
+    enum TracksGain: Sendable {
+        /// In their tags.
+        case kept
+        /// Not at all, as an earlier PracticeKit made them.
+        case notKept
+        /// In tags that hold a gain that isn't one.
+        case unreadable
+    }
+
+    /// A song folder found with no details, holding one whole set of
+    /// tracks that keeps its gain as `gain` says.
+    private static func folder(keeping gain: TracksGain) -> SongFolderFound {
+        let folder = URL(filePath: "/Music/PracticeKit/Songs/x")
+        let stemsID = UUID()
+        let tracks = StemFiles(
+            in: folder.appending(path: "stems-\(stemsID.uuidString)"),
+            storedGain: gain == .kept ? Decibels(-1) : nil)
+        return SongFolderFound(
+            id: SongID(), folder: folder, completeStems: [stemsID: tracks],
+            unreadableGains: gain == .unreadable ? [stemsID] : [])
+    }
+
+    /// A song whose tracks' gain tag isn't a gain may play quieter too,
+    /// and the notice says why: not an earlier PracticeKit's tracks, but
+    /// a gain it can't read. Each reason is said of its own songs.
+    @Test(
+        arguments: [
+            (
+                [.unreadable],
+                oneFound + " It may play a little quieter, as PracticeKit can't read how much "
+                    + "its tracks were turned down."
+            ),
+            (
+                [.notKept, .unreadable, .kept],
+                threeFound + " One of them may play a little quieter, as an earlier PracticeKit "
+                    + "made its tracks. One of them may play a little quieter, as PracticeKit "
+                    + "can't read how much its tracks were turned down."
+            ),
+        ] as [([TracksGain], String)])
+    func songsWhoseGainCantBeReadAreSaidSo(gains: [TracksGain], sentence: String) {
+        // Arrange
+        var notice = SongsWithoutDetails()
+
+        // Act
+        notice.found(gains.map(Self.folder(keeping:)))
+
+        // Assert
+        #expect(notice.sentence == sentence)
+    }
+
     /// A folder whose tracks keep their gain plays as before, said
     /// nothing of, though older tracks beside them keep none: the newest,
     /// which Add Again lists it with, were made since tagging began.
