@@ -2898,7 +2898,17 @@ suggestion the user takes is recorded.
   too), *Tell me when each song is ready*,
   where it is saved, in words, not a path ("Songs are saved in the
   “PracticeKit” folder in your Music folder."), with *Show in Finder*,
-  and how much space it will take.
+  and, only when the songs waiting don't fit in the space free on the
+  library's disk, with what is still to come of the instrument
+  separator's download when it comes onto that disk, a warning under it
+  saying so: "These songs need about 1.2 GB, and the instrument
+  separator's download 673 MB more, but only 800 MB is free on your
+  library's disk. Free up some space on it, or import fewer songs at a
+  time." Need and free aren't listed side by side otherwise, which left
+  the sum to the person. The space free is measured as the screen shows
+  and after each song, with what was still to come of the download
+  then, and what the download brings since comes out of it, so the
+  warning stays while the disk is short (`ImportSpace.Measured`).
 - VoiceOver says each song's import ending, once, on whatever screen is
   showing: "Harbor Road is in your library", or that it couldn't be
   imported and why. A song the person stopped isn't said.

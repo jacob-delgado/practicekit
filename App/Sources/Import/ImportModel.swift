@@ -207,8 +207,13 @@ final class ImportModel {
 
     /// The space free on the library's disk, as last measured: when the
     /// Import screen shows and after each song, not on every redraw of a
-    /// progress bar. Nil until measured, or when the disk won't say.
-    private(set) var freeBytes: Int64?
+    /// progress bar, with the separator's download still to come then.
+    /// Nil until measured, or when the disk won't say.
+    private(set) var freeSpace: ImportSpace.Measured?
+    /// Whether the separator's download comes onto the library's disk, so
+    /// its space counts there: most libraries are on the Mac itself, as
+    /// the separator is, so taken to until measured.
+    private(set) var separatorDownloadsOntoTheLibraryDisk = true
 
     /// Finds whether the library's disk has a Trash, off the main actor,
     /// once for the window: SwiftUI makes and drops models as views are
@@ -218,27 +223,36 @@ final class ImportModel {
     }
 
     /// Measures the space free on the library's disk again, off the main
-    /// actor.
+    /// actor, with what was still to come of the separator's download
+    /// onto it then, which then comes out of it as it downloads.
     func measureFreeSpace() async {
-        freeBytes = await library.freeBytes()
+        if let folder = separation.folder {
+            separatorDownloadsOntoTheLibraryDisk = await library.isOnTheDisk(of: folder)
+        }
+        freeSpace = await library.freeBytes().map {
+            ImportSpace.Measured(free: $0, separatorToCome: separatorToCome)
+        }
+    }
+
+    /// The bytes of the separator's download still to come onto the
+    /// library's disk.
+    private var separatorToCome: Int64 {
+        separatorDownloadsOntoTheLibraryDisk ? separation.downloadStillToCome : 0
     }
 
     /// The library's folder, for Show in Finder.
     var libraryFolder: URL { library.folder }
 
-    /// Where songs are saved, the space the waiting songs need, and the
-    /// space free.
-    var spaceSummary: String {
-        let needed = queue.items.filter { !$0.status.isSettled }.compactMap(\.estimate)
+    /// Where songs are saved, in words.
+    var savedWhere: String { whereSaved }
+
+    /// Whether the songs waiting fit in the space free on the library's
+    /// disk, with the separator's download when it is still to come
+    /// there: what is short, and what to do, only when they don't.
+    var spaceShortage: String? {
+        let songs = queue.items.filter { !$0.status.isSettled }.compactMap(\.estimate)
             .reduce(0, +)
-        var parts = [whereSaved]
-        if needed > 0 {
-            parts.append("These songs need about \(needed.formatted(.fileSize)).")
-        }
-        if let freeBytes {
-            parts.append("\(freeBytes.formatted(.fileSize)) is available.")
-        }
-        return parts.joined(separator: " ")
+        return ImportSpace(songs: songs, separator: separatorToCome, measured: freeSpace).shortage
     }
 
     /// Where songs are saved in `library`, in words: the folder and the
@@ -316,7 +330,7 @@ extension ImportModel {
     static func preview(
         _ songs: [PreviewSong] = [],
         separation: SeparationModel.State = .ready(PreviewLibrary.folder),
-        notificationsAllowed: Bool = true
+        notificationsAllowed: Bool = true, free: Int64? = nil
     ) -> ImportModel {
         let library = LibraryLocation(folder: PreviewLibrary.folder)
         let downloads = URL(filePath: "/Previews/Downloads", directoryHint: .isDirectory)
@@ -331,6 +345,9 @@ extension ImportModel {
                 queue, library: library, separation: SeparationModel(showing: separation)),
             library: library, notifier: PreviewNotifier(isAllowed: notificationsAllowed))
         model.notificationsBlocked = !notificationsAllowed
+        model.freeSpace = free.map {
+            ImportSpace.Measured(free: $0, separatorToCome: model.separatorToCome)
+        }
         for item in queue.items where item.status.isImported {
             model.previews[item.id] = .preview(
                 peaks: Dictionary(

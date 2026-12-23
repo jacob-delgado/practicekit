@@ -31,6 +31,9 @@ public actor ModelStore {
         return ModelStore(root: support.appending(path: "PracticeKit/Models"))
     }
 
+    /// The folder the models are kept in.
+    public nonisolated var folder: URL { root }
+
     /// The installed model's folder, or nil if it is missing or incomplete.
     public func installedURL(for asset: ModelAsset) -> URL? {
         let folder = root.appending(path: asset.name)

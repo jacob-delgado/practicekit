@@ -115,11 +115,16 @@ struct ImportView: View {
             // Not fixedSize: with it, the screen grew taller than the
             // window, and the queue's rows went out of reach.
             HStack(alignment: .firstTextBaseline) {
-                Text(model.spaceSummary)
+                Text(model.savedWhere)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 Button("Show in Finder") {
                     NSWorkspace.shared.activateFileViewerSelecting([model.libraryFolder])
                 }
+            }
+            // Said only when it is short: need and free side by side, every
+            // time, left the sum to the person.
+            if let shortage = model.spaceShortage {
+                TintedIconLabel.problem(shortage).acrossTheRow()
             }
         }
     }
@@ -180,6 +185,10 @@ private let previewSeparating = ImportModel.PreviewSong(
 
 #Preview("Songs waiting for the model") {
     importPreview(.preview(previewWaiting, separation: .missing))
+}
+
+#Preview("Songs waiting, too little space for them and the model") {
+    importPreview(.preview(previewWaiting, separation: .missing, free: 800_000_000))
 }
 
 #Preview("Downloading the model") {
