@@ -70,8 +70,11 @@ paths:
 - **macOS jobs run on the `xcode-27` runner** (macOS 27; `macos-latest` is
   still macOS 26 with Xcode 26) and use `.github/actions/setup-macos`, which
   selects the Xcode `.xcode-version` pins and then installs mise tools; pass
-  `install_args` to install only what the job runs. Moving `.xcode-version`
-  to a new major means moving the runner label with it.
+  `install_args` to install only what the job runs. The release's
+  `sign-attest` job, which holds the update signing key, selects the
+  pinned Xcode with setup-macos's first step alone, so no mise tool runs
+  beside the key. Moving `.xcode-version` to a new major means moving the
+  runner label with it.
 - **mise's own version** is pinned on each `jdx/mise-action` step; move all
   copies together.
 - **Timeouts and concurrency** on every job and workflow.
