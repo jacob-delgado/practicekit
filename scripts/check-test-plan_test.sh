@@ -1,0 +1,107 @@
+#!/usr/bin/env bash
+#
+# Tests for check-test-plan.sh, with a stand-in swift that prints a manifest.
+#
+# Usage:
+#   scripts/check-test-plan_test.sh
+set -euo pipefail
+
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+readonly check="${here}/check-test-plan.sh"
+
+# shellcheck source=lib/testing.sh
+source "${here}/lib/testing.sh"
+
+# fake_swift writes a stand-in whose `package dump-package` prints a manifest
+# with a library target and the given test targets, and prints its path.
+#   fake_swift <name> [test-target...]
+fake_swift() {
+  local path="${workdir}/$1-swift" targets='{"name": "Library", "type": "regular"}'
+  shift
+  local target
+  for target in "$@"; do
+    targets+=", {\"name\": \"${target}\", \"type\": \"test\"}"
+  done
+  printf '#!/usr/bin/env bash\ncat <<'"'"'JSON'"'"'\n{"targets": [%s]}\nJSON\n' "${targets}" >"${path}"
+  chmod +x "${path}"
+  printf '%s\n' "${path}"
+}
+
+# planned_root writes a TestPlans/Unit.xctestplan naming each target, given
+# as container-path:identifier, and prints the root. A `|` and JSON members
+# after a target add them to its entry, as Xcode writes a target's options.
+#   planned_root <name> [container:identifier[|members]...]
+planned_root() {
+  local dir="${workdir}/$1" entries="" entry target members
+  shift
+  for entry in "$@"; do
+    target="${entry%%|*}"
+    members=""
+    [[ "${entry}" == *"|"* ]] && members=", ${entry#*|}"
+    [[ -n "${entries}" ]] && entries+=","
+    entries+="{\"target\": {\"containerPath\": \"container:${target%%:*}\","
+    entries+=" \"identifier\": \"${target#*:}\", \"name\": \"${target#*:}\"}${members}}"
+  done
+  mkdir -p "${dir}/TestPlans"
+  printf '{"testTargets": [%s], "version": 1}\n' "${entries}" >"${dir}/TestPlans/Unit.xctestplan"
+  printf '%s\n' "${dir}"
+}
+
+# expect runs the gate with a root and a swift.
+#   expect <pass|fail> <name> <text> <root> <swift>
+expect() {
+  expect_output "$1" "$2" "$3" env TEST_PLAN_ROOT="$4" SWIFT="$5" "${check}"
+}
+
+readonly package="Packages/PracticeKit"
+
+expect pass "the plan runs every test target" "runs all 2 test targets" \
+  "$(planned_root every "${package}:AudioTests" "${package}:TheoryTests")" \
+  "$(fake_swift every AudioTests TheoryTests)"
+expect fail "a test target is left out" \
+  "TheoryTests is a test target of Packages/PracticeKit that the Unit plan leaves out" \
+  "$(planned_root missing "${package}:AudioTests")" \
+  "$(fake_swift missing AudioTests TheoryTests)"
+expect fail "the plan names a test target the package no longer has" \
+  "the Unit plan names GoneTests, which is no test target of Packages/PracticeKit" \
+  "$(planned_root gone "${package}:AudioTests" "${package}:GoneTests")" \
+  "$(fake_swift gone AudioTests)"
+expect fail "the plan holds the UI tests" \
+  "the Unit plan runs PracticeKitUITests from PracticeKit.xcodeproj" \
+  "$(planned_root ui "${package}:AudioTests" "PracticeKit.xcodeproj:PracticeKitUITests")" \
+  "$(fake_swift ui AudioTests)"
+expect fail "a library target is no test target" \
+  "the Unit plan names Library, which is no test target" \
+  "$(planned_root library "${package}:AudioTests" "${package}:Library")" \
+  "$(fake_swift library AudioTests)"
+expect fail "the plan turns a test target off" \
+  "the Unit plan turns off TheoryTests" \
+  "$(planned_root off "${package}:AudioTests" "${package}:TheoryTests|\"enabled\": false")" \
+  "$(fake_swift off AudioTests TheoryTests)"
+expect fail "the plan skips tests of a target" \
+  "the Unit plan runs only part of TheoryTests" \
+  "$(planned_root skipped "${package}:AudioTests" \
+    "${package}:TheoryTests|\"skippedTests\": [\"ScaleTests/majorScale()\"]")" \
+  "$(fake_swift skipped AudioTests TheoryTests)"
+expect fail "the plan runs only the tests it selects of a target" \
+  "the Unit plan runs only part of TheoryTests" \
+  "$(planned_root selected "${package}:AudioTests" \
+    "${package}:TheoryTests|\"selectedTests\": [\"ScaleTests/majorScale()\"]")" \
+  "$(fake_swift selected AudioTests TheoryTests)"
+expect fail "the plan leaves out the tests of a tag" \
+  "the Unit plan runs only part of TheoryTests" \
+  "$(planned_root tagged "${package}:AudioTests" \
+    "${package}:TheoryTests|\"skippedTags\": {\"tags\": [\"slow\"]}")" \
+  "$(fake_swift tagged AudioTests TheoryTests)"
+expect pass "a target the plan runs in parallel is run whole" "runs all 2 test targets" \
+  "$(planned_root parallel "${package}:AudioTests|\"parallelizable\": true" "${package}:TheoryTests")" \
+  "$(fake_swift parallel AudioTests TheoryTests)"
+expect fail "a package without test targets measures nothing" \
+  "Packages/PracticeKit has no test targets" \
+  "$(planned_root none)" "$(fake_swift none)"
+expect fail "no plan" "no TestPlans/Unit.xctestplan" \
+  "${workdir}" "$(fake_swift noplan AudioTests)"
+expect fail "swift cannot read the manifest" "could not read the test targets of" \
+  "$(planned_root broken "${package}:AudioTests")" "${workdir}/no-such-swift"
+
+finish_tests

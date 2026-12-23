@@ -20,6 +20,11 @@ pre-commit:
       glob: ["**/Tests/**/*.swift", "**/UITests/*.swift", "**/UITests/**/*.swift"]
       exclude: ["spikes/**"]
       run: swift run --quiet --package-path Tools/TestShape testshape {staged_files}
+    - name: test-plan
+      # A test target added to the package or dropped from it, or a plan
+      # changed in Xcode's test plan editor.
+      glob: ["Packages/PracticeKit/Package.swift", "TestPlans/*.xctestplan"]
+      run: scripts/check-test-plan.sh
     - name: previews
       # lefthook's * crosses folders: this is every Swift file in the app.
       glob: "App/Sources/*.swift"
