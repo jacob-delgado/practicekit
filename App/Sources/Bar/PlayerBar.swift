@@ -72,6 +72,8 @@ extension PlayerBar {
             if session != nil, rig.isPlaying {
                 RigInASession(
                     rig: rig, player: player, showsLevel: forms.showsLevel, showPlay: showPlay)
+            } else if session != nil, case .stoppedByItself(let problem) = rig.state {
+                AmpStoppedInASession(rig: rig, problem: problem, showPlay: showPlay)
             }
         }
         .padding(.horizontal, Self.margin)
@@ -80,7 +82,16 @@ extension PlayerBar {
 
     /// The session's forms at this window's width, the rig on or off.
     private var forms: SessionForms {
-        SessionForms(window: window, rigOn: rig.isPlaying)
+        SessionForms(window: window, rigOn: rigAtTheEnd)
+    }
+
+    /// Whether a session's bar ends in the rig's button, or in Amp
+    /// Stopped's warning sign in its place, a button as wide.
+    private var rigAtTheEnd: Bool {
+        switch rig.state {
+        case .playing, .stoppedByItself: true
+        case .stopped, .unavailable: false
+        }
     }
 
     /// Where the song's volume is a slider: without a session, wherever
@@ -107,8 +118,8 @@ extension PlayerBar {
             // The rig's controls where they fit whole beside the display's
             // 160 points, which stretches and would take their room.
             ViewThatFits(in: .horizontal) {
-                displayBesideStart { rigOn.fixedSize() }
-                displayBesideStart { rigOn }
+                displayBesideStart { rigPart.fixedSize() }
+                displayBesideStart { rigPart }
             }
         }
     }
@@ -149,10 +160,14 @@ extension PlayerBar {
         }
     }
 
+    /// The rig's controls while it plays, or Amp Stopped in their place
+    /// where it stopped by itself.
     @ViewBuilder
-    private var rigOn: some View {
+    private var rigPart: some View {
         if rig.isPlaying {
             RigOn(rig: rig, showPlay: showPlay)
+        } else if case .stoppedByItself(let problem) = rig.state {
+            AmpStopped(rig: rig, problem: problem, showPlay: showPlay)
         }
     }
 }
@@ -263,6 +278,18 @@ private struct SessionForms {
         player: nil, session: nil,
         rig: PlayModel(
             journal: PreviewLibrary.inMemoryJournal(), problems: LibraryProblems(), offline: true),
+        startSession: {}, showPlay: {}
+    )
+    .environment(MetronomeModel(offline: true))
+    .frame(width: 760)
+}
+
+#Preview("The amp stopped by itself, the narrowest window") {
+    PlayerBar(
+        player: .preview(), session: nil,
+        rig: PlayModel(
+            journal: PreviewLibrary.inMemoryJournal(), problems: LibraryProblems(), offline: true,
+            state: .stoppedByItself(.devicesChanged)),
         startSession: {}, showPlay: {}
     )
     .environment(MetronomeModel(offline: true))

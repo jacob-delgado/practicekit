@@ -117,7 +117,8 @@ final class CantPlayUITests: UITestCase {
     }
 
     /// The sound devices changing under the rig as it starts stops it,
-    /// and Play's note says so in its top button's words. Under UI test
+    /// and Play's note says so in its top button's words; away from Play,
+    /// the bar keeps Amp Stopped, which opens Play again. Under UI test
     /// the rig has no engine, so the change is the hook's
     /// (`soundDevicesChangeAsPlayStartsAgain`); `RigPlayerTests` pins
     /// that a real engine's change stops the rig and tells Play.
@@ -145,5 +146,18 @@ final class CantPlayUITests: UITestCase {
         ]
         XCTAssertTrue(note.appears(within: 5), "Play's note says the sound devices changed")
         XCTAssertTrue(app.buttons["Turn Amp On"].exists, "the amp is off, its button ready")
+
+        // Act: away from Play
+        app.outlines["Songs"].staticTexts["Song A"].click()
+
+        // Assert: the bar keeps it said
+        let ampStopped = app.groups["PlayerBar"].buttons["Amp Stopped"]
+        XCTAssertTrue(ampStopped.appears(within: 5), "the bar says the amp stopped")
+
+        // Act: back by it
+        ampStopped.click()
+
+        // Assert: Play, saying why
+        XCTAssertTrue(note.appears(within: 5), "Amp Stopped opens Play, its note saying why")
     }
 }

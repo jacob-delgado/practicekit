@@ -258,7 +258,7 @@ struct LooperView: View {
     // As the rig says it lost its input, which an offline rig never does.
     let play = PlayModel(
         journal: PreviewLibrary.inMemoryJournal(), problems: LibraryProblems(), offline: true,
-        state: .unavailable(.inputStopped)
+        state: .stoppedByItself(.inputStopped)
     )
     let looper = LooperModel.inRig(of: play)
     UserDefaults.previews.set(true, forKey: AppSettings.showsLooper)

@@ -181,7 +181,7 @@ struct PlayView: View {
             systemImage: "headphones"
         )
         .font(.caption)
-        if case .unavailable(let problem) = model.state {
+        if let problem = model.state.problem {
             // The headphones line under a problem too: after the devices
             // change, the Mac's own microphone and speakers can be left.
             VStack(alignment: .leading, spacing: 8) {

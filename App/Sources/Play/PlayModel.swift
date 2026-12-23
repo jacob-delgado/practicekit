@@ -12,11 +12,22 @@ import Practice
 @MainActor
 @Observable
 final class PlayModel {
-    /// Not playing, playing, or unable to play and why. One value, so it is
-    /// never playing with a problem showing.
+    /// Not playing, playing, or unable to play and why: refused as it was
+    /// asked to start, or stopped by itself as it played, which the bar
+    /// keeps saying on every screen. One value, so it is never playing
+    /// with a problem showing.
     enum State: Equatable {
         case stopped, playing
         case unavailable(InputProblem)
+        case stoppedByItself(InputProblem)
+
+        /// What keeps it from playing, refused or stopped by itself.
+        var problem: InputProblem? {
+            switch self {
+            case .stopped, .playing: nil
+            case .unavailable(let problem), .stoppedByItself(let problem): problem
+            }
+        }
     }
 
     /// What plays in the rig's engine, the looper, follows this.
@@ -155,7 +166,7 @@ final class PlayModel {
     /// its playing recorded; the looper in it pauses.
     private func stoppedByItself(_ problem: InputProblem) {
         guard isPlaying else { return }
-        state = .unavailable(problem)
+        state = .stoppedByItself(problem)
         AccessibilityNotification.Announcement(problem.sentence(turnOn: turnOn(by: toggleTitle)))
             .post()
         if let stretch = timing.rigStopped(at: .now) { recordPlaying(stretch) }
