@@ -96,13 +96,26 @@ public enum SongFolder {
     public static func earlierMixes(in song: URL) -> URL {
         var number = 1
         while true {
-            let folder = song.appending(
-                path: number == 1 ? "Earlier mixes" : "Earlier mixes \(number)",
-                directoryHint: .isDirectory)
+            let folder = song.appending(path: earlierMixes(number), directoryHint: .isDirectory)
             if !FileManager.default.fileExists(atPath: folder.path(percentEncoded: false)) {
                 return folder
             }
             number += 1
         }
+    }
+
+    /// Whether `name` is one ``earlierMixes(in:)`` gives a folder:
+    /// "Earlier mixes", or "Earlier mixes 2" and on, spelled as it spells
+    /// them.
+    public static func isEarlierMixes(_ name: String) -> Bool {
+        let first = earlierMixes(1)
+        guard name != first else { return true }
+        guard name.hasPrefix(first + " "), let number = Int(name.dropFirst(first.count + 1))
+        else { return false }
+        return number >= 2 && name == earlierMixes(number)
+    }
+
+    private static func earlierMixes(_ number: Int) -> String {
+        number == 1 ? "Earlier mixes" : "Earlier mixes \(number)"
     }
 }

@@ -100,7 +100,7 @@ struct ImportStaging {
         let mixes = SongFolder.mixes(in: song)
         let earlierMixes = Self.exists(mixes) ? SongFolder.earlierMixes(in: song) : nil
         if let earlierMixes {
-            try MixesAside(in: earlierMixes, notMadeFrom: placed).write(in: folder)
+            try MixesAside(in: earlierMixes, notMadeFrom: placed)?.write(in: folder)
             try move(mixes, earlierMixes)
         }
         do {
@@ -223,7 +223,8 @@ struct ImportStaging {
         }
         let song = SongFolder.folder(of: id, in: library)
         let earlier = song.appending(path: aside.folder, directoryHint: .isDirectory)
-        guard exists(earlier) else { return true }
+        // Never what the note leads out of the song's folder to.
+        guard isFolder(earlier, in: song) else { return true }
         let facts: SongFacts?
         do {
             facts = try await songs.facts(of: [id])[id]
@@ -232,8 +233,7 @@ struct ImportStaging {
             return false
         }
         let mixes = SongFolder.mixes(in: song)
-        if let facts, SongFolder.stems(facts.stemsID, in: song).lastPathComponent != aside.newStems
-        {
+        if let facts, facts.stemsID != aside.newStemsID {
             guard !exists(mixes) else {
                 _ = putInTheTrash(earlier, named: "Earlier mixes of \(facts.title)", trash: trash)
                 return true
@@ -249,6 +249,22 @@ struct ImportStaging {
         // A disk without a Trash keeps them aside: never deleted unasked.
         _ = putInTheTrash(earlier, named: "Earlier mixes of \(title)", trash: trash)
         return true
+    }
+
+    /// Whether `item` is a folder in the folder `parent` itself, not a
+    /// link to one elsewhere; not when that can't be read.
+    private static func isFolder(_ item: URL, in parent: URL) -> Bool {
+        guard
+            item.standardizedFileURL.deletingLastPathComponent().pathComponents
+                == parent.standardizedFileURL.pathComponents
+        else { return false }
+        do {
+            let values = try item.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey])
+            return values.isDirectory == true && values.isSymbolicLink != true
+        } catch {
+            // Gone, or not ours to read: left as it is.
+            return false
+        }
     }
 
     /// Puts `item` in the Trash, named `name` there, where the person can

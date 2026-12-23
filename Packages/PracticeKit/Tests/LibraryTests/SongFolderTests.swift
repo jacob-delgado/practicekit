@@ -32,4 +32,17 @@ struct SongFolderTests {
         // Assert
         #expect(earlier.lastPathComponent == "Earlier mixes 3")
     }
+
+    /// Only the names ``SongFolder/earlierMixes(in:)`` gives are earlier
+    /// mixes: never a path, nor a number it never spells.
+    @Test(arguments: [
+        ("Earlier mixes", true), ("Earlier mixes 2", true), ("Earlier mixes 12", true),
+        ("Earlier mixes 1", false), ("Earlier mixes 02", false), ("Earlier mixes ", false),
+        ("Earlier mixes -2", false), ("../Earlier mixes", false), ("Earlier mixes 2/..", false),
+        ("mixes", false),
+    ])
+    func onlyItsOwnNamesAreEarlierMixes(name: String, isEarlierMixes: Bool) {
+        // Act & Assert
+        #expect(SongFolder.isEarlierMixes(name) == isEarlierMixes)
+    }
 }
