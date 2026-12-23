@@ -8,46 +8,6 @@ import Observation
 @MainActor
 @Observable
 final class LooperModel {
-    /// What the looper keeps time with.
-    enum Backing: Hashable {
-        case groove(DrumGroove.Style)
-        case click
-    }
-
-    /// Off; stopped, out of the rig with its layers kept, the layer armed
-    /// or being recorded as it stopped left out; on, in the rig's engine;
-    /// or paused as the rig stopped, and why, its layers kept for the rig
-    /// playing again, the layer armed or being recorded then left out.
-    /// Read from the rig's state and the looper's own
-    /// ``LooperEngagement``, never kept apart from them.
-    enum Power: Equatable {
-        case off, on
-        case stopped(droppedLayer: Bool)
-        case paused(PauseReason, droppedLayer: Bool)
-    }
-
-    /// What plays the looper and keeps its clock: the rig's engine, or,
-    /// under UI test, where there is no engine, a track rendered here.
-    private enum BackEnd {
-        /// In the rig's engine, which renders it and tells it of each of
-        /// the rig's stops.
-        case rig(RigLooper)
-        /// A track this model renders as it polls, which takes up the
-        /// rig's stops itself, `stopsTaken` so far, as the engine's looper
-        /// does on its render thread.
-        case offline(LoopTrack, stopsTaken: Int)
-    }
-
-    /// Why a paused looper waits: what stopped the rig it plays in.
-    enum PauseReason: Equatable {
-        /// The person turned the amp off, or with the pedal's own sound,
-        /// the sound.
-        case turnedOff
-        /// The rig can't play, for the problem Play's note at its top
-        /// says, with what puts it right.
-        case cantPlay(InputProblem)
-    }
-
     var backing = Backing.groove(.rock) {
         didSet { sendBacking() }
     }
@@ -346,7 +306,9 @@ final class LooperModel {
                     last = .now
                     render(track, stopsTaken: stopsTaken, for: seconds)
                 }
+                let before = reading
                 readLooper()
+                if let news = LooperNews(from: before, to: reading) { say(news) }
             }
         }
     }
@@ -366,6 +328,9 @@ final class LooperModel {
         silence.withUnsafeMutableBufferPointer { track.render(control, into: $0) }
     }
 
+    /// The looper as last read.
+    private var reading: LooperReading { LooperReading(phase: phase, layers: layers) }
+
     /// Takes the looper's phase, layers and beat as it last rendered them.
     private func readLooper() {
         switch backEnd {
@@ -378,6 +343,80 @@ final class LooperModel {
             layers = track.layerCount
         case nil: break
         }
+    }
+}
+
+/// The looper's modes, and what it keeps time with.
+extension LooperModel {
+    /// What the looper keeps time with.
+    enum Backing: Hashable {
+        case groove(DrumGroove.Style)
+        case click
+    }
+
+    /// Off; stopped, out of the rig with its layers kept, the layer armed
+    /// or being recorded as it stopped left out; on, in the rig's engine;
+    /// or paused as the rig stopped, and why, its layers kept for the rig
+    /// playing again, the layer armed or being recorded then left out.
+    /// Read from the rig's state and the looper's own
+    /// ``LooperEngagement``, never kept apart from them.
+    enum Power: Equatable {
+        case off, on
+        case stopped(droppedLayer: Bool)
+        case paused(PauseReason, droppedLayer: Bool)
+    }
+
+    /// What plays the looper and keeps its clock: the rig's engine, or,
+    /// under UI test, where there is no engine, a track rendered here.
+    fileprivate enum BackEnd {
+        /// In the rig's engine, which renders it and tells it of each of
+        /// the rig's stops.
+        case rig(RigLooper)
+        /// A track this model renders as it polls, which takes up the
+        /// rig's stops itself, `stopsTaken` so far, as the engine's looper
+        /// does on its render thread.
+        case offline(LoopTrack, stopsTaken: Int)
+    }
+
+    /// Why a paused looper waits: what stopped the rig it plays in.
+    enum PauseReason: Equatable {
+        /// The person turned the amp off, or with the pedal's own sound,
+        /// the sound.
+        case turnedOff
+        /// The rig can't play, for the problem Play's note at its top
+        /// says, with what puts it right.
+        case cantPlay(InputProblem)
+    }
+}
+
+/// What the looper says of itself: its status line, and the changes
+/// VoiceOver is told.
+extension LooperModel {
+    /// What it is doing while on, in its status line: "Recording…".
+    var status: String {
+        switch phase {
+        case .empty: "Ready: Record starts on the next bar."
+        case .armed: "Waiting for the next bar…"
+        case .recording: "Recording…"
+        case .looping: Self.looping(bars: bars, layers: layers)
+        }
+    }
+
+    /// "Looping 1 bar, 2 layers."
+    fileprivate static func looping(bars: Int, layers: Int) -> String {
+        "Looping \(bars) bar\(bars == 1 ? "" : "s"), \(layers) layer\(layers == 1 ? "" : "s")."
+    }
+
+    /// Tells VoiceOver what the status line now shows, as a sighted
+    /// person sees it change: timing is the whole point, and the person
+    /// is playing, not reading.
+    fileprivate func say(_ news: LooperNews) {
+        let words =
+            switch news {
+            case .recording: "Recording"
+            case .looping(let layers): Self.looping(bars: bars, layers: layers)
+            }
+        AccessibilityNotification.Announcement(words).post()
     }
 }
 

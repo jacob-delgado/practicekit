@@ -852,7 +852,10 @@ playing inside the rig's own engine, so the backing, the guitar and the loop
 share one clock and stay sample-locked (the Metronome window stays separate;
 starting the looper stops any Play Along). *Record* starts on the next bar
 and lasts 1, 2 or 4 bars; *Overdub* adds a layer from the next loop start;
-*Undo* takes the newest off; *Clear* empties it. Turning the amp off
+*Undo* takes the newest off; *Clear* empties it. VoiceOver hears it
+begin recording ("Recording") and each layer it finishes ("Looping 1
+bar, 2 layers."), as the person, playing, can't read the line that says
+so; Undo and Clear, the person's own presses, it doesn't. Turning the amp off
 (Space on Play, or the bar's *Turn Amp Off*), or the amp stopping as its
 input goes, pauses the looper with it, "Looper: paused": its layers are
 kept and play on from where they paused as the amp comes back on, while
