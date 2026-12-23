@@ -599,7 +599,12 @@ stretch of it *Count this as practice* and *Start today's session*.
   among them, and the bar and the window say so in those words ("Click:
   23 BPM, twice a beat"), never "in eighths", which a beat of 6/8 isn't.
 - Time signature: 2/4, 3/4, 4/4, 5/4, 6/8, 7/8, 12/8 (a slow blues or
-  ballad).
+  ballad). Changed while it clicks, the bar carries on from the next
+  click, never a beat early or late: the beats already played stand,
+  the next keeps its place in the bar where the new bar has that beat
+  (beat 2 of 4/4 is beat 2 of 3/4), else the next bar starts there (beat
+  4 of 4/4 becomes the 1 of 3/4), so the gap click's bars stay where
+  they were.
 - 6/8 and 12/8 are counted as musicians count them: beats of a dotted
   quarter note, two or four to a bar, each three eighths, so the tempo is
   in dotted quarters and the lights show the beats. 7/8 counts eighths. A
