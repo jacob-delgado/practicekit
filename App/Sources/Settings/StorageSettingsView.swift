@@ -110,7 +110,7 @@ struct StorageSettingsView: View {
             Text("Songs")
         } footer: {
             Text(
-                "A song's separated tracks are what the player plays: its drums, bass, vocals and everything else, where the guitar is, each apart. Deleting them moves them to the Trash in Finder and keeps the song in your library, but it can't play until you import it again from its original song file. Deleting exported mixes removes only files Export can make again. Moving a song to the Trash moves its whole folder there, with every take recorded along with it, whoever recorded it. To bring it back, choose it under Trash at the end of the main window's sidebar and click Put Back. Emptying the Trash removes it for good; everyone's practice history stays."
+                "A song's separated tracks are what the player plays: its drums, bass, vocals and everything else, where the guitar is, each apart. Deleting them moves them to the Trash in Finder and keeps the song in your library, but it can't play until you import it again from its original song file. Deleting exported mixes removes files Export can make again; those made before a song was separated again, which it can't, go to the Trash, or, on a drive without one, are deleted for good. Moving a song to the Trash moves its whole folder there, with every take recorded along with it, whoever recorded it. To bring it back, choose it under Trash at the end of the main window's sidebar and click Put Back. Emptying the Trash removes it for good; everyone's practice history stays."
             )
             .foregroundStyle(.primary)
         }
@@ -125,7 +125,7 @@ struct StorageSettingsView: View {
         case .read(let rows):
             ForEach(rows) { row in
                 SongStorageRow(row: row) {
-                    model.pending = .init(row: row, part: $0)
+                    model.askToDelete($0, of: row)
                 } moveToTrash: {
                     removal.ask(about: row.song)
                 }
@@ -182,8 +182,7 @@ struct StorageSettingsView: View {
         return switch deletion.part {
         case .stems:
             "They go to the Trash in Finder, which frees \(bytes(storage.stems)) once it's emptied. The song stays in your library, but it can't play until you import it again, which needs its original song file."
-        case .mixes:
-            "This frees \(bytes(storage.mixes)). Export can make them again."
+        case .mixes: storage.deletingMixesSays(hasTrash: deletion.hasTrash)
         }
     }
 
