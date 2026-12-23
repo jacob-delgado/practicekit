@@ -95,3 +95,31 @@ extension Click {
         metronome.make(changes, beside: player)
     }
 }
+
+extension Click {
+    /// The song's own click as the bar and the Metronome window title it,
+    /// short: "Click: about 92 BPM", "Click off: about 92 BPM", or "Click
+    /// at Play: about 92 BPM" while it waits for Play.
+    func songsClickTitle(_ song: PlayerModel) -> String {
+        let said =
+            switch handOff {
+            case .songPaused(.off), .songPlaying(clickIsOn: false),
+                .songPlayingInAStep(_, clickIsOn: false, _):
+                "Click off: "
+            case .songPaused(.on): "Click at Play: "
+            default: "Click: "
+            }
+        return said + song.aboutClickTempo
+    }
+
+    /// What the title leaves out, beside it where there's room, in its
+    /// help and to VoiceOver: "Following the band", what to know of its
+    /// tempo ("; tempo estimated"), and, as the song plays in a step, the
+    /// step's click to come at pause.
+    func songsClickNote(_ song: PlayerModel) -> String {
+        let following =
+            "Following the band" + (song.clickTempoCaveat.map { "; " + $0.lowercased() } ?? "")
+        guard let stepTempo = handOff.stepTempoBesideTheSong else { return following }
+        return following + ". Step's click at pause: \(stepTempo) BPM"
+    }
+}
