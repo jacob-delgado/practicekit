@@ -3248,7 +3248,9 @@ read as written.
   keeps its box (a deck answered over again in one sitting doesn't carry
   its cards to weekly), wrong goes back to box 1. Return shows
   the answer and then means *I Knew It*, Delete *Not Yet*, except while
-  a session counts runs, when they stay Clean and Miss. With nothing
+  a session counts runs, when they stay Clean and Miss. VoiceOver follows
+  the card, by button, key or menu: to the answer as it shows, then to
+  the next prompt, never left on a button that's gone. With nothing
   due, the card offers a way on (Return), not only a sentence: to
   someone who has answered no card, "You haven't learned any cards yet.
   Start with the notes on the low E string, where G, E and Em have their
