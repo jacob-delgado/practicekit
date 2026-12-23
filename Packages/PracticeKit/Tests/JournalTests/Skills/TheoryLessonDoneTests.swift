@@ -8,7 +8,7 @@ struct TheoryLessonDoneTests {
 
     @Test func aLessonMarkedDoneIsDoneForThatPersonAlone() throws {
         // Arrange
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory()
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let alex = try journal.addPerson(named: "Alex", role: .student)
 
@@ -24,7 +24,7 @@ struct TheoryLessonDoneTests {
 
     @Test func aLessonCanBeMarkedNotDoneAgain() throws {
         // Arrange
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory()
         let sam = try journal.addPerson(named: "Sam", role: .student)
         try journal.markTheoryLessonDone("keys.notes", for: sam, at: Self.noon)
         try journal.markTheoryLessonDone("keys.intervals", for: sam, at: Self.noon)
@@ -38,7 +38,7 @@ struct TheoryLessonDoneTests {
 
     @Test func lessonsDoneGoWithThePerson() async throws {
         // Arrange
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory()
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let alex = try journal.addPerson(named: "Alex", role: .student)
         for person in [sam, alex] {

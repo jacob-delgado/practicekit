@@ -78,6 +78,9 @@ public final class Journal {
     public var onSongStatusChange: (@MainActor () -> Void)?
     /// Whether the write under way changed a song's status.
     var changesAStatus = false
+    /// Called once each save is kept, when set: tests check after every
+    /// save the rules that walk a history (``walkingInvariantViolations()``).
+    @_spi(JournalInvariants) public var afterSaving: (@MainActor () -> Void)?
 
     /// The journal kept as `storage` says, as it stands `now`: its record
     /// of changes made over a week before is let go. `beforeSaving` runs
@@ -197,6 +200,7 @@ public final class Journal {
             close()
             throw Failure.closed
         }
+        afterSaving?()
     }
 
     /// Whether the store refused a save as invalid, one of Core Data's

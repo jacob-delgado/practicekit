@@ -587,6 +587,10 @@ cold runs. The journal keeps those answers in rows of their own.
   end, as Try Again writes one. No observer or hook does it. A Debug
   build fails a write that changed a day's sessions and left its
   summaries as they were (`Journal.Failure.derivedFactsNotKept`).
+- **Tests hold every save to it.** The journal's tests check the rules
+  below that walk a history after each save, and write seeded random
+  histories through every write in the table, comparing the rows with
+  what the history's readers say.
 
 | Rows | Derived from | Recomputed by |
 | --- | --- | --- |

@@ -64,7 +64,7 @@ struct RepTempoTests {
 
     @Test func aRunOnASongWithNoTempoShowsABPMOnceOneIsConfirmed() throws {
         // Arrange: a song whose import found no tempo, a run at 75%
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory()
         try journal.begin(
             FoundSong(id: harborRoad, title: "Harbor Road", recordingSeconds: 180, stemsID: UUID()))
         try journal.finish(harborRoad)

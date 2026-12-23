@@ -144,7 +144,7 @@ struct SongTempoBeforeCorrectionTests {
     @Test func aLongHistoryIsCountedInPartsWithATurnBetweenEach() async throws {
         // Arrange: 301 sessions on the song, a clean run at 80 in each,
         // and its best, 90, in the last
-        let journal = try Journal.inMemory(knowing: harborRoad, morningLight, paperBoats)
+        let journal = try Journal.uncheckedInMemory(knowing: harborRoad, morningLight, paperBoats)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         for index in 0..<301 {
             try Self.practice(

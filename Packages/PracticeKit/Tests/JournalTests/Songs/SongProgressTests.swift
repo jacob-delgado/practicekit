@@ -130,7 +130,7 @@ struct SongProgressTests {
     @Test func aStatusSaveRefusedIsNotHeard() throws {
         // Arrange
         let store = Store()
-        let journal = try Journal(storage: .inMemory, beforeSaving: { try store.save() })
+        let journal = try Journal.inMemory(beforeSaving: { try store.save() })
         try journal.know(songA)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let holder = Holder()
@@ -150,7 +150,7 @@ struct SongProgressTests {
     @Test func aStatusSaveThatClosesTheJournalIsNotHeard() throws {
         // Arrange
         let store = Store()
-        let journal = try Journal(storage: .inMemory, beforeSaving: { try store.save() })
+        let journal = try Journal.inMemory(beforeSaving: { try store.save() })
         try journal.know(songA)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let holder = Holder()

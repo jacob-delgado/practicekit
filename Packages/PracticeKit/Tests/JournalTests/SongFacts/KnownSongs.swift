@@ -1,14 +1,46 @@
 import Foundation
-import Journal
+@_spi(JournalInvariants) import Journal
 import PracticeVocabulary
+import Testing
 
 extension Journal {
     /// A journal kept in memory that knows `songs`, as their imports
-    /// leave them, each found at ``KnownSong/tempoBPM``.
-    static func inMemory(knowing songs: SongID...) throws -> Journal {
+    /// leave them, each found at ``KnownSong/tempoBPM``, its saves made
+    /// through `beforeSaving`. After every save it checks the rules that
+    /// walk a history row by row, the day summaries' fold among them, and
+    /// records each a save broke as an issue of the test running.
+    static func inMemory(
+        knowing songs: SongID..., beforeSaving: @escaping @MainActor () throws -> Void = {}
+    ) throws -> Journal {
+        let journal = try Journal(storage: .inMemory, beforeSaving: beforeSaving)
+        journal.checksWalkingRulesAfterEachSave()
+        try journal.know(songs)
+        return journal
+    }
+
+    /// A journal kept in memory that knows `songs`, as
+    /// ``inMemory(knowing:beforeSaving:)``, checking nothing after a
+    /// save: for a test that breaks a rule on purpose, the app's mistake
+    /// it shows the check finds, or writes a long history, which walking
+    /// at every save would make quadratic.
+    static func uncheckedInMemory(knowing songs: SongID...) throws -> Journal {
         let journal = try Journal(storage: .inMemory)
         try journal.know(songs)
         return journal
+    }
+
+    /// Records, as an issue of the test running, each rule walking a
+    /// history that a save broke.
+    private func checksWalkingRulesAfterEachSave() {
+        afterSaving = { [weak self] in
+            guard let self else { return }
+            do {
+                let broken = try walkingInvariantViolations()
+                if !broken.isEmpty { Issue.record("A save broke \(broken)") }
+            } catch {
+                Issue.record(error, "The rules weren't checked after a save")
+            }
+        }
     }
 
     /// Imports `songs`, as a library's songs are: each begun and finished,

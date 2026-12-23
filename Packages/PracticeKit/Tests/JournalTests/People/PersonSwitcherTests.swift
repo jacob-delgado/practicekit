@@ -53,7 +53,7 @@ struct PersonSwitcherTests {
     private let log = Log()
 
     init() throws {
-        journal = try Journal(storage: .inMemory)
+        journal = try Journal.inMemory()
         alex = try journal.addPerson(named: "Alex", role: .student)
         sam = try journal.addPerson(named: "Sam", role: .student)
     }

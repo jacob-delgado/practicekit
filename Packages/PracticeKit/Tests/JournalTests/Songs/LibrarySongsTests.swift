@@ -21,7 +21,7 @@ struct LibrarySongsTests {
     /// record named back; and a song still importing nowhere.
     @Test func aScanReadsEachSongWhereItsStateSays() throws {
         // Arrange
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory()
         let (ready, cutShort, importing, unknown) = (SongID(), SongID(), SongID(), SongID())
         let (trashedFirst, trashedLast) = (SongID(), SongID())
         for song in [ready, trashedFirst, trashedLast] {

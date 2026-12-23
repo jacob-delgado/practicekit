@@ -106,7 +106,7 @@ struct InvariantTests {
 
     @Test func anEmptyJournalHoldsTogether() throws {
         // Arrange
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory()
         try journal.addPerson(named: "Sam", role: .student)
 
         // Act
@@ -120,7 +120,7 @@ struct InvariantTests {
     /// for a step that isn't a review's is the app's mistake, found here.
     @Test func aRunThroughKeptForASongStepIsFound() throws {
         // Arrange
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory()
         let song = SongID()
         try journal.know(song)
         let sam = try journal.addPerson(named: "Sam", role: .student)
@@ -146,7 +146,7 @@ struct InvariantTests {
     /// part of the song they were played over.
     @Test func aReviewLeftOnNoSongKeepsThePartItsRunsWerePlayedOver() throws {
         // Arrange: Sam's review of Song B's bridge, in a session on Song A
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory()
         let (song, reviewed) = (SongID(), SongID())
         try journal.know(song, reviewed)
         let bridge = try journal.section("Bridge", of: reviewed)
@@ -181,7 +181,7 @@ struct InvariantTests {
         hoursFromGMT: Int, hourInGMT: Int, isFound: Bool
     ) throws {
         // Arrange: a calendar that many hours from GMT, that hour on 2026-12-04 in GMT
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.uncheckedInMemory()
         let song = SongID()
         try journal.know(song)
         let sam = try journal.addPerson(named: "Sam", role: .student)
@@ -204,7 +204,7 @@ struct InvariantTests {
     /// aren't checked.
     @Test func theDaysOfSomeoneBeingRemovedAreLeftOut() throws {
         // Arrange: Sam's session and play kept by a calendar at UTC+18
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.uncheckedInMemory()
         let song = SongID()
         try journal.know(song)
         let sam = try journal.addPerson(named: "Sam", role: .student)
@@ -225,7 +225,7 @@ struct InvariantTests {
 
     @Test func aSessionPlannedWithEveryItemAStepTakesHoldsTogether() throws {
         // Arrange
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory()
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let (song, reviewed) = (SongID(), SongID())
         try journal.know(song, reviewed)
@@ -304,7 +304,7 @@ struct InvariantTests {
     ])
     func everyAimSuggestedKeepsItsFaces(aim: Goal.Aim) throws {
         // Arrange
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory()
         let song = SongID()
         try journal.know(song)
         try journal.section(chorus, of: song)

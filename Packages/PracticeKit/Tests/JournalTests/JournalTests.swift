@@ -6,7 +6,7 @@ import Testing
 struct JournalTests {
     @Test func theFirstLaunchAddsOnePerson() throws {
         // Arrange
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory()
 
         // Act
         let people = try journal.peopleAddingFirst(named: "Jacob")
@@ -18,7 +18,7 @@ struct JournalTests {
 
     @Test func laterLaunchesKeepThePeopleThereAre() throws {
         // Arrange
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory()
         try journal.addPerson(named: "Sam", role: .student)
 
         // Act
@@ -30,7 +30,7 @@ struct JournalTests {
 
     @Test func eachPersonGetsTheNextAvatarColor() throws {
         // Arrange
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory()
 
         // Act
         let first = try journal.addPerson(named: "Sam", role: .student)
@@ -42,7 +42,7 @@ struct JournalTests {
 
     @Test func aTeacherReadsEveryStudentsJournalAndAStudentOnlyTheirOwn() throws {
         // Arrange
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory()
         let sam = try journal.addPerson(named: "Sam", role: .student)
         try journal.addPerson(named: "Alex", role: .student)
         let teacher = try journal.addPerson(named: "Ms. Rivera", role: .teacher)
@@ -58,7 +58,7 @@ struct JournalTests {
 
     @Test func theLastPersonCannotBeRemoved() throws {
         // Arrange
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory()
         let only = try journal.addPerson(named: "Sam", role: .student)
 
         // Act & Assert

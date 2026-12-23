@@ -15,7 +15,7 @@ struct LessonDaysTests {
 
     @Test func aDayIsMarkedAndUnmarkedAsALessonDay() throws {
         // Arrange
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory()
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let week = DateInterval(start: Self.tuesdayNoon - 3 * 86_400, duration: 7 * 86_400)
 
@@ -33,7 +33,7 @@ struct LessonDaysTests {
 
     @Test func aLessonDayIsTheDayInTheCalendarsTimeZone() throws {
         // Arrange: 23:30 on Monday in UTC is Tuesday in Tokyo
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory()
         let sam = try journal.addPerson(named: "Sam", role: .student)
         var tokyo = Calendar(identifier: .gregorian)
         tokyo.timeZone = TimeZone(identifier: "Asia/Tokyo") ?? .gmt
@@ -52,7 +52,7 @@ struct LessonDaysTests {
 
     @Test func ratingALessonMarksTheDay() throws {
         // Arrange
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory()
         let sam = try journal.addPerson(named: "Sam", role: .student)
 
         // Act
@@ -68,7 +68,7 @@ struct LessonDaysTests {
 
     @Test func lessonsComeOldestFirstWithHowEachFelt() throws {
         // Arrange: Thursday's rated, then Tuesday's marked
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory()
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let thursday = Self.tuesdayNoon + 2 * 86_400
         try journal.rateLesson(
@@ -91,7 +91,7 @@ struct LessonDaysTests {
 
     @Test func aWeekFromMiddayLeavesOutTheDayItStartsIn() throws {
         // Arrange: lessons on Tuesday and on the next Tuesday
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory()
         let sam = try journal.addPerson(named: "Sam", role: .student)
         for date in [Self.tuesdayNoon, Self.tuesdayNoon + 7 * 86_400] {
             try journal.setLessonDay(true, on: date, for: sam, calendar: Self.calendar)
@@ -108,7 +108,7 @@ struct LessonDaysTests {
 
     @Test func aPersonsLessonDaysGoWithThem() async throws {
         // Arrange
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory()
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let alex = try journal.addPerson(named: "Alex", role: .student)
         for person in [sam, alex] {

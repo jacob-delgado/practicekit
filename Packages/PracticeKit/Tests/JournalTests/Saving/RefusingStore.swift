@@ -19,9 +19,10 @@ final class RefusingStore {
         if refuses { throw Self.invalid }
     }
 
-    /// A journal kept in memory whose saves this store makes.
+    /// A journal kept in memory whose saves this store makes, checking
+    /// the walking rules after each, as `Journal.inMemory(knowing:)`.
     func journal() throws -> Journal {
-        try Journal(storage: .inMemory) { try self.save() }
+        try Journal.inMemory { try self.save() }
     }
 
     /// Makes `write` with its save refused, and expects it undone

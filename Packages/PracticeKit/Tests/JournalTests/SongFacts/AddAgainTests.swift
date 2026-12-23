@@ -21,7 +21,7 @@ struct AddAgainTests {
     /// folder of neither is one the journal has no details for.
     @Test func aScanNamesTheFoldersTheJournalHasNoRecordOf() throws {
         // Arrange
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory()
         let (ready, importing, unknown) = (SongID(), SongID(), SongID())
         try journal.begin(Self.harborRoad(ready), at: Self.noon)
         try journal.finish(ready, at: Self.noon)
@@ -41,7 +41,7 @@ struct AddAgainTests {
     /// its tab; a scan after names it no more.
     @Test func aSongAddedAgainIsListedWithWhatItsFolderHeld() throws {
         // Arrange
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory()
         let (song, stemsID, tab) = (SongID(), UUID(), AdoptedTab())
 
         // Act
@@ -62,7 +62,7 @@ struct AddAgainTests {
     /// History may name a song added again, as it may any song listed.
     @Test func historyMayNameASongAddedAgain() throws {
         // Arrange
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory()
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let song = SongID()
         try journal.addAgain(Self.harborRoad(song), tab: nil)
@@ -79,7 +79,7 @@ struct AddAgainTests {
     /// and leaves it as the first, or a person since, made it.
     @Test func addingAgainASongTheJournalKnowsLeavesItAsItIs() throws {
         // Arrange
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory()
         let song = SongID()
         try journal.addAgain(Self.harborRoad(song), tab: nil)
         try journal.setTitle("Harbor Road (live)", ofSong: song)

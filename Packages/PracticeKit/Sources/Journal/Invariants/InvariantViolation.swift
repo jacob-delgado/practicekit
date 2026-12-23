@@ -30,6 +30,13 @@ extension Journal {
         try violations(of: Self.invariantRules.filter { !$0.walksRows })
     }
 
+    /// The rules the journal's rows break, of those that walk a history
+    /// row by row: what tests check after every save.
+    @_spi(JournalInvariants)
+    public func walkingInvariantViolations() throws -> [InvariantViolation] {
+        try violations(of: Self.invariantRules.filter(\.walksRows))
+    }
+
     /// The names of the rules ``invariantViolations()`` checks.
     @_spi(JournalInvariants)
     public static var invariantRuleNames: [String] { invariantRules.map(\.name) }

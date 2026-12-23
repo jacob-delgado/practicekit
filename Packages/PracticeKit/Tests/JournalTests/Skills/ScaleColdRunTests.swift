@@ -12,7 +12,7 @@ struct ScaleColdRunTests {
 
     /// A journal with Sam, who passed Am-1 on Monday.
     private static func passed() throws -> (Journal, Person) {
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory()
         let sam = try journal.addPerson(named: "Sam", role: .student)
         for part in gate {
             try journal.pass(part, of: "Am-1", allParts: gate, for: sam, at: monday)
@@ -80,7 +80,7 @@ struct ScaleColdRunTests {
 
     @Test func aRunBeforeTheScalePassesReviewsNothing() throws {
         // Arrange: one part of three passed
-        let journal = try Journal(storage: .inMemory)
+        let journal = try Journal.inMemory()
         let sam = try journal.addPerson(named: "Sam", role: .student)
         try journal.pass("one", of: "Am-1", allParts: Self.gate, for: sam, at: Self.monday)
 
