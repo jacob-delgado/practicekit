@@ -143,15 +143,34 @@ public struct CardDeal: Equatable, Sendable {
         }
     }
 
-    /// The person's cards read again, as `standings`: what couldn't be
-    /// asked while they were unread is, at its place; a card showing stays.
+    /// The person's cards read again, as `standings` at `now`, as the page
+    /// comes back after a session or another page, or once they could be
+    /// read: the card asked stays, its question or its answer, while it is
+    /// still in the deck, so leaving the page never loses the person's
+    /// place; one answered elsewhere gives way to the next, and what
+    /// couldn't be asked while they were unread is, at its place. A deal of
+    /// an earlier day than `now`'s is dealt again, in `now`'s order.
     public func cardsRead(
-        as standings: Leitner.Standings, beside page: TheoryPage, now: Date
+        as standings: Leitner.Standings, beside page: TheoryPage, now: Date,
+        calendar: Calendar = .current
     ) -> CardDeal {
-        guard face == .unread else { return self }
+        guard calendar.isDate(day, inSameDayAs: now) else {
+            return .deal(deck, beside: page, standings: standings, on: now, hearing: hearing)
+        }
         var next = self
         if case .unread = dealtAs { next.dealtAs = standings }
-        next.ask(beside: page, standings: standings, now: now)
+        switch face {
+        case .allAsked: return self
+        case .unread, .empty: next.ask(beside: page, standings: standings, now: now)
+        case .question(let card), .answer(let card):
+            guard case .read = standings else { return self }
+            let cards = next.cards(beside: page, standings: standings, now: now)
+            if cards.contains(where: { $0.id == card.id }) {
+                next.place = next.place(among: cards)
+            } else {
+                next.ask(beside: page, standings: standings, now: now)
+            }
+        }
         return next
     }
 
@@ -161,12 +180,11 @@ public struct CardDeal: Equatable, Sendable {
         beside page: TheoryPage, standings: Leitner.Standings, now: Date
     ) {
         place = nil
-        guard case .read(let standings) = standings else {
+        guard case .read = standings else {
             face = .unread
             return
         }
-        let cards = deck.cards(
-            beside: page, dealtOn: day, dealt: dealt, standings: standings, now: now)
+        let cards = cards(beside: page, standings: standings, now: now)
         guard !cards.isEmpty else {
             face = .empty
             return
@@ -177,8 +195,24 @@ public struct CardDeal: Equatable, Sendable {
             face = .allAsked(count: cards.count)
             return
         }
-        let count = deck.answeredCardsLeave ? answeredCount + cards.count : cards.count
-        place = Place(number: answeredCount + 1, count: count)
+        place = place(among: cards)
         face = .question(Cards.heard(cards[position], as: hearing))
+    }
+
+    /// The deck's cards in the order asked beside `page`, the person's
+    /// cards standing as `standings` at `now`: none while unread.
+    private func cards(
+        beside page: TheoryPage, standings: Leitner.Standings, now: Date
+    ) -> [Card] {
+        guard case .read(let standings) = standings else { return [] }
+        return deck.cards(
+            beside: page, dealtOn: day, dealt: dealt, standings: standings, now: now)
+    }
+
+    /// Where the card at the deal's position stands among `cards`, the
+    /// deck's left to ask.
+    private func place(among cards: [Card]) -> Place {
+        let count = deck.answeredCardsLeave ? answeredCount + cards.count : cards.count
+        return Place(number: answeredCount + 1, count: count)
     }
 }
