@@ -315,6 +315,13 @@ Simple-UX principles that hold everywhere:
 - **Tool versions are exact pins** in `mise.toml` and `.xcode-version`; a copy
   elsewhere is gated (`scripts/check-xcode-version.sh`), never trusted.
 - **Never log or print a secret.** gitleaks runs on commit and in CI.
+- **The repository is public: no personal details in it.** No path into
+  a home folder (the tests' made-up homes are `/Users/me`, `/Users/sam`
+  and `/Users/someone`), no development team, no organization name, and
+  no "Created by" header from Xcode's file templates;
+  `scripts/check-privacy.sh` refuses them on commit and in CI. Logs,
+  result bundles and coverage reports hold this Mac's paths and
+  screenshots, so they stay in `tmp/`.
 
 ## Where the rest lives (index)
 

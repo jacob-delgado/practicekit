@@ -57,6 +57,10 @@ pre-commit:
       stage_fixed: true
     - name: gitleaks
       run: gitleaks git --staged --redact --no-banner
+    - name: privacy
+      # Every tracked file as staged, not only those the commit changes: it
+      # takes a third of a second.
+      run: scripts/check-privacy.sh
 
 pre-push:
   jobs:
