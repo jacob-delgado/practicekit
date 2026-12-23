@@ -191,11 +191,14 @@ final class LooperUITests: UITestCase {
         // Act: Start Looper, which turns the amp on, refused
         let app = openLooper(library)
 
-        // Assert: Play says why, and the looper is still to start, as
-        // nothing plays to loop over
-        XCTAssertTrue(app.buttons["Open Privacy Settings"].appears(within: 5))
-        XCTAssertTrue(app.buttons["Start Looper"].exists)
-        XCTAssertFalse(app.buttons["Stop Looper"].exists)
+        // Assert: the looper says why under Start Looper, where it was
+        // pressed, with the button that puts it right, and is still to
+        // start, as nothing plays to loop over
+        let putRight = app.groups["Looper can't start"].buttons["Open Privacy Settings"]
+        XCTAssertTrue(putRight.appears(within: 5), "why, under Start Looper")
+        XCTAssertTrue(putRight.isHittable, "in sight where Start Looper was pressed")
+        XCTAssertTrue(app.buttons["Start Looper"].exists, "still to start")
+        XCTAssertFalse(app.buttons["Stop Looper"].exists, "not started")
     }
 
     @MainActor
