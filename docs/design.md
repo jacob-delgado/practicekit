@@ -3044,7 +3044,15 @@ read as written.
   order the names are, "5♭" over "7♯" by D♭ over C♯, so G♭ never seems
   to have six sharps; VoiceOver hears the counts as the value of the
   major and the minor button alike); choosing
-  a key plays its chord. Lessons 3 and 4 give the rule for the next one:
+  a key plays its chord. A minor key, on the inner ring, is chosen as
+  itself (Em chooses E minor, never its relative major G) and told from
+  its own home like a major: its sharps or flats, its relative major,
+  its neighbors on the inner ring ("A minor, a fifth below, and B minor,
+  a fifth above. Their chords, Am and Bm, are its iv and v."), its seven
+  chords numbered from E as the Modes view numbers Aeolian's (i, ii°,
+  ♭III, iv, v, ♭VI, ♭VII), its scale over a drone on E and *Hear Em, Am,
+  Bm, Em*; *Show Its Modes* opens E Aeolian, and Keys shows an Aeolian
+  as the minor key it is. Lessons 3 and 4 give the rule for the next one:
   a new sharp is the new key's 7th note, a fifth above the last; a new
   flat its 4th, a fourth above the last, and from B♭ on a key is named by
   its next-to-last flat. A key written two ways shows its other name
@@ -3147,7 +3155,8 @@ read as written.
   for another home, "Your scale path teaches Mixolydian on G, after G
   major". Locrian is
   for understanding: it has no
-  practice button. Going back to Keys shows the mode's parent key.
+  practice button. Going back to Keys shows the mode's parent key, and
+  an Aeolian as its minor key, on the inner ring.
   Space plays and stops the mode's sounds as it plays and pauses a
   song, since Space always plays and pauses and a guitarist's hands are
   on the guitar: with nothing sounding it starts the backing chords,

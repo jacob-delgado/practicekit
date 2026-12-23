@@ -58,13 +58,15 @@ public struct NeckChart: Sendable {
     /// The frets of the pentatonic's first box, the one a player knows.
     private let box: ClosedRange<Int>?
 
-    /// `key`'s major scale.
-    public init(_ key: Key) {
+    /// `key`'s major scale, or on the circle's inner ring its relative
+    /// minor's, home marked; the degrees against major, as a mode's are.
+    public init(_ key: Key, on ring: Key.Ring = .major) {
+        let scale = key.scale(on: ring)
         views = [.notes, .degrees, .homeChord]
-        pitches = Scale(key: key.tonic, type: .major).pitchClasses
-        names = key.spelledScale
-        degrees = (1...7).map(String.init)
-        homeChord = key.symbol(key.chords[0])
+        pitches = scale.pitches
+        names = scale.notes
+        degrees = scale.degrees
+        homeChord = scale.chords()[0].name
         mode = nil
         changes = []
         pentatonic = nil

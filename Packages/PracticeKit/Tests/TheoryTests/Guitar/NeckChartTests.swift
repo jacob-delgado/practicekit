@@ -46,6 +46,19 @@ struct NeckChartTests {
         #expect(!dots.contains { $0.mark == .changed })
     }
 
+    @Test func aMinorKeyIsMarkedFromItsOwnHome() throws {
+        // Act: E minor, at G major's place on the circle
+        let chart = NeckChart(Key(Self.gHome), on: .relativeMinor)
+        let dots = chart.dots(.degrees)
+
+        // Assert: E is home, G its ♭3, and only a key's three views
+        #expect(chart.views == [.notes, .degrees, .homeChord])
+        #expect(Self.lowE(0, in: dots)?.mark == .home)
+        #expect(Self.lowE(3, in: dots)?.mark == .plain)
+        #expect(Self.lowE(3, in: dots)?.label == "♭3")
+        #expect(chart.legend(.homeChord) == "The home chord, Em, where it sits.")
+    }
+
     @Test func degreesAreCountedAgainstMajor() {
         // Act
         let dots = Self.mixolydian.dots(.degrees)

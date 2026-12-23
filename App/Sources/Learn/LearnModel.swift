@@ -173,13 +173,20 @@ final class LearnModel {
 
     // MARK: Key and fretboard
 
-    /// Chooses `key` and plays its chord: in Keys, the key; in Modes, its
-    /// family from its own major (G Ionian for G major), as a note on the
-    /// Modes circle is a key, and a song's Learn This Key finds the page
-    /// on either.
-    func choose(_ key: Key) {
-        turn(to: page.choosing(key))
-        play(chord: key.chords[0])
+    /// Chooses `key`'s place on the circle's `ring`, its major or its
+    /// relative minor, and plays that home chord: in Keys, the key; in
+    /// Modes, its family from that major or minor (G Ionian for G major),
+    /// as a note on the Modes circle is a key, and a song's Learn This Key
+    /// finds the page on either.
+    func choose(_ key: Key, on ring: Key.Ring = .major) {
+        turn(to: page.choosing(key, on: ring))
+        play(chord: key.scale(on: ring).chords()[0].chord)
+    }
+
+    /// The circle's ring chosen in Keys: the major key, or its relative
+    /// minor. Modes chooses none, so it says major.
+    var ring: Key.Ring {
+        if case .keys(_, let ring) = page { ring } else { .major }
     }
 
     /// Shows keys or modes: a mode starts as the key's own major scale,
@@ -217,7 +224,7 @@ final class LearnModel {
     /// The key or mode on the neck.
     var neckChart: NeckChart {
         switch showing {
-        case .keys: NeckChart(key)
+        case .keys: NeckChart(key, on: ring)
         case .modes: NeckChart(modal)
         }
     }
@@ -292,10 +299,18 @@ final class LearnModel {
         tone.strum(hertz: Self.triad(chord).map(Self.hertz))
     }
 
-    /// I, IV, V, I: away from home and back.
+    /// The chosen key's home, away and home again: a major's I, IV, V, I,
+    /// a minor's i, iv, v, i.
+    var cadence: [ModeChord] {
+        let chords = modal.chords()
+        return [0, 3, 4, 0].map { chords[$0] }
+    }
+
+    /// The cadence played: away from home and back.
     func playCadence() {
+        let chords = cadence.map(\.chord)
         sounds.play(
-            SoundSequence.Step.each(of: key.cadence, apart: .milliseconds(800)) { [tone] chord in
+            SoundSequence.Step.each(of: chords, apart: .milliseconds(800)) { [tone] chord in
                 tone.strum(hertz: Self.triad(chord).map(Self.hertz))
             })
     }
@@ -375,10 +390,11 @@ extension LearnModel {
     }
 
     /// The key or mode a fifth up from the page's, which A Fifth Up asks
-    /// about: "D major" beside G major, "D Mixolydian" beside G Mixolydian.
+    /// about: "D major" beside G major, "B minor" beside E minor, "D
+    /// Mixolydian" beside G Mixolydian.
     var fifthUpName: String {
         switch showing {
-        case .keys: key.neighbors.dominant.name
+        case .keys: key.neighbors.dominant.scale(on: ring).everydayName
         case .modes: modal.fifthUp.name
         }
     }

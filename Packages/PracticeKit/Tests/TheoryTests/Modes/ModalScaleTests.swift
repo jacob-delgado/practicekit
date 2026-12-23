@@ -298,7 +298,7 @@ struct ModalScaleTests {
         let scale = ModalScale(home: PitchClass(home), mode: mode)
 
         // Act
-        let shares = scale.sharesOnlyTheHome(of: Key(PitchClass(7)))
+        let shares = scale.sharesOnlyTheHome(of: Key(PitchClass(7)).scale(on: .major))
 
         // Assert
         #expect(shares == sharesOnlyTheHome)
@@ -318,7 +318,7 @@ struct ModalScaleTests {
         let scale = ModalScale(home: PitchClass(home), mode: mode)
 
         // Act
-        let named = scale.named(beside: Key(PitchClass(7)))
+        let named = scale.named(beside: Key(PitchClass(7)).scale(on: .major))
 
         // Assert
         #expect(named == said)
@@ -330,9 +330,42 @@ struct ModalScaleTests {
         let key = try #require(Key(named: "D♭"))
 
         // Act
-        let named = scale.named(beside: key)
+        let named = scale.named(beside: key.scale(on: .major))
 
         // Assert
         #expect(named == "D♭ Mixolydian: C♭ (played as B), not C")
+    }
+
+    @Test(arguments: [
+        (Mode.dorian, 4, String?("E Dorian: C♯, not C")),
+        (.ionian, 4, "E major: G♯, C♯ and D♯, not G, C and D"),
+        (.aeolian, 4, nil),
+        (.aeolian, 7, nil),
+    ])
+    func aSongOnAMinorKeysHomeSaysWhatItPlaysInsteadOfTheMinorsNotes(
+        mode: Mode, home: Int, said: String?
+    ) {
+        // Arrange: listed under E minor, chosen at G major's place
+        let scale = ModalScale(home: PitchClass(home), mode: mode)
+
+        // Act
+        let named = scale.named(beside: Key(PitchClass(7)).scale(on: .relativeMinor))
+
+        // Assert
+        #expect(named == said)
+    }
+
+    @Test(arguments: [(Mode.dorian, 4, true), (.ionian, 4, true), (.aeolian, 4, false)])
+    func aModeOnAMinorKeysHomeSharesOnlyItsHome(
+        mode: Mode, home: Int, sharesOnlyTheHome: Bool
+    ) {
+        // Arrange: beside E minor; E Aeolian is E minor itself
+        let scale = ModalScale(home: PitchClass(home), mode: mode)
+
+        // Act
+        let shares = scale.sharesOnlyTheHome(of: Key(PitchClass(7)).scale(on: .relativeMinor))
+
+        // Assert
+        #expect(shares == sharesOnlyTheHome)
     }
 }
