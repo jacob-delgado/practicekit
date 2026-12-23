@@ -29,9 +29,11 @@ enum ReportFiles {
         open(url, into: journal, checkForUpdates: checkForUpdates, reviewReport: reviewReport)
     }
 
-    /// Opens `url`: a report for review, by `reviewReport`; a reply into
-    /// `journal`, which says so when it isn't open. One another version
-    /// made says what to do next, a newer one offering `checkForUpdates`.
+    /// Opens `url`: a report for review, by `reviewReport`, or the file
+    /// a window already reviewing it opened, to bring that window
+    /// forward; a reply into `journal`, which says so when it isn't
+    /// open. One another version made says what to do next, a newer one
+    /// offering `checkForUpdates`.
     static func open(
         _ url: URL, into journal: OpenJournal?, checkForUpdates: (() -> Void)?,
         reviewReport: (URL) -> Void
@@ -46,7 +48,7 @@ enum ReportFiles {
         }
         switch file.kind {
         case .report:
-            reviewReport(url)
+            reviewReport(QuitSaves.shared.reviewedFile(of: file.id) ?? url)
         case .reply:
             guard let journal else {
                 return alert(

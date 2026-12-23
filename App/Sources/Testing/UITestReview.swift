@@ -5,7 +5,8 @@ import Reports
 import SwiftUI
 
 /// UI tests only: opens this week's report for review when the test's menu
-/// command asks; does nothing in a release build.
+/// command asks, or a copy of it as the file panel opens one; does
+/// nothing in a release build.
 struct ReviewsThisWeek: ViewModifier {
     let sharing: ReportSharing
     let journal: Journal
@@ -20,6 +21,17 @@ struct ReviewsThisWeek: ViewModifier {
                 sharing.reviewsThisWeek = false
                 if let url = UITestReview.write(journal: journal, person: person, songs: songs) {
                     openWindow(id: "review", value: url)
+                }
+            }
+            .onChange(of: sharing.reviewsThisWeekFromACopy) { _, asked in
+                guard asked, let person else { return }
+                sharing.reviewsThisWeekFromACopy = false
+                guard
+                    let url = UITestReview.write(journal: journal, person: person, songs: songs),
+                    let copy = UITestReview.copy(of: url)
+                else { return }
+                ReportFiles.open(copy, into: nil, checkForUpdates: nil) {
+                    openWindow(id: "review", value: $0)
                 }
             }
         #else
@@ -85,6 +97,20 @@ struct ReviewsThisWeek: ViewModifier {
             if let written { return written }
             written = makeReport(journal: journal, person: person, songs: songs)
             return written
+        }
+
+        /// A copy of the report at `url`, as another file of it: nil if
+        /// it couldn't be made, which the test reads as no window.
+        static func copy(of url: URL) -> URL? {
+            let copy = FileManager.default.temporaryDirectory.appending(
+                path: "UITestReview-\(UUID().uuidString).practicekit")
+            do {
+                try FileManager.default.copyItem(at: url, to: copy)
+                return copy
+            } catch {
+                // No copy: the test sees no window open, and fails there.
+                return nil
+            }
         }
 
         private static func makeReport(

@@ -131,6 +131,9 @@ struct LibraryCommands: Commands {
             #if DEBUG
                 if UITestLibrary.isActive {
                     Button("Review This Week’s Report") { reportSharing?.reviewsThisWeek = true }
+                    Button("Review This Week’s Report From a Copy") {
+                        reportSharing?.reviewsThisWeekFromACopy = true
+                    }
                     // What only time would do: the practice history's
                     // update, held while the test reads it, goes on.
                     Button("Let the Practice History Update") {

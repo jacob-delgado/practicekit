@@ -56,6 +56,10 @@ final class QuitSaves {
     /// its reply couldn't be kept (``ReviewsAtQuit/closed(_:)``).
     func closed(_ review: ReviewModel) { reviews.closed(review) }
 
+    /// The file the review window showing `report` opened, if a window
+    /// shows it (``ReviewsAtQuit/review(showing:)``).
+    func reviewedFile(of report: UUID) -> URL? { reviews.review(showing: report)?.url }
+
     /// Saves everything, asking before quitting loses anything, failed
     /// saves in `library`'s problems among it; returns whether to quit.
     func mayQuit(library: OpenLibrary) async -> Bool {

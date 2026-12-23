@@ -262,4 +262,42 @@ final class ReportReviewUITests: UITestCase {
         XCTAssertFalse(review.textFields["Your name"].exists)
         XCTAssertTrue(send.isEnabled)
     }
+
+    /// A report opened again from another file of it, a copy sent twice,
+    /// brings its window forward with what is written there, never a
+    /// second window keeping the same reply over the first's.
+    @MainActor
+    func testTheSameReportFromAnotherFileOpensInItsWindow() throws {
+        // Arrange: this week's report open for review, a comment written
+        let app = FixtureLibrary(songs: ["Song A"]).launch()
+        XCTAssertTrue(app.outlines["Songs"].appears(within: 10))
+        app.menuBars.menuBarItems["File"].click()
+        app.menuItems["Review This Week’s Report"].click()
+        let reviews = app.windows.matching(NSPredicate(format: "title BEGINSWITH 'Review'"))
+        let open = reviews.firstMatch.buttons["Comment on All These Days…"]
+        XCTAssertTrue(open.appears(within: 10))
+        open.click()
+        let field = reviews.firstMatch.textFields["Comment on all these days"]
+        XCTAssertTrue(field.appears(within: 5))
+        app.typeText("Lovely tone")
+
+        // The File menu's report commands are the main window's.
+        bringForward(in: app) { self.personMenu(in: app).isHittable }
+
+        // Act: the report opened from a copy of its file
+        app.menuBars.menuBarItems["File"].click()
+        app.menuItems["Review This Week’s Report From a Copy"].click()
+
+        // Assert: its window brought forward, the only one, still holding
+        // what was written
+        XCTAssertTrue(
+            app.windows.element(boundBy: 0).satisfies(within: 5) { $0.title.hasPrefix("Review") },
+            "a review in front")
+        XCTAssertTrue(
+            reviews.element(boundBy: 1).staysAway(for: 3), "no second window on the report")
+        XCTAssertEqual(reviews.count, 1, "one review window on the report")
+        XCTAssertTrue(
+            field.satisfies(within: 5) { ($0.value as? String) == "Lovely tone" },
+            "what was written, still there")
+    }
 }

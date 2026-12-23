@@ -246,4 +246,21 @@ struct ReviewsAtQuitTests {
         // Assert
         #expect(reviews.all.isEmpty)
     }
+
+    @Test func aWindowShowingAReportIsFoundByItsReport() throws {
+        // Arrange: a window on the report, read
+        let opened = try OpenedReport()
+        defer { try? FileManager.default.removeItem(at: opened.root) }
+        var reviews = ReviewsAtQuit()
+        let model = opened.model()
+        model.read()
+
+        // Act
+        reviews.join(model)
+
+        // Assert: found by its report, with the file it opened; no other
+        #expect(reviews.review(showing: opened.report.id) === model)
+        #expect(reviews.review(showing: opened.report.id)?.url == opened.root)
+        #expect(reviews.review(showing: UUID()) == nil)
+    }
 }

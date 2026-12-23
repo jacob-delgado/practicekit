@@ -38,7 +38,8 @@ public final class ReviewModel {
     /// This Mac's copy of the reply as written here, over the one written
     /// before.
     private var writtenHere = WrittenHere.notReadYet
-    @ObservationIgnored private let url: URL
+    /// The report's file, as it was opened.
+    @ObservationIgnored public let url: URL
     @ObservationIgnored private let readReport: (URL) throws -> PracticeReport
     @ObservationIgnored private let drafts: ReplyDrafts?
 

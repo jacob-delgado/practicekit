@@ -25,6 +25,13 @@ public struct ReviewsAtQuit {
     /// windows closed that it holds.
     public var all: [ReviewModel] { showing + closed }
 
+    /// The open window's reply to `report`, once read, if one shows it:
+    /// the report opened again from another file of it comes to that
+    /// window, as a second would keep its reply over the first's.
+    public func review(showing report: UUID) -> ReviewModel? {
+        showing.first { $0.report?.id == report }
+    }
+
     /// `review`, a review window's reply, takes part in Quit while its
     /// window is open; joined once its report is read, it lets go of a
     /// closed window's same reply.
