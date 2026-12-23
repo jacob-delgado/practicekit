@@ -303,7 +303,9 @@ recorded, never listed, played, changed or sent for anyone else.
   `RigLooper` runs its own render and capture blocks with the host times
   a device would give them (`renderOffline(frames:atHostTime:)`,
   `receiveOffline(_:atHostTime:)`), as its capture is placed by them
-  (`RigLooperTests`).
+  (`RigLooperTests`). A rig plays on an engine in manual rendering mode
+  (`RigPlayer(engine:)`, a `package` seam), which opens no device: it
+  connects, starts and stops as on the Mac's devices (`RigPlayerTests`).
 - **The looper's UI tests drive a stand-in.** Under UI test there is no
   engine, so `LooperModel` renders a `LoopTrack` itself and takes up the
   rig's stops as `LooperShared`'s render block does; `RigLooper`'s own
@@ -324,7 +326,7 @@ recorded, never listed, played, changed or sent for anyone else.
   blocks carry no host time (no take anchor is published), and recording
   offline records silence from where the song plays once the take began:
   the position, or where a seek since moved it, as Play's own jump does.
-  No test opens the speakers or an input (`.speakers`, `RigPlayer`,
+  No test opens the speakers or an input (`.speakers`, `RigPlayer()`,
   `LiveInput`); CI has none.
 
 ## Explicit state machines

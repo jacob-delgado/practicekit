@@ -43,7 +43,7 @@ public final class RigLooper {
     public var beat: Int { shared.beat.load(ordering: .relaxed) }
 
     /// Frames between the guitar being played and reaching the looper.
-    var latencyFrames: Int {
+    package var latencyFrames: Int {
         get { shared.latencyFrames.load(ordering: .relaxed) }
         set { shared.latencyFrames.store(newValue, ordering: .relaxed) }
     }

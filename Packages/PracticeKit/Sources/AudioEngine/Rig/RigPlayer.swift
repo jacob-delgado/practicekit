@@ -12,7 +12,7 @@ public final class RigPlayer {
         case noInput
     }
 
-    private let engine = AVAudioEngine()
+    private let engine: AVAudioEngine
     private let chain = RigChain()
     private let meter = LevelMeter()
     /// The input's format the rig is connected at; nil until its first
@@ -43,7 +43,14 @@ public final class RigPlayer {
     public private(set) var isRunning = false
 
     /// A player; nothing is heard until ``start()``.
-    public init() {
+    public convenience init() {
+        self.init(engine: AVAudioEngine())
+    }
+
+    /// A player on `engine`: for tests, one in manual rendering mode, which
+    /// plays with no sound device.
+    package init(engine: AVAudioEngine) {
+        self.engine = engine
         devices = DeviceChangeObserver(engine: engine) { [weak self] in
             self?.devicesChanged()
         }
@@ -84,24 +91,26 @@ public final class RigPlayer {
         chain.apply(rig)
         if passesThrough { chain.passThrough(true, otherwise: rig) }
         Self.requestLowLatency(engine)
+        // On the devices there are now, before the first block reads it:
+        // the output can change, to AirPods or a display, while the
+        // input's format doesn't.
+        looper?.latencyFrames = latencyFrames()
         try engine.start()
         isRunning = true
     }
 
     /// Connects `input` through the rig to the output, with its meter, at
     /// `format`: at the first start, and after the devices changed to
-    /// another format. A looper attached before captures from here on, its
-    /// latency measured on the devices there are now.
+    /// another format. A looper attached before captures from here on.
     private func connect(_ input: AVAudioInputNode, at format: AVAudioFormat) {
         chain.connect(from: input, to: engine.mainMixerNode, in: engine, format: format)
         // The meter tapped at the format before, if any: one tap a bus.
         input.removeTap(onBus: 0)
         input.installTap(onBus: 0, bufferSize: 512, format: format, block: meter.tap())
         connectedFormat = format
-        guard let looper else { return }
+        guard looper != nil else { return }
         disconnectCapture()
         connectCapture(wet: looperWet)
-        looper.latencyFrames = latencyFrames()
     }
 
     /// The input's and the output's latency together, in the input's
