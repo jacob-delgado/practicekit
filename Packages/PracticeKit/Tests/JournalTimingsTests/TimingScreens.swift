@@ -46,9 +46,8 @@ struct TimingScreens {
     let calendar = TimingSeed.calendar
 
     /// Every screen timed, in the table's order: Ana's at noon on the day
-    /// timed, her start again at fewer sessions on her song, the writes
-    /// that fold her days afresh, Sam's Today, and the update of Ana's
-    /// practice history, then of Sam's.
+    /// timed, the writes that fold her days afresh, Sam's Today, and the
+    /// update of Ana's practice history, then of Sam's.
     static func all(_ shape: Shape) -> [Screen] {
         let (ana, sam) = (shape.ana, shape.sam)
         let today = { (scene: Scene) in
@@ -61,16 +60,13 @@ struct TimingScreens {
                 try $0.one { try $0.sessionStart() }
             }
         }
-        let starts = shape.anaEarlier.map {
-            start("A session's start, \($0.sessionsOnSong) sessions on its song", $0)
-        }
         return [today(ana)]
             + [
                 Screen(name: "Today's refresh, short plans", scene: sam) {
                     try await $0.todayRefresh()
                 },
                 start("A session's start", ana),
-            ] + starts + [
+            ] + [
                 Screen(name: "A step passing", scene: ana) {
                     try $0.stepPassing()
                 }
