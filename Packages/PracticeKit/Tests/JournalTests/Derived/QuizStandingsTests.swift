@@ -136,6 +136,25 @@ struct QuizStandingsTests {
         #expect(try journal.quizStandings(of: sam, days: Self.days).isEmpty)
     }
 
+    /// A read of the standings runs in a context of its own, which holds
+    /// only what is saved: read into the writing context, a long range's
+    /// rows would stay there, and every save after would pay for each.
+    @Test func aStandingsReadSeesOnlyWhatIsSaved() throws {
+        // Arrange: a read armed to run as the day's end is about to be
+        // saved
+        let probe = QuizRecallTests.ReadBeforeSaving()
+        let journal = try Journal.inMemory(beforeSaving: { try probe.run() })
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let quiz = try Self.quiz([Self.answer(0)], for: sam, daysAfter: 0, in: journal)
+        probe.read = { try !journal.quizStandings(of: sam, days: Self.days).isEmpty }
+
+        // Act
+        try journal.endQuiz(quiz, early: false, at: quiz.startedAt + 600)
+
+        // Assert
+        #expect(probe.saw == [false])
+    }
+
     @Test func aLateAnswerMovesEveryDayAfterItsOwn() throws {
         // Arrange: three days ended, each a right answer about chords
         let journal = try Journal.inMemory()

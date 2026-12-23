@@ -62,6 +62,30 @@ struct DaySummaryTests {
         #expect(try journal.invariantViolations() == [])
     }
 
+    /// A read of the summaries runs in a context of its own, which holds
+    /// only what is saved: read into the writing context, a long range's
+    /// rows would stay there, and every save after would pay for each.
+    @Test func aSummaryReadSeesOnlyWhatIsSaved() throws {
+        // Arrange: a read armed to run as the session's end is about to
+        // be saved
+        let probe = QuizRecallTests.ReadBeforeSaving()
+        let journal = try Journal.inMemory(knowing: songA, beforeSaving: { try probe.run() })
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let session = try DaySummaryFixture.start(songA, for: sam, in: journal)
+        var played = DaySummaryFixture.Reps(
+            step: try #require(session.orderedSteps.first), journal: journal)
+        try played.rep(atBPM: 80)
+        probe.read = {
+            try !journal.daySummaries(of: sam, days: Self.day...Self.day).songs.isEmpty
+        }
+
+        // Act
+        try DaySummaryFixture.end(session, in: journal)
+
+        // Assert
+        #expect(probe.saw == [false])
+    }
+
     @Test func aReviewOfAnotherSongIsThatSongsDayRunThroughAlone() throws {
         // Arrange: Song A's session, whose one step reviews Song B, its
         // run through kept

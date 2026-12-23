@@ -4,9 +4,11 @@ import SwiftData
 
 extension Journal {
     /// `person`'s ended quiz days on `days`, each with every topic's
-    /// standing at its end and how many answers it holds, as kept. A few
-    /// rows, through the (person, day) index and the days' ids, never the
-    /// answers.
+    /// standing at its end and how many answers it holds, as saved. A few
+    /// rows a day, through the (person, day) index and the days' ids,
+    /// never the answers; read in a context of their own, so a long
+    /// range's rows never stay in the writing context, where every save
+    /// pays for each.
     /// Throws ``Failure/derivedFactsUpdating`` while they are rebuilt.
     public func quizStandings(
         of person: Person, days: ClosedRange<DayNumber>
@@ -14,13 +16,14 @@ extension Journal {
         try checkDerivedFactsCurrent(of: person)
         let personID = person.persistentModelID
         let (first, last) = (days.lowerBound.rawValue, days.upperBound.rawValue)
-        let quizDays = try context.fetch(
+        let reading = readingContext()
+        let quizDays = try reading.fetch(
             FetchDescriptor<QuizDay>(
                 predicate: #Predicate {
                     $0.person.persistentModelID == personID && $0.dayValue >= first
                         && $0.dayValue <= last && $0.endedAt != nil
                 }))
-        let rows = try Self.standingRows(of: quizDays, in: context)
+        let rows = try Self.standingRows(of: quizDays, in: reading)
         return Dictionary(
             quizDays.map { ($0.day, $0.facts(rows[$0.persistentModelID] ?? [])) },
             uniquingKeysWith: { first, _ in first })
