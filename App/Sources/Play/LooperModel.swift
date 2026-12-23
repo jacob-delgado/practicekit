@@ -109,7 +109,7 @@ final class LooperModel {
     func start() {
         guard !isOn else { return }
         if !play.isPlaying { play.toggle() }
-        guard play.isPlaying else { return }
+        guard play.isPlaying else { return sayWhyItCantStart() }
         notice = nil
         backEnd = intoTheRig()
         do {
@@ -119,7 +119,7 @@ final class LooperModel {
             // Play saying why: the looper stays out, as it was.
             leaveTheRig()
             if engagement == .off { empty() }
-            return
+            return sayWhyItCantStart()
         }
         sendBacking()
         sendControl()
@@ -230,6 +230,15 @@ extension LooperModel {
                 track.rigStopped(recordsAsked: control.record)
             }
         }
+    }
+
+    /// Says to VoiceOver why Start Looper left the looper off, each time:
+    /// shown under the button, which keeps its focus, the reason may not
+    /// change from one press to the next, so nothing else is heard.
+    private func sayWhyItCantStart() {
+        guard let rigProblem else { return }
+        let why = rigProblem.sentence(turnOn: turnOn(by: "Start Looper"))
+        AccessibilityNotification.Announcement("Looper can't start. \(why)").post()
     }
 
     /// Lets the looper and its layers go.
