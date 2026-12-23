@@ -76,21 +76,26 @@ struct LibrarySwitchQuestionTests {
         #expect(question.escapeChoice == nil)
     }
 
-    @Test func aTakeStillBeingSavedIsWaitedFor() {
+    /// One take or several, counted in the title and named in the text.
+    @Test(arguments: [
+        (1, "A take is still being saved", "it"),
+        (2, "2 takes are still being saved", "they"),
+    ])
+    func takesStillBeingSavedAreWaitedFor(count: Int, title: String, they: String) {
         // Arrange
         let question = LeavingQuestion(
-            .choosingAnotherLibrary, takesSaving: [UUID()], everythingElseIsSaved: true,
-            phase: .afterEnding(accepted: Self.nothing))
+            .choosingAnotherLibrary, takesSaving: Set((0..<count).map { _ in UUID() }),
+            everythingElseIsSaved: true, phase: .afterEnding(accepted: Self.nothing))
 
         // Act
         let answers = question.choices.map(\.answer)
 
         // Assert
-        #expect(question.title == "A take is still being saved")
+        #expect(question.title == title)
         #expect(
             question.text
-                == "If you choose another library now and it can't be saved, you won't be told."
-                + "\n\nEverything else is saved.")
+                == "If you choose another library now and \(they) can't be saved, you won't be "
+                + "told.\n\nEverything else is saved.")
         #expect(answers == [.tryAgain, .leave])
         #expect(question.choices.map(\.title) == ["Wait", "Choose Anyway"])
     }
