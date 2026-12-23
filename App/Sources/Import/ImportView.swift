@@ -79,6 +79,8 @@ struct ImportView: View {
                         ImportRow(
                             item: item,
                             preview: item.status.isImported ? model.previews[item.id] : nil,
+                            matchYourTuner: model.matchesTuner[item.id].map { $0 ? .on : .off }
+                                ?? .notKnownYet,
                             separator: separator, mixesGoToTheTrash: model.libraryHasTrash,
                             stop: { model.stop(item.id) }, remove: { model.remove(item.id) },
                             importAgain: { model.importAgain(item.id) },
