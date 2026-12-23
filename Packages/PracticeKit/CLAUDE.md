@@ -25,7 +25,9 @@ established Swift practice, change the rule. Departures worth naming:
   A cycle means a type is in the wrong module.
 - **`public` is a decision.** Expose the smallest API the app needs; every
   `public` declaration has a doc comment (swift-format
-  `AllPublicDeclarationsHaveDocumentation`).
+  `AllPublicDeclarationsHaveDocumentation`). A seam only tests use (a
+  looper driven with no device, `RigLooper.renderOffline`) is `package`:
+  the test target, in this package, sees it, and the app doesn't.
 - **Third-party code** (Signalsmith Stretch, LAME) enters through a small C
   or C++ target with a minimal C interface, wrapped by a Swift type that owns
   it. Vendored sources live in `ThirdParty/` at a pinned version with their
@@ -61,8 +63,8 @@ established Swift practice, change the rule. Departures worth naming:
 ## Tests
 
 - `Tests/<Module>Tests/`, Swift Testing, one suite per type or behavior.
-- Black-box through the public API; the test target imports the module
-  plainly.
+- Black-box through the public API, and the `package` seams made for
+  tests; the test target imports the module plainly.
 - A rule is unit tested here, never left to a UI test, which takes CI
   over half an hour and runs only on a pull request onto `main`; a UI
   test checks what the app adds (`App/CLAUDE.md`, *What a UI test is
