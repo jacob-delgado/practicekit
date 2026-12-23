@@ -1,9 +1,10 @@
 import Metronome
 import Testing
 
-/// The metronome crossing a tempo where it spaces its clicks otherwise
-/// (``ClickSpacing``) while it plays: the bar and beat carry on.
-struct ClickTrackSpacingTests {
+/// The metronome's settings changed while it plays: crossing a tempo
+/// where it spaces its clicks otherwise (``ClickSpacing``), or into
+/// another time signature, the bar and beat carry on.
+struct ClickTrackChangeTests {
     private static let rate = 48_000.0
 
     /// No count-in, 4/4, at `bpm`.
@@ -74,6 +75,63 @@ struct ClickTrackSpacingTests {
         // Assert: on from where it was, every other beat landing on the
         // bar's first and third, a beat late after an odd one
         #expect(heard.prefix(next.count).map { [$0.bar, $0.beat] } == next)
+    }
+
+    /// From a time signature to another after some beats: the bar
+    /// carries on, and the beat where the new bar has it, else the next
+    /// bar starts, so the gap click's bars stay where they were.
+    @Test(arguments: [
+        (
+            Meter(beats: 4, noteValue: 4), Meter(beats: 3, noteValue: 4), 6,
+            [[1, 2], [2, 0], [2, 1]]
+        ),
+        (
+            Meter(beats: 4, noteValue: 4), Meter(beats: 3, noteValue: 4), 7,
+            [[2, 0], [2, 1], [2, 2]]
+        ),
+        (
+            Meter(beats: 3, noteValue: 4), Meter(beats: 4, noteValue: 4), 7,
+            [[2, 1], [2, 2], [2, 3]]
+        ),
+        (
+            Meter(beats: 4, noteValue: 4), Meter(beats: 6, noteValue: 8), 6,
+            [[2, 0], [2, 1], [3, 0]]
+        ),
+    ])
+    func aNewTimeSignatureKeepsTheBar(
+        from meter: Meter, to newMeter: Meter, after played: Int, next: [[Int]]
+    ) {
+        // Arrange: `played` beats in `meter`, the next one just due
+        var track = Self.track(meter, bpm: 120)
+        _ = Self.beats(of: &track, seconds: 0.5 * (Double(played) - 0.5))
+        var settings = Self.settings(bpm: 120)
+        settings.setMeter(newMeter)
+
+        // Act
+        track.apply(settings)
+        let heard = Self.beats(of: &track, seconds: 0.5 * 6)
+
+        // Assert
+        #expect(heard.prefix(next.count).map { [$0.bar, $0.beat] } == next)
+    }
+
+    /// Eighths in 4/4 at 120 BPM, beat 4's "and" still to come, into 3/4:
+    /// it ends the bar, and the next bar starts on the beat after it.
+    @Test func aShorterBarMidBeatEndsWithThatBeatsClicks() {
+        // Arrange: bar 2's beat 4 just played, its "and" to come
+        var track = Self.track(Meter(beats: 4, noteValue: 4), bpm: 120, clicksPerBeat: 2)
+        _ = Self.beats(of: &track, seconds: 0.5 * 7.2)
+        var settings = Self.settings(bpm: 120)
+        settings.setMeter(Meter(beats: 3, noteValue: 4))
+        settings.clicksPerBeat = 2
+
+        // Act
+        track.apply(settings)
+        let heard = Self.beatsAndFrames(of: &track, seconds: 0.5 * 3)
+
+        // Assert: bar 3's one where beat 5 would have been
+        #expect(heard.prefix(2).map { [$0.beat.bar, $0.beat.beat] } == [[2, 0], [2, 1]])
+        #expect(abs(Double(heard[0].frame) - Self.rate * 0.4) <= 1)
     }
 
     /// 3/4 or 5/4 at 260 BPM, every other beat: the bar's one is clicked
