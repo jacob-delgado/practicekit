@@ -874,16 +874,21 @@ left out. The pause says why in the top button's words, what it kept,
 and how to go on: turned off, "Paused while the amp is off. Your 2
 layers are kept. Turn the amp on to keep looping." ("…the sound…" with
 *My Pedal's Sound*; "The layer being recorded wasn't kept." when one
-was left out; "…to record." with none kept), beside a button that does
-what the top button does, under its title (*Turn Amp On*); a rig that
-can't play says its problem ("Paused: your guitar's sound stopped.",
-"Paused: PracticeKit isn't allowed to use the microphone."); after the
-devices changed, "Paused: your Mac's sound devices changed. Your 2
-layers are kept. Choose Turn Amp On to keep looping." (or "Put on
-headphones, then choose Turn Amp On."), beside *Turn Amp On*; otherwise
-it points
-to the note at the top of Play, which says what puts it right, with no
-button that would only fail again. VoiceOver hears it as it pauses
+was left out; "…to record." with none kept), over a button that does
+what the top button does, under its title (*Turn Amp On*). A rig that
+can't play says its problem and what puts it right in the words of
+Play's note, out of sight at the page's top, over buttons of its own:
+the one that opens the settings that put it right, where there is one,
+and *Turn Amp On*. "Paused: your guitar's sound stopped. Your 2 layers
+are kept. Check that your guitar or microphone is still connected, then
+choose Turn Amp On."; "Paused: PracticeKit isn't allowed to use the
+microphone. Allow PracticeKit in Privacy & Security settings, then
+choose Turn Amp On." over *Open Privacy Settings*; "Paused: no sound
+input is connected. … Connect your guitar or a microphone to your Mac,
+choose it in Sound settings, then choose Turn Amp On." over *Open Sound
+Settings*; after the devices changed, "Paused: your Mac's sound devices
+changed. … Choose Turn Amp On to keep looping." (or "Put on headphones,
+then choose Turn Amp On."). VoiceOver hears it as it pauses
 ("Looper paused: the amp is off. Your layers are kept."). *Stop
 Looper*, a Play Along, or leaving Play stops it as a hardware looper's
 Stop does, keeping its layers: out of the rig, "Looper: stopped",

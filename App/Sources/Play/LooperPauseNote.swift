@@ -1,12 +1,11 @@
 import SwiftUI
 
-/// Why the looper is paused, what it kept, and the way on: beside a pause
-/// with the amp off, or the sound devices changed, the button that turns
-/// it on, as Play's top button does; for a rig that can't play, a pointer
-/// to Play's note at its top, which says what puts it right, as a button
-/// here would only fail again.
-/// As that button fails, it goes, and VoiceOver's focus moves to the
-/// sentence, which reads the new reason, rather than to nowhere.
+/// Why the looper is paused, what it kept, and the way on, with its own
+/// buttons, as Play's note at the page's top is out of sight from here:
+/// the one that opens the settings that put a problem right, where it
+/// has one, and the one that turns the rig on, as Play's top button does.
+/// As that button fails, VoiceOver's focus moves to the sentence, which
+/// reads the new reason, rather than staying on a press that did nothing.
 struct LooperPauseNote: View {
     let reason: LooperModel.PauseReason
     let droppedLayer: Bool
@@ -19,13 +18,17 @@ struct LooperPauseNote: View {
     var turnOnsRefused = 0
 
     @AccessibilityFocusState private var sentenceFocused: Bool
+    @Environment(\.openURL) private var openURL
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 12) {
+        VStack(alignment: .leading, spacing: 8) {
             Text(reason.sentence(droppedLayer: droppedLayer, layers: layers, turnOn: turnOn))
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityFocused($sentenceFocused)
-            if reason.offersTurnOn {
+            HStack(spacing: 12) {
+                if let settings = reason.settings {
+                    Button(settings.title) { openURL(settings.url) }
+                }
                 Button(turnOn.title, action: turnRigOn)
             }
         }
@@ -36,13 +39,12 @@ struct LooperPauseNote: View {
 }
 
 extension LooperModel.PauseReason {
-    /// Whether turning the rig on goes on from it: the amp turned off, or
-    /// the sound devices changed, where it plays on the new ones; for any
-    /// other reason it would only fail again.
-    var offersTurnOn: Bool {
+    /// The System Settings pane that puts the reason right, and the
+    /// button that opens it; nil when turning the rig on is all it takes.
+    var settings: (title: String, url: URL)? {
         switch self {
-        case .turnedOff, .cantPlay(.devicesChanged): true
-        case .cantPlay: false
+        case .turnedOff: nil
+        case .cantPlay(let problem): problem.settings
         }
     }
 
@@ -74,19 +76,24 @@ extension LooperModel.PauseReason {
             paused, droppedLayer ? Self.leftOut : nil, kept, goOn(layers: layers, turnOn: turnOn))
     }
 
-    /// How to go on from the pause: "Turn the amp on to keep looping.",
-    /// or after the devices changed, Play's note's own words.
+    /// How to go on from the pause, in the words of Play's note for the
+    /// same problem: "Turn the amp on to keep looping.", "Check that your
+    /// guitar or microphone is still connected, then choose Turn Amp On."
     private func goOn(layers: Int, turnOn: InputProblem.TurnOn) -> String {
         let toDo = layers > 0 ? "keep looping" : "record"
-        switch self {
+        let then = "then choose \(turnOn.title)."
+        return switch self {
         case .turnedOff:
-            return "Turn the \(turnOn.switchName.lowercased()) on to \(toDo)."
+            "Turn the \(turnOn.switchName.lowercased()) on to \(toDo)."
         case .cantPlay(.devicesChanged):
-            return turnOn.needsHeadphones
-                ? "Put on headphones, then choose \(turnOn.title)."
-                : "Choose \(turnOn.title) to \(toDo)."
-        case .cantPlay:
-            return "The note at the top of Play says what to do."
+            turnOn.needsHeadphones
+                ? "Put on headphones, \(then)" : "Choose \(turnOn.title) to \(toDo)."
+        case .cantPlay(.inputStopped):
+            "Check that your guitar or microphone is still connected, \(then)"
+        case .cantPlay(.noInput):
+            "Connect your guitar or a microphone to your Mac, choose it in Sound settings, \(then)"
+        case .cantPlay(.microphoneNotAllowed):
+            "Allow PracticeKit in Privacy & Security settings, \(then)"
         }
     }
 
@@ -143,6 +150,15 @@ extension LooperModel.PauseReason {
     LooperPauseNote(
         reason: .cantPlay(.devicesChanged), droppedLayer: false, layers: 2,
         turnOn: .init(title: "Turn Amp On", needsHeadphones: true), turnRigOn: {}
+    )
+    .frame(width: 560, alignment: .leading)
+    .padding()
+}
+
+#Preview("Paused, no sound input") {
+    LooperPauseNote(
+        reason: .cantPlay(.noInput), droppedLayer: true, layers: 4,
+        turnOn: .init(title: "Turn Amp On"), turnRigOn: {}
     )
     .frame(width: 560, alignment: .leading)
     .padding()
