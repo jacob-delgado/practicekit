@@ -1,8 +1,9 @@
 import Foundation
 import SwiftData
 
-/// The rules of the day summaries: one row for each key, the faces their
-/// columns keep, and every row what its person's ended sessions fold to.
+/// The rules of the derived rows: the day summaries' one row for each
+/// key and the faces their columns keep, and every derived row or column
+/// what its person's ended sessions fold to.
 extension Journal {
     static var summaryRules: [InvariantRule] {
         [
@@ -21,7 +22,35 @@ extension Journal {
             summariesMatchTheirSessions("SongDaySummary") { $0.songs.count },
             summariesMatchTheirSessions("SectionDaySummary") { $0.sections.count },
             sectionDayOfItsSong,
+            reviewFactsMatchTheirRuns,
         ]
+    }
+
+    /// Each song's progress keeps what its person's runs through of it,
+    /// in every ended session, fold to from scratch, read whole. Walks
+    /// every person's history, but for someone being removed.
+    private static var reviewFactsMatchTheirRuns: InvariantRule {
+        InvariantRule(name: "derived SongProgress", walksRows: true) { context in
+            let removed = try context.fetch(FetchDescriptor<RemovedPerson>()).map(\.id)
+            let people = try context.fetch(
+                FetchDescriptor<Person>(predicate: #Predicate { !removed.contains($0.id) }))
+            return try people.reduce(0) { count, person in
+                let personID = person.persistentModelID
+                let sessions = try withReps(endedSessions(of: personID, on: .ever), in: context)
+                let runs = Dictionary(
+                    grouping: RunFacts.oldestFirst(in: sessions.flatMap(\.orderedSteps)),
+                    by: \.song)
+                let rows = try context.fetch(
+                    FetchDescriptor<SongProgress>(
+                        predicate: #Predicate { $0.person.persistentModelID == personID }))
+                return count
+                    + rows.count { row in
+                        ReviewFold.fromScratch(
+                            newestFirst: (runs[row.songID] ?? []).reversed(),
+                            since: row.cameIntoCanPlayAt) != row.reviewFacts
+                    }
+            }
+        }
     }
 
     /// A section's summary names a section of its song, retired or not:

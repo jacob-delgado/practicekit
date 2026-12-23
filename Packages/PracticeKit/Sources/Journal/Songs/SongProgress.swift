@@ -34,6 +34,13 @@ public final class SongProgress {
     public internal(set) var cameIntoCanPlayAt: Date?
     /// When the status last changed.
     public internal(set) var changedAt = Date.now
+    /// When the whole song was last reviewed in an ended session, since
+    /// it came into Can play; nil if it wasn't. Derived: only
+    /// ``apply(_:)`` sets it.
+    public private(set) var lastWholeReviewAt: Date?
+    /// How many of those latest whole reviews stopped before the end, in
+    /// a row. Derived: only ``apply(_:)`` sets it.
+    public private(set) var wholeReviewsStoppedInARow = 0
 
     /// `person`'s progress on `song`.
     init(person: Person, song: SongRecord, status: Status, at date: Date) {
@@ -52,10 +59,25 @@ public final class SongProgress {
 
     /// The song.
     public var songID: SongID { song.songID }
+
+    /// Its whole reviews since the song came into Can play, as kept.
+    public var reviewFacts: ReviewFacts {
+        ReviewFacts(
+            lastWholeReviewAt: lastWholeReviewAt, stoppedInARow: wholeReviewsStoppedInARow)
+    }
+
+    /// Keeps `facts` as its whole reviews: the one write of its derived
+    /// columns, which leaves them be when they're kept already.
+    func apply(_ facts: ReviewFacts) {
+        guard facts != reviewFacts else { return }
+        lastWholeReviewAt = facts.lastWholeReviewAt
+        wholeReviewsStoppedInARow = facts.stoppedInARow
+    }
 }
 
 /// Where a person has placed each song: each one's status and when it
-/// reached it, and when each they can play came into Can play.
+/// reached it, when each they can play came into Can play, and how its
+/// whole reviews since went.
 public struct SongPlaces: Equatable, Sendable {
     /// The status of every song they placed.
     public let statuses: [SongID: SongProgress.Status]
@@ -65,6 +87,9 @@ public struct SongPlaces: Equatable, Sendable {
     /// When each song they can play came into Can play: from outside it,
     /// the latest time; moved within it, when it first came.
     public let canPlayDates: [SongID: Date]
+    /// Each song's whole reviews since it came into Can play, in ended
+    /// sessions, as kept.
+    public let reviews: [SongID: ReviewFacts]
 
     /// The places `rows`, one person's, say: a song's first row where
     /// there are more.
@@ -72,16 +97,19 @@ public struct SongPlaces: Equatable, Sendable {
         var statuses: [SongID: SongProgress.Status] = [:]
         var statusDates: [SongID: Date] = [:]
         var canPlayDates: [SongID: Date] = [:]
+        var reviews: [SongID: ReviewFacts] = [:]
         for row in rows {
             let song = row.songID
             guard statuses[song] == nil else { continue }
             statuses[song] = row.status
             statusDates[song] = row.changedAt
             if row.status.canPlay { canPlayDates[song] = row.cameIntoCanPlayAt }
+            reviews[song] = row.reviewFacts
         }
         self.statuses = statuses
         self.statusDates = statusDates
         self.canPlayDates = canPlayDates
+        self.reviews = reviews
     }
 }
 

@@ -4,10 +4,10 @@ import PracticeVocabulary
 import Testing
 
 /// Seeded random histories of every write that changes what a day's
-/// summaries fold from, each kept through the journal's own writes: the
-/// summaries stay what a fold of their sessions gives (the derived rules
-/// after every save and at the end), and say what the shipped readers of
-/// the history say. A failing seed is named in the test's arguments, so
+/// summaries or a song's reviews fold from, each kept through the
+/// journal's own writes: the summaries and the review facts stay what a
+/// fold of their sessions gives (the derived rules after every save and
+/// at the end), and say what the shipped readers of the history say. A failing seed is named in the test's arguments, so
 /// it replays as it failed. `JOURNAL_PROPERTY_SEEDS=500 just test` runs
 /// that many seeds instead of the default few.
 @MainActor
@@ -25,13 +25,23 @@ struct DaySummaryPropertyTests {
         // Arrange
         var history = try RandomHistory(seed: seed)
 
-        // Act
+        // Act: write at random
         try history.write(RandomHistory.writes)
 
-        // Assert
+        // Assert: summaries as shipped
         #expect(try history.journal.invariantViolations() == [])
         for person in history.people {
             #expect(try history.summarizedLines(of: person) == history.shippedLines(of: person))
+        }
+
+        // Act: end the rest, as the app's next open does
+        try history.journal.endUnfinishedSessions(startedBefore: .distantFuture)
+
+        // Assert: summaries and reviews as shipped
+        #expect(try history.journal.invariantViolations() == [])
+        for person in history.people {
+            #expect(try history.summarizedLines(of: person) == history.shippedLines(of: person))
+            #expect(try history.keptReviews(of: person) == history.shippedReviews(of: person))
         }
     }
 }

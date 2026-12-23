@@ -126,7 +126,8 @@ extension Journal {
     /// ended, and what its run `measured`, the seconds it spent paused and
     /// tuning and each step's time where it is known. A session ends once:
     /// ended again, it throws ``Failure/sessionEnded`` and stays as it
-    /// ended. Its day's summaries are folded afresh in the same save.
+    /// ended. Its day's summaries are folded afresh in the same save, and
+    /// its whole reviews counted on in each song's progress.
     /// Once kept, tells of the time it added to its song
     /// (``songTimeChanged``).
     public func end(
@@ -147,6 +148,7 @@ extension Journal {
                 }
             }
             try rederive(session.person, on: [session.day])
+            try countReviews(endedWith: session)
         }
         tellOf(SongTimeChange(endOf: session).map { [$0] } ?? [])
     }
@@ -154,7 +156,9 @@ extension Journal {
     /// Keeps that step `order` of `session` works on `item` after all: a
     /// scale changed in its step. Once the step has runs, they stay what
     /// they were played on, so the step is left on no one item. A step of
-    /// a session that has ended folds its day's summaries afresh.
+    /// a session that has ended folds its day's summaries afresh, and a
+    /// review moved off a song or onto one counts both songs' whole
+    /// reviews afresh.
     public func change(
         stepAt order: Int, of session: PracticeSession, to item: PracticeItem?
     ) throws {
@@ -162,8 +166,13 @@ extension Journal {
             guard let step = session.orderedSteps.first(where: { $0.order == order }) else {
                 return
             }
+            let reviewed = step.reviewedSong
             try keep(step.orderedReps.isEmpty ? item : nil, in: step)
             try rederiveIfEnded(session)
+            guard session.endedAt != nil, step.reviewedSong != reviewed else { return }
+            for song in [reviewed, step.reviewedSong].compactMap(\.self) {
+                try refreshReviewFacts(of: song, for: session.person)
+            }
         }
     }
 
@@ -173,7 +182,8 @@ extension Journal {
     /// was practiced counts, its tuning the span of its Tune steps
     /// (``PracticeSession/tuningSeconds``); no step is paced. They end
     /// oldest first, by their starts, as sessions ended one at a time
-    /// would, each day's summaries folded afresh as each ends. Returns how
+    /// would, each day's summaries folded afresh and its whole reviews
+    /// counted on as each ends. Returns how
     /// many it ended, once kept telling of the time each added to its
     /// song, in that order (``songTimeChanged``).
     @discardableResult
@@ -195,6 +205,7 @@ extension Journal {
                 session.tuningSeconds = session.tuningByItsSteps(
                     endingAt: last, pausedSeconds: session.pausedSeconds)
                 try rederive(session.person, on: [session.day])
+                try countReviews(endedWith: session)
             }
             return open
         }

@@ -3,17 +3,25 @@ import PracticeVocabulary
 import SwiftData
 
 extension Journal {
-    /// Debug builds' check of a write before it saves: each person's day
-    /// the write changed an input of, by a row it inserted or changed (a
-    /// rep, a run through, a step or an ended session's own row, or a
-    /// summary itself), is folded afresh from its rows and compared with
-    /// its summaries, speeds to a billionth. A day whose summaries differ
-    /// fails the write (``Failure/derivedFactsNotKept``): a write into an
-    /// ended session that skipped its recompute. It never writes, and
-    /// leaves out anyone being removed.
+    /// Debug builds' check of a write before it saves: each derived fact
+    /// the write changed an input of, by a row it inserted or changed, is
+    /// folded afresh from its rows and compared with what is kept. One
+    /// that differs fails the write (``Failure/derivedFactsNotKept``): a
+    /// write into an ended session that skipped its recompute. It never
+    /// writes, and leaves out anyone being removed.
     func checkDerivedFactsKept() throws {
+        let touched = context.insertedModelsArray + context.changedModelsArray
+        try checkDaySummariesKept(touchedBy: touched)
+        try checkReviewFactsKept(touchedBy: touched)
+    }
+
+    /// Each person's day `models` change an input of (a rep, a run
+    /// through, a step or an ended session's own row, or a summary
+    /// itself), folded afresh and compared with its summaries, speeds to
+    /// a billionth.
+    private func checkDaySummariesKept(touchedBy models: [any PersistentModel]) throws {
         var touched: [PersistentIdentifier: (person: Person, days: Set<DayNumber>)] = [:]
-        for model in context.insertedModelsArray + context.changedModelsArray {
+        for model in models {
             guard let (person, day) = Self.summaryDay(touchedBy: model) else { continue }
             touched[person.persistentModelID, default: (person, [])].days.insert(day)
         }
@@ -49,6 +57,79 @@ extension Journal {
 
     private static func endedDay(of session: PracticeSession) -> (Person, DayNumber)? {
         session.endedAt == nil ? nil : (session.person, session.day)
+    }
+
+    /// Each person's song whose whole reviews `models` change an input
+    /// of, its progress folded afresh and compared with what it keeps: a
+    /// run through, or a review step, of an ended session, the song a
+    /// step reviewed before this write too; an ended session, for every
+    /// song it kept a run through of; and a song's progress itself.
+    private func checkReviewFactsKept(touchedBy models: [any PersistentModel]) throws {
+        var touched: Set<ReviewedSong> = []
+        for model in models { touched.formUnion(try reviewedSongs(touchedBy: model)) }
+        guard !touched.isEmpty else { return }
+        let removed = Set(try idsOfPeopleRemoved())
+        for key in touched where !removed.contains(key.personUUID) {
+            for progress in try progressRows(ofSong: key.song, for: key.person) {
+                guard try reviewFactsFromScratch(of: progress) != progress.reviewFacts else {
+                    continue
+                }
+                throw Failure.derivedFactsNotKept(
+                    "the review facts of person \(key.personUUID) on song \(progress.songID.uuid)")
+            }
+        }
+    }
+
+    /// The people's songs whose review facts `model` is an input of.
+    private func reviewedSongs(touchedBy model: any PersistentModel) throws -> [ReviewedSong] {
+        switch model {
+        case let run as RunThroughRecord:
+            return ReviewedSong.reviewed(in: [run.rep.step])
+        case let step as SessionStep where step.kind == .review:
+            return ReviewedSong.reviewed(in: [step]) + (try reviewedBeforeThisWrite(step))
+        case let session as PracticeSession:
+            return ReviewedSong.reviewed(in: session.orderedSteps.filter { $0.runThrough != nil })
+        case let progress as SongProgress:
+            return [ReviewedSong(person: progress.person, song: progress.song.persistentModelID)]
+        default:
+            return []
+        }
+    }
+
+    /// The song `step`, of an ended session, reviewed as last saved, read
+    /// apart from this write: none for a step it inserted.
+    private func reviewedBeforeThisWrite(_ step: SessionStep) throws -> [ReviewedSong] {
+        guard step.session.endedAt != nil else { return [] }
+        let stepID = step.persistentModelID
+        var saved = FetchDescriptor<SessionStep>(
+            predicate: #Predicate { $0.persistentModelID == stepID })
+        saved.fetchLimit = 1
+        guard let song = try readingContext().fetch(saved).first?.reviewedSong else { return [] }
+        return [ReviewedSong(person: step.session.person, song: song.persistentModelID)]
+    }
+}
+
+/// A person's song whose review facts a write touched: the person, and
+/// the song's record.
+private struct ReviewedSong: Hashable {
+    let person: PersistentIdentifier
+    let personUUID: UUID
+    let song: PersistentIdentifier
+
+    @MainActor
+    init(person: Person, song: PersistentIdentifier) {
+        self.person = person.persistentModelID
+        personUUID = person.id
+        self.song = song
+    }
+
+    /// The songs `steps`, of ended sessions, reviewed.
+    @MainActor
+    static func reviewed(in steps: [SessionStep]) -> [ReviewedSong] {
+        steps.compactMap { step in
+            guard step.session.endedAt != nil, let song = step.reviewedSong else { return nil }
+            return ReviewedSong(person: step.session.person, song: song.persistentModelID)
+        }
     }
 }
 

@@ -363,7 +363,11 @@ Where a person is with one song (wanting to learn it, working on it, able
 to play it, or fully learned), when that last changed, when it first
 reached Can play, and when it last came into Can play from outside it,
 which its reviews count from: a song moved back to Working On and learned
-again starts over. A song in Can play always has that date.
+again starts over. A song in Can play always has that date. It also keeps
+how those reviews went, derived (*Derived data*): when the whole song was
+last reviewed in an ended session since that date, and how many of the
+latest such reviews stopped before the end, in a row, which is what
+Today orders a person's reviews by.
 
 ### `Setlist`
 
@@ -550,6 +554,8 @@ are allowed only in the combinations listed.
 - **A song's place** (`SongProgress`): a song in Can play has the date
   it came into it (`cameIntoCanPlayAt`), which its reviews count from; one
   out of Can play keeps the date it last came, or none if it never has.
+  Its reviews' stopped count is only with a last review, and that only
+  with the date, at or after it.
 - **A song's chords in time** (`SongRecord`): where they came from, by
   `chordsFoundAt` and `chordsCorrectedAt`: found; found and then
   corrected; or added by a person, never found. With neither date it has
@@ -575,18 +581,28 @@ changes.
 
 Some answers would otherwise read a person's whole history: the tempo a
 song was held at each day, the day it was first held at full speed, its
-cold runs. The journal keeps those answers in rows of their own.
+cold runs, its reviews since it came into Can play. The journal keeps
+those answers in rows, or columns, of their own.
 
 - **They describe ended sessions.** An open one is read from its own
   rows.
 - **Each field has one fold,** a function of the rows it comes from
-  (`DaySummaryFold`), and nothing else writes it.
-- **Every write that touches an ended session recomputes the days it
+  (`DaySummaryFold`, `ReviewFold`), and nothing else writes it.
+- **Every write that touches an ended session recomputes what it
   touched, in the same save.** That is ending one, saving a loop as a
-  section, and a rep, a step's item or a run through written after the
-  end, as Try Again writes one. No observer or hook does it. A Debug
-  build fails a write that changed a day's sessions and left its
-  summaries as they were (`Journal.Failure.derivedFactsNotKept`).
+  section, a rep, a step's item or a run through written after the
+  end, as Try Again writes one, and a song coming into Can play. No
+  observer or hook does it. A Debug build fails a write that changed a
+  day's sessions, or a song's reviews, and left what is derived of them
+  as it was (`Journal.Failure.derivedFactsNotKept`).
+- **A song's reviews are counted on as each session ends,** from what
+  its progress keeps, its runs the newest; where they may not be (a
+  later session ended already), or as a run through is rated again, a
+  review moves to another song or the song comes into Can play, they
+  are counted from scratch: the person's ended sessions newest first by
+  their start, back to the first whole review since that didn't stop.
+  A person's sessions never overlap, so that walk reads them in the
+  order they were played, across a date line too.
 - **Tests hold every save to it.** The journal's tests check the rules
   below that walk a history after each save, and write seeded random
   histories through every write in the table, comparing the rows with
@@ -595,6 +611,7 @@ cold runs. The journal keeps those answers in rows of their own.
 | Rows | Derived from | Recomputed by |
 | --- | --- | --- |
 | `SongDaySummary`, `SectionDaySummary` | the person's ended sessions that day | ending a session; saving a loop as a section; a rep, step, or run through written after the end |
+| `SongProgress.lastWholeReviewAt`, `wholeReviewsStoppedInARow` | whole reviews since `cameIntoCanPlayAt`, in ended sessions | ending a session; rating a run through after the end; a review moved to another song after the end; coming into Can play |
 
 Speeds are shares of full speed, so a tempo correction changes no
 derived row: each reads its BPM anew, as runs do.
@@ -705,6 +722,9 @@ combinations their face reads.
   there (`trashedPath`), and a song importing or ready doesn't.
 - `face SongProgress.cameIntoCanPlayAt`: Can play has its date: a song in
   Can play has `cameIntoCanPlayAt`, which its reviews count from.
+- `face SongProgress.reviews`: a stopped count, never below zero, only
+  with a last whole review, and that only with `cameIntoCanPlayAt`, at
+  or after it.
 - `face Goal.aim`: a goal in words with its words, no target and no item;
   a tempo, streak or time goal with its one target and no words; a tempo
   a share of full speed on a song or part, and a metronome's BPM on a
@@ -759,10 +779,13 @@ Each walks rows, and leaves out a person being removed.
 
 **Derived data.** Summaries match their sessions: each is its person's
 ended sessions that day, folded, and each day the fold gives has its
-summary. Each walks rows, and leaves out a person being removed.
+summary. A song's reviews match its runs through. Each walks rows, and
+leaves out a person being removed.
 
 - `derived SongDaySummary`: a song's days.
 - `derived SectionDaySummary`: a section's days.
+- `derived SongProgress`: a song's reviews, what its person's runs
+  through of it in every ended session fold to from scratch.
 
 **People.** A row about another row of the journal is its person's.
 
