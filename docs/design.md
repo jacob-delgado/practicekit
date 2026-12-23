@@ -3352,7 +3352,10 @@ read as written.
   half step with nothing between, so the low E string can be named, a
   neck under its text showing the natural notes to fret 12 with E, F, B
   and C as diamonds, as the page's neck shows only the key chosen, where
-  fret 1's F and fret 4's G♯ are blank in G major;
+  fret 1's F and fret 4's G♯ are blank in G major, its key saying why a
+  fret is blank ("Blank fret: a sharp or flat, between two letters"),
+  and its names hidden, as the page's neck's are, while a Fretboard card
+  asks;
   lesson 2 the fourth and the minor third too, each sound named by a
   tune ("Twinkle, Twinkle", "When the Saints"); lesson 3 the major
   scale's steps, W-W-H-W-W-W-H, its notes numbered 1 to 7 from home

@@ -22,19 +22,25 @@ final class FlashCardUITests: UITestCase {
         // Act: open the Fretboard deck
         app.radioButtons["Fretboard"].click()
 
-        // Assert: its question, its place alone on the neck, its note hidden
+        // Assert: its question, its place alone on the neck, its note
+        // hidden, and lesson 1's natural notes nameless meanwhile
         XCTAssertTrue(app.buttons["Show Answer"].appears(within: 5))
         XCTAssertTrue(neck("Fretboard: the place the card asks about").appears(within: 5))
         XCTAssertFalse(answered.exists)
+        XCTAssertTrue(
+            neck("Fretboard: the natural notes, frets 0 to 12, their names hidden").exists,
+            "lesson 1's neck answers no card")
 
         // Act: Return shows the answer
         app.typeKey(.return, modifierFlags: [])
 
-        // Assert: the answer, its note named at its place
+        // Assert: the answer, its note named at its place, and lesson 1's
+        // names back
         XCTAssertTrue(app.buttons["I Knew It"].appears(within: 5))
         XCTAssertTrue(
             neck("Fretboard: the place the card asks about").disappears(within: 5))
         XCTAssertTrue(answered.appears(within: 5))
+        XCTAssertTrue(neck("Fretboard: the natural notes, frets 0 to 12; E to F").exists)
 
         // Act: Return means I knew it
         app.typeKey(.return, modifierFlags: [])

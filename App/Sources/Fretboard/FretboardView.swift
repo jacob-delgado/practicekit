@@ -37,6 +37,9 @@ struct FretboardView: View {
     /// what they change ("F (♭7): the note that turns G major into G
     /// Mixolydian"), which "the note that makes the mode" didn't say.
     var markedAre: String?
+    /// What a fret left blank is, for the key, where the board draws only
+    /// some notes and a beginner would ask: lesson 1's sharps and flats.
+    var blanksAre: String?
     /// Notes drawn as a square, by "string-fret": what a mode adds to a
     /// pentatonic.
     var squared: Set<String> = []
@@ -82,6 +85,7 @@ struct FretboardView: View {
                 ? nil : .makesTheMode(markedAre ?? "The note that makes the mode"),
             squared.isEmpty ? nil : .added(to: pentatonic),
             litAre.map(FretboardKey.Mark.lit),
+            blanksAre.map(FretboardKey.Mark.blank),
             drawsOpenStrings ? .openString : nil,
             faded.isEmpty ? nil : .faded(fadedAre, withOpenStrings: fadesOpenStrings),
             play == nil ? nil : .playable,

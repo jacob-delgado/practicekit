@@ -21,6 +21,8 @@ struct FretboardKey: View {
         /// The bright dots of a view that picks some notes out, saying
         /// what they are: the chord's notes, to land on.
         case lit(String)
+        /// A fret with no dot, saying what it is.
+        case blank(String)
         case openString
         /// A board whose notes play when clicked.
         case playable
@@ -36,7 +38,7 @@ struct FretboardKey: View {
                 "Dashed ring: the finger that lifts a little off its fret, then goes back down"
             case .makesTheMode(let words): words
             case .added(let pentatonic): "Added to \(pentatonic ?? "the pentatonic")"
-            case .lit(let words): words
+            case .lit(let words), .blank(let words): words
             case .playable: "Click any note to hear it"
             case .openString: "Open string, played without fretting"
             case .faded(let faded, let withOpenStrings):
@@ -144,6 +146,7 @@ struct FretboardKey: View {
         case .makesTheMode: Diamond().fill(.purple)
         case .added: RoundedRectangle(cornerRadius: 3).fill(Color.accentColor)
         case .lit: Circle().fill(Color.accentColor)
+        case .blank: BlankFret()
         case .playable: Image(systemName: "cursorarrow.click").foregroundStyle(.primary)
         case .openString: Circle().strokeBorder(Color.accentColor, lineWidth: 2)
         case .faded: FadedDot()
@@ -189,6 +192,23 @@ private struct FadedDot: View {
     }
 }
 
+/// A fret with no dot, as the board draws one: a string across a space
+/// between two fret wires.
+private struct BlankFret: View {
+    var body: some View {
+        Canvas { context, size in
+            var lines = Path()
+            lines.move(to: CGPoint(x: 0, y: size.height / 2))
+            lines.addLine(to: CGPoint(x: size.width, y: size.height / 2))
+            for x in [0.75, size.width - 0.75] {
+                lines.move(to: CGPoint(x: x, y: 0))
+                lines.addLine(to: CGPoint(x: x, y: size.height))
+            }
+            context.stroke(lines, with: .color(.secondary), lineWidth: 1.5)
+        }
+    }
+}
+
 /// The diamond of the note that makes the mode, as the board draws it.
 private struct Diamond: Shape {
     func path(in rect: CGRect) -> Path {
@@ -208,7 +228,8 @@ extension FretboardKey.Mark {
         .home, .finger, .lifted,
         .makesTheMode("F (♭7): the note that turns G major into G Mixolydian"),
         .added(to: "G major pentatonic"),
-        .lit("Bright: the chord's notes, to land on"), .openString,
+        .lit("Bright: the chord's notes, to land on"),
+        .blank("Blank fret: a sharp or flat, between two letters"), .openString,
         .faded(.otherPositions, withOpenStrings: true),
         .faded(.restOfTheScale, withOpenStrings: false), .playable,
     ]

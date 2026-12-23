@@ -1,4 +1,5 @@
 import AudioEngine
+import Practice
 import SwiftUI
 import Theory
 
@@ -137,23 +138,33 @@ struct Lessons: View {
 
     /// What a lesson draws under its text: for lesson 1, the natural notes
     /// to fret 12, E and F, B and C as diamonds, so its half steps show a
-    /// fret apart where the page's neck shows only the chosen key.
+    /// fret apart where the page's neck shows only the chosen key. Its
+    /// names wait, as the page's neck's do, while a Fretboard card asks
+    /// what they would answer.
     @ViewBuilder
     private func figure(_ figure: TheoryLesson.Figure) -> some View {
         switch figure {
         case .naturalNotes:
             let notes = NaturalNotes.onTheNeck
             let place = { (note: FretNote) in "\(note.string)-\(note.fret)" }
+            let hidesNames = model.cardPlace != nil && !model.isShowingAnswer
             FretboardView(
                 notes: notes, frets: 0...12,
-                summary:
-                    "Fretboard: the natural notes, frets 0 to 12; E to F and B to C are a fret apart, the other letters two; click a note to hear it",
-                labels: Dictionary(
-                    uniqueKeysWithValues: notes.map { (place($0), NaturalNotes.name(of: $0)) }),
+                summary: hidesNames
+                    ? "Fretboard: the natural notes, frets 0 to 12, their names hidden until you show the card's answer"
+                    : "Fretboard: the natural notes, frets 0 to 12; E to F and B to C are a fret apart, the other letters two; click a note to hear it",
+                labels: hidesNames
+                    ? [:]
+                    : Dictionary(
+                        uniqueKeysWithValues: notes.map { (place($0), NaturalNotes.name(of: $0)) }),
                 marked: Set(notes.filter(NaturalNotes.isHalfStep).map(place)),
                 markedAre: "E and F, B and C: a half step apart, with no note between",
+                blanksAre: "Blank fret: a sharp or flat, between two letters",
                 showsKey: true,
                 play: { model.play(note: $0) })
+            if hidesNames {
+                Text("The lesson's note names are hidden until you show the card's answer.")
+            }
         }
     }
 
@@ -205,9 +216,12 @@ struct NextLesson: View {
 }
 
 /// The lessons across the page, `width` wide, as the page opens after the
-/// sample student marked the path's first `done` lessons done.
+/// sample student marked the path's first `done` lessons done, `deck`'s
+/// card asking beside them.
 @MainActor
-private func lessonsPreview(done: Int = 0, width: CGFloat = 712) -> some View {
+private func lessonsPreview(
+    done: Int = 0, width: CGFloat = 712, deck: CardDeck = .due
+) -> some View {
     let library = PreviewLibrary.empty()
     let model = LearnModel(
         for: library.person, journal: library.journal, problems: library.problems.owned(by: nil),
@@ -216,6 +230,7 @@ private func lessonsPreview(done: Int = 0, width: CGFloat = 712) -> some View {
     model.refresh()
     for lesson in model.lessons.prefix(done) { model.markDone(lesson) }
     model.refresh()
+    model.deck = deck
     return Lessons(model: model)
         .environment(ScaleListener(offline: true))
         .environment(MetronomeModel(offline: true))
@@ -225,6 +240,10 @@ private func lessonsPreview(done: Int = 0, width: CGFloat = 712) -> some View {
 
 #Preview("None done") {
     lessonsPreview()
+}
+
+#Preview("Lesson 1 beside a Fretboard card asking") {
+    lessonsPreview(deck: .fretboard)
 }
 
 #Preview("Two done") {
