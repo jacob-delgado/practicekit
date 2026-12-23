@@ -44,6 +44,9 @@ public final class Journal {
         /// A session already ended, ended again: it ends once, as it
         /// first did.
         case sessionEnded
+        /// A quiz already ended, ended again: it ends once, as it first
+        /// did.
+        case quizEnded
         /// A write changed what a person's day summaries are folded from
         /// without folding them afresh: the journal's own mistake, which
         /// only a Debug build checks for. It names the day.
