@@ -1611,15 +1611,18 @@ suggestion the user takes is recorded.
   this mode", and under it the rule, said there once in the step: "Play
   each part 5 times clean in a row, at its tempo or faster, counting each
   run with Clean or Miss. A miss starts the row again; a slower run or a
-  rest leaves it where it is.", a mode's adding "and get 4 right in the
-  ear check", each row saying its tempo "per click". A sound with its own click takes the bar's and gives it back
+  rest leaves it where it is.", a mode's adding "and get 9 of 10 right in
+  the ear check", each row saying its tempo "per click". A sound with its own click takes the bar's and gives it back
   when stopped, or when its screen closes; starting the bar's
   click stops it and leaves the drone. A mode's **gate** is that shape
   in one part (the three runs above), then its **sound** (a minute over
   the chords and drone: "lean on F over the G chord; end each phrase on
   G", the ending Hear It gives) and its **ear**: the app plays the mode or its home's major or
-  minor over a drone, five rounds in a random order, and the person says
-  which; 4 right passes. **The coach passes the gate:** each run is
+  minor over a drone, ten rounds, each drawn on its own, and the person
+  says which; 9 right passes, which guessing meets about once in a
+  hundred checks (4 of 5 passed a guesser one time in five), and since
+  no round follows from the ones before, the count right so far helps
+  no guess. **The coach passes the gate:** each run is
   counted with Clean or Miss, and 5 clean in a row pass the part being
   played, at its tempo or faster to the click (one note per click at 80,
   two at 60, a mode's shape at 60 or faster, one note per click or two,

@@ -386,7 +386,7 @@ struct GateWordsTests {
         // Assert
         #expect(
             words
-                == "Ear: tell G major from G Mixolydian over a drone, 4 of 5 right. The app checks it."
+                == "Ear: tell G major from G Mixolydian over a drone, 9 of 10 right. The app checks it."
         )
     }
 

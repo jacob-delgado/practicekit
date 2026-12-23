@@ -1,6 +1,7 @@
-/// The ear part of a mode's gate: five rounds, each playing the mode or its
+/// The ear part of a mode's gate: ten rounds, each playing the mode or its
 /// home's major or minor over a drone; the person says which, and the app
-/// grades it. Four right passes.
+/// grades it. Nine right passes, which guessing meets about once in a
+/// hundred checks.
 public struct EarCheck: Hashable, Sendable {
     /// What a round plays.
     public enum Sound: Hashable, Sendable {
@@ -19,7 +20,9 @@ public struct EarCheck: Hashable, Sendable {
     }
 
     /// Right answers needed to pass.
-    public static let needed = 4
+    public static let needed = 9
+    /// How many rounds a check plays.
+    public static let roundCount = 10
 
     /// Each round's sound, in order.
     public let rounds: [Sound]
@@ -32,16 +35,16 @@ public struct EarCheck: Hashable, Sendable {
         state = rounds.isEmpty ? .done(right: 0) : .asking(round: 0, right: 0)
     }
 
-    /// Five rounds in a random order, each sound at least twice, so neither
-    /// guessing one answer nor alternating passes.
+    /// Ten rounds, each drawn on its own, so the rounds played so far, and
+    /// the count right that says them, tell nothing of the next: every way
+    /// of guessing passes 11 checks in 1,024.
     public static func random<Generator: RandomNumberGenerator>(
         using generator: inout Generator
-    )
-        -> EarCheck
-    {
-        let fifth: Sound = Bool.random(using: &generator) ? .mode : .majorOrMinor
-        let rounds: [Sound] = [.mode, .mode, .majorOrMinor, .majorOrMinor, fifth]
-        return EarCheck(rounds: rounds.shuffled(using: &generator))
+    ) -> EarCheck {
+        EarCheck(
+            rounds: (0..<roundCount).map { _ in
+                Bool.random(using: &generator) ? .mode : .majorOrMinor
+            })
     }
 
     /// What the round being asked plays; nil once done.

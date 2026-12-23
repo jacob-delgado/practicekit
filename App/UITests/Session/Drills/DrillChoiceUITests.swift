@@ -183,18 +183,18 @@ final class DrillChoiceUITests: UITestCase {
         XCTAssertTrue(bar.buttons["Stop the Click"].appears(within: 10))
         let ear = app.groups["Ear check"]
 
-        // Act: start it, then answer each of the five rounds right
+        // Act: start it, then answer each of the ten rounds right
         ear.buttons["Start the Ear Check"].click()
-        let asking = ear.staticTexts["Round 1 of 5: which did you hear? 0 right so far."]
+        let asking = ear.staticTexts["Round 1 of 10: which did you hear? 0 right so far."]
             .appears(within: 5)
         let clickTaken = bar.buttons["Start the Click"].exists
         try app.auditAccessibility()
-        for _ in 0..<5 { ear.buttons["ear-right-choice"].click() }
+        for _ in 0..<10 { ear.buttons["ear-right-choice"].click() }
 
         // Assert: it took the click while it played, passed, and gave it back
         XCTAssertTrue(asking)
         XCTAssertTrue(clickTaken)
-        XCTAssertTrue(ear.staticTexts["Ear: 5 of 5 right. Passed."].appears(within: 5))
+        XCTAssertTrue(ear.staticTexts["Ear: 10 of 10 right. Passed."].appears(within: 5))
         XCTAssertTrue(bar.buttons["Stop the Click"].appears(within: 5))
     }
 
@@ -207,7 +207,7 @@ final class DrillChoiceUITests: UITestCase {
         XCTAssertTrue(ear.buttons["Start the Ear Check"].appears(within: 10))
         ear.buttons["Start the Ear Check"].click()
         ear.buttons["ear-right-choice"].click()
-        let secondRound = ear.staticTexts["Round 2 of 5: which did you hear? 1 right so far."]
+        let secondRound = ear.staticTexts["Round 2 of 10: which did you hear? 1 right so far."]
         XCTAssertTrue(secondRound.appears(within: 5))
 
         // Act: A Dorian chosen in the step
