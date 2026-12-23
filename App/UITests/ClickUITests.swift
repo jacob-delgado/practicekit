@@ -15,8 +15,11 @@ final class ClickUITests: UITestCase {
         ).firstMatch
     }
 
-    /// A screen wide enough for the bar to show the click in full.
-    private static let wide = "1600x1000"
+    /// The screen for a window as wide as CI's 1024-by-768 display
+    /// allows, 1024 points, so a run on a bigger display lays the bar out
+    /// as CI does: a wider screen opens the window at 1200 here and 1024
+    /// there, and a bar that fit only here passed here and failed there.
+    private static let wide = "1138x826"
 
     /// On every screen, in a group VoiceOver names Click, never the
     /// Metronome: it holds a song's own click and its speed too.
