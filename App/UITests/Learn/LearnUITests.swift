@@ -117,12 +117,15 @@ final class LearnUITests: UITestCase {
         // Act
         learn.click()
 
-        // Assert: its relative major, C, chosen on the circle
+        // Assert: its own key, A minor, chosen on the circle's inner ring,
+        // not the C major of its notes
         XCTAssertTrue(app.staticTexts["Theory and Cards"].appears(within: 5))
-        XCTAssertTrue(app.staticTexts["C major on the neck"].appears(within: 5))
+        XCTAssertTrue(
+            app.staticTexts["A minor on the neck"].appears(within: 5), "the song's minor key shown")
         // And the song is listed with its own key, a link back to it
         XCTAssertTrue(
-            app.staticTexts["Your songs that use C major’s notes"].appears(within: 5))
+            app.staticTexts["Your songs that use A minor’s notes"].appears(within: 5),
+            "the song listed under its key")
         app.links["Song Long (A minor)"].click()
         XCTAssertTrue(app.links["Learn This Key"].appears(within: 30))
     }

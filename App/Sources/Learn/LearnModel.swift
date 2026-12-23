@@ -180,11 +180,19 @@ final class LearnModel {
     /// Chooses `key`'s place on the circle's `ring`, its major or its
     /// relative minor, and plays that home chord: in Keys, the key; in
     /// Modes, its family from that major or minor (G Ionian for G major),
-    /// as a note on the Modes circle is a key, and a song's Learn This Key
-    /// finds the page on either.
+    /// as a note on the Modes circle is a key.
     func choose(_ key: Key, on ring: Key.Ring = .major) {
         turn(to: page.choosing(key, on: ring))
         play(chord: key.scale(on: ring).chords()[0].chord)
+    }
+
+    /// Chooses a song's key, as its Learn This Key does, in the view the
+    /// page is on (``TheoryPage/choosing(_:)``): A minor for a song in A
+    /// minor, never the C major of its notes. Plays the home chord shown.
+    func choose(songKey: ModalScale) {
+        let chosen = page.choosing(songKey)
+        turn(to: chosen)
+        play(chord: chosen.modal.chords()[0].chord)
     }
 
     /// The circle's ring chosen in Keys: the major key, or its relative

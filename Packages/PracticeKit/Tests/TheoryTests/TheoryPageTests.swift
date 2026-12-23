@@ -6,6 +6,7 @@ struct TheoryPageTests {
     private static let cMajor = Key(PitchClass(0))
     private static let gDorian = ModalScale(home: PitchClass(7), mode: .dorian)
     private static let eMinor = ModalScale(home: PitchClass(4), mode: .aeolian)
+    private static let aMinor = ModalScale(home: PitchClass(9), mode: .aeolian)
 
     @Test func aKeyChosenWhileTheModesShowShowsThatKeysFamilyFromItsMajor() {
         // Arrange: left on G Dorian, as Learn This Key finds it
@@ -36,6 +37,23 @@ struct TheoryPageTests {
         #expect(chosen.modal == Self.eMinor)
         #expect(chosen.modal.everydayName == "E minor")
         #expect(chosen.key == Self.gMajor)
+    }
+
+    /// A song's Learn This Key: a minor song opens its own key, on Keys
+    /// and on Modes, not the major of its notes; a song in another mode
+    /// opens its parent key on Keys, as Keys shows a mode.
+    @Test(arguments: [
+        (TheoryPage.keys(gMajor), aMinor, TheoryPage.keys(cMajor, on: .relativeMinor)),
+        (.modes(gDorian), aMinor, .modes(aMinor)),
+        (.keys(gMajor), ModalScale(home: PitchClass(0), mode: .ionian), .keys(cMajor)),
+        (.keys(gMajor), ModalScale(home: PitchClass(2), mode: .dorian), .keys(cMajor)),
+    ])
+    func aSongsKeyIsChosenAsItself(_ page: TheoryPage, songKey: ModalScale, shown: TheoryPage) {
+        // Act
+        let chosen = page.choosing(songKey)
+
+        // Assert
+        #expect(chosen == shown)
     }
 
     @Test func aMinorKeyShowsItsModesFromItsAeolian() {
