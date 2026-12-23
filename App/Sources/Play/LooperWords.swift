@@ -27,7 +27,9 @@ extension LooperModel {
     var status: String {
         switch phase {
         case .empty: "Ready: Record starts on the next bar."
-        case .armed: "Waiting for the next bar…"
+        // An overdub waits for the loop to come round, a first loop
+        // only for the bar.
+        case .armed: layers > 0 ? "Waiting for the top of the loop…" : "Waiting for the next bar…"
         case .recording: "Recording…"
         case .looping: Self.looping(bars: bars, layers: layers)
         }
