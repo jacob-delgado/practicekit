@@ -2779,7 +2779,7 @@ suggestion the user takes is recorded.
   the song importing in another window to finish separating…", with
   *Stop*, which stops it at once.
 - **Now importing:** cover art and tags from the file; stages (reading,
-  tempo/key/tuning/sections, separating, saving); each instrument's waveform
+  tempo and pitch, separating, saving); each instrument's waveform
   fills in as it is separated, a spinner in its place while it is read,
   with *Listen* when ready (*Stop* while it
   plays, *Listen* again once it is stopped or plays to its end; a track
@@ -2793,13 +2793,12 @@ suggestion the user takes is recorded.
   output that won't start is said under the rows, "Your Mac couldn't
   play sound. In Sound settings, choose your speakers or headphones,
   then press Listen again.", beside Open Sound Settings…, VoiceOver
-  hearing it as it appears); found so far (tempo,
-  key, tuning, sections), the recording's pitch in plain words, from
-  the person's tuner ("a little flat" under 20 cents, "flat" from
-  there, "in tune with your tuner"), and once the song is in, what the
-  player does, as its Match Your Tuner is on or off ("; Match Your
-  Tuner tunes it to your tuner as it plays", "; turn on Match Your
-  Tuner to tune it to your tuner"), the
+  hearing it as it appears); found so far (tempo and pitch), the
+  recording's pitch in plain words, from the person's tuner ("a
+  little flat" under 20 cents, "flat" from there, "in tune with your
+  tuner"), and once the song is in, what the player does, as its Match
+  Your Tuner is on or off ("; Match Your Tuner tunes it to your tuner as
+  it plays", "; turn on Match Your Tuner to tune it to your tuner"), the
   player's "Recorded 18 cents flat of A = 440 Hz." in its help, with
   the tuner at another A how far from that too ("Recorded in tune with
   A = 440 Hz: 8 cents flat of your tuner's A = 442 Hz."), so the words
