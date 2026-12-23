@@ -11,6 +11,11 @@ struct LooperView: View {
     /// Stops anything else playing along: one backing at a time.
     let starting: () -> Void
     @AppStorage(AppSettings.showsLooper, store: AppSettings.store) private var isShown = false
+    /// Start Looper's keyboard focus, which it takes as Stop Looper or a
+    /// stopped looper's Clear, pressed, goes with the row it sat in.
+    @FocusState private var startFocused: Bool
+    /// VoiceOver's focus on what Stop Looper kept, as Stop goes.
+    @AccessibilityFocusState private var stoppedFocused: Bool
 
     var body: some View {
         DisclosureGroup(isExpanded: $isShown) {
@@ -118,10 +123,14 @@ struct LooperView: View {
             // As a hardware looper's Stop: the loop is kept until Clear.
             HStack(spacing: 12) {
                 startButton
-                Button("Clear", systemImage: "trash") { model.clear() }
+                Button("Clear", systemImage: "trash") {
+                    model.clear()
+                    startFocused = true
+                }
             }
             Text(Self.stopped(layers: model.layers))
                 .fixedSize(horizontal: false, vertical: true)
+                .accessibilityFocused($stoppedFocused)
             whyItCantStart
         case .on, .paused:
             inTheRig
@@ -145,6 +154,7 @@ struct LooperView: View {
             starting()
             model.start()
         }
+        .focused($startFocused)
     }
 
     /// Record, Undo, Clear and Stop Looper, and what it is doing.
@@ -161,7 +171,13 @@ struct LooperView: View {
                 .disabled(isPaused || model.layers == 0)
             Button("Clear", systemImage: "trash") { model.clear() }
                 .disabled(isPaused || model.layers == 0)
-            Button("Stop Looper", systemImage: "stop.fill") { model.stop() }
+            Button("Stop Looper", systemImage: "stop.fill") {
+                model.stop()
+                // Start Looper comes in Stop's place; what Stop kept is
+                // said under it, and a first loop cut short is announced.
+                startFocused = true
+                stoppedFocused = model.power == .stopped
+            }
         }
         if case .paused(let reason, let droppedLayer) = model.power {
             LooperPauseNote(
