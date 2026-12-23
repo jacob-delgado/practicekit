@@ -477,10 +477,9 @@ A day's Daily Quiz: written at Start, which uses up the calendar day it
 was started on, and ended when the last question is answered or the
 person leaves it (a quiz still under way from an earlier day ends early,
 as it started). Its answers are its own. It also keeps, derived, how many
-answers the day holds, how many of them are of a topic and a rank the
-quiz names, and how many of those were right, its score: the quiz's
-streak, its perfect 10s and its days ever read them without reading a
-day's answers. Its standings at the day's end are `QuizDayStanding`
+of its answers are of a topic and a rank the quiz names, and how many of
+those were right, its score: the quiz's streak, its perfect 10s and its
+days ever read them without reading a day's answers. Its standings at the day's end are `QuizDayStanding`
 rows.
 
 ### `QuizAnswer`
@@ -849,9 +848,9 @@ person being removed.
 - `derived QuizDayStanding`: each ended quiz day's standings, what its
   person's answers fold to from their first day, one row a topic; a
   day under way keeps none.
-- `derived QuizDay`: each ended quiz day's answer counts: its answers,
-  those of a topic and a rank the quiz names, and those of them right;
-  a day under way's are none.
+- `derived QuizDay`: each ended quiz day's answer counts: its answers of
+  a topic and a rank the quiz names, and those of them right; a day
+  under way's are none.
 - `derived QuizQuestionSummary`: a question's latest answer, the last of
   its person's answers to it in the ended quiz days, one row a question
   answered so.

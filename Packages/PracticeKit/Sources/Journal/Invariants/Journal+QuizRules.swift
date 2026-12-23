@@ -22,8 +22,8 @@ extension Journal {
                     || kept.rows.count != folded.standings.count
             },
             quizDaysMatchTheirAnswers("QuizDay") { kept, folded in
-                (kept.facts.answerCount, kept.facts.namedAnswerCount, kept.facts.rightAnswerCount)
-                    != (folded.answerCount, folded.namedAnswerCount, folded.rightAnswerCount)
+                (kept.facts.namedAnswerCount, kept.facts.rightAnswerCount)
+                    != (folded.namedAnswerCount, folded.rightAnswerCount)
             },
             latestAnswersMatchTheirAnswers,
         ]
@@ -89,7 +89,7 @@ extension Journal {
 
     /// What a day under way keeps: no standings and no answers.
     private static let nothingYet = QuizDayFacts(
-        standings: [:], misses: [:], answerCount: 0, namedAnswerCount: 0, rightAnswerCount: 0)
+        standings: [:], misses: [:], namedAnswerCount: 0, rightAnswerCount: 0)
 
     /// What a quiz day keeps: its standings' rows, and the facts they
     /// and its answer counts make.

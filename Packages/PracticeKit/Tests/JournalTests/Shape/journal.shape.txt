@@ -177,7 +177,6 @@ model QuizDay
   -- delete rule: nullify
   standings -> QuizDayStanding, to-many, inverse quizDay
   -- delete rule: cascade
-  answerCount: Int
   dayValue: Int
   endedAt: Date?
   endedEarly: Bool
