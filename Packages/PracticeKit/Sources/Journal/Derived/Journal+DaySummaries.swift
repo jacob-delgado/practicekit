@@ -60,14 +60,17 @@ extension Journal {
     /// slice. The sessions are read in a throwaway context, as a long
     /// read's are: read in the writing context, a rebuild left the
     /// person's whole history registered there, and on the timed decade
-    /// every save after it took ~70 ms where it took 2.
-    func rederiveFromSaved(_ person: Person, on span: SummaryDays) throws {
-        guard try !idsOfPeopleRemoved().contains(person.id) else { return }
+    /// every save after it took ~70 ms where it took 2. Returns the runs
+    /// through kept in them, oldest first, which the rebuild counts
+    /// reviews on with.
+    func rederiveFromSaved(_ person: Person, on span: SummaryDays) throws -> [RunFacts] {
+        guard try !idsOfPeopleRemoved().contains(person.id) else { return [] }
         let reading = readingContext()
         let sessions = try Self.withReps(
             Self.endedSessions(of: person.persistentModelID, on: span), in: reading)
         var records = SongsOfSessions()
         try keep(Self.daySummaries(of: sessions), of: person, on: span, records: &records)
+        return RunFacts.oldestFirst(in: sessions.flatMap(\.orderedSteps))
     }
 
     /// Keeps `summaries` as `person`'s day summaries on `span`.

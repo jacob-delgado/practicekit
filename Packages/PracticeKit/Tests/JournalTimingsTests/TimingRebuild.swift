@@ -6,11 +6,13 @@ import Foundation
 /// (`Journal.rebuildDerivedFacts(for:)`): a write a turn, from start to
 /// finish.
 extension TimingScreens {
-    /// The rebuild timed, for `scene`'s person: in all, and its longest
-    /// write.
-    static func rebuild(_ scene: Scene) -> [Screen] {
+    /// The rebuild timed, for `scene`'s person, its row named with
+    /// `said` after it: in all, and its longest turn. Sam's songs placed
+    /// before the decade and never reviewed are each read back to the
+    /// start of his history by a count of reviews from scratch.
+    static func rebuild(_ scene: Scene, said: String = "") -> [Screen] {
         [
-            Screen(name: "Updating the practice history", scene: scene, rowsRead: nil) {
+            Screen(name: "Updating the practice history\(said)", scene: scene, rowsRead: nil) {
                 try await $0.rebuild()
             }
         ]

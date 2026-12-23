@@ -68,7 +68,13 @@ struct SliceSize {
     static let aim = Duration.milliseconds(25)
     private static let most = 64
 
-    private(set) var sessions = 8
+    private(set) var sessions: Int
+
+    /// A size starting at `sessions`: a long read's 8, a rebuild's fewer,
+    /// as its first slice reads a file that may be cold.
+    init(sessions: Int = 8) {
+        self.sessions = sessions
+    }
 
     /// Sizes the next slice by how long one of the size now took.
     mutating func adjust(took: Duration) {

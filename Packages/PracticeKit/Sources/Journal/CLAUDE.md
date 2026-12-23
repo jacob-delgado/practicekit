@@ -297,7 +297,8 @@ rows instead of a history.
   (`rederiveFromSaved` in a rebuild);
   `countReviews(endedWith:)`, which counts a song's reviews on from what
   its progress keeps as a session ends, and `refreshReviewFacts`, which
-  counts them from scratch where that can't be done; and
+  counts them from scratch where that can't be done
+  (`forgetReviewFacts` and `countReviews(on:for:)` in a rebuild); and
   `rederiveQuiz(_:from:)`, which folds each ended quiz day from the one
   touched through the newest on the end of the day before, and keeps
   each question's latest answer. And the rebuild, below.
@@ -327,12 +328,16 @@ rows instead of a history.
   billionth. Each `Person` keeps the fingerprint their rows were built
   with; `addPerson` keeps the current one. While a person's differs,
   every derived read of theirs throws `Failure.derivedFactsUpdating`,
-  and the app runs `rebuildDerivedFacts(for:)`: their days a slice of
-  whole days a write (`rederiveFromSaved`, which reads the slice's
-  sessions in a throwaway context: read in the writing context, the
-  whole history stayed registered there, and every save after the
-  rebuild took ~70 ms on the timed decade), each song's reviews from
-  scratch a write a song, their quiz days a slice a write, then the
+  and the app runs `rebuildDerivedFacts(for:)`: a turn for its setup's
+  reads, then their days a slice of whole days a write
+  (`rederiveFromSaved`, which reads the slice's sessions in a throwaway
+  context: read in the writing context, the whole history stayed
+  registered there, and every save after the rebuild took ~70 ms on the
+  timed decade), the same write counting the slice's reviews on from
+  what the slices before kept (`countReviews(on:for:)`: from scratch, a
+  song placed years ago and seldom reviewed read back through every
+  session in one turn), then their quiz days a slice a write, each
+  phase's first slice small as the file may be cold, then the
   fingerprint, each write a function of the rows at its turn, so it
   restarts from the beginning when cut short. **When to bump it:** never by hand. A change to a
   fold, a rule it reads or what a recompute keeps moves it, and
