@@ -15,7 +15,8 @@ final class LoopUITests: UITestCase {
     /// With no loop, the player says how to set one. [ marks where the
     /// loop starts, which the line under the waveform says; ] there makes
     /// no loop, and says why and what to do, rather than nothing; and the
-    /// start marked by mistake has a way out on screen.
+    /// start marked by mistake has a way out: Cancel on screen, or \
+    /// (Clear Loop).
     ///
     /// The only check of the line's sentences (`LoopRow`) and its
     /// Cancel (`PlayerModel.setLoop(nil)`); LoopMarkerTests pins where
@@ -41,6 +42,16 @@ final class LoopUITests: UITestCase {
             NSPredicate(
                 format: "label BEGINSWITH 'Loop starts at ' OR value BEGINSWITH 'Loop starts at '")
         ).firstMatch
+        XCTAssertTrue(marked.appears(within: 5))
+        XCTAssertTrue(hint.disappears(within: 5), "the start marked is said instead")
+
+        // Act: \, Clear Loop, then the start marked again
+        app.typeKey("\\", modifierFlags: [])
+        let cleared = hint.appears(within: 5)
+        app.typeKey("[", modifierFlags: [])
+
+        // Assert: \ cleared the start; marked again, it is said again
+        XCTAssertTrue(cleared, "\\ clears a start marked with no loop yet")
         XCTAssertTrue(marked.appears(within: 5))
 
         // Act: the end where it starts

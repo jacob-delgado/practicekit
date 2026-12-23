@@ -140,9 +140,13 @@ struct PlaybackCommands: Commands {
             Button("Set Loop End") { playerWithoutASheet?.setLoopEnd() }
                 .keyboardShortcut("]", modifiers: [])
                 .disabled(playerWithoutASheet == nil)
+            // A start marked with no loop yet is cleared too, as Cancel
+            // beside it does.
             Button("Clear Loop") { playerWithoutASheet?.setLoop(nil) }
                 .keyboardShortcut("\\", modifiers: [])
-                .disabled(playerWithoutASheet?.loop == nil)
+                .disabled(
+                    playerWithoutASheet.map { $0.loop == nil && $0.loopMarker.markedStart == nil }
+                        ?? true)
             // A beat (or a quarter second) at a time: setting an edge exactly
             // is easier by key than by dragging.
             Button("Loop Start Earlier") { playerWithoutASheet?.nudgeLoop(.start, later: false) }
