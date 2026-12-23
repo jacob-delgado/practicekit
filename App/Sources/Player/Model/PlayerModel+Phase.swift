@@ -48,8 +48,8 @@ extension PlayerModel {
         var message: String {
             switch self {
             case .tracksUnreadable:
-                "This song's separated tracks couldn't be read. Check that your library's drive is "
-                    + "connected and try again, or import the song again."
+                "This song's separated tracks couldn't be read. \(LibraryLocation.checkTheFolder) "
+                    + "Then try again, or import the song again."
             case .soundUnavailable:
                 "This song couldn't reach your speakers or headphones. Check Sound settings, "
                     + "then try again."

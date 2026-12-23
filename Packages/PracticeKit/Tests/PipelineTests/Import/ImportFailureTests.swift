@@ -142,7 +142,9 @@ struct ImportFailureTests {
         (
             .libraryGone,
             "PracticeKit couldn't reach your library to save this song's new tracks. Check "
-                + "that your library's drive is connected, then choose Import Again."
+                + "that your library's folder opens in Finder (Settings › Library › Show in "
+                + "Finder). If it's on an external drive, check that the drive is connected. "
+                + "Then choose Import Again."
         ),
     ]
 

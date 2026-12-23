@@ -41,10 +41,6 @@ public struct LibraryLocation: Equatable, Sendable {
         try fileManager.createDirectory(at: folder, withIntermediateDirectories: true)
     }
 
-    /// What to do when the library can't be reached, as when its disk is
-    /// disconnected, said wherever that may be why.
-    public static let connectTheDrive = "Check that your library's drive is connected"
-
     /// What to do when the library's folder can't be reached, in whole
     /// sentences, each step its own and saying where to click: it may be
     /// on a drive that isn't connected, or one PracticeKit can't open,
@@ -117,6 +113,48 @@ public struct LibraryLocation: Equatable, Sendable {
     /// The library's folder or, before that is made, the nearest folder
     /// above it.
     private func nearestFolder() -> URL { Self.nearestFolder(to: folder) }
+
+    /// How Show in Finder shows the library: its folder selected in the
+    /// one holding it, or, where it isn't there, as on a drive
+    /// disconnected or a folder moved, the nearest folder above it that
+    /// is, opened, so what it holds shows, the library missing from it,
+    /// never nothing, and never a folder selected in its parent, which
+    /// looks as if the library were there.
+    public enum InFinder: Equatable, Sendable {
+        case select(URL)
+        case open(URL)
+    }
+
+    /// How Show in Finder shows the library now.
+    public var inFinder: InFinder {
+        let nearest = nearestFolder()
+        return nearest == folder ? .select(folder) : .open(nearest)
+    }
+
+    /// Why the library's folder isn't there, in a sentence with what to
+    /// do, as far as the Mac can tell: the drive that holds it isn't
+    /// connected, or a folder on the way to it is gone from the one that
+    /// held it, each named; nil while it's there. It reads the disk, so
+    /// it runs off the caller's actor.
+    @concurrent
+    public func whyNotThere() async -> String? {
+        let nearest = nearestFolder()
+        guard nearest != folder else { return nil }
+        let parts = folder.pathComponents
+        if parts.count > 2, parts[1] == "Volumes", nearest.pathComponents.count < 3 {
+            return "The drive “\(parts[2])”, which holds your library, isn't connected. Connect "
+                + "it, then click Try Again."
+        }
+        let missing = parts[nearest.pathComponents.count]
+        let held = nearest.lastPathComponent
+        guard missing == folder.lastPathComponent else {
+            return "There's no “\(missing)” folder in “\(held)” any more, which held your "
+                + "library. If you moved or renamed it, click Choose… and choose the "
+                + "“\(folder.lastPathComponent)” folder inside it."
+        }
+        return "There's no “\(missing)” folder in “\(held)” any more. If you moved or renamed "
+            + "it, click Choose… and choose it where it is now."
+    }
 
     /// `item`, or the nearest folder above it that is there.
     private static func nearestFolder(to item: URL) -> URL {

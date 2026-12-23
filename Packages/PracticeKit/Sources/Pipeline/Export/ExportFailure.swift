@@ -1,4 +1,5 @@
 import Foundation
+import Library
 
 /// Why a song wasn't exported, to say so with what to do. One song's
 /// failure doesn't stop the rest.
@@ -89,8 +90,7 @@ public enum ExportFailure: Error, Equatable, Sendable {
     /// What to do about it.
     private var whatToDo: String {
         switch self {
-        case .mixesNotRead:
-            "Check that your library's drive is connected, then export again."
+        case .mixesNotRead: "\(LibraryLocation.checkTheFolder) Then export again."
         case .songGone:
             "If it was moved to the Trash by mistake, put it back; if your library's drive "
                 + "was disconnected, connect it. Then export it again."

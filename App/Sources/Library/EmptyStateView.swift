@@ -95,8 +95,9 @@ struct EmptyStateView: View {
     EmptyStateView(
         title: "Can't Play “Harbor Road”", symbol: "waveform.slash",
         message:
-            "This song's separated tracks couldn't be read. Check that your library's drive is "
-            + "connected and try again, or import the song again.",
+            "This song's separated tracks couldn't be read. Check that your library's folder "
+            + "opens in Finder (Settings › Library › Show in Finder). If it's on an external "
+            + "drive, check that the drive is connected. Then try again, or import the song again.",
         actions: [
             .init(title: "Try Again") {}, .init(title: "Show in Finder") {},
             .init(title: "Import Again…") {},

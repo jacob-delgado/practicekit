@@ -196,8 +196,8 @@ public enum MixesCopy {
         let chosen = "“\(folder.lastPathComponent)”"
         return switch ExportFailure(error) {
         case .mixesNotRead:
-            "\(song)'s mixes folder couldn't be read, so its mixes weren't copied. Check that "
-                + "your library's drive is connected, then click Copy Mixes To… again."
+            "\(song)'s mixes folder couldn't be read, so its mixes weren't copied. "
+                + "\(LibraryLocation.checkTheFolder) Then click Copy Mixes To… again."
         case .diskFull:
             "The mixes of \(song) couldn't be copied, as the disk \(chosen) is on is full. Free "
                 + "up some space on it, then click Copy Mixes To… again."
