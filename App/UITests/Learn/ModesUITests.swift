@@ -59,6 +59,8 @@ final class ModesUITests: UITestCase {
         try app.auditAccessibility()
     }
 
+    /// Along the way, Return still reaches the flash card while the row
+    /// has the keys: its arrows are the row's, its Return the card's.
     @MainActor
     func testTheRowOfModesStepsBrighterAndDarkerByArrowKey() throws {
         // Arrange: G Mixolydian chosen on the row, which takes the keys
@@ -80,6 +82,17 @@ final class ModesUITests: UITestCase {
         XCTAssertTrue(back, "← came back")
         XCTAssertTrue(ladderRung("G Mixolydian", in: app).isSelected, "↓ and ⌘→ left it")
         XCTAssertFalse(app.staticTexts["G Dorian on the neck"].exists)
+
+        // Act: Return twice, the row still holding the keys
+        app.typeKey(.return, modifierFlags: [])
+        let dealt = app.buttons["Show Answer"].appears(within: 5)
+        app.typeKey(.return, modifierFlags: [])
+
+        // Assert: the card took both, starting the Fretboard deck, then
+        // showing its first card's answer
+        XCTAssertTrue(dealt, "Return started the Fretboard cards")
+        XCTAssertTrue(app.buttons["I Knew It"].appears(within: 5), "Return showed the answer")
+        XCTAssertTrue(ladderRung("G Mixolydian", in: app).isSelected, "the row kept its rung")
     }
 
     @MainActor
