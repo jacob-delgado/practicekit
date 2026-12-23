@@ -46,10 +46,14 @@ public struct EarCheck: Hashable, Sendable {
     /// The round answered last, so the person learns from each answer;
     /// nil before the first.
     public private(set) var lastAnswered: Answered?
+    /// How many checks were missed in a row just before this one.
+    public let missesBefore: Int
 
-    /// A check playing `rounds` in order.
-    public init(rounds: [Sound]) {
+    /// A check playing `rounds` in order, after `missesBefore` checks
+    /// missed in a row.
+    public init(rounds: [Sound], missesBefore: Int = 0) {
         self.rounds = rounds
+        self.missesBefore = missesBefore
         state = rounds.isEmpty ? .done(right: 0) : .asking(round: 0, right: 0)
     }
 
@@ -69,6 +73,22 @@ public struct EarCheck: Hashable, Sendable {
     public var playing: Sound? {
         guard case .asking(let round, _) = state else { return nil }
         return rounds[round]
+    }
+
+    /// How many checks in a row were missed, this one once it is.
+    public var missesInARow: Int {
+        guard case .done = state else { return missesBefore }
+        return isPassed ? 0 : missesBefore + 1
+    }
+
+    /// A new check, drawn as ``random(using:)`` draws one, to try again
+    /// after this one: a miss counts toward the misses in a row; a pass
+    /// ends them.
+    public func again<Generator: RandomNumberGenerator>(
+        using generator: inout Generator
+    ) -> EarCheck {
+        let next = Self.random(using: &generator)
+        return EarCheck(rounds: next.rounds, missesBefore: missesInARow)
     }
 
     /// Whether every round is answered and enough were right.

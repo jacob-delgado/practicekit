@@ -1630,12 +1630,19 @@ suggestion the user takes is recorded.
   no guess. Each answer is said, right or not, with what the round
   played ("Round 3: right, that was G Mixolydian.", "Round 3: not
   quite, that was G major."), numbered so it isn't read as the round
-  asked, and VoiceOver hears it, so each round teaches the ear. A check
-  missed says what next with the button that does it ("Ear: 7 of 10
-  right; it needs 9. Hear the two again, then try again." over *Try
-  Again*); passed, its row says so ("Ear: passed. You told G major from
-  G Mixolydian.") and its button is *Check Again*, never looking as if
-  not yet started. The two answers are keyed 1 and 2, as the Daily
+  asked, and VoiceOver hears it, so each round teaches the ear; a round
+  missed has *Hear That Again* beside it, to hear it knowing what it
+  was. The last answer says the result aloud, and VoiceOver moves to
+  the button that starts the next check. A check missed names the note
+  to listen for and what next, with the buttons that do it in that
+  order ("Ear: 7 of 10 right; it needs 9. Listen for F♯ in G major, F
+  in G Mixolydian: hear the two again, then try again." over *Hear G
+  Major, Then G Mixolydian* and *Try Again*); a second miss in a row
+  says to come back tomorrow instead, as an ear often hears it after a
+  night's sleep. Passed, its row says so ("Ear: passed. You told G
+  major from G Mixolydian.") and its button is *Check Again*, never
+  looking as if not yet started; a check missed after that keeps the
+  pass ("Ear: 7 of 10 right this time; it stays passed."). The two answers are keyed 1 and 2, as the Daily
   Quiz's choices are, each key shown beside its button, for a hand on
   the guitar. **The coach passes the gate:** each run is
   counted with Clean or Miss, and 5 clean in a row pass the part being

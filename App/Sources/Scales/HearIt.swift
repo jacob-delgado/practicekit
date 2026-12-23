@@ -22,38 +22,12 @@ struct HearIt: View {
             // Checkboxes, which say what plays, above the button that
             // plays the scale over it, as Theory's mode panel has them.
             BackingCheckboxes(hearable: Hearable(scale), home: home)
-            comparison
+            ComparisonButton(scale: scale)
             if let problem = listener.problem { TintedIconLabel.problem(problem) }
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(title)
         .modifier(SharesTheClick(listener: listener, metronome: metronome))
-    }
-
-    private var comparison: some View {
-        Button(
-            listener.sound == .comparison ? "Stop the Scale" : comparisonTitle,
-            systemImage: listener.sound == .comparison ? "stop.fill" : "play.fill"
-        ) {
-            change(to: listener.sound.togglingComparison())
-        }
-        .accessibilityLabel(
-            Spelling.spoken(listener.sound == .comparison ? "Stop the Scale" : comparisonTitle)
-        )
-        .help(comparisonHelp)
-    }
-
-    private func change(to next: StepSound) {
-        listener.play(next, of: Hearable(scale), click: metronome)
-    }
-
-    private var comparisonTitle: String {
-        "Hear " + Hearable(scale).heard.map(\.name.titleCased).joined(separator: ", Then ")
-    }
-
-    private var comparisonHelp: String {
-        Hearable(scale).heard.map(\.name).joined(separator: ", then ")
-            + ", up and down over a steady \(home), at \(Int(metronome.settings.tempoBPM)) BPM with its own click"
     }
 
     private var advice: String {
@@ -65,6 +39,36 @@ struct HearIt: View {
         let homeChord = ModeGuide.backing(of: mode).first?.symbol ?? home
         return
             "Play the backing chords and let \(notes) ring over the \(homeChord) chord: that is the sound of \(mode.mode.name). Then play the scale over them: lean on \(notes) over the \(homeChord) chord; end each phrase on \(home)."
+    }
+}
+
+/// "Hear G Major, Then G Mixolydian": a mode after its home's major or
+/// minor, its changed note standing out, or a scale alone; Stop the Scale
+/// while it plays.
+struct ComparisonButton: View {
+    let scale: Scale
+    @Environment(ScaleListener.self) private var listener
+    @Environment(MetronomeModel.self) private var metronome
+
+    var body: some View {
+        let isPlaying = listener.sound == .comparison
+        Button(
+            isPlaying ? "Stop the Scale" : title, systemImage: isPlaying ? "stop.fill" : "play.fill"
+        ) {
+            listener.play(
+                listener.sound.togglingComparison(), of: Hearable(scale), click: metronome)
+        }
+        .accessibilityLabel(Spelling.spoken(isPlaying ? "Stop the Scale" : title))
+        .help(help)
+    }
+
+    private var title: String {
+        "Hear " + Hearable(scale).heard.map(\.name.titleCased).joined(separator: ", Then ")
+    }
+
+    private var help: String {
+        Hearable(scale).heard.map(\.name).joined(separator: ", then ")
+            + ", up and down over a steady \(scale.notes.first ?? ""), at \(Int(metronome.settings.tempoBPM)) BPM with its own click"
     }
 }
 
