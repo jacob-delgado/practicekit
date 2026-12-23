@@ -135,13 +135,18 @@ struct PracticePlayerHaltTests {
         player.stopAfterPasses = 1
         player.play()
         _ = try player.renderOffline(frames: 44_100)
+        let stopped = player.halt
 
-        // Act: once the audio thread takes the new loop up
+        // Act: once the audio thread takes the new loop up, and a block on
         player.loop = 22_050..<44_100
         _ = try player.renderOffline(frames: 1_024)
+        let takenUp = player.position
+        _ = try player.renderOffline(frames: 1_024)
 
-        // Assert
+        // Assert: playing again, the playhead a block on
+        #expect(stopped == .passesDone)
         #expect(player.halt == nil)
+        #expect(player.position == takenUp + 1_024)
     }
 
     @Test func aNewLoopLeavesTheSongsEnd() throws {
