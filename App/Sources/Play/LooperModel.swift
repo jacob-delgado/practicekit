@@ -74,18 +74,16 @@ final class LooperModel {
     /// The way to turn the rig on by `title`'s button: "Start Looper".
     func turnOn(by title: String) -> InputProblem.TurnOn { play.turnOn(by: title) }
 
-    /// Turns the rig on, as Play's top button does while it is off. One
-    /// that can't start is counted: the button pressed goes, and the
-    /// pause's note, saying why now, takes VoiceOver's focus.
+    /// Turns the rig on, as Play's top button does while it is off.
     func turnRigOn() {
         guard !play.isPlaying else { return }
         play.toggle()
-        if !play.isPlaying { turnOnsRefused += 1 }
     }
 
-    /// How many times the button beside a pause failed to turn the rig
-    /// on, for the note to take VoiceOver's focus each time.
-    private(set) var turnOnsRefused = 0
+    /// How many times the rig couldn't start, from the pause's button,
+    /// Play's or Space, for the pause's note to take VoiceOver's focus
+    /// each time.
+    var rigStartsRefused: Int { play.startsRefused }
 
     /// Whether it is in the rig, playing or paused.
     var isOn: Bool { engagement.isOn }

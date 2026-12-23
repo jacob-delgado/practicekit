@@ -169,6 +169,11 @@ final class PlayModel {
         toggle()
     }
 
+    /// How many times the rig was asked to play and couldn't, by any
+    /// button or key: counted, as a refusal can leave the state as it
+    /// was, for a note that says why to take VoiceOver's focus each time.
+    private(set) var startsRefused = 0
+
     func toggle() {
         if isPlaying {
             if !offline { player.stop() }
@@ -179,6 +184,7 @@ final class PlayModel {
         lastPlay = nil
         if let refused = InputProblem.refusedMicrophone {
             state = .unavailable(refused)
+            startsRefused += 1
             return
         }
         if offline {
@@ -195,6 +201,7 @@ final class PlayModel {
             begin()
         } catch {
             state = .unavailable(.noInput)
+            startsRefused += 1
         }
     }
 

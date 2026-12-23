@@ -889,7 +889,10 @@ choose it in Sound settings, then choose Turn Amp On." over *Open Sound
 Settings*; after the devices changed, "Paused: your Mac's sound devices
 changed. … Choose Turn Amp On to keep looping." (or "Put on headphones,
 then choose Turn Amp On."). VoiceOver hears it as it pauses
-("Looper paused: the amp is off. Your layers are kept."). *Stop
+("Looper paused: the amp is off. Your layers are kept."), and each time
+the amp can't start, from the pause's button, Play's or Space, its focus
+moves to the pause's sentence, which says why now; the keyboard's stays
+on *Turn Amp On*, which every pause shows. *Stop
 Looper*, a Play Along, or leaving Play stops it as a hardware looper's
 Stop does, keeping its layers: out of the rig, "Looper: stopped",
 "Stopped. Your 2 layers are kept: Start Looper plays them again, and
