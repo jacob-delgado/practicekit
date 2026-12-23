@@ -2976,7 +2976,11 @@ suggestion the user takes is recorded.
   again is told to import it, only to export it again), and, when it
   failed partway, how far it got ("3 of its 8 mixes were made, and are kept."), those
   mixes counted in the bar, which never goes back, and in "Made 12
-  mixes."; the rest still export;
+  mixes."; the rest still export; and the end offers *Export Again*,
+  which exports the songs that failed again, as they are now in the
+  library, with the same choices, once the cause is put right, making
+  only the mixes they still miss (a song gone from the library since is
+  said gone, as above, and not exported);
   Show in Finder is offered only where there are mixes to show: one
   song's, its mixes folder. Many songs' mixes are each in their own
   song's folder in the library, which Finder can't show together, so
