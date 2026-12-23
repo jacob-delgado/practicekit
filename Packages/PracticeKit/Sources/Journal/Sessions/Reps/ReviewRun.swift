@@ -291,25 +291,6 @@ public struct SongReviews: Equatable, Sendable {
     static let none = SongReviews(latest: nil, lastReviewed: nil, stoppedInARow: 0)
 }
 
-/// How a song's whole reviews since it was learned went lately: when it
-/// was last reviewed, and how many of the latest stopped in a row. What
-/// Today orders a person's reviews by.
-public struct WholeReviews: Equatable, Sendable {
-    /// When the whole song was last reviewed, since the date asked; nil if
-    /// it wasn't.
-    public let lastReviewed: Date?
-    /// How many of those latest whole reviews stopped before the end, in
-    /// a row.
-    public let stoppedInARow: Int
-
-    /// The whole song last reviewed at `lastReviewed`, the latest
-    /// `stoppedInARow` of those reviews stopped.
-    public init(lastReviewed: Date?, stoppedInARow: Int) {
-        self.lastReviewed = lastReviewed
-        self.stoppedInARow = stoppedInARow
-    }
-}
-
 /// One song's runs through taken newest first, until nothing older can
 /// change what they say: its first whole review that didn't stop, or one
 /// before `since`.
@@ -325,9 +306,6 @@ private struct ReviewTally {
     }
 
     /// Takes `run`, older than any taken: its runs come newest first.
-    /// ``Journal/wholeReviews(ofSongs:for:before:)`` keeps that page by
-    /// page, sorting a page's runs and walking sessions by their start,
-    /// which holds while one person's sessions don't overlap in time.
     mutating func take(_ run: ReviewRun) {
         guard !isSettled else { return }
         latest = latest ?? run
@@ -340,17 +318,9 @@ private struct ReviewTally {
         if run.ending == .stopped { stopped += 1 } else { isSettled = true }
     }
 
-    /// Whether its whole reviews are settled with every run through
-    /// played at `moment` or later taken: none older counts.
-    func wholeIsSettled(past moment: Date) -> Bool {
-        isSettled || since.map { moment < $0 } == true
-    }
-
     var song: SongReviews {
         SongReviews(latest: latest, lastReviewed: lastReviewed, stoppedInARow: stopped)
     }
-
-    var whole: WholeReviews { WholeReviews(lastReviewed: lastReviewed, stoppedInARow: stopped) }
 }
 
 extension Journal {
@@ -377,69 +347,6 @@ extension Journal {
             return tally.isSettled ? .stop : .goOn
         }
         return tally.song
-    }
-
-    /// How many sessions a page of ``wholeReviews(ofSongs:for:before:)``
-    /// reads: a few weeks of daily practice.
-    private static let learnedReviewsPage = 25
-
-    /// How `person`'s whole reviews of each of `songs` before `date` went
-    /// lately, each since its date in `songs` (ever, when nil), as
-    /// ``reviews(ofSong:for:since:before:)`` says of one: one walk of the
-    /// person's sessions newest first, a page at a time, reading each
-    /// page's runs through, until each song has its first whole review
-    /// that didn't stop, or the walk has passed its date. A walk as long
-    /// as the review rotation, however many songs there are.
-    public func wholeReviews(
-        ofSongs songs: [SongID: Date?], for person: Person, before date: Date
-    ) throws -> [SongID: WholeReviews] {
-        var tallies = songs.mapValues(ReviewTally.init(since:))
-        try readNewestFirst(
-            Self.learnedReviewsPage, at: \.startedAt,
-            fetch: { Self.sessions(of: person, before: date, past: $0) },
-            each: { sessions in
-                for (song, run) in try runsThrough(in: sessions) { tallies[song]?.take(run) }
-                guard let oldest = sessions.last?.startedAt else { return .stop }
-                return tallies.values.allSatisfy { $0.wholeIsSettled(past: oldest) } ? .stop : .goOn
-            })
-        return tallies.mapValues(\.whole)
-    }
-
-    /// The fetch of `person`'s sessions begun before `date`, past
-    /// `cursor`, newest first: begun, finished or not, as a single song's
-    /// reviews are read.
-    private static func sessions(
-        of person: Person, before date: Date, past cursor: PageCursor<PersistentIdentifier>
-    ) -> FetchDescriptor<PracticeSession> {
-        let personID = person.persistentModelID
-        let (edge, readAtIt) = (cursor.edge, cursor.readAtIt)
-        return FetchDescriptor(
-            predicate: #Predicate {
-                $0.person.persistentModelID == personID && $0.startedAt < date
-                    && $0.startedAt <= edge && !readAtIt.contains($0.persistentModelID)
-            },
-            sortBy: [SortDescriptor(\.startedAt, order: .reverse)])
-    }
-
-    /// The runs through kept in `sessions`, each with its song, newest
-    /// first: their review steps with their reps, in one fetch.
-    private func runsThrough(in sessions: [PracticeSession]) throws -> [(SongID, ReviewRun)] {
-        let ids = sessions.map(\.persistentModelID)
-        let review = MethodStep.review.rawValue
-        var steps = FetchDescriptor<SessionStep>(
-            predicate: #Predicate {
-                ids.contains($0.session.persistentModelID) && $0.stepValue == review
-                    && $0.reviewedSong != nil
-            })
-        steps.relationshipKeyPathsForPrefetching = [\.reps]
-        return try context.fetch(steps)
-            .compactMap { step in
-                guard let song = step.reviewedSong?.songID, let kept = step.runThrough else {
-                    return nil
-                }
-                return (song, kept.run)
-            }
-            .sorted { $0.1.playedAt > $1.1.playedAt }
     }
 
     /// `person`'s runs through `song` played in `interval`, oldest first.

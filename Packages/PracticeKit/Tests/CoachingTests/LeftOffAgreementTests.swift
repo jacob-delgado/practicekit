@@ -70,6 +70,38 @@ struct LeftOffAgreementTests {
         #expect(start == 80)
     }
 
+    /// Held at 80 five days ago; then, two hours before now read in Los
+    /// Angeles, 10:00 there, held at 90 and tried once at 95
+    /// in Tokyo, where it was 01:00 the next day: a day after today's as
+    /// Los Angeles counts them, west across the date line.
+    @Test func aSittingOnADayAfterTodaysIsWhereBothLeftOff() throws {
+        // Arrange
+        try practice(at: 8, daysAgo: 5, cleanAt: Array(repeating: 0.8, count: 5))
+        var tokyo = Self.calendar
+        tokyo.timeZone = try #require(TimeZone(identifier: "Asia/Tokyo"))
+        var losAngeles = Self.calendar
+        losAngeles.timeZone = try #require(TimeZone(identifier: "America/Los_Angeles"))
+        let begun = Self.now - 2 * 3_600
+        let session = try journal.startSession(
+            for: ana, song: song, steps: [(.song, 10)], at: begun, calendar: tokyo)
+        let step = try #require(session.orderedSteps.first)
+        for (index, speed) in (Array(repeating: 0.9, count: 5) + [0.95]).enumerated() {
+            try journal.recordRep(
+                clean: true, coldRun: false, tempo: .song(speed: speed), in: step,
+                at: begun + Double(index + 1) * 60)
+        }
+        try journal.finish(session, at: begun + 1_200, pausedSeconds: 0)
+
+        // Act
+        let today = try todaysLeftOffBPM(in: losAngeles)
+        let start = try startsLeftOffBPM(in: losAngeles)
+
+        // Assert: the day after today's counts
+        #expect(DayNumber(Self.now, in: losAngeles) < session.day)
+        #expect(today == 90)
+        #expect(start == 90)
+    }
+
     /// A finished session of Ana's on the song at `hour` o'clock
     /// `daysAgo` days back, a rep a minute, each clean at its share of
     /// full speed in `cleanAt`.
@@ -97,19 +129,19 @@ struct LeftOffAgreementTests {
         try journal.finish(session, at: start + 1_200, pausedSeconds: 0)
     }
 
-    /// Where Today has the song left off, as TodayModel reads it.
-    private func todaysLeftOffBPM() throws -> Int? {
+    /// Where Today has the song left off, as TodayModel reads it, days
+    /// counted by `calendar`.
+    private func todaysLeftOffBPM(in calendar: Calendar = Self.calendar) throws -> Int? {
         let recent = try #require(
-            try journal.recentSongs(of: ana, before: Self.now, calendar: Self.calendar).first)
-        return try journal.leftOff(
-            of: recent, for: ana, at: Self.now, inARow: 5, calendar: Self.calendar)?.bpm
+            try journal.recentSongs(of: ana, before: Self.now, calendar: calendar).first)
+        return try journal.leftOff(of: recent, for: ana, at: Self.now, calendar: calendar)?.bpm
     }
 
     /// Where a session's start has the song left off, as it reads what
-    /// was practiced before.
-    private func startsLeftOffBPM() throws -> Int? {
+    /// was practiced before, days counted by `calendar`.
+    private func startsLeftOffBPM(in calendar: Calendar = Self.calendar) throws -> Int? {
         let history = try journal.songHistory(
-            of: song, for: ana, asOf: Self.now, coldRunDaysToPass: 2, calendar: Self.calendar)
-        return SongPracticed(history).leftOff(on: Self.now, calendar: Self.calendar)?.bpm
+            of: song, for: ana, asOf: Self.now, coldRunDaysToPass: 2, calendar: calendar)
+        return SongPracticed(history).leftOff(on: Self.now, calendar: calendar)?.bpm
     }
 }

@@ -12,7 +12,7 @@ extension TodayModel {
         let model = TodayModel(
             for: library.person, journal: library.journal,
             problems: library.problems.owned(by: nil), defaults: .previews)
-        model.refresh()
+        model.readAtOnce()
         if let song { model.chooseSong(song.id) }
         for slot in drills { model.setDrill(slot, on: true) }
         model.length = length

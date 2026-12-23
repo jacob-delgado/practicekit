@@ -833,7 +833,13 @@ shift every later layer; tempo and length lock once a loop exists.
   advice and *Add as today's goal*. The song's tempo is its whole runs';
   a section played alone that is getting faster is the song moving too,
   so working on the chorus never reads as stuck. Only runs of a step on
-  the song count, not a scale's or a drill's.
+  the song count, not a scale's or a drill's. A song is "moving" or
+  "stuck" by the days you played it: a day counts when you marked a rep
+  in a step that plays the song. A sitting with the song that only
+  tuned, played scales, listened with Hear It, or played without marking
+  a rep doesn't count as a day of not getting faster. A review of the
+  song, in its own session or inside another song's, doesn't count
+  either.
 - **This week:** days practiced (full, short, rest), lesson day, and today
   ringed as Calendar marks it; a day before the first practice is blank,
   not a rest day. Beside the heading, "3 of the 5 practice days to aim

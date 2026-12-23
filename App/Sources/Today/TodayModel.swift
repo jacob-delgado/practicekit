@@ -134,6 +134,8 @@ final class TodayModel {
     let problems: PersonProblems
     private let calendar = Calendar.current
     private let secondSittings: SecondSittings
+    /// The reload under way, if any (``refresh()``).
+    @ObservationIgnored private var loader: Task<Void, Never>?
 
     init(
         for person: Person?, journal: Journal, problems: PersonProblems,
@@ -311,55 +313,6 @@ final class TodayModel {
         }
     }
 
-    /// Reloads the goals and week.
-    func refresh() {
-        guard let person else { return }
-        readChosenPart()
-        problems.attempt(.notRead("today's goals and your week")) { [self] in
-            defer { replan() }
-            try load(for: person, from: journal, now: .now)
-            restoreSitting(for: person)
-        }
-        checkProgress()
-    }
-
-    /// Reads `person`'s goals, week and scale path as of `now`.
-    private func load(for person: Person, from journal: Journal, now: Date) throws {
-        goals = try journal.goals(for: person, on: now)
-        try checkGoals(of: person, journal: journal, now: now)
-        suggestions = try journal.pendingSuggestions(for: person)
-        guard let interval = calendar.dateInterval(of: .weekOfYear, for: now) else { return }
-        today = calendar.startOfDay(for: now)
-        week = PracticeWeek(
-            days: (0..<7).compactMap {
-                calendar.date(byAdding: .day, value: $0, to: interval.start)
-            },
-            practice: Dictionary(
-                uniqueKeysWithValues: try journal.practiceDays(
-                    for: person, in: interval, calendar: calendar
-                ).map { ($0.key.start(in: calendar), $0.value) }),
-            firstPracticeDay: try journal.firstPracticeDay(
-                of: person, before: now, calendar: calendar)?.start(in: calendar),
-            today: today)
-        lessonDays = try journal.lessonDays(for: person, in: interval, calendar: calendar)
-        let scales = try journal.scaleFacts(for: person, rules: rules)
-        scalesPassed = scales.passed
-        modesStillToDo = TheoryLesson.modesStillToDo(
-            done: try journal.theoryLessonsDone(for: person), passedScales: scalesPassed)
-        let day = ScalePath.forDay(scales.histories, on: now, rules: rules)
-        pathScale = day?.step
-        if case .review = day { isPathReview = true } else { isPathReview = false }
-        learnedSongs = try Self.learnedSongs(of: person, in: journal, now: now)
-        let recent = try journal.recentSongs(of: person, before: now, calendar: calendar)
-        recentSongs = recent.map(\.song)
-        leftOffTempos = try recent.reduce(into: [:]) { tempos, recent in
-            tempos[recent.song] =
-                try journal.leftOff(
-                    of: recent, for: person, at: now, inARow: rules.cleanToPass,
-                    calendar: calendar)?.bpm
-        }
-    }
-
     /// Accepts or declines a reviewer's suggestion.
     func answer(_ suggestion: ReportSuggestion, accept: Bool) {
         guard let person else { return }
@@ -372,6 +325,91 @@ final class TodayModel {
             }
             refresh()
         }
+    }
+}
+
+/// Today's reload, a part a turn of the main actor.
+extension TodayModel {
+    /// Reloads the goals, week, scales, reviews and recent songs, in place
+    /// of a reload under way: a part a turn of the main actor
+    /// (``TodayRead``), shown once all of it is read, then where the
+    /// chosen song stands.
+    func refresh() {
+        guard let person else { return }
+        readChosenPart()
+        loader?.cancel()
+        loader = Task { [weak self] in await self?.load(for: person) }
+    }
+
+    /// Stops the reload under way, as the person's screens go: what shows
+    /// stays.
+    func stopReading() {
+        loader?.cancel()
+    }
+
+    /// Reads `person`'s day as of now, a part a turn, and shows it.
+    private func load(for person: Person) async {
+        let now = Date.now
+        let readAgain: @MainActor () -> Void = { [weak self] in self?.refresh() }
+        let problem = LibraryProblems.Problem.notRead("today's goals and your week")
+        await problems.attempt(problem, beginAgain: readAgain) { [self] in
+            do {
+                var read = try TodayRead(
+                    of: person, in: journal, now: now, rules: rules, calendar: calendar)
+                await Task.yield()
+                try Task.checkCancellation()
+                try read.readLearnedSongs(of: person, in: journal)
+                await Task.yield()
+                try Task.checkCancellation()
+                try read.readRecentSongs(of: person, in: journal, now: now, calendar: calendar)
+                try show(read, for: person, now: now)
+            } catch is CancellationError {
+                // A newer reload shows, or none, with the screens gone.
+            }
+        }
+        guard !Task.isCancelled else { return }
+        replan()
+        await Task.yield()
+        guard !Task.isCancelled else { return }
+        checkProgress()
+    }
+
+    #if DEBUG
+        /// Reads `person`'s day in one turn and shows it, then where the
+        /// chosen song stands: a preview draws what it read at once.
+        func readAtOnce() {
+            guard let person else { return }
+            readChosenPart()
+            problems.attempt(.notRead("today's goals and your week")) { [self] in
+                let now = Date.now
+                var read = try TodayRead(
+                    of: person, in: journal, now: now, rules: rules, calendar: calendar)
+                try read.readLearnedSongs(of: person, in: journal)
+                try read.readRecentSongs(of: person, in: journal, now: now, calendar: calendar)
+                try show(read, for: person, now: now)
+            }
+            replan()
+            checkProgress()
+        }
+    #endif
+
+    /// Shows `read`, `person`'s day as of `now`, all of it at once, with
+    /// the goals it met checked off and a second sitting waiting taken up.
+    private func show(_ read: TodayRead, for person: Person, now: Date) throws {
+        goals = read.goals
+        suggestions = read.suggestions
+        today = read.today
+        week = read.week
+        lessonDays = read.lessonDays
+        scalesPassed = read.scalesPassed
+        modesStillToDo = read.modesStillToDo
+        pathScale = read.pathScale
+        isPathReview = read.isPathReview
+        learnedSongs = read.learnedSongs
+        recentSongs = read.recentSongs
+        leftOffTempos = read.leftOffTempos
+        try checkGoals(of: person, journal: journal, now: now)
+        restoreSitting(for: person)
     }
 }
 
@@ -418,10 +456,12 @@ extension TodayModel {
         }
     }
 
-    /// Works out whether `songID` is stuck (``SongMomentum``) from its own
-    /// sessions of the recent days
-    /// (``PracticeVocabulary/PracticeMethod/recentWindow(endingOn:)``),
-    /// which give its tempo lines too.
+    /// Works out whether `songID` is stuck (``SongMomentum``) from its
+    /// recent days
+    /// (``PracticeVocabulary/PracticeMethod/recentWindow(endingOn:)``), as
+    /// their summaries keep them, which give its tempo lines too. A day
+    /// after today's, a sitting begun west of the date line, is one of
+    /// them.
     private func checkProgress(
         of songID: SongID, for person: Person, in journal: Journal, now: Date
     ) throws {
@@ -430,11 +470,10 @@ extension TodayModel {
             momentum = .unread
             return
         }
-        // One read of the song's recent days, its sessions copied once,
-        // for its lines and its momentum alike.
+        // One read of the song's recent days for its lines and its
+        // momentum alike.
         let practice = try journal.recentPractice(
-            ofSong: songID, for: person, days: recent, inARow: rules.cleanToPass,
-            calendar: calendar)
+            ofSong: songID, for: person, from: recent.lowerBound, calendar: calendar)
         readChosenSong(songID, from: practice, now: now)
         momentum = SongMomentum(recent: practice, rules: rules)
     }
