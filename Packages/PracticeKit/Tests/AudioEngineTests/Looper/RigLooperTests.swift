@@ -70,4 +70,32 @@ struct RigLooperTests {
         #expect(heard[4_000..<6_000].elementsEqual((2_000..<4_000).map { Float($0) / 10_000 }))
         #expect(!heard.contains(-1))
     }
+
+    @Test func anOverdubIsPlacedBackByTheLatency() {
+        // Arrange: guitar reaching the looper 100 frames after it was
+        // played along with what was heard, and a one-bar loop of silence
+        // recorded from the clock's start
+        let looper = Self.looper()
+        looper.latencyFrames = 100
+        looper.control.record += 1
+        let silence = [Float](repeating: 0, count: Self.block)
+        var heard: [Float] = []
+        for index in 0..<5 {
+            heard += Self.play(looper, silence, at: Double(index) / 2)
+        }
+
+        // Act: an overdub asked at 2,500, from the next loop start
+        // (4,000), the guitar played from 3,000 on
+        looper.control.record += 1
+        for index in 5..<16 {
+            let frame = index * Self.block
+            let samples = index < 6 ? silence : Self.guitar(from: frame - 100)
+            heard += Self.play(looper, samples, at: Double(index) / 2)
+        }
+
+        // Assert: the overdub heard as the loop comes round (6,000 on)
+        // holds what was played from 4,000, sample for sample
+        #expect(looper.layerCount == 2)
+        #expect(heard[6_000..<8_000].elementsEqual((4_000..<6_000).map { Float($0) / 10_000 }))
+    }
 }
