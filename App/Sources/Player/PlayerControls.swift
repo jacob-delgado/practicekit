@@ -473,3 +473,28 @@ private func confirmingTempo(of model: PlayerModel) {
         .frame(width: 720)
         .padding()
 }
+
+#Preview("The click on every third beat found, beside a session's steps") {
+    let model = clicking(foundBPM: 276, savingIn: "Player Controls Thirds Narrow")
+    confirmingTempo(of: model)
+    return PlayerControls(model: model)
+        .frame(width: 340)
+        .padding()
+}
+
+#Preview("No beats found in the drums, beside a session's steps") {
+    let model = PlayerModel.preview()
+    model.beatSearch = .noneFound
+    return PlayerControls(model: model)
+        .frame(width: 340)
+        .padding()
+}
+
+#Preview("No beats found in the drums, slowed to 75%") {
+    let model = PlayerModel.preview()
+    model.beatSearch = .noneFound
+    model.speed = 0.75
+    return PlayerControls(model: model)
+        .frame(width: 720)
+        .padding()
+}
