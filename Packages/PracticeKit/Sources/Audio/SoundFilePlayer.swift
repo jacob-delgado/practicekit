@@ -4,22 +4,25 @@ import AVFoundation
 /// song's instrument is heard, and says when it plays to its end: starting
 /// another stops the one before.
 @MainActor
-final class SoundFilePlayer: NSObject, AVAudioPlayerDelegate {
+public final class SoundFilePlayer: NSObject, AVAudioPlayerDelegate {
     private var player: AVAudioPlayer?
     /// What to do when the sound playing plays to its end.
     private var ended: (@MainActor () -> Void)?
 
     /// Why a sound didn't play.
-    enum Failure: Error {
+    public enum Failure: Error {
         /// The file couldn't be read as sound.
         case notRead
         /// The Mac's sound output wouldn't start it.
         case notStarted
     }
 
+    /// A player with nothing playing.
+    override public init() {}
+
     /// Plays the file at `url`, stopping the sound before it; `ended` runs
     /// once it plays to its end, never once stopped.
-    func play(_ url: URL, ended: @escaping @MainActor () -> Void) throws(Failure) {
+    public func play(_ url: URL, ended: @escaping @MainActor () -> Void) throws(Failure) {
         stop()
         let player: AVAudioPlayer
         do {
@@ -35,16 +38,19 @@ final class SoundFilePlayer: NSObject, AVAudioPlayerDelegate {
     }
 
     /// Stops the sound playing, if any.
-    func stop() {
+    public func stop() {
         player?.stop()
         player = nil
         ended = nil
     }
 
     /// Where the sound playing is, in seconds; 0 with none.
-    var currentTime: TimeInterval { player?.currentTime ?? 0 }
+    public var currentTime: TimeInterval { player?.currentTime ?? 0 }
 
-    nonisolated func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) {
+    /// The sound `player` played to its end, said on the main actor.
+    nonisolated public func audioPlayerDidFinishPlaying(
+        _ player: AVAudioPlayer, successfully flag: Bool
+    ) {
         let finished = ObjectIdentifier(player)
         // The delegate isn't promised the main thread: the end is said there.
         Task { @MainActor in self.finished(finished) }
