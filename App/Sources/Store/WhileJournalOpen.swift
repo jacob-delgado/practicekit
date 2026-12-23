@@ -3,8 +3,8 @@ import SwiftUI
 
 /// A scene's content on the app's journal: `content` while it is open,
 /// built anew at each open (``JournalHost/generation``), and the journal
-/// screen while it isn't, whose Check for Updates is `updates`'. Shown,
-/// it carries on any removal of a person under way
+/// screen while it isn't; either's Check for Updates is `updates`'.
+/// Shown, it carries on any removal of a person under way
 /// (``PeopleModel/continueRemovals()``).
 struct WhileJournalOpen<Content: View>: View {
     let host: JournalHost
@@ -15,6 +15,7 @@ struct WhileJournalOpen<Content: View>: View {
         switch host.state {
         case .open(let opened):
             content(opened)
+                .environment(\.checkForUpdates, checkForUpdates)
                 .id(host.generation)
                 // Once a window shows the journal, not before: a removal
                 // the last open left unfinished never holds up the next.
@@ -31,8 +32,13 @@ struct WhileJournalOpen<Content: View>: View {
     private var actions: JournalScreen.Actions {
         JournalScreen.Actions(
             tryAgain: { host.tryAgain() }, showInFinder: { host.showInFinder() },
-            checkForUpdates: updates.isAvailable ? { updates.check() } : nil,
+            checkForUpdates: checkForUpdates?.check,
             startNewJournal: host.offersNewJournal ? { host.startNewJournal() } : nil)
+    }
+
+    /// Check for Updates…, where this build can update itself.
+    private var checkForUpdates: CheckForUpdatesAction? {
+        updates.isAvailable ? CheckForUpdatesAction { updates.check() } : nil
     }
 }
 
