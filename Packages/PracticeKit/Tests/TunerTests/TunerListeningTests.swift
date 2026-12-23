@@ -235,4 +235,65 @@ struct TunerListeningTests {
         #expect(refused == .notListening)
         #expect(starting == .starting(screens: 1, lastFailure: nil))
     }
+
+    @Test(arguments: [1, 3])
+    func aDeviceChangeWhileHeardStartsTheInputAgain(screens: Int) {
+        // Arrange: an audio interface plugged in under a tuner showing A
+        var listening = TunerListening.listening(screens: screens, reading: Self.a110)
+
+        // Act
+        let change = listening.deviceChanged()
+
+        // Assert: started again for every screen open, the old reading gone
+        #expect(change == .restartsTheInput)
+        #expect(listening == .starting(screens: screens, lastFailure: nil))
+    }
+
+    @Test func aDeviceChangeWithNoInputTriesTheDeviceThereIsNow() {
+        // Arrange: no input to hear, then one plugged in
+        var listening = TunerListening.unavailable(screens: 2, .noInput)
+
+        // Act
+        let change = listening.deviceChanged()
+
+        // Assert: why it failed still said while it starts
+        #expect(change == .restartsTheInput)
+        #expect(listening == .starting(screens: 2, lastFailure: .noInput))
+    }
+
+    @Test(arguments: [
+        TunerListening.closed(lastFailure: nil), .closed(lastFailure: .noInput),
+        .starting(screens: 1, lastFailure: nil),
+        .unavailable(screens: 1, .microphoneNotAllowed),
+    ])
+    func aDeviceChangeLeavesWhatNoDeviceChanges(_ before: TunerListening) {
+        // Arrange: off, starting already, or refused the microphone
+        var listening = before
+
+        // Act
+        let change = listening.deviceChanged()
+
+        // Assert
+        #expect(change == .leavesTheInput)
+        #expect(listening == before)
+    }
+
+    @Test(arguments: [nil, TunerListening.Failure.noInput])
+    func aDeviceChangedInputIsHeardAgainOrSaysWhyNot(failure: TunerListening.Failure?) throws {
+        // Arrange: heard, then the device changed under it
+        var listening = TunerListening.listening(screens: 1, reading: Self.a110)
+        _ = listening.deviceChanged()
+
+        // Act: the start again answered
+        if let failure {
+            try listening.couldNotListen(failure)
+        } else {
+            try listening.inputStarted()
+        }
+
+        // Assert: listening, or the problem with what puts it right
+        let expected: TunerListening =
+            failure.map { .unavailable(screens: 1, $0) } ?? .listening(screens: 1, reading: nil)
+        #expect(listening == expected)
+    }
 }

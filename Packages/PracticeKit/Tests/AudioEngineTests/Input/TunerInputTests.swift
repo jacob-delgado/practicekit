@@ -19,12 +19,23 @@ struct TunerInputTests {
         private(set) var stops = 0
         private(set) var secondTaps = 0
         private var isTapped = false
+        private var deviceChanged: (@MainActor @Sendable () -> Void)?
 
-        func start(receive: @escaping @Sendable ([Float], Double) -> Void) throws {
+        func start(
+            receive: @escaping @Sendable ([Float], Double) -> Void,
+            deviceChanged: @escaping @MainActor @Sendable () -> Void
+        ) throws {
             starts += 1
             if isTapped { secondTaps += 1 }
             isTapped = true
+            self.deviceChanged = deviceChanged
             if failsAfterTapping { throw EngineWontStart() }
+        }
+
+        /// The device changes under the input, as an audio interface is
+        /// plugged in: its engine stopped itself, as `LiveInput`'s does.
+        func changeDevice() {
+            deviceChanged?()
         }
 
         func stop() {
@@ -127,5 +138,71 @@ struct TunerInputTests {
         #expect(source.starts == 2)
         #expect(source.secondTaps == 0)
         #expect(input.listening.isListening)
+    }
+
+    @Test func aDeviceChangeStartsTheHeardInputAgain() async throws {
+        // Arrange: heard
+        let source = TappedInput()
+        let input = TunerInput(source: source, mayListen: { true })
+        _ = input.open()
+        try await input.start(receive: Self.ignore)
+
+        // Act: an interface plugged in
+        source.changeDevice()
+
+        // Assert: stopped and started again, on one tap, heard
+        #expect(source.stops == 1)
+        #expect(source.starts == 2)
+        #expect(source.secondTaps == 0)
+        #expect(input.listening == .listening(screens: 1, reading: nil))
+    }
+
+    @Test func aDeviceChangeLeavingNoInputSaysSo() async throws {
+        // Arrange: heard, then the only input unplugged
+        let source = TappedInput()
+        let input = TunerInput(source: source, mayListen: { true })
+        _ = input.open()
+        try await input.start(receive: Self.ignore)
+        source.failsAfterTapping = true
+
+        // Act
+        source.changeDevice()
+
+        // Assert: the problem, with nothing left tapped
+        #expect(input.listening == .unavailable(screens: 1, .noInput))
+        #expect(source.stops == 2)
+    }
+
+    @Test func aDeviceChangeWithNoInputHearsTheOnePluggedIn() async throws {
+        // Arrange: no input to hear
+        let source = TappedInput()
+        source.failsAfterTapping = true
+        let input = TunerInput(source: source, mayListen: { true })
+        _ = input.open()
+        try await input.start(receive: Self.ignore)
+        source.failsAfterTapping = false
+
+        // Act: one plugged in
+        source.changeDevice()
+
+        // Assert
+        #expect(input.listening == .listening(screens: 1, reading: nil))
+        #expect(source.secondTaps == 0)
+    }
+
+    @Test func aDeviceChangeAfterTheLastScreenClosedStartsNothing() async throws {
+        // Arrange: heard, then closed
+        let source = TappedInput()
+        let input = TunerInput(source: source, mayListen: { true })
+        _ = input.open()
+        try await input.start(receive: Self.ignore)
+        try input.close()
+
+        // Act
+        source.changeDevice()
+
+        // Assert
+        #expect(source.starts == 1)
+        #expect(input.listening == .closed(lastFailure: nil))
     }
 }

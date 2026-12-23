@@ -35,13 +35,14 @@ public final class RigChain {
         room.loadFactoryPreset(.mediumRoom)
     }
 
-    /// Attaches the units to `engine` and connects `source` through them to
-    /// `destination`.
+    /// Attaches the units to `engine`, if they aren't, and connects
+    /// `source` through them to `destination`, breaking the connections
+    /// made before: again, at another format, as the devices change.
     public func connect(
         from source: AVAudioNode, to destination: AVAudioNode, in engine: AVAudioEngine,
         format: AVAudioFormat
     ) {
-        units.forEach(engine.attach)
+        for unit in units where unit.engine == nil { engine.attach(unit) }
         var previous = source
         for unit in units {
             engine.connect(previous, to: unit, format: format)

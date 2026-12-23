@@ -29,7 +29,10 @@ final class SynthesizedInput: SampleSource {
         self.signal = signal
     }
 
-    func start(receive: @escaping @Sendable ([Float], Double) -> Void) throws {
+    func start(
+        receive: @escaping @Sendable ([Float], Double) -> Void,
+        deviceChanged: @escaping @MainActor @Sendable () -> Void
+    ) throws {
         let hertz: Double
         switch signal {
         case .string(let sounding): hertz = sounding

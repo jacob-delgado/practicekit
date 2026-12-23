@@ -4,7 +4,10 @@
 /// microphone is asked for; it stops only as the last closes, so a screen
 /// still open never shows a tuner that hears nothing, and a start answered
 /// after every screen closed leaves the microphone off. One value, so the
-/// screens never show a problem while the tuner hears.
+/// screens never show a problem while the tuner hears. An input whose
+/// device changes under it, as an audio interface is plugged in or out,
+/// starts again (``deviceChanged()``), never showing its last reading for
+/// good.
 ///
 /// A screen opens as its view appears (the app's `TunerView`, in
 /// `onAppear`) and closes as it disappears (`onDisappear`); a window
@@ -37,6 +40,17 @@ public enum TunerListening: Equatable, Sendable {
         case stopsTheInput
         /// Leaves it as it is: heard for a screen still open, or off,
         /// never started or its start failed.
+        case leavesTheInput
+    }
+
+    /// What the input's device changing under it does to the shared
+    /// input.
+    public enum DeviceChange: Equatable, Sendable {
+        /// Starts it again, on the device there is now: it was heard, or
+        /// there was no input to hear.
+        case restartsTheInput
+        /// Leaves it as it is: off, starting already, or refused the
+        /// microphone, which no device puts right.
         case leavesTheInput
     }
 
@@ -144,6 +158,25 @@ public enum TunerListening: Equatable, Sendable {
     public mutating func couldNotListen(_ failure: Failure) throws(Refusal) {
         guard case .starting(let screens, _) = self else { throw .noStartGoingOn }
         self = .unavailable(screens: screens, failure)
+    }
+
+    /// The input's device changed under it (an audio interface plugged
+    /// in or out, another input chosen in System Settings), which stops
+    /// what it heard: heard, it starts again for the screens open, its
+    /// reading gone, rather than showing the last one for good; with no
+    /// input to hear, the device there is now is tried. Anything else is
+    /// left as it is, every state answering.
+    public mutating func deviceChanged() -> DeviceChange {
+        switch self {
+        case .listening(let screens, _):
+            self = .starting(screens: screens, lastFailure: nil)
+            return .restartsTheInput
+        case .unavailable(let screens, .noInput):
+            self = .starting(screens: screens, lastFailure: .noInput)
+            return .restartsTheInput
+        case .closed, .starting, .unavailable(_, .microphoneNotAllowed):
+            return .leavesTheInput
+        }
     }
 
     /// The input heard `reading`, or no note; refused unless listening.

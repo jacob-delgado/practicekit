@@ -58,6 +58,7 @@ final class PlayModel {
         self.problems = problems
         self.offline = offline
         self.state = state
+        player.stoppedByDeviceChange = { [weak self] in self?.stoppedByItself() }
     }
 
     /// The rig in the chosen slot, changed knob by knob.
@@ -124,16 +125,24 @@ final class PlayModel {
     }
 
     /// Rewires the rig's engine with `change`. A rig that was playing and
-    /// can't start again has stopped: said, and its playing recorded.
+    /// can't start again has stopped by itself.
     private func rewire(_ change: (RigPlayer) throws -> Void) {
         guard !offline else { return }
         do {
             try change(player)
         } catch {
-            guard isPlaying else { return }
-            state = .unavailable(.inputStopped)
-            if let stretch = timing.rigStopped(at: .now) { recordPlaying(stretch) }
+            stoppedByItself()
         }
+    }
+
+    /// The rig stopped playing by itself: its engine couldn't start again
+    /// once rewired, or the sound devices changed under it (an audio
+    /// interface plugged in or out). Said, with the button that turns it
+    /// on again, and its playing recorded; the looper in it pauses.
+    private func stoppedByItself() {
+        guard isPlaying else { return }
+        state = .unavailable(.inputStopped)
+        if let stretch = timing.rigStopped(at: .now) { recordPlaying(stretch) }
     }
 
     /// Whether the input is the Mac's microphone, so headphones are needed.

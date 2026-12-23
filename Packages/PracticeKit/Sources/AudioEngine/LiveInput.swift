@@ -6,10 +6,18 @@
 @MainActor
 public protocol SampleSource: AnyObject {
     /// Starts delivering blocks to `receive`, on a thread of the source's
-    /// choosing. Call it once until ``stop()``: a second start installs a
-    /// second tap and crashes. A start that throws may have begun, as a
-    /// tap installed before its engine refused to start: stop it too.
-    func start(receive: @escaping @Sendable ([Float], Double) -> Void) throws
+    /// choosing, and calls `deviceChanged` on the main actor each time its
+    /// device changes under it (an audio interface plugged in or out),
+    /// having stopped delivering: until the next start, a stop or a
+    /// failed start too, so a device plugged in where there was none is
+    /// heard of. Call it once until
+    /// ``stop()``: a second start installs a second tap and crashes. A
+    /// start that throws may have begun, as a tap installed before its
+    /// engine refused to start: stop it too.
+    func start(
+        receive: @escaping @Sendable ([Float], Double) -> Void,
+        deviceChanged: @escaping @MainActor @Sendable () -> Void
+    ) throws
     /// Stops delivering.
     func stop()
 }
@@ -26,9 +34,16 @@ public final class LiveInput: SampleSource {
     }
 
     private let engine = AVAudioEngine()
+    private var devices: DeviceChangeObserver?
+    /// Told as the device changes, from a start until the next.
+    private var deviceChanged: (@MainActor @Sendable () -> Void)?
 
     /// The system's selected input.
-    public init() {}
+    public init() {
+        devices = DeviceChangeObserver(engine: engine) { [weak self] in
+            self?.deviceChanged?()
+        }
+    }
 
     /// The name of the sound input chosen in System Settings ("Scarlett
     /// 2i2 USB", "MacBook Pro Microphone"); nil with none. Reading it asks
@@ -48,11 +63,21 @@ public final class LiveInput: SampleSource {
         return Int(format.pointee.mChannelsPerFrame)
     }
 
-    /// Starts hearing the input; blocks arrive on the input's own thread.
-    /// Call it once until ``stop()``: a second start installs a second tap
-    /// on the input, which crashes. One that throws as its engine won't
-    /// start has tapped the input: stop it, which takes the tap off.
-    public func start(receive: @escaping @Sendable ([Float], Double) -> Void) throws {
+    /// Starts hearing the input; blocks arrive on the input's own thread,
+    /// and `deviceChanged` hears, on the main actor, of each change of the
+    /// device under it until the next start, the engine stopped by then,
+    /// the tap at the format from before: stop and start it again to hear
+    /// the device there is now. Call it once until ``stop()``: a second start
+    /// installs a second tap on the input, which crashes. One that throws
+    /// as its engine won't start has tapped the input: stop it, which
+    /// takes the tap off.
+    public func start(
+        receive: @escaping @Sendable ([Float], Double) -> Void,
+        deviceChanged: @escaping @MainActor @Sendable () -> Void
+    ) throws {
+        // Kept before anything can fail: with no input to hear, one
+        // plugged in is told too.
+        self.deviceChanged = deviceChanged
         let input = engine.inputNode
         let format = input.outputFormat(forBus: 0)
         guard format.channelCount > 0, format.sampleRate > 0 else { throw Failure.noInput }

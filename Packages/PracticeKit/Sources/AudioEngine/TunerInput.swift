@@ -3,9 +3,10 @@ import Tuner
 
 /// The input the tuner's screens share, as ``TunerListening`` counts
 /// them: started once, for the first screen to open, once the microphone
-/// may be heard, and stopped as the last closes, or as its start fails.
-/// Started twice without a stop, ``LiveInput`` would put a second tap on
-/// its input, which crashes the app.
+/// may be heard, and stopped as the last closes, or as its start fails;
+/// started again as its device changes under it. Started twice without a
+/// stop, ``LiveInput`` would put a second tap on its input, which crashes
+/// the app.
 @MainActor
 @Observable
 public final class TunerInput {
@@ -16,6 +17,9 @@ public final class TunerInput {
     /// Whether `source` may be heard: whether the person allows the
     /// microphone, asked the first time.
     @ObservationIgnored private let mayListen: @MainActor () async -> Bool
+    /// Where the screens' blocks go, kept from the start that heard the
+    /// input for one after its device changes.
+    @ObservationIgnored private var receive: (@Sendable ([Float], Double) -> Void)?
 
     /// The input `source`, heard once `mayListen` says so, the screens
     /// hearing it as `listening` says: closed, but in a preview, which
@@ -46,8 +50,16 @@ public final class TunerInput {
         let allowed = await mayListen()
         guard listening.isStarting else { return }
         guard allowed else { return try listening.couldNotListen(.microphoneNotAllowed) }
+        self.receive = receive
+        try startSource(receive: receive)
+    }
+
+    /// Starts the source for the start going on, and answers it.
+    private func startSource(
+        receive: @escaping @Sendable ([Float], Double) -> Void
+    ) throws(TunerListening.Refusal) {
         do {
-            try source.start(receive: receive)
+            try source.start(receive: receive) { [weak self] in self?.deviceChanged() }
         } catch {
             // What the start began goes with it: the next start would tap
             // the input over its tap.
@@ -55,6 +67,20 @@ public final class TunerInput {
             return try listening.couldNotListen(.noInput)
         }
         try listening.inputStarted()
+    }
+
+    /// The source's device changed under it, and it stopped: heard, or
+    /// with no input to hear, it starts again on the device there is now,
+    /// or says there is none.
+    private func deviceChanged() {
+        guard listening.deviceChanged() == .restartsTheInput, let receive else { return }
+        source.stop()
+        do {
+            try startSource(receive: receive)
+        } catch {
+            // Can't come: the change left a start going on, and nothing
+            // ran between to answer it.
+        }
     }
 
     /// A screen closed: the input stops with the last. Refused with none
