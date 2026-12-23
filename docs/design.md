@@ -338,9 +338,10 @@ Two strips stay visible on every screen, and the bar holds the click:
      the player, in its *Click* row. On a
      song whose beats weren't found, or are still being sought, the
      metronome starts at the song's tempo at its speed, not the last one
-     set, and follows that song's speed as it changes while it keeps
-     that tempo (not a session step's own, nor another window's song's
-     speed, though it plays at the same tempo), the bar saying
+     set, and follows that song's speed as it changes, and its tempo
+     corrected in Song Tempo or that undone, while it keeps that tempo
+     (not a session step's own, nor another window's song's speed, though
+     it plays at the same tempo), the bar saying
      "Following the song's speed" beside it where there's room, and in
      the tempo's help and to VoiceOver, until it no longer does; once the
      search ends without beats, the *Click* row says so: "The drums have

@@ -180,9 +180,9 @@ final class MetronomeModel {
         }
         // A step's click held silent as the song played comes back.
         song.onPaused = { [weak self] in self?.holdTheClicks() }
-        song.onSpeedChanged = { [weak self, weak song] in
+        song.onTempoHeardChanged = { [weak self, weak song] in
             guard let self, let song else { return }
-            followSpeed(of: song)
+            followTempoHeard(in: song)
         }
         songOpened(song)
     }
@@ -194,13 +194,14 @@ final class MetronomeModel {
     func close(_ song: PlayerModel) {
         song.onPlaysOnItsBeats = nil
         song.onPaused = nil
-        song.onSpeedChanged = nil
+        song.onTempoHeardChanged = nil
         songClosed(song)
     }
 
-    /// `song`'s speed changed: the metronome follows it while it still
-    /// clicks at the tempo it took from that song, never at a step's own.
-    private func followSpeed(of song: PlayerModel) {
+    /// The tempo `song` plays at changed, its speed or its tempo: the
+    /// metronome follows it while it still clicks at the tempo it took
+    /// from that song, never at a step's own.
+    private func followTempoHeard(in song: PlayerModel) {
         guard stepTempoBPM == nil, let bpm = song.song.tempo.fullSpeedBPM,
             let tempo = tempoFromSong.following(
                 song.song.id, playingAt: (Double(bpm) * song.speed).rounded(),
