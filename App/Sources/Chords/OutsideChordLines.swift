@@ -64,9 +64,11 @@ struct OutsideChordLines: View {
 
     /// Shows why `line`'s chord fits, under it, and hides it again: a
     /// novice needs it once and a player knows it, so it waits behind a
-    /// button the keyboard reaches. Inline, not a popover: the audit fails
-    /// an open popover for having no description, and a label on what it
-    /// holds doesn't give it one.
+    /// button the keyboard reaches. Inline, as it was built when a popover
+    /// failed the audit for having no description: SwiftUI leaves a
+    /// popover's own window unnamed, and a label on what it held didn't
+    /// name it. A popover named with `popoverNamed(_:)` passes, as the
+    /// person menu's, Add Chords…'s and the song status's do.
     private func whyButton(_ line: OutsideChordLine) -> some View {
         let isShown = explained == line.id
         return Button {

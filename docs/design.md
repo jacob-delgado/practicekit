@@ -1795,11 +1795,14 @@ suggestion the user takes is recorded.
   chord, which colors a moment but sets no mode. Beside each line a button
   (ⓘ, "Why C major fits") shows why under the line, and hides it again:
   what the numeral counts ("♭VII is built on C, a fret below C♯, the 7th
-  note of the D major scale") and where the chord comes from. Inline, not
-  in a popover, which the accessibility audit fails for having no
-  description. A reason closes when its line goes, as a new key takes
-  the chord in. Only chords the person kept are named; per-section keys,
-  for a song that really changes its home note, are #315.
+  note of the D major scale") and where the chord comes from. Inline, as
+  it was built when a popover failed the accessibility audit for having
+  no description: SwiftUI leaves a popover's own window unnamed, and a
+  label on what it held didn't name it. A popover whose window is named
+  passes, as the person menu's, Add Chords…'s and the song status's do.
+  A reason closes when its line goes, as a new key takes the chord in.
+  Only chords the person kept are named; per-section keys, for a song
+  that really changes its home note, are #315.
 
   With no chords typed, the loop the found chords repeat most is offered
   (*Use These Chords*), and any chord in it outside the key is marked to
