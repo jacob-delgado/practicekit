@@ -15,7 +15,8 @@ import os
 /// what is open for them, and begins one for the person chosen as it
 /// builds. Every write of an update stands on its own, so one stopped
 /// leaves nothing its next run from the beginning can't finish. Removing
-/// a person stops theirs in the journal.
+/// a person stops theirs in the journal, and the host stops it before it
+/// opens the journal afresh for another library.
 @MainActor
 @Observable
 final class PracticeHistoryUpdate: PersonSwitchParticipant {
@@ -81,8 +82,8 @@ final class PracticeHistoryUpdate: PersonSwitchParticipant {
         }
     }
 
-    /// Stops the update under way, if one is.
-    private func stop() {
+    /// Stops the update under way, if one is: no write of it comes after.
+    func stop() {
         running?.cancel()
         running = nil
         attempt += 1
