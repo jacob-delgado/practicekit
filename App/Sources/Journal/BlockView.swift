@@ -213,7 +213,7 @@ private struct BlockLegend: View {
                 "Song: the one practiced longest, and its best tempo for \(inARow) clean in a row of the whole song, as a share of its full speed. It shows 99% at most until it reaches full speed, then Full. Its name is under the week it began."
             )
             Text(
-                "In parentheses, as (78%): the whole song never played \(inARow) clean in a row that week, so its best section played on its own."
+                "In parentheses, as (78%): the whole song never played \(inARow) clean in a row that week, so this is its best section, played on its own."
             )
             // One cause a line, where one sentence of three clauses hid them.
             Text("No figure, when:")
