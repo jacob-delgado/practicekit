@@ -3734,7 +3734,7 @@ setting can change them. None are hard-coded in views.
 | Break | 5 minutes after about 25 minutes, off the guitar and phone |
 | Short session | 5 minutes, what was chosen, still a practice day |
 | Lesson day | a full practice day, for the streak, the week and the block |
-| Streak rule | one day off a week is fine; a second within seven days ends it |
+| Streak rule | one day off a week is fine; a second within seven days ends it; it runs to today, or to a day kept after it (a session begun where it was already tomorrow, before a flight west over the date line) |
 | Weekly target | 5 practice days |
 | Block | 12 weeks |
 | Scale gate | 80 BPM one per click; 60 BPM two per click; eyes-closed run |

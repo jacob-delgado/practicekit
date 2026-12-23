@@ -27,6 +27,11 @@ extension TimingScreens {
                 turnBegan = clock.now
             },
             sessionsRead: { _ in })
+        _ = try await journal.everyPracticeDay(of: person) {
+            turns.each.append(JournalTimings.milliseconds(clock.now - turnBegan))
+            await Task.yield()
+            turnBegan = clock.now
+        }
         _ = try await journal.tempoChartRead(
             of: person, from: start, canPlay: [:], asOf: now,
             coldRunDaysToPass: PracticeRules().coldRunDaysToPass, calendar: calendar,
@@ -42,9 +47,7 @@ extension TimingScreens {
 
     /// Everything after the long read, in the order the app reads it.
     private func figures(in span: DateInterval) throws {
-        let all = DateInterval(start: .distantPast, end: now)
         _ = try journal.countedPlaySeconds(for: person, in: span, calendar: calendar)
-        _ = try journal.practiceDays(for: person, in: all)
         _ = try journal.lessonDays(for: person, in: span, calendar: calendar)
         _ = try journal.songPlaces(for: person)
         try scaleFacts()

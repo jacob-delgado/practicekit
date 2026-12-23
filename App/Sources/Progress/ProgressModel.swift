@@ -226,7 +226,6 @@ final class ProgressModel {
         for person: Person, over range: Range, now: Date
     ) async throws -> ProgressFigures {
         var figures = ProgressFigures(person: person.id, range: range, readAt: now)
-        let all = DateInterval(start: .distantPast, end: now)
         // The range's whole days, as its charts draw them; All, every day.
         let start =
             range.days == nil
@@ -235,7 +234,7 @@ final class ProgressModel {
                 .domain.lowerBound
         let span = DateInterval(start: start, end: now)
         let sessions = try await readSessions(into: &figures, for: person, in: span)
-        let practiced = Set(try journal.practiceDays(for: person, in: all, calendar: calendar).keys)
+        let practiced = try await journal.everyPracticeDay(of: person)
         figures.streak = Streak.days(practiced: practiced, today: DayNumber(now, in: calendar))
         let lessonDays = try journal.lessonDays(for: person, in: span, calendar: calendar)
         figures.lessons = lessonDays.count

@@ -56,22 +56,17 @@ extension Journal {
     }
 }
 
-/// A person's day summaries from a first day on, a span of days a slice,
-/// the span sized by how long the last slice took, aiming at
-/// ``SliceSize/aim``, as days differ in their rows and Macs in their
-/// speed.
+/// A person's day summaries from a first day on, a span of days a slice
+/// (``DaySpan``).
 @MainActor
 private struct SummarySlices {
-    /// The days a first slice reads: a month, as the file may be cold.
-    private static let firstSpan = 32
-    private static let longestSpan = 4_096
-
     private let person: PersistentIdentifier
     private let reading: ModelContext
     private let first: Int
     private var range: ClosedRange<Int>?
     private var cursor: Int?
-    private var span = Self.firstSpan
+    /// A month to start, as the file may be cold.
+    private var span = DaySpan(days: 32)
 
     /// The slices of the summaries of the person `personID` from `first`
     /// on, read in `reading`.
@@ -92,14 +87,10 @@ private struct SummarySlices {
         }
         guard let from = cursor, let last = range?.upperBound, from <= last else { return nil }
         let began = ContinuousClock.now
-        let end = from + span
+        let end = from + span.days
         let rows = (try songRows(from: from, to: end), try sectionRows(from: from, to: end))
         cursor = end
-        let took = ContinuousClock.now - began
-        span =
-            took > .zero
-            ? min(max(Int(Double(span) * (SliceSize.aim / took)), 1), Self.longestSpan)
-            : min(span * 2, Self.longestSpan)
+        span.adjust(took: ContinuousClock.now - began)
         return rows
     }
 
