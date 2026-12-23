@@ -56,7 +56,8 @@ extension TheoryLesson {
         let change = mixolydian.changes.first
         let bridge = ModeGuide.bridge(of: mixolydian) ?? ""
         let along = playOver(
-            mixolydian, "land on \(change?.note ?? "") over the \(home) chord")
+            mixolydian,
+            "lean on \(change?.note ?? "") over the \(home) chord; end each phrase on \(home)")
         return TheoryLesson(
             id: "modes.mixolydian", chapter: .modes, title: "Mixolydian: major with a flat 7th",
             text:
@@ -113,7 +114,7 @@ extension TheoryLesson {
     /// view's checkbox and its key, as "play the backing chords" reads to
     /// a novice as strumming them: "Turn on Backing chords (Space): G –
     /// F/G, an F chord over G in the bass. Play G Mixolydian over them and
-    /// land on F over the G chord."
+    /// lean on F over the G chord; end each phrase on G."
     private static func playOver(_ scale: ModalScale, _ landing: String) -> String {
         let chords = ModeGuide.backing(of: scale).map(\.explained).joined(separator: " – ")
         return
