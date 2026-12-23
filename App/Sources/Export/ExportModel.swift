@@ -38,9 +38,17 @@ final class ExportModel {
         library: LibraryLocation, runner: ExportRunner? = nil,
         count: @escaping Count = SongExporter.plan
     ) {
-        self.runner =
-            runner ?? ExportRunner(library: library, trashItem: AppTrash.moveItem)
+        self.runner = runner ?? Self.appRunner(library: library)
         self.count = count
+    }
+
+    /// The app's export runner; under UI test, one the test holds
+    /// (`UITestExport`), if it asks for one.
+    private static func appRunner(library: LibraryLocation) -> ExportRunner {
+        #if DEBUG
+            if let held = UITestExport.heldRunner(library: library) { return held }
+        #endif
+        return ExportRunner(library: library, trashItem: AppTrash.moveItem)
     }
 
     /// Stops the export as the model goes, the window's content rebuilt
@@ -121,6 +129,38 @@ final class ExportModel {
     /// the copy of its mixes once the mix in hand is copied.
     func stop() {
         runner.stop()
+    }
+
+    /// What the sheet says once Quit has stopped the export, for
+    /// PracticeKit to quit as it ends.
+    static let stoppingToQuit = "Stopping after this mix, then PracticeKit quits."
+
+    /// What the sheet says once Quit has stopped the copy of its mixes,
+    /// for PracticeKit to quit as it ends: the mix in hand is copied, not
+    /// made.
+    static let stoppingCopyToQuit = "Stopping after copying this mix, then PracticeKit quits."
+
+    /// What the sheet says while it stops for PracticeKit to quit; nil
+    /// while it doesn't.
+    var saidStoppingToQuit: String? {
+        switch run.mode {
+        case .stoppingToQuit: Self.stoppingToQuit
+        case .finished(_, .ofSongs(.stoppingToQuit)): Self.stoppingCopyToQuit
+        case .choosing, .exporting, .stopping, .finished: nil
+        }
+    }
+
+    /// Quit's stop: the export, or the copy of its mixes, ends once the
+    /// mix in hand is made or copied, then the sheet closes. Returns the
+    /// work to wait for before quitting; what Quit rules out by the
+    /// sheet's `atQuit` is refused, and nil.
+    func stopToQuit() -> Task<Void, Never>? {
+        do {
+            return try runner.stopToQuit()
+        } catch {
+            Mistake.report("Quit's stop was refused with nothing to stop: \(error)")
+            return nil
+        }
     }
 
     /// The sheet's Copy Mixes To…: copies many songs' mixes into `folder`,

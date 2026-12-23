@@ -15,8 +15,8 @@ import Library
 /// is ``ExportRun``'s, and ``ExportRunner/copyMixes(into:)`` does it.
 public enum MixesCopy {
     /// Whether a many-song export's mixes are copied: not yet, being
-    /// copied, stopping once the mix in hand is copied, or copied, when
-    /// they may be copied again.
+    /// copied, stopping once the mix in hand is copied, for PracticeKit
+    /// to quit or not, or copied, when they may be copied again.
     public enum State: Equatable, Sendable {
         /// Not copied since the export ended.
         case notCopied
@@ -24,6 +24,10 @@ public enum MixesCopy {
         case copying(Progress)
         /// Stopped, copying the mix in hand, where it was.
         case stopping(Progress)
+        /// Stopped for PracticeKit to quit, copying the mix in hand, where
+        /// it was: once it is copied the sheet closes, and PracticeKit
+        /// quits.
+        case stoppingToQuit(Progress)
         /// What the last copy came to.
         case copied(Report)
     }
