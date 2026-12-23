@@ -154,6 +154,33 @@ struct LooperEngagementTests {
         #expect(engagement == .off)
     }
 
+    @Test func undoingAClearKeepsTheLayersStoppedAgain() throws {
+        // Arrange: cleared
+        var engagement = LooperEngagement.stopped
+        try engagement.clear()
+
+        // Act
+        try engagement.undoClear()
+
+        // Assert
+        #expect(engagement == .stopped)
+    }
+
+    @Test(arguments: [
+        (LooperEngagement.stopped, LooperEngagement.Refusal.keptAlready),
+        (.engaged(droppedLayer: false, rigStopsSeen: 0), .alreadyOn),
+    ])
+    func undoingAClearIsRefusedWithLayersKeptOrInTheRig(
+        engagement: LooperEngagement, refusal: LooperEngagement.Refusal
+    ) {
+        // Arrange
+        var undone = engagement
+
+        // Act & Assert
+        #expect(throws: refusal) { try undone.undoClear() }
+        #expect(undone == engagement)
+    }
+
     @Test(arguments: [
         (LooperEngagement.off, LooperEngagement.Refusal.nothingKept),
         (.engaged(droppedLayer: false, rigStopsSeen: 0), .alreadyOn),

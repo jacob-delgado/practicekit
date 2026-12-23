@@ -77,7 +77,9 @@ final class LooperUITests: UITestCase {
 
     /// Stop Looper keeps the layers, as a hardware looper's Stop does:
     /// Start Looper plays them on, an overdub adding to them, Stop as one
-    /// records keeps it with them, and Clear, beside it, lets them go.
+    /// records keeps it with them, and Clear, beside it, lets them go,
+    /// which Edit › Undo Clear Looper puts back and Redo clears again,
+    /// until the looper starts afresh.
     @MainActor
     func testStopKeepsTheLayersUntilClear() throws {
         // Arrange: a loop recorded
@@ -122,12 +124,30 @@ final class LooperUITests: UITestCase {
         // Act: clear
         app.buttons["Clear"].click()
 
-        // Assert: nothing kept, and a start records afresh
+        // Assert: nothing kept
         XCTAssertTrue(app.buttons["Clear"].disappears(within: 5), "cleared")
+
+        // Act: Edit › Undo Clear Looper
+        app.typeKey("z", modifierFlags: .command)
+
+        // Assert: kept again, stopped
+        let keptAgain = status(
+            app,
+            "Stopped. Your 3 layers are kept: Start Looper plays them from the top. Clear them "
+                + "to change the tempo or length.")
+        XCTAssertTrue(keptAgain.appears(within: 5), "Undo puts the layers back")
+
+        // Act: Redo
+        app.typeKey("z", modifierFlags: [.command, .shift])
+
+        // Assert: cleared again, and a start records afresh, with no Clear
+        // left to undo
+        XCTAssertTrue(app.buttons["Clear"].disappears(within: 5), "Redo clears them again")
         app.buttons["Start Looper"].click()
         XCTAssertTrue(
             status(app, "Ready: Record starts on the next bar.").appears(within: 5),
             "empty once started")
+        XCTAssertFalse(app.isEditItemEnabled("undo:"), "no Clear to undo once started")
     }
 
     /// Choosing someone else lets the looper's layers go, where Stop

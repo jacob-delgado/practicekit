@@ -1,6 +1,7 @@
 import Accessibility
 import AudioEngine
 import Foundation
+import Library
 import Observation
 
 /// Play's looper: record 1, 2 or 4 bars over a groove or a click, starting
@@ -40,6 +41,9 @@ final class LooperModel {
     @ObservationIgnored private var polling: Task<Void, Never>?
     /// Follows the rig as it plays and stops, while the looper is in it.
     @ObservationIgnored private var following: Task<Void, Never>?
+    /// Edit › Undo Clear Looper, offered while Play shows (`LooperView`)
+    /// and the looper stays off: it keeps what Clear let go.
+    @ObservationIgnored let undoClear = UndoOffers()
     /// What the looper says, until the next Start or Record, of a take
     /// or layers that went: in place of its status while on, under Start
     /// Looper while off.
@@ -109,6 +113,8 @@ final class LooperModel {
     /// as it was, Play saying why.
     func start() {
         guard !isOn else { return }
+        // Starting anew, or on what Undo put back: a Clear before stays.
+        undoClear.withdraw()
         if !play.isPlaying { play.toggle() }
         guard play.isPlaying else { return sayWhyItCantStart() }
         notice = nil
@@ -159,8 +165,14 @@ final class LooperModel {
     /// practice: what one person played isn't looped for another.
     func stopAndClear() {
         stop()
+        undoClear.withdraw()
         guard case .stopped = engagement else { return }
-        clear()
+        do {
+            try engagement.clear()
+            empty()
+        } catch {
+            Mistake.report("A stopped looper refused to let its layers go: \(error)")
+        }
     }
 
 }
@@ -349,17 +361,45 @@ extension LooperModel {
     }
 
     /// Empties the looper: in the rig, from its next block; stopped,
-    /// letting the layers it kept go at once.
+    /// letting the layers it kept go at once, for Edit › Undo Clear
+    /// Looper to put back, as a Mac app's Undo does what a confirmation
+    /// would.
     func clear() {
         do {
             try engagement.clear()
+            let cleared = Cleared(
+                backEnd: backEnd, control: control, layers: layers, bpm: bpm, bars: bars,
+                backing: backing)
             empty()
+            undoClear.offer("Clear Looper") { [weak self] in self?.putBack(cleared) }
         } catch .alreadyOn {
             control.clear += 1
             sendControl()
         } catch {
             Mistake.report("Clear was pressed for a looper with no layers: \(error)")
         }
+    }
+
+    /// Edit › Undo Clear Looper: the layers a stopped looper's Clear let
+    /// go are kept, stopped, again, at the tempo, length and groove they
+    /// were recorded to, which may have changed since; Redo clears them.
+    private func putBack(_ cleared: Cleared) {
+        do {
+            try engagement.undoClear()
+        } catch {
+            Mistake.report("Undo Clear Looper was offered to a looper with layers: \(error)")
+            return
+        }
+        // Set while nothing plays them, so nothing is sent on.
+        backing = cleared.backing
+        bpm = cleared.bpm
+        bars = cleared.bars
+        backEnd = cleared.backEnd
+        control = cleared.control
+        layers = cleared.layers
+        phase = .looping
+        notice = nil
+        undoClear.offer("Clear Looper") { [weak self] in self?.clear() }
     }
 
     /// Tells the looper what it is asked; a track rendered here is told
@@ -487,6 +527,18 @@ extension LooperModel {
             case .offline(let track, _): track.sampleRate
             }
         }
+    }
+
+    /// What a stopped looper's Clear let go, kept for Edit › Undo Clear
+    /// Looper: its layers, what plays them and what it was told, and the
+    /// tempo, length and groove they were recorded to.
+    fileprivate struct Cleared {
+        let backEnd: BackEnd?
+        let control: LooperControl
+        let layers: Int
+        let bpm: Double
+        let bars: Int
+        let backing: Backing
     }
 
     /// Why a paused looper waits: what stopped the rig it plays in.

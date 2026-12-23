@@ -925,9 +925,12 @@ Looper* and to VoiceOver, until the next Start: "Stopped before the
 first loop finished, so nothing was kept." *Start Looper* plays the
 layers kept on from the loop's top, as a
 hardware looper does (the drums' bar starts there too), and *Clear*
-beside it lets them go; nothing recorded goes without
-Clear, but for choosing someone else to practice, as what one person
-played isn't looped for another. A looper whose amp can't start stays
+beside it lets them go, with no confirmation: Edit › Undo Clear Looper
+puts them back, stopped, at the tempo, length and groove they were
+recorded to, until the looper starts again or Play is left (Redo
+clears them again); nothing recorded goes without Clear, but for
+choosing someone else to practice, as what one person played isn't
+looped for another, which no Undo puts back. A looper whose amp can't start stays
 as it was, saying why under *Start Looper*, where it was pressed, with
 the button that puts it right ("PracticeKit can't hear your guitar: it
 isn't allowed to use the microphone." *Open Privacy Settings*), as
