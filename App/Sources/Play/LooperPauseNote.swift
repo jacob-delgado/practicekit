@@ -67,15 +67,23 @@ extension LooperModel.PauseReason {
     /// on to keep looping."
     func sentence(droppedLayer: Bool, layers: Int, turnOn: InputProblem.TurnOn) -> String {
         let why = cause(switchName: turnOn.switchName)
-        let kept: String? =
-            switch layers {
-            case 0: nil
-            case 1: "Your 1 layer is kept."
-            default: "Your \(layers) layers are kept."
-            }
         let paused = self == .turnedOff ? "Paused while \(why)." : "Paused: \(why)."
         return Self.joined(
-            paused, droppedLayer ? Self.leftOut : nil, kept, goOn(layers: layers, turnOn: turnOn))
+            paused, droppedLayer ? Self.leftOut : nil,
+            Self.kept(layers, droppedLayer: droppedLayer),
+            goOn(layers: layers, turnOn: turnOn))
+    }
+
+    /// "Your 2 layers are kept.", or, after the one being recorded was
+    /// left out, "Your other 2 layers are kept."; nil with none.
+    private static func kept(_ layers: Int, droppedLayer: Bool) -> String? {
+        switch (layers, droppedLayer) {
+        case (0, _): nil
+        case (1, false): "Your 1 layer is kept."
+        case (1, true): "Your other layer is kept."
+        case (_, false): "Your \(layers) layers are kept."
+        case (_, true): "Your other \(layers) layers are kept."
+        }
     }
 
     /// How to go on from the pause, in the words of Play's note for the
@@ -102,18 +110,19 @@ extension LooperModel.PauseReason {
     /// What VoiceOver hears as the looper pauses: "Looper paused: the amp
     /// is off. Your layers are kept."
     func announcement(droppedLayer: Bool, layers: Int, switchName: String) -> String {
+        let other = droppedLayer ? "other " : ""
         let kept: String? =
             switch layers {
             case 0: nil
-            case 1: "Your layer is kept."
-            default: "Your layers are kept."
+            case 1: "Your \(other)layer is kept."
+            default: "Your \(other)layers are kept."
             }
         return Self.joined(
             "Looper paused: \(cause(switchName: switchName)).", droppedLayer ? Self.leftOut : nil,
             kept)
     }
 
-    private static let leftOut = "The layer being recorded wasn't kept."
+    private static let leftOut = "The layer you were recording was left out."
 
     /// The sentences there are, one after another.
     private static func joined(_ sentences: String?...) -> String {

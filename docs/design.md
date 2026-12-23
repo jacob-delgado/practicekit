@@ -876,8 +876,8 @@ a layer armed or being recorded, which the guitar no longer reaches, is
 left out. The pause says why in the top button's words, what it kept,
 and how to go on: turned off, "Paused while the amp is off. Your 2
 layers are kept. Turn the amp on to keep looping." ("…the sound…" with
-*My Pedal's Sound*; "The layer being recorded wasn't kept." when one
-was left out; "…to record." with none kept), over a button that does
+*My Pedal's Sound*; "The layer you were recording was left out. Your
+other 2 layers are kept." when one was; "…to record." with none kept), over a button that does
 what the top button does, under its title (*Turn Amp On*). A rig that
 can't play says its problem and what puts it right in the words of
 Play's note, out of sight at the page's top, over buttons of its own:
@@ -899,10 +899,13 @@ on *Turn Amp On*, which every pause shows. *Stop
 Looper*, a Play Along, or leaving Play stops it as a hardware looper's
 Stop does, keeping its layers: out of the rig, "Looper: stopped",
 "Stopped. Your 2 layers are kept: Start Looper plays them from the top, and
-Clear removes them." (with "The layer being recorded wasn't kept." when
-Stop cut one), *Start Looper* playing them on from the loop's top, as a
-hardware looper does (the drums' bar starts there too),
-and *Clear* beside it letting them go; nothing recorded goes without
+Clear removes them."; Stop during an overdub ends it there and keeps
+it with them, as a looper punches out, the rest of its pass silent, for
+Undo to take off once it plays again, while Stop as an overdub waits for
+the loop's top cancels it and says nothing of it, as nothing was
+recorded. *Start Looper* plays them on from the loop's top, as a
+hardware looper does (the drums' bar starts there too), and *Clear*
+beside it lets them go; nothing recorded goes without
 Clear, but for choosing someone else to practice, as what one person
 played isn't looped for another. A looper whose amp can't start stays
 as it was, saying why under *Start Looper*, where it was pressed, with
