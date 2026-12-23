@@ -48,7 +48,7 @@ struct ModeLessonsTests {
         // Assert
         #expect(
             Self.onG[1].text
-                == "G Mixolydian is G major with F♯ lowered to F: the notes of C major, with G as home. Without major’s leading tone, F♯, a half step under G and pulling up to it, it sounds relaxed and bluesy: rock, blues and folk. Turn on Backing chords (Space): G – F/G, an F chord over G in the bass. Play G Mixolydian over them and land on F over the G chord."
+                == "G Mixolydian is G major with F♯ lowered to F: the notes of C major, with G as home. Without major’s leading tone, F♯, a half step under G and pulling up to it, it sounds relaxed and bluesy: rock, blues and folk. Turn on Backing chords (Space): G – F/G, an F chord over G in the bass. Play G Mixolydian over them and lean on F over the G chord; end each phrase on G."
         )
         #expect(
             onE[1].text.hasPrefix(
