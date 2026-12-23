@@ -498,8 +498,8 @@ extension SessionModel {
     /// one of the day's sittings.
     var isFalseStart: Bool { run.isFalseStart(at: now) }
 
-    /// Seconds left in the current step's plan (negative when over).
-    var stepRemaining: Double { run.remaining(at: now) }
+    /// Seconds left in the current step's plan (negative when over; nil on Tune).
+    var stepRemaining: Double? { run.remaining(at: now) }
 
     /// Seconds practiced in step `step`.
     func stepSeconds(_ step: Int) -> Double { run.seconds(inStep: step, at: now) }

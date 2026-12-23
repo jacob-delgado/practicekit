@@ -937,8 +937,11 @@ shift every later layer; tempo and length lock once a loop exists.
   length stays in minutes) is built from exactly what was chosen, with the
   method's steps around it (see *The method*), shown as tiles as wide as
   each step's share of the time: its minutes, its name, what it works on.
-  Every tile looks alike but a break's, which is only outlined; a long
-  plan wraps onto more rows. "Go over or under; the journal records what happened." Past 90
+  Tuning takes none of the minutes chosen, which are all practice: its
+  tile says "Not timed", and a plan with it says so, "30 minutes of
+  practice, after tuning." Every tile looks alike but a break's, which is
+  only outlined; a long plan wraps onto more rows. "Go over or under; the
+  journal records what happened." Past 90
   minutes the plan is the first of two sittings, half the time (the longer
   half), headed "First sitting: 46 of your 91 minutes" (not "Your
   46-minute plan", which reads as the length chosen lost), and says so:
@@ -964,8 +967,9 @@ shift every later layer; tempo and length lock once a loop exists.
   the next from it, and the day's goals and minutes add them up.
 - **Edit Plan…** (also in the Session menu) opens a sheet to change the
   plan before approving it, headed as Today heads it ("First sitting: 60
-  of your 120 minutes" on a long day): each step's minutes (1 to 60), its
-  place and whether it stays, and adding one of the method's steps or
+  of your 120 minutes" on a long day): each step's minutes (1 to 60; Tune
+  has none to change, and says "Not timed"), its place and whether it
+  stays, and adding one of the method's steps or
   what's chosen. A step is moved or removed as a Mac list's row is:
   select it, then *Move Up*, *Move Down* or *Remove Step* in the row of
   buttons right under the list (⌥⌘↑, ⌥⌘↓, Delete; *Remove Step* is in its
@@ -1078,8 +1082,19 @@ shift every later layer; tempo and length lock once a loop exists.
   even after the person changed it in the bar: a tempo changed for one
   step's runs isn't carried into the next step's.
 - **Timer:** the whole session's elapsed time runs in the step panel and the
-  bottom bar; each step has its own countdown. A chime marks the end of a
-  step; nothing advances without the user.
+  bottom bar, tuning left out, as Session saved counts it: tuning readies
+  the guitar and isn't practice. So a long day's first sitting stopped
+  before 5 minutes of practice is a false start, however long it tuned,
+  and the day is planned afresh. Each step has its own countdown but Tune,
+  which isn't timed: its row says "Not timed", as the step's page does
+  in its countdown's place, and on it the bar says so, standing still
+  as the session's time does, never read as stuck: "Tuning · not
+  timed" (spoken "Tuning, not timed"), or, once practice has begun,
+  "Session 12:40 · tuning, not timed", "Not timed" alone where that
+  doesn't fit, and nothing where neither does, never cut off ("Not
+  t…"), the title above saying Tune. A chime marks the end of a timed step;
+  nothing advances without the user. Tune is never paced, so never over
+  its time, in Progress or the coach.
 - **The session belongs to the window**, not its screen: while it runs, its
   clock, chime, Session menu (Pause, Previous and Next, Clean and Miss) and
   bar work on every screen, and the summary opens wherever it ends. *Focus*
@@ -4314,12 +4329,15 @@ setting can change them. None are hard-coded in views.
 
 Plans by length. Only what was chosen is in a plan (warm-up, scale, song,
 chord changes), with the method's own steps around it: tuning, and with a
-song, hearing it first, a review and eyes closed. Every step gets at least a
-minute; the rest is shared by these weights and rounded so the total is
-exact, a spare minute going first to the song, then scale, chord changes,
-warm-up. With more steps than minutes, the method's steps go first (hear it,
-eyes closed, review, tune); a chosen item never does, nor a song's *Cold
-run*. A song played in an
+song, hearing it first, a review and eyes closed. Tuning takes none of
+the minutes chosen: it readies the guitar for practice, so its time is on
+top of them and left out of the time practiced, and it isn't timed (no
+countdown, chime or pace). Every other step gets at least a minute; the
+rest is shared by these weights and rounded so the total is exact, a spare
+minute going first to the song, then scale, chord changes, warm-up. With
+more steps than minutes, the method's steps go first (hear it, eyes
+closed, review); a chosen item never does, nor a song's *Cold run*, nor
+tuning, which takes no minute. A song played in an
 earlier sitting today is in the ear already, so a later sitting's plan
 doesn't hear it first. A guitar tuned with the tuner the app opens on
 (finished with *I'm in tune*, not skipped) is in tune already, so a plan
@@ -4381,8 +4399,8 @@ marked plays whole, over its minutes.
 | Length | Steps and weights |
 | --- | --- |
 | 5 min | Only what was chosen: song 3, scale 2, chord changes 2, warm-up 1 |
-| 6–10 min | Tune 1, hear it first 1, warm-up 2, scale 3, chord changes 3, song 5, eyes closed 1 |
-| 11–30 min | Tune 2, hear it first 1, warm-up 3, scale 3, chord changes 4, song 6, review 4, eyes closed 2 |
+| 6–10 min | Tune (not timed), hear it first 1, warm-up 2, scale 3, chord changes 3, song 5, eyes closed 1 |
+| 11–30 min | Tune (not timed), hear it first 1, warm-up 3, scale 3, chord changes 4, song 6, review 4, eyes closed 2 |
 | Over 30 min | 5-minute breaks splitting practice into even stretches of up to 30 minutes (one break up to 60 minutes, two up to 90, and so on); tuning, hearing it and the warm-up open the first, eyes closed closes the last, so the session ends on the song; the song is in each, and so are the scale and chord changes, except that with a song a middle stretch gives their time to the song and the review, so the drills aren't repeated stretch after stretch; the review is in the middle stretches, or with none, in the last. A middle stretch's song step works on the part missed most today. As it starts, it counts the day's misses in each of the song's sections since the section last passed (five clean in a row over it, or over the whole song): misses over the section, over a loop inside it, and in run throughs that slipped there, in today's sessions and this one so far. Sections of one name (the choruses) count theirs together, as the same music, and the step works on the one of them missed most; a tie goes to the first in the song, and the step says it was a tie. The step loops the part from a bar before it to a bar after as it finds it, the playhead at the loop's start, so its runs are the part's from the first and Play plays the part, wherever the song was left ("First run: play the Bridge once, from the bar before.", for a part with a whole bar before it, a part exactly a bar in too; "from the song's start" for one less than a bar in, whose loop starts at the song's start; "from the start" only for a part at 0:00, which has nothing before it; the review's one part and its loop after a miss say the same, and so does each loop button's help), with a *Loop* button to loop it so again; its tile says "the part missed most today", and the step names the part and its misses, a miss being what a run is, never "missed", and VoiceOver hears that line as the journal's read brings it. A pass needs its clean runs in a row, one after another over the part or the whole song; a clean run of a loop inside the part isn't the part, and passes nothing. A miss over the whole song says no part, so with none in a part the step plays the whole song and says the runs don't show where, never "no misses", which reads as praise unearned right after a miss ("Today's runs don't show which part slipped: choose the part that gave you trouble, or play the whole song."), or before the day's cold run, which comes first, as a part chosen before it would make it the part's, "After the cold run, choose the part that gave you trouble, or play the whole song."; with no sections it says how to mark one, and once one is marked offers *Choose Part…*. *Choose Part…* in the step and the Session menu, each part's start and misses beside it as read again when it opens ("Chorus 2 (1:52): 1 miss today"), works on another part, looped, or the whole song, unlooped, for the rest of the step: its runs so far and a pass stay, and the count toward one starts again. A day planned on one part keeps that part. The last stretch gives the scale and the song other jobs. Its scale step is *from memory, then phrases*: the scale the first stretch worked on, played once up and down with the neck hidden, then a minute of short phrases over a drone, each ending on home. The run from memory is the session's rep alone, never the scale's gate or its review, so a miss there can't send an unpassed scale back, and the scale isn't chosen again in it. Its song step is *Put it back together*: the whole song played through, start to finish, after the day's work on it and its parts, so the day ends on the whole song before eyes closed |
 | Over 90 min | Two sittings: the plan is the first, the longer half; coming back, the second plans the other. *One Sitting* opts out, with a 20-minute break nearest an hour in |
 

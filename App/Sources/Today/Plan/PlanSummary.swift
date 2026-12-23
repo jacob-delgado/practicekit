@@ -43,6 +43,11 @@ struct PlanSummary: View {
                     if let sittingNote {
                         Text(sittingNote).fixedSize(horizontal: false, vertical: true)
                     }
+                    // Tuning isn't practice: its time is on top of the
+                    // minutes chosen, which the heading names.
+                    if draft.steps.contains(where: { !$0.kind.isTimed }) {
+                        Text("\(draft.totalMinutes) minutes of practice, after tuning.")
+                    }
                     Text("Go over or under; the journal records what happened.")
                 }
                 PlanTiles(steps: draft.steps, names: StepNames(targets: targets, songs: songs))

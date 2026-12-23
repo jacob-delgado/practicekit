@@ -120,14 +120,14 @@ struct BarDisplay: View {
 
     @ViewBuilder
     private var detail: some View {
-        if let session {
+        if let session, let remaining = session.stepRemaining {
             // The step's time alone where the session's doesn't fit, never
             // "Session 0:01… 4:59", which reads as a range.
             let countdown = StepCountdown(
-                remaining: session.stepRemaining, mayRunOver: session.stepMayRunOver)
+                remaining: remaining, mayRunOver: session.stepMayRunOver)
             // Laid out as past the step's time, "−0:00", whether it is or
             // not, so a step running over widens nothing around it.
-            let overTime = "−" + StepsPanel.clock(abs(session.stepRemaining))
+            let overTime = "−" + StepsPanel.clock(abs(remaining))
             let steadyCountdown = countdown.fixedSize()
                 .laidOut(as: Text(Self.steady(overTime)).monospacedDigit())
             ViewThatFits(in: .horizontal) {
@@ -144,6 +144,8 @@ struct BarDisplay: View {
                 }
                 .fixedSize()
             }
+        } else if let session {
+            notTimed(session)
         } else if let player, player.durationSeconds > 0 {
             let position = WaveformView.clock(player.positionSeconds)
             let length = WaveformView.clock(player.durationSeconds)
@@ -168,6 +170,33 @@ struct BarDisplay: View {
                 Text("Choose a song.")
             }
         }
+    }
+
+    /// Tune, which isn't timed, so the session's time stands still on it:
+    /// said, so it never reads as stuck, with the session's time once
+    /// practice has begun; "Not timed" alone where that doesn't fit, and
+    /// nothing where neither does, never "Not t…": the title says Tune,
+    /// and VoiceOver hears it all.
+    private func notTimed(_ session: SessionModel) -> some View {
+        let hasBegun = session.elapsed >= 1
+        let clock = StepsPanel.clock(session.elapsed)
+        let spoken =
+            hasBegun
+            ? "Session \(StepsPanel.spoken(session.elapsed)), tuning, not timed"
+            : "Tuning, not timed"
+        return ViewThatFits(in: .horizontal) {
+            if hasBegun {
+                Self.ticking(
+                    Text("Session \(clock) · tuning, not timed"),
+                    steadyAs: Text("Session \(Self.steady(clock)) · tuning, not timed"))
+            } else {
+                Text("Tuning · not timed")
+            }
+            Text("Not timed")
+            Text(verbatim: "")
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(spoken)
     }
 
     /// `live`, which ticks as it runs, laid out as `steady`, the same with

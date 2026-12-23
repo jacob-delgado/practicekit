@@ -270,6 +270,33 @@ final class SessionFlowUITests: UITestCase {
             ].appears(within: 10))
     }
 
+    /// Tune isn't timed, so the session's time stands still on it: the
+    /// bar says why, never reading as stuck at "Session 0:00".
+    @MainActor
+    func testTheBarSaysTuningIsntTimed() throws {
+        // Arrange
+        let app = FixtureLibrary(songs: ["Song A"]).launch()
+
+        // Act
+        app.startSession("10 min", song: "Song A")
+
+        // Assert
+        XCTAssertTrue(app.buttons["I'll Use My Own Tuner"].appears(within: 10), "on Tune")
+        XCTAssertTrue(
+            barSays("Tuning, not timed", in: app).appears(within: 5),
+            "the bar saying Tune isn't timed")
+        XCTAssertFalse(barSays("Session 0:00", in: app).exists, "no clock standing still")
+    }
+
+    /// The bar's element whose words hold `words`: its display is one
+    /// element, which VoiceOver hears whole.
+    @MainActor
+    private func barSays(_ words: String, in app: XCUIApplication) -> XCUIElement {
+        app.groups["PlayerBar"].descendants(matching: .any).matching(
+            NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", words, words)
+        ).firstMatch
+    }
+
     /// The bar's figure of `count` clean in a row.
     @MainActor
     private func barCount(_ count: Int, in app: XCUIApplication) -> XCUIElement {

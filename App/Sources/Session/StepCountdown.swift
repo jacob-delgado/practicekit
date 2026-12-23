@@ -3,14 +3,26 @@ import SwiftUI
 /// A step's time left. Past its plan it keeps counting, below zero and in
 /// red ("−0:05"); the minus sign and VoiceOver's "over" say so without
 /// relying on the color. A step the coach asks to finish past its time
-/// (`mayRunOver`) isn't red: running over is what it asks.
+/// (`mayRunOver`) isn't red: running over is what it asks. Tune, which
+/// isn't timed, has none (`remaining` nil), so says "Not timed" in its
+/// place.
 struct StepCountdown: View {
-    let remaining: Double
+    let remaining: Double?
     var mayRunOver = false
 
     var body: some View {
+        if let remaining {
+            countdown(remaining)
+        } else {
+            // Tune: no countdown to stand blank, in the countdown's
+            // place, at body size however large the countdown is.
+            Text("Not timed").font(.body)
+        }
+    }
+
+    private func countdown(_ remaining: Double) -> some View {
         let isOver = remaining < 0
-        Text(text)
+        return Text(Self.text(remaining))
             .monospacedDigit()
             .foregroundStyle(
                 isOver && !mayRunOver ? AnyShapeStyle(.red) : AnyShapeStyle(.primary)
@@ -22,9 +34,15 @@ struct StepCountdown: View {
     }
 
     /// The time left as shown: "4:59", or past the plan "−0:05".
-    var text: String {
+    static func text(_ remaining: Double) -> String {
         (remaining < 0 ? "−" : "") + StepsPanel.clock(abs(remaining))
     }
+}
+
+#Preview("Tune, not timed, where a countdown would be") {
+    StepCountdown(remaining: nil)
+        .font(.system(size: 64, weight: .light))
+        .padding()
 }
 
 #Preview("A step over its time") {

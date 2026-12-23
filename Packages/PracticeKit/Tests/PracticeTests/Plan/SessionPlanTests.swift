@@ -61,14 +61,15 @@ struct SessionPlanTests {
     }
 
     @Test(arguments: Array(5...180))
-    func everyPlanAddsUpGivesEachStepAMinuteAndKeepsWhatWasChosen(minutes: Int) throws {
+    func everyPlanAddsUpGivesEachStepButTuneAMinuteAndKeepsWhatWasChosen(minutes: Int) throws {
         for focus in try Self.focuses() {
             // Act
             let plan = try SessionPlan.suggest(minutes: minutes, focus: focus)
 
             // Assert
             #expect(plan.reduce(0) { $0 + $1.minutes } == minutes)
-            #expect(plan.allSatisfy { $0.minutes >= 1 })
+            #expect(plan.allSatisfy { $0.minutes >= ($0.step == .tune ? 0 : 1) })
+            #expect(plan.allSatisfy { $0.step != .tune || $0.minutes == 0 })
             for drill in focus.drills {
                 #expect(plan.contains { $0.step == .drill(drill) })
             }
@@ -118,7 +119,7 @@ struct SessionPlanTests {
 
         // Assert
         #expect(plan.map(\.step) == [.tune, .drill(.warmUp), .drill(.scale(.nextOnPath))])
-        #expect(plan.map(\.minutes) == [2, 3, 5])
+        #expect(plan.map(\.minutes) == [0, 4, 6])
     }
 
     @Test func twentyFiveMinutesOnASongIsTheFullMethodWithoutDrills() throws {
