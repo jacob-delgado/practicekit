@@ -654,16 +654,19 @@ keeps those answers in rows, or columns, of their own.
 
 | Rows | Derived from | Recomputed by | Read by |
 | --- | --- | --- | --- |
-| `SongDaySummary`, `SectionDaySummary` | the person's ended sessions that day | ending a session; saving a loop as a section; a rep, step, or run through written after the end | a session's start (where each song was left off, its held tempos, its first day at full speed and tries alone, its latest run through); Today (each recent song's momentum and where it was left off); Progress's tempo lines; a report's starting tempos |
-| `SongProgress.lastWholeReviewAt`, `wholeReviewsStoppedInARow` | whole reviews since `cameIntoCanPlayAt`, in ended sessions | ending a session; rating a run through after the end; a review moved to another song after the end; coming into Can play | Today's reviews, in the order it offers them |
-| `QuizDayStanding`, `QuizDay`'s answer counts | the previous ended quiz day's standings and the day's answers | ending a quiz; an answer kept after the end | the quiz's open and results (its standings, streak, perfect 10s and days); Progress's quiz ratings over the range |
+| `SongDaySummary`, `SectionDaySummary` | the person's ended sessions that day | ending a session; saving a loop as a section; a rep, step, or run through written after the end | a session's start (where each song was left off, its held tempos, its first day at full speed and tries alone, its latest run through); a step's tempo ladder as it passes (the earlier days it held); Today (each recent song's momentum and where it was left off); Progress's tempo lines; a report's starting tempos |
+| `SongProgress.lastWholeReviewAt`, `wholeReviewsStoppedInARow` | whole reviews since `cameIntoCanPlayAt`, in ended sessions | ending a session; rating a run through after the end; a review moved to another song after the end; coming into Can play | Today's reviews, in the order it offers them; a session's start (a review song's stopped reviews, to offer Move to Working On) |
+| `QuizDayStanding` | the previous ended quiz day's standings and the day's answers | ending a quiz; an answer kept after the end | the quiz's open and results (each topic's standing); the quiz's planner (the newest ended day's misses); Progress's quiz ratings over the range and its standings now |
+| `QuizDay.namedAnswerCount`, `rightAnswerCount` | the day's answers alone | ending a quiz; an answer kept after the end | the quiz's open and results (its streak, perfect 10s and days ever); Progress's quiz days |
 | `QuizQuestionSummary` | the question's answers in the person's ended quiz days | ending a quiz; an answer kept after the end | the quiz's planner |
 
 Speeds are shares of full speed, so a tempo correction changes no
-derived row: each reads its BPM anew, as runs do. A reader adds what
-ended sessions and quizzes leave out: a session or quiz day still
-under way is read from its own rows, as today's quiz answers are for
-its results.
+derived row: each reads its BPM anew, as runs do. The quiz's readers
+and Today's reviews add a quiz day or session still under way from its
+own rows, as today's quiz answers are for its results; the tempo
+readers (a session's start and its ladder, Today's momentum and where
+a song was left off, Progress's tempo lines, a report's starting
+tempos) read ended sessions only.
 
 ## Rules a journal keeps
 
