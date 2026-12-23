@@ -51,10 +51,10 @@ public struct TempoChart: Equatable, Sendable {
     public let sectionNames: [TempoLine: String]
     /// The line's tempo held for the method's clean runs in a row, each
     /// day in the range.
-    public let best: [DayTempo]
+    public let heldEachDay: [DayTempo]
     /// Behind a section's line, its whole song's, each day in the range;
     /// none behind a song's own line.
-    public let wholeSong: [DayTempo]
+    public let wholeSongHeldEachDay: [DayTempo]
     /// What the song's full-speed stage reads of every day, when the line
     /// is the whole song's: cold runs and full speed are the whole
     /// song's; none behind a section's line.
@@ -73,9 +73,9 @@ public struct TempoChart: Equatable, Sendable {
     /// Under a whole song's line, its sections with a line in the range,
     /// each with its latest tempo.
     public let songSections: [LatestTempo]
-    /// Under a whole song's line, the section held on a later day than
-    /// the song's line last moved.
-    public let sectionHeldSince: String?
+    /// Under a whole song's line, the name of the section held on a
+    /// later day than the song's line last moved.
+    public let laterHeldSectionName: String?
 
     /// Every line with a day in the range, for what a line says beyond
     /// the days it charts.
@@ -102,8 +102,8 @@ public struct TempoChart: Equatable, Sendable {
         sectionNames = Dictionary(
             uniqueKeysWithValues: lines.compactMap { line in held.name(of: line).map { (line, $0) }
             })
-        best = days.first { $0.line == line }?.days ?? []
-        wholeSong =
+        heldEachDay = days.first { $0.line == line }?.days ?? []
+        wholeSongHeldEachDay =
             line.flatMap { line in
                 guard line.sectionID != nil else { return nil }
                 let whole = TempoLine(song: line.song, sectionID: nil)
@@ -117,7 +117,7 @@ public struct TempoChart: Equatable, Sendable {
         ableToPlayDay = song.flatMap { read.canPlay[$0] }.map(calendar.startOfDay)
             .flatMap { $0 >= read.firstDay ? $0 : nil }
         songSections = song.map { held.latestTempos(ofSectionsOf: $0, from: read.firstDay) } ?? []
-        sectionHeldSince = song.flatMap(held.sectionHeldSinceWholeSong)
+        laterHeldSectionName = song.flatMap(held.sectionHeldSinceWholeSong)
     }
 
     /// The same read, charting `line`, or the most recent line if it has

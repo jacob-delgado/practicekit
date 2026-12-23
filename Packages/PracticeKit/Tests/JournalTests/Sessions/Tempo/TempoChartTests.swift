@@ -66,7 +66,7 @@ struct TempoChartTests {
         // Assert
         #expect(chart.lines == [Self.songALine, Self.chorus, Self.songBLine])
         #expect(chart.line == Self.songBLine)
-        #expect(chart.best == [DayTempo(day: Self.day(3), bpm: 100)])
+        #expect(chart.heldEachDay == [DayTempo(day: Self.day(3), bpm: 100)])
     }
 
     @Test(arguments: [nil, TempoLine(song: songC, sectionID: nil)])
@@ -76,7 +76,7 @@ struct TempoChartTests {
 
         // Assert
         #expect(chart.line == Self.songALine)
-        #expect(chart.best == [DayTempo(day: Self.day(5), bpm: 90)])
+        #expect(chart.heldEachDay == [DayTempo(day: Self.day(5), bpm: 90)])
     }
 
     @Test func nothingHeldChartsNoLine() {
@@ -86,7 +86,7 @@ struct TempoChartTests {
         // Assert
         #expect(chart.lines.isEmpty)
         #expect(chart.line == nil)
-        #expect(chart.best.isEmpty)
+        #expect(chart.heldEachDay.isEmpty)
     }
 
     @Test func aWholeSongsChartCarriesItsColdRunsAndFullSpeedDays() {
@@ -99,7 +99,7 @@ struct TempoChartTests {
         #expect(chart.coldRunsOverALoop == [Self.day(6)])
         #expect(chart.ableToPlayDay == Self.calendar.startOfDay(for: Self.day(5)))
         #expect(chart.songSections == [LatestTempo(line: Self.chorus, bpm: 70)])
-        #expect(chart.wholeSong.isEmpty)
+        #expect(chart.wholeSongHeldEachDay.isEmpty)
     }
 
     @Test func aSectionsChartCarriesItsSongsLineBehindItAndNoColdRuns() {
@@ -107,8 +107,8 @@ struct TempoChartTests {
         let chart = TempoChart(Self.read(), charting: Self.chorus, calendar: Self.calendar)
 
         // Assert
-        #expect(chart.best == [DayTempo(day: Self.day(4), bpm: 70)])
-        #expect(chart.wholeSong == [DayTempo(day: Self.day(5), bpm: 90)])
+        #expect(chart.heldEachDay == [DayTempo(day: Self.day(4), bpm: 70)])
+        #expect(chart.wholeSongHeldEachDay == [DayTempo(day: Self.day(5), bpm: 90)])
         #expect(chart.sectionNames[Self.chorus] == "Chorus")
         #expect(chart.stage == .none)
         #expect(chart.coldRuns.isEmpty)
@@ -134,7 +134,7 @@ struct TempoChartTests {
 
         // Assert: the line named and its days agree
         #expect(charted.line == Self.chorus)
-        #expect(charted.best == [DayTempo(day: Self.day(4), bpm: 70)])
+        #expect(charted.heldEachDay == [DayTempo(day: Self.day(4), bpm: 70)])
         #expect(charted.stage == .none)
         #expect(charted.lines == chart.lines)
     }
