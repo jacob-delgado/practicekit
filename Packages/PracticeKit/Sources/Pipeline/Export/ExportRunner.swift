@@ -103,6 +103,7 @@ public final class ExportRunner {
                 let mixes = try await export(song, options, number: index + 1)
                 songMade = mixes.files.count
                 report.add(filesMade: songMade)
+                report.add(filesRenamed: mixes.renamed.count)
                 isWhole = mixes.isWhole
             } catch is CancellationError {
                 isWhole = false

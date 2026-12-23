@@ -9,6 +9,8 @@ import PracticeVocabulary
 public struct ExportReport: Equatable, Sendable {
     /// The files made so far.
     public private(set) var filesMade = 0
+    /// The mixes renamed and retagged for their song's tempo now.
+    public private(set) var filesRenamed = 0
     /// A sentence for each song that couldn't be exported, saying what to do.
     public private(set) var problems: [String] = []
     /// Whether the person stopped it before it reached the last song.
@@ -20,6 +22,11 @@ public struct ExportReport: Equatable, Sendable {
     /// Counts the files one song's export made.
     public mutating func add(filesMade count: Int) {
         filesMade += count
+    }
+
+    /// Counts the mixes one song's export renamed for its tempo now.
+    public mutating func add(filesRenamed count: Int) {
+        filesRenamed += count
     }
 
     /// Notes a song that couldn't be exported, in a sentence saying what to
@@ -42,7 +49,14 @@ public struct ExportReport: Equatable, Sendable {
             return filesMade == 0
                 ? "Stopped before any mixes were made." : "Stopped after making \(mixes)."
         }
-        if filesMade > 0 { return "Made \(mixes)." }
+        // Only their names and tags gave the old tempo: their sound is as
+        // it was.
+        let renamed = "for the song's tempo now"
+        if filesMade > 0 {
+            return filesRenamed > 0
+                ? "Made \(mixes), and renamed \(filesRenamed) \(renamed)." : "Made \(mixes)."
+        }
+        if filesRenamed > 0 { return "Renamed \(ExportPlan.mixes(filesRenamed)) \(renamed)." }
         return problems.isEmpty ? "Every mix was already there." : "No mixes were made."
     }
 }
@@ -73,6 +87,9 @@ public struct ExportPlan: Equatable, Sendable {
     public private(set) var filesToMake = 0
     /// The mixes already made, which it keeps.
     public private(set) var filesKept = 0
+    /// The mixes kept that were made for a tempo their song no longer
+    /// has, which it renames and retags rather than make again.
+    public private(set) var filesRenamed = 0
     /// The songs whose mixes folder couldn't be read to count them.
     /// Their export says what to do.
     public private(set) var songsUncounted = 0
@@ -163,12 +180,13 @@ public struct ExportPlan: Equatable, Sendable {
     /// A plan counted elsewhere, as given: for a preview, which counts
     /// nothing on disk.
     public init(
-        songs: Songs, slowerSpeeds: [Double], toMake: Int, kept: Int = 0,
+        songs: Songs, slowerSpeeds: [Double], toMake: Int, kept: Int = 0, renamed: Int = 0,
         retuned: [Retuning] = [], offPitch: [OffPitch] = [], uncounted: Int = 0
     ) {
         self.init(songs: songs, slowerSpeeds: slowerSpeeds)
         filesToMake = toMake
         filesKept = kept
+        filesRenamed = renamed
         retunings = retuned
         self.offPitch = offPitch
         songsUncounted = uncounted
@@ -192,16 +210,22 @@ public struct ExportPlan: Equatable, Sendable {
         }
     }
 
+    /// Counts `count` mixes kept that it renames for their song's tempo
+    /// now.
+    mutating func add(renamed count: Int) {
+        filesRenamed += count
+    }
+
     /// Notes `song`, whose files couldn't be read to count them.
     mutating func addUncounted(_ song: Song.ID) {
         mixesEach[song] = 0
         songsUncounted += 1
     }
 
-    /// Whether exporting would make nothing: every mix is made already, or
-    /// there is no song. A song whose files couldn't be counted may still
-    /// make some.
-    public var makesNothing: Bool { filesToMake == 0 && songsUncounted == 0 }
+    /// Whether exporting would do nothing: every mix is made already, none
+    /// to rename, or there is no song. A song whose files couldn't be
+    /// counted may still make some.
+    public var makesNothing: Bool { filesToMake == 0 && filesRenamed == 0 && songsUncounted == 0 }
 
     /// Where the mixes are, to show in Finder: one song's mixes folder,
     /// or the library's folder, holding every song's.
@@ -212,10 +236,10 @@ public struct ExportPlan: Equatable, Sendable {
         }
     }
 
-    /// Whether every mix is made already, kept, and none left uncounted:
-    /// the mixes are there to show.
+    /// Whether every mix is made already, kept, none to rename, and none
+    /// left uncounted: the mixes are there to show.
     public var everyMixIsMade: Bool {
-        filesToMake == 0 && filesKept > 0 && songsUncounted == 0
+        filesToMake == 0 && filesRenamed == 0 && filesKept > 0 && songsUncounted == 0
     }
 
     /// What the mixes made differ by from the recording, each its own
@@ -245,11 +269,13 @@ public struct ExportPlan: Equatable, Sendable {
         if filesToMake > 0 {
             sentences.append("Makes \(Self.mixes(filesToMake)) of \(what): \(made).")
             if filesKept > 0 { sentences.append("Keeps the \(filesKept) already made.") }
+            if let renaming { sentences.append(renaming) }
             sentences.append(place)
         } else if filesKept > 0 {
             sentences.append(
                 "Every mix of \(what) is already made, \(placeMade). To make them again, turn on "
                     + "“Replace mixes already made”.")
+            if let renaming { sentences.append(renaming) }
         }
         if songsUncounted > 0 {
             let songsFiles = songsUncounted == 1 ? "1 song's" : "\(songsUncounted) songs'"
@@ -275,6 +301,15 @@ public struct ExportPlan: Equatable, Sendable {
         var sentences = [guitar] + MixRecipe.all.compactMap(\.nameMeans) + speeds
         if let retuning = retunings.first { sentences.append(retuning.bracketMeans) }
         return sentences.map { "\($0)." }
+    }
+
+    /// The mixes it renames for their song's tempo now, said apart from
+    /// those it makes, and that only their names change; nil with none.
+    private var renaming: String? {
+        guard filesRenamed > 0 else { return nil }
+        let one = filesRenamed == 1
+        return "Renames \(Self.mixes(filesRenamed)) whose \(one ? "name gives" : "names give") "
+            + "the song's old tempo. \(one ? "Its" : "Their") sound doesn't change."
     }
 
     /// Why there is nothing to export: no songs, or none that can play.

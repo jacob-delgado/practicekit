@@ -108,6 +108,15 @@ public struct ExportVariant: Equatable, Sendable {
         rest.wholeMatch(of: /( \[[^\]]*\])?( @[0-9]+%)?/) != nil
     }
 
+    /// Whether `fileName`, one of this variant's files
+    /// (``names(_:fileExtension:)``), names the tempo `tempo` gives it at
+    /// its speed, or none where there is none: not a mix made before the
+    /// song's tempo was set or changed.
+    func namesTempo(_ tempo: Double?, in fileName: String, fileExtension: String) -> Bool {
+        let bpm = tempo.map { " - \(beatsPerMinute(from: $0)) BPM" } ?? ""
+        return fileName.hasSuffix(" - \(label)\(bpm).\(fileExtension)")
+    }
+
     /// Whether `fileName` is this variant's file at any tempo or none,
     /// whatever the song's title: one renamed since keeps its mixes.
     public func names(_ fileName: String, fileExtension: String) -> Bool {

@@ -192,7 +192,12 @@ The rules at the top are import's; export writes into each song's
 - **Resumable means repeatable.** Stop ends the export once the mix in
   hand is made; the mixes made stay, and exporting again makes only the
   rest (`SongExporter.Options.pending(for:)`), unless *Replace mixes already
-  made* is chosen. A song separated again has every mix to make: its
+  made* is chosen. A mix whose name gives a tempo the song no longer has is made,
+  its audio the same: it is renamed and retagged for the tempo it has
+  (`Options.retagged(for:)`), its audio copied as it is into a hidden
+  working file (an M4A passed through, an MP3's ID3 tag replaced in
+  front of its frames), moved in as the mix, and then its earlier name
+  removed. A song separated again has every mix to make: its
   old ones went to the Trash with its old tracks, as import's rules
   above say (`SongExporterTests.aSongSeparatedAgainHasEveryMixToMakeAgain`).
 - **Never a song's folder.** An export makes only `mixes/`: a song moved

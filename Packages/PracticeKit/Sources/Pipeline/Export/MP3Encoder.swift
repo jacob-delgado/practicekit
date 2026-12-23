@@ -50,6 +50,28 @@ public enum MP3Encoder {
         guard let lame = LAME.shared else { throw Failure.lameMissing }
         try lame.encode(audio, tags: tags).write(to: url, options: .atomic)
     }
+
+    /// Writes the MP3 at `source` to `destination` with `tags` in place of
+    /// its ID3v2 tag, its frames byte for byte as they were: the audio
+    /// isn't encoded again. Throws as ``write(_:to:tags:)`` does, and the
+    /// file system's error when `source` can't be read.
+    public static func retag(_ source: URL, as destination: URL, tags: Tags) throws {
+        guard let lame = LAME.shared else { throw Failure.lameMissing }
+        let file = try Data(contentsOf: source)
+        let frames = file.dropFirst(tagLength(of: file))
+        try (Data(try lame.tag(tags)) + frames).write(to: destination, options: .atomic)
+    }
+
+    /// How many bytes the ID3v2 tag `file` opens with takes, its header
+    /// and any footer included; 0 for a file that opens with none.
+    private static func tagLength(of file: Data) -> Int {
+        let header = [UInt8](file.prefix(10))
+        guard header.count == 10, header[0...2].elementsEqual("ID3".utf8) else { return 0 }
+        // The size is four bytes of seven bits each, after the flags.
+        let size = header[6...9].reduce(0) { $0 << 7 | Int($1 & 0x7F) }
+        let footer = header[5] & 0x10 != 0 ? 10 : 0
+        return min(file.count, 10 + size + footer)
+    }
 }
 
 /// LAME's functions, found by name in the running program.
@@ -160,6 +182,16 @@ private struct LAME: Sendable {
             output.replaceSubrange(infoOffset..<infoOffset + infoCount, with: info[0..<infoCount])
         }
         return output
+    }
+
+    /// The ID3v2 tag holding `tags`, alone, as ``encode(_:tags:)``
+    /// writes it.
+    func tag(_ tags: MP3Encoder.Tags) throws(MP3Encoder.Failure) -> [UInt8] {
+        guard let handle = initialize() else { throw .encodingFailed }
+        defer { _ = close(handle) }
+        applyTags(tags, to: handle)
+        guard initializeParameters(handle) >= 0 else { throw .encodingFailed }
+        return tag(of: handle)
     }
 
     private func applyTags(_ tags: MP3Encoder.Tags, to handle: Handle) {
