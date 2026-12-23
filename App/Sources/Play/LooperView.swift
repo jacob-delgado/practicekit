@@ -20,34 +20,15 @@ struct LooperView: View {
 
     var body: some View {
         DisclosureGroup(isExpanded: $isShown) {
-            Form {
-                // What a looper is for, which its controls don't say.
-                LabeledContent {
-                    Text("Record a few bars of chords, then play over them as they loop.")
-                        .fixedSize(horizontal: false, vertical: true)
-                } label: {
-                    EmptyView()
-                }
-                settings
-                // What the next layer records: the raw input, before the
-                // gate, amp and cabinet, is a thin sound, not "dry" pedals.
-                LabeledContent("New layers") {
-                    Picker("New layers", selection: $model.throughRig) {
-                        Text("As You Hear It").tag(true)
-                        Text("Guitar Only, No Amp").tag(false)
-                    }
-                    .labelsHidden()
-                    .pickerStyle(.segmented)
-                    .fixedSize()
-                }
-                LabeledContent {
-                    VStack(alignment: .leading, spacing: 8) { buttons }
-                } label: {
-                    // No label of its own: the buttons say what they do.
-                    EmptyView()
-                }
+            VStack(alignment: .leading, spacing: 12) {
+                // What a looper is for, which its controls don't say. Above
+                // the form, not in its column: there its one line set the
+                // column's width, wider than Play's page at the smallest
+                // window.
+                Text("Record a few bars of chords, then play over them as they loop.")
+                    .fixedSize(horizontal: false, vertical: true)
+                form
             }
-            .formStyle(.columns)
             .padding(.top, 6)
         } label: {
             // The word opens it too, as a Mac disclosure's title does;
@@ -64,6 +45,32 @@ struct LooperView: View {
             model.undoClear.close()
             model.stop()
         }
+    }
+
+    /// The looper's settings and buttons, their labels in a column of
+    /// their own, as a Mac form's are.
+    private var form: some View {
+        Form {
+            settings
+            // What the next layer records: the raw input, before the
+            // gate, amp and cabinet, is a thin sound, not "dry" pedals.
+            LabeledContent("New layers") {
+                Picker("New layers", selection: $model.throughRig) {
+                    Text("As You Hear It").tag(true)
+                    Text("Guitar Only, No Amp").tag(false)
+                }
+                .labelsHidden()
+                .pickerStyle(.segmented)
+                .fixedSize()
+            }
+            LabeledContent {
+                VStack(alignment: .leading, spacing: 8) { buttons }
+            } label: {
+                // No label of its own: the buttons say what they do.
+                EmptyView()
+            }
+        }
+        .formStyle(.columns)
     }
 
     /// What it keeps time with, how fast, and how long a loop is: fixed
@@ -170,21 +177,17 @@ struct LooperView: View {
     private var inTheRig: some View {
         // Paused, its clock stops with the amp: only Stop Looper acts.
         let isPaused = model.power != .on
-        HStack(spacing: 12) {
-            Button(model.layers == 0 ? "Record" : "Overdub", systemImage: "record.circle") {
-                model.record()
+        // Stop Looper on a line of its own where the four don't fit side
+        // by side, as on Play's page at the smallest window, where they
+        // were cut to "Over…" and "Stop L…".
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 12) {
+                layerButtons(isPaused: isPaused)
+                stopButton
             }
-            .disabled(isPaused || model.phase == .armed || model.phase == .recording)
-            Button("Undo", systemImage: "arrow.uturn.backward") { model.undo() }
-                .disabled(isPaused || model.layers == 0)
-            Button("Clear", systemImage: "trash") { model.clear() }
-                .disabled(isPaused || model.layers == 0)
-            Button("Stop Looper", systemImage: "stop.fill") {
-                model.stop()
-                // Start Looper comes in Stop's place; what Stop kept is
-                // said under it, and a first loop cut short is announced.
-                startFocused = true
-                stoppedFocused = model.power == .stopped
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(spacing: 12) { layerButtons(isPaused: isPaused) }
+                stopButton
             }
         }
         if case .paused(let reason, let droppedLayer) = model.power {
@@ -195,6 +198,29 @@ struct LooperView: View {
         } else {
             Text(model.notice?.sentence ?? model.status)
                 .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    /// Record or Overdub, Undo and Clear, which act on the layers.
+    @ViewBuilder
+    private func layerButtons(isPaused: Bool) -> some View {
+        Button(model.layers == 0 ? "Record" : "Overdub", systemImage: "record.circle") {
+            model.record()
+        }
+        .disabled(isPaused || model.phase == .armed || model.phase == .recording)
+        Button("Undo", systemImage: "arrow.uturn.backward") { model.undo() }
+            .disabled(isPaused || model.layers == 0)
+        Button("Clear", systemImage: "trash") { model.clear() }
+            .disabled(isPaused || model.layers == 0)
+    }
+
+    private var stopButton: some View {
+        Button("Stop Looper", systemImage: "stop.fill") {
+            model.stop()
+            // Start Looper comes in Stop's place; what Stop kept is
+            // said under it, and a first loop cut short is announced.
+            startFocused = true
+            stoppedFocused = model.power == .stopped
         }
     }
 
@@ -283,4 +309,54 @@ struct LooperView: View {
     return LooperView(model: looper, starting: {})
         .frame(width: 720, alignment: .leading)
         .padding()
+}
+
+/// Play's rig for a preview, in `state`.
+@MainActor
+private func previewRig(_ state: PlayModel.State = .stopped) -> PlayModel {
+    PlayModel(
+        journal: PreviewLibrary.inMemoryJournal(), problems: LibraryProblems(), offline: true,
+        state: state)
+}
+
+/// `looper`, open, on Play's page at the smallest window: 472 points,
+/// inside the page's padding.
+@MainActor
+private func narrowest(_ looper: LooperModel) -> some View {
+    UserDefaults.previews.set(true, forKey: AppSettings.showsLooper)
+    return LooperView(model: looper, starting: {})
+        .padding(24)
+        .frame(width: 472, alignment: .leading)
+}
+
+#Preview("Looper stopped, 1 layer kept, the narrowest page") {
+    narrowest(LooperModel.stopped(in: previewRig(), layers: 1))
+}
+
+#Preview("Looper stopped, the most layers kept, the narrowest page") {
+    narrowest(LooperModel.stopped(in: previewRig(), layers: LoopTrack.maximumLayers))
+}
+
+#Preview("Looper off, its first loop cut short, the narrowest page") {
+    narrowest(LooperModel.firstLoopCut(in: previewRig()))
+}
+
+#Preview("Looper recording the first loop, the narrowest page") {
+    narrowest(LooperModel.playing(in: previewRig(), layers: 0, at: .recording))
+}
+
+#Preview("Looper waiting for the top of the loop, the narrowest page") {
+    narrowest(LooperModel.playing(in: previewRig(), layers: 2, at: .armed))
+}
+
+#Preview("Looper looping 3 layers, the narrowest page") {
+    narrowest(LooperModel.playing(in: previewRig(), layers: 3, at: .looping))
+}
+
+#Preview("Looper paused, a layer left out, the narrowest page") {
+    narrowest(LooperModel.inRig(of: previewRig(), layers: 2, leftOut: true))
+}
+
+#Preview("Looper paused, the sound devices changed, the narrowest page") {
+    narrowest(LooperModel.inRig(of: previewRig(.stoppedByItself(.devicesChanged)), layers: 2))
 }

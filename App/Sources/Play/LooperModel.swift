@@ -555,36 +555,72 @@ extension LooperModel {
 /// Loopers in states a preview can't wait for, each on a track rendered
 /// here, as offline.
 extension LooperModel {
-    /// A looper in `play`'s rig with nothing started, on a track rendered
-    /// here: for a preview of a pause ``start()`` can't reach offline, as
-    /// an offline rig never loses its input.
-    static func inRig(of play: PlayModel) -> LooperModel {
+    /// A looper in `play`'s rig, `layers` kept, on a track rendered here,
+    /// the layer being recorded as the rig stopped `leftOut` or not: for
+    /// a preview of a pause ``start()`` can't reach offline, as an offline
+    /// rig never loses its input.
+    static func inRig(of play: PlayModel, layers: Int = 0, leftOut: Bool = false) -> LooperModel {
         let looper = LooperModel(play: play, offline: true)
-        looper.backEnd = .offline(
-            LoopTrack(sampleRate: play.inputSampleRate), stopsTaken: play.stops)
-        looper.engagement = .engaged(droppedLayer: false, rigStopsSeen: play.stops)
+        looper.backEnd = .offline(looper.track(withLayers: layers), stopsTaken: play.stops)
+        looper.engagement = .engaged(droppedLayer: leftOut, rigStopsSeen: play.stops)
+        looper.readLooper()
         return looper
     }
 
-    /// A looper stopped with `layers` one-bar layers of silence kept, on a
-    /// track rendered here: for a preview, which can't wait for them to
-    /// be played.
+    /// A looper stopped with `layers` kept, on a track rendered here.
     static func stopped(in play: PlayModel, layers: Int) -> LooperModel {
         let looper = LooperModel(play: play, offline: true)
-        looper.bars = 1
-        let track = LoopTrack(sampleRate: play.inputSampleRate)
-        let bar = LoopTrack.framesPerBar(bpm: looper.bpm, sampleRate: track.sampleRate)
-        var silence = [Float](repeating: 0, count: bar)
-        for _ in 0..<layers {
-            looper.control.record += 1
-            // On the next bar, then a bar long.
-            for _ in 0..<2 {
-                silence.withUnsafeMutableBufferPointer { track.render(looper.control, into: $0) }
-            }
-        }
-        looper.backEnd = .offline(track, stopsTaken: play.stops)
+        looper.backEnd = .offline(looper.track(withLayers: layers), stopsTaken: play.stops)
         looper.engagement = .stopped
         looper.readLooper()
         return looper
+    }
+
+    /// A looper playing in `play`'s rig, on a track rendered here, with
+    /// `layers` kept and half a bar played on: looping, or, asked to
+    /// record, waiting for the bar or the loop's top (`.armed`), or a bar
+    /// on, recording (`.recording`).
+    static func playing(in play: PlayModel, layers: Int, at phase: LoopTrack.Phase) -> LooperModel {
+        if !play.isPlaying { play.toggle() }
+        let looper = LooperModel(play: play, offline: true)
+        let track = looper.track(withLayers: layers)
+        let bar = LoopTrack.framesPerBar(bpm: looper.bpm, sampleRate: track.sampleRate)
+        looper.renderSilence(bar / 2, on: track)
+        if phase == .armed || phase == .recording {
+            looper.control.record += 1
+            looper.renderSilence(64, on: track)
+        }
+        if phase == .recording { looper.renderSilence(bar, on: track) }
+        looper.backEnd = .offline(track, stopsTaken: play.stops)
+        looper.engagement = .engaged(droppedLayer: false, rigStopsSeen: play.stops)
+        looper.readLooper()
+        return looper
+    }
+
+    /// A looper off, Stop having cut its first loop short, saying so.
+    static func firstLoopCut(in play: PlayModel) -> LooperModel {
+        let looper = LooperModel(play: play, offline: true)
+        looper.notice = .firstLoopCut
+        return looper
+    }
+
+    /// A track, Length one bar, with `layers` one-bar layers of silence
+    /// recorded: for a preview, which can't wait for them to be played.
+    private func track(withLayers layers: Int) -> LoopTrack {
+        bars = 1
+        let track = LoopTrack(sampleRate: play.inputSampleRate)
+        let bar = LoopTrack.framesPerBar(bpm: bpm, sampleRate: track.sampleRate)
+        for _ in 0..<layers {
+            control.record += 1
+            // On the next bar, then a bar long, a bar to a block.
+            for _ in 0..<2 { renderSilence(bar, on: track) }
+        }
+        return track
+    }
+
+    /// Plays `frames` of silence on `track`, as asked now.
+    private func renderSilence(_ frames: Int, on track: LoopTrack) {
+        var silence = [Float](repeating: 0, count: frames)
+        silence.withUnsafeMutableBufferPointer { track.render(control, into: $0) }
     }
 }
