@@ -69,22 +69,47 @@ public enum SongFoundAgain {
         }
     }
 
-    /// The song's name, as its mixes in `mixes` give it: the newest
-    /// tagged one's title, artist and album, less what export added; else
-    /// the newest one's title from its file's name; else none.
+    /// The song's name, as its mixes in `mixes` give it: the title of the
+    /// newest one whose title can be read, by its tags if export tagged
+    /// it, else by its file's name, so a song renamed since its last
+    /// tagged export comes back under its new title, but as the newest
+    /// tagged one holds it where its file's name is that title made safe
+    /// for a file ("AC-DC- Thunderstruck" for "AC/DC: Thunderstruck");
+    /// the artist and album of the newest tagged one, whatever its title,
+    /// as a song's mixes folder holds only its own mixes; none when no
+    /// mix says.
     private static func name(fromMixesIn mixes: URL) async -> SongTags {
-        let files = newestFirst(mixesIn: mixes)
-        for file in files where taggedExtensions.contains(file.pathExtension.lowercased()) {
-            let tags = await SongTags.read(from: file)
-            if let title = tags.title.flatMap(ExportVariant.songTitle(ofTitleTag:)) {
-                return SongTags(
-                    title: title, artist: tags.artist,
-                    album: tags.album.flatMap(ExportVariant.album(ofTag:)))
+        var title: String?
+        var namedBy: String?
+        for file in newestFirst(mixesIn: mixes) {
+            let tags = await exportTags(of: file)
+            if title == nil, tags == nil {
+                title = MixFileName.songTitle(ofFileName: file.lastPathComponent)
+                namedBy = title.map { _ in file.lastPathComponent }
             }
+            guard let tags else { continue }
+            if let tagged = tags.title,
+                title == nil || namedBy.map({ MixFileName.name($0, isMadeFor: tagged) }) == true
+            {
+                title = tagged
+            }
+            return SongTags(title: title, artist: tags.artist, album: tags.album)
+        }
+        return SongTags(title: title)
+    }
+
+    /// The title, artist and album export tagged `mix` with, less what it
+    /// added; nil for a mix export doesn't tag, or one whose title tag
+    /// isn't export's.
+    private static func exportTags(of mix: URL) async -> SongTags? {
+        guard taggedExtensions.contains(mix.pathExtension.lowercased()) else { return nil }
+        let tags = await SongTags.read(from: mix)
+        guard let title = tags.title.flatMap(ExportVariant.songTitle(ofTitleTag:)) else {
+            return nil
         }
         return SongTags(
-            title: files.lazy.compactMap { MixFileName.songTitle(ofFileName: $0.lastPathComponent) }
-                .first)
+            title: title, artist: tags.artist,
+            album: tags.album.flatMap(ExportVariant.album(ofTag:)))
     }
 
     /// The extensions of the mixes export tags: an M4A's and an MP3's.

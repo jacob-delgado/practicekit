@@ -19,6 +19,15 @@ public enum MixFileName {
         return (title ?? "") + ending
     }
 
+    /// Whether the mix's file `name` was made for the song `title`: its
+    /// title made safe for a file, as ``name(title:label:bpm:fileExtension:)``
+    /// makes it, beside the same ending.
+    public static func name(_ name: String, isMadeFor title: String) -> Bool {
+        guard let named = songTitle(ofFileName: name) else { return false }
+        let ending = name.utf8.count - named.utf8.count
+        return ItemName.safe(title, maximumBytes: ItemName.maximumBytes - ending) == named
+    }
+
     /// The title of the song a mix's file `name` was made for, as
     /// ``name(title:label:bpm:fileExtension:)`` made it safe: what comes
     /// before its label. Nil for a name no mix has.

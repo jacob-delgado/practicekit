@@ -2178,9 +2178,15 @@ suggestion the user takes is recorded.
   *Add Again* lists each song from what its folder holds: its newest
   whole separated tracks, their length, the tempo and tuning heard in
   them again, at the gain their own tags keep, so it plays as loud as
-  before; its name, artist and album from its newest tagged mix (less
-  what export added), else from its newest mix's file name, else "A
-  song without a name" and its length, "A song without a name (4:12)",
+  before; its name from its newest mix whose name can be read, by its
+  tags where export tagged it, else by its file's name, so a song
+  renamed since its last tagged export comes back under its new name,
+  but as its newest tagged mix holds it where the file's name is that
+  title made safe for a file ("AC/DC: Thunderstruck", never
+  "AC-DC- Thunderstruck"), and its artist and album from its newest
+  tagged mix, whatever its
+  title, as the folder holds only that song's mixes (less what export
+  added, in both); else "A song without a name" and its length, "A song without a name (4:12)",
   so rows can be told apart; and its tab, when exactly one is beside
   it. Its sections, chords, lyrics and practice were the history's, so
   it starts without them; its help says so. Tracks an earlier
