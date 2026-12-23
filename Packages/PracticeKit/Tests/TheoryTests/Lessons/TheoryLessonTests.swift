@@ -2,15 +2,31 @@ import Testing
 import Theory
 
 struct TheoryLessonTests {
-    @Test func theKeysChapterComesFirstWithSevenLessons() {
+    @Test func theKeysChapterComesFirstWithEightLessons() {
         // Act
         let keys = TheoryLesson.keys
 
         // Assert
-        #expect(keys.map(\.chapter) == Array(repeating: .keys, count: 7))
-        #expect(keys[4].title == "Every major key has a relative minor")
+        #expect(keys.map(\.chapter) == Array(repeating: .keys, count: 8))
+        #expect(keys[5].title == "Every major key has a relative minor")
         #expect(keys.first?.title == "Notes and half steps")
         #expect(keys.last?.title == "Find any key on the neck")
+    }
+
+    /// The sharps' lesson leans on "the new key's 7th note", so the steps
+    /// that number a scale's notes come first, with the scale to play.
+    @Test func theMajorScalesStepsComeBeforeTheSharpsLeanOnItsSeventh() throws {
+        // Arrange
+        let keys = TheoryLesson.keys
+
+        // Act
+        let steps = try #require(keys.firstIndex { $0.text.contains("W-W-H-W-W-W-H") })
+        let sharps = try #require(keys.firstIndex { $0.id == "keys.sharps" })
+
+        // Assert: before, numbered, and G major up the low E string to hear
+        #expect(steps < sharps)
+        #expect(keys[steps].text.contains("G is 1, A 2, B 3, C 4, D 5, E 6, F♯ 7"))
+        #expect(keys[steps].hear?.sound == .melody([43, 45, 47, 48, 50, 52, 54, 55]))
     }
 
     @Test func noLessonNumbersAChordBeforeTheLessonThatTeachesTheNumerals() throws {
@@ -61,7 +77,7 @@ struct TheoryLessonTests {
         let ids = (TheoryLesson.keys + modes).map(\.id)
 
         // Assert: the same IDs on every home, none shared
-        #expect(Set(ids).count == 15)
+        #expect(Set(ids).count == 16)
         #expect(modes.map(\.id) == TheoryLesson.modes(home: PitchClass(7)).map(\.id))
         #expect(modes.allSatisfy { $0.chapter == .modes })
     }
@@ -77,7 +93,7 @@ struct TheoryLessonTests {
         // Assert
         #expect(
             statuses == [.done, .done, .next] + Array(repeating: .notStarted, count: 6) + [.done]
-                + Array(repeating: .notStarted, count: 5))
+                + Array(repeating: .notStarted, count: 6))
     }
 
     @Test func theModesLessonsComeNextOnceTheKeysAreDone() {
