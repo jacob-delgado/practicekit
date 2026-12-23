@@ -72,8 +72,9 @@ struct LearnView: View {
         // the toolbar, and the View menu.
         .toolbar {
             ToolbarItem(placement: .principal) {
+                // Named apart from the neck's picker, as VoiceOver lists both.
                 Picker(
-                    "Show",
+                    "Keys or Modes",
                     selection: Binding(get: { model.showing }, set: { model.show($0) })
                 ) {
                     ForEach(LearnModel.Showing.allCases) { Text($0.title).tag($0) }
@@ -163,7 +164,7 @@ struct LearnView: View {
     }
 
     private var neckPicker: some View {
-        Picker("Show", selection: $model.neckView) {
+        Picker("Neck shows", selection: $model.neckView) {
             ForEach(model.neckChart.views) { Text($0.rawValue).tag($0) }
         }
         .labelsHidden()
