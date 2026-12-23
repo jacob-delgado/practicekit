@@ -24,6 +24,10 @@ struct ImportView: View {
                     title: "Drop Songs Here", symbol: "square.and.arrow.down",
                     message:
                         "Drag songs (M4A, MP3, WAV, FLAC, AIFF) or videos (MOV, MP4) into this window, or click Import Songs.",
+                    // Said before it is tried: a streamed song has no file
+                    // to drag or choose, which reads as the app failing.
+                    note:
+                        "Songs that only stream, as from Apple Music or Spotify, can't be imported. Choose song files on your Mac.",
                     actions: [.init(title: "Import Songs…") { model.chooseFiles() }]
                 )
             } else {
