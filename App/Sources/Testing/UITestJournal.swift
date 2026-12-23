@@ -12,7 +12,8 @@
     /// (`rename-refused`), one of an earlier version
     /// (`earlier-version`), one the library keeps (`kept-in-library`), or
     /// a practice history an earlier build kept
-    /// (`practice-history-out-of-date`).
+    /// (`practice-history-out-of-date`), with a read that fails once
+    /// while it updates (`practice-history-out-of-date-read-fails`).
     @MainActor
     enum UITestJournal {
         /// The app's own folder for this launch, where its journal is
@@ -117,8 +118,19 @@
         /// practices to be out of date at launch, as an earlier build's
         /// would be.
         private static let practiceHistoryOutOfDate =
+            practiceHistoryUpdatesFail || readFailsWhilePracticeHistoryUpdates
+        /// Whether the test asks for the practice history's first two
+        /// updates to fail.
+        private static let practiceHistoryUpdatesFail =
             ProcessInfo.processInfo.environment["PRACTICEKIT_UI_TEST_JOURNAL"]
             == "practice-history-out-of-date"
+        /// Whether the test asks for a read to fail once at launch, while
+        /// the practice history updates, so Try Again's work reads every
+        /// page again during the update.
+        private static let readFailsWhilePracticeHistoryUpdates =
+            ProcessInfo.processInfo.environment["PRACTICEKIT_UI_TEST_JOURNAL"]
+            == "practice-history-out-of-date-read-fails"
+        private static var hasFailedRead = false
         /// How many of the practice history's updates failed, as the test
         /// asks: the first two.
         private static var practiceHistoryUpdatesFailed = 0
@@ -135,18 +147,26 @@
             opened.practiceHistory.update()
         }
 
+        /// Throws at the launch's read the test asks to fail once, while
+        /// the practice history updates; Try Again's read goes through.
+        static func failReadIfAsked() throws {
+            guard readFailsWhilePracticeHistoryUpdates, !hasFailedRead else { return }
+            hasFailedRead = true
+            throw CocoaError(.fileReadUnknown)
+        }
+
         /// What the practice history's update runs between its writes:
         /// under a test that asks for it out of date, the first two
-        /// updates fail, at launch and at the first Try Again, and the next
-        /// waits at each turn until the test lets it go on, so each state
-        /// stays while the test reads it; otherwise anything else the main
-        /// actor has to do.
+        /// updates fail, at launch and at the first Try Again, unless the
+        /// test asks for a read to fail instead, and the next waits at each
+        /// turn until the test lets it go on, so each state stays while the
+        /// test reads it; otherwise anything else the main actor has to do.
         static func betweenPracticeHistoryWrites() async throws {
             guard practiceHistoryOutOfDate else {
                 await Task.yield()
                 return
             }
-            guard practiceHistoryUpdatesFailed >= 2 else {
+            guard !practiceHistoryUpdatesFail || practiceHistoryUpdatesFailed >= 2 else {
                 practiceHistoryUpdatesFailed += 1
                 throw CocoaError(.fileReadUnknown)
             }
@@ -157,7 +177,7 @@
         /// Writes what the test asks for into `opened`'s journal, on
         /// `library`: its songs, passed scales, yesterday's practice, a
         /// reviewer's suggestion, people, a practice history out of date,
-        /// and takes that can't be played.
+        /// a read that fails once, and takes that can't be played.
         static func setUp(_ opened: OpenJournal, on library: OpenLibrary) {
             let journal = opened.journal
             library.problems.attempt(.notSaved("the test's songs")) {
@@ -176,6 +196,7 @@
             library.problems.attempt(.notSaved("the test's practice history out of date")) {
                 try outdatePracticeHistoryIfAsked(in: opened)
             }
+            library.problems.attempt(.notRead("the test's read")) { try failReadIfAsked() }
             UITestLibrary.writeUnplayableTakes(recordedBy: opened.people.current?.id)
         }
     }

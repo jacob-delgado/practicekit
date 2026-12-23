@@ -19,10 +19,11 @@ App/UITests 32 cohesive
 # One suite per type or behavior of the problems the library says and
 # how each is put right: the banner and a person's, the leaving
 # questions, songs without details, damaged song files, how an alert
-# clears the one it said (AlertDismissal), and what failed in a journal
-# that closed (JournalProblems). Every file tests how a problem is said
-# or put right, mirroring Sources/Library/Problems.
-Packages/PracticeKit/Tests/LibraryTests/Problems 14
+# clears the one it said (AlertDismissal), what failed in a journal
+# that closed (JournalProblems), and a read that waits, unsaid, while the
+# journal updates what it derives (UpdatingReads). Every file tests how a
+# problem is said or put right, mirroring Sources/Library/Problems.
+Packages/PracticeKit/Tests/LibraryTests/Problems 15
 
 # One suite per part of a report, as the package keeps one per type or
 # behavior: the report made and read back, its file, the days chosen and
