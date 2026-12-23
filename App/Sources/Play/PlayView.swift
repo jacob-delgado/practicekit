@@ -25,34 +25,43 @@ struct PlayView: View {
     @State private var showsPedals = false
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
-                PageHeader(title: "Play") {
-                    Picker("Rig", selection: $model.slot) {
-                        ForEach(0..<4, id: \.self) { slot in
-                            Text("\(PlayModel.slotNames[slot]): \(model.rigs[slot].name)").tag(slot)
-                        }
-                    }
-                    .pickerStyle(.segmented)
-                    .labelsHidden()
-                    .fixedSize()
-                }
-                controls
-                // The rig first, the sound itself; what to play along
-                // with after it, where it had pushed the rig to the end.
-                rig
-                PlayAlongView(
-                    model: along, songs: songs, playSong: playSong, importSongs: importSongs)
-                LooperView(model: looper, starting: { along.choice = .nothing })
-                    .onChange(of: along.choice) { if along.choice != .nothing { looper.stop() } }
-            }
-            .padding(24)
+        ScrollViewReader { page in
+            ScrollView { content(page) }
         }
         .navigationTitle("Play")
         // The rig keeps sounding when Play is left, so a song or a session
         // can be played through it; the bar shows it, with Stop.
         .onAppear { if !model.isPlaying { model.load(for: person) } }
+    }
 
+    /// The page, which `page` scrolls.
+    private func content(_ page: ScrollViewProxy) -> some View {
+        VStack(alignment: .leading, spacing: 18) {
+            PageHeader(title: "Play") {
+                Picker("Rig", selection: $model.slot) {
+                    ForEach(0..<4, id: \.self) { slot in
+                        Text("\(PlayModel.slotNames[slot]): \(model.rigs[slot].name)").tag(slot)
+                    }
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .fixedSize()
+            }
+            controls
+            // The rig first, the sound itself; what to play along
+            // with after it, where it had pushed the rig to the end.
+            rig
+            PlayAlongView(
+                model: along, songs: songs, playSong: playSong, importSongs: importSongs)
+            LooperView(
+                model: looper, starting: { along.choice = .nothing },
+                revealWhyItCantStart: {
+                    page.scrollTo(LooperView.whyItCantStartID, anchor: .bottom)
+                }
+            )
+            .onChange(of: along.choice) { if along.choice != .nothing { looper.stop() } }
+        }
+        .padding(24)
     }
 
     /// The pedals, what each does, the amp and its cabinet, with the
