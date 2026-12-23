@@ -73,7 +73,7 @@ struct GoalEntry: View {
             // under the 4.5:1 text needs (App/CLAUDE.md).
             .font(.callout)
             .fixedSize(horizontal: false, vertical: true)
-            .frame(maxWidth: 360, alignment: .leading)
+            .frame(width: 360, alignment: .leading)
         }
     }
 
@@ -84,7 +84,7 @@ struct GoalEntry: View {
             Text("Choose a song, a scale or a chord change for today, then set its goal.")
                 .font(.callout)
                 .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: 360, alignment: .leading)
+                .frame(width: 360, alignment: .leading)
         } else {
             Picker("For:", selection: $model.newGoalFor) {
                 ForEach(choices, id: \.self) { Text($0.name).tag(Optional($0)) }
