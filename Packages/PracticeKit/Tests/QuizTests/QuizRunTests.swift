@@ -10,7 +10,8 @@ struct QuizRunTests {
 
     /// Today's run, its first question put at `shown`.
     private static func started() throws -> QuizRun {
-        let planner = QuizPlanner(history: [], learnedCards: [], today: today, seed: 7)
+        let planner = QuizPlanner(
+            memory: QuizMemory(history: []), learnedCards: [], today: today, seed: 7)
         return try #require(QuizRun.start(planner: planner, standings: [:], at: shown, root: 2))
     }
 

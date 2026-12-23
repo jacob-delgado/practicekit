@@ -117,12 +117,13 @@ final class QuizModel {
     private func begin(for person: Person, in journal: Journal, at now: Date) throws {
         try load(for: person, from: journal, now: now)
         let learned = Set(try journal.cardBoxes(for: person).filter { $0.value >= 2 }.keys)
+        let memory = try QuizRecords.memory(in: journal, for: person)
         guard case .ready = phase,
             let quiz = try journal.startQuiz(for: person, at: now, calendar: calendar)
         else { return }
         let today = quiz.day.start(in: calendar)
         let planner = QuizPlanner(
-            bank: Self.questions, history: history, learnedCards: learned, today: today,
+            bank: Self.questions, memory: memory, learnedCards: learned, today: today,
             seed: QuizRandom.seed(day: today, person: person.id))
         guard
             let run = QuizRun.start(
@@ -255,7 +256,8 @@ final class QuizModel {
     private func todaysQuestions(
         in day: DateInterval, of person: Person, from journal: Journal
     ) throws -> [QuizRun.Asked] {
-        try journal.quizAnswers(for: person, in: day, calendar: calendar).compactMap { answer in
+        let answers = try journal.quizAnswers(for: person, in: day, calendar: calendar)
+        return answers.map(\.answer).compactMap { answer in
             guard let question = Self.bank[answer.questionID] else { return nil }
             let choices = question.fixedChoices ?? Array(question.choices)
             let item = QuizItem(

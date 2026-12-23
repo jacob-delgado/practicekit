@@ -4,7 +4,7 @@
 # (scripts/check-journal-versions.sh).
 
 version 26
-fingerprint 367c6f3205af422413a849210ee3f1740b7e1feb17a34e3291d3a73024460b19
+fingerprint 4126737bfee08d1b4b5ed737178022b4c017340cc827f3057b3020e8c9268212
 enum Goal.itemKindValue: song, section, scale, change
 enum Goal.kindValue: tempo, streak, time, text
 enum Goal.sourceValue: person, teacher, suggested
@@ -16,6 +16,7 @@ enum PracticeSession.endingValue: finished, stopped, interrupted
 enum PracticeSession.feelingValue: tooHard, aboutRight, tooEasy
 enum QuizAnswer.outcomeValue: right, wrong, unanswered
 enum QuizDayStanding.topicValue: fretboard, keysAndScales, circleOfFifths, chords, earTraining
+enum QuizQuestionSummary.outcomeValue: right, wrong, unanswered
 enum RepRecord.coverageValue: song, section, loop, click
 enum ReportSuggestion.answerValue: pending, accepted, declined
 enum ReportSuggestion.goalKindValue: tempo, streak, time, text

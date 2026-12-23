@@ -19,6 +19,7 @@ extension LessonDay: PersonsRow {}
 extension PlayTime: PersonsRow {}
 extension PracticeSession: PersonsRow {}
 extension QuizDay: PersonsRow {}
+extension QuizQuestionSummary: PersonsRow {}
 extension ReportComment: PersonsRow {}
 extension ReportSuggestion: PersonsRow {}
 extension ScaleProgress: PersonsRow {}

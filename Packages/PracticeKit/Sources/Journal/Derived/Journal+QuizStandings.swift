@@ -26,47 +26,65 @@ extension Journal {
 
     /// Writes `person`'s standings afresh from `day` on, in the write
     /// under way: each ended quiz day from `day` to their newest, folded
-    /// in turn on the standings at the end of the ended day before it,
-    /// each topic's row updated in place, a missing one inserted and one
-    /// of no topic deleted, one at a time. A late answer moves every day
+    /// in turn on the end of the ended day before it, each topic's row
+    /// updated in place, a missing one inserted and one of no topic
+    /// deleted, one at a time; and the latest answer to each question
+    /// those days hold, by the same rule. A late answer moves every day
     /// after its own, so it writes all of them. Nothing for someone being
     /// removed.
     func rederiveQuiz(_ person: Person, from day: DayNumber) throws {
         guard try !idsOfPeopleRemoved().contains(person.id) else { return }
-        let personID = person.persistentModelID
-        var standings = try Self.standings(endingDayBefore: day, of: personID, in: context)
-        let days = try context.fetch(Self.endedQuizDays(of: personID, from: day))
-        let answers = try Self.answers(of: days, in: context)
-        let rows = try Self.standingRows(of: days, in: context)
-        for quizDay in days {
-            let facts = QuizStandingsFold.fold(
-                standings, answers: answers[quizDay.persistentModelID] ?? [])
-            keep(facts, of: quizDay, in: rows[quizDay.persistentModelID] ?? [])
-            standings = facts.standings
-        }
+        let walk = try Self.foldQuizDays(of: person.persistentModelID, from: day, in: context)
+        for quizDay in walk.days { keep(quizDay.folded, of: quizDay.quizDay, in: quizDay.rows) }
+        try keep(walk.latest, for: person)
     }
 
-    /// The first of the person `personID`'s ended quiz days from `day` on
-    /// that doesn't keep what its answers fold to, on the standings kept
-    /// at the end of the ended day before (every row a topic of its own);
-    /// nil when every one does. Never writes.
-    static func firstQuizDayNotKept(
+    /// What the person `personID`'s quiz days from `day` on keep that
+    /// their answers don't fold to, on the end of the ended day before:
+    /// the first day whose standings differ, or else the latest answers
+    /// of those days' questions; nil when they keep it all. Never writes.
+    static func quizFactsNotKept(
         of personID: PersistentIdentifier, from day: DayNumber, in context: ModelContext
-    ) throws -> DayNumber? {
-        var standings = try standings(endingDayBefore: day, of: personID, in: context)
+    ) throws -> QuizFactsNotKept? {
+        let walk = try foldQuizDays(of: personID, from: day, in: context)
+        if let differing = walk.days.first(where: { !$0.keepsWhatItFolds }) {
+            return .standings(on: differing.quizDay.day)
+        }
+        let questions = Array(walk.latest.keys)
+        let first = day.rawValue
+        let rows = try context.fetch(
+            FetchDescriptor<QuizQuestionSummary>(
+                predicate: #Predicate {
+                    $0.person.persistentModelID == personID
+                        && (questions.contains($0.questionID) || $0.dayValue >= first)
+                }))
+        let kept = Dictionary(grouping: rows, by: \.questionID).mapValues { $0.map(\.latest) }
+        return kept == walk.latest.mapValues { [$0] } ? nil : .latestAnswers(from: day)
+    }
+
+    /// The person `personID`'s ended quiz days from `day` on, oldest
+    /// first, each with its standings and what its answers fold to on the
+    /// end of the ended day before, as kept; and the latest answer to each
+    /// question they hold.
+    private static func foldQuizDays(
+        of personID: PersistentIdentifier, from day: DayNumber, in context: ModelContext
+    ) throws -> FoldedQuizDays {
+        var previous = try facts(endingDayBefore: day, of: personID, in: context)
         let days = try context.fetch(endedQuizDays(of: personID, from: day))
         let answers = try answers(of: days, in: context)
         let rows = try standingRows(of: days, in: context)
+        var walk = FoldedQuizDays()
         for quizDay in days {
-            let id = quizDay.persistentModelID
-            let folded = QuizStandingsFold.fold(standings, answers: answers[id] ?? [])
-            let kept = rows[id] ?? []
-            guard quizDay.facts(kept) == folded, kept.count == folded.standings.count else {
-                return quizDay.day
-            }
-            standings = folded.standings
+            let dayAnswers = answers[quizDay.persistentModelID] ?? []
+            let folded = QuizStandingsFold.fold(previous, answers: dayAnswers)
+            walk.days.append(
+                FoldedQuizDay(
+                    quizDay: quizDay, rows: rows[quizDay.persistentModelID] ?? [], folded: folded))
+            let latest = QuizStandingsFold.latest(of: dayAnswers, on: quizDay.day)
+            walk.latest.merge(latest) { _, later in later }
+            previous = folded
         }
-        return nil
+        return walk
     }
 
     /// Keeps `facts` in `quizDay` and `rows`, its standings.
@@ -77,23 +95,50 @@ extension Journal {
             if let topic = row.topic, let standing = facts.standings[topic],
                 kept.insert(topic).inserted
             {
-                row.apply(standing)
+                row.apply(standing, misses: facts.misses[topic] ?? 0)
             } else {
                 context.delete(row)
             }
         }
         for (topic, standing) in facts.standings where !kept.contains(topic) {
-            context.insert(QuizDayStanding(standing, of: topic, endingDay: quizDay))
+            context.insert(
+                QuizDayStanding(
+                    standing, misses: facts.misses[topic] ?? 0, of: topic, endingDay: quizDay))
         }
     }
 
-    /// The standings at the end of the person `personID`'s newest ended
-    /// quiz day before `day`, as kept: one day, through the (person, day)
-    /// index; every topic's start before their first.
-    static func standings(
+    /// Keeps `latest`, each question's latest answer, in `person`'s rows,
+    /// one a question: updated in place, a missing one inserted, a second
+    /// deleted.
+    private func keep(_ latest: [String: QuizLatestAnswer], for person: Person) throws {
+        guard !latest.isEmpty else { return }
+        let personID = person.persistentModelID
+        let questions = Array(latest.keys)
+        let rows = try context.fetch(
+            FetchDescriptor<QuizQuestionSummary>(
+                predicate: #Predicate {
+                    $0.person.persistentModelID == personID && questions.contains($0.questionID)
+                }))
+        var kept: Set<String> = []
+        for row in rows {
+            if let answer = latest[row.questionID], kept.insert(row.questionID).inserted {
+                row.apply(answer)
+            } else {
+                context.delete(row)
+            }
+        }
+        for (question, answer) in latest where !kept.contains(question) {
+            context.insert(QuizQuestionSummary(answer, to: question, for: person))
+        }
+    }
+
+    /// The end of the person `personID`'s newest ended quiz day before
+    /// `day`, as kept: one day, through the (person, day) index; the
+    /// fold's start before their first.
+    static func facts(
         endingDayBefore day: DayNumber, of personID: PersistentIdentifier,
         in context: ModelContext
-    ) throws -> [QuizTopic: QuizStanding] {
+    ) throws -> QuizDayFacts {
         let before = day.rawValue
         var newest = FetchDescriptor<QuizDay>(
             predicate: #Predicate {
@@ -104,7 +149,7 @@ extension Journal {
         newest.fetchLimit = 1
         guard let seed = try context.fetch(newest).first else { return QuizStandingsFold.start }
         let rows = try standingRows(of: [seed], in: context)
-        return seed.facts(rows[seed.persistentModelID] ?? []).standings
+        return seed.facts(rows[seed.persistentModelID] ?? [])
     }
 
     /// The fetch of the person `personID`'s ended quiz days from `day`
@@ -147,14 +192,46 @@ extension Journal {
     }
 }
 
+/// What a person's quiz days keep that their answers don't fold to.
+enum QuizFactsNotKept: Equatable {
+    /// A day's standings or answer count.
+    case standings(on: DayNumber)
+    /// The latest answer to a question answered from a day on, or a row
+    /// that says one was.
+    case latestAnswers(from: DayNumber)
+}
+
+/// An ended quiz day as the fold walks it: its standings as kept, and
+/// what its answers fold to.
+struct FoldedQuizDay {
+    let quizDay: QuizDay
+    let rows: [QuizDayStanding]
+    let folded: QuizDayFacts
+
+    /// Whether it keeps what its answers fold to, every row a topic of
+    /// its own.
+    @MainActor var keepsWhatItFolds: Bool {
+        quizDay.facts(rows) == folded && rows.count == folded.standings.count
+    }
+}
+
+/// Ended quiz days as the fold walks them, oldest first, and the latest
+/// answer to each question they hold.
+struct FoldedQuizDays {
+    var days: [FoldedQuizDay] = []
+    var latest: [String: QuizLatestAnswer] = [:]
+}
+
 extension QuizDay {
     /// What it keeps with `rows`, its standings, as the fold gives it: a
     /// row of no topic this build names left out.
     func facts(_ rows: [QuizDayStanding]) -> QuizDayFacts {
-        QuizDayFacts(
+        let named = rows.compactMap { row in row.topic.map { ($0, row) } }
+        return QuizDayFacts(
             standings: Dictionary(
-                rows.compactMap { row in row.topic.map { ($0, row.standing) } },
-                uniquingKeysWith: { first, _ in first }),
+                named.map { ($0, $1.standing) }, uniquingKeysWith: { first, _ in first }),
+            misses: Dictionary(
+                named.map { ($0, $1.misses) }, uniquingKeysWith: { first, _ in first }),
             answerCount: answerCount)
     }
 }

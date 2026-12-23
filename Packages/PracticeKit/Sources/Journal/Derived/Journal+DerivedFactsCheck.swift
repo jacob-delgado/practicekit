@@ -17,31 +17,38 @@ extension Journal {
     }
 
     /// Each person's quiz days from the first ended day `models` change an
-    /// input of (an answer, the day's own row, or a standing) through
-    /// their newest, folded afresh on the standings kept before it and
-    /// compared with what each keeps: a late answer moves every day after
+    /// input of (an answer, the day's own row, a standing, or a question's
+    /// latest answer) through their newest, folded afresh on the end kept
+    /// before it and compared with what each keeps, and with the latest
+    /// answers to their questions: a late answer moves every day after
     /// its own.
     private func checkQuizStandingsKept(touchedBy models: [any PersistentModel]) throws {
         var touched: [PersistentIdentifier: (person: Person, from: DayNumber)] = [:]
         for model in models {
-            guard let quizDay = Self.endedQuizDay(touchedBy: model) else { continue }
-            let person = quizDay.person
-            let earlier = touched[person.persistentModelID]?.from ?? quizDay.day
-            touched[person.persistentModelID] = (person, min(earlier, quizDay.day))
+            guard let (person, day) = Self.quizDay(touchedBy: model) else { continue }
+            let earlier = touched[person.persistentModelID]?.from ?? day
+            touched[person.persistentModelID] = (person, min(earlier, day))
         }
         guard !touched.isEmpty else { return }
         let removed = Set(try idsOfPeopleRemoved())
         for (personID, (person, day)) in touched where !removed.contains(person.id) {
-            if let day = try Self.firstQuizDayNotKept(of: personID, from: day, in: context) {
+            switch try Self.quizFactsNotKept(of: personID, from: day, in: context) {
+            case nil: continue
+            case .standings(on: let day):
                 throw Failure.derivedFactsNotKept(
                     "the quiz standings of person \(person.id) on day \(day.rawValue)")
+            case .latestAnswers(from: let day):
+                throw Failure.derivedFactsNotKept(
+                    "the latest quiz answers of person \(person.id) from day \(day.rawValue)")
             }
         }
     }
 
-    /// The ended quiz day whose standings `model` is an input of, or one
-    /// of; nil for a row of a day under way.
-    private static func endedQuizDay(touchedBy model: any PersistentModel) -> QuizDay? {
+    /// The person and ended quiz day whose standings, or questions' latest
+    /// answers, `model` is an input of, or one of; nil for a row of a day
+    /// under way.
+    private static func quizDay(touchedBy model: any PersistentModel) -> (Person, DayNumber)? {
+        if let row = model as? QuizQuestionSummary { return (row.person, row.latest.day) }
         let quizDay: QuizDay? =
             switch model {
             case let answer as QuizAnswer: answer.quizDay
@@ -49,7 +56,8 @@ extension Journal {
             case let row as QuizDayStanding: row.quizDay
             default: nil
             }
-        return quizDay?.endedAt == nil ? nil : quizDay
+        guard let quizDay, quizDay.endedAt != nil else { return nil }
+        return (quizDay.person, quizDay.day)
     }
 
     /// Each person's day `models` change an input of (a rep, a run

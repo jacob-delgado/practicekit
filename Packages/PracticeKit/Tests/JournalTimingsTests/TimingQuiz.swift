@@ -4,8 +4,10 @@ import PracticeVocabulary
 import Quiz
 
 /// The Quiz screen (App/Sources/Quiz/QuizModel.swift) and the Journal
-/// page's quiz days (App/Sources/Journal/JournalModel.swift), each over
-/// every answer the person has given, as `QuizRecords.all` reads them.
+/// page's quiz days (App/Sources/Journal/JournalModel.swift), as
+/// `QuizRecords` reads them: the open over every answer, as values from a
+/// throwaway context; the planner over a row a question and the newest
+/// days' answers.
 extension TimingScreens {
     /// The quiz's screens timed, in the table's order, for `scene`'s
     /// person.
@@ -20,13 +22,17 @@ extension TimingScreens {
             Screen(name: "The quiz planner", scene: scene, rowsRead: nil) {
                 try $0.one { try $0.quizPlanner() }
             },
+            Screen(name: "A save after the quiz's open", scene: scene, rowsRead: nil) {
+                try $0.quizOpen()
+                return try $0.one { try $0.quizSave() }
+            },
         ]
     }
 
     /// The Quiz screen's open (`refresh()`'s `load`): every answer, the
     /// standings before today and now, and whether today's quiz was
-    /// taken. Nearly all of it is the read of every answer, into the
-    /// writing context, which its write after pays for too.
+    /// taken. Nearly all of it is the read of every answer, as values
+    /// from a throwaway context, so the writing context holds none.
     func quizOpen() throws {
         let history = try quizRecords()
         let today = calendar.startOfDay(for: now)
@@ -35,23 +41,32 @@ extension TimingScreens {
         _ = try journal.quizDay(for: person, on: now, calendar: calendar)
     }
 
-    /// The planner at today's quiz's start (`begin(for:in:at:)`): every
-    /// answer, the learned cards, and the day's slots and first question
-    /// planned over every answer. A floor for Start, not its cost: it
-    /// leaves out `begin`'s two `QuizRating.standings` passes and the
-    /// `startQuiz` write, and Start reads every answer again after the
-    /// open did, so the open and Start together take about twice this
-    /// row. About 94% of it is the read of every answer, the part
-    /// per-question summaries replace; the planner's own work is about
-    /// 20-25 ms.
+    /// The planner at today's quiz's start (`begin(for:in:at:)`): what
+    /// it remembers (`QuizRecords.memory`: a row a question, the newest
+    /// ended day's misses and the newest days' answers), the learned
+    /// cards, and the day's slots and first question. Start's open, which
+    /// still reads every answer, is the row above; this leaves out
+    /// `begin`'s two `QuizRating.standings` passes and the `startQuiz`
+    /// write.
     func quizPlanner() throws {
-        let history = try quizRecords()
+        let recall = try journal.quizRecall(of: person)
+        let memory = QuizMemory(
+            seen: recall.latest.mapValues {
+                QuizMemory.Seen(day: $0.day.start(in: calendar), outcome: $0.outcome)
+            },
+            misses: recall.misses, lastTen: recall.lastTen)
         let learned = Set(try journal.cardBoxes(for: person).filter { $0.value >= 2 }.keys)
         let today = calendar.startOfDay(for: now)
         let planner = QuizPlanner(
-            history: history, learnedCards: learned, today: today,
+            memory: memory, learnedCards: learned, today: today,
             seed: QuizRandom.seed(day: today, person: person.id))
         _ = QuizRun.start(planner: planner, standings: [:], at: now, root: 0)
+    }
+
+    /// A save after the open, which pays for each row the open left in
+    /// the writing context: a goal kept, as the harness's write after.
+    func quizSave() throws {
+        try journal.addGoal(.words("Timed"), source: .person, for: person, on: now)
     }
 
     /// The Journal page's quiz days in its month (`read(_:for:from:in:now:)`):
@@ -67,13 +82,15 @@ extension TimingScreens {
     private func quizRecords(
         during interval: DateInterval = DateInterval(start: .distantPast, end: .distantFuture)
     ) throws -> [QuizAnswerRecord] {
-        try journal.quizAnswers(for: person, in: interval, calendar: calendar).compactMap {
-            guard let topic = QuizTopic(rawValue: $0.topic), let rank = QuizRank(rawValue: $0.rank)
+        try journal.quizAnswers(for: person, in: interval, calendar: calendar).compactMap { kept in
+            let answer = kept.answer
+            guard let topic = QuizTopic(rawValue: answer.topic),
+                let rank = QuizRank(rawValue: answer.rank)
             else { return nil }
             return QuizAnswerRecord(
-                day: $0.quizDay.day.start(in: calendar), order: $0.order,
-                questionID: $0.questionID, topic: topic, rank: rank, outcome: $0.outcome,
-                seconds: $0.seconds)
+                day: kept.day.start(in: calendar), order: answer.order,
+                questionID: answer.questionID, topic: topic, rank: rank, outcome: answer.outcome,
+                seconds: answer.seconds)
         }
     }
 }

@@ -9,7 +9,9 @@ struct QuizPlannerTests {
     private static func planner(
         history: [QuizAnswerRecord] = [], seed: UInt64 = 7, bank: [QuizQuestion] = QuizBank.all
     ) -> QuizPlanner {
-        QuizPlanner(bank: bank, history: history, learnedCards: [], today: today, seed: seed)
+        QuizPlanner(
+            bank: bank, memory: QuizMemory(history: history), learnedCards: [], today: today,
+            seed: seed)
     }
 
     @Test func aDayHasTenWithThreeReviewsAndEveryTopic() {

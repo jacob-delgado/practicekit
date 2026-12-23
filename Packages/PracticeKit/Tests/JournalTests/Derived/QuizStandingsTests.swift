@@ -64,13 +64,14 @@ struct QuizStandingsTests {
         let interval = DateInterval(
             start: days.lowerBound.start(in: calendar), end: days.upperBound.start(in: calendar))
         let answers = try journal.quizAnswers(for: person, in: interval, calendar: calendar)
-            .filter { if case .ended = $0.quizDay.state { true } else { false } }
-        let records = answers.compactMap { answer -> QuizAnswerRecord? in
+            .filter { endedDays.contains($0.day) }
+        let records = answers.compactMap { kept -> QuizAnswerRecord? in
+            let answer = kept.answer
             guard let topic = QuizTopic(rawValue: answer.topic),
                 let rank = QuizRank(rawValue: answer.rank)
             else { return nil }
             return QuizAnswerRecord(
-                day: answer.quizDay.day.start(in: calendar), order: answer.order,
+                day: kept.day.start(in: calendar), order: answer.order,
                 questionID: answer.questionID, topic: topic, rank: rank, outcome: answer.outcome,
                 seconds: answer.seconds)
         }

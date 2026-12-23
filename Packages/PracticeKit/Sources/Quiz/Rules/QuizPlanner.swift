@@ -48,31 +48,25 @@ public struct QuizPlanner: Sendable {
     public static let newPerDay = 3
 
     private let bank: [QuizQuestion]
-    private let seen: [String: (day: Date, outcome: QuizOutcome)]
+    private let memory: QuizMemory
     private let learnedCards: Set<String>
-    private let history: [QuizAnswerRecord]
     private let today: Date
     private var random: QuizRandom
     /// Questions already put today.
     public private(set) var asked: Set<String> = []
     private var newToday = 0
 
-    /// A planner for `today`, knowing every earlier answer and which flash
-    /// cards are learned (box 2 or higher).
+    /// A planner for `today`, remembering the earlier answers as `memory`
+    /// says, and knowing which flash cards are learned (box 2 or higher).
     public init(
-        bank: [QuizQuestion] = QuizBank.all, history: [QuizAnswerRecord], learnedCards: Set<String>,
+        bank: [QuizQuestion] = QuizBank.all, memory: QuizMemory, learnedCards: Set<String>,
         today: Date, seed: UInt64
     ) {
         self.bank = bank
-        self.history = history
+        self.memory = memory
         self.learnedCards = learnedCards
         self.today = today
         random = QuizRandom(seed: seed)
-        var seen: [String: (day: Date, outcome: QuizOutcome)] = [:]
-        for record in history.sorted(by: QuizRating.asked) {
-            seen[record.questionID] = (record.day, record.outcome)
-        }
-        self.seen = seen
     }
 
     /// The day's ten: every topic once near its rating, two more for the
@@ -104,7 +98,8 @@ public struct QuizPlanner: Sendable {
     // MARK: Choosing
 
     private func isNew(_ question: QuizQuestion) -> Bool {
-        seen[question.id] == nil && !(question.cardID.map(learnedCards.contains) ?? false)
+        memory.seen[question.id] == nil
+            && !(question.cardID.map(learnedCards.contains) ?? false)
     }
 
     private func days(since day: Date) -> Double {
@@ -114,7 +109,7 @@ public struct QuizPlanner: Sendable {
     /// How much a question is wanted near the rating: a recent miss most,
     /// then familiar ones the longer they've waited; new ones a few a day.
     private func adaptiveWeight(_ question: QuizQuestion) -> Double {
-        if let last = seen[question.id] {
+        if let last = memory.seen[question.id] {
             return last.outcome == .right ? 0.3 + min(days(since: last.day), 30) / 10 : 3
         }
         if isNew(question) { return newToday < Self.newPerDay ? 1 : 0 }
@@ -144,12 +139,12 @@ public struct QuizPlanner: Sendable {
     /// below the topic's rank; with nothing seen yet, an easier question.
     private mutating func review(in topic: QuizTopic, standing: QuizStanding) -> QuizQuestion {
         let candidates = bank.filter {
-            $0.topic == topic && $0.rank <= standing.rank && seen[$0.id] != nil
+            $0.topic == topic && $0.rank <= standing.rank && memory.seen[$0.id] != nil
                 && !asked.contains($0.id)
         }
         if !candidates.isEmpty {
             let weights = candidates.map { question -> Double in
-                guard let last = seen[question.id] else { return 0 }
+                guard let last = memory.seen[question.id] else { return 0 }
                 return last.outcome == .right ? 0.2 + min(days(since: last.day), 60) / 10 : 5
             }
             return Self.pick(candidates, weights: weights, using: &random)
@@ -166,12 +161,10 @@ public struct QuizPlanner: Sendable {
     private mutating func weakest(count: Int) -> [QuizTopic] {
         let shares = Dictionary(
             uniqueKeysWithValues: QuizTopic.allCases.map { topic in
-                let recent = history.filter { $0.topic == topic }.sorted(by: QuizRating.asked)
-                    .suffix(10)
+                let recent = memory.lastTen[topic] ?? []
                 let share =
                     recent.isEmpty
-                    ? 0.5
-                    : Double(recent.filter { $0.outcome == .right }.count) / Double(recent.count)
+                    ? 0.5 : Double(recent.filter { $0 == .right }.count) / Double(recent.count)
                 return (topic, share)
             })
         let tieBreak = QuizTopic.allCases.shuffled(using: &random)
@@ -179,7 +172,7 @@ public struct QuizPlanner: Sendable {
     }
 
     private func misses(in topic: QuizTopic) -> Int {
-        history.filter { $0.topic == topic && $0.outcome != .right }.count
+        memory.misses[topic] ?? 0
     }
 
     /// One of `items`, more likely the heavier its weight; any of them
