@@ -295,8 +295,10 @@ recorded, never listed, played, changed or sent for anyone else.
   both sides of a crossing run on one thread, so no test sees a race. Nor
   can it see a device: offline `presentationLatency` is 0, blocks carry no
   host time (no take anchor is published), and recording offline records
-  silence from the position. No test opens the speakers or an input
-  (`.speakers`, `RigPlayer`, `LiveInput`); CI has none.
+  silence from where the song plays once the take began: the position, or
+  where a seek since moved it, as Play's own jump does. No test opens the
+  speakers or an input (`.speakers`, `RigPlayer`, `LiveInput`); CI has
+  none.
 
 ## Explicit state machines
 
