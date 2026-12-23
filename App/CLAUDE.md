@@ -438,7 +438,8 @@ The root's binding references apply; these are the decisions already made:
   under WCAG's 4.5:1; 5.9:1 dark; where the header's own gray was
   1.9:1). The system draws some body text gray on its own: a switch's
   description (the second `Text` of its label), a grouped form's footer
-  and a `LabeledContent`'s value; give each `.foregroundStyle(.primary)`.
+  and a `LabeledContent`'s value in a `Form` (outside one, as under a
+  chart, the value is primary); give each `.foregroundStyle(.primary)`.
   A label's second `Text` is drawn small as well: give it `.font(.body)`
   too. On the sidebar's glass (its bars), the hierarchical `.primary`
   keeps the glass's vibrancy and draws gray, 4.2:1 for the person's
