@@ -295,7 +295,7 @@ private struct ImportRow: View {
         let mixes =
             mixesGoToTheTrash
             ? "Any mixes of “\(song)” go to the Trash, as they were made from the old tracks."
-            : "This disk has no Trash, so any mixes of “\(song)” are moved into an “Earlier mixes” folder beside them, as they were made from the old tracks."
+            : "This disk has no Trash, so any mixes of “\(song)” are moved into an “Earlier mixes” folder in the song's folder, as they were made from the old tracks. Settings › Library counts them with its mixes, and Delete Mixes deletes them."
         return
             "PracticeKit makes its instrument tracks again from this file, which takes a few minutes. Everything you've added stays at the same times, so it lines up only if this file is the same recording, starting at the same point. "
             + mixes

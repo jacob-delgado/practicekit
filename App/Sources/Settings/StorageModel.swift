@@ -20,12 +20,17 @@ final class StorageModel {
         var id: Song.ID { song.id }
     }
 
-    /// A deletion waiting for the person to confirm it.
+    /// A deletion waiting for the person to confirm it, saying where
+    /// the song's mixes put aside go as it was asked, so deleting does
+    /// what its question said (``askToDelete(_:of:)``).
     struct Deletion: Identifiable {
         /// What goes: the song's stems or its mixes.
         enum Part { case stems, mixes }
         let row: Row
         let part: Part
+        /// Whether the library's disk had a Trash as the question was
+        /// asked: the mixes put aside go there, or are deleted for good.
+        let hasTrash: Bool
         var id: String { "\(row.id)-\(part)" }
     }
 
@@ -55,6 +60,12 @@ final class StorageModel {
     private(set) var modelSize = ModelSize.measuring
     /// Why the last deletion didn't happen, to say so.
     private(set) var problem: String?
+    /// Whether the library's disk has a Trash, where mixes put aside,
+    /// which Export can't make again, go as a song's mixes are deleted;
+    /// without one, they're deleted for good, and the question says so.
+    /// Measured before the songs show, so no question is asked of one
+    /// before it is known.
+    private var hasTrash = true
     var pending: Deletion?
     @ObservationIgnored private let readSongs: SongsReader
     @ObservationIgnored private let sizeModel: ModelSizer
@@ -79,8 +90,9 @@ final class StorageModel {
     var stemBytes: Int64 { rows.map(\.storage.stems).reduce(0, +) }
     var mixBytes: Int64 { rows.map(\.storage.mixes).reduce(0, +) }
 
-    /// Reads the songs and measures them.
+    /// Reads the songs and measures them, the library's Trash first.
     func load() async {
+        hasTrash = await location.hasTrash()
         do {
             reading = .read(try await readSongs(location))
         } catch {
@@ -88,6 +100,12 @@ final class StorageModel {
             reading = .failed
         }
         modelSize = await sizeModel().map(ModelSize.bytes) ?? .notDownloaded
+    }
+
+    /// Asks before deleting `part` of `row`'s song, saying where its
+    /// mixes put aside go as the library's disk is now.
+    func askToDelete(_ part: Deletion.Part, of row: Row) {
+        pending = Deletion(row: row, part: part, hasTrash: hasTrash)
     }
 
     /// Reads the songs in a library as `journal` knows them, each
@@ -141,7 +159,10 @@ final class StorageModel {
             switch deletion.part {
             case .stems:
                 try SongStorage.trashStems(of: song, ifStill: folder, trash: AppTrash.move)
-            case .mixes: try SongStorage.deleteMixes(of: song, ifStill: folder)
+            case .mixes:
+                try SongStorage.deleteMixes(
+                    of: song, ifStill: folder,
+                    earlierMixes: deletion.hasTrash ? .toTheTrash(AppTrash.move) : .forGood)
             }
         } catch SongStorage.DeletionFailure.songChanged {
             problem =

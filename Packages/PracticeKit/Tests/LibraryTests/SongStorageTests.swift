@@ -107,7 +107,7 @@ struct SongStorageTests {
 
         // Act & Assert
         #expect(throws: SongStorage.DeletionFailure.songChanged) {
-            try SongStorage.deleteMixes(of: chosen, ifStill: identity)
+            try SongStorage.deleteMixes(of: chosen, ifStill: identity, earlierMixes: .forGood)
         }
         #expect(SongStorage.measure(try Self.song(in: folder)).mixes > 0)
     }
@@ -121,12 +121,89 @@ struct SongStorageTests {
         let song = try Self.song(in: folder)
 
         // Act
-        try SongStorage.deleteMixes(of: song, ifStill: try FolderIdentity(of: song.folder))
+        try SongStorage.deleteMixes(
+            of: song, ifStill: try FolderIdentity(of: song.folder), earlierMixes: .forGood)
 
         // Assert
         let after = try Self.song(in: folder)
         #expect(after.isPlayable)
         #expect(SongStorage.measure(after).mixes == 0)
+    }
+
+    /// The song's folder written with 10 KB of mixes, and 10 KB in each
+    /// of two folders put aside, made from tracks since made again.
+    private static func songWithMixesAside(in folder: TemporaryFolder) throws -> Song {
+        let id = try folder.writeSong(title: "Song")
+        let path = folder.songPath(id)
+        let mix = String(repeating: "m", count: 10_000)
+        for mixes in ["mixes", "Earlier mixes", "Earlier mixes 2"] {
+            try folder.write(mix, at: "\(path)/\(mixes)/Song.m4a")
+        }
+        return try Self.song(in: folder)
+    }
+
+    /// Mixes put aside, made from tracks since made again, are the song's
+    /// mixes too, counted with them, and counted apart, as Export can't
+    /// make them again.
+    @Test func mixesPutAsideAreCountedWithTheMixesAndApart() throws {
+        // Arrange
+        let folder = try TemporaryFolder()
+        defer { folder.remove() }
+        let song = try Self.songWithMixesAside(in: folder)
+
+        // Act
+        let measured = SongStorage.measure(song)
+
+        // Assert: all three counted, the two aside apart
+        #expect(measured.mixes >= 30_000)
+        #expect(measured.earlierMixes.files == 2)
+        #expect(measured.earlierMixes.bytes >= 20_000 && measured.earlierMixes.bytes < 30_000)
+    }
+
+    /// Mixes put aside go to the Trash as the mixes are deleted, where
+    /// the disk has one, as Export can't make them again; the rest are
+    /// deleted.
+    @Test func mixesPutAsideGoToTheTrashWhereTheDiskHasOne() throws {
+        // Arrange
+        let folder = try TemporaryFolder()
+        defer { folder.remove() }
+        let song = try Self.songWithMixesAside(in: folder)
+        var trash = try Trash()
+        defer { trash.folder.remove() }
+
+        // Act
+        try SongStorage.deleteMixes(
+            of: song, ifStill: try FolderIdentity(of: song.folder),
+            earlierMixes: .toTheTrash { try trash.take($0) })
+
+        // Assert: the two aside in the Trash, the mixes gone, the tracks kept
+        let after = try Self.song(in: folder)
+        let left = try FileManager.default.contentsOfDirectory(
+            atPath: after.folder.path(percentEncoded: false))
+        #expect(trash.trashed.sorted() == ["Earlier mixes", "Earlier mixes 2"])
+        #expect(!left.contains { $0 == "mixes" || $0.hasPrefix("Earlier mixes") })
+        #expect(after.isPlayable)
+    }
+
+    /// On a disk without a Trash, mixes put aside are deleted with the
+    /// mixes, as the person was told, never left unseen.
+    @Test func mixesPutAsideAreDeletedForGoodOnADiskWithoutATrash() throws {
+        // Arrange
+        let folder = try TemporaryFolder()
+        defer { folder.remove() }
+        let song = try Self.songWithMixesAside(in: folder)
+
+        // Act
+        try SongStorage.deleteMixes(
+            of: song, ifStill: try FolderIdentity(of: song.folder), earlierMixes: .forGood)
+
+        // Assert: all three gone, the tracks kept
+        let after = try Self.song(in: folder)
+        let left = try FileManager.default.contentsOfDirectory(
+            atPath: after.folder.path(percentEncoded: false))
+        #expect(!left.contains { $0 == "mixes" || $0.hasPrefix("Earlier mixes") })
+        #expect(SongStorage.measure(after).mixes == 0)
+        #expect(after.isPlayable)
     }
 
     @Test func deletingWhatIsNotThereDoesNothing() throws {
@@ -137,7 +214,8 @@ struct SongStorageTests {
         let song = try Self.song(in: folder)
 
         // Act & Assert
-        try SongStorage.deleteMixes(of: song, ifStill: try FolderIdentity(of: song.folder))
+        try SongStorage.deleteMixes(
+            of: song, ifStill: try FolderIdentity(of: song.folder), earlierMixes: .forGood)
         #expect(try Self.song(in: folder).isPlayable)
     }
 

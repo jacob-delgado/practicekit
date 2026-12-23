@@ -2855,8 +2855,12 @@ suggestion the user takes is recorded.
   aside before the new tracks move in, so an export makes them again
   rather than keep them as made, then go to the Trash; on a disk without
   a Trash they stay aside in the song's folder, as "Earlier mixes",
-  which Export never reads, and nothing is deleted. The question names
-  the song and says which happens on its disk. A song that leaves the
+  which Export never reads, and nothing is deleted: Settings › Library
+  counts them with the song's mixes, and its *Delete Mixes…* deletes
+  them too. The question names the song and says which happens on its
+  disk ("…moved into an “Earlier mixes” folder in the song's folder, as
+  they were made from the old tracks. Settings › Library counts them
+  with its mixes, and Delete Mixes deletes them."). A song that leaves the
   library as it is separated again isn't made again, checked as the
   first track is written and again just before its folder could be made:
   the row says it was moved to the Trash only when it is there; moved out
@@ -4026,7 +4030,14 @@ A report is one `.practicekit` file sent by AirDrop, Messages, Mail or Files.
   song), or move the song to the Trash, with what each deletion means.
   The tracks go to the Trash, and the question says so, what emptying
   it frees, and that playing the song again means importing it from its
-  original song file; mixes, which Export makes again, are deleted. The
+  original song file; mixes, which Export makes again, are deleted, and
+  those made before the song was separated again, which it can't, go to
+  the Trash, or, on a drive without one, are deleted for good: the
+  question says them apart ("This frees 280 MB. Export can make the
+  song's mixes again, but not the 8 in “Earlier mixes”, made from its
+  tracks before you separated it again: they go to the Trash in
+  Finder.", or "…: they're deleted for good, as this drive has no
+  Trash."), and so does the footer. The
   rows are read again as the library changes, and a deletion reaches
   only the folder its row was read from: a song moved to the Trash
   since, another imported under its name, is left alone, said, and the
