@@ -140,6 +140,41 @@ final class TempoUITests: UITestCase {
         XCTAssertTrue(wholeSong.firstMatch.appears(within: 5))
     }
 
+    /// The Playback menu's items for the song in front, each offered with
+    /// the song open, no loop set, at full speed and in its own key.
+    private static let songsPlaybackItems = [
+        "Record", "Set Loop Start", "Set Loop End", "Next Section", "Previous Section",
+        "Slower", "Faster", "Key Down", "Key Up", "Tuning and Capo…", "Song Tempo…",
+        "No Guitar",
+    ]
+
+    /// Under the player's own sheet the Playback menu's items for the
+    /// song behind it are dimmed, as their keys don't reach it there
+    /// (`TempoUITests.testPlaybackKeysDontActOnTheSongBehindSongTempo`).
+    @MainActor
+    func testThePlaybackMenuDimsTheSongsItemsUnderSongTempo() throws {
+        // Arrange: a song with sections open
+        let app = FixtureLibrary(songs: ["Song Parts"]).launch()
+        app.outlines["Songs"].staticTexts["Song Parts"].click()
+        XCTAssertTrue(app.buttons["Set Tempo…"].appears(within: 10))
+
+        // Act: the menu with the song in front
+        let withTheSong = app.enabledItems(in: "Playback", of: Self.songsPlaybackItems)
+
+        // Assert: each offered
+        XCTAssertEqual(withTheSong, Self.songsPlaybackItems)
+
+        // Act: the menu with Song Tempo open over the song
+        app.typeKey("b", modifierFlags: [.command, .option])
+        let sheet = app.sheets.firstMatch
+        XCTAssertTrue(sheet.appears(within: 10))
+        let underTheSheet = app.enabledItems(in: "Playback", of: Self.songsPlaybackItems)
+
+        // Assert: each dimmed
+        XCTAssertEqual(underTheSheet, [])
+        sheet.buttons["Not Now"].click()
+    }
+
     @MainActor
     func testHalvingASongsTempoMovesItsRunsAndTheChartsFullSpeed() throws {
         // Arrange: five clean in a row at 120, the tempo found, after a
