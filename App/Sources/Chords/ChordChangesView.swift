@@ -229,7 +229,10 @@ private struct ProgressionEditor: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("The song's chords in order, like G D Em C").font(.headline)
+            // Its title shows nowhere outside a form, and the audit found
+            // the field nameless without a label of its own.
             TextField("Chords", text: $text, prompt: Text("G D Em C"))
+                .accessibilityLabel("The song's chords")
                 .onSubmit(save)
             if let problem {
                 TintedIconLabel.problem(problem)
