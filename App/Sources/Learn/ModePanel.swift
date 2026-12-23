@@ -39,7 +39,7 @@ struct ModePanel: View {
                 playOrStop: { listener.playOrStop(hearable, click: metronome) })
             Text(ModeGuide.darkerStep(of: modal)).fixedSize(horizontal: false, vertical: true)
             chords
-            if let giveaway = ModeGuide.giveaway(of: modal) {
+            if let giveaway = ModeGuide.giveaway(of: modal, sevenths: model.sevenths) {
                 Text(giveaway).fixedSize(horizontal: false, vertical: true)
             }
             // Checkboxes, which say what plays, above the buttons that play
@@ -365,4 +365,8 @@ private func modePanelPreview(
 
 #Preview("B Locrian: not drilled") {
     modePanelPreview(home: 11, .locrian)
+}
+
+#Preview("B Locrian, sevenths") {
+    modePanelPreview(home: 11, .locrian, sevenths: true)
 }

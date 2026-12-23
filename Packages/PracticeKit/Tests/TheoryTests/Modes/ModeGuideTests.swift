@@ -32,7 +32,8 @@ struct ModeGuideTests {
 
             // Act
             let panel = try #require(ModeGuide.giveaway(of: scale))
-            let marked = try #require(panel.firstMatch(of: /marks the (\S+) chord/)).output.1
+            let marked = try #require(panel.firstMatch(of: /marks (?:the |home, )([^\s:]+)/)).output
+                .1
 
             // Assert
             #expect(

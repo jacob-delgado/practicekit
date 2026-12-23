@@ -185,13 +185,18 @@ extension ModeGuide {
     /// What the panel says beside its diamond: the chord that gives the
     /// mode away and which of its changed notes that chord holds; for
     /// major and minor, that they are the yardsticks.
-    public static func giveaway(of scale: ModalScale) -> String? {
+    public static func giveaway(of scale: ModalScale, sevenths: Bool = false) -> String? {
         if scale.mode.isYardstick {
             return
                 "The \(scale.mode.isMajor ? "major" : "natural minor") scale: the yardstick the other modes are heard against."
         }
         guard let giveaway = giveawayChord(of: scale) else { return nil }
         let notes = giveaway.held.map(\.note).joined(separator: " and ")
+        // With Sevenths on, the row shows Fmaj7 and Bm7♭5, not F and Bdim.
+        let shown =
+            sevenths
+            ? scale.chords(sevenths: true).first { $0.chord.root == giveaway.chord.chord.root }?
+                .name : nil
         let role =
             switch (giveaway.held.count == scale.changes.count, giveaway.held.count == 1) {
             case (true, true): "the note that makes the mode"
@@ -202,14 +207,17 @@ extension ModeGuide {
         // The chord and the note can share a name (F and F): "the F chord"
         // keeps them apart.
         if giveaway.isHome {
+            let degrees = giveaway.held.map { "\($0.note), the \($0.said)," }.joined(
+                separator: " and ")
             return
-                "The diamond marks the \(giveaway.name) chord, home: it holds \(notes), \(role), so it is diminished."
+                "The diamond marks home, \(shown ?? giveaway.name): \(degrees) makes the home chord diminished, and no other mode’s home chord is."
         }
         // Other chords of the mode hold its notes too (Dm holds Mixolydian's
         // F): what gives it away is the backing playing this one against
         // home, so the sentence says that, not that only it holds them.
+        let named = shown.map { " (\($0))" } ?? ""
         return
-            "The diamond marks the \(giveaway.name) chord: the backing plays it against home because it holds \(notes), \(role)."
+            "The diamond marks the \(giveaway.name) chord\(named): the backing plays it against home because it holds \(notes), \(role)."
     }
 }
 
