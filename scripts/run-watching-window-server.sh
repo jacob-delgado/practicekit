@@ -131,8 +131,9 @@ stop_command() {
 }
 
 # stop ends the command and then the script, exiting <status>. A stop that
-# comes as the command starts, before the script knows it, is kept for
-# when it does.
+# comes before the script knows its command is kept: one before the command
+# starts ends the script without starting it, and one as it starts ends it
+# once the script knows it.
 #   stop <status>
 stopped_with=""
 stop() {
@@ -150,6 +151,7 @@ trap 'stop 130' INT
 trap 'stop 143' TERM
 trap 'stop 129' HUP
 
+[[ -z "${stopped_with}" ]] || exit "${stopped_with}"
 in_own_group "$@"
 readonly running="${started}"
 [[ -z "${stopped_with}" ]] || stop "${stopped_with}"

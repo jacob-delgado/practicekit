@@ -181,6 +181,39 @@ stopped_as_it_starts() {
   return 99
 }
 
+# Read as bash starts the script (BASH_ENV): a TERM as the script sets its
+# last trap, after the TERM one, so before it starts its command; and a
+# note in the file COMMAND_STARTED names if it goes on to start it anyway.
+# It keys on the trap's line: changed, the stop never comes, the command
+# runs, and the case fails rather than passes.
+stops_before_start="${workdir}/stops-before-start"
+cat >"${stops_before_start}" <<'EOF'
+unset BASH_ENV
+before_start() {
+  if [[ "${BASH_COMMAND}" == "trap 'stop 129' HUP" ]]; then
+    kill -TERM "$$"
+  elif [[ "${BASH_COMMAND}" == 'in_own_group "$@"' ]]; then
+    echo "the script started its command after a stop" >"${COMMAND_STARTED}"
+  fi
+}
+trap before_start DEBUG
+EOF
+readonly stops_before_start
+
+# stopped_before_start runs the script, stops it once its traps are set and
+# before it starts its command, and fails when it starts the command anyway.
+stopped_before_start() {
+  local status=0 started_file="${workdir}/command-started"
+  rm -f "${started_file}"
+  env "${quick[@]}" WINDOW_SERVER_PROBE=true BASH_ENV="${stops_before_start}" \
+    COMMAND_STARTED="${started_file}" "${watch}" true || status=$?
+  if [[ -e "${started_file}" ]]; then
+    cat "${started_file}"
+    return 99
+  fi
+  return "${status}"
+}
+
 # ctrl_c runs the script in a terminal of its own (script(1) makes one),
 # presses Ctrl-C there, and fails when the command's child outlives it.
 ctrl_c() {
@@ -253,6 +286,8 @@ expect_exit 143 "a stop sent to the script ends the command and its child" \
   stopped_by TERM
 expect_exit 143 "a stop as the script starts its command ends the command too" \
   stopped_as_it_starts
+expect_exit 143 "a stop before the script starts its command never starts it" \
+  stopped_before_start
 expect_exit 0 "a Ctrl-C in a terminal ends the command and its child" ctrl_c
 expect_exit 2 "no command" watched true
 expect_output 2 "a time that is not a whole number" "is not a whole number" \
