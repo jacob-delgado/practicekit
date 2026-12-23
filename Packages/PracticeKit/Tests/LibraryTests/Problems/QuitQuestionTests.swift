@@ -200,26 +200,6 @@ struct QuitQuestionTests {
         #expect(choices.map(\.title) == ["Keep Exporting", "Quit Anyway"])
     }
 
-    /// An export already stopping still makes the mix in hand, which
-    /// quitting loses; staying lets it finish, and then the export ends.
-    @Test func anExportStoppingIsAskedWithLetItFinishFirst() {
-        // Arrange
-        let question = LeavingQuestion(.quitting, export: .stopping, everythingElseIsSaved: true)
-
-        // Act
-        let choices = question.choices
-
-        // Assert
-        #expect(question.needsAsking)
-        #expect(question.title == "A practice mix is still being made")
-        #expect(
-            question.text
-                == "The export ends once this mix is made. If you quit now, this mix is lost. "
-                + "The mixes made before it are kept, and exporting again goes on from them."
-                + "\n\nEverything else is saved.")
-        #expect(choices.map(\.title) == ["Let It Finish", "Quit Anyway"])
-    }
-
     @Test func everythingQuittingWouldLoseIsAskedAtOnce() {
         // Arrange
         let question = LeavingQuestion(
@@ -253,7 +233,6 @@ struct QuitQuestionTests {
     @Test(arguments: [
         LeavingQuestion(.quitting, songsImporting: ["Song One"], everythingElseIsSaved: true),
         LeavingQuestion(.quitting, export: .running, everythingElseIsSaved: true),
-        LeavingQuestion(.quitting, export: .stopping, everythingElseIsSaved: true),
         LeavingQuestion(.quitting, takesSaving: [UUID()], everythingElseIsSaved: true),
         LeavingQuestion(
             .quitting, replies: [LeavingQuestion.Lost("Your reply isn't kept.", ids: [UUID()])],

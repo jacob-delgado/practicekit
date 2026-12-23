@@ -20,6 +20,9 @@ struct FixtureLibrary {
     var imports: [String] = []
     /// What importing waits on until it is stopped, if anything.
     var importHolds: ImportHold?
+    /// What of an export is held, if anything, as the app's UI-test hook
+    /// reads it.
+    var heldExport: HeldExport?
     /// Whether the app opens on the tuner, as it does for people; most tests
     /// start past it.
     var opensOnTuner = false
@@ -111,6 +114,17 @@ struct FixtureLibrary {
     /// How many days before the test hold a session with a note, if any:
     /// a day's notes are offered in the report sheet one switch a day.
     var notedDays: Int?
+
+    /// What of an export is held, as the app's UI-test hook reads it.
+    enum HeldExport: String {
+        /// The first song's mix in hand, until Stop, then eight seconds
+        /// more, so a test reads the export running, then stopping. The
+        /// export is the app's own; nothing is written.
+        case export = "held"
+        /// A copy of many songs' mixes, its sheet open on it running from
+        /// launch, with nothing copied: for Quit's question about it.
+        case copy = "copying"
+    }
 
     /// What importing waits on, as the app's UI-test hook reads it.
     enum ImportHold: String {
@@ -210,6 +224,7 @@ struct FixtureLibrary {
             "PRACTICEKIT_UI_TEST_NOTED_DAYS": notedDays.map(String.init),
             "PRACTICEKIT_UI_TEST_IMPORT": imports.isEmpty ? nil : imports.joined(separator: ";"),
             "PRACTICEKIT_UI_TEST_IMPORT_HOLDS": importHolds?.rawValue,
+            "PRACTICEKIT_UI_TEST_EXPORT": heldExport?.rawValue,
             UITestQuitSignal.variable: UITestQuitSignal.runToken,
         ]
         return asked.compactMapValues { $0 }

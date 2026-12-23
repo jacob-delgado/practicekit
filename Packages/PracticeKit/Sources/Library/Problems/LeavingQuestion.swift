@@ -86,8 +86,9 @@ public struct LeavingQuestion: Equatable, Sendable {
     /// An export making mixes, as leaving would cut it short, from what
     /// loses least to what loses most.
     public enum Export: Comparable, Sendable {
-        /// Stopping once the mix in hand is made: quitting loses that mix,
-        /// and choosing another library lets it finish.
+        /// Stopping once the mix in hand is made, which leaving lets
+        /// finish: choosing another library as its window goes, and Quit
+        /// before it asks (the app's Quit command).
         case stopping
         /// Running: leaving stops it, keeping the mixes made so far.
         case running
@@ -153,7 +154,7 @@ public struct LeavingQuestion: Equatable, Sendable {
         let lost = [notSaved, keptUntilLeft].compactMap(\.self) + repliesLost
         var known = Set((lost.flatMap(\.ids) + takesSaving).map(Known.lost))
         known.formUnion((songsImporting + songsWaiting).map(Known.toImport))
-        if exportLost != nil { known.insert(.export) }
+        if export == .running { known.insert(.export) }
         return known
     }
 
@@ -299,19 +300,8 @@ public struct LeavingQuestion: Equatable, Sendable {
         var losses: [Loss] = []
         if !songsImporting.isEmpty { losses.append(importing(songsImporting)) }
         if !songsWaiting.isEmpty { losses.append(waiting(songsWaiting)) }
-        switch exportLost {
-        case .running: losses.append(exportStopped)
-        case .stopping: losses.append(mixCutShort)
-        case nil: break
-        }
+        if export == .running { losses.append(exportStopped) }
         return losses
-    }
-
-    /// The export leaving would cut short: one already stopping finishes
-    /// the mix in hand as its window goes for another library's, so only
-    /// quitting loses it.
-    private var exportLost: Export? {
-        leaving == .choosingAnotherLibrary && export == .stopping ? nil : export
     }
 
     /// An export running, which leaving stops.
@@ -322,17 +312,6 @@ public struct LeavingQuestion: Equatable, Sendable {
         let title = "Practice mixes are still being made"
         return Loss(
             title: title, followingTitle: lost, inFull: "\(title). \(lost)", stay: "Keep Exporting")
-    }
-
-    /// An export already stopping, whose mix in hand leaving loses:
-    /// staying lets it finish, and then the export ends.
-    private var mixCutShort: Loss {
-        let lost =
-            "The export ends once this mix is made. \(leaving.ifNow), this mix is lost. "
-            + "The mixes made before it are kept, and exporting again goes on from them."
-        let title = "A practice mix is still being made"
-        return Loss(
-            title: title, followingTitle: lost, inFull: "\(title). \(lost)", stay: "Let It Finish")
     }
 
     private func importing(_ songs: [String]) -> Loss {

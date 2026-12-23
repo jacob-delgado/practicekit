@@ -41,9 +41,14 @@ struct ExportFinishedView: View {
             )
             .fixedSize(horizontal: false, vertical: true)
         case .copying(let progress):
-            copyProgress(progress, saying: "Copying the mixes of \(progress.song)…")
+            copyProgress(
+                progress,
+                saying: progress.total > 0
+                    ? "Copying the mixes of \(progress.song)…" : "Copying the mixes…")
         case .stopping(let progress):
             copyProgress(progress, saying: "Stopping after copying this mix…")
+        case .stoppingToQuit(let progress):
+            copyProgress(progress, saying: ExportModel.stoppingCopyToQuit)
         case .copied(let report):
             Text(report.summary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -51,9 +56,10 @@ struct ExportFinishedView: View {
         }
     }
 
+    /// The copy's bar, under what it is doing.
     private func copyProgress(_ progress: MixesCopy.Progress, saying what: String) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(progress.total > 0 ? what : "Copying the mixes…")
+            Text(what)
                 .fixedSize(horizontal: false, vertical: true)
             if progress.total > 0 {
                 ProgressView(value: Double(progress.copied), total: Double(progress.total)) {
@@ -77,6 +83,16 @@ struct ExportFinishedView: View {
         report: .made(112),
         mixes: .ofSongs(
             .copying(.init(song: PreviewLibrary.typicalSong.name, copied: 21, total: 112)))
+    )
+    .frame(width: 400, height: 300)
+    .padding()
+}
+
+#Preview("Copying many songs' mixes, stopping for PracticeKit to quit") {
+    ExportFinishedView(
+        report: .made(112),
+        mixes: .ofSongs(
+            .stoppingToQuit(.init(song: PreviewLibrary.typicalSong.name, copied: 21, total: 112)))
     )
     .frame(width: 400, height: 300)
     .padding()

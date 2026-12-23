@@ -48,6 +48,10 @@ final class QuitSaves {
         self.exports.append(Weak(part: exports))
     }
 
+    /// The windows' export sheets, which Quit's command meets first
+    /// (``ExportSheetsAtQuit``).
+    var exportSheets: [ExportModel] { exports.compactMap(\.part) }
+
     /// `review`, a review window's reply, takes part in Quit while its
     /// window is open (``ReviewsAtQuit/join(_:)``).
     func join(_ review: ReviewModel) { reviews.join(review) }

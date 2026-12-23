@@ -14,5 +14,21 @@
         static func name(token: String) -> String {
             "io.github.jacob-delgado.practicekit.ui-test.quit.\(token)"
         }
+
+        /// Why the quit event a test has the app send itself says it
+        /// quits: Log Out, as asked, or Restart, Shut Down or a logout
+        /// already confirmed, which loginwindow sends.
+        enum Reason: String, CaseIterable {
+            case logOut
+            case reallyLogOut
+        }
+
+        /// The notification's name by which the run whose token is
+        /// `token` has the app send itself the quit event, for `reason`,
+        /// as loginwindow sends it: Log Out and Restart are never tried
+        /// for real, as they would end the person's session.
+        static func eventName(token: String, reason: Reason) -> String {
+            "io.github.jacob-delgado.practicekit.ui-test.quit-event.\(reason.rawValue).\(token)"
+        }
     }
 #endif
