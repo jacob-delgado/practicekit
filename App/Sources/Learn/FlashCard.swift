@@ -9,6 +9,12 @@ import Theory
 struct FlashCard: View {
     @Bindable var model: LearnModel
     @FocusedValue(\.session) private var session
+    /// Where VoiceOver goes as the card turns: the answer Show Answer
+    /// brings, or the prompt an answer brings, so its focus never stays on
+    /// a button that's gone.
+    @AccessibilityFocusState private var focus: Focus?
+
+    private enum Focus: Hashable { case prompt, answer }
 
     /// Return and Delete are the Session menu's while this window's
     /// session takes them, so the card gives each up and its buttons are
@@ -34,6 +40,9 @@ struct FlashCard: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Flash card")
+        .onChange(of: model.cardMoves) {
+            focus = model.isShowingAnswer ? .answer : .prompt
+        }
     }
 
     @ViewBuilder private var content: some View {
@@ -45,6 +54,7 @@ struct FlashCard: View {
         case .answer(let card):
             question(card)
             Text(card.answer).font(.title2.weight(.bold))
+                .accessibilityFocused($focus, equals: .answer)
             HStack {
                 Button("Not Yet") { model.answer(knewIt: false) }
                     .keyboardShortcut(
@@ -55,10 +65,12 @@ struct FlashCard: View {
         case .empty where model.deck == .due:
             // A way on, not only a sentence.
             Text(nothingDue).fixedSize(horizontal: false, vertical: true)
+                .accessibilityFocused($focus, equals: .prompt)
             Button(model.newCardsTitle) { model.deck = model.newCardsDeck }
                 .keyboardShortcut(keys.takesReturn ? .defaultAction : nil)
         case .empty:
             Text("No cards here yet.")
+                .accessibilityFocused($focus, equals: .prompt)
         case .unread:
             // Not an empty deck, which would say nothing is due.
             TintedIconLabel.problem(
@@ -75,6 +87,7 @@ struct FlashCard: View {
             .font(.caption)
         Text(card.prompt).font(.title3.weight(.semibold))
             .fixedSize(horizontal: false, vertical: true)
+            .accessibilityFocused($focus, equals: .prompt)
         Button("Play the Sound", systemImage: "speaker.wave.2") { model.playCard() }
     }
 

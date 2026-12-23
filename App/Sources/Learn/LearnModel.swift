@@ -42,6 +42,10 @@ final class LearnModel {
     /// The person's answered cards, as last read from the journal: none
     /// until a person's are read.
     private var cardStandings = Leitner.Standings.read([:])
+    /// How many times the person turned the card or answered it, by its
+    /// buttons, its keys or the Cards menu: the card moves VoiceOver to
+    /// what each brings. A deal of the page's own is not counted.
+    private(set) var cardMoves = 0
     /// The lesson chosen, on the one path of Keys then Modes.
     private(set) var lessonIndex = 0
     /// How many times the songs' likely keys were asked for again, by Try
@@ -421,6 +425,7 @@ extension LearnModel {
     func showAnswer() {
         do {
             deal = try deal.turned()
+            cardMoves += 1
         } catch {
             Self.nothingToDo(error)
         }
@@ -450,6 +455,7 @@ extension LearnModel {
         do {
             deal = try deal.answered(
                 beside: page, standings: cardStandings, now: .now, hearing: nextHearing())
+            cardMoves += 1
         } catch {
             Self.nothingToDo(error)
         }
