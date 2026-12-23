@@ -19,9 +19,9 @@ final class ReviewTakes {
     /// Where the take playing is, in seconds.
     var currentTime: TimeInterval { player.currentTime }
 
-    /// Plays `recording`, a take of the report at `url`, or stops it if it
-    /// is playing.
-    func toggle(_ recording: PracticeReport.Recording, of url: URL) {
+    /// Plays `recording`, a take of the report at `url` that `sender`
+    /// sent, or stops it if it is playing.
+    func toggle(_ recording: PracticeReport.Recording, of url: URL, sentBy sender: String) {
         if playback.sound == recording.id {
             stop()
             return
@@ -29,9 +29,15 @@ final class ReviewTakes {
         unplayable = nil
         #if DEBUG
             // UI tests have no sound device to play to, and a take that
-            // plays on until stopped holds still for its test to read.
+            // plays on until stopped holds still for its test to read; or
+            // one that can't be read, if the test asks.
             if UITestLibrary.isActive {
-                playback = .playing(recording.id)
+                if UITestReview.takesUnreadable {
+                    unplayable = (recording.id, .notRead)
+                    UnreadTakeNote.announce(sender: sender)
+                } else {
+                    playback = .playing(recording.id)
+                }
                 return
             }
         #endif
@@ -44,7 +50,10 @@ final class ReviewTakes {
         } catch {
             playback = .stopped
             unplayable = (recording.id, error)
-            if case .notStarted = error { SoundNotStartedNote.announce(pressAgain: "Play") }
+            switch error {
+            case .notRead: UnreadTakeNote.announce(sender: sender)
+            case .notStarted: SoundNotStartedNote.announce(pressAgain: "Play")
+            }
         }
     }
 

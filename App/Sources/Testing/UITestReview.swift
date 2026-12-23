@@ -66,6 +66,12 @@ struct ReviewsThisWeek: ViewModifier {
     /// review window without a file panel.
     @MainActor
     enum UITestReview {
+        /// Whether the report's takes can't be read, as the test asked:
+        /// `PRACTICEKIT_UI_TEST_TAKES=unreadable`.
+        static var takesUnreadable: Bool {
+            ProcessInfo.processInfo.environment["PRACTICEKIT_UI_TEST_TAKES"] == "unreadable"
+        }
+
         /// The report written this launch: asked for again, it opens
         /// again, as a reviewer opens the same file again.
         private static var written: URL?

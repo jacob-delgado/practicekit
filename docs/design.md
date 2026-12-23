@@ -4138,8 +4138,16 @@ A report is one `.practicekit` file sent by AirDrop, Messages, Mail or Files.
   claims is listed under *Recordings*. One take plays at a time, its
   button saying Stop and *Comment on This Moment* beside it while it
   plays, and Play again once it is stopped or plays to its end. A take
-  that won't play says why under it: its sound couldn't be read from
-  the report, or the Mac's sound output didn't start ("Your Mac
+  that won't play says why under it, and what to do: its sound couldn't
+  be read ("This take's sound couldn't be read. If the report is still
+  copying or downloading (Show Report in Finder shows it), wait for it
+  to finish, then click Try Again. Otherwise, ask Sam to send the
+  report again.", "the person who sent it" for a report naming no
+  one), with *Show Report in Finder* and *Try Again*, plain buttons:
+  Return stays *Send Reply…*'s, the window's primary action, as a take
+  scrolled out of sight would otherwise be tried again unseen;
+  VoiceOver hears it each time Play or Try Again fails; or the Mac's
+  sound output didn't start ("Your Mac
   couldn't play sound. In Sound settings, choose your speakers or
   headphones, then press Play again.", beside Open Sound Settings,
   VoiceOver hearing it as it appears). At the top, under the days and
