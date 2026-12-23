@@ -89,6 +89,14 @@ final class LooperModel {
     /// Whether it is in the rig, playing or paused.
     var isOn: Bool { engagement.isOn }
 
+    /// What keeps the rig from playing while the looper is out of it,
+    /// which Start Looper, turning the rig on, meets; nil while it can
+    /// play, or the looper is in it, its pause saying why.
+    var rigProblem: InputProblem? {
+        guard !isOn, case .unavailable(let problem) = play.state else { return nil }
+        return problem
+    }
+
     /// Whether the loop can change tempo or length: not once recorded.
     var isEmpty: Bool { phase == .empty && layers == 0 }
 

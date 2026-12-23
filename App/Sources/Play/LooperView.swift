@@ -109,6 +109,7 @@ struct LooperView: View {
         switch model.power {
         case .off:
             startButton
+            whyItCantStart
         case .stopped(let droppedLayer):
             // As a hardware looper's Stop: the loop is kept until Clear.
             HStack(spacing: 12) {
@@ -117,8 +118,21 @@ struct LooperView: View {
             }
             Text(Self.stopped(droppedLayer: droppedLayer, layers: model.layers))
                 .fixedSize(horizontal: false, vertical: true)
+            whyItCantStart
         case .on, .paused:
             inTheRig
+        }
+    }
+
+    /// What keeps the rig from playing, under Start Looper, which turns
+    /// it on: Play's note says it too, but at the page's top, out of sight
+    /// from here, where pressing Start Looper did nothing a person saw.
+    @ViewBuilder
+    private var whyItCantStart: some View {
+        if let problem = model.rigProblem {
+            InputProblemView(problem: problem, turnOn: "Start Looper")
+                .accessibilityElement(children: .contain)
+                .accessibilityLabel("Looper can't start")
         }
     }
 
@@ -205,6 +219,16 @@ struct LooperView: View {
         journal: PreviewLibrary.inMemoryJournal(), problems: LibraryProblems(), offline: true)
     UserDefaults.previews.set(true, forKey: AppSettings.showsLooper)
     return LooperView(model: LooperModel.stopped(in: play, layers: 2), starting: {})
+        .frame(width: 720, alignment: .leading)
+        .padding()
+}
+
+#Preview("Looper that can't start, the microphone not allowed") {
+    let play = PlayModel(
+        journal: PreviewLibrary.inMemoryJournal(), problems: LibraryProblems(), offline: true,
+        state: .unavailable(.microphoneNotAllowed))
+    UserDefaults.previews.set(true, forKey: AppSettings.showsLooper)
+    return LooperView(model: LooperModel(play: play, offline: true), starting: {})
         .frame(width: 720, alignment: .leading)
         .padding()
 }
