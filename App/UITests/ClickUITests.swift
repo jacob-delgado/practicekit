@@ -37,40 +37,31 @@ final class ClickUITests: UITestCase {
         try app.auditAccessibility()
     }
 
+    /// ⌘K starts the click and stops it. The tempo is as wide as its
+    /// longest wording, "Click off: 100 BPM", so the bar's controls keep
+    /// their places as the click starts.
     @MainActor
     func testCommandKStartsAndStopsTheClick() throws {
-        // Arrange
-        let app = FixtureLibrary(songs: ["Song A"]).launch()
-        XCTAssertTrue(bar(app).buttons["Start the Click"].appears(within: 10))
-
-        // Act
-        app.typeKey("k", modifierFlags: .command)
-        let started = bar(app).buttons["Stop the Click"].appears(within: 5)
-        app.typeKey("k", modifierFlags: .command)
-
-        // Assert
-        XCTAssertTrue(started)
-        XCTAssertTrue(bar(app).buttons["Start the Click"].appears(within: 5))
-    }
-
-    /// The tempo is as wide as its longest wording, "Click off: 100 BPM",
-    /// so the bar's controls keep their places as the click starts.
-    @MainActor
-    func testTheTempoKeepsItsWidthAsTheClickStarts() throws {
         // Arrange
         let app = FixtureLibrary(songs: ["Song A"], screen: Self.wide).launch()
         let off = bar(app).buttons["Click off: 100 BPM"]
         XCTAssertTrue(off.appears(within: 10))
         let widthOff = off.frame.width
 
-        // Act
+        // Act: started
         app.typeKey("k", modifierFlags: .command)
 
-        // Assert
+        // Assert: started, the tempo as wide as it was
         let on = bar(app).buttons["Click: 100 BPM"]
+        XCTAssertTrue(bar(app).buttons["Stop the Click"].appears(within: 5))
         XCTAssertTrue(on.appears(within: 5))
         XCTAssertEqual(on.frame.width, widthOff, accuracy: 0.5)
+
+        // Act: stopped
         app.typeKey("k", modifierFlags: .command)
+
+        // Assert: stopped
+        XCTAssertTrue(bar(app).buttons["Start the Click"].appears(within: 5))
     }
 
     /// The flow test of the bar's Faster and Slower: other tests start
