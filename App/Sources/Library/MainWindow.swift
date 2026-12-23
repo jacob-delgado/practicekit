@@ -116,6 +116,7 @@ struct MainWindow: View {
                 }
             )
             .onChange(of: problems.retriesThatWorked) { models.personal.readAgain() }
+            .modifier(SweepsWhatImportsLeft(imports: imports, problems: problems, library: library))
             .environment(songStatus)
             .environment(models)
             .environment(tempoCorrector)
@@ -685,6 +686,11 @@ extension MainWindow {
         if let sentence = swept.sentence { problems.tell(sentence, showing: swept.trashed) }
         library.reload()
         imports.onImported = { [library] in library.reload() }
+        #if DEBUG
+            if UITestLibrary.isActive {
+                UITestImport.mountADiskWithTracksSetAside(in: library.location)
+            }
+        #endif
         await imports.lookForTheTrash()
         #if DEBUG
             if UITestLibrary.isActive {

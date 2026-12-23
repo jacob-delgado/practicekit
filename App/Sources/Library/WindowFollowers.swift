@@ -1,3 +1,4 @@
+import AppKit
 import Library
 import Pipeline
 import Practice
@@ -19,6 +20,34 @@ struct FollowsSetlists: ViewModifier {
                 }
             }
             .focusedSceneValue(\.setlists, setlists)
+    }
+}
+
+/// What imports left aside, settled again as the library may have come
+/// back: as a disk mounts, or as a Try Again works. The window's opening
+/// sweep is `MainWindow.prepare()`'s; this one brings back what this run's
+/// own imports couldn't settle as the library's disk went away, without
+/// waiting for another window to open.
+struct SweepsWhatImportsLeft: ViewModifier {
+    let imports: ImportModel
+    let problems: LibraryProblems
+    let library: LibraryModel
+    /// How often the library may have come back since the window opened.
+    @State private var comebacks = 0
+
+    func body(content: Content) -> some View {
+        content
+            .onReceive(
+                NSWorkspace.shared.notificationCenter.publisher(
+                    for: NSWorkspace.didMountNotification)
+            ) { _ in comebacks += 1 }
+            .onChange(of: problems.retriesThatWorked) { comebacks += 1 }
+            .task(id: comebacks) {
+                guard comebacks > 0 else { return }
+                let swept = await imports.sweepEarlierLaunches()
+                if let sentence = swept.sentence { problems.tell(sentence, showing: swept.trashed) }
+                library.reload()
+            }
     }
 }
 

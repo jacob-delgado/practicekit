@@ -120,6 +120,9 @@ struct FixtureLibrary {
         /// Tracks an earlier build of the app set aside as it separated a
         /// song again, for the window to put in the Trash as it opens.
         case tracksSetAside = "tracks-set-aside"
+        /// The same tracks, left once the window's opening sweep is done,
+        /// and then a disk mounting, as the library's drive coming back.
+        case tracksSetAsideAsADiskMounts = "tracks-set-aside-as-a-disk-mounts"
         /// The separator, which won't start the first time it is loaded.
         case separatorWontStartOnce = "separator-wont-start-once"
         /// The separation model's download, which runs as the app opens.

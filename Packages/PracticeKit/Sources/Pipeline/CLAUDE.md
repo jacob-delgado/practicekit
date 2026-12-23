@@ -25,7 +25,11 @@ the rules are about never leaving it half-written.
   ready song as it is), and if the journal can't, the folder stays for a
   later sweep. A window opening its library sweeps what imports left
   (`SongImporter.sweepEarlierLaunches(at:)`), and the banner says what it
-  did, once (`ImportSweep`). It never touches an import going now: this run's are
+  did, once (`ImportSweep`); so does a window as a disk mounts or a Try
+  Again works (the app's `SweepsWhatImportsLeft`; the mount's, UI test
+  `ImportUITests.testTracksLeftAsideAreSweptAsADiskMounts`), so what this run's own
+  imports couldn't settle as the library's disk went away comes back
+  without waiting for another window to open. It never touches an import going now: this run's are
   known in use, and another run's on this Mac, as a build beside the
   installed app, by the `flock` each run holds on `launch.lock` in its
   folder while it runs (`ImportLaunch`); a run's folder is settled only
