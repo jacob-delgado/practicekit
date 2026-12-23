@@ -222,7 +222,7 @@ final class LooperModel {
     /// The rig as the looper looks at it, stopped `stops` times so far and
     /// playing or not: a stop not seen yet pauses the looper, keeping its
     /// layers and leaving out the one armed or being recorded, and the rig
-    /// playing again plays it on from where it waited.
+    /// playing again plays it on from the loop's top.
     private func follow(rigStops stops: Int, playing: Bool) {
         // A stopped engine makes the looper's own reading final, where the
         // last poll's can be one poll old: a layer finished or a Record

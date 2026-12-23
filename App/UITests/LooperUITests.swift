@@ -74,7 +74,8 @@ final class LooperUITests: UITestCase {
         XCTAssertTrue(
             status(
                 app,
-                "Stopped. Your 1 layer is kept: Start Looper plays it again, and Clear removes it."
+                "Stopped. Your 1 layer is kept: Start Looper plays it from the top, and Clear "
+                    + "removes it."
             ).appears(within: 5), "the layer kept")
         XCTAssertTrue(app.buttons["Clear"].isEnabled, "Clear beside Start Looper")
 

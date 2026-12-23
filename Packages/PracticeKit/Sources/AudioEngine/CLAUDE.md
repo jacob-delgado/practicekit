@@ -207,7 +207,11 @@ main actor, in one place:
   nothing recorded is cut; one whose restart fails stops, and that stop
   tells it. `detachLooper` tells the looper it takes out, whose clock
   stops there: Stop Looper keeps its layers, and put in again it leaves
-  out the one Stop cut.
+  out the one Stop cut. Taking a stop up also takes the clock, which
+  the loop and the drums both read, back to the loop's top, and closes
+  every layer to guitar until the next is armed: the frames the late
+  capture of a finished layer was open until lie ahead of the clock
+  again.
 - **Audio threads to the main actor: atomics.** A reading drawn on its own
   is `.relaxed`: the metronome's and looper's `beat`, the looper's `phase`
   and `layers`, the input meter's level, `outputLatency` and

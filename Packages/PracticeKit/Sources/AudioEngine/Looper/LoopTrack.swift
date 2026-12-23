@@ -106,13 +106,18 @@ public final class LoopTrack {
     /// the render thread before its first block after the engine runs
     /// again. The layer armed or being recorded, which the guitar no longer
     /// reached, is left out, the layers recorded kept, and so is every
-    /// Record asked by the stop, `recordsAsked`, not taken up yet.
+    /// Record asked by the stop, `recordsAsked`, not taken up yet. The
+    /// clock goes back to the loop's top, which the drums' bar starts on
+    /// too, as a hardware looper's loop plays from its top when started
+    /// again; no layer takes guitar until the next is armed.
     public func rigStopped(recordsAsked: Int) {
         if phase == .armed || phase == .recording {
-            target = nil
             phase = layerCount > 0 ? .looping : .empty
         }
+        target = nil
+        acceptsUntil = 0
         recordsLeftOut = max(recordsLeftOut, recordsAsked)
+        if loopFrames > 0 { frame = loopStart }
     }
 
     /// Writes captured guitar, `samples` played at clock frame `start`

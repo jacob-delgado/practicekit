@@ -868,7 +868,7 @@ bar, 2 layers."), as the person, playing, can't read the line that says
 so; Undo and Clear, the person's own presses, it doesn't. Turning the amp off
 (Space on Play, or the bar's *Turn Amp Off*), or the amp stopping as its
 input goes, pauses the looper with it, "Looper: paused": its layers are
-kept and play on from where they paused as the amp comes back on, while
+kept and play on from the loop's top as the amp comes back on, while
 a layer armed or being recorded, which the guitar no longer reaches, is
 left out. The pause says why in the top button's words, what it kept,
 and how to go on: turned off, "Paused while the amp is off. Your 2
@@ -895,9 +895,10 @@ moves to the pause's sentence, which says why now; the keyboard's stays
 on *Turn Amp On*, which every pause shows. *Stop
 Looper*, a Play Along, or leaving Play stops it as a hardware looper's
 Stop does, keeping its layers: out of the rig, "Looper: stopped",
-"Stopped. Your 2 layers are kept: Start Looper plays them again, and
+"Stopped. Your 2 layers are kept: Start Looper plays them from the top, and
 Clear removes them." (with "The layer being recorded wasn't kept." when
-Stop cut one), *Start Looper* playing them on from where they stopped,
+Stop cut one), *Start Looper* playing them on from the loop's top, as a
+hardware looper does (the drums' bar starts there too),
 and *Clear* beside it letting them go; nothing recorded goes without
 Clear, but for choosing someone else to practice, as what one person
 played isn't looped for another. A looper whose amp can't start stays

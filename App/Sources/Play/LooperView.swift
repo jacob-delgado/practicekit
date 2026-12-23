@@ -170,13 +170,14 @@ struct LooperView: View {
     }
 
     /// What a stopped looper keeps, and the way on: "Stopped. Your 2
-    /// layers are kept: Start Looper plays them again, and Clear removes
+    /// layers are kept: Start Looper plays them from the top, and Clear removes
     /// them."
     static func stopped(droppedLayer: Bool, layers: Int) -> String {
         let kept =
             layers == 1
-            ? "Your 1 layer is kept: Start Looper plays it again, and Clear removes it."
-            : "Your \(layers) layers are kept: Start Looper plays them again, and Clear removes them."
+            ? "Your 1 layer is kept: Start Looper plays it from the top, and Clear removes it."
+            : "Your \(layers) layers are kept: Start Looper plays them from the top, and Clear "
+                + "removes them."
         let leftOut: String? = droppedLayer ? "The layer being recorded wasn't kept." : nil
         return ["Stopped.", leftOut, kept].compactMap(\.self).joined(separator: " ")
     }
