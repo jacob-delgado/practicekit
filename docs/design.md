@@ -3331,8 +3331,10 @@ read as written.
   fold of most windows, as above them they would push the card, whose
   button Return presses, out of sight; so the top of the page, under
   its title, names the next lesson, "Next lesson: The major scale's
-  steps (Keys, lesson 3)", with *Show Lesson*, which chooses it and
-  scrolls down to it. Each lesson's mark is a check when done, an
+  steps (Keys, lesson 3)", the path's on Keys and the first Modes
+  lesson not done on Modes, with *Show Lesson*, which chooses it,
+  scrolls to its text, and moves VoiceOver there and the keyboard to
+  its row. Each lesson's mark is a check when done, an
   arrow when next and a dashed ring not yet, never a radio button's
   ring, as a lesson is opened, not one choice of several; and its
   *Hear* button is a plain one, the card's being the page's one default

@@ -9,13 +9,24 @@ struct Lessons: View {
     @Bindable var model: LearnModel
     @Environment(ScaleListener.self) private var listener
     @Environment(MetronomeModel.self) private var metronome
+    /// The lesson's row Show Lesson opened, for the keyboard.
+    @FocusState private var focusedRow: Int?
+    /// The lesson's text, for VoiceOver, as Show Lesson opens it.
+    @AccessibilityFocusState private var isTextFocused: Bool
+
+    /// The chosen lesson's text, which Show Lesson scrolls to.
+    static let chosenID = "chosen lesson"
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Lessons").font(.title3.weight(.semibold))
                 .accessibilityAddTraits(.isHeader)
             ForEach(TheoryLesson.Chapter.allCases) { chapter($0) }
-            chosen
+            chosen.id(Self.chosenID)
+        }
+        .onChange(of: model.lessonsShown) {
+            focusedRow = model.lessonIndex
+            isTextFocused = true
         }
     }
 
@@ -74,6 +85,7 @@ struct Lessons: View {
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
+        .focused($focusedRow, equals: index)
         .accessibilityLabel("\(number). \(lesson.title)")
         .accessibilityValue(Self.words(for: status) ?? "Not started")
         .accessibilityAddTraits(isChosen ? .isSelected : [])
@@ -105,6 +117,7 @@ struct Lessons: View {
             let lesson = lessons[model.lessonIndex]
             VStack(alignment: .leading, spacing: 8) {
                 Text(lesson.text).fixedSize(horizontal: false, vertical: true)
+                    .accessibilityFocused($isTextFocused)
                 if let figure = lesson.figure { self.figure(figure) }
                 HStack(spacing: 16) {
                     if let hear = lesson.hear {
@@ -170,28 +183,22 @@ struct Lessons: View {
     }
 }
 
-/// The path's next lesson, named at the top of the page, past whose fold
+/// The view's next lesson, named at the top of the page, past whose fold
 /// the lessons sit, with a button that opens it there; none once every
 /// lesson is done.
 struct NextLesson: View {
     let model: LearnModel
-    /// Scrolls the page to the lessons.
-    let scrollToLessons: () -> Void
 
     var body: some View {
         let lessons = model.lessons
-        if let index = lessons.firstIndex(where: { model.status(of: $0) == .next }) {
-            let lesson = lessons[index]
+        if let (index, lesson) = model.nextLesson {
             let number = lessons[...index].filter { $0.chapter == lesson.chapter }.count
             HStack(alignment: .firstTextBaseline, spacing: 12) {
                 Label(
                     "Next lesson: \(lesson.title) (\(lesson.chapter.title), lesson \(number))",
                     systemImage: "book")
-                Button("Show Lesson") {
-                    model.chooseLesson(index)
-                    scrollToLessons()
-                }
-                .help("Choose the next lesson and scroll down to it")
+                Button("Show Lesson") { model.showLesson(index) }
+                    .help("Choose the next lesson and scroll down to it")
             }
         }
     }
@@ -232,4 +239,15 @@ private func lessonsPreview(done: Int = 0, width: CGFloat = 712) -> some View {
 // the page's margins (48).
 #Preview("The smallest window") {
     lessonsPreview(width: 472)
+}
+
+#Preview("Next lesson, on Modes with Keys to do") {
+    let library = PreviewLibrary.empty()
+    let model = LearnModel(
+        for: library.person, journal: library.journal, problems: library.problems.owned(by: nil),
+        silent: true,
+        defaults: .previews)
+    model.refresh()
+    model.showView(.modes)
+    return NextLesson(model: model).frame(width: 712).padding()
 }

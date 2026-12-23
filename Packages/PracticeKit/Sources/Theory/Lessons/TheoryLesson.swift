@@ -64,6 +64,16 @@ public struct TheoryLesson: Hashable, Sendable, Identifiable {
     /// What it draws, if anything.
     public var figure: Figure?
 
+    /// The lesson the page names as next on `chapter`'s view, the IDs in
+    /// `done` marked done, the modes told on `home`: on Keys the path's
+    /// first not done, on Modes the Modes chapter's; none once all are.
+    public static func next(
+        showing chapter: Chapter, done: Set<String>, home: PitchClass
+    ) -> TheoryLesson? {
+        let lessons = chapter == .modes ? modes(home: home) : keys + modes(home: home)
+        return lessons.first { !done.contains($0.id) }
+    }
+
     /// `lesson`'s status, given the IDs of the lessons marked done.
     public static func status(of lesson: TheoryLesson, done: Set<String>) -> Status {
         if done.contains(lesson.id) { return .done }
