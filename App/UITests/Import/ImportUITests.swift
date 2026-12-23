@@ -180,6 +180,30 @@ final class ImportUITests: UITestCase {
         XCTAssertTrue(said.firstMatch.appears(within: 20), "the tracks in the Trash, said")
     }
 
+    /// What imports left aside after the window opened, as the library's
+    /// drive went away, is swept again as a disk mounts: the app's glue
+    /// into the sweep (`SweepsWhatImportsLeft`), whose rules
+    /// ImportSweepRunTests pins.
+    @MainActor
+    func testTracksLeftAsideAreSweptAsADiskMounts() throws {
+        // Arrange: tracks left aside past the opening sweep, then a disk
+        // mounting
+        let fixture = FixtureLibrary(songs: ["Song A"], importHolds: .tracksSetAsideAsADiskMounts)
+
+        // Act
+        let app = fixture.launch()
+
+        // Assert: said, by the name they have in the Trash
+        let said = app.staticTexts.matching(
+            .words(
+                beginning:
+                    "Tracks an interrupted import left are in the Trash, as “Earlier tracks of a song”"
+            ))
+        XCTAssertTrue(
+            said.firstMatch.appears(within: 20), "the tracks in the Trash as the disk mounted, said"
+        )
+    }
+
     /// A song imports on while its window is minimized: the window's run
     /// ends only as the window closes. It pins what a person sees, not
     /// the fix: on macOS 27.2 minimizing doesn't call `onDisappear`, so

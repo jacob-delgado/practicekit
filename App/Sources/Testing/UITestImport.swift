@@ -1,6 +1,7 @@
 import PracticeVocabulary
 
 #if DEBUG
+    import AppKit
     import AVFoundation
     import Audio
     import Foundation
@@ -81,6 +82,26 @@ import PracticeVocabulary
         static func leaveTracksSetAside(in library: LibraryLocation) {
             guard ProcessInfo.processInfo.environment[holdsVariable] == "tracks-set-aside"
             else { return }
+            writeTracksSetAside(in: library)
+        }
+
+        /// Leaves tracks set aside in `library` once the window's opening
+        /// sweep is done, as the hold asks, then has the Mac say a disk
+        /// mounted, as the library's drive coming back does: only the
+        /// window's sweep as a disk mounts can find them.
+        static func mountADiskWithTracksSetAside(in library: LibraryLocation) {
+            guard
+                ProcessInfo.processInfo.environment[holdsVariable]
+                    == "tracks-set-aside-as-a-disk-mounts"
+            else { return }
+            writeTracksSetAside(in: library)
+            NSWorkspace.shared.notificationCenter.post(
+                name: NSWorkspace.didMountNotification, object: NSWorkspace.shared)
+        }
+
+        /// Writes tracks an earlier build of the app on this Mac set aside
+        /// in `library` as it separated a song again, its run ended.
+        private static func writeTracksSetAside(in library: LibraryLocation) {
             let run = library.folder.appending(
                 path: ".importing/\(ImportLaunch.current.mac)/\(UUID().uuidString)",
                 directoryHint: .isDirectory)

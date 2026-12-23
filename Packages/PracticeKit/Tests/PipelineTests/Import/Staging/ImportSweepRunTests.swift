@@ -1,6 +1,7 @@
 import Foundation
 import Library
 import Pipeline
+import PracticeVocabulary
 import Testing
 
 /// Another run of PracticeKit still going on this Mac, as a build beside
@@ -33,6 +34,36 @@ struct ImportSweepRunTests {
         #expect(once.trashed.count == 1)
         #expect(workspace.leftovers.isEmpty)
         #expect(Self.lockFile(ofLaunchOf: mac, in: workspace) == nil)
+    }
+
+    /// What an import of this run couldn't settle as it ended, as when
+    /// the library's disk went away, is settled by the run's next sweep,
+    /// as the disk comes back or the library is read again: not left
+    /// until a window opens.
+    @Test func aLaterSweepOfThisRunSettlesWhatItsOwnImportLeft() async throws {
+        // Arrange: a song imported in this run, then tracks its working
+        // folder couldn't settle, left in the run's own folder
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let mac = UUID().uuidString
+        let importer = SongImporter(
+            library: workspace.library, songs: workspace.songs, separator: FakeSeparator(),
+            launch: ImportLaunch(on: mac), trashItem: FakeTrash(in: workspace).trash)
+        _ = try await importer.importSong(from: try workspace.writeSong(named: "Song.wav"))
+        let run = try #require(Self.lockFile(ofLaunchOf: mac, in: workspace))
+            .deletingLastPathComponent().lastPathComponent
+        let left = ".importing/\(mac)/\(run)/\(UUID())"
+        try ImportSweepTests.leave(
+            "drums.flac", at: "\(left)/replaced/stems-\(UUID().uuidString)", in: workspace)
+        try Data(SongID().folderName.utf8).write(
+            to: workspace.library.folder.appending(path: "\(left)/song"))
+
+        // Act
+        let swept = await importer.sweepEarlierLaunches()
+
+        // Assert
+        #expect(swept.trashed.count == 1)
+        #expect(workspace.leftovers.isEmpty)
     }
 
     @Test func aRunThatCantBeLockedIsLeftAWeek() async throws {
