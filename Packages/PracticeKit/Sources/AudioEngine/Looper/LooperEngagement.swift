@@ -39,7 +39,7 @@ public enum LooperEngagement: Equatable, Sendable {
     public enum RigFollowing: Equatable, Sendable {
         /// Nothing: out of the rig, or the rig as it was.
         case unchanged
-        /// The rig plays again: the looper plays on from where it waited.
+        /// The rig plays again: the looper plays on, from the loop's top.
         case plays
         /// The rig stopped, once or more since the looper last looked: it
         /// waited, leaving out the layer armed or being recorded then, if

@@ -145,6 +145,25 @@ struct LoopTrackTests {
         #expect(abs(heard[0] - 0.1) < 0.000_1)
     }
 
+    @Test func theLoopPlaysFromItsTopAfterAStop() {
+        // Arrange: a one-bar loop of guitar played from frame 2,000, then
+        // played on to its middle
+        let track = LoopTrack(sampleRate: Self.rate)
+        var control = Self.control()
+        Self.render(track, control, frames: 1)
+        control.record += 1
+        Self.render(track, control, frames: 1_999)
+        Self.play(track, from: 2_000, frames: 2_000)
+        Self.render(track, control, frames: 3_000)
+
+        // Act: the amp off, then on
+        track.rigStopped(recordsAsked: control.record)
+        let heard = Self.render(track, control, frames: 10)
+
+        // Assert: the loop's first ten frames, as played from 2,000
+        #expect(heard == (2_000..<2_010).map { Float($0) / 10_000 })
+    }
+
     @Test func aFirstRecordingCutByAStopLeavesTheLooperEmpty() {
         // Arrange: the first loop armed for the next bar
         let track = LoopTrack(sampleRate: Self.rate)

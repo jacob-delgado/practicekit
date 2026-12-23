@@ -66,10 +66,11 @@ public final class RigLooper {
     }
 
     /// The rig's engine stopped, and the looper's clock with it; the rig
-    /// says so as it stops it. On its first block after the engine runs
-    /// again, before it records any more, the looper leaves out the layer
-    /// armed or being recorded, which the guitar no longer reached, and
-    /// every Record asked by now: none is asked while the rig is stopped.
+    /// says so as it stops it, or takes the looper out. On its first block
+    /// after the engine runs again, before it records any more, the looper
+    /// leaves out the layer armed or being recorded, which the guitar no
+    /// longer reached, and every Record asked by now (none is asked while
+    /// the rig is stopped), and plays on from the loop's top.
     package func rigStopped() {
         // Before the releasing count: a block that sees the stop sees these.
         shared.recordsAskedByStop.store(control.record, ordering: .relaxed)

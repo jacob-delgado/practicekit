@@ -40,9 +40,10 @@ struct RigLooperTests {
         return looper.renderOffline(frames: block, atHostTime: host(seconds))
     }
 
-    @Test func anOverdubAfterTheRigStartsAgainLandsWhereItWasPlayed() {
+    @Test func theRigStartingAgainPlaysTheLoopFromItsTopAndPlacesAnOverdub() {
         // Arrange: a one-bar loop of silence recorded from the clock's
-        // start, then input the stopping engine never read
+        // start and played on to the middle of its second pass (3,000),
+        // then input the stopping engine never read
         let looper = Self.looper()
         looper.control.record += 1
         for index in 0..<6 {
@@ -52,24 +53,21 @@ struct RigLooperTests {
             [Float](repeating: -1, count: Self.block), atHostTime: Self.host(3))
         looper.rigStopped()
 
-        // Act: the amp back on ten seconds later, its clock on from frame
-        // 3,000, an overdub asked for on the loop's next start (4,000),
-        // and four bars played
+        // Act: the amp back on ten seconds later, its clock on from the
+        // loop's top, an overdub asked for on the loop's next start
+        // (2,000), and three bars played
         looper.restartCapture()
         var heard: [Float] = []
-        for index in 0..<10 {
+        for index in 0..<12 {
             if index == 1 { looper.control.record += 1 }
-            let frame = 3_000 + index * Self.block
+            let frame = index * Self.block
             heard += Self.play(looper, Self.guitar(from: frame), at: 13 + Double(index) / 2)
         }
 
-        // Assert: two layers, the overdub heard from 6,000 as it was played
-        // from 4,000, sample for sample, none of the unread input in it
-        let loopAgain = heard[3_000...]
+        // Assert: two layers, the overdub heard from 4,000 as it was played
+        // from 2,000, sample for sample, none of the unread input in it
         #expect(looper.layerCount == 2)
-        #expect(loopAgain.count == 2_000)
-        #expect(loopAgain.first == Float(4_000) / 10_000)
-        #expect(loopAgain.last == Float(5_999) / 10_000)
-        #expect(!loopAgain.contains(-1))
+        #expect(heard[4_000..<6_000].elementsEqual((2_000..<4_000).map { Float($0) / 10_000 }))
+        #expect(!heard.contains(-1))
     }
 }
