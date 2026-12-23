@@ -102,8 +102,9 @@ at each move to another step, and both as it ends. A session ended as
 the app opens, or finished without a run, keeps what was saved last, so
 a Tune step it was left in adds none. Its practiced time is its time less
 both, as tuning isn't practice: worked out, never stored, and so is every
-streak, from its steps and reps. It keeps the day it counts for, in the
-time zone it began in.
+streak, from its steps and reps. Only a session with practiced time in it
+counts toward a practice day, so one that only tuned makes none. It keeps
+the day it counts for, in the time zone it began in.
 
 ### `SessionStep`
 

@@ -115,6 +115,12 @@ public final class PracticeSession {
     public var practicedSeconds: Double? {
         endedAt.map { max(0, $0.timeIntervalSince(startedAt) - pausedSeconds - tuningSeconds) }
     }
+
+    /// Whether it counts toward a practice day: ended, with practiced
+    /// time in it. A session that only tuned doesn't, for the Journal
+    /// page's days, the streak and the week's marks, the blocks, the
+    /// first day practiced or a report's days.
+    public var countsAsPractice: Bool { (practicedSeconds ?? 0) > 0 }
 }
 
 /// One step of a session and what happened in it: the step of the method

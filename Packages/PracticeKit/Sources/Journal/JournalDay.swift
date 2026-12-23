@@ -13,7 +13,8 @@ public struct JournalDay: Identifiable {
     public let day: Date
     /// The day, as the journal counts it.
     let number: DayNumber
-    /// The sessions finished that day, oldest first.
+    /// The sessions finished that day with practice in them, oldest
+    /// first (``PracticeSession/countsAsPractice``).
     public let sessions: [PracticeSession]
     /// Playing that day the person counted as practice, oldest first.
     public let countedPlays: [PlayTime]
@@ -107,8 +108,9 @@ public struct BlockPosition: Equatable, Sendable {
 
 extension Journal {
     /// The days that begin in `interval` in `calendar` on which `person`
-    /// practiced, newest first: each session and play counted as practice
-    /// on the day it counts for, where it began, read through their
+    /// practiced, newest first: each session with practice in it and play
+    /// counted as practice on the day it counts for, where it began, read
+    /// through their
     /// (person, day) indexes, so a session begun abroad is on its own day
     /// whichever day its start falls on here.
     public func days(
@@ -121,12 +123,13 @@ extension Journal {
             calendar: calendar)
     }
 
-    /// `sessions` and `plays` counted as practice, by the day each counts
-    /// for, newest first, each day starting where `calendar` starts it.
+    /// `sessions` with practice in them and `plays` counted as practice,
+    /// by the day each counts for, newest first, each day starting where
+    /// `calendar` starts it.
     static func days(
         of sessions: [PracticeSession], plays: [PlayTime], calendar: Calendar
     ) -> [JournalDay] {
-        let sessions = Dictionary(grouping: sessions, by: \.day)
+        let sessions = Dictionary(grouping: sessions.filter(\.countsAsPractice), by: \.day)
         let plays = Dictionary(grouping: plays, by: \.day)
         return Set(sessions.keys).union(plays.keys).sorted(by: >).map {
             JournalDay(
@@ -136,9 +139,10 @@ extension Journal {
     }
 
     /// The first day `person` practiced among the days that begin before
-    /// `date` in `calendar`: their first finished session's, play counted
-    /// as practice's or lesson day's, whichever came first; nil before
-    /// any. One row of each, however long their history.
+    /// `date` in `calendar`: their first session with practice in it's,
+    /// play counted as practice's or lesson day's, whichever came first;
+    /// nil before any. One row of each, however long their history, but
+    /// for sessions that only tuned.
     public func firstPracticeDay(
         of person: Person, before date: Date, calendar: Calendar = .current
     ) throws -> DayNumber? {
@@ -158,37 +162,42 @@ extension Journal {
             sortBy: [SortDescriptor(\.dayValue)])
         lesson.fetchLimit = 1
         return [
-            try context.fetch(Self.firstSessionWanted(of: person, before: end)).first?.day,
+            try Self.firstSessionDay(of: person, before: end, in: context),
             try context.fetch(play).first?.day, try context.fetch(lesson).first?.day,
         ]
         .compactMap(\.self).min()
     }
 
-    /// The fetch of `person`'s first finished session by its day, of the
+    /// The day of `person`'s first session with practice in it, of the
     /// days before `end`, a ``DayNumber`` raw value (every day kept when
-    /// nil), one row, in whichever context reads.
-    static func firstSessionWanted(
-        of person: Person, before end: Int? = nil
-    ) -> FetchDescriptor<PracticeSession> {
+    /// nil), read in `context`: their finished sessions by their day, a
+    /// few rows at a time, past any that only tuned.
+    static func firstSessionDay(
+        of person: Person, before end: Int? = nil, in context: ModelContext
+    ) throws -> DayNumber? {
         let (personID, end) = (person.persistentModelID, end ?? .max)
-        var first = FetchDescriptor<PracticeSession>(
+        var wanted = FetchDescriptor<PracticeSession>(
             predicate: #Predicate {
                 $0.person.persistentModelID == personID && $0.dayValue < end
                     && $0.endedAt != nil
             },
             sortBy: [SortDescriptor(\.dayValue), SortDescriptor(\.startedAt)])
-        first.fetchLimit = 1
-        return first
+        wanted.fetchLimit = 4
+        while true {
+            let page = try context.fetch(wanted)
+            if let first = page.first(where: \.countsAsPractice) { return first.day }
+            guard page.count == wanted.fetchLimit else { return nil }
+            wanted.fetchOffset = (wanted.fetchOffset ?? 0) + page.count
+        }
     }
 
     /// Where `date` falls in `person`'s blocks of `blockWeeks` weeks,
-    /// counted from the day of their first session, or nil before they
-    /// first practiced.
+    /// counted from the day of their first session with practice in it, or
+    /// nil before they first practiced.
     public func blockPosition(
         for person: Person, at date: Date, blockWeeks: Int, calendar: Calendar = .current
     ) throws -> BlockPosition? {
-        guard let first = try context.fetch(Self.firstSessionWanted(of: person)).first?.day
-        else { return nil }
+        guard let first = try Self.firstSessionDay(of: person, in: context) else { return nil }
         return Self.blockPosition(
             of: DayNumber(date, in: calendar), from: first, blockWeeks: blockWeeks)
     }

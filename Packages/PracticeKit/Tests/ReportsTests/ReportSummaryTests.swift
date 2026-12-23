@@ -96,6 +96,28 @@ struct ReportSummaryTests {
             ])
     }
 
+    @Test func aDayThatOnlyTunedIsNoDayPracticed() throws {
+        // Arrange: Monday practiced, Tuesday only tuned
+        let journal = try Journal.inMemory(knowing: songA)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        try Self.practice(
+            Sitting(start: Self.monday, planned: 10, practiced: 10), in: journal, for: sam)
+        let tuned = try journal.startSession(
+            for: sam, song: songA, steps: [(.tune, 2), (.song, 8)], at: Self.monday + 86_400,
+            calendar: Self.calendar)
+        try journal.end(
+            tuned, as: .stopped, at: Self.monday + 86_400 + 120,
+            measured: .init(pausedSeconds: 0, tuningSeconds: 120, stepSeconds: [nil, nil]))
+        let report = try PracticeReport.make(
+            from: journal, for: sam, in: Self.week, calendar: Self.calendar)
+
+        // Act
+        let summary = report.summary()
+
+        // Assert
+        #expect(summary.first?.hasPrefix("Practiced on 1 day: 10 of ") == true)
+    }
+
     @Test func aChangeTimedOnceSaysItsOneMinute() throws {
         // Arrange
         let journal = try Journal.inMemory(knowing: songA)

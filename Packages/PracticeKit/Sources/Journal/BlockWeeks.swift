@@ -98,7 +98,8 @@ extension Journal {
     static let blockWeeksAPart = 4
 
     /// Every week of the block `date` falls in, from its first, weeks
-    /// counted from the day of the person's first session like
+    /// counted from the day of the person's first session with practice
+    /// in it like
     /// ``blockPosition``, each session and play counted as practice on
     /// the day it counts for.
     /// Empty before they first practiced. A week met the goal when it had
@@ -118,9 +119,9 @@ extension Journal {
     ) async throws -> [BlockWeek] {
         try await readAtLength(of: person) { read in
             let reading = readingContext()
-            // The first session as one row, as blockPosition reads it, not
-            // every session to take the first.
-            guard let first = try reading.fetch(Self.firstSessionWanted(of: person)).first?.day,
+            // The first session as blockPosition reads it, not every
+            // session to take the first.
+            guard let first = try Self.firstSessionDay(of: person, in: reading),
                 let position = Self.blockPosition(
                     of: DayNumber(date, in: calendar), from: first, blockWeeks: blockWeeks)
             else { return [] }
