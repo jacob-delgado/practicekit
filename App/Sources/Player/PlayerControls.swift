@@ -123,13 +123,22 @@ struct PlayerControls: View {
     private var noBeatsRow: some View {
         GridRow(alignment: .firstTextBaseline) {
             Text("Click").fontWeight(.medium)
-            Text(
+            inValuesWidth(
                 model.song.tempo.fullSpeedBPM == nil
                     ? "The drums have no steady beat to click on. ⌘K starts the metronome."
                     : "The drums have no steady beat to click on. ⌘K starts the metronome at the "
                         + "tempo you hear, and it follows Speed until you change the click's tempo."
             )
-            .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    /// `sentence`, wrapped in the values' column as measured: the grid
+    /// asks a cell its height at a narrower width than it places it at,
+    /// and a sentence wrapped there kept that height, a blank band about
+    /// its row (``BesideOrUnder``).
+    private func inValuesWidth(_ sentence: String) -> some View {
+        BesideOrUnder(width: valuesWidth, besideSpacing: 0, underSpacing: 0) {
+            Text(sentence).fixedSize(horizontal: false, vertical: true)
         }
     }
 
@@ -185,8 +194,7 @@ struct PlayerControls: View {
                     Color.clear.gridCellUnsizedAxes([.horizontal, .vertical])
                     // Primary: the secondary gray fails the contrast
                     // audit at body size.
-                    Text(countingCaption)
-                        .fixedSize(horizontal: false, vertical: true)
+                    inValuesWidth(countingCaption)
                 }
             }
         }
