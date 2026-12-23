@@ -157,8 +157,11 @@ final class LooperModel {
     }
 
     /// A looper with nothing recorded, for the rig's engine or, offline,
-    /// rendered here as it polls.
+    /// rendered here as it polls. Its requests count from none: a new
+    /// looper acts on every count it hasn't seen, so one handed the last
+    /// looper's would record at once.
     private func newBackEnd() -> BackEnd {
+        control = LooperControl()
         let rate = play.outputSampleRate
         return offline
             ? .offline(LoopTrack(sampleRate: rate), stopsTaken: play.stops)
