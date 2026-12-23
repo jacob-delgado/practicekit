@@ -111,6 +111,27 @@ struct QuizDayTests {
         #expect(quiz.state == .ended(at: Self.noon, early: true))
     }
 
+    /// A quiz ends once, as a session does: one asked in a window past
+    /// midnight, ended by another window as left from the day before,
+    /// stays as that ended it when its window ends it too.
+    @Test func aQuizEndsOnce() throws {
+        // Arrange: started at noon, ended as left from the day before
+        let journal = try Journal.inMemory()
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let quiz = try #require(
+            try journal.startQuiz(for: sam, at: Self.noon, calendar: Self.calendar))
+        try journal.endUnfinishedQuizzes(
+            for: sam, before: Self.noon + 86_400, calendar: Self.calendar)
+
+        // Act & Assert
+        #expect(throws: Journal.Failure.quizEnded) {
+            try journal.endQuiz(quiz, early: false, at: Self.noon + 86_500)
+        }
+
+        // Assert: as it first ended
+        #expect(quiz.state == .ended(at: Self.noon, early: true))
+    }
+
     @Test func aQuizStartedTodayIsUnderWay() throws {
         // Arrange
         let journal = try Journal.inMemory()

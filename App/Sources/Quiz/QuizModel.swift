@@ -189,7 +189,13 @@ final class QuizModel {
     /// Ends `run`, kept in the journal as `quiz`, at `now`: its results show.
     private func finish(_ run: QuizRun, of quiz: QuizDay, early: Bool, now: Date) {
         problems.attempt(.notSaved("the end of today's quiz")) { [journal] in
-            try journal.endQuiz(quiz, early: early, at: now)
+            do {
+                try journal.endQuiz(quiz, early: early, at: now)
+            } catch Journal.Failure.quizEnded {
+                // Another window ended it as left from the day before, as
+                // midnight passed while this one asked it: it stays as
+                // that ended it, with every answer given since.
+            }
         }
         if let person {
             problems.attempt(.notRead("your quizzes")) { [self] in

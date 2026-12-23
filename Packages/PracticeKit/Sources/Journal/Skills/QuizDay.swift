@@ -192,8 +192,12 @@ extension Journal {
 
     /// Ends `quiz` at `date`, early when the person left it, and keeps the
     /// standings at its end, and at the end of every ended day after it.
+    /// A quiz ends once: ended again, as when a window asks it past
+    /// midnight while another ends it as left from the day before, it
+    /// throws ``Failure/quizEnded`` and stays as it ended.
     public func endQuiz(_ quiz: QuizDay, early: Bool, at date: Date) throws {
         try write {
+            guard quiz.endedAt == nil else { throw Failure.quizEnded }
             quiz.endedAt = date
             quiz.endedEarly = early
             try rederiveQuiz(quiz.person, from: quiz.day)
