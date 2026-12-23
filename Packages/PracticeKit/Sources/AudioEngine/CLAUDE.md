@@ -313,7 +313,8 @@ other modules:
 | What is recorded along | `RecordingAlong` | `RecordingAlongTests` |
 | The looper on the render thread | `LoopTrack.Phase` | `LoopTrackTests` |
 | The looper in the rig, and the rig's stops it has seen | `LooperEngagement` | `LooperEngagementTests` |
-| The metronome clicking or counting in | `ClickState` (Metronome) | `ClickStateTests` |
+| The metronome clicking or counting in, a lead-in by the settings it began with | `ClickState` (Metronome) | `ClickStateTests` |
+| Whose the metronome's click is: the person's or a step's, lent to a sound or not | `MetronomeOwner` (Metronome) | `MetronomeOwnerTests` |
 | Which click the bar starts and stops, and the hand-off between the song's and the metronome | `ClickHandOff`, carried out by `ClickOwners` (Metronome) | `ClickHandOffTests`, `ClickHandOffSequenceTests`, `ClickOwnersTwoWindowsTests` |
 | The song's own click, on or off at a kept level | `SongClickSetting` | `SongClickSettingTests` |
 | The click played on over the paused song, on the render thread: silent, clicking, or the song waiting for it at Play | `ClickPlayedOn` | `ClickPlayedOnTests` |
