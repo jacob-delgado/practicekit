@@ -907,7 +907,10 @@ an overdub ends it there and keeps
 it with them, as a looper punches out, the rest of its pass silent, for
 Undo to take off once it plays again, while Stop as an overdub waits for
 the loop's top cancels it and says nothing of it, as nothing was
-recorded. Stop as the first loop records leaves the looper off, as a
+recorded. As Stop Looper's row goes, the keyboard's focus goes on to
+*Start Looper*, in its place, as it does after a stopped looper's
+*Clear*, and VoiceOver's to the stopped sentence. Stop as the first
+loop records leaves the looper off, as a
 loop not yet its length can't loop, and says so, on screen under *Start
 Looper* and to VoiceOver, until the next Start: "Stopped before the
 first loop finished, so nothing was kept." *Start Looper* plays the
