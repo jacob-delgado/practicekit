@@ -16,12 +16,44 @@ source "${here}/../lib/testing.sh"
 
 readonly dmg="${workdir}/PracticeKit.dmg" mount="${workdir}/mount"
 
+# Notes a passing case would hide: what a case prints is shown only when it
+# fails.
+exec 3>&2
+
+# A volume just mounted is often busy a moment, Spotlight or the file system
+# still reading it, and under load it failed to eject at once (2026-12-23).
+readonly eject_tries=5
+eject_wait=1
+# What ejects: diskutil, or a case's stand-in for it.
+ejector=diskutil
+
+# eject ejects the image mounted at ${mount}, trying again ${eject_wait}s
+# apart while it is busy, and forcing it on the last try only. It says which
+# try ejected it when the first didn't, so a volume slow to let go still
+# shows in a passing run.
+eject() {
+  local try
+  for ((try = 1; try < eject_tries; try++)); do
+    if "${ejector}" eject "${mount}" >/dev/null 2>&1; then
+      ((try == 1)) || echo "eject: ejected ${mount} on try ${try} of ${eject_tries}" >&3
+      return 0
+    fi
+    sleep "${eject_wait}"
+  done
+  if ! "${ejector}" eject force "${mount}" >/dev/null; then
+    echo "eject: could not eject ${mount}, even forced on try ${eject_tries}" >&2
+    return 1
+  fi
+  echo "eject: ejected ${mount} on try ${eject_tries} of ${eject_tries}, forced" >&3
+}
+
 # eject_leftover ejects the image if a failed case or a stopped run left it
 # mounted. diskutil makes the mount point as it mounts and removes it as it
 # ejects, so a mount point still there is a mount.
+# shellcheck disable=SC2310 # eject says why it failed, and the trap goes on
 eject_leftover() {
-  if [[ -d "${mount}" ]] && ! diskutil eject "${mount}" >/dev/null; then
-    echo "make-dmg_test: could not eject ${mount}" >&2
+  if [[ -d "${mount}" ]]; then
+    eject || true
   fi
 }
 # In place of the harness's trap, whose rm alone would fail on the mounted,
@@ -39,14 +71,12 @@ codesign --sign - "${app}"
 # ejects it. It fails when the command does, or when the eject does: a volume
 # left mounted would hold the next case's attach.
 #   mounted <command> [arg...]
+# shellcheck disable=SC2310 # eject says why it failed
 mounted() {
   diskutil image attach --readOnly --nobrowse --mountPoint "${mount}" "${dmg}" >/dev/null || return
   local status=0
   "$@" || status=$?
-  if ! diskutil eject "${mount}" >/dev/null; then
-    echo "mounted: could not eject ${mount}" >&2
-    return 1
-  fi
+  eject || return
   return "${status}"
 }
 
@@ -94,5 +124,38 @@ expect_output pass "an APFS volume named for the release" "apfs PracticeKit 1.0.
 expect_exit pass "the app, still signed, and the Applications link are in it" \
   mounted holds_signed_app_and_link
 expect_output 2 "no app" "Usage:" bash "${script}" "${workdir}/Missing.app" "${workdir}/x.dmg" "X"
+
+# busy_diskutil stands in for diskutil on a volume busy until the try
+# ${ejects_on}, keeping each call in ${calls}.
+busy_diskutil() {
+  echo "diskutil $*" >>"${calls}"
+  (($(wc -l <"${calls}") >= ejects_on))
+}
+
+# busy_volume ejects a volume busy until its try <n>, with no wait between
+# tries, and prints the calls it took. Run as a case, in a subshell, which
+# keeps the stand-in and the notes on the case's own output.
+#   busy_volume <n>
+# shellcheck disable=SC2310 # eject says why it failed
+busy_volume() {
+  local status=0
+  ejects_on="$1" calls="${workdir}/.testing/diskutil-calls"
+  : >"${calls}"
+  exec 3>&1
+  ejector=busy_diskutil eject_wait=0
+  eject || status=$?
+  cat "${calls}"
+  return "${status}"
+}
+
+expect_output pass "a volume busy at first is ejected on a later try, which it names" \
+  "ejected ${mount} on try 3 of 5" busy_volume 3
+expect_output pass "forced on the last try only" "diskutil eject ${mount}
+diskutil eject ${mount}
+diskutil eject ${mount}
+diskutil eject ${mount}
+diskutil eject force ${mount}" busy_volume 5
+expect_output fail "a volume that won't eject even forced fails, saying so" \
+  "could not eject ${mount}" busy_volume 6
 
 finish_tests
