@@ -3224,9 +3224,10 @@ read as written.
   mode's own cards beside it too, and beside G Ionian or E Aeolian,
   whose panel shows G major's or E minor's notes and chords, that key's
   as well, so I Knew It never moves up a card read off the page: "1
-  card due is about G major, so it waits until you
-  choose another key: this page shows its answer. Or learn new cards
-  about D major, …"; turned to G major, a card that asks about it
+  card due waits until you choose another key: this page shows its
+  answer. Or learn new cards about D major, …", never "about G major",
+  as a card G answers, "What is the IV chord in D major?", waits beside
+  it too; turned to G major, a card that asks about it
   gives way to the next), *A Fifth Up*, named for its key or
   mode ("D major" beside G major, and beside E minor at its place, as
   every key card is about a major key; "D Mixolydian" beside G
