@@ -18,8 +18,16 @@ disagree, fix one of them in the same change.
   marks actions and selection. Some sections keep their own palette for
   surfaces and data: the journal and import use green marks, the fretboard
   and rig use a darker "stage" look.
-- **Type:** the system font for interface text; New York for large page and
-  song titles.
+- **Type:** New York, Apple's serif, only for a screen's own title: a
+  page's, a pane's within one (the song in the player, a key or mode in
+  Learn) and a window's that isn't a page (the Review window). Every
+  sheet, alert, popover, menu, Settings, the sidebar and the toolbar are
+  the system font, a sheet's title included, as the Mac's own dialogs
+  are: one look per role tells you whether you are on a page or in a
+  dialog over it. All other text uses the system's text styles; a fixed
+  size only for text drawn inside a figure (fret numbers, a chord box's
+  fingers) or a readout read from a distance (the tuner's note, a clock,
+  a tempo, the quiz's score).
 - **Plain words.** "Slower", "Key", "Clean", "Just playing". Technical terms
   (dB, semitones, impulse response) only in Advanced places.
 - **You compared with you.** Every number is the user's own. Nothing is
@@ -68,7 +76,10 @@ it (no File › Who's Practicing): why, in a sentence, with *Try Again*
 (Return) and, where there is something to do in Finder, *Show in
 Finder*, which shows the journal's folder, what stands in the way of it,
 or, for a permission refused, the app's own folder that holds it. It says "practice history", never "journal", the
-Journal page's word, and its symbol isn't the Journal page's. Its titles:
+Journal page's word, as all copy about what the journal keeps does
+("Couldn't read today's goals and your week from your practice
+history."), and its
+symbol isn't the Journal page's. Its titles:
 "Can't Open Your Practice History"; "Your Last Change Wasn't Saved", once
 a save failed and closed the journal, undoing the change, so a disk that
 frees space can't bring it back; and "PracticeKit Is Already Open", while
@@ -183,24 +194,41 @@ change of shape is said first, and the other at the next launch.
 
 Icons follow the Listening Room style (SF Symbols in the app).
 
+A page draws its own title, so its window hides the toolbar's (the
+window keeps its title, which the Window menu, Mission Control and
+VoiceOver name it by); the Metronome, the Tuner and Settings, which draw
+none, show theirs. The Play page titles its window "Play", as every page
+names its window.
+
 A song's row shows its cover art, decoded no larger than it is drawn; a
 song with none shows its symbol on a gray rounded square the size of a
 cover. A song that can't play, its separated tracks missing, shows a
 crossed-out note at the sidebar's symbol size, says so to VoiceOver, says
-why and what to do in its help, and offers *Import Again…* in its menu.
-Chosen, it says *Can't Play This Song*: "This song's separated tracks
+why and what to do in its help, which starts with its full name, as the
+row may cut it short ("Harbor Road can't play: its separated tracks are
+missing. Choose Import Again… in its menu to play it."), and offers
+*Import Again…* in its menu.
+Chosen, it says *Can't Play “Harbor Road”*, naming the song, as the
+toolbar's title is hidden: "This song's separated tracks
 are missing. Importing the file it came from again makes them anew and
 keeps its sections, chords, takes and practice." That's so: an import
 of the same recording, known by its length, goes into the song's own
 folder, replacing only the tracks (and the cover, if the file has one),
 and a tempo the person confirmed stays. Every *Import Again…* opens the
 file panel saying "Choose the file “Old Demo” came from." Every row's menu offers
-*Rename…*, which asks for the song's title in a sheet titled "Rename
+*Rename…*, as *File › Rename Song…* does for the song the window shows
+(the HIG asks a context menu's commands to be in the menu bar too), which
+asks for the song's title in a sheet titled "Rename
 Song", its title filled in; a title the journal couldn't save is said in
 an alert, "PracticeKit couldn't save the new title for “Old Demo”. Click
 Try Again to save it once more.", with *Try Again* (Return) and
-*Cancel*. And *Move to Trash…* (*Moving a song to the Trash*, under
-Settings). After the songs, a *Trash* section lists the songs in the
+*Cancel*; one the journal refused as invalid, which it would refuse
+again, "PracticeKit couldn't save the new title for “Old Demo”, and
+trying again won't help.", with *OK* alone. And *Move to Trash…*
+(*Moving a song to the Trash*, under Settings). With another window in
+front (Settings, the Metronome, a Review window), File keeps *Add to
+Setlist*, *Song Status* and *Rename Song…*, dimmed, so the menu keeps
+its shape; while the journal isn't open, File shows none of them. After the songs, a *Trash* section lists the songs in the
 Trash by title alone, only while there is one, and folds, as Finder's
 sections do, kept folded or not between launches; folded, its header
 counts the songs in it, as Notes counts the notes in a folder, so a
@@ -784,7 +812,9 @@ offers only once a section has a rig, as it means nothing before.
 
 **Pedal:** connected devices (Dual Stomp Lite, page-turner pedal, MIDI
 footswitch) with status; what each footswitch does (previous/next rig, rig A–D,
-tuner, *Clean* or *Miss*, named as the session's buttons are, play/pause).
+tuner, *Clean* or *Miss*, named as the session's buttons are, play/pause),
+headed "What each pedal does", here and in the sheet Play's *Pedals…*
+opens, titled "Pedals" as every sheet is.
 How to assign one comes first, above the list, not under its fifteen rows:
 "Press Assign…, then the pedal. A page turner's key works too; Escape
 cancels." Each action's row says its pedal under its name ("CC 64,
@@ -1046,9 +1076,11 @@ shift every later layer; tempo and length lock once a loop exists.
   Play it every so often so it stays." ("now and then" read as "play it
   now", then a next step), with **Mark as Able to Play** while
   it's neither that nor Mastered, which once pressed says "Marked as Able
-  to Play"; whether it stopped early ("Stopped after 7 of 15 minutes", or
-  "after less than a minute of the 15 planned"), time practiced, tuning left out ("Under a
-  minute", not "0 sec"; "12 min, 30 sec", and after a run over a loop,
+  to Play"; whether it stopped early ("Stopped after 7 minutes, 40
+  seconds of the 15 minutes planned", the time written as Time writes
+  it, or "after less than a minute of the 15 planned"), time practiced,
+  tuning left out ("Under a minute", not "0 sec"; "12 minutes, 30
+  seconds", written out as the quiz's time is, and after a run over a loop,
   "(time on loops counts)", as a student who spent the time on one lick
   doubts it counted), cold run (or a later sitting's first
   run) with its tempo against the song's full speed, and the guitar if
@@ -2410,13 +2442,14 @@ suggestion the user takes is recorded.
   songs." under its choices: a button, not a disclosure triangle, whose
   action Apple's accessibility audit doesn't find in a grouped form.
   Escape closes it, as Done does. Export shifts by the tuning.
-- **A song that can't play** ("Can't Play This Song") has no mixer: its
-  button leaves the toolbar, and an open mixer closes, with nothing to
-  mix.
+- **A song that can't play** ("Can't Play “Harbor Road”", named for the
+  song) has no mixer: its button leaves the toolbar, and an open mixer
+  closes, with nothing to mix. The player's own can't-play pages (tracks
+  unreadable, speakers unreachable) name the song the same way.
 - **Tempo** (#254): the song's tempo is its full speed (to the nearest
   BPM), which Progress, the Journal's block, reports and the coach
   measure runs against. Found on import, it reads "92 BPM, estimated"
-  (in the player's controls and the window's subtitle) beside *Check
+  (in the player's controls) beside *Check
   Tempo…*; once confirmed, *Change Tempo…*; with none found, "Not
   found" and *Set Tempo…*. Each opens *Song Tempo* (⌥⌘B). The speed
   goes from 25% to 125%, and reads "100% · 92 BPM", the tempo the speed
@@ -2584,9 +2617,10 @@ suggestion the user takes is recorded.
   then it adds nothing), with a tooltip on
   correcting a click twice or half as fast. The chord lane and the tab
   follow the beats found.
-- **Groups:** *Working on*, *Can play*, *Want to learn*. **Status** per person
-  and song: Want to learn → Working on → Able to play → Mastered. *Can play*
-  holds Able to play and Mastered. Any play after reaching Can play is a
+- **Groups:** *Working on*, *Able to play*, *Want to learn*. **Status** per
+  person and song: Want to learn → Working on → Able to play → Mastered.
+  The group *Able to play*, named as the menus name the status, holds
+  Able to play and Mastered. Any play after reaching Able to play is a
   **revisit** and is tracked ("Mastered November 20, revisited twice").
 - **Selected song:** *Practice* or *Just play*; time on this song (practice
   and just playing kept apart); *Learn with this song* (its key on the
@@ -2929,7 +2963,8 @@ suggestion the user takes is recorded.
   for meanwhile kept the first from closing, and so are Session's *Edit
   Plan…*, *Choose Scale…*, *Choose Changes…* and *Choose Part…*, File ›
   *Who's Practicing*, whose switch can ask a question of its own, and
-  the Playback and File items acting on the song behind; the questions
+  the Playback and File items acting on the song behind (*Add to
+  Setlist*, *Song Status*, *Rename Song…*); the questions
   that come unasked, whether to download the instrument separator and
   about online lookups for someone chosen in another window, wait until
   their own window shows no sheet, whichever window is in front or
@@ -3109,7 +3144,7 @@ suggestion the user takes is recorded.
   named there. A day's fastest clean run alone, where it was faster than
   the line, is said on hover and in the values, not drawn: a faint dot
   of the line's own shape under its dot, and a fifth name in the legend,
-  said little. The day the song came into Can play is a dotted vertical
+  said little. The day the song came into Able to play is a dotted vertical
   line two points wide (one fell short of 3:1), "Able to Play" above the
   plot, so whether the tempo held after it shows. What the chart says
   next sits between it and its values, which opening would otherwise
@@ -3601,7 +3636,8 @@ read as written.
 ### Setlists
 
 A person's ordered lists of songs (#8). *New Setlist…* names one; *Add
-Songs…* or a song's *Add to Setlist* menu fills it; songs can be dragged
+Songs…*, a song's *Add to Setlist* menu or *File › Add to Setlist* (for
+the song the window shows) fills it; songs can be dragged
 into order or moved with the context menu (and VoiceOver actions). Each
 row says, under the song's name, what the guitar needs changed from the
 song before that plays (standard with no capo before the first): "Retune
@@ -3774,8 +3810,10 @@ A report is one `.practicekit` file sent by AirDrop, Messages, Mail or Files.
   but comments you send again may show up twice for Sam." with *Try
   Again*, which goes on from it once it reads, keeping what was written
   meanwhile. The notice beside *Try Again* adds "Check that your
-  library's drive is connected, then click Try Again." whenever a copy
-  couldn't be read, as an unplugged drive is the likeliest cause. A
+  library's folder opens in Finder (Settings › Library › Show in
+  Finder). If it's on an external drive, check that the drive is
+  connected. Then click Try Again." whenever a copy couldn't be read, as
+  a library out of reach is the likeliest cause. A
   damaged one, no reply at all, is set aside beside it, as
   `<report>.damaged.json`, so the reply sent next never replaces it;
   the window says "This Mac's copy of
@@ -3800,7 +3838,8 @@ A report is one `.practicekit` file sent by AirDrop, Messages, Mail or Files.
   written here is kept; a damaged one is said where it was
   set aside, with *Show in Finder*; and one a newer PracticeKit kept is
   left as it is and never kept over, saying what's written here can't
-  be kept, with *Check for Updates…*. Each session says its song's full speed and how it felt
+  be kept, with *Check for Updates…*. Each session's heading says "22 of
+  30 minutes", and each session says its song's full speed and how it felt
   ("Basket Case (full speed 92 BPM), felt OK"), and each step what a
   teacher judges readiness to move up by: its reps in the order played,
   each run of clean or missed reps by their tempos (three or more alike
@@ -3831,7 +3870,7 @@ A report is one `.practicekit` file sent by AirDrop, Messages, Mail or Files.
   VoiceOver hearing it as it appears). At the top, under the days and
   the counts of sessions and lessons, the days at a glance, a line each,
   any with nothing to say left out: "Practiced on 4 days: 95 of 120
-  min" (the seconds added before rounding), "Cold runs clean: 3 of 5",
+  minutes" (the seconds added before rounding), "Cold runs clean: 3 of 5",
   each chord change's first minute timed, its best, by which the drill
   tracks it, and its last ("Chord changes in a minute, G→C: first 18,
   best 22, last 19"), and how the sessions felt, hardest first ("Felt: 1
