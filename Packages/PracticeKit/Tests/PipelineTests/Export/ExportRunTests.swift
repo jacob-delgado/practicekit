@@ -32,7 +32,7 @@ struct ExportRunTests {
     /// The sheet open on what an export of one song came to.
     private static func finished() throws -> ExportRun {
         var run = try exporting()
-        run.end(with: ExportReport(), folder: folder)
+        run.end(with: ExportReport(), mixes: .inFolder(folder))
         return run
     }
 
@@ -88,7 +88,7 @@ struct ExportRunTests {
         var run = Self.choosing()
 
         // Act
-        run.end(with: ExportReport(), folder: Self.folder)
+        run.end(with: ExportReport(), mixes: .inFolder(Self.folder))
 
         // Assert
         #expect(run == Self.choosing())
@@ -247,10 +247,10 @@ struct ExportRunTests {
         var run = try Self.exporting()
 
         // Act
-        run.end(with: report, folder: Self.folder)
+        run.end(with: report, mixes: .inFolder(Self.folder))
 
         // Assert
-        #expect(run.mode == .finished(report, folder: Self.folder))
+        #expect(run.mode == .finished(report, mixes: .inFolder(Self.folder)))
         #expect(run.isOpen)
     }
 
@@ -274,7 +274,7 @@ struct ExportRunTests {
 
         // Assert: it doesn't change as it slides away
         #expect(!run.isOpen)
-        #expect(run.mode == .finished(ExportReport(), folder: Self.folder))
+        #expect(run.mode == .finished(ExportReport(), mixes: .inFolder(Self.folder)))
     }
 
     @Test func theSheetDoesntCloseWhileAnExportRunsOrStops() throws {
@@ -317,12 +317,12 @@ struct ExportRunTests {
         let counted = run.mode
         run.reach("Night Drive", number: 2, madeBefore: 4)
         let reached = run.mode
-        run.end(with: report, folder: Self.folder)
+        run.end(with: report, mixes: .inFolder(Self.folder))
 
         // Assert: still stopping, on the same song, until it ends
         #expect(counted == .stopping(.init(song: "Harbor Road", done: 4, total: 8)))
         #expect(reached == counted)
-        #expect(run.mode == .finished(report, folder: Self.folder))
+        #expect(run.mode == .finished(report, mixes: .inFolder(Self.folder)))
     }
 
     @Test func stopOffAnExportChangesNothing() throws {

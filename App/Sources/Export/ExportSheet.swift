@@ -33,7 +33,8 @@ struct ExportSheet: View {
                 case .choosing: choices
                 case .exporting(let progress): progressView(progress)
                 case .stopping(let progress): progressView(progress, stopping: true)
-                case .finished(let report, _): finished(report)
+                case .finished(let report, let mixes):
+                    ExportFinishedView(report: report, mixes: mixes)
                 }
             }
             .frame(maxHeight: .infinity, alignment: .top)
@@ -168,19 +169,6 @@ struct ExportSheet: View {
         return model.plan?.makesNothing ?? false
     }
 
-    private func finished(_ report: ExportReport) -> some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 8) {
-                Text(report.summary)
-                ForEach(report.problems, id: \.self) { problem in
-                    TintedIconLabel.problem(problem)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
-    }
-
     private func progressView(
         _ progress: ExportRun.Progress, stopping: Bool = false
     )
@@ -218,13 +206,10 @@ struct ExportSheet: View {
                     // What to do next, where there's nothing to export.
                     Button("Import Songs…", action: importSongs)
                         .keyboardShortcut(.defaultAction)
-                } else if model.plan?.everyMixIsMade == true, let folder = model.plan?.mixesFolder {
+                } else if let made = model.plan?.madeMixes {
                     // Not a dead end: the mixes made are what the person
                     // came for, to send on.
-                    Button("Show in Finder") {
-                        NSWorkspace.shared.activateFileViewerSelecting([folder])
-                    }
-                    .keyboardShortcut(.defaultAction)
+                    sendOn(made).keyboardShortcut(.defaultAction)
                 } else {
                     Button("Export") { model.start(selected: selected, all: songs) }
                         .keyboardShortcut(.defaultAction)
@@ -237,15 +222,51 @@ struct ExportSheet: View {
                 Button("Stop", role: .cancel) {}
                     .keyboardShortcut(.cancelAction)
                     .disabled(true)
-            case .finished(_, let folder):
-                if let folder {
-                    Button("Show in Finder") {
-                        NSWorkspace.shared.activateFileViewerSelecting([folder])
-                    }
-                }
+            case .finished(_, .ofSongs(.copying)):
+                Button("Stop", role: .cancel) { model.stop() }
+                    .keyboardShortcut(.cancelAction)
+            case .finished(_, .ofSongs(.stopping)):
+                Button("Stop", role: .cancel) {}
+                    .keyboardShortcut(.cancelAction)
+                    .disabled(true)
+            case .finished(_, let mixes):
+                sendOn(mixes)
                 Button("Done") { model.close() }
                     .keyboardShortcut(.defaultAction)
             }
+        }
+    }
+    /// What sends the mixes made on: one song's folder, shown in Finder;
+    /// many songs', each in its own song's folder, copied into one.
+    @ViewBuilder
+    private func sendOn(_ mixes: ExportRun.Mixes) -> some View {
+        switch mixes {
+        case .inFolder(let folder):
+            Button("Show in Finder") {
+                NSWorkspace.shared.activateFileViewerSelecting([folder])
+            }
+        case .ofSongs:
+            Button("Copy Mixes To…", action: copyMixes)
+        case .none:
+            EmptyView()
+        }
+    }
+
+    /// Asks where to copy many songs' mixes, copies them there, exporting
+    /// first from the choices, then shows them in Finder. Cancelled, the
+    /// sheet stays as it was.
+    private func copyMixes() {
+        let panel = NSOpenPanel()
+        panel.canChooseFiles = false
+        panel.canChooseDirectories = true
+        panel.canCreateDirectories = true
+        panel.prompt = "Copy"
+        panel.message =
+            "Choose a folder for the mixes. Each song's mixes go in a folder named for the song."
+        guard panel.runModal() == .OK, let folder = panel.url else { return }
+        Task {
+            let folders = await model.copyMixes(into: folder, selected: selected, all: songs)
+            if !folders.isEmpty { NSWorkspace.shared.activateFileViewerSelecting(folders) }
         }
     }
 }
@@ -315,19 +336,19 @@ struct ExportSheet: View {
         model: .preview(
             .finished(
                 .preview(made: 8),
-                folder: PreviewLibrary.typicalSong.folder.appending(path: "mixes"))),
+                mixes: .inFolder(PreviewLibrary.typicalSong.folder.appending(path: "mixes")))),
         selected: PreviewLibrary.typicalSong, listing: .listed(PreviewLibrary.songs))
 }
 
 #Preview("Finished, every mix already there") {
     ExportSheet(
-        model: .preview(.finished(.preview(made: 0), folder: PreviewLibrary.folder)),
+        model: .preview(.finished(.preview(made: 0), mixes: .ofSongs(.notCopied))),
         selected: nil, listing: .listed(PreviewLibrary.songs))
 }
 
 #Preview("Stopped") {
     ExportSheet(
-        model: .preview(.finished(.preview(made: 3, stopped: true), folder: PreviewLibrary.folder)),
+        model: .preview(.finished(.preview(made: 3, stopped: true), mixes: .ofSongs(.notCopied))),
         selected: nil, listing: .listed(PreviewLibrary.songs))
 }
 
@@ -340,7 +361,7 @@ struct ExportSheet: View {
                     problems: [
                         ExportFailure.mixesNotRead
                             .explanation(for: PreviewLibrary.typicalSong.name)
-                    ]), folder: PreviewLibrary.folder)),
+                    ]), mixes: .ofSongs(.notCopied))),
         selected: nil, listing: .listed(PreviewLibrary.songs))
 }
 

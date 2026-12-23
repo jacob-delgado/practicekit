@@ -85,4 +85,28 @@ struct ExportFailureTests {
         #expect(!sentence.localizedCaseInsensitiveContains("import"))
         #expect(sentence.localizedCaseInsensitiveContains("export it again"))
     }
+
+    /// A copy's failure says what to do with the button there is: on a
+    /// Mac, a button is clicked.
+    @Test(arguments: [
+        (
+            CocoaError(.fileWriteOutOfSpace),
+            "The mixes of Harbor Road couldn't be copied, as the disk “Practice Mixes” is on is "
+                + "full. Free up some space on it, then click Copy Mixes To… again."
+        ),
+        (
+            CocoaError(.fileReadUnknown),
+            "The mixes of Harbor Road couldn't be copied. Click Copy Mixes To… to try again."
+        ),
+    ])
+    func aFailedCopySaysWhichButtonToClick(error: CocoaError, sentence: String) {
+        // Arrange
+        let folder = URL(filePath: "/Users/someone/Practice Mixes")
+
+        // Act
+        let said = MixesCopy.explanation(of: error, for: "Harbor Road", in: folder)
+
+        // Assert
+        #expect(said == sentence)
+    }
 }
