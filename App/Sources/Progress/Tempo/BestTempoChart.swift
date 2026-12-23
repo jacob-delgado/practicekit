@@ -30,6 +30,19 @@ struct BestTempoChart: View {
     @State private var hovered: Date?
     @State private var isChoosingSong = false
 
+    /// The chart of `model`'s line; `pointedAt`, a day already pointed
+    /// at, as a preview shows its note.
+    init(
+        model: ProgressModel, songs: [Song], names: SongNames, pointedAt: Date? = nil,
+        refresh: @escaping () -> Void
+    ) {
+        self.model = model
+        self.songs = songs
+        self.names = names
+        self.refresh = refresh
+        _hovered = State(initialValue: pointedAt)
+    }
+
     var body: some View {
         ChartCard(
             title: title, about: about,
@@ -393,6 +406,39 @@ struct BestTempoChart: View {
     }
     .frame(width: 812)
     .padding()
+}
+
+/// A song held at its full speed on the range's first day and today,
+/// slower between, so a note pointing at either end sits at the plot's
+/// top corner.
+@MainActor
+private func fullSpeedAtBothEnds(pointedAt: (_ first: Date, _ today: Date) -> Date) -> some View {
+    let library = PreviewLibrary.empty()
+    let song = PreviewLibrary.typicalSong
+    let today = Calendar.current.startOfDay(for: .now)
+    let first = Calendar.current.date(byAdding: .day, value: -29, to: today) ?? today
+    for (daysAgo, bpm) in [(29, 92), (20, 80), (10, 84), (0, 92)] {
+        library.practice(
+            .song, minutes: 10, on: song, at: .now.addingTimeInterval(Double(-daysAgo) * 86_400),
+            cleanReps: 5, tempoBPM: bpm)
+    }
+    let pointed = pointedAt(first, today)
+    return ProgressPreview(library, charting: TempoLine(song: song.id, sectionID: nil)) { model in
+        BestTempoChart(
+            model: model, songs: PreviewLibrary.songs, names: PreviewLibrary.names,
+            pointedAt: pointed
+        ) { model.refresh() }
+    }
+    .frame(width: 812)
+    .padding()
+}
+
+#Preview("Pointed at the first day, at full speed") {
+    fullSpeedAtBothEnds { first, _ in first }
+}
+
+#Preview("Pointed at today, at full speed") {
+    fullSpeedAtBothEnds { _, today in today }
 }
 
 #Preview("Marked Able to Play") {
