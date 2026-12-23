@@ -90,6 +90,73 @@ struct TryAgainOrderTests {
         #expect(!unread.isUnread(file))
     }
 
+    /// How a screen reads from the journal: as work done at once; as a
+    /// read whose value it shows, which Try Again begins anew through the
+    /// screen; or as work that waits, which Try Again has its caller
+    /// begin anew, later, as Progress reads.
+    enum Reading: CaseIterable {
+        case atOnce, shown, waited
+    }
+
+    /// Reads `problem` as `reading` does, failing.
+    private func readFailing(_ problem: LibraryProblems.Problem, as reading: Reading) async {
+        switch reading {
+        case .atOnce:
+            problems.attempt(problem) { throw Failure() }
+        case .shown:
+            readShownFailing(problem)
+        case .waited:
+            await problems.attempt(problem, beginAgain: {}, { throw Failure() })
+        }
+    }
+
+    /// Reads `problem` as a screen that shows its value does, failing,
+    /// and again so when Try Again reads it anew.
+    private func readShownFailing(_ problem: LibraryProblems.Problem) {
+        let readAgain: @MainActor () -> Void = { readShownFailing(problem) }
+        let _: Int? = problems.read(problem, readAgain: readAgain) { throw Failure() }
+    }
+
+    /// Once Try Again got work done, the window reads its screens again
+    /// (``LibraryProblems/retriesThatWorked``). A read that fails there
+    /// is the failure Try Again just said again, still in its place: the
+    /// notice names what it named, and the read is still "Still".
+    @Test(
+        arguments: Reading.allCases,
+        [
+            ([String](), "Still couldn't read today's goals from your practice history."),
+            (["your goal"], "Still couldn't save your goal."),
+        ])
+    func aReadFailingAgainAsTheWindowReadsAgainKeepsItsPlace(
+        reading: Reading, saves: (failingAgain: [String], named: String)
+    ) async {
+        // Arrange: today's goals couldn't be read, then the saves; the
+        // lesson day saves when tried again
+        let goals = LibraryProblems.Problem.notRead("today's goals")
+        await readFailing(goals, as: reading)
+        for save in saves.failingAgain {
+            problems.attempt(.notSaved(save)) { throw Failure() }
+        }
+        var isTriedAgain = false
+        problems.attempt(.notSaved("the lesson day")) {
+            guard isTriedAgain else {
+                isTriedAgain = true
+                throw Failure()
+            }
+        }
+        problems.tryAgain()
+        if reading == .waited {
+            // Its caller begins it anew once Try Again has asked it to.
+            await readFailing(goals, as: .waited)
+        }
+
+        // Act: the window reads again, as Try Again saved the lesson day
+        await readFailing(goals, as: reading)
+
+        // Assert
+        #expect(problems.message?.hasPrefix(saves.named) == true)
+    }
+
     /// Try Again takes each failure out of the notice only as it redoes
     /// it, so work it redoes first finds the saves it has yet to redo
     /// still waiting.
