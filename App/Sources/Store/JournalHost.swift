@@ -145,6 +145,10 @@ final class JournalHost {
     /// library: the takes of people removed.
     func libraryChanged() {
         guard let folder else { return }
+        // The journal open now is replaced, not closed: its practice
+        // history's update would go on writing, through a context of its
+        // own, beside the journal opened afresh.
+        opened?.practiceHistory.stop()
         state = state.reopened { open(lockingIn: folder) }
     }
 

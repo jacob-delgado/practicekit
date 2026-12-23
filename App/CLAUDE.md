@@ -99,9 +99,11 @@ package's Journal module, where its transitions are tested).
   place how far it has come, or that it failed, with Try Again
   (`waitsForPracticeHistory`). A switch stops the update of the person
   switched from as it closes what is open for them, and begins one for
-  the person chosen; every write of an update stands on its own, so the
-  next begins from the start. A new page that reads those sums waits
-  too.
+  the person chosen; the host stops it before it opens the journal
+  afresh for another library (`libraryChanged`), as its writes would
+  land beside the new journal's. Every write of an update stands on its
+  own, so the next begins from the start. A new page that reads those
+  sums waits too.
 - **The host holds `journal.lock`** in the app's own folder for as
   long as the app runs, so a second copy says the journal is open
   elsewhere instead of opening it.
