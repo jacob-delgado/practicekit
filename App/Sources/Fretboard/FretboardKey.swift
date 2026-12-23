@@ -127,7 +127,7 @@ struct FretboardKey: View {
         case .finger:
             Circle().fill(Color.accentColor)
                 .overlay {
-                    Text("1").font(.system(size: 9, weight: .semibold))
+                    Text("1").font(.system(size: FretboardLayout.smallestLabel, weight: .semibold))
                         .foregroundStyle(FretboardView.ink(on: .accentColor, in: environment))
                 }
         case .lifted:
