@@ -1,4 +1,5 @@
 import Foundation
+import Library
 import Pipeline
 import Testing
 
@@ -337,5 +338,21 @@ struct ExportRunTests {
 
         // Assert
         #expect(stopped == runs)
+    }
+
+    /// An export stopping still makes the mix in hand, as one running
+    /// does, so quitting now would lose it; one running is stopped too.
+    @Test func anExportRunningOrStoppingIsMakingMixes() throws {
+        // Arrange
+        let runs = [
+            ExportRun(), Self.choosing(), try Self.exporting(), try Self.stopping(),
+            try Self.finished(),
+        ]
+
+        // Act
+        let making = runs.map(\.makingMixes)
+
+        // Assert
+        #expect(making == [nil, nil, .running, .stopping, nil])
     }
 }

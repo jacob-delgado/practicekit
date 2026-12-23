@@ -212,7 +212,10 @@ The machines:
   an export runs or stops, both ruled out by the sheet's buttons (the
   app reports a refusal with `Mistake.report`); opening it while an
   export runs shows the export, and a song reached, mixes counted or an
-  end with none running change nothing. Tests: `ExportRunTests`.
+  end with none running change nothing. An export running or stopping is
+  making mixes (`makingMixes`), which Quit asks about before losing:
+  one running it stops, one stopping loses the mix in hand. Tests:
+  `ExportRunTests`.
 - **`ExportRunner`: a window's export.** Holds the run and its task:
   the songs in order, each with its options adapted to its tuning, a
   song's failure listed while the rest go on, Stop, and the folder Show
