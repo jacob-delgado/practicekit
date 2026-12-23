@@ -215,13 +215,15 @@ struct ClickControls: View {
                 .help("Play the song faster, and its click with it" + speedKey("="))
                 .disabled(song.isShowingTempo || !song.canNudgeSpeed(.faster))
         } else {
-            Button("Click Slower", systemImage: "minus") { metronome.nudge(-5) }
-                .labelStyle(.evenIcon)
-                .help("Click 5 BPM slower")
-            tempoButton
-            Button("Click Faster", systemImage: "plus") { metronome.nudge(5) }
-                .labelStyle(.evenIcon)
-                .help("Click 5 BPM faster")
+            @Bindable var metronome = metronome
+            PlusMinus(
+                names: .init(
+                    fewer: "Click Slower", more: "Click Faster", fewerHelp: "Click 5 BPM slower",
+                    moreHelp: "Click 5 BPM faster"),
+                value: $metronome.steppedTempo, range: MetronomeSettings.tempoRange, step: 5
+            ) {
+                tempoButton
+            }
         }
     }
 }

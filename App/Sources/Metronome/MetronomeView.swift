@@ -272,15 +272,16 @@ extension MetronomeView {
     private var metronomeTempo: some View {
         VStack(spacing: 8) {
             HStack(spacing: 12) {
-                Button("Slower", systemImage: "minus") { model.nudge(-1) }
-                    .labelStyle(.evenIcon)
-                TempoField(
-                    bpm: $model.settings.tempoBPM, range: MetronomeSettings.tempoRange,
-                    font: .system(size: 32, weight: .semibold)
-                )
-                .frame(minWidth: 140)
-                Button("Faster", systemImage: "plus") { model.nudge(1) }
-                    .labelStyle(.evenIcon)
+                PlusMinus(
+                    names: .init(fewer: "Slower", more: "Faster"), value: $model.steppedTempo,
+                    range: MetronomeSettings.tempoRange
+                ) {
+                    TempoField(
+                        bpm: $model.settings.tempoBPM, range: MetronomeSettings.tempoRange,
+                        font: .system(size: 32, weight: .semibold)
+                    )
+                    .frame(minWidth: 140)
+                }
                 Spacer()
                 Button("Tap Tempo", action: model.tap)
                     .fixedSize()

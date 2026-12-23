@@ -216,6 +216,15 @@ final class MetronomeModel {
         settings.nudgeTempo(by: bpm)
     }
 
+    /// The tempo as − and + step it (``PlusMinus``): a tempo set here is
+    /// a nudge from the one now, so a song's or a step's tempo outside
+    /// 30–240 moves into it, never the other way
+    /// (``MetronomeSettings/nudgeTempo(by:)``).
+    var steppedTempo: Double {
+        get { settings.tempoBPM }
+        set { nudge(newValue - settings.tempoBPM) }
+    }
+
     /// Steps beat `beat` on through strong accent, accent, normal and
     /// silent.
     func cycle(beat: Int) {
