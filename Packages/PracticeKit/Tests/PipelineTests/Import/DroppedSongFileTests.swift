@@ -49,6 +49,23 @@ struct DroppedSongFileTests {
         }
     }
 
+    /// An item that lends a file that isn't there, as a source may whose
+    /// file went as it was lent, so its copy fails.
+    private struct LentGone: DroppedItem {
+        let suggestedName: String?
+        var registeredContentTypes: [UTType] { [.wav] }
+
+        func loadFileRepresentation(
+            for contentType: UTType, openInPlace: Bool,
+            completionHandler: @escaping @Sendable (URL?, Bool, (any Error)?) -> Void
+        ) -> Progress {
+            let gone = FileManager.default.temporaryDirectory
+                .appending(path: "DroppedSongFileTests-gone-\(UUID().uuidString)/Gone.wav")
+            completionHandler(gone, false, nil)
+            return Progress(totalUnitCount: 1)
+        }
+    }
+
     /// An item whose source fails to give its file, as an app may fail to
     /// write a file it promised, with `error`.
     private struct NeverGiven: DroppedItem {
@@ -195,6 +212,32 @@ struct DroppedSongFileTests {
                 == "“Voice Memo” couldn't be read from the drop. Save it to a folder first, "
                 + "then drop it from there. There isn't room on this Mac for “Big Memo” and "
                 + "“Long Memo”. Free up some space, then drop them again.")
+    }
+
+    /// A copy that fails leaves nothing of itself among the copies, and
+    /// its song is named as its source names it, with what to do.
+    @Test func aCopyThatFailsLeavesNothingBehind() async throws {
+        // Arrange: a song copied, which shows where copies go
+        let song = try Self.song()
+        defer { try? FileManager.default.removeItem(at: song.deletingLastPathComponent()) }
+        defer { try? DroppedSongFile.removeCopies() }
+        let copied = try #require(
+            await DroppedSongFile.reading([LentUntilTheHandlerReturns(song: song)]).taken()
+                .files.first)
+        let copies = copied.url.deletingLastPathComponent().deletingLastPathComponent()
+
+        // Act
+        let taken = await DroppedSongFile.reading([LentGone(suggestedName: "Gone Song")]).taken()
+
+        // Assert
+        #expect(
+            taken.notice
+                == "“Gone Song” couldn't be read from the drop. "
+                + "Save it to a folder first, then drop it from there.")
+        let left = try FileManager.default.contentsOfDirectory(
+            at: copies, includingPropertiesForKeys: nil)
+        let copiedSongsFolder = copied.url.deletingLastPathComponent().lastPathComponent
+        #expect(left.map(\.lastPathComponent) == [copiedSongsFolder], "only the song copied")
     }
 
     /// Songs not read are named together, and one with no name is "a

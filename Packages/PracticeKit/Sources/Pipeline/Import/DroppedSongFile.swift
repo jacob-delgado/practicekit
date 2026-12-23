@@ -73,16 +73,30 @@ public struct DroppedSongFile: Sendable {
     ) -> DroppedSongs.Read {
         guard let file else { return .notRead(DroppedSongs.NotRead(name: name, because: error)) }
         guard !isOriginal else { return .taken(DroppedSongFile(url: file)) }
+        let folder = copies.appending(path: UUID().uuidString, directoryHint: .isDirectory)
         do {
-            let folder = copies.appending(path: UUID().uuidString, directoryHint: .isDirectory)
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
             let copied = folder.appending(path: file.lastPathComponent)
             try copy(file, copied)
             return .taken(DroppedSongFile(url: copied))
         } catch {
+            removeFailedCopy(in: folder)
             // Told as a sentence saying what to do, never as the error's text.
             return .notRead(
                 DroppedSongs.NotRead(name: name ?? file.lastPathComponent, because: error))
+        }
+    }
+
+    /// Removes the `folder` of a copy that failed, and what of the copy it
+    /// holds, as no import will read it.
+    private static func removeFailedCopy(in folder: URL) {
+        guard FileManager.default.fileExists(atPath: folder.path) else { return }
+        do {
+            try FileManager.default.removeItem(at: folder)
+        } catch {
+            // Carrying on is right: the song is told of either way, and
+            // what is left goes with the rest of the copies as the app
+            // quits (removeCopies()).
         }
     }
 
