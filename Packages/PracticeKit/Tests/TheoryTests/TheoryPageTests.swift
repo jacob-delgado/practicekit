@@ -84,4 +84,36 @@ struct TheoryPageTests {
         // Act & Assert
         #expect(page.showing(chapter) == page)
     }
+
+    /// G Ionian's panel shows G major's notes and chords, and E Aeolian's
+    /// E minor's, so each answers what its key's page would; another
+    /// mode shows its own notes, not its key's.
+    @Test(arguments: [
+        (
+            ModalScale(home: PitchClass(7), mode: .ionian), "What is the key signature of G major?",
+            true
+        ),
+        (ModalScale(home: PitchClass(7), mode: .ionian), "What is the IV chord in D major?", true),
+        (
+            ModalScale(home: PitchClass(4), mode: .aeolian),
+            "What is the key signature of G major?", true
+        ),
+        (ModalScale(home: PitchClass(4), mode: .aeolian), "What is the ii chord in D major?", true),
+        (
+            ModalScale(home: PitchClass(7), mode: .mixolydian),
+            "What is the key signature of G major?", false
+        ),
+    ])
+    func aYardstickModeAnswersWhatItsKeysPageWould(
+        _ modal: ModalScale, prompt: String, isAnswered: Bool
+    ) throws {
+        // Arrange
+        let card = try #require(Cards.all.first { $0.prompt == prompt })
+
+        // Act
+        let answers = TheoryPage.modes(modal).answers(card)
+
+        // Assert
+        #expect(answers == isAnswered)
+    }
 }
