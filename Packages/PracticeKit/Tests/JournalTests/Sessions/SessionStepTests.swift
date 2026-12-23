@@ -75,15 +75,15 @@ struct SessionStepTests {
         #expect(steps.map(\.itemID) == [nil, nil])
     }
 
-    @Test func aSessionIsPlannedForItsStepsMinutes() throws {
+    @Test func aSessionIsPlannedForItsTimedStepsMinutes() throws {
         // Act
         let session = try Self.session([
             .init(step: .tune, minutes: 2), .init(step: .song, minutes: 10),
             .init(step: .rest, minutes: 3),
         ])
 
-        // Assert
-        #expect(session.plannedMinutes == 15)
+        // Assert: the song's and the break's, tuning left out
+        #expect(session.plannedMinutes == 13)
     }
 
     @Test func aStepNamesItsPartAsThePartIsNamedNow() throws {

@@ -32,9 +32,11 @@ struct SessionSavedSheet: View {
 
     /// "Stopped after 7 minutes, 40 seconds of the 15 minutes planned.",
     /// the time played as Time says it, so the two lines agree; before a
-    /// minute, not "0 of 15", which reads as nothing practiced.
+    /// minute, not "0 of 15", which reads as nothing practiced; with
+    /// only tuning planned, not "of the 0 planned".
     private var stopped: String {
         let planned = model.record.plannedMinutes
+        guard planned > 0 else { return "Stopped, with only tuning planned." }
         guard model.practicedSeconds >= 60 else {
             return "Stopped after less than a minute of the \(planned) planned."
         }

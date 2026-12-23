@@ -45,7 +45,9 @@ struct PlanSummary: View {
                     }
                     // Tuning isn't practice: its time is on top of the
                     // minutes chosen, which the heading names.
-                    if draft.steps.contains(where: { !$0.kind.isTimed }) {
+                    if draft.totalMinutes == 0 {
+                        Text("Only tuning is planned, no practice.")
+                    } else if draft.steps.contains(where: { !$0.kind.isTimed }) {
                         Text("\(draft.totalMinutes) minutes of practice, after tuning.")
                     }
                     Text("Go over or under; the journal records what happened.")

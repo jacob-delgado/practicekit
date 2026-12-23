@@ -452,6 +452,9 @@ private struct SessionSummary: View {
             case .interrupted: ", cut short"
             case .finished, nil: ""
             }
+        guard session.plannedMinutes > 0 else {
+            return "\(time): only tuning planned\(song)\(ended)."
+        }
         return "\(time): \(minutes) of \(session.plannedMinutes) min planned\(song)\(ended)."
     }
 

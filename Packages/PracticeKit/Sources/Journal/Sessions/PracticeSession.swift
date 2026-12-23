@@ -79,8 +79,12 @@ public final class PracticeSession {
     /// in, wherever it is read after.
     public var day: DayNumber { DayNumber(kept: dayValue) }
 
-    /// The minutes the person said they would practice: their steps'.
-    public var plannedMinutes: Int { (steps ?? []).map(\.plannedMinutes).reduce(0, +) }
+    /// The minutes the person said they would practice: their timed
+    /// steps', so tuning, which isn't practice, is left out, as
+    /// ``practicedSeconds`` leaves it out, and the two compare.
+    public var plannedMinutes: Int {
+        (steps ?? []).filter(\.kind.isTimed).map(\.plannedMinutes).reduce(0, +)
+    }
 
     /// The song worked on.
     public var songID: SongID? { song?.songID }

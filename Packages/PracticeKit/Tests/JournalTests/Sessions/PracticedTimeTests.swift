@@ -4,7 +4,8 @@ import Testing
 
 /// A session's practiced time, the one figure the day's minutes, the
 /// streak, the Journal page, Progress, Session Saved and reports read:
-/// its time less its pauses and its tuning, which isn't practice.
+/// its time less its pauses and its tuning, which isn't practice; and its
+/// planned minutes, which leave tuning out too, to compare with it.
 @MainActor
 struct PracticedTimeTests {
     private static let noon = Date(timeIntervalSince1970: 1_796_040_000)
@@ -43,6 +44,23 @@ struct PracticedTimeTests {
 
         // Assert
         #expect(session.practicedSeconds == 0)
+    }
+
+    @Test func thePlannedMinutesLeaveTuningOutAsThePracticedDo() throws {
+        // Arrange: two minutes of Tune, thirteen of the song
+        let journal = try Journal.inMemory()
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let session = try journal.startSession(
+            for: sam, song: nil, steps: [(.tune, 2), (.song, 13)], at: Self.noon)
+
+        // Act: tuned two minutes, practiced thirteen
+        try journal.end(
+            session, as: .finished, at: Self.noon + 900,
+            measured: .init(pausedSeconds: 0, tuningSeconds: 120, stepSeconds: [nil, 780]))
+
+        // Assert: 13 of 13, not 13 of 15
+        #expect(session.plannedMinutes == 13)
+        #expect(session.practicedSeconds == 780)
     }
 
     @Test func aSessionLeftOpenLeavesOutTheTuningKept() throws {
