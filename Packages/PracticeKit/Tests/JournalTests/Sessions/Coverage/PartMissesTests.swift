@@ -232,25 +232,80 @@ struct PartMissesTests {
         // Arrange: a review of Song A that slipped in the verse
         let journal = try Self.journal()
         let sam = try journal.addPerson(named: "Sam", role: .student)
-        let session = try journal.startSession(
-            for: sam, song: songB,
-            steps: [
-                .init(step: .review, minutes: 10, item: .song(songA))
-            ],
-            at: Self.noon)
-        let step = try #require(session.orderedSteps.first)
-        try journal.recordRep(
-            clean: false, coldRun: false, tempo: .song(atBPM: 80), in: step, at: Self.noon + 60)
-        try journal.keepRunThrough(
-            ReviewRun.Rating(
-                kind: .review, ending: .stopped,
-                slippedIn: ReviewRun.Part(id: Self.verseID, name: "Verse")),
-            ofRunAt: Self.noon + 60, in: step)
+        try Self.review(slippingAt: Self.noon + 60, by: sam, in: journal)
 
         // Act
-        let misses = try journal.missesByPart(Self.songAParts, for: sam, onDayOf: Self.noon)
+        let misses = try journal.missesByPart(
+            Self.songAParts, for: sam, onDayOf: Self.noon, calendar: Self.utc)
 
         // Assert
         #expect(misses == [Self.verseID: 1])
+    }
+
+    @Test func aSlipBeforeMidnightInTheSessionUnderWayCounts() throws {
+        // Arrange: a session begun at ten to midnight, its review slipping
+        // in the verse at five to, still under way at twenty past
+        let journal = try Self.journal()
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let underWay = try Self.review(
+            at: Self.midnight - 600, slippingAt: Self.midnight - 300, finished: false, by: sam,
+            in: journal)
+
+        // Act
+        let misses = try journal.missesByPart(
+            Self.songAParts, for: sam, onDayOf: Self.midnight + 1_200, alsoIn: underWay,
+            calendar: Self.utc)
+
+        // Assert
+        #expect(misses == [Self.verseID: 1])
+    }
+
+    @Test func aSlipPastMidnightInYesterdaysSessionDoesNotCount() throws {
+        // Arrange: a session begun at ten to midnight, its review slipping
+        // in the verse at ten past, finished
+        let journal = try Self.journal()
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        try Self.review(
+            at: Self.midnight - 600, slippingAt: Self.midnight + 600, by: sam, in: journal)
+
+        // Act: that evening
+        let misses = try journal.missesByPart(
+            Self.songAParts, for: sam, onDayOf: Self.midnight + 72_000, calendar: Self.utc)
+
+        // Assert
+        #expect(misses.isEmpty)
+    }
+
+    /// Midnight after ``noon``'s day, in UTC.
+    private static let midnight = noon + 43_200
+
+    private static var utc: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC") ?? .gmt
+        return calendar
+    }
+
+    /// `person`'s session on Song B begun at `start` in UTC, its review of
+    /// Song A run through at `slip` and stopped, slipping in the verse;
+    /// finished unless `finished` says not.
+    @discardableResult
+    private static func review(
+        at start: Date = noon, slippingAt slip: Date, finished: Bool = true, by person: Person,
+        in journal: Journal
+    ) throws -> PracticeSession {
+        let session = try journal.startSession(
+            for: person, song: songB,
+            steps: [.init(step: .review, minutes: 10, item: .song(songA))], at: start,
+            calendar: utc)
+        let step = try #require(session.orderedSteps.first)
+        try journal.recordRep(
+            clean: false, coldRun: false, tempo: .song(atBPM: 80), in: step, at: slip)
+        try journal.keepRunThrough(
+            ReviewRun.Rating(
+                kind: .review, ending: .stopped,
+                slippedIn: ReviewRun.Part(id: verseID, name: "Verse")),
+            ofRunAt: slip, in: step)
+        if finished { try journal.finish(session, at: slip + 60, pausedSeconds: 0) }
+        return session
     }
 }
