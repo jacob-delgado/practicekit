@@ -131,6 +131,8 @@ struct AmpView: View {
             )
             .padding(12)
             .background(Color(white: 0.13), in: .rect(cornerRadius: 10))
+            // Black tolex keeps its edge on a dark window.
+            .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(.separator) }
             // Grille cloth: a weave both ways inside piping, with metal
             // corners, as a cabinet's front is finished.
             RoundedRectangle(cornerRadius: 8)
@@ -147,6 +149,7 @@ struct AmpView: View {
                     }
                     .clipShape(.rect(cornerRadius: 8))
                 }
+                .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(.separator) }
                 .overlay { CabinetCorners() }
                 .frame(height: 70)
                 .padding(.horizontal, 6)

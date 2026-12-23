@@ -167,6 +167,18 @@ custom_rules:
     excluded_match_kinds: *not_code
     message: "New York is a screen's own title only: use .pageTitleStyle() or .paneTitleStyle() there, .sheetTitleStyle() for a sheet's title, and the system font elsewhere (App/CLAUDE.md, Type has three roles)."
     severity: error
+  # Colors are the system's, which follow the appearance; only the
+  # hardware Play draws keeps its own paint (App/CLAUDE.md, HIG, made
+  # concrete). A color from numbers or a literal is refused elsewhere;
+  # Color(nsColor:) of a system color is the system's, and not caught.
+  system_colors_only:
+    name: Hard-coded color
+    regex: '\bColor\(\s*(red|white|hue|\.sRGB|\.sRGBLinear|\.displayP3)\b|#colorLiteral\('
+    included: '/App/Sources/'
+    excluded: '/App/Sources/Play/(RigBoard|Knob)\.swift$'
+    excluded_match_kinds: *not_code
+    message: "Use a system color, which follows light and dark; only Play's drawn hardware keeps its own paint, in RigBoard.swift and Knob.swift (App/CLAUDE.md, SF Symbols and system colors)."
+    severity: error
   # Only the journal touches its store: elsewhere a model is read through
   # its public faces and changed through a Journal function, so a write's
   # rules hold (Sources/Journal/CLAUDE.md, Models are read-only outside
