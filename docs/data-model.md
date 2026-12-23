@@ -635,9 +635,11 @@ keeps those answers in rows, or columns, of their own.
   their start, back to the first whole review since that didn't stop.
   A person's sessions never overlap, so that walk reads them in the
   order they were played, across a date line too.
-- **A changed fold or rule rebuilds.** A person whose rows were built
-  with another fingerprint (`Journal.derivedFactsFingerprint`, over the
-  rules and each fold's output on a golden history written in the
+- **A changed fold, rule or derived row rebuilds.** A person whose
+  rows were built with another fingerprint
+  (`Journal.derivedFactsFingerprint`, over the rules, the derived rows'
+  layout, a revision raised by hand for a change to how they are
+  written, and each fold's output on a golden history written in the
   source) has every derived row written afresh from their sessions and
   quiz days when chosen, a slice at a time, and their derived answers
   wait until then.

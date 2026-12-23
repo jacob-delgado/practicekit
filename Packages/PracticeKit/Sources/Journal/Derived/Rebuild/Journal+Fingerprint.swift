@@ -1,6 +1,7 @@
 import CryptoKit
 import Foundation
 import PracticeVocabulary
+import SwiftData
 
 extension Journal {
     /// The fingerprint of the rules and folds this build derives a
@@ -9,18 +10,33 @@ extension Journal {
     /// them until they are rebuilt
     /// (``rebuildDerivedFacts(for:sessionsASlice:between:progress:)``).
     public nonisolated static let derivedFactsFingerprint = derivedFactsFingerprint(
-        inARow: PracticeMethod.cleanInARow)
+        inARow: PracticeMethod.cleanInARow, rowsRevision: derivedRowsRevision)
+
+    /// How the derived rows are written apart from the folds, raised by
+    /// hand with a fix there that changes what is kept while each fold's
+    /// output stays: an adapter that copies rows into a fold's facts, a
+    /// row's `apply` or its read back, a recompute or the rebuild. A
+    /// fold's own change, or one to the rows' layout, moves the
+    /// fingerprint by itself.
+    public nonisolated static let derivedRowsRevision = 1
 
     /// The fingerprint of the rules and folds with `inARow` clean warm
-    /// reps in a row holding a tempo: SHA-256, in hex, over the rules and
-    /// what each fold gives of the golden history (``GoldenHistory``),
-    /// each keyed collection in order and each double to a billionth, so
-    /// neither a hash seed nor a library's last bit moves it. A change to
-    /// a fold that moves any output moves it.
-    public nonisolated static func derivedFactsFingerprint(inARow: Int) -> String {
+    /// reps in a row holding a tempo, the derived rows written as
+    /// `rowsRevision` writes them: SHA-256, in hex, over the rules, the
+    /// revision, the layout of the rows the folds' outputs are kept in
+    /// (``derivedRowsLayout``) and what each fold gives of the golden
+    /// history (``GoldenHistory``), each keyed collection in order and
+    /// each double to a billionth, so neither a hash seed nor a library's
+    /// last bit moves it. A change to a fold that moves any output, or to
+    /// a derived column, moves it.
+    public nonisolated static func derivedFactsFingerprint(
+        inARow: Int, rowsRevision: Int
+    ) -> String {
         var bytes = FingerprintBytes()
         bytes.add(inARow)
         bytes.add(PracticeMethod.fullSpeed)
+        bytes.add(rowsRevision)
+        derivedRowsLayout.forEach { bytes.add($0) }
         bytes.add(GoldenHistory.daySummaries(inARow: inARow))
         for (song, facts) in GoldenHistory.reviewFacts {
             bytes.add(song.uuid.uuidString)
@@ -35,12 +51,40 @@ extension Journal {
         for question in quiz.latest.keys.sorted() {
             guard let latest = quiz.latest[question] else { continue }
             bytes.add(question)
-            bytes.add(latest.day.rawValue)
-            bytes.add(latest.order)
-            bytes.add(latest.outcome.rawValue)
+            bytes.add(latest)
         }
         return SHA256.hash(data: bytes.data).map { String(format: "%02x", $0) }.joined()
     }
+
+    /// The layout of the rows the folds' outputs are kept in, as the
+    /// journal's shape lists it: every line of the derived models, and
+    /// the derived columns of others (``derivedColumns``). A column added
+    /// to them, or changed, moves the fingerprint, so everyone's rows are
+    /// built again, the new column too.
+    @_spi(DerivedFactsTesting)
+    public nonisolated static var derivedRowsLayout: [String] {
+        JournalShape(
+            schema: Schema([
+                SongDaySummary.self, SectionDaySummary.self, QuizDayStanding.self,
+                QuizQuestionSummary.self, SongProgress.self, QuizDay.self,
+            ]),
+            version: 0
+        )
+        .layout(ofModels: derivedModels, columns: derivedColumns)
+    }
+
+    /// The models whose every column a fold's output is kept in.
+    @_spi(DerivedFactsTesting)
+    public nonisolated static let derivedModels: Set = [
+        "SongDaySummary", "SectionDaySummary", "QuizDayStanding", "QuizQuestionSummary",
+    ]
+
+    /// The columns of other models a fold's output is kept in, by model.
+    @_spi(DerivedFactsTesting)
+    public nonisolated static let derivedColumns: [String: Set<String>] = [
+        "SongProgress": ["lastWholeReviewAt", "wholeReviewsStoppedInARow"],
+        "QuizDay": ["answerCount"],
+    ]
 }
 
 extension GoldenHistory {
@@ -114,8 +158,13 @@ extension GoldenSession {
 
 /// The bytes a fingerprint hashes: each value in a fixed encoding, a
 /// string with its length first and a double to a billionth.
-struct FingerprintBytes {
-    private(set) var data = Data()
+@_spi(DerivedFactsTesting)
+public struct FingerprintBytes {
+    /// The bytes so far.
+    public private(set) var data = Data()
+
+    /// No bytes.
+    public init() {}
 
     mutating func add(_ value: Int) {
         withUnsafeBytes(of: Int64(value).littleEndian) { data.append(contentsOf: $0) }
@@ -162,13 +211,19 @@ struct FingerprintBytes {
             add(key.song.uuid.uuidString)
             add(key.section.text)
             add(key.day.rawValue)
-            add(facts.heldSpeed)
-            add(facts.fastestSpeed)
-            add(facts.bestSpeed)
+            add(facts)
         }
     }
 
-    mutating func add(_ facts: SongDayFacts) {
+    /// Adds every field of a section's day.
+    public mutating func add(_ facts: SectionDayFacts) {
+        add(facts.heldSpeed)
+        add(facts.fastestSpeed)
+        add(facts.bestSpeed)
+    }
+
+    /// Adds every field of a song's day, its cold run's too.
+    public mutating func add(_ facts: SongDayFacts) {
         add(facts.practiced)
         add(facts.ranThrough)
         add(facts.heldSpeed)
@@ -186,12 +241,15 @@ struct FingerprintBytes {
         add(facts.lastSpeed)
     }
 
-    mutating func add(_ facts: ReviewFacts) {
+    /// Adds every field of a song's whole reviews.
+    public mutating func add(_ facts: ReviewFacts) {
         add(facts.lastWholeReviewAt)
         add(facts.stoppedInARow)
     }
 
-    mutating func add(_ facts: QuizDayFacts) {
+    /// Adds every field of a quiz day's end, each topic's standing too,
+    /// topic by topic.
+    public mutating func add(_ facts: QuizDayFacts) {
         add(facts.answerCount)
         for topic in QuizTopic.allCases.sorted() {
             add(topic.rawValue)
@@ -203,5 +261,12 @@ struct FingerprintBytes {
                 add(standing.best.rawValue)
             }
         }
+    }
+
+    /// Adds every field of a question's latest answer.
+    public mutating func add(_ latest: QuizLatestAnswer) {
+        add(latest.day.rawValue)
+        add(latest.order)
+        add(latest.outcome.rawValue)
     }
 }
