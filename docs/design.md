@@ -2165,8 +2165,10 @@ suggestion the user takes is recorded.
   File menu too, with *Import Lyrics File…* and *Remove Lyrics*. *Remove Tab* is in the tab's menu (and a VoiceOver action on its
   heading), never a trash can one stray click empties. It moves the
   tab's file to the Trash, and *Edit › Undo Remove Tab* puts it back
-  (*Redo* removes it again); a Trash emptied since puts the tab back
-  without its file, which then offers *Import Tab Again…*. Where the
+  (*Redo* removes it again); with the Trash emptied since, *Undo*
+  changes nothing and says so ("The tab's file is no longer in the
+  Trash, so it can't come back."), and ends there, as a Mac's Undo that
+  can't restore does. Where the
   Trash won't take the file (a drive without one), it stays in the
   song's folder renamed "Removed tab-…", which the tab panel says, so
   *Add Again* never brings the tab back and *Undo* still does. Importing a

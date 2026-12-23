@@ -175,9 +175,10 @@ struct SongTabTests {
             let removal = try SongTab.remove(tab, from: song, trash: Self.refusing) {}
 
             // Act
-            try SongTab.putBack(tab, from: removal, in: song) {}
+            let putBack = try SongTab.putBack(tab, from: removal, in: song) {}
 
             // Assert
+            #expect(putBack == .putBack)
             #expect(try SongTab.parts(of: tab, in: song).count == 1)
             #expect(try Self.files(in: song) == ["tab-\(tab.id.uuidString).musicxml"])
         }
@@ -214,9 +215,10 @@ struct SongTabTests {
             var kept = false
 
             // Act
-            try SongTab.putBack(tab, from: removal, in: song) { kept = true }
+            let putBack = try SongTab.putBack(tab, from: removal, in: song) { kept = true }
 
             // Assert
+            #expect(putBack == .putBack)
             #expect(kept)
             #expect(try SongTab.parts(of: tab, in: song).count == 1)
             #expect(try Self.files(in: trash.folder) == [])
@@ -239,9 +241,9 @@ struct SongTabTests {
         }
     }
 
-    /// A Trash emptied since: the journal names the tab again, which the
-    /// player says it can't read, with Import Tab Again.
-    @Test func aTabWhoseFileLeftTheTrashIsStillNamedAgain() throws {
+    /// A Trash emptied since: nothing comes back, nor is the tab named
+    /// again without its file, which the player would say it can't read.
+    @Test func aTabWhoseFileLeftTheTrashDoesntComeBack() throws {
         try inSongFolderAndTrash { song, trash in
             // Arrange
             let tab = try Self.adoptedTab(in: song)
@@ -250,10 +252,11 @@ struct SongTabTests {
             var kept = false
 
             // Act
-            try SongTab.putBack(tab, from: removal, in: song) { kept = true }
+            let putBack = try SongTab.putBack(tab, from: removal, in: song) { kept = true }
 
             // Assert
-            #expect(kept)
+            #expect(putBack == .fileGone)
+            #expect(!kept)
             #expect(try Self.files(in: song) == [])
         }
     }
