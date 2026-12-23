@@ -262,6 +262,21 @@ private func dueCardPreview(_ card: Card? = Cards.all.first) -> some View {
         .padding()
 }
 
+// The smallest deck: A Fifth Up beside G Ionian, D Ionian's two cards.
+#Preview("A fifth up: the smallest deck's end") {
+    let model = LearnModel.preview()
+    model.showView(.modes)
+    model.choose(ModalScale(home: PitchClass(7), mode: .ionian))
+    model.deck = .fifthUp
+    while case .question = model.deal.face {
+        model.showAnswer()
+        model.answer(knewIt: true)
+    }
+    return FlashCard(model: model)
+        .frame(width: 280)
+        .padding()
+}
+
 #Preview("Which Mode: a question") {
     cardPreview(.modes)
 }
