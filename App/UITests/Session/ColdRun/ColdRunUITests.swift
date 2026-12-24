@@ -4,14 +4,6 @@ import XCTest
 /// its own before them, the song's reps after (docs/design.md, *The
 /// method*).
 final class ColdRunUITests: UITestCase {
-    @MainActor
-    private func launchToday() -> XCUIApplication {
-        let app = FixtureLibrary(songs: ["Song A"]).launch()
-        XCTAssertTrue(
-            app.staticTexts["How long do you plan to practice?"].appears(within: 10))
-        return app
-    }
-
     /// The session runs the plan's cold run, the song's chord changes and
     /// the song in that order, the song's step asking for a first run, not
     /// another cold run. The order the plan makes them in is pinned by
@@ -92,21 +84,6 @@ final class ColdRunUITests: UITestCase {
         XCTAssertTrue(Self.text(Self.setUpLine, in: app).appears(within: 10), "off on coming back")
         XCTAssertFalse(Self.text(Self.keptOnLine, in: app).exists, "not said to be back on")
     }
-
-    /// What the coach says of a cold run that can count, set up as its
-    /// step began.
-    static let setUpLine =
-        "Set for today's cold run: full speed (about 120 BPM), in the band's key, with the "
-        + "song's guitar off. Play the guitar part yourself."
-
-    /// Which day it can be, said with the set-up after the song's first
-    /// cold run, whose reason says it.
-    private static let dayLine =
-        "Day 1 of 2: clean today and on another day, and you can play Song 120."
-
-    /// What it says with the guitar brought back.
-    static let keptOnLine =
-        "Guitar back on: this run is practice, and won't count toward playing the song alone."
 
     /// A cold run that can count says why and is set up; what is off says
     /// so, and Set Up for the Cold Run sets it up again, saying where Key
@@ -432,6 +409,30 @@ final class ColdRunUITests: UITestCase {
 /// What the cold run tests share: finding what is said and shown, and
 /// a song set up for its cold run.
 extension ColdRunUITests {
+    /// Song A's library, launched on Today.
+    @MainActor
+    private func launchToday() -> XCUIApplication {
+        let app = FixtureLibrary(songs: ["Song A"]).launch()
+        XCTAssertTrue(
+            app.staticTexts["How long do you plan to practice?"].appears(within: 10))
+        return app
+    }
+
+    /// What the coach says of a cold run that can count, set up as its
+    /// step began.
+    static let setUpLine =
+        "Set for today's cold run: full speed (about 120 BPM), in the band's key, with the "
+        + "song's guitar off. Play the guitar part yourself."
+
+    /// Which day it can be, said with the set-up after the song's first
+    /// cold run, whose reason says it.
+    private static let dayLine =
+        "Day 1 of 2: clean today and on another day, and you can play Song 120."
+
+    /// What it says with the guitar brought back.
+    static let keptOnLine =
+        "Guitar back on: this run is practice, and won't count toward playing the song alone."
+
     /// Opens the mixer, unless it shows.
     @MainActor
     static func showMixer(in app: XCUIApplication) {
