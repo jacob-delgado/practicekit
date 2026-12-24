@@ -207,16 +207,20 @@ jobs:
       # that can't be read either, so the limit leaves room. On 2026-12-23
       # and 24 the step, its build and launch check included, took 39
       # minutes at the median of 77 passing parts, 45 at the 90th
-      # percentile and 49 at the most, and two parts ran into the limit of
-      # 50 then, launching test after test, none hung. A test whose app
-      # hangs takes 3 more until the hang sampler ends it, and 3 more if its
-      # retry hangs too (55); and the suite grows with the app (a run's four
-      # parts took 126 to 136 minutes in all on 2026-12-20 and 21, 144 to
-      # 173 on the 24th): 65. Only a part nothing else stops runs that
-      # long: one whose window server froze stops itself within two
-      # minutes, and a test that runs past its time allowance ends its
-      # runner at 3, unretried (the UI test plan, TestPlans/UI.xctestplan,
-      # and just's ui_test_retry).
+      # percentile and 49 at the slowest that passed. The two that ran
+      # into the limit of 50 then, launching test after test, none hung,
+      # needed more: one was dealt 136 tests and had 18 or more left, some
+      # 57 minutes. Dealt by the seconds the nightly of the 24th measured
+      # (scripts/ui-test-seconds.txt), each of the four parts has 37.4
+      # minutes of tests, about 43 with its build. A test whose app hangs
+      # takes 3 more until the hang sampler ends it, and 3 more if its
+      # retry hangs too (49); and the suite grows with the app (a run's
+      # four parts took 126 to 136 minutes in all on 2026-12-20 and 21, 144
+      # to 173 on the 24th): 65, a third again. Only a part nothing else
+      # stops runs that long: one whose window server froze stops itself
+      # within two minutes, and a test that runs past its time allowance
+      # ends its runner at 3, unretried (the UI test plan,
+      # TestPlans/UI.xctestplan, and just's ui_test_retry).
       # Spotlight indexing a fresh build slowed the app's launch past
       # XCTest's limit; the runner needs no search index.
       - name: Turn off Spotlight
