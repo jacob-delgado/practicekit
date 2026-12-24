@@ -195,7 +195,7 @@ lint-swiftlint:
 lint-testshape:
     {{ testshape }} {{ test_files }}
 
-# The Unit test plan runs every package test target, and nothing else
+# The Unit test plan runs every test target of both packages, and nothing else
 lint-testplan:
     scripts/check-test-plan.sh
 

@@ -22,5 +22,10 @@ transforms on Accelerate in place of `fft.c` (NOTICE).
   after.** Encoders run on several threads at once; everything else is on the
   caller's stack.
 - **`just test-lame` checks the change against the exact transform, and
-  `fft.c` too** (`Tests/`). `FFTComparison` builds `fft.c` under other
-  names: a target only the tests use, in no product.
+  `fft.c` too** (`Tests/`), as ⌘U does: the Unit plan runs LAME's tests.
+  `FFTComparison` builds `fft.c` under other names: a target only the tests
+  use, in no product. Xcode's Debug build for testing links `AccelerateFFT`
+  into `LAME.framework` and into the test bundle as an object, not as a
+  framework of its own (checked 2026-12-24); a target outside the tests that
+  used `AccelerateFFT` or `CLAME` directly could change that
+  (ARCHITECTURE.md, the LAME entry), so check the products again.

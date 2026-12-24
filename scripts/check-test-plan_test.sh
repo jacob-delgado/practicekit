@@ -13,16 +13,24 @@ readonly check="${here}/check-test-plan.sh"
 source "${here}/lib/testing.sh"
 
 # fake_swift writes a stand-in whose `package dump-package` prints a manifest
-# with a library target and the given test targets, and prints its path.
+# with a library target and the given test targets, and prints its path. A
+# test target is PracticeKit's, or LAME's when given as Packages/LAME:<name>;
+# the stand-in prints the manifest of the package its --package-path names.
 #   fake_swift <name> [test-target...]
 fake_swift() {
-  local path="${workdir}/$1-swift" targets='{"name": "Library", "type": "regular"}'
+  local path="${workdir}/$1-swift" kit='{"name": "Library", "type": "regular"}'
+  local lame="${kit}" target
   shift
-  local target
   for target in "$@"; do
-    targets+=", {\"name\": \"${target}\", \"type\": \"test\"}"
+    case "${target}" in
+      "${lame_package}:"*) lame+=", {\"name\": \"${target#*:}\", \"type\": \"test\"}" ;;
+      *) kit+=", {\"name\": \"${target}\", \"type\": \"test\"}" ;;
+    esac
   done
-  printf '#!/usr/bin/env bash\ncat <<'"'"'JSON'"'"'\n{"targets": [%s]}\nJSON\n' "${targets}" >"${path}"
+  printf '{"targets": [%s]}\n' "${kit}" >"${path}.kit.json"
+  printf '{"targets": [%s]}\n' "${lame}" >"${path}.lame.json"
+  printf "#!/usr/bin/env bash\ncase \"\$*\" in\n  *\"%s \"*) cat \"%s\" ;;\n  *) cat \"%s\" ;;\nesac\n" \
+    "${lame_package}" "${path}.lame.json" "${path}.kit.json" >"${path}"
   chmod +x "${path}"
   printf '%s\n' "${path}"
 }
@@ -54,10 +62,22 @@ expect() {
 }
 
 readonly package="Packages/PracticeKit"
+readonly lame_package="Packages/LAME"
 
 expect pass "the plan runs every test target" "runs all 2 test targets" \
   "$(planned_root every "${package}:AudioTests" "${package}:TheoryTests")" \
   "$(fake_swift every AudioTests TheoryTests)"
+expect pass "the plan runs every test target of both packages" "runs all 3 test targets" \
+  "$(planned_root both "${package}:AudioTests" "${package}:TheoryTests" "${lame_package}:FFTTests")" \
+  "$(fake_swift both AudioTests TheoryTests "${lame_package}:FFTTests")"
+expect fail "a test target of LAME is left out" \
+  "FFTTests is a test target of Packages/LAME that the Unit plan leaves out" \
+  "$(planned_root lame-missing "${package}:AudioTests")" \
+  "$(fake_swift lame-missing AudioTests "${lame_package}:FFTTests")"
+expect fail "a test target of LAME planned as PracticeKit's" \
+  "the Unit plan names FFTTests, which is no test target of Packages/PracticeKit" \
+  "$(planned_root lame-as-kit "${package}:AudioTests" "${package}:FFTTests")" \
+  "$(fake_swift lame-as-kit AudioTests "${lame_package}:FFTTests")"
 expect fail "a test target is left out" \
   "TheoryTests is a test target of Packages/PracticeKit that the Unit plan leaves out" \
   "$(planned_root missing "${package}:AudioTests")" \
@@ -96,8 +116,8 @@ expect fail "the plan leaves out the tests of a tag" \
 expect pass "a target the plan runs in parallel is run whole" "runs all 2 test targets" \
   "$(planned_root parallel "${package}:AudioTests|\"parallelizable\": true" "${package}:TheoryTests")" \
   "$(fake_swift parallel AudioTests TheoryTests)"
-expect fail "a package without test targets measures nothing" \
-  "Packages/PracticeKit has no test targets" \
+expect fail "packages without test targets measure nothing" \
+  "Packages/PracticeKit and Packages/LAME have no test targets" \
   "$(planned_root none)" "$(fake_swift none)"
 expect fail "no plan" "no TestPlans/Unit.xctestplan" \
   "${workdir}" "$(fake_swift noplan AudioTests)"
