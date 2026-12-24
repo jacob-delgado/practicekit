@@ -1,0 +1,176 @@
+import Foundation
+import SwiftData
+import Testing
+
+/// A shelf and its books, each book's shelf required: the shape of the
+/// journal's parents and their child rows.
+@Model
+final class RollbackShelf {
+    var name: String
+    @Relationship(deleteRule: .cascade, inverse: \RollbackBook.shelf)
+    var books: [RollbackBook]? = []
+
+    init(name: String) { self.name = name }
+
+    /// Its books' numbers, as held in hand.
+    var numbers: [Int] { (books ?? []).map(\.number).sorted() }
+}
+
+/// A book on a ``RollbackShelf``.
+@Model
+final class RollbackBook {
+    var number: Int = 0
+    var shelf: RollbackShelf
+
+    init(number: Int, shelf: RollbackShelf) {
+        self.number = number
+        self.shelf = shelf
+    }
+}
+
+/// A lock whose keys require it: its delete leaves them with none, a
+/// save the store refuses as invalid.
+@Model
+final class RollbackLock {
+    var name: String
+    @Relationship(deleteRule: .nullify, inverse: \RollbackKey.lock)
+    var keys: [RollbackKey]? = []
+
+    init(name: String) { self.name = name }
+}
+
+/// A key of a ``RollbackLock``.
+@Model
+final class RollbackKey {
+    var lock: RollbackLock
+
+    init(lock: RollbackLock) { self.lock = lock }
+}
+
+/// A writing context, autosave off as the journal's is, holding a saved
+/// shelf of books and a saved lock with its key.
+@MainActor
+struct RollbackLab {
+    let container: ModelContainer
+    let context: ModelContext
+    let shelf: RollbackShelf
+
+    init(books: [Int]) throws {
+        container = try ModelContainer(
+            for: RollbackShelf.self, RollbackBook.self, RollbackLock.self, RollbackKey.self,
+            configurations: ModelConfiguration(isStoredInMemoryOnly: true))
+        context = ModelContext(container)
+        context.autosaveEnabled = false
+        shelf = RollbackShelf(name: "shelf")
+        context.insert(shelf)
+        for number in books { context.insert(RollbackBook(number: number, shelf: shelf)) }
+        let lock = RollbackLock(name: "lock")
+        context.insert(lock)
+        context.insert(RollbackKey(lock: lock))
+        try context.save()
+    }
+
+    /// The book numbered `number` on the shelf.
+    func book(_ number: Int) throws -> RollbackBook {
+        try #require(shelf.books?.first { $0.number == number })
+    }
+
+    /// Deletes the lock and saves: the error the store refused it with.
+    @discardableResult
+    func saveRefused() throws -> any Error {
+        context.delete(try #require(try context.fetch(FetchDescriptor<RollbackLock>()).first))
+        return try #require(throws: (any Error).self) { try context.save() }
+    }
+
+    /// Fetches the shelf by its identifier, as the journal's rollback
+    /// fetches a parent.
+    func fetchShelf() throws {
+        let id = shelf.persistentModelID
+        var descriptor = FetchDescriptor<RollbackShelf>(
+            predicate: #Predicate { $0.persistentModelID == id })
+        descriptor.fetchLimit = 1
+        #expect(try context.fetch(descriptor).first === shelf)
+    }
+
+    /// The books' numbers a fresh context reads from the store.
+    func stored() throws -> [Int] {
+        try ModelContext(container).fetch(FetchDescriptor<RollbackBook>()).map(\.number).sorted()
+    }
+}
+
+/// What the journal's rollback (`rollBack()`) asks of SwiftData, in a
+/// store of its own: the error a save refused as invalid throws, the
+/// write's rows still pending once it is refused, and a fetch of their
+/// parent leaving its books as stored. On macOS 27.0.x the rollback
+/// alone leaves the parent's books wrong in hand; the fetch mends them.
+@MainActor
+struct SwiftDataRollbackTests {
+    @Test func aSaveThatLeavesARequiredLinkEmptyIsRefusedAsInvalid() throws {
+        // Arrange
+        let lab = try RollbackLab(books: [1])
+
+        // Act
+        let refusal = try lab.saveRefused()
+
+        // Assert
+        #expect(SwiftDataError.modelValidationFailure ~= refusal)
+    }
+
+    @Test func anInsertTheStoreRefusedIsPendingUntilTheRollback() throws {
+        // Arrange
+        let lab = try RollbackLab(books: [1])
+        let book = RollbackBook(number: 2, shelf: lab.shelf)
+        lab.context.insert(book)
+
+        // Act
+        try lab.saveRefused()
+
+        // Assert
+        #expect(lab.context.insertedModelsArray.contains { $0 === book })
+    }
+
+    @Test func aParentFetchedAfterARefusedInsertHoldsItsBooksAsStored() throws {
+        // Arrange
+        let lab = try RollbackLab(books: [1])
+        lab.context.insert(RollbackBook(number: 2, shelf: lab.shelf))
+        try lab.saveRefused()
+
+        // Act
+        lab.context.rollback()
+        try lab.fetchShelf()
+
+        // Assert
+        #expect(lab.shelf.numbers == [1])
+        #expect(try lab.stored() == [1])
+    }
+
+    @Test func aDeleteTheStoreRefusedIsPendingUntilTheRollback() throws {
+        // Arrange
+        let lab = try RollbackLab(books: [1, 2])
+        let book = try lab.book(2)
+        lab.context.delete(book)
+
+        // Act
+        try lab.saveRefused()
+
+        // Assert
+        #expect(lab.context.deletedModelsArray.contains { $0 === book })
+    }
+
+    @Test func aParentFetchedAfterARefusedDeleteHoldsItsBooksAsStored() throws {
+        // Arrange
+        let lab = try RollbackLab(books: [1, 2])
+        lab.context.delete(try lab.book(2))
+        try lab.saveRefused()
+
+        // Act
+        lab.context.rollback()
+        try lab.fetchShelf()
+        lab.shelf.name = "renamed"
+        try lab.context.save()
+
+        // Assert
+        #expect(lab.shelf.numbers == [1, 2])
+        #expect(try lab.stored() == [1, 2])
+    }
+}
