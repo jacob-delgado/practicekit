@@ -156,7 +156,7 @@ struct ImportRow: View {
             Group {
                 switch item.again {
                 case .separateAgain:
-                    Button("Separate Again") { isAskingToReplace = true }
+                    Button("Separate Again…") { isAskingToReplace = true }
                         .help("Makes this song's instrument tracks again from this file")
                 case .importAgain:
                     Button("Import Again") {

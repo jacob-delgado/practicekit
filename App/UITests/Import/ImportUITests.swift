@@ -26,7 +26,7 @@ final class ImportUITests: UITestCase {
         )
         XCTAssertTrue(found.firstMatch.appears(within: 5), "what analysis found, in tune")
         XCTAssertFalse(
-            queue.buttons["Import Again"].exists || queue.buttons["Separate Again"].exists,
+            queue.buttons["Import Again"].exists || queue.buttons["Separate Again…"].exists,
             "no Import Again for a song just imported")
 
         // Act: its drums on their own
@@ -69,7 +69,7 @@ final class ImportUITests: UITestCase {
             "New Song found in the library")
 
         // Act: asked, then cancelled
-        queue.buttons["Separate Again"].click()
+        queue.buttons["Separate Again…"].click()
         let asked = app.sheets.staticTexts["Separate “New Song” again?"].appears(within: 5)
         app.sheets.buttons["Cancel"].click()
 
@@ -79,7 +79,7 @@ final class ImportUITests: UITestCase {
         XCTAssertTrue(queue.staticTexts["Already in your library"].exists, "left as it was")
 
         // Act: asked again, and confirmed
-        queue.buttons["Separate Again"].click()
+        queue.buttons["Separate Again…"].click()
         let replace = app.sheets.buttons["Separate Again"]
         XCTAssertTrue(replace.appears(within: 5), "asked again")
         replace.click()
@@ -318,7 +318,7 @@ final class ImportUITests: UITestCase {
         XCTAssertTrue(
             app.staticTexts["Separate “Song One” again?"].appears(within: 5), "asked first")
         XCTAssertTrue(
-            second.importQueue.buttons["Separate Again"].exists, "the row now Separate Again")
+            second.importQueue.buttons["Separate Again…"].exists, "the row now Separate Again")
     }
 
     @MainActor
