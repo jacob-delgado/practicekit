@@ -13,8 +13,9 @@
 #   as a static link or mergeable libraries would;
 # - LAME.framework computes its FFTs with Accelerate, calling
 #   vDSP_DFT_Execute, in place of LAME's fft.c, which may fall under the
-#   GPL, and doesn't define fht_SSE2, fft.c's transform in SSE: an update
-#   of LAME that brought either back in place of AccelerateFFT would show;
+#   GPL, and doesn't define fht_SSE2, fft.c's transform in SSE, in any of
+#   its slices: an update of LAME that brought either back in place of
+#   AccelerateFFT would show;
 # - no binary in the app carries code-coverage instrumentation (an
 #   __LLVM_COV segment, an __llvm_prf_* section or the profile runtime),
 #   which counts every call the app makes and may write a profile when it
@@ -92,22 +93,30 @@ check_lame_is_its_own_library() {
 }
 
 # check_lame_ffts refuses a LAME.framework whose FFTs may be fft.c's: one
-# that doesn't call vDSP_DFT_Execute, as AccelerateFFT does, or defines
-# fht_SSE2. A symbol imported or exported survives stripping, as fft.c's
-# own fht, a static function, wouldn't, and loading Accelerate alone
-# would say nothing of who uses it. A LAME nm can't read was refused
-# above, as not LAME.
+# with a slice that doesn't call vDSP_DFT_Execute, as AccelerateFFT does,
+# or that defines fht_SSE2. Each slice is read in turn, as nm alone reads
+# only the Mac's own, and fht_SSE2, SSE code, could only be in an x86_64
+# one. A symbol imported or exported survives stripping, as fft.c's own
+# fht, a static function, wouldn't; but were LAME to export only lame.h's
+# functions (an exports list, hidden visibility), fht_SSE2 would be local
+# and stripped, and the second check would see nothing. Loading Accelerate
+# alone would say nothing of who uses it. A LAME lipo can't read was
+# refused above, as not LAME.
 check_lame_ffts() {
-  local imports exports
+  local listed architectures architecture imports exports
   [[ -f "${lame}" ]] || return 0
-  imports="$(xcrun nm -u -j "${lame}" 2>/dev/null)" || return 0
-  exports="$(xcrun nm -U -j "${lame}")"
-  if ! grep -q -x '_vDSP_DFT_Execute' <<<"${imports}"; then
-    refuse "LAME.framework doesn't compute its FFTs with Accelerate's vDSP_DFT_Execute, so they may be LAME's fft.c, which may fall under the GPL and mustn't ship (NOTICE)"
-  fi
-  if grep -q -x '_fht_SSE2' <<<"${exports}"; then
-    refuse "LAME.framework defines fht_SSE2, fft.c's transform in SSE, which may fall under the GPL and mustn't ship (NOTICE)"
-  fi
+  listed="$(xcrun lipo -archs "${lame}" 2>/dev/null)" || return 0
+  read -r -a architectures <<<"${listed}"
+  for architecture in "${architectures[@]}"; do
+    imports="$(xcrun nm -arch "${architecture}" -u -j "${lame}")"
+    exports="$(xcrun nm -arch "${architecture}" -U -j "${lame}")"
+    if ! grep -q -x '_vDSP_DFT_Execute' <<<"${imports}"; then
+      refuse "LAME.framework doesn't compute its FFTs with Accelerate's vDSP_DFT_Execute for ${architecture}, so they may be LAME's fft.c, which may fall under the GPL and mustn't ship (NOTICE)"
+    fi
+    if grep -q -x '_fht_SSE2' <<<"${exports}"; then
+      refuse "LAME.framework defines fht_SSE2 for ${architecture}, fft.c's transform in SSE, which may fall under the GPL and mustn't ship (NOTICE)"
+    fi
+  done
 }
 
 # check_binary refuses a binary with coverage instrumentation, or with

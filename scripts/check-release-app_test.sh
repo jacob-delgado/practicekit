@@ -18,12 +18,20 @@ readonly parts="${workdir}/parts"
 readonly coverage=(-fprofile-instr-generate -fcoverage-mapping)
 # The app's LAME computes its FFTs with Accelerate's vDSP_DFT_Execute.
 readonly accelerate=(-framework Accelerate)
+# A universal LAME: fht_SSE2 is SSE code, so only an x86_64 slice could
+# hold it, and nm reads only the Mac's own slice unless asked.
+readonly universal=(-arch arm64 -arch x86_64)
 readonly lame_notice='LAME, copyright &copy; 1998&ndash;2017 the LAME project'
 mkdir -p "${parts}"
 printf 'int lame_init(void) { return 0; }\n' >"${parts}/lame.c"
 printf '%s\n' 'void vDSP_DFT_Execute(const void *, const float *, const float *, float *, float *);' \
   'void fft_long(void) { vDSP_DFT_Execute(0, 0, 0, 0, 0); }' >"${parts}/fft.c"
 printf 'void fht_SSE2(float *fz, int n) { (void)fz; (void)n; }\n' >"${parts}/fht.c"
+printf '%s\n' '#ifdef __x86_64__' 'void fht_SSE2(float *fz, int n) { (void)fz; (void)n; }' '#endif' \
+  >"${parts}/fht-x86.c"
+printf '%s\n' 'void vDSP_DFT_Execute(const void *, const float *, const float *, float *, float *);' \
+  '#ifndef __x86_64__' 'void fft_long(void) { vDSP_DFT_Execute(0, 0, 0, 0, 0); }' '#endif' \
+  >"${parts}/fft-not-x86.c"
 printf 'int lame_init(void);\nint main(void) { return lame_init(); }\n' >"${parts}/main.c"
 xcrun clang -dynamiclib -install_name @rpath/LAME.framework/Versions/A/LAME \
   "${accelerate[@]}" -o "${parts}/LAME" "${parts}/lame.c" "${parts}/fft.c"
@@ -35,6 +43,12 @@ xcrun clang -dynamiclib -install_name @rpath/LAME.framework/Versions/A/LAME \
   "${accelerate[@]}" -o "${parts}/LAME-loading-only" "${parts}/lame.c"
 xcrun clang -dynamiclib -install_name @rpath/LAME.framework/Versions/A/LAME \
   "${accelerate[@]}" -o "${parts}/LAME-fht" "${parts}/lame.c" "${parts}/fft.c" "${parts}/fht.c"
+xcrun clang -dynamiclib -install_name @rpath/LAME.framework/Versions/A/LAME "${universal[@]}" \
+  "${accelerate[@]}" -o "${parts}/LAME-universal" "${parts}/lame.c" "${parts}/fft.c"
+xcrun clang -dynamiclib -install_name @rpath/LAME.framework/Versions/A/LAME "${universal[@]}" \
+  "${accelerate[@]}" -o "${parts}/LAME-fht-x86" "${parts}/lame.c" "${parts}/fft.c" "${parts}/fht-x86.c"
+xcrun clang -dynamiclib -install_name @rpath/LAME.framework/Versions/A/LAME "${universal[@]}" \
+  "${accelerate[@]}" -o "${parts}/LAME-own-fft-x86" "${parts}/lame.c" "${parts}/fft-not-x86.c"
 xcrun clang -o "${parts}/linked" "${parts}/main.c" "${parts}/LAME"
 xcrun clang "${coverage[@]}" -o "${parts}/covered" "${parts}/main.c" "${parts}/LAME"
 xcrun clang -o "${parts}/static" "${parts}/main.c" "${parts}/lame.c"
@@ -92,6 +106,9 @@ not_lame="$(app not-lame linked not-LAME)"
 own_fft="$(app own-fft linked LAME-own-fft)"
 loading_only="$(app loading-only linked LAME-loading-only)"
 fht="$(app fht linked LAME-fht)"
+universal_lame="$(app universal linked LAME-universal)"
+fht_x86="$(app fht-x86 linked LAME-fht-x86)"
+own_fft_x86="$(app own-fft-x86 linked LAME-own-fft-x86)"
 text_lame="$(app text-lame linked text)"
 text_only="$(app text-only text LAME)"
 rm -r "${text_only}/Contents/Frameworks"
@@ -168,6 +185,8 @@ expect_output 2 "a source-packages folder without checkouts" "holds no package c
   "${script}" "${shipped}" "${workdir}"
 expect_output pass "an app that ships as its NOTICE says" "ships LAME as its own library" \
   "${script}" "${shipped}"
+expect_output pass "an app with a universal LAME, every slice on Accelerate" \
+  "ships LAME as its own library" "${script}" "${universal_lame}"
 expect_output fail "LAME linked into the executable" "Contents/MacOS/Test defines LAME's functions" \
   "${script}" "${static}"
 expect_output fail "no LAME.framework" "no LAME.framework in Contents/Frameworks" \
@@ -187,6 +206,11 @@ expect_output fail "a LAME.framework that loads Accelerate but computes no FFT t
   "${script}" "${loading_only}"
 expect_output fail "a LAME.framework with fht_SSE2, fft.c's transform in SSE" \
   "LAME.framework defines fht_SSE2" "${script}" "${fht}"
+expect_output fail "a universal LAME.framework whose x86_64 code alone has fht_SSE2" \
+  "LAME.framework defines fht_SSE2 for x86_64" "${script}" "${fht_x86}"
+expect_output fail "a universal LAME.framework whose x86_64 code alone has its own FFTs" \
+  "LAME.framework doesn't compute its FFTs with Accelerate's vDSP_DFT_Execute for x86_64" \
+  "${script}" "${own_fft_x86}"
 expect_output fail "an app with no binary" "no binary found in ${text_only}" "${script}" "${text_only}"
 expect_output fail "LAME's functions in a second framework" \
   "Contents/Frameworks/Other.framework/Versions/A/Other defines LAME's functions" \
