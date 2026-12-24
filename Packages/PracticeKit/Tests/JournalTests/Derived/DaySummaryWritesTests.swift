@@ -258,3 +258,90 @@ struct DaySummaryWritesTests {
         }
     }
 }
+
+extension DaySummaryWritesTests {
+    /// Sam's session on Song A whose second step reviews Song B, with no
+    /// reps yet.
+    private static func songAThenAReviewOfSongB(in journal: Journal) throws -> PracticeSession {
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        return try journal.startSession(
+            for: sam, song: songA,
+            steps: [
+                SessionStep.Plan(step: .song, minutes: 5),
+                SessionStep.Plan(step: .review, minutes: 5, item: .song(songB)),
+            ],
+            at: noon, calendar: DaySummaryFixture.calendar)
+    }
+
+    /// A rating whose write was rolled back, and never tried again, runs
+    /// no song through on its day once the session ends, which summarizes
+    /// the song the session played.
+    @Test func aRatingRolledBackRunsNoSongThroughOnItsDay() throws {
+        // Arrange: Song A played clean at 90, then Song B's run reviewed,
+        // its rating's save refused
+        let store = RefusingStore()
+        let journal = try store.journal()
+        try journal.know(songA, songB)
+        let session = try Self.songAThenAReviewOfSongB(in: journal)
+        let song = try #require(session.orderedSteps.first)
+        let review = try #require(session.orderedSteps.last)
+        try journal.recordRep(
+            clean: true, coldRun: false, tempo: .song(atBPM: 90), in: song, at: Self.noon + 30)
+        try journal.recordRep(
+            clean: true, coldRun: false, tempo: .song(atBPM: 90), in: review, at: Self.noon + 60)
+        store.refusing {
+            try journal.keepRunThrough(
+                ReviewRun.Rating(kind: .review, ending: .clean), ofRunAt: Self.noon + 60,
+                in: review)
+        }
+
+        // Act
+        try DaySummaryFixture.end(session, in: journal)
+
+        // Assert: Song A's day alone
+        let summaries = try journal.daySummaries(of: session.person, days: Self.day...Self.day)
+        #expect(
+            summaries.songs == [
+                SongDayKey(song: songA, day: Self.day): SongDayFacts(
+                    practiced: true, fastestSpeed: 0.9, bestSpeed: 0.9, lastSpeed: 0.9)
+            ])
+        #expect(try journal.invariantViolations() == [])
+    }
+
+    /// A rating rolled back after its session ended runs no song through
+    /// when a rep kept in the session after it folds the day, reading the
+    /// session as it is in hand.
+    @Test func aRatingRolledBackRunsNoSongThroughWhenItsSessionGrows() throws {
+        // Arrange: Song A played clean at 80 and Song B's run reviewed, the
+        // session ended, then the run's rating refused
+        let store = RefusingStore()
+        let journal = try store.journal()
+        try journal.know(songA, songB)
+        let session = try Self.songAThenAReviewOfSongB(in: journal)
+        let song = try #require(session.orderedSteps.first)
+        let review = try #require(session.orderedSteps.last)
+        try journal.recordRep(
+            clean: true, coldRun: false, tempo: .song(atBPM: 80), in: song, at: Self.noon + 10)
+        try journal.recordRep(
+            clean: true, coldRun: false, tempo: .song(atBPM: 90), in: review, at: Self.noon + 60)
+        try DaySummaryFixture.end(session, in: journal)
+        store.refusing {
+            try journal.keepRunThrough(
+                ReviewRun.Rating(kind: .review, ending: .clean), ofRunAt: Self.noon + 60,
+                in: review)
+        }
+
+        // Act: a rep at 90 kept in Song A's step, played before the end
+        try journal.recordRep(
+            clean: true, coldRun: false, tempo: .song(atBPM: 90), in: song, at: Self.noon + 20)
+
+        // Assert: Song A's day folded afresh, Song B's not run through
+        let summaries = try journal.daySummaries(of: session.person, days: Self.day...Self.day)
+        #expect(
+            summaries.songs == [
+                SongDayKey(song: songA, day: Self.day): SongDayFacts(
+                    practiced: true, fastestSpeed: 0.9, bestSpeed: 0.9, lastSpeed: 0.9)
+            ])
+        #expect(try journal.invariantViolations() == [])
+    }
+}

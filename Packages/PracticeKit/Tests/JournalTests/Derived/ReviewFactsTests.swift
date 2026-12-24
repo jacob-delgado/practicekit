@@ -360,3 +360,40 @@ struct ReviewFactsTests {
         #expect(violations.map(\.rule) == broken.rules)
     }
 }
+
+extension ReviewFactsTests {
+    /// A rating whose write was rolled back, and never tried again,
+    /// counts no review once its session ends: the review rated before it
+    /// is the last.
+    @Test func aRatingRolledBackCountsNoReview() throws {
+        // Arrange: two reviews of Song B, the first rated clean, the
+        // second's stopped rating refused
+        let store = RefusingStore()
+        let journal = try store.journal()
+        try journal.know(songA, songB)
+        let sam = try Self.samWithSongBLearned(in: journal)
+        let review = SessionStep.Plan(step: .review, minutes: 5, item: .song(songB))
+        let session = try journal.startSession(
+            for: sam, song: songA, steps: [review, review], at: Self.noon,
+            calendar: DaySummaryFixture.calendar)
+        let first = try #require(session.orderedSteps.first)
+        let second = try #require(session.orderedSteps.last)
+        try journal.recordRep(
+            clean: true, coldRun: false, tempo: .song(atBPM: 90), in: first, at: Self.noon + 60)
+        try journal.keepRunThrough(Self.whole(.clean), ofRunAt: Self.noon + 60, in: first)
+        try journal.recordRep(
+            clean: false, coldRun: false, tempo: .song(atBPM: 90), in: second,
+            at: Self.noon + 120)
+        store.refusing {
+            try journal.keepRunThrough(Self.whole(.stopped), ofRunAt: Self.noon + 120, in: second)
+        }
+
+        // Act
+        try Self.end(session, in: journal)
+
+        // Assert
+        #expect(
+            try journal.reviewFacts(of: sam)[songB]
+                == ReviewFacts(lastWholeReviewAt: Self.noon + 60, stoppedInARow: 0))
+    }
+}
