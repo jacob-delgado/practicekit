@@ -11,9 +11,10 @@
 #   LAME.framework, the app's executable loads it by its install name, and no
 #   other binary in the app defines LAME's functions (`_lame_*`, `_id3tag_*`),
 #   as a static link or mergeable libraries would;
-# - LAME.framework loads Accelerate, which computes its FFTs in place of
-#   LAME's fft.c, which may fall under the GPL: an update of LAME that
-#   brought fft.c back in place of AccelerateFFT would load nothing else;
+# - LAME.framework computes its FFTs with Accelerate, calling
+#   vDSP_DFT_Execute, in place of LAME's fft.c, which may fall under the
+#   GPL, and doesn't define fht_SSE2, fft.c's transform in SSE: an update
+#   of LAME that brought either back in place of AccelerateFFT would show;
 # - no binary in the app carries code-coverage instrumentation (an
 #   __LLVM_COV segment, an __llvm_prf_* section or the profile runtime),
 #   which counts every call the app makes and may write a profile when it
@@ -55,7 +56,6 @@ if [[ ! -f "${executable}" ]]; then
 fi
 readonly lame="${app}/Contents/Frameworks/LAME.framework/Versions/A/LAME"
 readonly lame_install_name="@rpath/LAME.framework/Versions/A/LAME"
-readonly accelerate="/System/Library/Frameworks/Accelerate.framework/Versions/A/Accelerate"
 readonly resources="${app}/Contents/Resources"
 # LAME's copyright notice as the credits give it: a year span, then its
 # holders, the LAME project among them. LGPL section 6 asks for it.
@@ -91,14 +91,22 @@ check_lame_is_its_own_library() {
   fi
 }
 
-# check_lame_ffts refuses a LAME.framework that doesn't load Accelerate,
-# so doesn't compute its FFTs there.
+# check_lame_ffts refuses a LAME.framework whose FFTs may be fft.c's: one
+# that doesn't call vDSP_DFT_Execute, as AccelerateFFT does, or defines
+# fht_SSE2. A symbol imported or exported survives stripping, as fft.c's
+# own fht, a static function, wouldn't, and loading Accelerate alone
+# would say nothing of who uses it. A LAME nm can't read was refused
+# above, as not LAME.
 check_lame_ffts() {
-  local libraries
+  local imports exports
   [[ -f "${lame}" ]] || return 0
-  libraries="$(xcrun otool -L "${lame}")" || libraries=""
-  if ! grep -q -F "	${accelerate} (" <<<"${libraries}"; then
-    refuse "LAME.framework doesn't load Accelerate, so its FFTs may be LAME's fft.c, which may fall under the GPL and mustn't ship (NOTICE)"
+  imports="$(xcrun nm -u -j "${lame}" 2>/dev/null)" || return 0
+  exports="$(xcrun nm -U -j "${lame}")"
+  if ! grep -q -x '_vDSP_DFT_Execute' <<<"${imports}"; then
+    refuse "LAME.framework doesn't compute its FFTs with Accelerate's vDSP_DFT_Execute, so they may be LAME's fft.c, which may fall under the GPL and mustn't ship (NOTICE)"
+  fi
+  if grep -q -x '_fht_SSE2' <<<"${exports}"; then
+    refuse "LAME.framework defines fht_SSE2, fft.c's transform in SSE, which may fall under the GPL and mustn't ship (NOTICE)"
   fi
 }
 
