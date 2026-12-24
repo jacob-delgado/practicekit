@@ -100,9 +100,11 @@ struct RollbackLab {
 
 /// What the journal's rollback (`rollBack()`) asks of SwiftData, in a
 /// store of its own: the error a save refused as invalid throws, the
-/// write's rows still pending once it is refused, and a fetch of their
-/// parent leaving its books as stored. On macOS 27.0.x the rollback
-/// alone leaves the parent's books wrong in hand; the fetch mends them.
+/// write's rows still pending once it is refused, a row inserted and
+/// deleted in the write pending only as its parent's change, and a
+/// fetch of the parent leaving its books as stored. On macOS 27.0.x the
+/// rollback alone leaves the parent's books wrong in hand; the fetch
+/// mends them.
 @MainActor
 struct SwiftDataRollbackTests {
     @Test func aSaveThatLeavesARequiredLinkEmptyIsRefusedAsInvalid() throws {
@@ -161,6 +163,41 @@ struct SwiftDataRollbackTests {
         // Arrange
         let lab = try RollbackLab(books: [1, 2])
         lab.context.delete(try lab.book(2))
+        try lab.saveRefused()
+
+        // Act
+        lab.context.rollback()
+        try lab.fetchShelf()
+        lab.shelf.name = "renamed"
+        try lab.context.save()
+
+        // Assert
+        #expect(lab.shelf.numbers == [1, 2])
+        #expect(try lab.stored() == [1, 2])
+    }
+
+    @Test func aRowInsertedAndDeletedBeforeARefusedSaveIsPendingAsItsParentsChange() throws {
+        // Arrange
+        let lab = try RollbackLab(books: [1, 2])
+        let book = RollbackBook(number: 3, shelf: lab.shelf)
+        lab.context.insert(book)
+        lab.context.delete(book)
+
+        // Act
+        try lab.saveRefused()
+
+        // Assert
+        #expect(!lab.context.insertedModelsArray.contains { $0 === book })
+        #expect(!lab.context.deletedModelsArray.contains { $0 === book })
+        #expect(lab.context.changedModelsArray.contains { $0 === lab.shelf })
+    }
+
+    @Test func aParentFetchedAfterARowInsertedAndDeletedHoldsItsBooksAsStored() throws {
+        // Arrange: book 3 inserted and deleted, then the save refused
+        let lab = try RollbackLab(books: [1, 2])
+        let book = RollbackBook(number: 3, shelf: lab.shelf)
+        lab.context.insert(book)
+        lab.context.delete(book)
         try lab.saveRefused()
 
         // Act
