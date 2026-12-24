@@ -3,7 +3,8 @@ import XCTest
 /// Two songs, a window each, and one click heard at a time: the bar of a
 /// window whose song's own click is held for another's shows and stops
 /// the click heard, and the Metronome window starts the click of the song
-/// in the window last in front.
+/// in the window last in front. A window with no song shows the click
+/// beside it, its tempo in the display too.
 final class TwoWindowClickUITests: UITestCase {
     /// A screen wide enough for the bar to show the click in full.
     private static let wide = "1600x1000"
@@ -106,5 +107,42 @@ final class TwoWindowClickUITests: UITestCase {
         XCTAssertTrue(bar(in: long).buttons["Stop the Click"].appears(within: 5))
         XCTAssertEqual(songClick(in: long).value as? Int, 1)
         XCTAssertEqual(songClick(in: other).value as? Int, 0)
+    }
+
+    /// A window with no song shows, in its display, the tempo of the click
+    /// beside it, another window's song's own, as its click does: one
+    /// tempo on the bar.
+    ///
+    /// The only check that the display takes its tempo from the click
+    /// the bar holds (`BarDisplay`, making `Click` as `ClickControls`
+    /// does); ClickOwnersTwoWindowsTests pins which song that is.
+    @MainActor
+    func testAWindowWithoutASongShowsTheTempoOfTheClickBesideIt() throws {
+        // Arrange: Song Long 120 open, its beats found, then a second
+        // window, with no song
+        let app = FixtureLibrary(songs: ["Song Long 120"], screen: Self.wide).launch()
+        app.outlines["Songs"].staticTexts["Song Long 120"].click()
+        XCTAssertTrue(
+            songClick(in: window(app, showing: "Song Long 120")).appears(within: 30),
+            "the song's beats found")
+        app.typeKey("n", modifierFlags: .command)
+        XCTAssertTrue(app.windows.element(boundBy: 1).appears(within: 10), "a second window")
+        let withoutASong = bar(in: app.windows.element(boundBy: 0))
+        let start = withoutASong.buttons["Start the Click"]
+        XCTAssertTrue(start.appears(within: 5), "the second window's click")
+
+        // Act
+        start.click()
+
+        // Assert: the song's own click heard, its tempo in the display too
+        XCTAssertTrue(
+            withoutASong.buttons["Click: about 120 BPM"].appears(within: 5),
+            "the click beside the window, the song's own")
+        let shown = "(?s).*Click at about 120 BPM.*"
+        XCTAssertTrue(
+            withoutASong.descendants(matching: .any).matching(
+                NSPredicate(format: "label MATCHES %@ OR value MATCHES %@", shown, shown)
+            ).firstMatch.appears(within: 5),
+            "the display shows the tempo of the click beside it")
     }
 }

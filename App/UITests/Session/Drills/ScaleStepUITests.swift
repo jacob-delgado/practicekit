@@ -42,7 +42,8 @@ final class ScaleStepUITests: UITestCase {
         // Act: five clean runs
         for _ in 0..<5 { app.typeKey(.return, modifierFlags: []) }
 
-        // Assert: the first part passed today; the next, and the click, at 60
+        // Assert: the first part passed today; the next, the click, and
+        // the display's BPM, with no song open, at 60
         let second = app.descendants(matching: .any)[
             "Now: Up and down, two notes per click at 60 BPM. 5 clean in a row to go."]
         XCTAssertTrue(second.appears(within: 5))
@@ -50,9 +51,15 @@ final class ScaleStepUITests: UITestCase {
             app.descendants(matching: .any)[
                 "Passed today: Up and down, one note per click at 80 BPM."
             ].exists)
+        let bar = app.groups["PlayerBar"]
+        XCTAssertTrue(click(in: bar, saying: "Click: 60 BPM").exists, "the click at the part's 60")
+        let displayAt60 = "(?s)Step .*\\b60,? BPM.*"
         XCTAssertTrue(
-            click(in: app.groups["PlayerBar"], saying: "Click: 60 BPM").exists,
-            "the click at the part's 60")
+            bar.descendants(matching: .any).matching(
+                NSPredicate(
+                    format: "label MATCHES %@ OR value MATCHES %@", displayAt60, displayAt60)
+            ).firstMatch.appears(within: 5),
+            "the display's BPM, with no song open, the click's 60")
 
         // Act: five more for it, then five with eyes closed
         for _ in 0..<10 { app.typeKey(.return, modifierFlags: []) }

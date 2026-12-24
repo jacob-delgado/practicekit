@@ -230,7 +230,16 @@ Two strips stay visible on every screen, and the bar holds the click:
    step's, or the step's alone, in the order below; with a song open, its
    position and length, "0:00 of 3:24", or the position alone where both
    don't fit, never a length cut mid-number, VoiceOver hearing both either
-   way, in digits that don't shift as they tick), a progress strip, BPM, key
+   way, in digits that don't shift as they tick), a progress strip, BPM
+   (the song's tempo as it plays, but in a step with a tempo of its own
+   the step's click's until the song plays on its beats, as that tempo
+   is the step's exercise and a narrow bar leaves the click only its
+   button; with no song in the window, the click's, the tempo a person
+   plays to, as the click beside it holds it, another window's song's
+   own click or the metronome; the click's said to VoiceOver as the
+   click's, "Click at 80 BPM", apart from a song's "92 BPM", and shown
+   only while it clicks or the step has a tempo of its own, so Tune or
+   Rest shows "–", no tempo left over from the step before), key
    and the step's count of clean in a row, "0 of 5" over "in a row" (not
    "0 clean", which read just after a clean cold run as the Clean not
    taken), which VoiceOver hears as the dots say it; until the day's cold
@@ -311,7 +320,8 @@ Two strips stay visible on every screen, and the bar holds the click:
      and the step's is held silent, to come back at the step's tempo as
      the song pauses: two tempos at once would fight, and the song sets
      the one played to. The bar says both, "Click: about 92 BPM" and,
-     where there's room, "Step's click at pause: 80 BPM"; one press stops
+     where there's room, "Step's click at pause: 80 BPM", as the
+     Metronome window always does; one press stops
      or starts both. A rep away from the song keeps the tempo heard, the
      song's as it played, even marked once it pauses and the step's
      click is back, until a rep is marked or the step changes. Paused, a song's own click stays as it was

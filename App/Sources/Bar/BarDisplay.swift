@@ -7,6 +7,7 @@ import SwiftUI
 struct BarDisplay: View {
     let player: PlayerModel?
     let session: SessionModel?
+    @Environment(MetronomeModel.self) private var metronome
     /// How far a session's bar has given way: only at its last are the
     /// step's title and clock cut at their tails.
     var fit = BarFit.whole
@@ -14,7 +15,7 @@ struct BarDisplay: View {
     var body: some View {
         let panel = HStack(spacing: 12) {
             lines
-            Figure(value: tempo, unit: "BPM")
+            Figure(value: tempo.value, unit: "BPM", spoken: tempo.spoken)
             Figure(value: key, unit: "key")
             if let session {
                 count(session)
@@ -194,9 +195,28 @@ struct BarDisplay: View {
         return [.fraction(player.positionSeconds / player.durationSeconds)]
     }
 
-    private var tempo: String {
-        guard let bpm = player?.playingTempoBPM else { return "–" }
-        return "\(bpm)"
+    /// The song's tempo as it plays, but in a step with a tempo of its
+    /// own, the step's click's until the song plays on its beats: that
+    /// tempo is the step's exercise, and a narrow bar leaves the click
+    /// only its button. With no song in the window, the click's, the
+    /// tempo a person plays to, as the click beside it holds it
+    /// (``Click``): another window's song's own click, or the metronome.
+    /// The click's is said as the click's, "Click at 80 BPM", apart from
+    /// a song's, and shown only while it clicks or the step has a tempo
+    /// of its own, so a step without one, Tune or Rest, shows none left
+    /// from the step before.
+    private var tempo: (value: String, spoken: String?) {
+        let click = Click(metronome: metronome, focused: player)
+        if let player, click.handOff.showsTheSongsClick || metronome.stepTempoBPM == nil {
+            return (player.playingTempoBPM.map { "\($0)" } ?? "–", nil)
+        }
+        guard click.isRunning || metronome.stepTempoBPM != nil else { return ("–", nil) }
+        if click.handOff.showsTheSongsClick, let song = click.player {
+            guard let bpm = song.clickTempoBPM else { return ("–", nil) }
+            return ("\(bpm)", "Click at about \(bpm) BPM")
+        }
+        let bpm = Int(metronome.settings.tempoBPM.rounded())
+        return ("\(bpm)", "Click at \(bpm) BPM")
     }
 
     private var key: String {
@@ -311,6 +331,14 @@ private struct Strip: View {
 
 #Preview("A song open") {
     BarDisplay(player: .preview(), session: nil)
+        .environment(MetronomeModel(offline: true))
+        .frame(width: 400)
+        .padding()
+}
+
+#Preview("No song open, the click's tempo") {
+    BarDisplay(player: nil, session: nil)
+        .environment(MetronomeModel(offline: true))
         .frame(width: 400)
         .padding()
 }
@@ -318,6 +346,7 @@ private struct Strip: View {
 #Preview("A session's step") {
     let flow = SessionFlow.preview(PreviewLibrary.practiced(), song: PreviewLibrary.typicalSong)
     return BarDisplay(player: .preview(), session: flow.session)
+        .environment(MetronomeModel(offline: true))
         .frame(width: 400)
         .padding()
 }

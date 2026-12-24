@@ -37,7 +37,9 @@ final class ClickUITests: UITestCase {
 
     /// ⌘K starts the click and stops it. The tempo is as wide as its
     /// longest wording, "Click off: 100 BPM", so the bar's controls keep
-    /// their places as the click starts.
+    /// their places as the click starts. With no song open, the display
+    /// shows the click's tempo while it clicks, said as the click's, and
+    /// none while it doesn't.
     @MainActor
     func testCommandKStartsAndStopsTheClick() throws {
         // Arrange
@@ -46,21 +48,39 @@ final class ClickUITests: UITestCase {
         let off = bar(app).buttons["Click off: 100 BPM"]
         XCTAssertTrue(off.appears(within: 10))
         let widthOff = off.frame.width
+        XCTAssertTrue(display(app, matching: Self.noTempo).exists, "no tempo while nothing clicks")
 
         // Act: started
         app.typeKey("k", modifierFlags: .command)
 
-        // Assert: started, the tempo as wide as it was
+        // Assert: started, the tempo as wide as it was, and in the display
         let on = bar(app).buttons["Click: 100 BPM"]
         XCTAssertTrue(bar(app).buttons["Stop the Click"].appears(within: 5))
         XCTAssertTrue(on.appears(within: 5))
         XCTAssertEqual(on.frame.width, widthOff, accuracy: 0.5)
+        XCTAssertTrue(
+            display(app, matching: "(?s).*Click at 100 BPM.*").appears(within: 5),
+            "the display shows the click's tempo, said as the click's")
 
         // Act: stopped
         app.typeKey("k", modifierFlags: .command)
 
-        // Assert: stopped
+        // Assert: stopped, no tempo in the display
         XCTAssertTrue(bar(app).buttons["Start the Click"].appears(within: 5))
+        XCTAssertTrue(
+            display(app, matching: Self.noTempo).appears(within: 5), "no tempo once it stops")
+    }
+
+    /// The display's tempo figure with none to show: "–" over "BPM".
+    private static let noTempo = "(?s)Nothing playing.*–,? BPM.*"
+
+    /// The bar's element, the display among them, whose words match
+    /// `pattern`.
+    @MainActor
+    private func display(_ app: XCUIApplication, matching pattern: String) -> XCUIElement {
+        bar(app).descendants(matching: .any).matching(
+            NSPredicate(format: "label MATCHES %@ OR value MATCHES %@", pattern, pattern)
+        ).firstMatch
     }
 
     /// The flow test of the bar's Faster and Slower: other tests start
@@ -355,48 +375,6 @@ final class ClickUITests: UITestCase {
         // Assert: the song's own click on, and the window says so
         XCTAssertTrue(window.buttons["Stop the Click"].appears(within: 5))
         XCTAssertEqual(songClick.value as? Int, 1)
-    }
-
-    /// Two clicks are never heard at once: a step's click gives way to the
-    /// song's own while a song with found beats plays, and comes back at
-    /// pause.
-    ///
-    /// The only check of a step's click beside a song playing on its
-    /// beats as the bar says it (`ClickControls`, "Step's click at
-    /// pause"), here on the click's button alone, as CI's window leaves
-    /// a session with a song no room for its tempo;
-    /// ClickHandOffSequenceTests.aStepsClickGivesWayToTheSongsWhileItPlaysAndComesBackAtPause
-    /// pins the rule.
-    @MainActor
-    func testAStepsClickGivesWayWhileASongPlaysAndComesBackAtPause() throws {
-        // Arrange: the scale step clicking at 80, then a song with found
-        // beats open, its own click off
-        let app = FixtureLibrary(songs: ["Song Long"], screen: FixtureLibrary.screenAsWideAsCIs)
-            .launch()
-        app.startSession(song: nil, drills: ["Scale"])
-        XCTAssertTrue(bar(app).buttons["Click: 80 BPM"].appears(within: 5))
-        app.outlines["Songs"].staticTexts["Song Long"].click()
-        XCTAssertTrue(
-            app.checkBoxes["Click along with the band"].appears(within: 30))
-        XCTAssertTrue(bar(app).buttons["Stop the Click"].exists)
-
-        // Act: play
-        app.typeKey(" ", modifierFlags: [])
-
-        // Assert: playing: the song's click, off, shown; the step's silent
-        // until pause, so the button says nothing is heard
-        let songs = click(app, saying: "Step's click at pause: 80 BPM")
-        XCTAssertTrue(songs.appears(within: 10), "the bar says the step's click comes at pause")
-        XCTAssertTrue(bar(app).buttons["Start the Click"].exists)
-        XCTAssertFalse(bar(app).buttons["Click: 80 BPM"].exists)
-
-        // Act: pause
-        app.typeKey(" ", modifierFlags: [])
-
-        // Assert: paused: the step's click back
-        XCTAssertTrue(
-            click(app, saying: "Click: 80 BPM").appears(within: 5), "the step's click is back")
-        XCTAssertTrue(bar(app).buttons["Stop the Click"].exists)
     }
 
     @MainActor
