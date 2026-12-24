@@ -204,7 +204,7 @@ maps the rest.
   journal afresh. Nothing is reloaded in place. `FullDiskTests` proves
   it on a real disk image (`just test-journal-disk`, which `just check`
   runs).
-- **A write rolled back fetches the parents of its inserts**
+- **A write rolled back fetches the parents of its child rows**
   (`rollBack()`, `ChildRow.swift`). On macOS 27.0.x, SwiftData's
   rollback leaves a row the write inserted in the list of the row it
   links back to, when that link is never nil (every `ChildRow`: a
@@ -219,11 +219,11 @@ maps the rest.
   instance with its list mended, so `rollBack()` reads the parent of
   each row in `insertedModelsArray` and `deletedModelsArray`, and each
   model in `changedModelsArray` or `deletedModelsArray` that holds such
-  rows, before
-  `context.rollback()`, as a rolled-back rating's link to its rep traps
-  after, and fetches each by its id after. The deletes' parents are
-  fetched as well, should a rollback leave a list short in hand. It is
-  the journal's only rollback. A fetch that throws closes the journal,
+  rows, before `context.rollback()`, as a rolled-back rating's link to
+  its rep traps after, and fetches each by its id after. The deletes'
+  parents are fetched as well, though on each system measured the
+  rollback alone put a deleted row back in its list. It is the
+  journal's only rollback. A fetch that throws closes the journal,
   and so does a parent the fetch didn't mend: SwiftData documents no
   mend, so after each fetch the rollback checks that it returned the
   parent in hand, whose rows of that kind are all saved ones
