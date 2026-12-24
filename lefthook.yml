@@ -21,9 +21,9 @@ pre-commit:
       exclude: ["spikes/**"]
       run: swift run --quiet --package-path Tools/TestShape testshape {staged_files}
     - name: test-plan
-      # A test target added to the package or dropped from it, or a plan
+      # A test target added to a package or dropped from it, or a plan
       # changed in Xcode's test plan editor.
-      glob: ["Packages/PracticeKit/Package.swift", "TestPlans/*.xctestplan"]
+      glob: ["Packages/PracticeKit/Package.swift", "Packages/LAME/Package.swift", "TestPlans/*.xctestplan"]
       run: scripts/check-test-plan.sh
     - name: journal-versions
       glob: "Packages/PracticeKit/Tests/JournalTests/Shape/journal.versions.txt"

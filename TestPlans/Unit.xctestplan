@@ -13,6 +13,14 @@
     {
       "parallelizable" : true,
       "target" : {
+        "containerPath" : "container:Packages/LAME",
+        "identifier" : "AccelerateFFTTests",
+        "name" : "AccelerateFFTTests"
+      }
+    },
+    {
+      "parallelizable" : true,
+      "target" : {
         "containerPath" : "container:Packages/PracticeKit",
         "identifier" : "AnalysisTests",
         "name" : "AnalysisTests"

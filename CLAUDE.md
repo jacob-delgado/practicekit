@@ -36,7 +36,7 @@ cloning: `mise trust && mise install && just setup`.
 | `just run` | build and open the app |
 | `just xcode` | regenerate the project and open it in Xcode |
 | `just test` | unit tests (the packages and TestShape) and the gate scripts' tests |
-| `just test-cover` | package unit tests with the coverage floors |
+| `just test-cover` | PracticeKit's unit tests with the coverage floors |
 | `just test-ui` | UI tests and Apple's accessibility audit |
 | `just test-ui-only LearnUITests` | the named UI test suites only |
 | `just lint` | every `lint-*` recipe |
@@ -258,26 +258,28 @@ down.
   previews (`App/CLAUDE.md`, *Previews*), open the image, and check it
   against the HIG before calling the change done.
 - **Tests run from the scheme's test plans** (`TestPlans/`). `Unit`, the
-  default, holds every test target of the package, with code coverage:
-  ⌘U, `RunAllTests` and `RunSomeTests` run it, and `GetCodeCoverage`
-  reads the last run's coverage. Its overall figure counts the test files
-  too, so it isn't the number the floors in `justfile` hold (`just
-  test-cover` gives that): ask it about one file, with `files:` and the
-  end of the file's path. `XcodeListTestPlans` lists the plans and
-  which is active, and `XcodeSwitchTestPlan` changes it for good, so
-  switch back to `Unit` after. `GetTestList` lists the active plan's
-  tests once a `BuildProject` with `buildForTesting` has built them. A
-  test target added to the package goes in `TestPlans/Unit.xctestplan`
-  too: `just lint-testplan` fails until it does.
-- **The gate runs the same unit tests with `swift test`**, not the
-  plan (`just test-cover`, CI), until full plan runs are measured green
-  (#526). The guard that failed under load in either runner (#529), a
-  one-minute limit on a read that yields between its slices, counted
-  every other main-actor test's turn too: the read takes half a second
-  alone. It now stops a lost cursor by what it reads. A time limit
-  guards only a wait that might never end, never work that yields to
-  other tests; one that fails in a full `RunAllTests` is that kind: run
-  its suite with `RunSomeTests`, and let `just test-cover` decide.
+  default, holds every test target of the packages, PracticeKit's and
+  LAME's, with code coverage: ⌘U, `RunAllTests` and `RunSomeTests` run
+  it, and `GetCodeCoverage` reads the last run's coverage. Its overall
+  figure counts the test files too, so it isn't the number the floors in
+  `justfile` hold (`just test-cover` gives that): ask it about one file,
+  with `files:` and the end of the file's path. `XcodeListTestPlans`
+  lists the plans and which is active, and `XcodeSwitchTestPlan` changes
+  it for good, so switch back to `Unit` after. `GetTestList` lists the
+  active plan's tests once a `BuildProject` with `buildForTesting` has
+  built them. A test target added to either package goes in
+  `TestPlans/Unit.xctestplan` too: `just lint-testplan` fails until it
+  does.
+- **The gate runs the same unit tests with `swift test`**, not the plan
+  (`just test-cover` and `just test-lame`, CI), until full plan runs are
+  measured green (#526). The guard that failed under load in either
+  runner (#529), a one-minute limit on a read that yields between its
+  slices, counted every other main-actor test's turn too: the read takes
+  half a second alone. It now stops a lost cursor by what it reads. A
+  time limit guards only a wait that might never end, never work that
+  yields to other tests; one that fails in a full `RunAllTests` is that
+  kind: run its suite with `RunSomeTests`, and let `just test-cover`
+  decide.
 - **The `UI` plan runs only through `just test-ui-only`**, never through
   `RunAllTests` or `RunSomeTests`: the whole suite takes over an hour and
   a half and holds the screen (*Testing*), and the recipe first checks
