@@ -279,23 +279,27 @@ final class SessionFlowUITests: UITestCase {
     /// then finishing the session.
     @MainActor
     func testADoubleClickOnSkipThisStepStopsOnTheLastStep() throws {
-        // Arrange: Song A's tracks gone, on the step before the last
+        // Arrange: Song A's tracks gone
         let app = FixtureLibrary(songs: ["Song A"]).launch()
         app.startSession("10 min", song: "Song A")
         app.deleteTracksInSettings(of: "Song A")
         let bar = app.groups["PlayerBar"]
         let finish = bar.buttons["Finish and Save"]
+
+        // Act: on to the last step, then back to the step before it
         for _ in 0..<20 where !finish.exists {
             app.typeKey(.rightArrow, modifierFlags: .command)
         }
         XCTAssertTrue(finish.appears(within: 5), "the session's last step")
         app.typeKey(.leftArrow, modifierFlags: .command)
+
+        // Assert: its page says what Skip This Step does
         XCTAssertTrue(bar.buttons["Next Step"].appears(within: 5), "the step before the last")
         let skip = app.buttons["Skip This Step"]
         XCTAssertTrue(skip.appears(within: 5), "the step can't play its song")
         XCTAssertTrue(pageSays(endingWith: "or skip this step.", in: app), "skipping, said")
 
-        // Act
+        // Act: a double-click on Skip This Step
         skip.doubleClick()
 
         // Assert: on the last step, not finished
