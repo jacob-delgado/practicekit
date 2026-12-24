@@ -72,7 +72,11 @@ struct LooperView: View {
                 .fixedSize()
             }
             LabeledContent {
+                // As wide as the column leaves, so the sentences under the
+                // buttons wrap there: at their own width, the form ran
+                // them past the page's edge.
                 VStack(alignment: .leading, spacing: 8) { buttons }
+                    .frame(maxWidth: .infinity, alignment: .leading)
             } label: {
                 // No label of its own: the buttons say what they do.
                 EmptyView()
