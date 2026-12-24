@@ -88,7 +88,12 @@ jobs:
     needs: scope
     if: needs.scope.outputs.full == 'true'
     runs-on: xcode-27
-    timeout-minutes: 30
+    # The slowest run of this job so far took 28 m 14 s (a push to main on
+    # 2026-12-24, 13 m 13 s of it just test-cover). just test-lame, a cold
+    # build of LAME's package and its tests, takes 9 s on a developer's Mac,
+    # so allow it a minute here: 29 m 14 s, too near 30. 40 leaves ten
+    # minutes for a slow runner and still stops a hung step.
+    timeout-minutes: 40
     steps:
       # The journal's rules for macOS 27.0.x's SwiftData show on 27.0.x,
       # this image's OS today; 27.1 and 27.2 are untested
