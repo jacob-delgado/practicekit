@@ -71,6 +71,34 @@ struct InvariantTests {
         #expect(children.filter { !required.contains($0) }.sorted() == [])
     }
 
+    /// Every model linked back to the row that lists it, by a link that
+    /// is never nil, is a child row, whose parent a write rolled back
+    /// fetches: on macOS 27.0.x the rollback leaves such a row in its
+    /// parent's list until then.
+    @Test func everyModelLinkedBackToItsParentIsAChildRow() throws {
+        // Arrange: "model RepRecord" then "  step -> SessionStep, to-one, inverse reps, required"
+        var model = ""
+        var listed: Set<String> = []
+        for line in try String(contentsOf: Self.shapeListing, encoding: .utf8).split(
+            separator: "\n")
+        {
+            if line.hasPrefix("model ") { model = String(line.dropFirst("model ".count)) }
+            let parts = line.trimmingCharacters(in: .whitespaces).split(separator: ", ")
+            if parts.count == 4, parts[1] == "to-one", parts[2].hasPrefix("inverse "),
+                parts[3] == "required"
+            {
+                listed.insert(model)
+            }
+        }
+
+        // Act
+        let declared = Journal.childRowModels
+
+        // Assert
+        #expect(!listed.isEmpty)
+        #expect(declared.sorted() == listed.sorted())
+    }
+
     @Test func everyRuleHasALineInTheDataModel() throws {
         // Arrange
         let document = try String(contentsOf: Self.dataModel, encoding: .utf8)

@@ -169,4 +169,29 @@ struct SessionHelpTests {
         #expect(try journal.rowCounts()["HelpShown"] == 1)
         #expect(try journal.rowCounts()["HelpTaken"] == 1)
     }
+
+    /// Help whose write was rolled back is no episode of the session's,
+    /// so no report tells of it: the store kept none.
+    @Test func helpWhoseWriteWasRolledBackIsNoEpisode() throws {
+        // Arrange: three misses kept
+        let store = RefusingStore()
+        let journal = try store.journal()
+        try journal.know(theSong)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let session = try Self.session(journal, sam)
+        try journal.recordHelpShown(.missesInARow, in: session, at: Self.noon)
+
+        // Act: a slow-down taken, then tense, each refused
+        store.refusing {
+            try journal.recordHelpTaken(
+                .slowDownBy, slowDownShare: 0.1, in: session, at: Self.noon + 5)
+        }
+        store.refusing { try journal.recordHelpShown(.tense, in: session, at: Self.noon + 60) }
+
+        // Assert
+        #expect(
+            try journal.help(in: session) == [
+                HelpEpisode(reason: "Three misses in a row", taken: [])
+            ])
+    }
 }

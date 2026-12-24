@@ -153,4 +153,44 @@ struct SetlistTests {
         #expect(try journal.rowCounts()["Setlist"] == 0)
     }
 
+    /// A write of a setlist's songs that was rolled back leaves them as
+    /// they were: the entries it inserted are in no list.
+    @Test func aSetlistWriteRolledBackLeavesItsSongsAsTheyWere() throws {
+        // Arrange: Friday holding A
+        let store = RefusingStore()
+        let journal = try store.journal()
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let setlist = try journal.addSetlist(named: "Friday", for: sam, at: Self.noon)
+        let (songA, songB) = (SongID(), SongID())
+        try journal.know(songA, songB)
+        try journal.setSongs([songA], of: setlist)
+
+        // Act
+        store.refusing { try journal.setSongs([songB, songA], of: setlist) }
+
+        // Assert
+        #expect(setlist.songIDs == [songA])
+    }
+
+    /// Songs set after a write of them was rolled back take the place of
+    /// those kept, as Try Again sets them: nothing the rolled-back write
+    /// inserted is deleted or kept.
+    @Test func songsSetAgainAfterAWriteRolledBackTakeThePlaceOfTheKeptOnes() throws {
+        // Arrange: Friday holding A; B then A refused
+        let store = RefusingStore()
+        let journal = try store.journal()
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let setlist = try journal.addSetlist(named: "Friday", for: sam, at: Self.noon)
+        let (songA, songB) = (SongID(), SongID())
+        try journal.know(songA, songB)
+        try journal.setSongs([songA], of: setlist)
+        store.refusing { try journal.setSongs([songB, songA], of: setlist) }
+
+        // Act
+        try journal.setSongs([songB], of: setlist)
+
+        // Assert
+        #expect(setlist.songIDs == [songB])
+        #expect(try journal.rowCounts()["SetlistEntry"] == 1)
+    }
 }
