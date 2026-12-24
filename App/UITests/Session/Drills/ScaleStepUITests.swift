@@ -1,7 +1,9 @@
 import XCTest
 
-/// The scale step's gate, passed part by part or marked known, and what
-/// it says of when a passed scale comes back (`ScaleReviewUITests`).
+/// The scale step's gate, passed part by part or marked known, what it
+/// says of when a passed scale comes back (`ScaleReviewUITests`), and its
+/// tempo, the exercise: between − and + in CI's window, in the smallest
+/// carried by the click's button, and changed from the keyboard in both.
 final class ScaleStepUITests: UITestCase {
     /// The click in `bar` saying `words`: its tempo, or where the bar has
     /// no room for that, its button, which says the tempo in its place.
@@ -134,22 +136,36 @@ final class ScaleStepUITests: UITestCase {
         XCTAssertTrue(detail.firstMatch.exists)
     }
 
+    /// Along the way, in CI's window the step's tempo sits between − and
+    /// +, and + says the tempo it leaves, as VoiceOver hears it change.
     @MainActor
     func testACleanRunUnderThePartsTempoHoldsTheCount() throws {
         // Arrange: the scale step, three clean at 80, then the click
-        // slowed to 70, in a window whose bar has room for its tempo
+        // slowed to 70: the bar's + once, beside the tempo, then
+        // Playback's Click Slower (⌃⌘↓), which changes it whatever room
+        // the bar leaves it, three times
         let app = FixtureLibrary(songs: ["Song A"], screen: FixtureLibrary.screenAsWideAsCIs)
             .launch()
         app.startSession(song: nil, drills: ["Scale"])
         XCTAssertTrue(app.staticTexts["A minor pentatonic"].appears(within: 5))
         for _ in 0..<3 { app.typeKey(.return, modifierFlags: []) }
         let bar = app.groups["PlayerBar"]
+        let tempo = click(in: bar, saying: "Click: 80 BPM")
+        XCTAssertTrue(tempo.appears(within: 5), "the click at 80")
+        let slower = bar.buttons["Click Slower"]
+        let faster = bar.buttons["Click Faster"]
         XCTAssertTrue(
-            click(in: bar, saying: "Click: 80 BPM").appears(within: 5), "the click at 80")
-        bar.buttons["Click Slower"].click()
-        bar.buttons["Click Slower"].click()
+            slower.exists && faster.exists
+                && slower.frame.maxX <= tempo.frame.minX && tempo.frame.maxX <= faster.frame.minX,
+            "in CI's window, the step's tempo between − and +")
+        faster.click()
         XCTAssertTrue(
-            click(in: bar, saying: "Click: 70 BPM").appears(within: 5), "the click at 70")
+            faster.satisfies(within: 5) { $0.value as? String == "85 BPM" },
+            "Click Faster says the tempo it left")
+        XCTAssertTrue(click(in: bar, saying: "Click: 85 BPM").exists, "the click at 85")
+        for _ in 0..<3 { app.typeKey(.downArrow, modifierFlags: [.command, .control]) }
+        XCTAssertTrue(
+            click(in: bar, saying: "Click: 70 BPM").appears(within: 5), "⌃⌘↓ is Click Slower")
 
         // Act
         app.typeKey(.return, modifierFlags: [])
@@ -257,5 +273,61 @@ final class ScaleStepUITests: UITestCase {
                 "You'll play A minor pentatonic (box 1) from memory in 1, 3, 7 and 21 days, then in the "
             ))
         XCTAssertTrue(after.firstMatch.appears(within: 5))
+    }
+
+    /// In the smallest window, a step with a tempo of its own has the
+    /// click's button in place of − and +, on every step alike: the
+    /// button onward, as wide on the last step as Finish, and the step's
+    /// clock, laid out as past its time, leave no room for them. The
+    /// button says the step's tempo to VoiceOver and in its help tag, on
+    /// and off, and Playback's Click Faster (⌃⌘↑) changes it.
+    @MainActor
+    func testInTheSmallestWindowTheClicksButtonCarriesTheStepsTempo() throws {
+        // Arrange: a step that starts the click, the scale before the
+        // changes, in the smallest window, its length chosen before the
+        // changes' sheet covers it
+        let app = FixtureLibrary(songs: ["Song A"], screen: "800x600").launch()
+        let bar = app.groups["PlayerBar"]
+        XCTAssertTrue(
+            app.staticTexts["How long do you plan to practice?"].appears(within: 10), "Today")
+        app.descendants(matching: .any)["15 min"].firstMatch.click()
+        for drill in ["Scale", "Chord changes"] { app.chooseDrill(drill) }
+        let choose = app.sheets.buttons["Choose"]
+        XCTAssertTrue(choose.appears(within: 5), "the changes, with no song to take them from")
+        choose.click()
+        app.toolbars.buttons["Start Session"].click()
+        XCTAssertTrue(bar.buttons["Stop Session"].appears(within: 10), "the session, Tune first")
+        app.typeKey(.rightArrow, modifierFlags: .command)
+        let stop = bar.buttons["Stop the Click"]
+        XCTAssertTrue(stop.appears(within: 5), "the step starts its click")
+        XCTAssertTrue(
+            (stop.value as? String)?.contains("Click: 80 BPM") == true,
+            "the button says the step's tempo")
+        XCTAssertFalse(bar.buttons["Click Slower"].exists, "no − beside it")
+
+        // Act
+        stop.click()
+
+        // Assert: off, and the button says the step's tempo
+        let start = bar.buttons["Start the Click"]
+        XCTAssertTrue(start.appears(within: 5), "stopped")
+        XCTAssertEqual(
+            start.value as? String, "Click off: this step plays at 80 BPM",
+            "the button says the step's tempo")
+        XCTAssertTrue(bar.buttons["Next Step"].exists, "the session's controls beside it")
+
+        // Act: on again
+        app.typeKey("k", modifierFlags: .command)
+
+        // Assert: on
+        XCTAssertTrue(stop.appears(within: 5), "⌘K starts it")
+
+        // Act: faster
+        app.typeKey(.upArrow, modifierFlags: [.command, .control])
+
+        // Assert: the button says the tempo it went to
+        XCTAssertTrue(
+            stop.satisfies(within: 5) { ($0.value as? String)?.contains("Click: 85 BPM") == true },
+            "⌃⌘↑ is Click Faster, and the button says the new tempo")
     }
 }

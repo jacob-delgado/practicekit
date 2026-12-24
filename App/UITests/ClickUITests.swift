@@ -376,23 +376,4 @@ final class ClickUITests: UITestCase {
         XCTAssertTrue(window.buttons["Stop the Click"].appears(within: 5))
         XCTAssertEqual(songClick.value as? Int, 1)
     }
-
-    @MainActor
-    func testInTheSmallestWindowTheClickShrinksButStillStartsAndStops() throws {
-        // Arrange: a step that starts the click, in the smallest window
-        let app = FixtureLibrary(songs: ["Song A"], screen: "800x600").launch()
-        app.startSession(song: nil, drills: ["Scale"])
-        let stop = bar(app).buttons["Stop the Click"]
-        XCTAssertTrue(stop.appears(within: 5))
-
-        // Act
-        stop.click()
-
-        // Assert: off, and the button says the step's tempo
-        let start = bar(app).buttons["Start the Click"]
-        XCTAssertTrue(start.appears(within: 5))
-        XCTAssertEqual(start.value as? String, "Click off: this step plays at 80 BPM")
-        XCTAssertTrue(
-            bar(app).buttons["Finish and Save"].exists || bar(app).buttons["Finish"].exists)
-    }
 }

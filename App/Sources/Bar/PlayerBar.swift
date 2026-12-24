@@ -12,21 +12,19 @@ struct PlayerBar: View {
     let rig: PlayModel
     let startSession: () -> Void
     let showPlay: () -> Void
+    /// The window's width, which sets a session's forms.
+    @State private var window: CGFloat = 0
 
     var body: some View {
-        // Where the bar is narrow, the click gives way first, down to its
-        // button; then the display's lines, each to its longest form that
-        // fits, and the session's controls, a word at a time (``BarFit``).
-        // The transport and the rig never do.
-        BarLayout(spacing: 14) {
-            Transport(player: player)
-            ClickControls(player: player)
-                .barPart(.click)
-            display
-                .barPart(.display)
+        VStack(spacing: 0) {
+            // As wide as the window offers, read here rather than from
+            // the bar, which a part past its floor would widen, feeding
+            // the forms its own overflow.
+            Color.clear
+                .frame(height: 0)
+                .onGeometryChange(for: CGFloat.self, of: \.size.width) { window = $0 }
+            bar
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 8)
         .background(.bar)
         .overlay(alignment: .top) { Divider() }
         .accessibilityElement(children: .contain)
@@ -35,7 +33,7 @@ struct PlayerBar: View {
         // Here, under every screen, as a run is marked from any of them.
         .task(id: session?.runThrough?.phase) { await session?.openAnswers() }
         // The guitar's level for the rig's meter, read here rather than in
-        // the meter, which the display's fits hold a copy of each.
+        // the meter, which the display's forms hold a copy of each.
         .task(id: rig.isPlaying) {
             while rig.isPlaying, !Task.isCancelled {
                 rig.poll()
@@ -46,159 +44,207 @@ struct PlayerBar: View {
 }
 
 extension PlayerBar {
+    /// The room at the bar's ends.
+    private static let margin: CGFloat = 16
+
+    /// The bar's parts. Where the bar is narrow, the click gives way
+    /// first, down to its button, or in a step with a tempo of its own
+    /// to the tempo between − and +; then the display's lines, each to
+    /// its longest form that fits. Without a session the rig gives way
+    /// next, to a button that opens it, and only where even that leaves
+    /// the display's title cut, the song's volume, to a button that
+    /// opens it. In a session the window's width alone decides, alike on
+    /// every step (``SessionForms``): the song's volume, then Stop's and
+    /// Next Step's words, then the rig's level; then the title is cut,
+    /// and last a step's own tempo goes. The rest of the transport never
+    /// gives way, nor does the rig's button in a session, at the bar's
+    /// end (``BarLayout``).
+    private var bar: some View {
+        BarLayout(spacing: 14, volume: volumeRule) {
+            Transport(
+                player: player, keepsTheVolume: session?.songID != nil, step: session?.index
+            )
+            .barPart(.volume)
+            ClickControls(player: player, stepsTempo: forms.stepsTempo)
+                .barPart(.click)
+            display
+                .barPart(.display)
+            if session != nil, rig.isPlaying {
+                RigInASession(
+                    rig: rig, player: player, showsLevel: forms.showsLevel, showPlay: showPlay)
+            }
+        }
+        .padding(.horizontal, Self.margin)
+        .padding(.vertical, 8)
+    }
+
+    /// The session's forms at this window's width, the rig on or off.
+    private var forms: SessionForms {
+        SessionForms(window: window, rigOn: rig.isPlaying)
+    }
+
+    /// Where the song's volume is a slider: without a session, wherever
+    /// the display fits beside it; in a session, by the window's width
+    /// and whether the rig is on, never by the step.
+    private var volumeRule: BarLayout.VolumeRule {
+        guard session != nil else { return .whereItFits }
+        return forms.volumeIsASlider ? .slider : .button
+    }
+
     /// The display with the session's controls, or a way to start one. In
-    /// a session, the first of these fits: everything whole, which the
-    /// click gives way to; then each fit in turn wherever its display fits
-    /// with its lines in their shorter forms, each line laid out in its
-    /// longest form that fits the room it's given.
+    /// a session, whole wherever its lines fit in their shorter forms
+    /// beside the controls in the form the window's width sets, its ideal
+    /// width; else the step's title cut at its tail. Its widest is
+    /// everything whole, which the click gives way to (``BarLayout``).
     @ViewBuilder
     private var display: some View {
-        if session == nil {
-            displayWithControls(.whole)
-        } else {
+        if let session {
             ViewThatFits(in: .horizontal) {
-                displayWithControls(.whole)
-                ForEach(BarFit.allCases, id: \.self) { fit in
-                    NarrowestIdeal { displayWithControls(fit) }
-                }
+                NarrowestIdeal { displayWithControls(session) }
+                displayCut(session)
+            }
+        } else {
+            // The rig's controls where they fit whole beside the display's
+            // 160 points, which stretches and would take their room.
+            ViewThatFits(in: .horizontal) {
+                displayBesideStart { rigOn.fixedSize() }
+                displayBesideStart { rigOn }
             }
         }
     }
 
-    private func displayWithControls(_ fit: BarFit) -> some View {
+    /// The display beside the session's controls, in the form the
+    /// window's width sets; the display's lines take the room left, each
+    /// in its longest form that fits.
+    private func displayWithControls(_ session: SessionModel) -> some View {
         HStack(spacing: 14) {
-            BarDisplay(player: player, session: session, fit: fit)
-            if rig.isPlaying {
-                RigOn(rig: rig, player: player, showPlay: showPlay)
+            BarDisplay(player: player, session: session)
+            SessionControls(session: session, fit: forms.controls, startSession: startSession)
+        }
+    }
+
+    /// The bar's last resort: the step's title cut at its tail, the
+    /// session's controls as they were.
+    private func displayCut(_ session: SessionModel) -> some View {
+        HStack(spacing: 14) {
+            BarDisplay(player: player, session: session, fit: .titleCut)
+            SessionControls(session: session, fit: forms.controls, startSession: startSession)
+        }
+    }
+
+    /// The display, the rig `rig` lays out, and Start a Session….
+    private func displayBesideStart(@ViewBuilder rig: () -> some View) -> some View {
+        HStack(spacing: 14) {
+            BarDisplay(player: player, session: nil)
+            HStack(spacing: 14) {
+                rig()
+                SessionControls(session: nil, startSession: startSession)
+                    .fixedSize()
             }
-            SessionControls(session: session, fit: fit, startSession: startSession)
+            // At the bar's end, as in a session, over the rig and Start a
+            // Session…, cut short rather than over the display.
+            .overlay(alignment: .topTrailing) {
+                if self.rig.isPlaying { UpcomingRig(rig: self.rig, player: player) }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var rigOn: some View {
+        if rig.isPlaying {
+            RigOn(rig: rig, showPlay: showPlay)
         }
     }
 }
 
-/// How far a session's bar gives way once the click is down to its
-/// button and the display's lines to their shorter forms, the step's
-/// name and its time alone: each case gives up one thing more than the
-/// one before, in the order a person in a session can best spare them
-/// (docs/design.md, *Bottom of every screen*). Without a session the
+/// How far a session's controls and display give way: the controls by
+/// the window's width (``SessionForms``), each case giving up one thing
+/// more than the one before, in the order a person in a session can
+/// best spare them; the display's title last, by the room the bar leaves
+/// it (docs/design.md, *Bottom of every screen*). Without a session the
 /// display cuts a song's name short instead.
-enum BarFit: Int, CaseIterable, Comparable {
+enum BarFit: Int, Comparable {
     /// Every word on the session's buttons.
     case whole
     /// Stop as its icon, which is understood everywhere.
     case stopIcon
-    /// Finish and Save, on the last step, as Finish.
-    case finish
-    /// Next Step, the step's main action, as its icon.
+    /// Next Step, the step's main action, as its icon, and on the last
+    /// step Finish and Save as Finish, never a lone checkmark.
     case nextIcon
-    /// The display's lines cut at their tails, as much as the bar needs.
-    case linesCut
+    /// The display's title cut at its tail, as much as the bar needs,
+    /// once nothing else can give way; never its clock.
+    case titleCut
 
     static func < (lhs: BarFit, rhs: BarFit) -> Bool {
         lhs.rawValue < rhs.rawValue
     }
 }
 
-/// Back to the loop's start, play or pause, stop.
-private struct Transport: View {
-    let player: PlayerModel?
+/// What a session's bar shows at a window's width, the rig on or off,
+/// the same on every step, so stepping never changes a form or moves a
+/// control under the pointer (docs/design.md, *Bottom of every screen*).
+/// As the window narrows, the song's volume gives way to its button
+/// first, as it is set once and stays in reach; then Stop's words, then
+/// Next Step's, which a person reads on every step; then the rig's
+/// level, a glance that stays a click away under the rig's button. Then
+/// the step's title is cut, as the page above shows it whole, and last
+/// a step's own tempo, the step's exercise, goes to the click's button,
+/// which says it. A step with a tempo has a short title, narrower than
+/// its clock, so the cut frees it no room, and the tempo goes where it
+/// would have with the title whole. Each width is the narrowest window
+/// where every step fits the form, measured from this file's previews:
+/// a session with a song open, on every kind of step, each step's time
+/// laid out as past it. The widths hold without a song too, so one
+/// opened in a session changes none of them.
+private struct SessionForms {
+    /// Whether the song's volume is its slider, never its button.
+    let volumeIsASlider: Bool
+    /// The session's buttons' words.
+    let controls: BarFit
+    /// Whether the rig's level shows beside its button.
+    let showsLevel: Bool
+    /// Whether a step's own tempo shows between − and +.
+    let stepsTempo: ClickControls.StepsTempo
 
-    var body: some View {
-        HStack(spacing: 6) {
-            Button("Back to Loop Start", systemImage: "backward.end.fill") {
-                player?.seek(toSeconds: player?.loop?.lowerBound ?? 0)
-            }
-            Button(
-                player?.isPlaying == true ? "Pause" : "Play",
-                systemImage: player?.isPlaying == true ? "pause.fill" : "play.fill"
-            ) {
-                player?.togglePlay()
-            }
-            .buttonStyle(.borderedProminent)
-            .buttonBorderShape(.circle)
-            .controlSize(.large)
-            // "Stop the Song", so it is never mistaken for the session's Stop.
-            Button("Stop the Song", systemImage: "stop.fill") {
-                if player?.isPlaying == true { player?.togglePlay() }
-                player?.seek(toSeconds: player?.loop?.lowerBound ?? 0)
-            }
-            // The song against the guitar, without opening the mixer.
-            if let player {
-                // A speaker at each end says what it sets, as the system's
-                // volume slider does: beside the slider, not its value
-                // labels, which macOS makes buttons with no name.
-                HStack(spacing: 4) {
-                    Image(systemName: "speaker.fill").accessibilityHidden(true)
-                    Slider(
-                        value: Binding(
-                            get: { player.songVolume }, set: { player.songVolume = $0 }),
-                        in: 0...1
-                    ) { Text("Song volume") }
-                    .labelsHidden()
-                    .frame(width: 80)
-                    Image(systemName: "speaker.wave.3.fill").accessibilityHidden(true)
-                }
-                .help("The song's volume against your guitar")
-            }
+    init(window: CGFloat, rigOn: Bool) {
+        let from = rigOn ? Self.withTheRig : Self.withoutTheRig
+        volumeIsASlider = window >= from.volumeSlider
+        if window >= from.stopsWords {
+            controls = .whole
+        } else if window >= from.nextStepsWords {
+            controls = .stopIcon
+        } else {
+            controls = .nextIcon
         }
-        .labelStyle(.iconOnly)
-        .buttonStyle(.borderless)
-        .disabled(player?.phase.isReady != true)
+        showsLevel = window >= Self.levelFrom
+        stepsTempo = window >= from.stepsTempo ? .kept : .given
     }
-}
 
-/// The rig, while it is on: which one (opening Play), and Stop. It keeps
-/// sounding on every screen until stopped.
-private struct RigOn: View {
-    let rig: PlayModel
-    let player: PlayerModel?
-    let showPlay: () -> Void
-    @Environment(\.openWindow) private var openWindow
-
-    var body: some View {
-        HStack(spacing: 4) {
-            // The guitar's level, read here while the rig is on, whatever
-            // the screen.
-            // Drawn over a meter that never moves, so its level, read 20
-            // times a second, doesn't lay the bar out again each time.
-            ProgressView(value: Double(rig.level))
-                .frame(width: 44)
-                .tint(rig.level > 0.9 ? .yellow : .green)
-                .accessibilityLabel("Guitar input level")
-                .laidOut(as: ProgressView(value: 0).frame(width: 44))
-            Button("Previous Rig", systemImage: "chevron.left") { rig.step(by: -1) }
-                .labelStyle(.iconOnly)
-                .help("Previous rig (⌥⌘[)")
-            Button(action: showPlay) {
-                Label(rig.title, systemImage: "guitars")
-                    .lineLimit(1)
-            }
-            .help("The rig is on. Show Play.")
-            Button("Next Rig", systemImage: "chevron.right") { rig.step(by: 1) }
-                .labelStyle(.iconOnly)
-                .help("Next rig (⌥⌘])")
-            Button("Tuner", systemImage: "tuningfork") { openWindow(id: "tuner") }
-                .labelStyle(.iconOnly)
-                .help("Open the tuner (⇧⌘T)")
-            // Named as Play's own button is: "Turn Sound Off" with My
-            // Pedal's Sound, which has no amp.
-            Button(rig.toggleTitle, systemImage: "stop.fill") { rig.toggle() }
-                .labelStyle(.iconOnly)
-                .help("\(rig.toggleTitle): stop playing your guitar through the Mac")
-        }
-        .overlay(alignment: .top) {
-            if let next = player?.upcomingRig(current: rig.slot) {
-                Text(
-                    "\(next.section) coming: \(next.slot.name), \(rig.rigs[next.slot.rawValue].name)"
-                )
-                .font(.caption2)
-                .offset(y: -14)
-                .fixedSize()
-            }
-        }
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel("Rig")
+    /// The narrowest windows that give each form room on every step.
+    private struct Widths {
+        /// The song's volume as a slider, beside Stop's and Next Step's
+        /// words.
+        let volumeSlider: CGFloat
+        /// Stop's words, beside the volume's button.
+        let stopsWords: CGFloat
+        /// Next Step's words, beside the volume's button and Stop's icon.
+        let nextStepsWords: CGFloat
+        /// A step's own tempo between − and +, beside the session's
+        /// buttons as icons, the title cut, and with the rig on, its
+        /// button alone.
+        let stepsTempo: CGFloat
     }
+
+    private static let withoutTheRig = Widths(
+        volumeSlider: 1051, stopsWords: 950, nextStepsWords: 913, stepsTempo: 854)
+    /// With the rig on, its button at the bar's end, and its level beside
+    /// it in every form but the step's tempo's.
+    private static let withTheRig = Widths(
+        volumeSlider: 1157, stopsWords: 1056, nextStepsWords: 1019, stepsTempo: 912)
+
+    /// The rig's level beside its button, with the session's buttons as
+    /// icons, the title whole and a step's tempo between − and +.
+    private static let levelFrom: CGFloat = 960
 }
 
 #Preview("Nothing playing") {
@@ -245,10 +291,64 @@ private struct RigOn: View {
     .frame(width: 760)
 }
 
+#Preview("The rig on, nothing playing and a long title, the narrowest window") {
+    let library = PreviewLibrary.practiced()
+    return VStack(alignment: .leading, spacing: 12) {
+        PlayerBar(
+            player: nil, session: nil, rig: rig(on: true, in: library),
+            startSession: {}, showPlay: {}
+        )
+        PlayerBar(
+            player: .preview(PreviewLibrary.longTitleSong), session: nil,
+            rig: rig(on: true, in: library), startSession: {}, showPlay: {}
+        )
+    }
+    .frame(width: 760)
+    .environment(MetronomeModel(offline: true))
+}
+
+#Preview("The rig on, the song coming to a rig change, at four widths") {
+    let library = PreviewLibrary.practiced()
+    let player = PlayerModel.preview(playback: .playing(.take(.playing(0))))
+    // Five seconds before the solo, which plays on rig B, renamed long.
+    player.seek(toSeconds: 151.5)
+    let rig = rig(on: true, in: library)
+    rig.slot = 1
+    rig.rig.name = "High-gain lead"
+    rig.slot = 0
+    return VStack(alignment: .leading, spacing: 24) {
+        ForEach([760.0, 922, 1024, 1200], id: \.self) { width in
+            PlayerBar(player: player, session: nil, rig: rig, startSession: {}, showPlay: {})
+                .frame(width: width)
+        }
+    }
+    .padding(.top, 24)
+    .environment(MetronomeModel(offline: true))
+}
+
 #Preview("A scale step, no song open, at four widths") {
     let metronome = MetronomeModel(offline: true)
     metronome.sessionStepBegan(tempo: 80)
     return barsInASession(atStep: 4, player: nil, metronome: metronome)
+}
+
+#Preview("A scale step beside a song, at four widths") {
+    let metronome = MetronomeModel(offline: true)
+    metronome.sessionStepBegan(tempo: 80)
+    return barsInASession(
+        atStep: 4, player: songWithBeats(for: "a scale step"), metronome: metronome)
+}
+
+#Preview("A scale step beside a song, the rig on, at four widths") {
+    let metronome = MetronomeModel(offline: true)
+    metronome.sessionStepBegan(tempo: 80)
+    return barsInASession(
+        atStep: 4, player: songWithBeats(for: "a scale step, the rig on"), metronome: metronome,
+        rigOn: true)
+}
+
+#Preview("Tune, no song open, at four widths") {
+    barsInASession(atStep: 1, player: nil)
 }
 
 #Preview("A song's step, at four widths") {
@@ -267,14 +367,25 @@ private struct RigOn: View {
     barsInASession(atStep: 13, player: songWithBeats(for: "the last step"))
 }
 
+#Preview("The last step with the rig on, at four widths") {
+    barsInASession(atStep: 13, player: songWithBeats(for: "the rig on"), rigOn: true)
+}
+
+#Preview("The last step with the rig on, past its time, at four widths") {
+    barsInASession(
+        atStep: 13, player: songWithBeats(for: "past its time"), rigOn: true, secondsOn: 192)
+}
+
 /// The bar in a sixty-minute session, on its step `number`, as wide as
 /// the narrowest window, the window a 1024-point screen opens (nine
 /// tenths of it), that screen, and the window as designed; `player`'s
-/// song open, and the click `metronome` holds.
+/// song open, the click `metronome` holds, the rig on if `rigOn`, and
+/// shown `secondsOn` into the step.
 @MainActor
 private func barsInASession(
     atStep number: Int, player: PlayerModel?,
-    metronome: MetronomeModel = MetronomeModel(offline: true)
+    metronome: MetronomeModel = MetronomeModel(offline: true), rigOn: Bool = false,
+    secondsOn: TimeInterval = 0
 ) -> some View {
     let library = PreviewLibrary.practiced()
     let flow = SessionFlow.preview(
@@ -282,18 +393,25 @@ private func barsInASession(
         drills: [.warmUp, .scale, .changes])
     let session = flow.session
     for _ in 1..<number { session?.next() }
+    session?.showForPreview(secondsOn: secondsOn)
     return VStack(alignment: .leading, spacing: 12) {
         ForEach([760.0, 922, 1024, 1200], id: \.self) { width in
             PlayerBar(
-                player: player, session: session,
-                rig: PlayModel(
-                    journal: library.journal, problems: LibraryProblems(), offline: true),
+                player: player, session: session, rig: rig(on: rigOn, in: library),
                 startSession: {}, showPlay: {}
             )
             .frame(width: width)
         }
     }
     .environment(metronome)
+}
+
+/// Play, offline, playing if `on`.
+@MainActor
+private func rig(on: Bool, in library: PreviewLibrary) -> PlayModel {
+    let rig = PlayModel(journal: library.journal, problems: LibraryProblems(), offline: true)
+    if on { rig.toggle() }
+    return rig
 }
 
 /// The sample song, its beats found, in a folder of its own, `preview`'s.

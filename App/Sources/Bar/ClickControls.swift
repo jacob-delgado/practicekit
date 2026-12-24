@@ -15,6 +15,9 @@ struct ClickControls: View {
     /// The song in the window, whose beats the click follows; else the
     /// song the metronome has beside it.
     let player: PlayerModel?
+    /// Whether a step's own tempo shows between − and +: as the window's
+    /// width says, alike on every step (``SessionForms``).
+    var stepsTempo = StepsTempo.kept
     @Environment(MetronomeModel.self) private var metronome
     @Environment(\.openWindow) private var openWindow
     /// The beat of the bar the song's own click last played, for the
@@ -24,51 +27,83 @@ struct ClickControls: View {
     private var click: Click { Click(metronome: metronome, focused: player) }
 
     var body: some View {
-        // As much as fits: everything, with a line in words beside it;
-        // everything. Then the rest gives way a piece at a time: Tap (with
-        // a song's − and +, as the Playback menu's Slower and Faster do
-        // that); the tempo's steady wording, for its short one
-        // (``TempoFit``); the lights; the words, for the number
-        // alone between the metronome's − and +, as a step's tempo is its
-        // exercise; and those, leaving the button. ⌘K starts and stops it
-        // in any of them, the button always carries "Click off" in a step,
-        // and with no tempo beside it, it says the tempo.
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 6) {
-                full
-                if let besideLine { Text(besideLine) }
+        forms
+            .task(id: metronome.isRunning) {
+                while metronome.isRunning, !Task.isCancelled {
+                    metronome.pollBeat()
+                    try? await Task.sleep(for: .milliseconds(30))
+                }
             }
-            .fixedSize()
-            full
-            toggleAnd {
-                keptTempo(.steady)
-                lights
+            .task(id: songsLightsMayTick) {
+                while songsLightsMayTick, !Task.isCancelled {
+                    songBeat = songWhoseClickShows?.clickBeatHeard
+                    try? await Task.sleep(for: .milliseconds(30))
+                }
+                songBeat = nil
             }
-            toggleAnd {
-                keptTempo(.short)
-                lights
-            }
-            toggleAnd { keptTempo(.short) }
-            if songWhoseClickShows == nil {
-                toggleAnd { keptTempo(.number) }
-            }
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel("Click")
+    }
+
+    /// As much as fits: everything, with a line in words beside it;
+    /// everything. Then the rest gives way a piece at a time: Tap (with a
+    /// song's − and +, as the Playback menu's Slower and Faster do that);
+    /// the tempo's steady wording, for its short one (``TempoFit``); the
+    /// lights; the words, for the number alone between
+    /// the metronome's − and +; and those, leaving the button. ⌘K starts
+    /// and stops it in any of them, the button always carries "Click off"
+    /// in a step, and with no tempo beside it, it says the tempo. Its
+    /// ideal is its narrowest, which the bar keeps it to before the rest
+    /// gives way (``BarLayout``): the button; or in a step with a tempo
+    /// of its own, which is the step's exercise, the tempo between − and
+    /// +, its narrowest too, so the step's title is cut before it goes,
+    /// and given up for the button on every step only where the window
+    /// is too narrow for it even then (``stepsTempo``).
+    @ViewBuilder
+    private var forms: some View {
+        if keepsTheStepsTempo, stepsTempo == .given {
             toggleInPlaceOfTheTempo
-        }
-        .task(id: metronome.isRunning) {
-            while metronome.isRunning, !Task.isCancelled {
-                metronome.pollBeat()
-                try? await Task.sleep(for: .milliseconds(30))
+        } else if keepsTheStepsTempo {
+            NarrowestIdeal {
+                ViewThatFits(in: .horizontal) { givingWay }
+            }
+        } else {
+            NarrowestIdeal {
+                ViewThatFits(in: .horizontal) {
+                    givingWay
+                    toggleInPlaceOfTheTempo
+                }
             }
         }
-        .task(id: songsLightsMayTick) {
-            while songsLightsMayTick, !Task.isCancelled {
-                songBeat = songWhoseClickShows?.clickBeatHeard
-                try? await Task.sleep(for: .milliseconds(30))
-            }
-            songBeat = nil
+    }
+
+    /// The forms down to the number between − and +, widest first.
+    @ViewBuilder
+    private var givingWay: some View {
+        HStack(spacing: 6) {
+            full
+            if let besideLine { Text(besideLine) }
         }
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel("Click")
+        .fixedSize()
+        full
+        toggleAnd {
+            keptTempo(.steady)
+            lights
+        }
+        toggleAnd {
+            keptTempo(.short)
+            lights
+        }
+        toggleAnd { keptTempo(.short) }
+        if songWhoseClickShows == nil {
+            toggleAnd { keptTempo(.number) }
+        }
+    }
+
+    /// Whether the click is a step's own, at its tempo: its − and +, and
+    /// the number between them, are the step's exercise.
+    private var keepsTheStepsTempo: Bool {
+        metronome.stepTempoBPM != nil && songWhoseClickShows == nil
     }
 
     /// The song whose own click the bar shows, its speed setting the
@@ -354,11 +389,23 @@ struct ClickControls: View {
             PlusMinus(
                 names: .init(
                     fewer: "Click Slower", more: "Click Faster",
-                    fewerHelp: metronome.settings.nudgeHelp(by: -5),
-                    moreHelp: metronome.settings.nudgeHelp(by: 5)),
+                    fewerHelp: metronome.settings.nudgeHelp(by: -5) + " (⌃⌘↓)",
+                    moreHelp: metronome.settings.nudgeHelp(by: 5) + " (⌃⌘↑)"),
                 value: $metronome.steppedTempo, range: MetronomeSettings.tempoRange, step: 5,
                 valueSaid: metronome.settings.saidTempo, shown: shown)
         }
+    }
+}
+
+extension ClickControls {
+    /// Whether a step's own tempo shows, between − and +.
+    enum StepsTempo {
+        /// Between − and + on every step, the step's title cut first
+        /// where the bar has no other room.
+        case kept
+        /// The click's button in its place on every step, where the
+        /// window is too narrow for the tempo even with the title cut.
+        case given
     }
 }
 
@@ -420,12 +467,14 @@ extension BeatLights {
     }
 }
 
-/// The click as the bar holds it, `width` wide.
+/// The click as the bar holds it, `width` wide, a step's tempo kept or
+/// given up as the window's width sets (`stepsTempo`).
 @MainActor
 private func clickPreview(
-    player: PlayerModel? = nil, metronome: MetronomeModel, width: CGFloat = 720
+    player: PlayerModel? = nil, metronome: MetronomeModel, width: CGFloat = 720,
+    stepsTempo: ClickControls.StepsTempo = .kept
 ) -> some View {
-    ClickControls(player: player)
+    ClickControls(player: player, stepsTempo: stepsTempo)
         .environment(metronome)
         .frame(width: width, alignment: .leading)
         .padding()
@@ -585,6 +634,6 @@ private func stepClickOff() -> MetronomeModel {
     clickPreview(metronome: stepClickOff(), width: 200)
 }
 
-#Preview("Narrowest: the button alone") {
-    clickPreview(metronome: stepClickOff(), width: 40)
+#Preview("Narrowest: the button alone, the window too narrow for the step's tempo") {
+    clickPreview(metronome: stepClickOff(), width: 40, stepsTempo: .given)
 }

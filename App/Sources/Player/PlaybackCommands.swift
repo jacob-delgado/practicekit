@@ -126,13 +126,20 @@ struct PlaybackCommands: Commands {
                     playerWithoutASheet?.hasBeats != true
                         || playerWithoutASheet?.songClick.isOn != true)
             // Dimmed at the slowest and fastest tempo a person sets, as
-            // the bar's − and + are.
+            // the bar's − and + are. Keyed, as a narrow bar leaves a
+            // step's click only its button, and a pedal sends keys: ⌃⌘↓
+            // and ⌃⌘↑, beside the song's volume's ⌘↓ and ⌘↑. Dimmed too
+            // while a field types, where they move its caret, as a tempo
+            // or a goal is typed beside the click.
             let tempo = click.shownMetronome?.settings.tempoBPM
             let tempos = MetronomeSettings.tempoRange
+            let typing = TextFieldTyping.shared.isTyping
             Button("Click Slower") { click.shownMetronome?.nudge(-5) }
-                .disabled(tempo.map { $0 <= tempos.lowerBound } ?? true)
+                .keyboardShortcut(.downArrow, modifiers: [.command, .control])
+                .disabled(typing || tempo.map { $0 <= tempos.lowerBound } ?? true)
             Button("Click Faster") { click.shownMetronome?.nudge(5) }
-                .disabled(tempo.map { $0 >= tempos.upperBound } ?? true)
+                .keyboardShortcut(.upArrow, modifiers: [.command, .control])
+                .disabled(typing || tempo.map { $0 >= tempos.upperBound } ?? true)
             Button("Tap Tempo") { click.shownMetronome?.tap() }
                 .disabled(click.shownMetronome == nil)
             Divider()
@@ -242,6 +249,16 @@ struct PlaybackCommands: Commands {
                 .keyboardShortcut("b", modifiers: [.command, .option])
                 .disabled(playerWithoutASheet == nil)
             Divider()
+            // The song against the guitar, from the keyboard: in a narrow
+            // window the bar's volume is a button, which Space and Return
+            // don't reach, as they play and mark runs. ⌘↑ and ⌘↓, as the
+            // Mac's music players turn their volume.
+            Button("Song Quieter") { playerWithoutASheet?.nudgeSongVolume(.quieter) }
+                .keyboardShortcut(.downArrow, modifiers: .command)
+                .disabled(playerWithoutASheet?.canNudgeSongVolume(.quieter) != true)
+            Button("Song Louder") { playerWithoutASheet?.nudgeSongVolume(.louder) }
+                .keyboardShortcut(.upArrow, modifiers: .command)
+                .disabled(playerWithoutASheet?.canNudgeSongVolume(.louder) != true)
             // The mixer's switch, where a pedal's key reaches it.
             Toggle("No Guitar", isOn: noGuitar)
                 .keyboardShortcut("g", modifiers: [])

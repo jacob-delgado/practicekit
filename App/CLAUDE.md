@@ -351,9 +351,12 @@ The root's binding references apply; these are the decisions already made:
   modifiers: [])`) takes it first, so there a focused button is pressed
   by VoiceOver's action (Control-Option-Space) or the pointer instead. A
   guitarist's free hand reaching for Space to play is the more common
-  case. A field takes its
-  own keys back while it is open: the sheet drops its Space, T and
-  Escape shortcuts (`TempoSheet`), so they type and cancel.
+  case. A field takes its own keys back while it is open: the sheet
+  drops its Space, T and Escape shortcuts (`TempoSheet`), so they type
+  and cancel. A field that can type while a menu's arrow-key shortcut
+  is live dims that command through `TextFieldTyping`, so the arrows
+  move the caret: Click Slower and Click Faster (⌃⌘↓/↑) beside the
+  Goals field.
 - **Every command has a menu item**, and every keyboard shortcut appears in
   the menu bar (`.commands`). Space plays and pauses; `[` and `]` set the
   loop; arrow keys nudge speed. Page-turner pedals send key presses, so they
