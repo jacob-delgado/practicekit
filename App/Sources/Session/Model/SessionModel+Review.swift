@@ -438,6 +438,14 @@ extension SessionModel {
     /// The review's song, as its step names it.
     private var reviewSongName: String { details[run.index] ?? "the song" }
 
+    /// The name of the song the step plays, as the session knew it as it
+    /// started, so one gone from the library since is still named: a
+    /// review's own, else the session's; nil on a step with no song.
+    var stepSongName: String? {
+        guard stepSong != nil else { return nil }
+        return review == nil ? songName : details[run.index]
+    }
+
     /// What the run left out of the test a review asks, played as the
     /// band plays it, over all the step had time for: "at full speed and
     /// with the song's guitar off". Nil when it was the test.

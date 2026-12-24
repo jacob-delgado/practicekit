@@ -15,8 +15,9 @@ struct StepUnavailable: View {
         /// be played with the click from `clickAt` when that is said: on a
         /// step that counts runs, of a song whose tempo is known.
         case tracksMissing(songName: String, clickAt: (bpm: Int, fullSpeed: Int)?)
-        /// The step's song is no longer in the library.
-        case songGone
+        /// The step's song, `songName` when known, is no longer in the
+        /// library.
+        case songGone(songName: String?)
         /// The song the step's chord changes come from is no longer in
         /// the library.
         case chordChangesSongGone
@@ -78,8 +79,8 @@ struct StepUnavailable: View {
                 clickAt == nil
                 ? "Import it again," : "Import it again, play it with the click instead,"
             return "\(name) can't play: its separated tracks are missing. \(ways) or \(own)."
-        case .songGone:
-            return "The song isn't in the library anymore. \(ownAlone)"
+        case .songGone(let name):
+            return "\(name ?? "The song") isn't in the library anymore. \(ownAlone)"
         case .chordChangesSongGone:
             return "The song for these chord changes isn't in the library. \(ownAlone)"
         case .chordChangesWithNoOne:

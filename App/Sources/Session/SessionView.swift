@@ -250,7 +250,9 @@ struct SessionView: View {
     /// counts runs offers to play with the click from the song's tempo.
     /// Hear It is for listening, so it offers no click.
     private func missing(_ focus: SongFocus) -> StepUnavailable.Why {
-        guard let listed = songs.first(where: { $0.id == focus.song }) else { return .songGone }
+        guard let listed = songs.first(where: { $0.id == focus.song }) else {
+            return .songGone(songName: model.stepSongName)
+        }
         let clickAt =
             model.step.countsReps
             ? listed.tempo.fullSpeedBPM.map {
