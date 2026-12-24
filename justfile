@@ -100,10 +100,16 @@ run: build
 xcode: gen
     xed PracticeKit.xcodeproj
 
-# Unit tests (the package and the TestShape tool) and the script tests
-test: test-scripts
+# Unit tests (the packages and the TestShape tool) and the script tests
+test: test-scripts test-lame
     swift test --package-path {{ package }} --quiet
     swift test --package-path Tools/TestShape --quiet
+
+# fft.c, which the app's LAME leaves out (NOTICE), is built only here.
+#
+# LAME's tests: its FFTs on Accelerate against LAME's own fft.c
+test-lame:
+    swift test --package-path Packages/LAME --quiet
 
 # Tests of the gate scripts
 test-scripts:
@@ -271,7 +277,7 @@ secrets-history:
     gitleaks git --redact --no-banner
 
 # The full gate CI runs (CI runs the UI tests apart, in parts: test-ui-shard)
-check: lint test-cover test-journal-disk test-scripts secrets build-release
+check: lint test-cover test-lame test-journal-disk test-scripts secrets build-release
     swift test --package-path Tools/TestShape --quiet
 
 # Remove build output

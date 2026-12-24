@@ -5,6 +5,7 @@ included:
   - App
   - Packages/PracticeKit/Sources
   - Packages/PracticeKit/Tests
+  - Packages/LAME/Tests
   - Tools
 excluded:
   - "**/.build"

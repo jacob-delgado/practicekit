@@ -2,6 +2,16 @@
 
 import PackageDescription
 
+// Never instrumented for coverage. A Debug build of the app's scheme
+// instruments every target, since the scheme's tests gather coverage, then
+// links this C-only library without the profiling runtime:
+// ___llvm_profile_runtime is undefined. Release builds turn coverage off
+// (just build-release, and release.yml). SwiftPM refuses unsafeFlags only in
+// a package required by version; LAME is a local package.
+let withoutCoverage: CSetting = .unsafeFlags([
+    "-fno-profile-instr-generate", "-fno-coverage-mapping",
+])
+
 // LAME (LGPL) in a package of its own, so that it builds only as its own
 // dynamic library: a target that depends on the LAME product links the
 // library and calls LAME through its C module, and LAME's code never
@@ -16,16 +26,19 @@ let package = Package(
         .library(name: "LAME", type: .dynamic, targets: ["CLAME"])
     ],
     targets: [
-        // LAME 3.100's encoder, verbatim (ThirdParty/README.md); its
-        // configuration is Config/config.h.
+        // LAME 3.100's encoder, verbatim (ThirdParty/README.md), but for
+        // fft.c, which AccelerateFFT replaces; its configuration is
+        // Config/config.h.
         .target(
             name: "CLAME",
+            dependencies: ["AccelerateFFT"],
             path: "ThirdParty/lame",
-            // The SSE quantizer is x86 only; its header is still included.
+            // fft.c may fall under the GPL (NOTICE). The SSE quantizer is
+            // x86 only; its header is still included.
             exclude: [
-                "COPYING", "LICENSE", "README", "libmp3lame/vector/xmm_quantize_sub.c",
-                "libmp3lame/vector/Makefile.am", "libmp3lame/vector/Makefile.in",
-                "libmp3lame/vector/lame_intrin.h",
+                "COPYING", "LICENSE", "README", "libmp3lame/fft.c",
+                "libmp3lame/vector/xmm_quantize_sub.c", "libmp3lame/vector/Makefile.am",
+                "libmp3lame/vector/Makefile.in", "libmp3lame/vector/lame_intrin.h",
             ],
             sources: ["libmp3lame"],
             publicHeadersPath: "include",
@@ -33,14 +46,36 @@ let package = Package(
                 .define("HAVE_CONFIG_H"),
                 .headerSearchPath("../../Config"),
                 .headerSearchPath("libmp3lame"),
-                // Never instrumented for coverage. A Debug build of the app's
-                // scheme instruments every target, since the scheme's tests
-                // gather coverage, then links this C-only library without the
-                // profiling runtime: ___llvm_profile_runtime is undefined.
-                // Release builds turn coverage off (just build-release, and
-                // release.yml). SwiftPM refuses unsafeFlags only in a package
-                // required by version; LAME is a local package.
-                .unsafeFlags(["-fno-profile-instr-generate", "-fno-coverage-mapping"]),
-            ])
+                withoutCoverage,
+            ]),
+        // PracticeKit's change to LAME (NOTICE): fft.h's functions on
+        // Accelerate's vDSP, in place of fft.c's, built into LAME's library
+        // with CLAME. It reads LAME's own headers and has none of its own,
+        // but SwiftPM asks a C target for a public headers folder.
+        .target(
+            name: "AccelerateFFT",
+            path: "AccelerateFFT",
+            publicHeadersPath: ".",
+            cSettings: [
+                .define("HAVE_CONFIG_H"),
+                .headerSearchPath("../Config"),
+                .headerSearchPath("../ThirdParty/lame/include"),
+                .headerSearchPath("../ThirdParty/lame/libmp3lame"),
+                withoutCoverage,
+            ],
+            linkerSettings: [.linkedFramework("Accelerate")]),
+        // fft.c as LAME releases it, under other names, beside AccelerateFFT,
+        // for the tests to compare them. It is built only for the tests.
+        .target(
+            name: "FFTComparison",
+            dependencies: ["AccelerateFFT"],
+            path: "Tests/FFTComparison",
+            cSettings: [
+                .define("HAVE_CONFIG_H"),
+                .headerSearchPath("../../Config"),
+                .headerSearchPath("../../ThirdParty/lame/include"),
+                .headerSearchPath("../../ThirdParty/lame/libmp3lame"),
+            ]),
+        .testTarget(name: "AccelerateFFTTests", dependencies: ["FFTComparison"]),
     ]
 )

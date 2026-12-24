@@ -26,11 +26,14 @@ version 2 or later, but for `libmp3lame/gain_analysis.c` and
 `LGPL-2.1.txt`, beside `lame/`, is gnu.org's, unchanged
 (<https://www.gnu.org/licenses/old-licenses/lgpl-2.1.txt>, SHA-256
 `20e50fe7aae3e56378ebf0417d9de904f55a0e61e4df315333e632a4d3555d95`). The app
-ships both (`project.yml`). `libmp3lame/fft.c`, also compiled, grants none:
-its header says it "is kind of a derivative of a routine I once authored and
-released under the GPL, so it may fall under the free software foundation's
-restrictions". `NOTICE` quotes its note whole; whether the project takes it
-under the LGPL, as LAME distributes it, is #564.
+ships both (`project.yml`). `libmp3lame/fft.c` grants none: its header says
+it "is kind of a derivative of a routine I once authored and released under
+the GPL, so it may fall under the free software foundation's restrictions".
+So the app doesn't build it (#564): `Packages/LAME/AccelerateFFT/` implements
+its header, `fft.h`, on Apple's Accelerate, PracticeKit's change to LAME,
+under the LGPL as the rest of LAME is (`NOTICE`). `fft.c` stays here as
+released, and only LAME's tests build it (`Tests/FFTComparison`), under other
+names, to compare the two.
 
 LAME's `configure` script was not run:
 `Packages/LAME/Config/config.h` is written by hand for macOS. Approved by the
@@ -53,16 +56,24 @@ To update LAME:
    copy into the app, and in `scripts/check-release-app.sh`.
 3. In `Packages/LAME/Package.swift`, update the version in the comment above
    `CLAME`, the `exclude:` list (files the new `libmp3lame/vector/` adds,
-   renames or drops), and the defines and header search paths, if the
-   release changes what its build passes.
-4. Check `Packages/LAME/Config/config.h` against the new release's
+   renames or drops; `libmp3lame/fft.c` stays in it), and the defines and
+   header search paths, if the release changes what its build passes.
+4. Compare the new `fft.h` and `fft.c` with the old. If `fft.h` declares
+   other functions, or `fft.c` computes something else (its windows, or the
+   order, scale or kind of its transforms), change
+   `Packages/LAME/AccelerateFFT/fft_accelerate.c` to match, with the date in
+   its header and in `NOTICE`. `just test-lame` compares the two on the new
+   `fft.c`, which it builds as released. If the release moves `fft.c`'s
+   functions into another file, leave that file out of `CLAME` too, or the
+   library defines them twice.
+5. Check `Packages/LAME/Config/config.h` against the new release's
    `config.h.in` and `configure.ac`: a macro the encoder now reads goes in,
    and its first line names the new version.
-5. Update the version and LAME's copyright lines in `NOTICE`, from the
+6. Update the version and LAME's copyright lines in `NOTICE`, from the
    README's and the source files' own, and the years and names in
-   `App/Resources/Credits.html`.
-6. Run `just test`, whose `MP3EncoderTests` encode through the new LAME, and
+   `App/Resources/Credits.html`, from the files the app builds.
+7. Run `just test`, whose `MP3EncoderTests` encode through the new LAME, and
    `just build-release`, whose `scripts/check-release-app.sh` checks the app
    still ships it as a library of its own with its license texts, and that
    the About window's credits give its copyright notice.
-7. Say why in the commit.
+8. Say why in the commit.
