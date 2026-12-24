@@ -116,8 +116,8 @@ private struct AmpStoppedButton: View {
     /// The warning sign, its mark black on the yellow: in a session the
     /// sign alone says the amp stopped, and the yellow alone measured
     /// 1.3:1 on the bar's button in the light appearance, under the 3:1 a
-    /// mark needs. The black mark measured 14.6:1 on the yellow in the
-    /// light appearance and 15.4:1 in the dark, in the previews' renders.
+    /// mark needs. The black mark measured 13.9:1 on the yellow in the
+    /// light appearance and 14.9:1 in the dark, in the previews' renders.
     private var sign: some View {
         Image(systemName: "exclamationmark.triangle.fill")
             .symbolRenderingMode(.palette)
