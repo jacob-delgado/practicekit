@@ -217,15 +217,23 @@ public final class Journal {
     /// inserted or deleted (``ChildRow``): on macOS 27.0.x the rollback
     /// leaves an inserted row in its parent's list in hand, where the next
     /// save that changes the parent would store it, and the fetch takes
-    /// it out. The one way the journal rolls back. A parent that can't be fetched closes the
+    /// it out. The one way the journal rolls back. Should a fetch leave
+    /// such a row there, as a build whose fetch mended nothing would, the
+    /// journal closes (``Failure/closed``) rather than let a later save
+    /// store it. A parent that can't be fetched closes the
     /// journal (``Failure/closed``), as a later save could keep what was
     /// undone.
     private func rollBack() throws {
-        let parents = Self.parentFetches(ofRowsChangedIn: context)
+        let parents = Self.heldParents(ofRowsChangedIn: context)
         context.rollback()
+        let mended: Bool
         do {
-            for parent in parents { try parent.fetch(context) }
+            mended = try parents.allSatisfy { try $0.mend(context) }
         } catch {
+            close()
+            throw Failure.closed
+        }
+        guard mended else {
             close()
             throw Failure.closed
         }
