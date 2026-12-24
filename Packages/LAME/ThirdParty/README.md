@@ -21,26 +21,28 @@ skip this folder. Each component is listed in the repository's `NOTICE`.
 The front end, the decoder (`mpglib`), the x86 assembly, and the Windows and
 autotools files were left out.
 
-LAME's README and LICENSE put the whole library under the LGPL, whose
-version 2 text is `COPYING`. Every compiled file that grants a license grants
-version 2 or later, but for `libmp3lame/gain_analysis.c` and
-`gain_analysis.h`: version 2.1 or later. LAME's tarball holds no 2.1 text, so
-`LGPL-2.1.txt`, beside `lame/`, is gnu.org's, unchanged
+LAME's README and LICENSE put the whole library under the LGPL, whose version
+2 text is `COPYING`. Every compiled file that grants a license grants version
+2 or later, but for `libmp3lame/gain_analysis.c` and `gain_analysis.h`:
+version 2.1 or later. Three compiled headers, `libmp3lame/id3tag.h`,
+`lameerror.h` and `lame_global_flags.h`, carry no notice, so the README and
+LICENSE are their terms. LAME's tarball holds no 2.1 text, so `LGPL-2.1.txt`,
+beside `lame/`, is gnu.org's, unchanged
 (<https://www.gnu.org/licenses/old-licenses/lgpl-2.1.txt>, SHA-256
 `20e50fe7aae3e56378ebf0417d9de904f55a0e61e4df315333e632a4d3555d95`). The app
-ships both (`project.yml`). `libmp3lame/fft.c` grants none: its header says
-it "is kind of a derivative of a routine I once authored and released under
-the GPL, so it may fall under the free software foundation's restrictions".
-So the app doesn't build it (#564): `Packages/LAME/AccelerateFFT/` implements
-its header, `fft.h`, on Apple's Accelerate, PracticeKit's change to LAME,
-under the LGPL as the rest of LAME is (`NOTICE`). `fft.c` stays here as
-released, and only LAME's tests build it (`Tests/FFTComparison`), under other
-names, to check it and its replacement against the exact transform. LAME's
-`LICENSE` asks that changes to LAME go back to the LAME project under the
-LGPL: this one is published here, in this repository, under the LGPL. It
-isn't offered upstream, where a file for Apple's platforms alone would be of
-little use (the maintainer's decision, 2026-12-24). `Packages/LAME/CLAUDE.md`
-says how a later change is recorded.
+ships both (`project.yml`). `libmp3lame/fft.c` grants none: its header says it
+"is kind of a derivative of a routine I once authored and released under the
+GPL, so it may fall under the free software foundation's restrictions". So the
+app doesn't build it (#564): `Packages/LAME/AccelerateFFT/` implements its
+header, `fft.h`, on Apple's Accelerate, PracticeKit's change to LAME, under
+the LGPL as the rest of LAME is (`NOTICE`). `fft.c` stays here as released,
+and only LAME's tests build it (`Tests/FFTComparison`), under other names, to
+check it and its replacement against the exact transform. LAME's `LICENSE`
+asks that changes to LAME go back to the LAME project under the LGPL: this one
+is published here, in this repository, under the LGPL. It isn't offered
+upstream, where a file for Apple's platforms alone would be of little use (the
+maintainer's decision, 2026-12-24). `Packages/LAME/CLAUDE.md` says how a later
+change is recorded.
 
 LAME's `configure` script was not run:
 `Packages/LAME/Config/config.h` is written by hand for macOS. Approved by the
