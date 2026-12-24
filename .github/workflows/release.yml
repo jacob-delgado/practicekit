@@ -102,9 +102,10 @@ jobs:
           fi
           echo "PracticeKit ${short} (${build})"
 
-      # LAME its own library, no coverage instrumentation, the license
-      # texts NOTICE names, and credits that name every component NOTICE
-      # lists, as just build-release checks on every pull request onto main.
+      # LAME its own library, with its FFTs on Accelerate, not fft.c's; no
+      # coverage instrumentation; the license texts NOTICE names; and
+      # credits that name every component NOTICE lists, as just
+      # build-release checks on every pull request onto main.
       - name: Check the app ships as its NOTICE says
         run: bash scripts/check-release-app.sh build/Build/Products/Release/PracticeKit.app build/SourcePackages
 

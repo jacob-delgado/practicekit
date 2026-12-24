@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 #
 # Tests for check-release-app.sh, on small apps built here with clang: a
-# LAME.framework defining lame_init and loading Accelerate, an executable
-# calling it, and the license texts.
+# LAME.framework defining lame_init and calling Accelerate's
+# vDSP_DFT_Execute, an executable calling it, and the license texts.
 #
 # Usage:
 #   scripts/check-release-app_test.sh
@@ -16,18 +16,25 @@ source "${here}/lib/testing.sh"
 
 readonly parts="${workdir}/parts"
 readonly coverage=(-fprofile-instr-generate -fcoverage-mapping)
-# The app's LAME computes its FFTs with Accelerate, so it loads it.
+# The app's LAME computes its FFTs with Accelerate's vDSP_DFT_Execute.
 readonly accelerate=(-framework Accelerate)
 readonly lame_notice='LAME, copyright &copy; 1988&ndash;2017 the LAME project'
 mkdir -p "${parts}"
 printf 'int lame_init(void) { return 0; }\n' >"${parts}/lame.c"
+printf '%s\n' 'void vDSP_DFT_Execute(const void *, const float *, const float *, float *, float *);' \
+  'void fft_long(void) { vDSP_DFT_Execute(0, 0, 0, 0, 0); }' >"${parts}/fft.c"
+printf 'void fht_SSE2(float *fz, int n) { (void)fz; (void)n; }\n' >"${parts}/fht.c"
 printf 'int lame_init(void);\nint main(void) { return lame_init(); }\n' >"${parts}/main.c"
 xcrun clang -dynamiclib -install_name @rpath/LAME.framework/Versions/A/LAME \
-  "${accelerate[@]}" -o "${parts}/LAME" "${parts}/lame.c"
+  "${accelerate[@]}" -o "${parts}/LAME" "${parts}/lame.c" "${parts}/fft.c"
 xcrun clang -dynamiclib -install_name @rpath/LAME.framework/Versions/A/LAME \
-  "${accelerate[@]}" "${coverage[@]}" -o "${parts}/LAME-covered" "${parts}/lame.c"
+  "${accelerate[@]}" "${coverage[@]}" -o "${parts}/LAME-covered" "${parts}/lame.c" "${parts}/fft.c"
 xcrun clang -dynamiclib -install_name @rpath/LAME.framework/Versions/A/LAME \
   -o "${parts}/LAME-own-fft" "${parts}/lame.c"
+xcrun clang -dynamiclib -install_name @rpath/LAME.framework/Versions/A/LAME \
+  "${accelerate[@]}" -o "${parts}/LAME-loading-only" "${parts}/lame.c"
+xcrun clang -dynamiclib -install_name @rpath/LAME.framework/Versions/A/LAME \
+  "${accelerate[@]}" -o "${parts}/LAME-fht" "${parts}/lame.c" "${parts}/fft.c" "${parts}/fht.c"
 xcrun clang -o "${parts}/linked" "${parts}/main.c" "${parts}/LAME"
 xcrun clang "${coverage[@]}" -o "${parts}/covered" "${parts}/main.c" "${parts}/LAME"
 xcrun clang -o "${parts}/static" "${parts}/main.c" "${parts}/lame.c"
@@ -83,6 +90,8 @@ missing_executable="$(app missing-executable linked LAME)"
 plutil -replace CFBundleExecutable -string Missing "${missing_executable}/Contents/Info.plist"
 not_lame="$(app not-lame linked not-LAME)"
 own_fft="$(app own-fft linked LAME-own-fft)"
+loading_only="$(app loading-only linked LAME-loading-only)"
+fht="$(app fht linked LAME-fht)"
 text_lame="$(app text-lame linked text)"
 text_only="$(app text-only text LAME)"
 rm -r "${text_only}/Contents/Frameworks"
@@ -171,7 +180,13 @@ expect_output fail "a LAME.framework that isn't LAME" "LAME.framework doesn't de
 expect_output fail "a LAME.framework that isn't a binary" "LAME.framework doesn't define lame_init" \
   "${script}" "${text_lame}"
 expect_output fail "a LAME.framework that doesn't load Accelerate, as with fft.c back" \
-  "LAME.framework doesn't load Accelerate" "${script}" "${own_fft}"
+  "LAME.framework doesn't compute its FFTs with Accelerate's vDSP_DFT_Execute" \
+  "${script}" "${own_fft}"
+expect_output fail "a LAME.framework that loads Accelerate but computes no FFT there" \
+  "LAME.framework doesn't compute its FFTs with Accelerate's vDSP_DFT_Execute" \
+  "${script}" "${loading_only}"
+expect_output fail "a LAME.framework with fht_SSE2, fft.c's transform in SSE" \
+  "LAME.framework defines fht_SSE2" "${script}" "${fht}"
 expect_output fail "an app with no binary" "no binary found in ${text_only}" "${script}" "${text_only}"
 expect_output fail "LAME's functions in a second framework" \
   "Contents/Frameworks/Other.framework/Versions/A/Other defines LAME's functions" \
