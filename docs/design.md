@@ -437,7 +437,12 @@ Two strips stay visible on every screen, and the bar holds the click:
    BPM", "about 92 BPM"), the button's metronome, filled or outlined,
    saying whether it clicks; the lights; the tempo's words, leaving the
    number alone between the metronome's − and +, "− 80 +", as a step's
-   tempo is its exercise; and those, leaving the button. Each form is
+   tempo is its exercise; and those, leaving the button. Beside a song
+   whose own tempo the display shows, another number, the metronome's
+   shorter forms keep the click's name, "Click 100 BPM" and "− Click 100
+   +", so a novice never reads the two as one song's two tempos; a song's
+   own click, "about 92 BPM", and a step's, which the display shows, need
+   none. Each form is
    as wide as three digits, so a tempo from 95 to 100 never takes the
    room that keeps the click in its form, and ⌘K never moves + under
    the pointer. In a step with a tempo of its own, "− 80 +" stays until
