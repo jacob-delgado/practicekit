@@ -14,7 +14,9 @@ skip this folder. Each component is listed in the repository's `NOTICE`.
 - every `.c` and `.h` file at the top of `libmp3lame/`;
 - `libmp3lame/vector/` whole, whose `lame_intrin.h` the encoder includes
   (its `Makefile.am`, `Makefile.in` and the x86-only `xmm_quantize_sub.c`
-  are kept too, and `Package.swift` excludes them from the build).
+  are kept too, and `Package.swift` excludes them from the build;
+  `xmm_quantize_sub.c`'s `fht_SSE2` is `fft.c`'s transform in SSE, so it
+  stays out for `fft.c`'s reason too).
 
 The front end, the decoder (`mpglib`), the x86 assembly, and the Windows and
 autotools files were left out.
@@ -56,8 +58,10 @@ To update LAME:
    copy into the app, and in `scripts/check-release-app.sh`.
 3. In `Packages/LAME/Package.swift`, update the version in the comment above
    `CLAME`, the `exclude:` list (files the new `libmp3lame/vector/` adds,
-   renames or drops; `libmp3lame/fft.c` stays in it), and the defines and
-   header search paths, if the release changes what its build passes.
+   renames or drops; `libmp3lame/fft.c` stays in it, and so does
+   `vector/xmm_quantize_sub.c`, for its `fht_SSE2`, whatever the
+   architectures), and the defines and header search paths, if the release
+   changes what its build passes.
 4. Compare the new `fft.h` and `fft.c` with the old. If `fft.h` declares
    other functions, or `fft.c` computes something else (its windows, or the
    order, scale or kind of its transforms), change

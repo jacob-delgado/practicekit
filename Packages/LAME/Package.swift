@@ -33,8 +33,10 @@ let package = Package(
             name: "CLAME",
             dependencies: ["AccelerateFFT"],
             path: "ThirdParty/lame",
-            // fft.c may fall under the GPL (NOTICE). The SSE quantizer is
-            // x86 only; its header is still included.
+            // fft.c may fall under the GPL (NOTICE), and so may the SSE
+            // quantizer, whose fht_SSE2 is fft.c's transform in SSE: it
+            // stays out whatever the architectures. Its header is still
+            // included.
             exclude: [
                 "COPYING", "LICENSE", "README", "libmp3lame/fft.c",
                 "libmp3lame/vector/xmm_quantize_sub.c", "libmp3lame/vector/Makefile.am",
