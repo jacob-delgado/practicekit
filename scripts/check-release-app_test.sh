@@ -77,6 +77,7 @@ plutil -remove CFBundleExecutable "${no_executable}/Contents/Info.plist"
 missing_executable="$(app missing-executable linked LAME)"
 plutil -replace CFBundleExecutable -string Missing "${missing_executable}/Contents/Info.plist"
 not_lame="$(app not-lame linked not-LAME)"
+text_lame="$(app text-lame linked text)"
 text_only="$(app text-only text LAME)"
 rm -r "${text_only}/Contents/Frameworks"
 second_lame="$(app second-lame linked LAME)"
@@ -151,6 +152,8 @@ expect_output fail "an executable that doesn't load LAME" \
   "${script}" "${static}"
 expect_output fail "a LAME.framework that isn't LAME" "LAME.framework doesn't define lame_init" \
   "${script}" "${not_lame}"
+expect_output fail "a LAME.framework that isn't a binary" "LAME.framework doesn't define lame_init" \
+  "${script}" "${text_lame}"
 expect_output fail "an app with no binary" "no binary found in ${text_only}" "${script}" "${text_only}"
 expect_output fail "LAME's functions in a second framework" \
   "Contents/Frameworks/Other.framework/Versions/A/Other defines LAME's functions" \
