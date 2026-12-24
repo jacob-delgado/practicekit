@@ -109,12 +109,15 @@ struct SessionCommands: Commands {
                 slippedIn(session)
             }
             Divider()
+            // Dimmed while a field types, where ⌘← and ⌘→ move its caret,
+            // as a minute drill's count is typed beside the step.
+            let typing = TextFieldTyping.shared.isTyping
             Button("Previous Step") { session?.previous() }
                 .keyboardShortcut(.leftArrow, modifiers: .command)
-                .disabled(session?.canGoBack != true)
+                .disabled(typing || session?.canGoBack != true)
             Button("Next Step") { session?.next() }
                 .keyboardShortcut(.rightArrow, modifiers: .command)
-                .disabled(session?.canGoForward != true)
+                .disabled(typing || session?.canGoForward != true)
             Button(session?.isPaused == true ? "Resume Session" : "Pause Session") {
                 session?.togglePause()
             }

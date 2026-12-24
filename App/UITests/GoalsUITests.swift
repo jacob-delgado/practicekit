@@ -4,8 +4,10 @@ import XCTest
 /// session's summary.
 final class GoalsUITests: UITestCase {
     @MainActor
-    private func launchToday() -> XCUIApplication {
-        let app = FixtureLibrary(songs: ["Song A"]).launch()
+    private func launchToday(
+        _ library: FixtureLibrary = FixtureLibrary(songs: ["Song A"])
+    ) -> XCUIApplication {
+        let app = library.launch()
         XCTAssertTrue(
             app.staticTexts["How long do you plan to practice?"].appears(within: 10))
         return app
@@ -36,6 +38,53 @@ final class GoalsUITests: UITestCase {
         // Assert
         XCTAssertTrue(checked)
         XCTAssertTrue(app.checkBoxes["Memorize the verse"].disappears(within: 5))
+    }
+
+    /// While a goal is typed, ⌃⌘↑ is the field's, not Playback's Click
+    /// Faster, which dims while a field types (`TextFieldTyping`), so the
+    /// click's tempo stays put; with the field closed, it is Click
+    /// Faster's again. A helper window takes key over the field as it
+    /// begins typing, as AutoFill's suggestions do now and then, and the
+    /// field still counts as typing (`UITestFieldHelper`); Escape puts it
+    /// away, as it puts them away, and then closes the field.
+    @MainActor
+    func testWhileAGoalIsTypedClickFastersKeyIsTheFields() throws {
+        // Arrange: the goal's field, typed in under a helper, the click at 100
+        var library = FixtureLibrary(songs: ["Song A"])
+        library.helperTakesKeyOverFields = true
+        let app = launchToday(library)
+        // Its tempo, or where the bar has no room for that, its button.
+        let click = { (words: String) in
+            app.groups["PlayerBar"].buttons.matching(
+                NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", words, words)
+            ).firstMatch
+        }
+        let atHundred = click("Click off: 100 BPM")
+        XCTAssertTrue(atHundred.appears(within: 10), "the click at 100")
+        app.buttons["Add a Goal…"].click()
+        let field = app.popovers.textFields.firstMatch
+        XCTAssertTrue(field.appears(within: 5), "the goal's field")
+        field.click()
+        app.typeText("verse")
+
+        // Act: typing
+        app.typeKey(.upArrow, modifierFlags: [.command, .control])
+
+        // Assert: the field's
+        XCTAssertEqual(
+            field.value as? String, "verse", "the keys reached the field under the helper")
+        XCTAssertTrue(atHundred.stays(for: 2), "⌃⌘↑ in the field left the click at 100")
+
+        // Act: the helper put away, then the field closed
+        app.typeKey(.escape, modifierFlags: [])
+        XCTAssertTrue(
+            app.windows["Suggestions"].disappears(within: 5), "Escape put the helper away")
+        app.typeKey(.escape, modifierFlags: [])
+        XCTAssertTrue(field.disappears(within: 5), "the goal's field closed")
+        app.typeKey(.upArrow, modifierFlags: [.command, .control])
+
+        // Assert: Click Faster's
+        XCTAssertTrue(click("Click off: 105 BPM").appears(within: 5), "⌃⌘↑ is Click Faster")
     }
 
     @MainActor

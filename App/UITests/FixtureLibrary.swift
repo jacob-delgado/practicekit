@@ -43,6 +43,10 @@ struct FixtureLibrary {
     /// as CI does: a wider screen opens the window at 1200 here and 1024
     /// there, and a bar that fit only here passed here and failed there.
     static let screenAsWideAsCIs = "1138x826"
+    /// Whether a helper window takes key over each field as it begins
+    /// typing, as AutoFill's suggestions do now and then, passing the keys
+    /// on to the field (`UITestFieldHelper`).
+    var helperTakesKeyOverFields = false
     /// The click's tempo, as a person sets it, if not 100 BPM. Its
     /// Faster and Slower keep a test of their own
     /// (`ClickUITests.testFasterSlowerAndTheMetronomeWindow`).
@@ -171,6 +175,7 @@ struct FixtureLibrary {
                 + songsWithoutStems.joined(separator: ";"),
             "PRACTICEKIT_UI_TEST_PEOPLE": people.isEmpty ? nil : people.joined(separator: ";"),
             "PRACTICEKIT_UI_TEST_CLICK_BPM": clickBPM.map(String.init),
+            "PRACTICEKIT_UI_TEST_FIELD_HELPER": helperTakesKeyOverFields ? "takes-key" : nil,
             "PRACTICEKIT_UI_TEST_LYRICS": lookedUpLyrics,
             "PRACTICEKIT_UI_TEST_LATER_LYRICS": laterLookedUpLyrics,
             "PRACTICEKIT_UI_TEST_JOURNAL": journal?.rawValue,

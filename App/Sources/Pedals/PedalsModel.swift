@@ -133,7 +133,7 @@ final class PedalsModel {
             return true
         }
         let key = KeyTrigger(keyCode: event.keyCode, name: "")
-        guard let action = map.action(for: key), !Self.isTyping else { return false }
+        guard let action = map.action(for: key), !TextFieldTyping.isTypingNow else { return false }
         send(action)
         return true
     }
@@ -147,9 +147,6 @@ final class PedalsModel {
     private func send(_ action: ControlAction) {
         NotificationCenter.default.post(name: .controlAction, object: action.rawValue)
     }
-
-    /// Whether a text field has the keyboard: its keys are for typing.
-    private static var isTyping: Bool { NSApp.keyWindow?.firstResponder is NSText }
 
     /// How a key reads in Settings: "Page Down", "→", "F5", "B".
     static func name(of event: NSEvent) -> String {
