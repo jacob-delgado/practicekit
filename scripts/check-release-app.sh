@@ -12,8 +12,9 @@
 #   other binary in the app defines LAME's functions (`_lame_*`, `_id3tag_*`),
 #   as a static link or mergeable libraries would;
 # - no binary in the app carries code-coverage instrumentation (an
-#   __LLVM_COV segment or an __llvm_prf_* section), which counts every call
-#   the app makes and may write a profile when it quits;
+#   __LLVM_COV segment, an __llvm_prf_* section or the profile runtime),
+#   which counts every call the app makes and may write a profile when it
+#   quits;
 # - Contents/Resources/Licenses holds the NOTICE, and every license text it
 #   names there (Licenses/<component>/<file>);
 # - the About window's credits (Contents/Resources/Credits.html) name every
@@ -61,13 +62,20 @@ refuse() {
 
 # check_lame_is_its_own_library refuses an app whose LAME isn't the
 # framework its executable loads.
+# Each tool's output is read whole before grep, which quits at its first
+# match: piped, the tool could die of SIGPIPE, failing the pipeline.
 check_lame_is_its_own_library() {
+  local symbols libraries
   if [[ ! -f "${lame}" ]]; then
     refuse "no LAME.framework in Contents/Frameworks: LAME must ship as a library of its own (NOTICE)"
-  elif ! xcrun nm -U -j "${lame}" | grep -q -x '_lame_init'; then
-    refuse "LAME.framework doesn't define lame_init, so it isn't LAME"
+  else
+    symbols="$(xcrun nm -U -j "${lame}")" || symbols=""
+    if ! grep -q -x '_lame_init' <<<"${symbols}"; then
+      refuse "LAME.framework doesn't define lame_init, so it isn't LAME"
+    fi
   fi
-  if ! xcrun otool -L "${executable}" | grep -q -F "	${lame_install_name} ("; then
+  libraries="$(xcrun otool -L "${executable}")"
+  if ! grep -q -F "	${lame_install_name} (" <<<"${libraries}"; then
     refuse "Contents/MacOS/${name} doesn't load ${lame_install_name}"
   fi
 }
@@ -78,11 +86,12 @@ check_lame_is_its_own_library() {
 check_binary() {
   local file="$1" relative="${1#"${app}"/}" load_commands symbols
   load_commands="$(xcrun otool -l "${file}")"
-  if grep -q -E 'segname __LLVM_COV|sectname __llvm_prf_' <<<"${load_commands}"; then
-    refuse "${relative} carries code-coverage instrumentation (__LLVM_COV, __llvm_prf_*)"
+  symbols="$(xcrun nm -U -j "${file}")"
+  if grep -q -E 'segname __LLVM_COV|sectname __llvm_prf_' <<<"${load_commands}" \
+    || grep -q -x '___llvm_profile_runtime' <<<"${symbols}"; then
+    refuse "${relative} carries code-coverage instrumentation (__LLVM_COV, __llvm_prf_*, the profile runtime)"
   fi
   [[ "${file}" != "${lame}" ]] || return 0
-  symbols="$(xcrun nm -U -j "${file}")"
   if grep -q -E '^_(lame|id3tag)_' <<<"${symbols}"; then
     refuse "${relative} defines LAME's functions: LAME's code belongs only in LAME.framework (NOTICE)"
   fi
