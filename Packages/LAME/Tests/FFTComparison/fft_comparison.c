@@ -14,19 +14,16 @@
 
 #include "FFTComparison.h"
 
-// lame_fft.c's names for fft.c's functions.
-void lame_fft_long(lame_internal_flags const *const gfc, FLOAT x_real[BLKSIZE], int chn,
-                   const sample_t *const data[2]);
-void lame_fft_short(lame_internal_flags const *const gfc, FLOAT x_real[3][BLKSIZE_s], int chn,
-                    const sample_t *const data[2]);
-void lame_init_fft(lame_internal_flags *const gfc);
+// lame_fft.c's names for fft.c's functions, declared as fft.h declares
+// them, so that a release that changes fft.h changes these too.
+extern __typeof__(fft_long) lame_fft_long;
+extern __typeof__(fft_short) lame_fft_short;
+extern __typeof__(init_fft) lame_init_fft;
 
 typedef struct {
-    void (*init)(lame_internal_flags *const gfc);
-    void (*long_block)(lame_internal_flags const *const gfc, FLOAT x_real[BLKSIZE], int chn,
-                       const sample_t *const data[2]);
-    void (*short_blocks)(lame_internal_flags const *const gfc, FLOAT x_real[3][BLKSIZE_s],
-                         int chn, const sample_t *const data[2]);
+    __typeof__(init_fft) *init;
+    __typeof__(fft_long) *long_block;
+    __typeof__(fft_short) *short_blocks;
 } fft_functions;
 
 static fft_functions functions_of(FFTImplementation implementation) {
