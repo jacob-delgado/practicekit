@@ -100,7 +100,11 @@ struct Implementation: Sendable, CustomTestStringConvertible {
     /// up to 255 times, so its rounding builds up: its worst was 58.9, for
     /// an impulse at sample 319, and 22 for a sine. Held to 64, it still
     /// shows that the exact transform is fft.c's: a wrong sign, order or
-    /// scale is some 10⁵ times further off.
+    /// scale is some 10⁵ times further off. It holds for any build that
+    /// keeps IEEE arithmetic: 58.9 is with multiply-adds fused, clang's
+    /// default here, and 55 with them apart (`-ffp-contract=off`, as an
+    /// x86_64 without FMA computes). `-ffast-math`, which nothing here
+    /// passes, breaks it: about 66.
     static let fftc = Implementation(testDescription: "fft.c", kind: .LAME, allowedError: 64)
 
     static let both = [fftc, accelerate]
