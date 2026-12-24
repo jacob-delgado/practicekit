@@ -382,9 +382,9 @@ Two strips stay visible on every screen, and the bar holds the click:
    more than a long name's end. Only the name counts: the line under it,
    the position or a song still loading, never moves the bar's other
    parts, so they keep their forms as a song loads. With nothing playing,
-   the display keeps
-   to 160 points in all, its sentence in shorter forms, so nothing gives
-   way for it. The rig gives way last, as the rig on with no session is
+   the display keeps to 160 points in all, its title and sentence in
+   shorter whole forms ("No song", "Choose a song."), never "Nothing
+   pl…", so nothing gives way for it. The rig gives way last, as the rig on with no session is
    a person playing along, its level and Stop at hand. The rig, while it
    is on, sits
    between the display and *Start a Session…*, its controls whole, never
