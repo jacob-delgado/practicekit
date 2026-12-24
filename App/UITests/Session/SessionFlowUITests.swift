@@ -310,38 +310,6 @@ final class SessionFlowUITests: UITestCase {
         XCTAssertFalse(barSays("clean in a row", in: app).exists, "no count of clean runs")
     }
 
-    /// The bar's element whose words hold `words`: its display is one
-    /// element, which VoiceOver hears whole.
-    @MainActor
-    private func barSays(_ words: String, in app: XCUIApplication) -> XCUIElement {
-        app.groups["PlayerBar"].descendants(matching: .any).matching(
-            NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", words, words)
-        ).firstMatch
-    }
-
-    /// The bar's figure of `count` clean in a row.
-    @MainActor
-    private func barCount(_ count: Int, in app: XCUIApplication) -> XCUIElement {
-        let pattern = "(?s).*\\b\(count),? clean.*"
-        return app.groups["PlayerBar"].descendants(matching: .any).matching(
-            NSPredicate(format: "label MATCHES %@ OR value MATCHES %@", pattern, pattern)
-        ).firstMatch
-    }
-
-    /// Song Parts 120's cold run, then two clean of the chorus, looped,
-    /// which the bar counts.
-    @MainActor
-    private func twoCleanOfTheChorus() -> XCUIApplication {
-        let app = FixtureLibrary(songs: ["Song Parts 120"]).launch()
-        app.startSession(song: "Song Parts 120")
-        XCTAssertTrue(app.buttons["Clean"].appears(within: 10))
-        app.buttons["Clean"].click()
-        app.loopSection("Chorus")
-        for _ in 0..<2 { app.typeKey(.return, modifierFlags: []) }
-        XCTAssertTrue(barCount(2, in: app).appears(within: 5))
-        return app
-    }
-
     @MainActor
     func testTheBarCountsTheStepsLoopOnAnotherScreen() throws {
         // Arrange
@@ -368,5 +336,39 @@ final class SessionFlowUITests: UITestCase {
 
         // Assert: a third clean of the chorus, as the step's player shows it
         XCTAssertTrue(barCount(3, in: app).appears(within: 5))
+    }
+}
+
+private extension SessionFlowUITests {
+    /// The bar's element whose words hold `words`: its display is one
+    /// element, which VoiceOver hears whole.
+    @MainActor
+    func barSays(_ words: String, in app: XCUIApplication) -> XCUIElement {
+        app.groups["PlayerBar"].descendants(matching: .any).matching(
+            NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", words, words)
+        ).firstMatch
+    }
+
+    /// The bar's figure of `count` clean in a row.
+    @MainActor
+    func barCount(_ count: Int, in app: XCUIApplication) -> XCUIElement {
+        let pattern = "(?s).*\\b\(count),? clean.*"
+        return app.groups["PlayerBar"].descendants(matching: .any).matching(
+            NSPredicate(format: "label MATCHES %@ OR value MATCHES %@", pattern, pattern)
+        ).firstMatch
+    }
+
+    /// Song Parts 120's cold run, then two clean of the chorus, looped,
+    /// which the bar counts.
+    @MainActor
+    func twoCleanOfTheChorus() -> XCUIApplication {
+        let app = FixtureLibrary(songs: ["Song Parts 120"]).launch()
+        app.startSession(song: "Song Parts 120")
+        XCTAssertTrue(app.buttons["Clean"].appears(within: 10))
+        app.buttons["Clean"].click()
+        app.loopSection("Chorus")
+        for _ in 0..<2 { app.typeKey(.return, modifierFlags: []) }
+        XCTAssertTrue(barCount(2, in: app).appears(within: 5))
+        return app
     }
 }
