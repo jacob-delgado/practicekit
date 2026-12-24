@@ -1,35 +1,85 @@
 import Foundation
 import SwiftData
 
-/// A row its parent lists, linked back to it by a link that is never nil:
-/// a step's rep, a session's help, a setlist's entry, a rep's rating. On
-/// macOS 27.0.x a rollback leaves such a row, inserted by the write it
-/// undoes, in its parent's list in hand, where the next save that changes
-/// the parent stores it; a fetch of the parent mends the list. So a write
-/// rolled back fetches the parent of each row it inserted (the Journal
-/// guide, *Writes and reads*).
+/// A row its parent holds, linked back to it by a link that is never
+/// nil, the parent's list of such rows cascading: a step's rep, a
+/// session's help, a setlist's entry, a rep's rating. On macOS 27.0.x a
+/// rollback leaves such a row, inserted by the write it undoes, in its
+/// parent's list in hand, where the next save that changes the parent
+/// stores it; a fetch of the parent mends the list. So a write rolled
+/// back fetches the parent of each row it inserted (the Journal guide,
+/// *Writes and reads*).
 protocol ChildRow: PersistentModel {
-    /// The model of the row that lists it.
+    /// The model of the row that holds it.
     associatedtype Parent: PersistentModel
-    /// The row that lists it.
-    var parent: Parent { get }
+    /// Its link back to the row that holds it.
+    static var parentLink: KeyPath<Self, Parent> { get }
 }
 
-extension CardAnswer: ChildRow { var parent: CardReview { review } }
-extension GatePartPass: ChildRow { var parent: ScaleProgress { progress } }
-extension HelpShown: ChildRow { var parent: PracticeSession { session } }
-extension HelpTaken: ChildRow { var parent: PracticeSession { session } }
-extension LyricLine: ChildRow { var parent: SongRecord { song } }
-extension QuizAnswer: ChildRow { var parent: QuizDay { quizDay } }
-extension QuizDayStanding: ChildRow { var parent: QuizDay { quizDay } }
-extension RepRecord: ChildRow { var parent: SessionStep { step } }
-extension RunThroughRecord: ChildRow { var parent: RepRecord { rep } }
-extension ScaleColdRun: ChildRow { var parent: ScaleProgress { progress } }
-extension SectionRecord: ChildRow { var parent: SongRecord { song } }
-extension SessionStep: ChildRow { var parent: PracticeSession { session } }
-extension SetlistEntry: ChildRow { var parent: Setlist { setlist } }
-extension SongChord: ChildRow { var parent: SongRecord { song } }
-extension TimelineChord: ChildRow { var parent: SongRecord { song } }
+extension ChildRow {
+    /// The row that holds it.
+    var parent: Parent { self[keyPath: Self.parentLink] }
+}
+
+extension CardAnswer: ChildRow {
+    static var parentLink: KeyPath<CardAnswer, CardReview> { \.review }
+}
+
+extension GatePartPass: ChildRow {
+    static var parentLink: KeyPath<GatePartPass, ScaleProgress> { \.progress }
+}
+
+extension HelpShown: ChildRow {
+    static var parentLink: KeyPath<HelpShown, PracticeSession> { \.session }
+}
+
+extension HelpTaken: ChildRow {
+    static var parentLink: KeyPath<HelpTaken, PracticeSession> { \.session }
+}
+
+extension LyricLine: ChildRow {
+    static var parentLink: KeyPath<LyricLine, SongRecord> { \.song }
+}
+
+extension QuizAnswer: ChildRow {
+    static var parentLink: KeyPath<QuizAnswer, QuizDay> { \.quizDay }
+}
+
+extension QuizDayStanding: ChildRow {
+    static var parentLink: KeyPath<QuizDayStanding, QuizDay> { \.quizDay }
+}
+
+extension RepRecord: ChildRow {
+    static var parentLink: KeyPath<RepRecord, SessionStep> { \.step }
+}
+
+extension RunThroughRecord: ChildRow {
+    static var parentLink: KeyPath<RunThroughRecord, RepRecord> { \.rep }
+}
+
+extension ScaleColdRun: ChildRow {
+    static var parentLink: KeyPath<ScaleColdRun, ScaleProgress> { \.progress }
+}
+
+extension SectionRecord: ChildRow {
+    static var parentLink: KeyPath<SectionRecord, SongRecord> { \.song }
+}
+
+extension SessionStep: ChildRow {
+    static var parentLink: KeyPath<SessionStep, PracticeSession> { \.session }
+}
+
+extension SetlistEntry: ChildRow {
+    static var parentLink: KeyPath<SetlistEntry, Setlist> { \.setlist }
+}
+
+extension SongChord: ChildRow {
+    static var parentLink: KeyPath<SongChord, SongRecord> { \.song }
+}
+
+extension TimelineChord: ChildRow {
+    static var parentLink: KeyPath<TimelineChord, SongRecord> { \.song }
+}
 
 /// The fetch of a row by its identifier, which mends the lists it holds
 /// in hand: on macOS 27.0.x it returns the same instance, without the
@@ -71,18 +121,26 @@ extension Journal {
         return Array(fetches.values)
     }
 
-    /// The models a row of which a parent lists (``ChildRow``), by name:
-    /// those with a link back that is never nil.
+    /// Each child row's link back to its parent, named as the shape
+    /// listing names it (`RepRecord.step`), and whether the parent's list
+    /// of such rows cascades.
     @_spi(JournalInvariants)
-    public static var childRowModels: [String] {
-        Self.childRows.map { String(describing: $0) }
+    public static var childRowLinks: [(link: String, cascades: Bool)] {
+        models.compactMap { model in
+            (model as? any ChildRow.Type).map { childRowLink(of: $0) }
+        }
     }
 
-    /// Every ``ChildRow`` model.
-    private static let childRows: [any ChildRow.Type] = [
-        CardAnswer.self, GatePartPass.self, HelpShown.self, HelpTaken.self, LyricLine.self,
-        QuizAnswer.self, QuizDayStanding.self, RepRecord.self, RunThroughRecord.self,
-        ScaleColdRun.self, SectionRecord.self, SessionStep.self, SetlistEntry.self,
-        SongChord.self, TimelineChord.self,
-    ]
+    /// `Row`'s link back to its parent, found in the schema by its key
+    /// path, and whether the parent's list it is held in cascades.
+    private static func childRowLink<Row: ChildRow>(
+        of _: Row.Type
+    ) -> (link: String, cascades: Bool) {
+        let entity = schema.entitiesByName[String(describing: Row.self)]
+        let link = entity?.relationships.first { $0.keypath == Row.parentLink as AnyKeyPath }
+        let list = link?.inverseName.flatMap {
+            schema.entitiesByName[String(describing: Row.Parent.self)]?.relationshipsByName[$0]
+        }
+        return ("\(Row.self).\(link?.name ?? "unknown")", list?.deleteRule == .cascade)
+    }
 }

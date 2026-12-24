@@ -71,14 +71,15 @@ struct InvariantTests {
         #expect(children.filter { !required.contains($0) }.sorted() == [])
     }
 
-    /// Every model linked back to the row that lists it, by a link that
-    /// is never nil, is a child row, whose parent a write rolled back
-    /// fetches: on macOS 27.0.x the rollback leaves such a row in its
-    /// parent's list until then.
-    @Test func everyModelLinkedBackToItsParentIsAChildRow() throws {
+    /// Every link back to the row that holds it in a list, never nil, is
+    /// a child row's, and each such list cascades: a write rolled back
+    /// reads a child row's parent through that link and fetches it, and
+    /// on macOS 27.0.x the rollback leaves such a row in its parent's
+    /// list until then.
+    @Test func everyRequiredLinkBackIsAChildRowsWhoseListCascades() throws {
         // Arrange: "model RepRecord" then "  step -> SessionStep, to-one, inverse reps, required"
         var model = ""
-        var listed: Set<String> = []
+        var listed: [String] = []
         for line in try String(contentsOf: Self.shapeListing, encoding: .utf8).split(
             separator: "\n")
         {
@@ -87,16 +88,17 @@ struct InvariantTests {
             if parts.count == 4, parts[1] == "to-one", parts[2].hasPrefix("inverse "),
                 parts[3] == "required"
             {
-                listed.insert(model)
+                listed.append("\(model).\(parts[0].split(separator: " -> ")[0])")
             }
         }
 
         // Act
-        let declared = Journal.childRowModels
+        let declared = Journal.childRowLinks
 
         // Assert
         #expect(!listed.isEmpty)
-        #expect(declared.sorted() == listed.sorted())
+        #expect(declared.map(\.link).sorted() == listed.sorted())
+        #expect(declared.filter { !$0.cascades }.map(\.link) == [])
     }
 
     @Test func everyRuleHasALineInTheDataModel() throws {
