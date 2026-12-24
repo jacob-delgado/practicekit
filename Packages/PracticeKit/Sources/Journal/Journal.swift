@@ -192,7 +192,7 @@ public final class Journal {
                 try checkDerivedFactsKept()
             #endif
         } catch {
-            context.rollback()
+            try rollBack()
             throw error
         }
         try save()
@@ -205,12 +205,30 @@ public final class Journal {
             try beforeSaving()
             try context.save()
         } catch {
-            context.rollback()
+            try rollBack()
             if Self.isRefusedAsInvalid(error) { throw Failure.notSaved }
             close()
             throw Failure.closed
         }
         afterSaving?()
+    }
+
+    /// Undoes the write under way, then fetches the parent of each row it
+    /// inserted (``ChildRow``): on macOS 27.0.x the rollback leaves such a
+    /// row in its parent's list in hand, where the next save that changes
+    /// the parent would store it, and the fetch takes it out. The one way
+    /// the journal rolls back. A parent that can't be fetched closes the
+    /// journal (``Failure/closed``), as a later save could keep what was
+    /// undone.
+    private func rollBack() throws {
+        let parents = Self.parentFetches(ofRowsInsertedIn: context)
+        context.rollback()
+        do {
+            for parent in parents { try parent.fetch(context) }
+        } catch {
+            close()
+            throw Failure.closed
+        }
     }
 
     /// Whether the store refused a save as invalid, one of Core Data's

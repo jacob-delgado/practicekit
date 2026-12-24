@@ -286,3 +286,25 @@ struct SongSectionsTests {
         #expect(try journal.sections(of: harborRoad).all == [Self.verse, chorus])
     }
 }
+
+extension SongSectionsTests {
+    /// Sections removed after a write of one was rolled back are removed:
+    /// the section it inserted is no section of the song's to delete.
+    @Test func sectionsRemovedAfterAWriteRolledBackAreRemoved() throws {
+        // Arrange: the verse kept, the chorus's write refused
+        let store = RefusingStore()
+        let journal = try store.journal()
+        try journal.know(harborRoad)
+        try journal.setSections(SongSections([Self.verse]), of: harborRoad)
+        store.refusing {
+            try journal.setSections(SongSections([Self.verse, Self.chorus]), of: harborRoad)
+        }
+
+        // Act
+        try journal.setSections(SongSections(), of: harborRoad)
+
+        // Assert
+        #expect(try journal.sections(of: harborRoad).all.isEmpty)
+        #expect(try journal.rowCounts()["SectionRecord"] == 0)
+    }
+}

@@ -205,3 +205,35 @@ struct QuizDayTests {
         #expect(Set(monthsAnswers.map(\.day)).count == 2)
     }
 }
+
+extension QuizDayTests {
+    /// An answer whose write was rolled back is kept nowhere: not by its
+    /// quiz's end, nor beside the answer kept at its place after it.
+    @Test func anAnswerWhoseWriteWasRolledBackIsNoAnswer() throws {
+        // Arrange: the first answer's save refused
+        let store = RefusingStore()
+        let journal = try store.journal()
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let quiz = try #require(
+            try journal.startQuiz(for: sam, at: Self.noon, calendar: Self.calendar))
+        store.refusing {
+            try journal.record(Self.answer(order: 0, outcome: .wrong), in: quiz)
+        }
+
+        // Act: the quiz's end, then the answer kept at its place, as Try
+        // Again keeps one after the end
+        try journal.endQuiz(quiz, early: false, at: Self.noon + 300)
+        try journal.record(Self.answer(order: 0), in: quiz)
+
+        // Assert
+        #expect(quiz.state == .ended(at: Self.noon + 300, early: false))
+        let answers = try journal.quizAnswers(
+            for: sam,
+            in: DateInterval(start: Self.calendar.startOfDay(for: Self.noon), duration: 86_400),
+            calendar: Self.calendar)
+        #expect(answers.map(\.answer.order) == [0])
+        #expect(answers.map(\.answer.outcome) == [.right])
+        #expect(try journal.rowCounts()["QuizAnswer"] == 1)
+        #expect(try journal.invariantViolations() == [])
+    }
+}

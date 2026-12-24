@@ -98,6 +98,32 @@ struct DaySummaryWritesTests {
         #expect(try journal.invariantViolations() == [])
     }
 
+    /// A step whose only rep was refused is no practice of its song's
+    /// once its session ends: the end keeps no rep, and the day's
+    /// summary agrees with a fold of what is kept.
+    @Test func aSongWhoseOnlyRepWasRefusedIsNoPracticeOnceItsSessionEnds() throws {
+        // Arrange: the step's one rep refused
+        let store = RefusingStore()
+        let journal = try Self.journal(on: store)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let session = try DaySummaryFixture.start(songA, for: sam, in: journal)
+        let step = try #require(session.orderedSteps.first)
+        store.refusing {
+            try journal.recordRep(
+                clean: true, coldRun: false, tempo: .song(atBPM: 95), in: step,
+                at: Self.noon + 2)
+        }
+
+        // Act
+        try DaySummaryFixture.end(session, in: journal)
+
+        // Assert
+        #expect(session.state == .ended(.finished, at: Self.noon + 600))
+        #expect(try journal.rowCounts()["RepRecord"] == 0)
+        #expect(try journal.daySummaries(of: sam, days: Self.day...Self.day).songs == [:])
+        #expect(try journal.invariantViolations() == [])
+    }
+
     @Test func aSummaryFoldedInAWriteThatFailsToSaveStaysAsItWas() throws {
         // Arrange: a morning held at 80; an afternoon held at 90 over the
         // song and its verse, whose end the store refuses
