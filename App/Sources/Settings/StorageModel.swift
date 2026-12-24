@@ -226,11 +226,14 @@ extension StorageModel {
             location: previewLocation, readSongs: { _ in rows }, sizeModel: { 318_000_000 })
     }
 
-    /// For previews: a library folder that can't be read, and no
-    /// separation model downloaded yet.
+    /// For previews: a library folder that is there but can't be read,
+    /// and no separation model downloaded yet. The folder is one every
+    /// Mac has, as Settings looks on disk for one that isn't there, and
+    /// would say it was gone instead.
     static func previewUnreadable() -> StorageModel {
         StorageModel(
-            location: previewLocation,
+            location: LibraryLocation(
+                folder: URL(filePath: "/Library", directoryHint: .isDirectory)),
             readSongs: { _ in throw CocoaError(.fileReadNoPermission) }, sizeModel: { nil })
     }
 
