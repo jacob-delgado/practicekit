@@ -124,6 +124,9 @@ struct FixtureLibrary {
         /// A copy of many songs' mixes, its sheet open on it running from
         /// launch, with nothing copied: for Quit to meet.
         case copy = "copying"
+        /// The same copy still listing the songs' mixes, before its first
+        /// count.
+        case copyUncounted = "copying-uncounted"
     }
 
     /// What importing waits on, as the app's UI-test hook reads it.
