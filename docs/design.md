@@ -1092,21 +1092,22 @@ shift every later layer; tempo and length lock once a loop exists.
 - **Timer:** the whole session's elapsed time runs in the step panel and the
   bottom bar, tuning left out, as Session saved counts it: tuning readies
   the guitar and isn't practice. So a long day's first sitting stopped
-  before 5 minutes of practice is a false start, however long it tuned,
-  and the day is planned afresh. Each step has its own countdown but Tune,
-  which isn't timed: its row says "Not timed", as the step's page does
-  in its countdown's place, and on it the bar says so, standing still
-  as the session's time does, never read as stuck: "Tuning · not
-  timed" (spoken "Tuning, not timed"), or, once practice has begun,
-  "Session 12:40 · not timed" (spoken with "tuning"), as the title
-  above says Tune; "Not timed" alone where that doesn't fit, and nothing
-  where neither does, never cut off ("Not t…"). The bar counts clean runs
-  only on a kind of step that counts them, not on Tune, Hear it first or
-  a break, and all through it, even in a stage that counts none (a cold
-  run alone, a scale from memory, a review's run through). A chime
-  marks the end of a timed step; nothing advances without
-  the user. Tune is never paced, so never over its time, in Progress or
-  the coach.
+  before 5 minutes of practice is a false start, however long it tuned, and
+  the day is planned afresh. Each step has its own countdown but Tune, which
+  isn't timed: its row says "Not timed", as the step's page does in its
+  countdown's place, and on it the bar says so, standing still as the
+  session's time does, never read as stuck: "Tuning · not timed" (spoken
+  "Tuning, not timed"), or, once practice has begun, "Session 12:40 · not
+  timed" (spoken with "tuning"), as the title above says Tune; "Not timed"
+  alone where that doesn't fit, and nothing where neither does, never cut
+  off ("Not t…"). The bar shows its count of clean runs only on a kind of
+  step that counts them, not on Tune, Hear it first or a break. There it
+  shows "Cold run" in the count's place until the day's cold run is marked
+  (*Player and session bar*, above), then the count in every stage, even one
+  that takes no runs toward it, until it follows the coach (#557): a Cold
+  run step once played, a scale's run from memory, a review's run through. A
+  chime marks the end of a timed step; nothing advances without the user.
+  Tune is never paced, so never over its time, in Progress or the coach.
 - **The session belongs to the window**, not its screen: while it runs, its
   clock, chime, Session menu (Pause, Previous and Next, Clean and Miss) and
   bar work on every screen, and the summary opens wherever it ends. *Focus*
