@@ -66,9 +66,9 @@ void fft_comparison_short(FFTImplementation implementation, const float *left,
     fft_functions const functions = functions_of(implementation);
     lame_internal_flags *const gfc = flags_set_up(functions);
     const sample_t *const channels[2] = {left, right};
-    FLOAT blocks[3][BLKSIZE_s];
-    functions.short_blocks(gfc, blocks, channel, channels);
-    memcpy(transforms, blocks, sizeof blocks);
+    // Into the caller's numbers, as a copy of a local array would hide a block
+    // fft_short didn't write behind whatever that array held.
+    functions.short_blocks(gfc, (FLOAT (*)[BLKSIZE_s])transforms, channel, channels);
     free_flags(gfc);
 }
 
