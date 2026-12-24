@@ -126,6 +126,18 @@ public struct HeardKey: Equatable, Sendable {
         return heard.notes[0] + (heard.isMinor ? "m" : "")
     }
 
+    /// Every form ``short`` takes for this recording at the shifts the
+    /// player plays (``KeyShift/playable``), each once: what a crowded bar
+    /// lays the key out by, so moving it never moves the bar's other parts.
+    public var shortFormsAtEveryShift: [String] {
+        var forms: [String] = []
+        for shift in KeyShift.playable {
+            let form = HeardKey(recorded: recorded, shift: shift).short
+            if !forms.contains(form) { forms.append(form) }
+        }
+        return forms
+    }
+
     /// How far the song is moved, in frets: "up 2 frets", "down 1 fret".
     public var move: String {
         let count = abs(shift.semitones)

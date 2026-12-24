@@ -18,7 +18,7 @@ struct BarDisplay: View {
         let panel = HStack(spacing: 12) {
             lines
             Figure(value: tempo.value, unit: "BPM", spoken: tempo.spoken)
-            Figure(value: key, unit: "key")
+            Figure(value: key, unit: "key", widestOf: keysLaidOut)
             if let session, session.step.countsReps {
                 count(session)
             }
@@ -308,6 +308,15 @@ struct BarDisplay: View {
         guard let player else { return "–" }
         return player.heardKey.short
     }
+
+    /// Outside a session, every form the key takes as the song is moved,
+    /// so moving it never changes the click, the song's volume or the
+    /// rig's controls while it plays. A session's forms follow the
+    /// window's width alone, so there it is as wide as it says.
+    private var keysLaidOut: [String] {
+        guard session == nil, let player else { return [] }
+        return player.heardKey.shortFormsAtEveryShift
+    }
 }
 
 /// A number with its unit under it.
@@ -316,10 +325,17 @@ private struct Figure: View {
     let unit: String
     /// What VoiceOver hears, where the value and unit read otherwise.
     var spoken: String?
+    /// The values it may show, as wide as the widest of, so a change of
+    /// value never moves the bar's other parts.
+    var widestOf: [String] = []
 
     var body: some View {
         let figure = VStack(spacing: 0) {
-            Text(value).font(.callout.weight(.bold)).monospacedDigit()
+            ZStack {
+                ForEach(widestOf, id: \.self) { Text($0).hidden().accessibilityHidden(true) }
+                Text(value)
+            }
+            .font(.callout.weight(.bold)).monospacedDigit()
             Text(unit).font(.caption2)
         }
         .frame(minWidth: 34)
