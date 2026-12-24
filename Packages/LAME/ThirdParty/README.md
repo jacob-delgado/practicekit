@@ -5,7 +5,12 @@ skip this folder. Each component is listed in the repository's `NOTICE`.
 
 | Component | Version | License | Source | Tarball SHA-256 |
 | --- | --- | --- | --- | --- |
-| LAME | 3.100 | LGPL-2.0-or-later AND LGPL-2.1-or-later | [lame-3.100.tar.gz](https://downloads.sourceforge.net/project/lame/lame/3.100/lame-3.100.tar.gz) | `ddfe36cab873794038ae2c1210557ad34857a4b6bdc515785d1da9e175b1da1e` |
+| LAME | 3.100 | LGPL-2.0-or-later AND LGPL-2.1-or-later, as the app builds it (below) | [lame-3.100.tar.gz](https://downloads.sourceforge.net/project/lame/lame/3.100/lame-3.100.tar.gz) | `ddfe36cab873794038ae2c1210557ad34857a4b6bdc515785d1da9e175b1da1e` |
+
+The License column is that of the files the app builds. Two source files
+`lame/` keeps aren't built: `libmp3lame/fft.c`, which grants no license and may
+fall under the GPL, and `libmp3lame/vector/xmm_quantize_sub.c`, which grants
+the LGPL, version 2 or later, but holds `fft.c`'s transform in SSE (below).
 
 `lame/` keeps only these files from the tarball, as released:
 
