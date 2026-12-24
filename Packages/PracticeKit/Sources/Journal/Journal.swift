@@ -245,7 +245,7 @@ public final class Journal {
     /// validation errors (1550–1679, read as the error's domain and code
     /// alone), as for a required value left empty.
     private static func isRefusedAsInvalid(_ error: any Error) -> Bool {
-        if (error as? SwiftDataError) == .modelValidationFailure { return true }
+        if SwiftDataError.modelValidationFailure ~= error { return true }
         let error = error as NSError
         return error.domain == NSCocoaErrorDomain && (1_550...1_679).contains(error.code)
     }
