@@ -50,10 +50,10 @@ extension PlayerBar {
     /// The bar's parts. Where the bar is narrow, the click gives way
     /// first, down to its button, or in a step with a tempo of its own
     /// to the tempo between − and +; then the display's lines, each to
-    /// its longest form that fits. Without a session the song's volume
-    /// gives way next, to a button that opens it, then the rig, to a
-    /// button that opens it: until all of them have, a song's name is
-    /// cut short only past 160 points (``BarDisplay``). In a session the
+    /// its longest form that fits. Without a session the click gives way
+    /// for a song's name up to 120 points, and the song's volume, then
+    /// the rig, each to a button that opens it, only for its first 80
+    /// (``BarDisplay``). In a session the
     /// window's width alone decides, alike on every step
     /// (``SessionForms``): the song's volume, then Stop's and Next Step's
     /// words, then the rig's level; then the title is cut, and last a
@@ -117,7 +117,7 @@ extension PlayerBar {
             }
         } else {
             // The rig's controls where they fit whole beside the display
-            // at its ideal, a song's name whole up to 160 points: the
+            // at its ideal, a song's name whole up to 80 points: the
             // display stretches and would take their room.
             ViewThatFits(in: .horizontal) {
                 displayBesideStart { rigPart.fixedSize() }
@@ -148,7 +148,10 @@ extension PlayerBar {
     /// The display, the rig `rig` lays out, and Start a Session….
     private func displayBesideStart(@ViewBuilder rig: () -> some View) -> some View {
         HStack(spacing: 14) {
+            // The room the rig and Start a Session… leave: its widest is
+            // a name's, which the click gives way to, not all there is.
             BarDisplay(player: player, session: nil)
+                .layoutPriority(1)
             HStack(spacing: 14) {
                 rig()
                 SessionControls(session: nil, startSession: startSession)

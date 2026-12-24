@@ -31,36 +31,41 @@ struct BarDisplay: View {
             // 160 points. With nothing playing there is no name to keep
             // whole, and the sentence has shorter forms of its own: 160
             // points in all, so nothing gives way for it.
-            panel
-                .frame(
-                    minWidth: 160, idealWidth: player == nil ? 160 : nil,
-                    maxWidth: .infinity
-                )
+            DisplayFrame(minimum: 160, fixed: player == nil ? 160 : nil) { panel }
                 .accessibilityElement(children: .combine)
         } else {
             panel.accessibilityElement(children: .combine)
         }
     }
 
-    /// How much of a song's name the bar keeps before the click, the
-    /// song's volume and the rig's controls give way: a shorter name
-    /// whole, a longer one cut short past it, as the click matters more
-    /// than a long name's end (docs/design.md, *Bottom of every screen*).
-    private static let nameShownWhole: CGFloat = 160
+    /// How much of a song's name the click gives way to, down to its
+    /// button: a name of about 20 characters whole, the click's tempo
+    /// being in the Metronome window and on ⌘K (docs/design.md, *Bottom
+    /// of every screen*).
+    private static let nameBeforeTheClick: CGFloat = 120
+
+    /// How much of a song's name the song's volume and the rig's controls
+    /// give way to: past it the name is cut before them, as a person
+    /// playing along needs the guitar's level and Stop at hand. Little
+    /// enough that a long name leaves them whole at 922 and 1024 points,
+    /// whichever rig is on and whatever the key's room.
+    private static let nameBeforeTheRest: CGFloat = 80
 
     /// The title, the strip and the clock or position. In a session, each
     /// line in its longest form that fits, and the display as wide as the
     /// wider of them, the strip spanning it: the step's name and clock are
     /// what a person in a session reads most, so the bar gives its room to
     /// them before it shortens the buttons' words. Otherwise as wide as
-    /// the display, ideally as wide as the song's name, up to
-    /// ``nameShownWhole``, whatever the lines under it say.
+    /// the display, and as wide as the song's name up to the room the
+    /// bar's parts give it, whatever the lines under it say.
     @ViewBuilder
     private var lines: some View {
         // Not an AnyLayout, which, made afresh as the clock ticks, is a
         // new layout each second, which lays the whole bar out again.
         if session == nil {
-            FirstLineSetsIdealWidth(cap: Self.nameShownWhole, spacing: 4) { rows }
+            FirstLineSetsWidth(
+                ideal: Self.nameBeforeTheRest, widest: Self.nameBeforeTheClick, spacing: 4
+            ) { rows }
         } else {
             StripSpansLines(spacing: 4) { rows }
         }
