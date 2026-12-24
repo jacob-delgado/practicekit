@@ -177,9 +177,10 @@ public final class SessionStep {
     /// The kind of step it is shown as.
     public var kind: StepKind { step.kind }
 
-    /// The reps in the order they were played.
+    /// The reps in the order they were played, but for one a write
+    /// rolled back (``PersistentModel/isRolledBackInsert``).
     public var orderedReps: [RepRecord] {
-        (reps ?? []).sorted { $0.playedAt < $1.playedAt }
+        (reps ?? []).filter { !$0.isRolledBackInsert }.sorted { $0.playedAt < $1.playedAt }
     }
 
     /// The seconds planned for it.

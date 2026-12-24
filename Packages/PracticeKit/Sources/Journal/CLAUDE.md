@@ -183,6 +183,19 @@ maps the rest.
   for its holder to open the journal afresh. Nothing is reloaded in
   place. `FullDiskTests` proves it on a real disk image (`just
   test-journal-disk`, which `just check` runs).
+- **A write rolled back can leave its inserts behind.** macOS 27.0.x's
+  SwiftData leaves a rolled-back insert in the links of the rows it was
+  linked to, in no context, where 27.3's rollback takes it out. A step's
+  reps (`orderedReps`) and a rep's run through (`keptRunThrough`) leave
+  out such a row, in no context and never saved
+  (`isRolledBackInsert`), and a new rating unlinks one first, as a link
+  to it refuses another; so read them through those, never through
+  `reps` or `runThrough`. The rest stay, on main as here: a help episode
+  in its session's, an entry in its setlist's, an answer in its quiz's.
+  A later save may keep a leftover with its values reset, as the quiz's
+  end keeps the answer and the session's end a rep, which the filter
+  then no longer leaves out. Their fix, at the rollback, is an issue of
+  its own. CI's 27.0.1 shows every one.
 - **Durability, as SwiftData leaves it.** A save is all or nothing. A
   save that never returned (a crash, a quit) may still be in the store:
   after a crash, read, don't assume. A power cut can roll back the last
@@ -232,6 +245,25 @@ maps the rest.
   which swift-format refuses, and never `if let` or `??`, which SwiftData
   can't translate. A row whose link is nil fails the test, as SQL's NULL
   does. Every predicate has a test that runs it with such a row beside.
+- **What macOS 27.0.x's SwiftData does is tested where it shows:** CI's
+  unit job is the 27.0.x check, on 27.0.x, CI's runner today; it warns
+  once its image moves past it, and 27.1 and 27.2 are untested. This
+  Mac's 27.3 passes with or without the rules here. The iOS 26.5
+  simulator shows the defects, but not how 27.0.x takes a fix: a
+  rollback that deleted the write's inserts first cleared every
+  leftover there and none on CI's 27.0.1. So the simulator can show a
+  defect, and only CI shows that a fix holds. To run the journal's
+  tests there, build `JournalTests` with `swift build --build-tests
+  --triple arm64-apple-ios26.5-simulator --sdk "$(xcrun --sdk
+  iphonesimulator --show-sdk-path)"` in a package in `tmp/` whose
+  targets link the journal's sources and tests, and run the bundle with
+  the simulator platform's `xctest` through `xcrun simctl spawn`; a
+  `just` recipe for it is #546. `FullDiskTests` (a `Process`) and
+  `DerivedFactsFingerprintTests` (exit tests) don't build there. Three
+  fail there for reasons of their own: `aChangeThatFailedToSaveIsUndone`
+  (the simulator's rollback keeps a changed value in hand, which
+  27.0.1's undoes), and the data model's two tests that read
+  `docs/data-model.md` by its path from the test file.
 
 ## State machines
 

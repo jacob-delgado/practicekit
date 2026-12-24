@@ -35,7 +35,7 @@ extension Journal {
         // The cold run, and a review's run through and its runs once more,
         // are said on their own.
         let isWarm = { (rep: RepRecord) in
-            !rep.isColdRun && rep.runThrough == nil && !rep.isOnceMore
+            !rep.isColdRun && rep.keptRunThrough == nil && !rep.isOnceMore
         }
         guard step.playsTheSessionsSong else { return (step.orderedReps.filter(isWarm), []) }
         let own = step.ownCoverage
