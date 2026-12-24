@@ -282,4 +282,4 @@ check: lint test-cover test-lame test-journal-disk test-scripts secrets build-re
 
 # Remove build output
 clean:
-    rm -rf PracticeKit.xcodeproj {{ derived_data }} {{ package }}/.build Tools/TestShape/.build
+    rm -rf PracticeKit.xcodeproj {{ derived_data }} {{ package }}/.build Packages/LAME/.build Tools/TestShape/.build
