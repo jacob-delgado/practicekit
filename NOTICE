@@ -37,7 +37,8 @@ which scripts/check-release-app.sh checks by reading those lines.
   Copyrights (c) 1998 by Michael Cheng
   As well as additional copyrights as documented in the source code.
   (Those lines are LAME's README's, but for mpglib's: that decoder isn't
-  built here. The source files' own notices run from 1988 to 2017.)
+  built here. The source files' own notices run from 1988 to 2017, and
+  from 1999 in those the app builds.)
   LAME's README and LICENSE put the whole library under the GNU Library
   General Public License (Packages/LAME/ThirdParty/lame/COPYING), and its
   source files grant version 2 or later, with two exceptions.
@@ -45,31 +46,26 @@ which scripts/check-release-app.sh checks by reading those lines.
   David Robinson and Glen Sawyer, grant the GNU Lesser General Public
   License, version 2.1 or later (Packages/LAME/ThirdParty/LGPL-2.1.txt).
   libmp3lame/fft.c, Copyright 1988, 1993; Ron Mayer, and Copyright (c)
-  1999-2000 Takehiro Tominaga, grants no license of its own. Its header
-  notes:
-    "This routine uses at least 2 patented algorithms, and may be under
-    the restrictions of a bunch of different organizations. Although I
-    wrote it completely myself; it is kind of a derivative of a routine
-    I once authored and released under the GPL, so it may fall under the
-    free software foundation's restrictions; it was worked on as a
-    Stanford Univ project, so they claim some rights to it; it was
-    further optimized at work here, so I think this company claims parts
-    of it. The patents are held by R. Bracewell (the FHT algorithm) and
-    O. Buneman (the trig generator), both at Stanford Univ. If it were
-    up to me, I'd say go do whatever you want with it; but it would be
-    polite to give credit to the following people if you use this
-    anywhere:"
-  and it names Euler, Gauss, Hartley, Buneman and Mayer. LAME distributes
-  it under the LGPL with the rest; whether PracticeKit takes it so is
-  github.com/jacob-delgado/practicekit/issues/564.
+  1999-2000 Takehiro Tominaga, grants no license of its own, and its
+  header says it "may fall under the free software foundation's
+  restrictions". It isn't built into the app.
+  PracticeKit's LAME is modified: on 2026-12-24, libmp3lame/fft.c was
+  replaced by Packages/LAME/AccelerateFFT/fft_accelerate.c, Copyright (c)
+  2026 Jacob Delgado, which computes the same transforms with Apple's
+  Accelerate framework, under the GNU Library General Public License,
+  version 2 or later, as the rest of LAME is
+  (github.com/jacob-delgado/practicekit/issues/564). Only LAME's tests
+  build fft.c, to compare the two.
   MP3 encoding. Its encoder sources are vendored unchanged in
   Packages/LAME/ThirdParty/lame/ (pinned by SHA-256 in the README beside
-  that folder) and built as a separate dynamic library, LAME.framework, in
-  the app's Frameworks folder. You may replace that library with your own
-  build of LAME: PracticeKit links it dynamically, by its install name
-  (@rpath/LAME.framework/Versions/A/LAME), calls only functions that LAME's
-  public header lame.h declares, and holds no LAME code itself. The
-  complete source of PracticeKit and of this LAME is in this repository.
+  that folder) and built, with fft_accelerate.c in fft.c's place, as a
+  separate dynamic library, LAME.framework, in the app's Frameworks
+  folder. You may replace that library with your own build of LAME:
+  PracticeKit links it dynamically, by its install name
+  (@rpath/LAME.framework/Versions/A/LAME), calls only functions that
+  LAME's public header lame.h declares, and holds no LAME code itself.
+  The complete source of PracticeKit and of this LAME is in this
+  repository.
   In the app: Licenses/LAME/COPYING and Licenses/LAME/LGPL-2.1.txt.
 
 - Sparkle 2.10.1 (sparkle-project/Sparkle)
