@@ -197,6 +197,27 @@ struct LibrarySwitchQuestionTests {
         #expect(question.escapeChoice?.answer == .stay)
     }
 
+    /// The switch rebuilds the window an export runs in, which stops it:
+    /// asked about first, Keep Exporting the choice Return and Escape make.
+    @Test func anExportRunningIsAskedWithKeepExportingFirst() {
+        // Arrange
+        let question = LeavingQuestion(
+            .choosingAnotherLibrary, export: .running, everythingElseIsSaved: true)
+
+        // Act
+        let choices = question.choices
+
+        // Assert: what it made stays, and exporting again goes on from it
+        #expect(question.needsAsking)
+        #expect(question.title == "Practice mixes are still being made")
+        #expect(
+            question.text
+                == "If you choose another library now, the export stops. The mixes made so far "
+                + "are kept, and exporting again goes on from them.\n\nEverything else is saved.")
+        #expect(choices.map(\.title) == ["Keep Exporting", "Choose Anyway"])
+        #expect(question.escapeChoice?.title == "Keep Exporting")
+    }
+
     @Test func songsWaitingAndAnExportAreAskedAboutAfterWhatTheSwitchEnds() {
         // Arrange
         let question = LeavingQuestion(
