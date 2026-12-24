@@ -1101,8 +1101,10 @@ shift every later layer; tempo and length lock once a loop exists.
   "Session 12:40 · not timed" (spoken with "tuning"), as the title
   above says Tune; "Not timed" alone where that doesn't fit, and nothing
   where neither does, never cut off ("Not t…"). The bar counts clean runs
-  only on a step that counts them: not on Tune, Hear it first or a
-  break. A chime marks the end of a timed step; nothing advances without
+  only on a kind of step that counts them, not on Tune, Hear it first or
+  a break, and all through it, even in a stage that counts none (a cold
+  run alone, a scale from memory, a review's run through). A chime
+  marks the end of a timed step; nothing advances without
   the user. Tune is never paced, so never over its time, in Progress or
   the coach.
 - **The session belongs to the window**, not its screen: while it runs, its
