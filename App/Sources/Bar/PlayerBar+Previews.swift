@@ -210,7 +210,10 @@ private func barsOutsideASession(playing player: PlayerModel?) -> some View {
 }
 
 /// A song of unknown key playing, moved `shift` from its recording, its
-/// name about as wide as the bar keeps whole.
+/// name cut before the rig's controls. At 922 points the bar has a little
+/// more room left than the key's forms differ by, so this shows the bar's
+/// forms kept as the key moves, not a width where they'd change without
+/// the key's room.
 @MainActor
 private func moved(by shift: KeyShift) -> PlayerModel {
     let player = PlayerModel.preview(
