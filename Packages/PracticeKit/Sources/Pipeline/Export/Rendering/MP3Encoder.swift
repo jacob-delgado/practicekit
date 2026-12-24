@@ -74,23 +74,38 @@ extension MP3Encoder {
         /// Info frame LAME reserves) is filled in once the length is known.
         static func encode(_ audio: AudioSamples, tags: Tags) throws(Failure) -> Data {
             guard let left = audio.channels.first, (1...2).contains(audio.channels.count),
-                let encoder = lame_init()
+                let sampleRate = Int32(exactly: audio.sampleRate), let encoder = lame_init()
             else { throw .encodingFailed }
             defer { lame_close(encoder) }
-            _ = lame_set_in_samplerate(encoder, Int32(audio.sampleRate))
-            _ = lame_set_num_channels(encoder, Int32(audio.channels.count))
-            _ = lame_set_VBR(encoder, vbr_default)
-            _ = lame_set_VBR_quality(encoder, 0)
+            guard lame_set_in_samplerate(encoder, sampleRate) == 0,
+                lame_set_num_channels(encoder, Int32(audio.channels.count)) == 0,
+                lame_set_VBR(encoder, vbr_default) == 0, lame_set_VBR_quality(encoder, 0) == 0
+            else { throw .encodingFailed }
             applyTags(tags, to: encoder)
             guard lame_init_params(encoder) >= 0 else { throw .encodingFailed }
             var output = Data(tag(of: encoder))
             let infoOffset = output.count
             let right = audio.channels.count == 2 ? audio.channels[1] : left
-            var buffer = [UInt8](repeating: 0, count: 1_152 * 5 / 4 + 7_200)
-            let chunk = 1_152 * 4
+            output.append(try frames(of: left, right, by: encoder))
+            let info = try infoFrame(of: encoder)
+            if !info.isEmpty, infoOffset + info.count <= output.count {
+                output.replaceSubrange(infoOffset..<infoOffset + info.count, with: info)
+            }
+            return output
+        }
+
+        /// Every frame of the two channels, the last flushed.
+        private static func frames(
+            of left: [Float], _ right: [Float], by encoder: lame_t
+        ) throws(Failure) -> Data {
+            let samplesPerCall = 1_152 * 4
+            // lame.h's worst case for one call: 1.25 bytes a sample and 7,200
+            // more, which also holds the flush's 7,200.
+            var buffer = [UInt8](repeating: 0, count: samplesPerCall * 5 / 4 + 7_200)
+            var output = Data()
             var start = 0
             while start < left.count {
-                let count = min(chunk, left.count - start)
+                let count = min(samplesPerCall, left.count - start)
                 let written = left[start..<start + count].withUnsafeBufferPointer { leftPart in
                     right[start..<start + count].withUnsafeBufferPointer { rightPart in
                         lame_encode_buffer_ieee_float(
@@ -105,13 +120,17 @@ extension MP3Encoder {
             let tail = lame_encode_flush(encoder, &buffer, Int32(buffer.count))
             guard tail >= 0 else { throw .encodingFailed }
             output.append(contentsOf: buffer[0..<Int(tail)])
-            var info = [UInt8](repeating: 0, count: 2_880)
-            let infoCount = lame_get_lametag_frame(encoder, &info, info.count)
-            if infoCount > 0, infoOffset + infoCount <= output.count {
-                output.replaceSubrange(
-                    infoOffset..<infoOffset + infoCount, with: info[0..<infoCount])
-            }
             return output
+        }
+
+        /// The Info frame once every frame is written, or none when LAME
+        /// writes none. LAME answers a buffer too small with the size it
+        /// needs, which would be a bigger frame than MP3 has.
+        private static func infoFrame(of encoder: lame_t) throws(Failure) -> [UInt8] {
+            var info = [UInt8](repeating: 0, count: 2_880)
+            let count = lame_get_lametag_frame(encoder, &info, info.count)
+            guard count <= info.count else { throw .encodingFailed }
+            return Array(info[0..<count])
         }
 
         /// The ID3v2 tag holding `tags`, alone, as ``encode(_:tags:)``
@@ -133,8 +152,7 @@ extension MP3Encoder {
             if let album = tags.album { id3tag_set_album(encoder, album) }
             if let artwork = tags.artwork {
                 _ = artwork.withUnsafeBytes { bytes in
-                    id3tag_set_albumart(
-                        encoder, bytes.bindMemory(to: CChar.self).baseAddress, bytes.count)
+                    id3tag_set_albumart(encoder, bytes.baseAddress, bytes.count)
                 }
             }
         }
