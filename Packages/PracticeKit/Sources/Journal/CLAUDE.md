@@ -179,9 +179,11 @@ maps the rest.
   flag cleared, so a write its handler makes follows the one it heard,
   never runs within it, and says only its own change.
 - **When a write fails.** A throw from its work undoes the work and is
-  rethrown. A save the store refuses as invalid (Cocoa's validation
-  codes, 1550–1679, read as domain and code) is undone and throws
-  `Failure.notSaved`, and the journal carries on. **Any other failed
+  rethrown. A save the store refuses as invalid is undone and throws
+  `Failure.notSaved`, and the journal carries on: SwiftData's
+  `modelValidationFailure`, which a required link left empty throws,
+  or Cocoa's validation codes, 1550–1679, read as domain and code,
+  which a required value left empty throws. **Any other failed
   save closes the journal:** a context whose save failed on a full disk
   saves what it undid once there is room again (spike R5b), so the
   journal undoes the work, throws `Failure.closed` for that write and

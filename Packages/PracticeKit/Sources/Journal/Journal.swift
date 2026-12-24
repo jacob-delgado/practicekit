@@ -231,10 +231,13 @@ public final class Journal {
         }
     }
 
-    /// Whether the store refused a save as invalid, one of Core Data's
-    /// validation errors (1550–1679), after which the context saves only
-    /// what changes next. Read as the error's domain and code alone.
+    /// Whether the store refused a save as invalid, after which the
+    /// context saves only what changes next: SwiftData's validation
+    /// failure, as for a required link left empty, or one of Core Data's
+    /// validation errors (1550–1679, read as the error's domain and code
+    /// alone), as for a required value left empty.
     private static func isRefusedAsInvalid(_ error: any Error) -> Bool {
+        if (error as? SwiftDataError) == .modelValidationFailure { return true }
         let error = error as NSError
         return error.domain == NSCocoaErrorDomain && (1_550...1_679).contains(error.code)
     }
