@@ -180,6 +180,8 @@ struct BarDisplay: View {
                     Text(position).accessibilityLabel("\(position) of \(length)"),
                     steadyAs: Text(Self.steady(position)))
             }
+        } else if let player {
+            notPlayable(player)
         } else {
             // Fewer whole words where it doesn't fit, not "Choose a song in
             // the sidebar to…".
@@ -187,6 +189,33 @@ struct BarDisplay: View {
                 Text("Choose a song in the sidebar to play it here.")
                 Text("Choose a song in the sidebar.")
                 Text("Choose a song.")
+            }
+        }
+    }
+
+    /// A song open with nothing to play yet, as its page says it: loading,
+    /// or unable to play and what to do, the page's buttons' words, in
+    /// fewer whole words where it doesn't fit.
+    @ViewBuilder
+    private func notPlayable(_ player: PlayerModel) -> some View {
+        switch player.phase {
+        case .failed(.tracksUnreadable):
+            ViewThatFits(in: .horizontal) {
+                Text("Can't play: try again, or import it again.")
+                Text("Can't play: try again.")
+                Text("Can't play.")
+            }
+        case .failed(.soundUnavailable):
+            ViewThatFits(in: .horizontal) {
+                Text("Can't play: check Sound settings.")
+                Text("Can't play.")
+            }
+        case .loading, .ready:
+            // Ready comes with the song's length, so only a song loading
+            // is here.
+            ViewThatFits(in: .horizontal) {
+                Text("Loading the song…")
+                Text("Loading…")
             }
         }
     }
