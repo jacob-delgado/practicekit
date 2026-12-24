@@ -50,25 +50,35 @@ struct StripSpansLines: Layout {
 }
 
 /// Lines one under another, leading, as wide as they're offered, and
-/// ideally as wide as the first, a song's name, up to `cap`. The lines
+/// as wide as the first, a song's name: up to `ideal` asked their ideal
+/// and up to `widest` asked the most they can use, the two widths the
+/// bar's parts give way to in their turns (``BarLayout``). The lines
 /// under it, the position or what a song loading or unable to play says,
 /// take the name's width in their shorter forms and never set the
 /// display's, so the bar's parts give way to the name alone, never to
 /// the song loading, failing or playing on past 10:00.
-struct FirstLineSetsIdealWidth: Layout {
-    let cap: CGFloat
+struct FirstLineSetsWidth: Layout {
+    let ideal: CGFloat
+    let widest: CGFloat
     let spacing: CGFloat
 
     func sizeThatFits(
         proposal: ProposedViewSize, subviews: Subviews, cache: inout ()
     ) -> CGSize {
-        let width =
-            proposal.width ?? min(subviews.first?.sizeThatFits(.unspecified).width ?? 0, cap)
+        let width = width(in: proposal, of: subviews)
         let line = ProposedViewSize(width: width, height: nil)
         let heights = subviews.map { $0.sizeThatFits(line).height }
         return CGSize(
             width: width,
             height: heights.reduce(0, +) + spacing * CGFloat(max(subviews.count - 1, 0)))
+    }
+
+    /// As wide as offered; else the name's width, up to `ideal` for the
+    /// ideal and up to `widest` offered all the room there is.
+    private func width(in proposal: ProposedViewSize, of subviews: Subviews) -> CGFloat {
+        let name = subviews.first?.sizeThatFits(.unspecified).width ?? 0
+        guard let offered = proposal.width else { return min(name, ideal) }
+        return offered.isFinite ? offered : min(name, widest)
     }
 
     func placeSubviews(
@@ -80,5 +90,38 @@ struct FirstLineSetsIdealWidth: Layout {
             subview.place(at: CGPoint(x: bounds.minX, y: top), anchor: .topLeading, proposal: line)
             top += subview.sizeThatFits(line).height + spacing
         }
+    }
+}
+
+/// The display without a session: as wide as offered, never narrower
+/// than `minimum`, and asked its ideal or the most it can use, as wide
+/// as its content says, or `fixed`. A frame with no maximum asks for all
+/// the room there is, which the bar reads as no widest at all: this
+/// keeps the display's widest its name's, which the click gives way to.
+struct DisplayFrame: Layout {
+    let minimum: CGFloat
+    var fixed: CGFloat?
+
+    func sizeThatFits(
+        proposal: ProposedViewSize, subviews: Subviews, cache: inout ()
+    ) -> CGSize {
+        let width =
+            if let offered = proposal.width, offered.isFinite {
+                max(offered, minimum)
+            } else {
+                max(fixed ?? subviews.first?.sizeThatFits(proposal).width ?? 0, minimum)
+            }
+        let height =
+            subviews.first?.sizeThatFits(ProposedViewSize(width: width, height: proposal.height))
+            .height ?? 0
+        return CGSize(width: width, height: height)
+    }
+
+    func placeSubviews(
+        in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()
+    ) {
+        subviews.first?.place(
+            at: bounds.origin, anchor: .topLeading,
+            proposal: ProposedViewSize(width: bounds.width, height: bounds.height))
     }
 }

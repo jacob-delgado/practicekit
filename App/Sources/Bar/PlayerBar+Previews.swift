@@ -64,6 +64,13 @@ import Theory
         playing: .preview(PreviewLibrary.longTitleSong, playback: .playing(.take(.playing(0)))))
 }
 
+#Preview("The rig on, a name of 20 characters playing, at four widths") {
+    barsOutsideASession(
+        playing: .preview(
+            PreviewLibrary.typicalSong.setting(\.title, to: "Rain on the Tin Roof"),
+            playback: .playing(.take(.playing(0)))))
+}
+
 #Preview("The rig on, a song moved in key, at the window a 1024-point screen opens") {
     let rig = rig(on: true, in: PreviewLibrary.practiced())
     return VStack(alignment: .leading, spacing: 12) {
