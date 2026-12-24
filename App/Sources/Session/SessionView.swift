@@ -495,7 +495,7 @@ private struct PausedBanner: View {
 }
 
 #Preview("Song no longer in the library") {
-    sessionPreview(on: .song, songs: [])
+    sessionPreview(on: .song, songs: []) { $0.libraryChanged(playable: []) }
 }
 
 #Preview("Song in the Trash") {
@@ -503,7 +503,9 @@ private struct PausedBanner: View {
     let inTrash = TrashedSong(
         id: typical.id, title: typical.name, since: .now,
         folder: URL(filePath: "/Trash/\(typical.id.uuid)"))
-    return sessionPreview(on: .song, songs: [], trashed: [inTrash])
+    return sessionPreview(on: .song, songs: [], trashed: [inTrash]) {
+        $0.libraryChanged(playable: [])
+    }
 }
 
 #Preview("Song's stems gone") {
