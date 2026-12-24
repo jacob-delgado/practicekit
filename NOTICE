@@ -40,11 +40,15 @@ which scripts/check-release-app.sh checks by reading those lines.
   built here. The source files' own notices run from 1988 to 2017, and
   from 1999 in those the app builds.)
   LAME's README and LICENSE put the whole library under the GNU Library
-  General Public License (Packages/LAME/ThirdParty/lame/COPYING), and its
-  source files grant version 2 or later, with two exceptions.
+  General Public License (Packages/LAME/ThirdParty/lame/COPYING). Its
+  source files that grant a license grant version 2 or later, but for
   libmp3lame/gain_analysis.c and gain_analysis.h, Copyright (C) 2001
-  David Robinson and Glen Sawyer, grant the GNU Lesser General Public
-  License, version 2.1 or later (Packages/LAME/ThirdParty/LGPL-2.1.txt).
+  David Robinson and Glen Sawyer, which grant the GNU Lesser General
+  Public License, version 2.1 or later
+  (Packages/LAME/ThirdParty/LGPL-2.1.txt). Three headers the app builds,
+  libmp3lame/id3tag.h, lameerror.h and lame_global_flags.h, carry no
+  notice and grant no license of their own, so LAME's README and LICENSE
+  are their terms.
   libmp3lame/fft.c, Copyright 1988, 1993; Ron Mayer, and Copyright (c)
   1999-2000 Takehiro Tominaga, grants no license of its own, and its
   header says it "may fall under the free software foundation's
