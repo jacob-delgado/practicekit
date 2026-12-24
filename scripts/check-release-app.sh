@@ -11,6 +11,9 @@
 #   LAME.framework, the app's executable loads it by its install name, and no
 #   other binary in the app defines LAME's functions (`_lame_*`, `_id3tag_*`),
 #   as a static link or mergeable libraries would;
+# - LAME.framework loads Accelerate, which computes its FFTs in place of
+#   LAME's fft.c, which may fall under the GPL: an update of LAME that
+#   brought fft.c back in place of AccelerateFFT would load nothing else;
 # - no binary in the app carries code-coverage instrumentation (an
 #   __LLVM_COV segment, an __llvm_prf_* section or the profile runtime),
 #   which counts every call the app makes and may write a profile when it
@@ -52,6 +55,7 @@ if [[ ! -f "${executable}" ]]; then
 fi
 readonly lame="${app}/Contents/Frameworks/LAME.framework/Versions/A/LAME"
 readonly lame_install_name="@rpath/LAME.framework/Versions/A/LAME"
+readonly accelerate="/System/Library/Frameworks/Accelerate.framework/Versions/A/Accelerate"
 readonly resources="${app}/Contents/Resources"
 # LAME's copyright notice as the credits give it: a year span, then its
 # holders, the LAME project among them. LGPL section 6 asks for it.
@@ -84,6 +88,17 @@ check_lame_is_its_own_library() {
   libraries="$(xcrun otool -L "${executable}")"
   if ! grep -q -F "	${lame_install_name} (" <<<"${libraries}"; then
     refuse "Contents/MacOS/${name} doesn't load ${lame_install_name}"
+  fi
+}
+
+# check_lame_ffts refuses a LAME.framework that doesn't load Accelerate,
+# so doesn't compute its FFTs there.
+check_lame_ffts() {
+  local libraries
+  [[ -f "${lame}" ]] || return 0
+  libraries="$(xcrun otool -L "${lame}")" || libraries=""
+  if ! grep -q -F "	${accelerate} (" <<<"${libraries}"; then
+    refuse "LAME.framework doesn't load Accelerate, so its FFTs may be LAME's fft.c, which may fall under the GPL and mustn't ship (NOTICE)"
   fi
 }
 
@@ -237,6 +252,7 @@ check_credits() {
 }
 
 check_lame_is_its_own_library
+check_lame_ffts
 check_binaries
 check_licenses
 check_credits

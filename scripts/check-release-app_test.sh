@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 #
 # Tests for check-release-app.sh, on small apps built here with clang: a
-# LAME.framework defining lame_init, an executable calling it, and the
-# license texts.
+# LAME.framework defining lame_init and loading Accelerate, an executable
+# calling it, and the license texts.
 #
 # Usage:
 #   scripts/check-release-app_test.sh
@@ -16,14 +16,18 @@ source "${here}/lib/testing.sh"
 
 readonly parts="${workdir}/parts"
 readonly coverage=(-fprofile-instr-generate -fcoverage-mapping)
+# The app's LAME computes its FFTs with Accelerate, so it loads it.
+readonly accelerate=(-framework Accelerate)
 readonly lame_notice='LAME, copyright &copy; 1988&ndash;2017 the LAME project'
 mkdir -p "${parts}"
 printf 'int lame_init(void) { return 0; }\n' >"${parts}/lame.c"
 printf 'int lame_init(void);\nint main(void) { return lame_init(); }\n' >"${parts}/main.c"
 xcrun clang -dynamiclib -install_name @rpath/LAME.framework/Versions/A/LAME \
-  -o "${parts}/LAME" "${parts}/lame.c"
+  "${accelerate[@]}" -o "${parts}/LAME" "${parts}/lame.c"
 xcrun clang -dynamiclib -install_name @rpath/LAME.framework/Versions/A/LAME \
-  "${coverage[@]}" -o "${parts}/LAME-covered" "${parts}/lame.c"
+  "${accelerate[@]}" "${coverage[@]}" -o "${parts}/LAME-covered" "${parts}/lame.c"
+xcrun clang -dynamiclib -install_name @rpath/LAME.framework/Versions/A/LAME \
+  -o "${parts}/LAME-own-fft" "${parts}/lame.c"
 xcrun clang -o "${parts}/linked" "${parts}/main.c" "${parts}/LAME"
 xcrun clang "${coverage[@]}" -o "${parts}/covered" "${parts}/main.c" "${parts}/LAME"
 xcrun clang -o "${parts}/static" "${parts}/main.c" "${parts}/lame.c"
@@ -78,6 +82,7 @@ plutil -remove CFBundleExecutable "${no_executable}/Contents/Info.plist"
 missing_executable="$(app missing-executable linked LAME)"
 plutil -replace CFBundleExecutable -string Missing "${missing_executable}/Contents/Info.plist"
 not_lame="$(app not-lame linked not-LAME)"
+own_fft="$(app own-fft linked LAME-own-fft)"
 text_lame="$(app text-lame linked text)"
 text_only="$(app text-only text LAME)"
 rm -r "${text_only}/Contents/Frameworks"
@@ -165,6 +170,8 @@ expect_output fail "a LAME.framework that isn't LAME" "LAME.framework doesn't de
   "${script}" "${not_lame}"
 expect_output fail "a LAME.framework that isn't a binary" "LAME.framework doesn't define lame_init" \
   "${script}" "${text_lame}"
+expect_output fail "a LAME.framework that doesn't load Accelerate, as with fft.c back" \
+  "LAME.framework doesn't load Accelerate" "${script}" "${own_fft}"
 expect_output fail "an app with no binary" "no binary found in ${text_only}" "${script}" "${text_only}"
 expect_output fail "LAME's functions in a second framework" \
   "Contents/Frameworks/Other.framework/Versions/A/Other defines LAME's functions" \
