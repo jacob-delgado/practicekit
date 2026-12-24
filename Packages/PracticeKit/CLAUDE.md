@@ -32,6 +32,12 @@ established Swift practice, change the rule. Departures worth naming:
   or C++ target with a minimal C interface, wrapped by a Swift type that owns
   it. Vendored sources live in `ThirdParty/` at a pinned version with their
   checksum, and go in NOTICE.
+- **LGPL code stays its own dynamic library.** LAME is a package of its own,
+  `Packages/LAME`, and a target here depends on its `LAME` product, never on
+  its `CLAME` target: a dynamic product of another package is linked as a
+  library, while a target of this package that depended on LAME's would take
+  LAME's code into every static target and test bundle above it
+  (`MP3EncoderTests` checks).
 
 ## Swift style
 

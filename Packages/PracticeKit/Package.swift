@@ -27,9 +27,6 @@ let package = Package(
         .library(name: "SongTempo", targets: ["SongTempo"]),
         .library(name: "Coaching", targets: ["Coaching"]),
         .library(name: "Updates", targets: ["Updates"]),
-        // LAME (LGPL) as its own dynamic library, embedded in the app and
-        // loaded at run time, so it stays a separate, replaceable library.
-        .library(name: "LAME", type: .dynamic, targets: ["CLAME"]),
     ],
     dependencies: [
         // Demucs on Core AI (MIT). Exact pin; approved 2026-12-02 (see NOTICE).
@@ -37,6 +34,9 @@ let package = Package(
         // In-app updates (MIT): a binary framework whose checksum SwiftPM
         // verifies. Exact pin; approved 2026-12-03 (see NOTICE).
         .package(url: "https://github.com/sparkle-project/Sparkle", exact: "2.10.1"),
+        // LAME (LGPL, vendored; see NOTICE) in a package of its own, so a
+        // target here links its dynamic library and never takes in its code.
+        .package(path: "../LAME"),
     ],
     targets: [
         .target(name: "Audio"),
@@ -93,12 +93,13 @@ let package = Package(
             dependencies: [
                 "Audio", "Library", "Analysis", "PracticeVocabulary", "Separation", "Stretch",
             ]),
-        // The tests link LAME's code, so MP3Encoder finds it as it finds the
-        // app's embedded libLAME.
+        // The tests link LAME's library, as the app embeds it, so
+        // MP3Encoder finds LAME's functions in the running program.
         .testTarget(
             name: "PipelineTests",
             dependencies: [
-                "Pipeline", "Audio", "Library", "PracticeVocabulary", "Separation", "CLAME",
+                "Pipeline", "Audio", "Library", "PracticeVocabulary", "Separation",
+                .product(name: "LAME", package: "LAME"),
             ]),
         .target(name: "Journal", dependencies: ["PracticeVocabulary", "Theory"]),
         // Quiz only as the oracle a quiz day's kept standings must equal
@@ -147,28 +148,6 @@ let package = Package(
             name: "SongTempoTests",
             dependencies: ["SongTempo", "Library", "Journal", "Practice", "PracticeVocabulary"]),
         .target(name: "Updates", dependencies: [.product(name: "Sparkle", package: "Sparkle")]),
-        // LAME 3.100's encoder, verbatim (ThirdParty/README.md); its
-        // configuration is Config/lame/config.h. Nothing links it: the
-        // LAME product above is loaded at run time by Pipeline's MP3Encoder.
-        .target(
-            name: "CLAME",
-            path: "ThirdParty/lame",
-            // The SSE quantizer is x86 only; its header is still included.
-            exclude: [
-                "COPYING", "LICENSE", "README", "libmp3lame/vector/xmm_quantize_sub.c",
-                "libmp3lame/vector/Makefile.am", "libmp3lame/vector/Makefile.in",
-                "libmp3lame/vector/lame_intrin.h",
-            ],
-            sources: ["libmp3lame"],
-            publicHeadersPath: "include",
-            cSettings: [
-                .define("HAVE_CONFIG_H"),
-                .headerSearchPath("../../Config/lame"),
-                .headerSearchPath("libmp3lame"),
-                // Not our code, so not in coverage; instrumenting it also
-                // left the library unlinkable without the profiling runtime.
-                .unsafeFlags(["-fno-profile-instr-generate", "-fno-coverage-mapping"]),
-            ]),
         .testTarget(name: "UpdatesTests", dependencies: ["Updates"]),
     ],
     swiftLanguageModes: [.v6],

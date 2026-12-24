@@ -1,5 +1,7 @@
 import AVFoundation
 import Audio
+import CLAME
+import Darwin
 import Foundation
 import Pipeline
 import Testing
@@ -58,6 +60,23 @@ struct MP3EncoderTests {
         #expect(await string(.commonKeyArtist) == "The Band")
         #expect(await string(.commonKeyAlbumName) == "Album (Practice Tracks)")
         #expect(metadata.contains { $0.commonKey == .commonKeyArtwork })
+    }
+
+    @Test func lameIsALibraryOfItsOwnNeverLinkedIntoTheTests() throws {
+        // Arrange: the first of LAME's functions the encoder calls
+        let initialize: @convention(c) () -> OpaquePointer? = lame_init
+        var image = Dl_info()
+
+        // Act
+        let found = dladdr(unsafeBitCast(initialize, to: UnsafeRawPointer.self), &image)
+
+        // Assert: in LAME's own dynamic library, as SwiftPM (libLAME.dylib)
+        // or Xcode (LAME.framework) builds it, not copied into these tests
+        try #require(found != 0)
+        let library = String(cString: try #require(image.dli_fname))
+        #expect(
+            library.hasSuffix("/libLAME.dylib")
+                || library.hasSuffix("/LAME.framework/Versions/A/LAME"), "\(library)")
     }
 
     @Test func lameIsFoundInTheRunningProgram() {
