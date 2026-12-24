@@ -191,6 +191,8 @@ that value is the whole state.
   and says it may fall under the GPL, which the app can't hold, nor could
   a Mac App Store build. `Packages/LAME/AccelerateFFT` implements its header
   on vDSP instead, a change to LAME under the LGPL, and the app doesn't
-  build `fft.c` (#564). The two agree to within float rounding, and vDSP
-  is the closer to the exact transform; an encode takes no longer. Only
-  LAME's tests build `fft.c`, to hold them to that.
+  build `fft.c`
+  ([#564](https://github.com/jacob-delgado/practicekit/issues/564)). The
+  two agree to within float rounding, and vDSP is the closer to the exact
+  transform; an encode takes no longer. Only LAME's tests build `fft.c`,
+  holding both to the exact transform.
