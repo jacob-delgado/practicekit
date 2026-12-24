@@ -17,6 +17,9 @@ struct StepUnavailable: View {
     /// Opens the files to import, asking for the one the song named came
     /// from.
     let importAgain: (_ songName: String) -> Void
+    /// Finish and Save, kept from the second click of a double-click on
+    /// Skip This Step.
+    @State private var secondClick = SecondClickGuard()
 
     var body: some View {
         VStack(spacing: 12) {
@@ -40,7 +43,7 @@ struct StepUnavailable: View {
                     }
                 }
                 if model.isOnLastStep {
-                    Button("Finish and Save", action: model.finish)
+                    Button("Finish and Save", action: finish)
                 } else {
                     Button("Skip This Step", action: model.next)
                 }
@@ -49,6 +52,14 @@ struct StepUnavailable: View {
         .padding()
         .accessibilityElement(children: .contain)
         .accessibilityLabel(model.stepTitle)
+    }
+
+    /// Finishes, unless this is the second click of a double-click on
+    /// Skip This Step, whose place Finish and Save takes under the
+    /// pointer (``SecondClickGuard``).
+    private func finish() {
+        guard !secondClick.ignoresThisPress() else { return }
+        model.finish()
     }
 }
 

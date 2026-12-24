@@ -270,6 +270,39 @@ final class SessionFlowUITests: UITestCase {
             ].appears(within: 10))
     }
 
+    /// A double-click on Skip This Step, on the step before the last,
+    /// where neither step's song can play, moves on to the last step and
+    /// no further: Finish and Save comes in its place under the pointer,
+    /// and ignores the double-click's second click, as the bar's Finish
+    /// does after Next Step (`LayoutUITests`).
+    @MainActor
+    func testADoubleClickOnSkipThisStepStopsOnTheLastStep() throws {
+        // Arrange: Song A's tracks gone, on the step before the last
+        let app = FixtureLibrary(songs: ["Song A"]).launch()
+        app.startSession("10 min", song: "Song A")
+        app.deleteTracksInSettings(of: "Song A")
+        let bar = app.groups["PlayerBar"]
+        let finish = bar.buttons["Finish and Save"]
+        for _ in 0..<20 where !finish.exists {
+            app.typeKey(.rightArrow, modifierFlags: .command)
+        }
+        XCTAssertTrue(finish.appears(within: 5), "the session's last step")
+        app.typeKey(.leftArrow, modifierFlags: .command)
+        XCTAssertTrue(bar.buttons["Next Step"].appears(within: 5), "the step before the last")
+        let skip = app.buttons["Skip This Step"]
+        XCTAssertTrue(skip.appears(within: 5), "the step can't play its song")
+
+        // Act
+        skip.doubleClick()
+
+        // Assert: on the last step, not finished
+        XCTAssertTrue(finish.appears(within: 5), "the double-click moved on a step")
+        XCTAssertTrue(
+            app.sheets.buttons["Done"].staysAway(for: 2),
+            "the double-click's second click didn't finish the session")
+        XCTAssertTrue(finish.exists, "still on the last step")
+    }
+
     /// The bar from Tune to Hear it first and back to Tune:
     /// - on Tune, which isn't timed, so the session's time stands still,
     ///   it says why, never reading as stuck at "Session 0:00", and shows
