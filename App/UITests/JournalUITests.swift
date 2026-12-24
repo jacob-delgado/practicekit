@@ -113,9 +113,10 @@ final class JournalUITests: UITestCase {
     /// practice, and clicking a day with practice opens it. Which day is
     /// today, gone or to come, and what its mark says, is JournalDayTests';
     /// the cells showing it is the calendar's glue. Along the way, the
-    /// session's song step, finished with no run, reads "not played", not
-    /// "done": the only check of the day's step lines reading
-    /// `StepKind.lineWithNothingPlayed`, which `KeptStepWordsTests` pins.
+    /// session's song step, finished within a minute with no run, reads
+    /// "not played", not "done": the only check of the day's step lines
+    /// reading `StepKind.lineWithNothingMarked(inSeconds:)` with the
+    /// step's time, which `KeptStepWordsTests` pins.
     @MainActor
     func testClickingADayWithPracticeOpensIt() throws {
         // Arrange: one finished session today

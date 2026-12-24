@@ -9,12 +9,28 @@ extension StepKind {
         }
     }
 
-    /// What the journal says of a kept step of this kind with nothing
-    /// played or timed in it: "not played" where the coach counts runs,
-    /// as Session Saved says of a cold run, since the step may have been
-    /// skipped because its song couldn't play; "done" where it counts
-    /// none (Tune, Hear it first, a break), which being there does.
-    public var lineWithNothingPlayed: String { countsReps ? "not played" : "done" }
+    /// What the journal says of a kept step of this kind with no run
+    /// marked or minute timed in it, by the `seconds` it took, pauses
+    /// left out: nil where its time isn't kept, for a step cut short by
+    /// a stop or passed through. It claims no more than that: a step
+    /// that counts runs, left within a minute, "not played", as Session
+    /// Saved says of a cold run (skipped, as for a song that couldn't
+    /// play); kept longer, "4 min, no runs marked", as a warm-up or a
+    /// scale is often played without a mark; its time not kept, "no
+    /// runs marked". A listen or a break left within a minute,
+    /// "skipped"; else "done", which being there does. Tune, never
+    /// paced, "done".
+    public func lineWithNothingMarked(inSeconds seconds: Double?) -> String {
+        let minute: Double = 60
+        guard self != .tune else { return "done" }
+        guard countsReps else {
+            guard let seconds, seconds < minute else { return "done" }
+            return "skipped"
+        }
+        guard let seconds else { return "no runs marked" }
+        guard seconds >= minute else { return "not played" }
+        return "\(Int((seconds / minute).rounded())) min, no runs marked"
+    }
 
     /// Whether the step starts with a cold run: one unwarmed try first.
     public var startsWithColdRun: Bool { self == .song }

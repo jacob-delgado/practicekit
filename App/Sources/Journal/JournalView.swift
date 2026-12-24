@@ -424,7 +424,8 @@ private struct SessionSummary: View {
                 if step.startedAt != nil {
                     Text(
                         "\(title(of: step)): "
-                            + (details?.tallies[step.order]?.line ?? step.kind.lineWithNothingPlayed)
+                            + (details?.tallies[step.order]?.line
+                                ?? step.kind.lineWithNothingMarked(inSeconds: step.actualSeconds))
                     )
                 }
             }
