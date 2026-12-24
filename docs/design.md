@@ -2291,7 +2291,11 @@ suggestion the user takes is recorded.
   kept under the chords played.
 - **The journal and reports** name what each step worked on ("Scale, F
   major, position 3") and say when a session was stopped early or cut
-  short.
+  short. The journal says how each step went; a step with nothing played
+  or timed in it says "not played" where it takes runs, as Session Saved
+  says of a cold run, since it may have been skipped because its song
+  couldn't play, and "done" only where it takes none (Tune, Hear it
+  first, a break).
 
 ### Songs
 

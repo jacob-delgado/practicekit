@@ -422,7 +422,10 @@ private struct SessionSummary: View {
             }
             ForEach(session.orderedSteps) { step in
                 if step.startedAt != nil {
-                    Text("\(title(of: step)): \(details?.tallies[step.order]?.line ?? "done")")
+                    Text(
+                        "\(title(of: step)): "
+                            + (details?.tallies[step.order]?.line ?? step.kind.lineWithNothingPlayed)
+                    )
                 }
             }
             if !session.note.isEmpty {

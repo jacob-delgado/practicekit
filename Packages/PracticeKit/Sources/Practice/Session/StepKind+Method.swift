@@ -9,6 +9,13 @@ extension StepKind {
         }
     }
 
+    /// What the journal says of a kept step of this kind with nothing
+    /// played or timed in it: "not played" where the coach counts runs,
+    /// as Session Saved says of a cold run, since the step may have been
+    /// skipped because its song couldn't play; "done" where it counts
+    /// none (Tune, Hear it first, a break), which being there does.
+    public var lineWithNothingPlayed: String { countsReps ? "not played" : "done" }
+
     /// Whether the step starts with a cold run: one unwarmed try first.
     public var startsWithColdRun: Bool { self == .song }
 
