@@ -35,8 +35,11 @@ paths:
   go-task names with `-` for `:` (`setup`, `test`, `test-cover`, `lint-*`,
   `fmt`, `check`), since `just` cannot use colons. A new gate becomes a
   `lint-*` recipe, joins `lint`'s dependencies, and runs in lefthook if it is
-  fast enough for a commit, otherwise pre-push. `just lint-just` checks the
-  justfile's own formatting.
+  fast enough for a commit, otherwise pre-push. A gate that reads a build
+  product runs instead in the recipe that builds it, which `check` or a
+  test recipe depends on (`build-release`, `check-launch`): a `lint-*`
+  recipe reads the sources, and a build is minutes, not a commit's
+  seconds. `just lint-just` checks the justfile's own formatting.
 - **lefthook and CI run the same checks**, so a hook bypass only defers a
   failure. A hook gets a glob so it runs only on relevant staged files.
 - **Coverage floors** (`coverage_min_*` in `justfile`) are regression

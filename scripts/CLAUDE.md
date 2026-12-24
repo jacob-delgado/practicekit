@@ -40,6 +40,13 @@ script changes or adds a case in its test. `just test-scripts` runs every
   file stays out of it only in an ignored place such as `tmp/`. Its
   pre-push run (`--committed`) counts the commit checked out, what the
   push sends. **A gate refuses to pass having measured nothing.**
+- **A gate that reads a build product** takes the product as an
+  argument, its seam, and runs in the recipe that builds it:
+  `check-app-settles.sh` the app `just check-launch` builds,
+  `check-release-app.sh` the one `just build-release` builds. To look
+  through the product it uses `find`, since git tracks none of a build's
+  files and what the build wrote is what ships. Its test builds a small
+  product of its own (`xcrun clang`).
 - **A threshold that is not a number fails the gate**, never silently passes.
 
 ## Data files
