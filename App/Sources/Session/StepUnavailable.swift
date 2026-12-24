@@ -2,16 +2,35 @@ import Journal
 import SwiftUI
 
 /// A step's page when the step can't show what it needs: why, in a
-/// sentence, and the ways on: putting back the song `puttingBack` names
-/// from the Trash, importing the song `importing` names again, playing
-/// it with the click from a tempo when `clickAt` says one, else skipping
-/// the step, or on the last step finishing the session.
+/// sentence that ends on the ways on, and a button for each: putting
+/// the song back from the Trash, importing it again, playing it with the
+/// click, then the step's own, skipping it, or on the last step
+/// finishing the session.
 struct StepUnavailable: View {
+    /// Why the step can't show what it needs, with what can put it right.
+    enum Why {
+        /// The step's song is in the Trash.
+        case inTrash(TrashedSong)
+        /// The step's song, `songName`, lost its separated tracks; it can
+        /// be played with the click from `clickAt` when that is said: on a
+        /// step that counts runs, of a song whose tempo is known.
+        case tracksMissing(songName: String, clickAt: (bpm: Int, fullSpeed: Int)?)
+        /// The step's song is no longer in the library.
+        case songGone
+        /// The song the step's chord changes come from is no longer in
+        /// the library.
+        case chordChangesSongGone
+        /// The step's chord changes have no one practicing to record
+        /// them for.
+        case chordChangesWithNoOne
+        /// The tuner couldn't start.
+        case tunerUnavailable
+        /// The person's scale progress couldn't be read.
+        case scaleProgressUnread
+    }
+
     let model: SessionModel
-    let sentence: String
-    var puttingBack: TrashedSong?
-    var importing: String?
-    var clickAt: (bpm: Int, fullSpeed: Int)?
+    let why: Why
     /// Puts the song back from the Trash.
     let putBack: (TrashedSong) -> Void
     /// Opens the files to import, asking for the one the song named came
@@ -31,17 +50,7 @@ struct StepUnavailable: View {
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: 420)
             HStack {
-                if let puttingBack {
-                    Button("Put Back") { putBack(puttingBack) }
-                }
-                if let importing {
-                    Button("Import Again…") { importAgain(importing) }
-                }
-                if let clickAt {
-                    Button("Play It with the Click") {
-                        model.playWithClick(at: clickAt.bpm, fullSpeedBPM: clickAt.fullSpeed)
-                    }
-                }
+                waysToPutItRight
                 if model.isOnLastStep {
                     Button("Finish and Save", action: finish)
                 } else {
@@ -52,6 +61,52 @@ struct StepUnavailable: View {
         .padding()
         .accessibilityElement(children: .contain)
         .accessibilityLabel(model.stepTitle)
+    }
+
+    /// Why, then the ways on, the step's own last: what its button beside
+    /// Put Back, Import Again… or Play It with the Click does.
+    private var sentence: String {
+        let own = model.isOnLastStep ? "finish the session" : "skip this step"
+        let ownAlone = model.isOnLastStep ? "Finish the session." : "Skip this step."
+        switch why {
+        case .inTrash(let song):
+            return "\(song.title) is in the Trash. Put it back to practice it, or \(own)."
+        case .tracksMissing(let name, let clickAt):
+            let ways =
+                clickAt == nil
+                ? "Import it again," : "Import it again, play it with the click instead,"
+            return "\(name) can't play: its separated tracks are missing. \(ways) or \(own)."
+        case .songGone:
+            return "The song isn't in the library anymore. \(ownAlone)"
+        case .chordChangesSongGone:
+            return "The song for these chord changes isn't in the library. \(ownAlone)"
+        case .chordChangesWithNoOne:
+            return "These chord changes can't be recorded without someone practicing. \(ownAlone)"
+        case .tunerUnavailable:
+            return "The tuner isn't available right now. Tune with your own tuner, then \(own)."
+        case .scaleProgressUnread:
+            return "Your scale progress couldn't be read. \(ownAlone)"
+        }
+    }
+
+    /// Put Back, Import Again… and Play It with the Click, where `why`
+    /// offers them.
+    @ViewBuilder
+    private var waysToPutItRight: some View {
+        switch why {
+        case .inTrash(let song):
+            Button("Put Back") { putBack(song) }
+        case .tracksMissing(let name, let clickAt):
+            Button("Import Again…") { importAgain(name) }
+            if let clickAt {
+                Button("Play It with the Click") {
+                    model.playWithClick(at: clickAt.bpm, fullSpeedBPM: clickAt.fullSpeed)
+                }
+            }
+        case .songGone, .chordChangesSongGone, .chordChangesWithNoOne, .tunerUnavailable,
+            .scaleProgressUnread:
+            EmptyView()
+        }
     }
 
     /// Finishes, unless this is the second click of a double-click on
@@ -85,10 +140,8 @@ private func unavailablePreview(onLastStep: Bool) -> some View {
     return Group {
         if let session = flow.session {
             StepUnavailable(
-                model: session,
-                sentence: "\(song.name) can't play: its separated tracks are missing. "
-                    + "Import it again, or skip this step.",
-                importing: song.name, putBack: { _ in }, importAgain: { _ in })
+                model: session, why: .tracksMissing(songName: song.name, clickAt: nil),
+                putBack: { _ in }, importAgain: { _ in })
         } else {
             Text(flow.problem ?? "The session didn't start.")
         }
