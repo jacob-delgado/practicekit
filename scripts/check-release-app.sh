@@ -19,8 +19,8 @@
 #   LAME's COPYING and the LGPL 2.1 one of its files is under, and every
 #   license text the NOTICE names there (Licenses/<component>/<file>);
 # - the About window's credits (Contents/Resources/Credits.html) name every
-#   component the NOTICE lists, one to a bulleted line, "- <name> <version>"
-#   or "- <name> (<note>)", and the NOTICE has no bulleted line of another
+#   component the NOTICE lists, one to a bulleted line, "- <name> <version>",
+#   "- <name> (<note>)" or both, and the NOTICE has no bulleted line of another
 #   shape; and they give LAME's copyright notice.
 # Given source-packages, the folder of the build's package checkouts
 # (DerivedData's SourcePackages), a license text copied from a package must
@@ -176,7 +176,7 @@ check_licenses() {
 }
 
 # components reads a NOTICE's bulleted lines, each one component's: at the
-# start of a line, "- <name> <version>", "- <name> (<note>)" or
+# start of a line, "- <name> <version>", "- <name> (<note>)" or both,
 # "- <name> <version> (<note>)", where the name holds no comma, parenthesis
 # or "and", the version starts with a digit, and the note names no other
 # component: it holds no ", ", " and " or number after a space. It prints
@@ -220,7 +220,7 @@ check_credits() {
   words="$(tr -s '[:space:]' ' ' <"${credits}")"
   while IFS=$'\t' read -r kind value; do
     if [[ "${kind}" == unreadable ]]; then
-      refuse "NOTICE's line ${value%%: *} can't be read as one component, '- <name> <version>' or '- <name> (<note>)': ${value#*: }"
+      refuse "NOTICE's line ${value%%: *} can't be read as one component, '- <name> <version>', '- <name> (<note>)' or both: ${value#*: }"
       continue
     fi
     if [[ "${words}" != *"${value}"* ]]; then
@@ -232,7 +232,7 @@ check_credits() {
     refuse "the About window's credits give no copyright notice for LAME (© <years> <holders>, the LAME project among them), which LAME's LGPL asks the window show"
   fi
   if ((listed == 0)); then
-    refuse "the NOTICE lists no component as '- <name> <version>', so the credits were checked against none"
+    refuse "the NOTICE lists no component as '- <name> <version>', '- <name> (<note>)' or both, so the credits were checked against none"
   fi
 }
 

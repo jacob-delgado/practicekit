@@ -4498,7 +4498,7 @@ The app name, version, © 2026 Jacob Delgado, the MIT License, the practice
 method credit, and every bundled or downloaded component `NOTICE` lists,
 with its license and, for LAME, its copyright, as LAME's license asks.
 `App/Resources/Credits.html` is written by hand from `NOTICE`, which lists
-one component to a line, `- <name> <version>` or `- <name> (<note>)`.
+one component to a line, `- <name> <version>`, `- <name> (<note>)` or both.
 `just build-release` fails when the credits leave out a name so listed,
 or when `NOTICE` has a bulleted line of another shape, which might hide
 one (`scripts/check-release-app.sh`).
