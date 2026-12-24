@@ -35,7 +35,12 @@ So the app doesn't build it (#564): `Packages/LAME/AccelerateFFT/` implements
 its header, `fft.h`, on Apple's Accelerate, PracticeKit's change to LAME,
 under the LGPL as the rest of LAME is (`NOTICE`). `fft.c` stays here as
 released, and only LAME's tests build it (`Tests/FFTComparison`), under other
-names, to compare the two.
+names, to check it and its replacement against the exact transform. LAME's
+`LICENSE` asks that changes to LAME go back to the LAME project under the
+LGPL: this one is published here, in this repository, under the LGPL. It
+isn't offered upstream, where a file for Apple's platforms alone would be of
+little use (the maintainer's decision, 2026-12-24). `Packages/LAME/CLAUDE.md`
+says how a later change is recorded.
 
 LAME's `configure` script was not run:
 `Packages/LAME/Config/config.h` is written by hand for macOS. Approved by the
@@ -65,17 +70,20 @@ To update LAME:
 4. Compare the new `fft.h` and `fft.c` with the old. If `fft.h` declares
    other functions, or `fft.c` computes something else (its windows, or the
    order, scale or kind of its transforms), change
-   `Packages/LAME/AccelerateFFT/fft_accelerate.c` to match, with the date in
-   its header and in `NOTICE`. `just test-lame` compares the two on the new
-   `fft.c`, which it builds as released. If the release moves `fft.c`'s
-   functions into another file, leave that file out of `CLAME` too, or the
-   library defines them twice.
+   `Packages/LAME/AccelerateFFT/fft_accelerate.c` to match, and add a dated
+   line for the change to its header and to `NOTICE`, keeping the earlier
+   ones. A function `fft.h` adds is renamed in `Tests/FFTComparison/lame_fft.c`
+   too, as the others are, or the tests define it twice. `just test-lame`
+   checks both against the exact transform, building the new `fft.c` as
+   released. If the release moves `fft.c`'s functions into another file,
+   leave that file out of `CLAME` too, or the library defines them twice.
 5. Check `Packages/LAME/Config/config.h` against the new release's
    `config.h.in` and `configure.ac`: a macro the encoder now reads goes in,
    and its first line names the new version.
 6. Update the version and LAME's copyright lines in `NOTICE`, from the
    README's and the source files' own, and the years and names in
-   `App/Resources/Credits.html`, from the files the app builds.
+   `App/Resources/Credits.html`, from LAME's README and the files the app
+   builds.
 7. Run `just test`, whose `MP3EncoderTests` encode through the new LAME, and
    `just build-release`, whose `scripts/check-release-app.sh` checks the app
    still ships it as a library of its own, loading Accelerate for its FFTs,
