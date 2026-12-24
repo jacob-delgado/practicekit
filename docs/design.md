@@ -288,8 +288,11 @@ Two strips stay visible on every screen, and the bar holds the click:
    step once its run is marked, a scale's run from memory, a review's run
    through, its run once more, and a review that takes no more), the
    count's place shows nothing and VoiceOver hears none, as the coach
-   shows no dots there; the place keeps its width, so the bar holds still
-   as the step's stage changes. The key reads as the Key control says it:
+   shows no dots there; and so while the step's song can't play, when
+   Return takes no runs, nor the cold run's place, until it can or plays
+   with the click. Paused, the count stays, as the runs go on from it.
+   The place keeps its width, so the bar holds still as the step's stage
+   changes. The key reads as the Key control says it:
    the key heard, or with the recording's key unknown "Original", "Up 2"
    or "Down 1", never a bare "+2"; without a session it takes the room
    of the widest it says anywhere the song moves, "Down 12" or the
@@ -1220,8 +1223,9 @@ shift every later layer; tempo and length lock once a loop exists.
   shows the count only where the coach does, where a run marked goes
   toward the clean in a row, and nothing where it goes toward none: a Cold
   run step once its run is marked, a scale's run from memory, a review's
-  run through and its run once more, and a review that takes no more
-  (*Player and session bar*, above). A chime marks the end of a timed step;
+  run through and its run once more, and a review that takes no more;
+  nor while the step's song can't play, which takes no runs (*Player
+  and session bar*, above). A chime marks the end of a timed step;
   nothing advances without the user.
   Tune is never paced, so never over its time, in Progress or the coach.
 - **The session belongs to the window**, not its screen: while it runs, its
