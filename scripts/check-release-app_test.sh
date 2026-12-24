@@ -58,6 +58,7 @@ app() {
   echo "<p>LAME, Kit and Other Kit.</p>" >"${bundle}/Contents/Resources/Credits.html"
   echo "GNU Library General Public License" >"${bundle}/Contents/Resources/Licenses/LAME/COPYING"
   echo "MIT License" >"${bundle}/Contents/Resources/Licenses/Kit/LICENSE"
+  echo "MIT License" >"${bundle}/Contents/Resources/Licenses/LICENSE"
   echo "${bundle}"
 }
 
@@ -86,6 +87,12 @@ cp "${parts}/covered" "${nested}/Contents/Resources/Helpers/tool"
 for mark in mapping counters runtime; do
   app "${mark}" "${mark}" LAME >/dev/null
 done
+no_own_license="$(app no-own-license linked LAME)"
+rm "${no_own_license}/Contents/Resources/Licenses/LICENSE"
+unnamed_lame="$(app unnamed-lame linked LAME)"
+rm "${unnamed_lame}/Contents/Resources/Licenses/LAME/COPYING"
+printf '%s\n' "- LAME 3.100 (lame.example)" "- Kit 1.0 and Other Kit 2.0" \
+  "  In the app: Licenses/Kit/LICENSE." >"${unnamed_lame}/Contents/Resources/Licenses/NOTICE"
 nothing_named="$(app nothing-named linked LAME)"
 echo "No licenses here." >"${nothing_named}/Contents/Resources/Licenses/NOTICE"
 
@@ -100,6 +107,9 @@ printf '%s\n' "LAME: Licenses/LAME/COPYING" "Kit: Licenses/Kit/LICENSE" \
 mkdir -p "${workdir}/same/checkouts/Kit" "${workdir}/changed/checkouts/Kit"
 echo "MIT License" >"${workdir}/same/checkouts/Kit/LICENSE"
 echo "Apache License" >"${workdir}/changed/checkouts/Kit/LICENSE"
+mkdir -p "${workdir}/unlicensed/checkouts/Kit" "${workdir}/elsewhere/checkouts/Elsewhere"
+echo "MIT License" >"${workdir}/unlicensed/checkouts/Kit/LICENSE.md"
+echo "MIT License" >"${workdir}/elsewhere/checkouts/Elsewhere/LICENSE"
 
 expect_exit 2 "no app given" "${script}"
 expect_exit 2 "an app that isn't there" "${script}" "${workdir}/none/Test.app"
@@ -139,6 +149,10 @@ expect_output fail "no NOTICE" "no NOTICE in Contents/Resources/Licenses" "${scr
 expect_output fail "a license NOTICE names, missing" \
   "NOTICE names Licenses/LAME/COPYING, which Contents/Resources doesn't hold" \
   "${script}" "${no_license}"
+expect_output fail "no license of PracticeKit's own" "no Licenses/LICENSE in Contents/Resources" \
+  "${script}" "${no_own_license}"
+expect_output fail "no LAME license, and a NOTICE that doesn't name it" \
+  "no Licenses/LAME/COPYING in Contents/Resources" "${script}" "${unnamed_lame}"
 expect_output fail "a NOTICE naming no license" "the NOTICE names no license text" \
   "${script}" "${nothing_named}"
 expect_output fail "no Credits.html" "no Credits.html in Contents/Resources" "${script}" "${no_credits}"
@@ -151,5 +165,11 @@ expect_exit pass "a license the same as its package's" "${script}" "${shipped}" 
 expect_output fail "a license other than its package's" \
   "Licenses/Kit/LICENSE isn't the Kit package's LICENSE as built" \
   "${script}" "${shipped}" "${workdir}/changed"
+
+expect_output fail "a package checkout without the license NOTICE names" \
+  "the Kit package's checkout holds no LICENSE to compare Licenses/Kit/LICENSE with" \
+  "${script}" "${shipped}" "${workdir}/unlicensed"
+expect_output fail "source packages that hold none of the licenses" \
+  "so none was compared with its package's" "${script}" "${shipped}" "${workdir}/elsewhere"
 
 finish_tests

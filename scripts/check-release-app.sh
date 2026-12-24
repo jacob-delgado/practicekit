@@ -15,14 +15,15 @@
 #   __LLVM_COV segment, an __llvm_prf_* section or the profile runtime),
 #   which counts every call the app makes and may write a profile when it
 #   quits;
-# - Contents/Resources/Licenses holds the NOTICE, and every license text it
-#   names there (Licenses/<component>/<file>);
+# - Contents/Resources/Licenses holds the NOTICE, PracticeKit's own LICENSE,
+#   LAME's COPYING, and every license text the NOTICE names there
+#   (Licenses/<component>/<file>);
 # - the About window's credits (Contents/Resources/Credits.html) name every
 #   component the NOTICE lists, by its "- <name> <version>" line.
 # Given source-packages, the folder of the build's package checkouts
 # (DerivedData's SourcePackages), a license text copied from a package must
 # also match that package's own, so a version whose license changed can't
-# ship with the old one.
+# ship with the old one; and at least one must have been compared.
 set -euo pipefail
 
 usage() {
@@ -52,6 +53,7 @@ readonly lame_install_name="@rpath/LAME.framework/Versions/A/LAME"
 readonly resources="${app}/Contents/Resources"
 
 problems=0
+compared=0
 
 # refuse prints why the app fails, and counts it.
 #   refuse <reason>
@@ -112,7 +114,8 @@ check_binaries() {
 }
 
 # check_license refuses a license text NOTICE names that the app lacks, or
-# that differs from the package's own it was copied from.
+# that differs from the package's own it was copied from: the checkout
+# named for its component, where there is one.
 #   check_license <Licenses/component/file>
 check_license() {
   local path="$1" component file original
@@ -124,16 +127,33 @@ check_license() {
   component="${path#Licenses/}"
   component="${component%%/*}"
   file="${path##*/}"
+  [[ -d "${packages}/checkouts/${component}" ]] || return 0
   original="${packages}/checkouts/${component}/${file}"
-  if [[ -f "${original}" ]] && ! cmp -s "${original}" "${resources}/${path}"; then
+  if [[ ! -f "${original}" ]]; then
+    refuse "the ${component} package's checkout holds no ${file} to compare ${path} with"
+    return 0
+  fi
+  compared=$((compared + 1))
+  if ! cmp -s "${original}" "${resources}/${path}"; then
     refuse "${path} isn't the ${component} package's ${file} as built (${original}): copy that over the repository's copy"
   fi
 }
 
-# check_licenses refuses an app without its NOTICE, or without a license
-# text the NOTICE names.
+# require_license refuses an app without a license text that must go with
+# it, whether or not the NOTICE names it.
+#   require_license <Licenses/path> <reason>
+require_license() {
+  if [[ ! -s "${resources}/$1" ]]; then
+    refuse "no $1 in Contents/Resources: $2"
+  fi
+}
+
+# check_licenses refuses an app without its NOTICE, its own license or
+# LAME's, or a license text the NOTICE names.
 check_licenses() {
   local notice="${resources}/Licenses/NOTICE" path named=0
+  require_license Licenses/LICENSE "the MIT License asks that PracticeKit's go with every copy"
+  require_license Licenses/LAME/COPYING "LAME's LGPL asks that it go with every copy"
   if [[ ! -s "${notice}" ]]; then
     refuse "no NOTICE in Contents/Resources/Licenses"
     return 0
@@ -144,6 +164,8 @@ check_licenses() {
   done < <(grep -o -E 'Licenses/[A-Za-z0-9._-]+/[A-Za-z0-9_-]+([.][A-Za-z0-9_-]+)*' "${notice}" | sort -u)
   if ((named == 0)); then
     refuse "the NOTICE names no license text in Licenses/, so none was checked"
+  elif [[ -n "${packages}" ]] && ((compared == 0)); then
+    refuse "no license the NOTICE names has a package checkout in ${packages}, so none was compared with its package's"
   fi
 }
 
