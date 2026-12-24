@@ -15,7 +15,9 @@
 #   __LLVM_COV segment or an __llvm_prf_* section), which counts every call
 #   the app makes and may write a profile when it quits;
 # - Contents/Resources/Licenses holds the NOTICE, and every license text it
-#   names there (Licenses/<component>/<file>).
+#   names there (Licenses/<component>/<file>);
+# - the About window's credits (Contents/Resources/Credits.html) name every
+#   component the NOTICE lists, by its "- <name> <version>" line.
 # Given source-packages, the folder of the build's package checkouts
 # (DerivedData's SourcePackages), a license text copied from a package must
 # also match that package's own, so a version whose license changed can't
@@ -136,12 +138,55 @@ check_licenses() {
   fi
 }
 
+# components prints the name of each component a NOTICE lists, from its
+# "- <name> <version> (...)" lines; two names joined by "and" are two.
+#   components <notice>
+components() {
+  awk '/^- / {
+    line = substr($0, 3)
+    sub(/[(].*/, "", line)
+    count = split(line, parts, / and /)
+    for (part = 1; part <= count; part++) {
+      words = split(parts[part], word, / +/)
+      name = ""
+      for (at = 1; at <= words; at++) {
+        if (word[at] == "") continue
+        if (word[at] ~ /^[0-9]/) break
+        name = name (name == "" ? "" : " ") word[at]
+      }
+      sub(/,$/, "", name)
+      if (name != "") print name
+    }
+  }' "$1"
+}
+
+# check_credits refuses an app whose About window's credits leave out a
+# component the NOTICE lists.
+check_credits() {
+  local notice="${resources}/Licenses/NOTICE" credits="${resources}/Credits.html" component listed=0
+  [[ -s "${notice}" ]] || return 0
+  if [[ ! -s "${credits}" ]]; then
+    refuse "no Credits.html in Contents/Resources, so the About window names no component"
+    return 0
+  fi
+  while IFS= read -r component; do
+    if ! grep -q -F -- "${component}" "${credits}"; then
+      refuse "the About window's credits (Credits.html) don't name ${component}, which the NOTICE lists"
+    fi
+    listed=$((listed + 1))
+  done < <(components "${notice}")
+  if ((listed == 0)); then
+    refuse "the NOTICE lists no component as '- <name> <version>', so the credits were checked against none"
+  fi
+}
+
 check_lame_is_its_own_library
 check_binaries
 check_licenses
+check_credits
 
 if ((problems > 0)); then
   echo "check-release-app: ${problems} problem(s) in ${app}" >&2
   exit 1
 fi
-echo "check-release-app: ${app} ships LAME as its own library, without coverage, with its licenses"
+echo "check-release-app: ${app} ships LAME as its own library, without coverage, with its licenses and credits"
