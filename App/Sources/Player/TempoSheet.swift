@@ -206,8 +206,9 @@ struct TempoSheet: View {
                 systemImage: model.isPlaying ? "pause.fill" : "play.fill"
             ) { model.togglePlay() }
             .keyboardShortcut(choice.isTyping ? nil : KeyboardShortcut(.space, modifiers: []))
-            Button("Tap Tempo", systemImage: "hand.tap", action: tap)
+            Button("Tap Tempo", systemImage: "hand.tap", action: tapByEvent)
                 .keyboardShortcut(choice.isTyping ? nil : KeyboardShortcut("t", modifiers: []))
+                .accessibilityAction { tapByAssistiveTechnology() }
             if model.hasBeats {
                 Spacer()
                 Toggle("Click", isOn: clickIsOn)
@@ -383,12 +384,25 @@ extension TempoSheet {
         }
     }
 
-    private func tap() {
+    /// A tap by a key or a click, timed by its event.
+    private func tapByEvent() {
         let event = NSApp.currentEvent
         // A held key repeats far faster than anyone taps: only a press counts.
         if let event, event.type == .keyDown, event.isARepeat { return }
+        tap(at: Self.time(of: event))
+    }
+
+    /// A tap by VoiceOver or Voice Control, which brings no event of its
+    /// own: timed as it comes. `NSApp.currentEvent` is documented as the
+    /// last event the app read, so a press without one would be timed by
+    /// whatever key or click came before it.
+    private func tapByAssistiveTechnology() {
+        tap(at: ProcessInfo.processInfo.systemUptime)
+    }
+
+    private func tap(at time: TimeInterval) {
         defer { announce() }
-        guard let bpm = tapper.tap(at: Self.time(of: event)) else { return }
+        guard let bpm = tapper.tap(at: time) else { return }
         hear(bpm)
     }
 
@@ -406,9 +420,9 @@ extension TempoSheet {
         AccessibilityNotification.Announcement(tapHint).post()
     }
 
-    /// When a tap was made: the press or click's own time, so a busy moment
-    /// before the tap is handled doesn't move the beat; now, for any other
-    /// way of pressing Tap Tempo.
+    /// When a tap by `event` was made: the key press or click's own time,
+    /// so a busy moment before the tap is handled doesn't move the beat;
+    /// now, for an event of any other kind.
     private static func time(of event: NSEvent?) -> TimeInterval {
         guard let event, [.keyDown, .leftMouseDown, .leftMouseUp].contains(event.type) else {
             return ProcessInfo.processInfo.systemUptime
