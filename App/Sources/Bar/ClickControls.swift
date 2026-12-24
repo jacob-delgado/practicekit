@@ -31,8 +31,8 @@ struct ClickControls: View {
         // (``TempoFit``); the lights; the words, for the number
         // alone between the metronome's − and +, as a step's tempo is its
         // exercise; and those, leaving the button. ⌘K starts and stops it
-        // in any of them, and the button always carries "Click off" in a
-        // step.
+        // in any of them, the button always carries "Click off" in a step,
+        // and with no tempo beside it, it says the tempo.
         ViewThatFits(in: .horizontal) {
             HStack(spacing: 6) {
                 full
@@ -52,7 +52,7 @@ struct ClickControls: View {
             if songWhoseClickShows == nil {
                 toggleAnd { keptTempo(.number) }
             }
-            toggle
+            toggleInPlaceOfTheTempo
         }
         .task(id: metronome.isRunning) {
             while metronome.isRunning, !Task.isCancelled {
@@ -86,14 +86,20 @@ struct ClickControls: View {
     }
 
     /// The line beside the click where there's room: the step's tempo
-    /// while its click is off, what the song's own click's title leaves
-    /// out (``Click/songsClickNote(_:)``), or that the metronome follows
-    /// the song's speed.
+    /// while its click is off, or what to know of the tempo
+    /// (``tempoNote``).
     private var besideLine: String? {
         if let stepTempo = click.handOff.stepTempoUnheard {
             return "This step plays at \(stepTempo) BPM"
         }
-        return songWhoseClickShows.map(click.songsClickNote) ?? followingLine
+        return tempoNote
+    }
+
+    /// What to know of the tempo that it doesn't say: what the song's own
+    /// click's title leaves out (``Click/songsClickNote(_:)``), or that
+    /// the metronome follows the song's speed.
+    private var tempoNote: String? {
+        songWhoseClickShows.map(click.songsClickNote) ?? followingLine
     }
 
     /// "Following the song's speed", while the metronome clicks at the
@@ -159,10 +165,31 @@ struct ClickControls: View {
         }
     }
 
+    /// The button beside the tempo, which says the rest.
+    private var toggle: some View {
+        toggleButton
+            .help(offInStep ?? Self.toggleHelp)
+            .accessibilityValue(offInStep ?? offUntilPlay ?? "")
+    }
+
+    /// The button with no tempo beside it, where the bar has no room for
+    /// one: to VoiceOver and in its help tag it says the tempo and what to
+    /// know of it, as the step's click to come at pause, which nothing
+    /// else in the bar says; over a paused song whose click is on, its
+    /// title, "Click at Play: about 92 BPM", says what "Off until Play"
+    /// would, and the tempo.
+    private var toggleInPlaceOfTheTempo: some View {
+        toggleButton
+            .help(offInStep ?? "\(tempoInFull). \(Self.toggleHelp)")
+            .accessibilityValue(offInStep ?? tempoInFull)
+    }
+
+    private static let toggleHelp = "Start or stop the click (⌘K)"
+
     /// Start or stop: an icon, like the transport beside it, filled while
     /// it clicks and outlined while it doesn't. No color of its own: an
     /// orange off read as on, or as a warning.
-    private var toggle: some View {
+    private var toggleButton: some View {
         Button(
             click.isRunning ? "Stop the Click" : "Start the Click",
             systemImage: click.isRunning ? "metronome.fill" : "metronome"
@@ -170,9 +197,15 @@ struct ClickControls: View {
             click.toggle()
         }
         .labelStyle(.iconOnly)
-        .help(offInStep ?? "Start or stop the click (⌘K)")
-        .accessibilityValue(offInStep ?? offUntilPlay ?? "")
         .fixedSize()
+    }
+
+    /// The tempo as the tempo's button says it, then what to know of it:
+    /// "Click: 80 BPM", or "Click off: about 92 BPM. Following the band.
+    /// Step's click at pause: 80 BPM".
+    private var tempoInFull: String {
+        guard let tempoNote else { return tempoSaid }
+        return "\(tempoSaid). \(tempoNote)"
     }
 
     /// "Off until Play", over a paused song whose click is on, as the
@@ -205,7 +238,7 @@ struct ClickControls: View {
         .monospacedDigit()
         .fixedSize()
         .help(tempoHelp)
-        .accessibilityValue(songWhoseClickShows.map(click.songsClickNote) ?? followingLine ?? "")
+        .accessibilityValue(tempoNote ?? "")
         .accessibilityHint("Opens the Metronome window")
     }
 
@@ -355,13 +388,20 @@ private struct BeatLights: View {
     let beat: Int?
 
     var body: some View {
+        // Laid out unlit: a light's stroke changes as it lights, which,
+        // a few times a second, would lay the whole bar out again.
+        lights(lit: beat)
+            .laidOut(as: lights(lit: nil))
+            .accessibilityHidden(true)
+    }
+
+    private func lights(lit: Int?) -> some View {
         HStack(spacing: 4) {
             ForEach(emphases.indices, id: \.self) { index in
-                BeatLight(emphasis: emphases[index], isLit: beat == index, normal: 8)
+                BeatLight(emphasis: emphases[index], isLit: lit == index, normal: 8)
                     .padding(.leading, groupStarts.contains(index) ? 4 : 0)
             }
         }
-        .accessibilityHidden(true)
     }
 }
 

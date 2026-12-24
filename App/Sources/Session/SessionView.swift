@@ -413,7 +413,7 @@ struct StepCountdown: View {
 
     var body: some View {
         let isOver = remaining < 0
-        Text((isOver ? "−" : "") + StepsPanel.clock(abs(remaining)))
+        Text(text)
             .monospacedDigit()
             .foregroundStyle(
                 isOver && !mayRunOver ? AnyShapeStyle(.red) : AnyShapeStyle(.primary)
@@ -422,6 +422,11 @@ struct StepCountdown: View {
                 isOver
                     ? "\(StepsPanel.spoken(-remaining)) over"
                     : "\(StepsPanel.spoken(remaining)) left")
+    }
+
+    /// The time left as shown: "4:59", or past the plan "−0:05".
+    var text: String {
+        (remaining < 0 ? "−" : "") + StepsPanel.clock(abs(remaining))
     }
 }
 

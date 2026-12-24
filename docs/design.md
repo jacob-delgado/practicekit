@@ -227,7 +227,7 @@ Two strips stay visible on every screen, and the bar holds the click:
 2. **Player and session bar** (iTunes-style): back to loop start, play/pause,
    stop; a display with the song or current step ("Step 2 of 7: Cold run",
    just "Cold run" where that doesn't fit, and the session's time and the
-   step's, or the step's alone, never cut mid-word; with a song open, its
+   step's, or the step's alone, in the order below; with a song open, its
    position and length, "0:00 of 3:24", or the position alone where both
    don't fit, never a length cut mid-number, VoiceOver hearing both either
    way, in digits that don't shift as they tick), a progress strip, BPM, key
@@ -242,6 +242,26 @@ Two strips stay visible on every screen, and the bar holds the click:
    the sidebar." or "Choose a song.", never cut mid-sentence. During a
    session it adds *Pause/Resume* for the session
    timer, *Stop*, *‹ Previous*, *Next ›* and *Focus*.
+   Where the bar is narrow, its parts give way in turn. The click goes
+   first, down to its button (3, below). Then, in a session, each of the
+   display's two lines takes its longest form that fits, on its own: the
+   title whole ("Step 2 of 7: Cold run") or the step's name alone ("Cold
+   run"), the clock whole or the step's time alone ("Step 4:00"). The
+   display is as wide as the wider of them, and the room it doesn't need
+   goes back to the click. The buttons give up their words only where
+   even the shorter lines don't fit, and only as far as they need:
+   *Stop*'s first, its icon understood everywhere; *Finish and Save*, on
+   the last step, as *Finish*; then *Next Step*'s, as it is the step's
+   main action. Last, the lines are cut at their tails. Until then the
+   display is read whole: each line on one line, and each figure on its
+   two lines, never wrapped further or hyphenated, as the step's name
+   and clock are what a person in a session reads most. Each button
+   keeps its name for VoiceOver and its help tag. Room left over sits
+   between the click and the display, so the session's controls keep to
+   the bar's end. The transport and the song's volume never give way,
+   the volume being the person's own control, which hiding at one width
+   would surprise. Without a session, the click comes before a song's
+   long name, which the display cuts short past 160 points.
 3. **The click**, in the same bar: *Start the Click* (⌘K, also in the
    Playback menu, with *Click Slower*, *Click Faster* and *Tap Tempo*),
    *Click Slower* and *Click Faster* by 5 BPM ("Click 5 BPM slower", or
@@ -277,8 +297,11 @@ Two strips stay visible on every screen, and the bar holds the click:
    room that keeps the click in its form, and ⌘K never moves + under
    the pointer. − and + say the tempo they leave to VoiceOver ("85
    BPM"), so a press is heard. VoiceOver hears the tempo's
-   whole wording however short it shows, and ⌘K starts and stops the
-   click in any of them. Practicing to a click is how slow and right
+   whole wording however short it shows; where it doesn't show, the
+   button says it, to VoiceOver and in its help tag, with what to know
+   of it ("Step's click at pause: 80 BPM"), which nothing else in the
+   bar would say. ⌘K starts and stops the click in any of them.
+   Practicing to a click is how slow and right
    becomes fast and right, and beginners skip it because it's harder, so it
    is never more than a key away:
    - A step with a tempo of its own starts the click at it: the warm-up
@@ -310,8 +333,9 @@ Two strips stay visible on every screen, and the bar holds the click:
      song's tempo is 104" when the click can't play the tempo confirmed.
      A narrow bar lets its − and + go before the tempo. Paused with its
      click on, the button says *Start the Click*, as nothing is heard,
-     and to VoiceOver "Off until Play", and the bar says the click comes
-     in as it plays: "Click at Play: about 92 BPM". *Start the Click* on a paused
+     and to VoiceOver "Off until Play", or where the button stands alone
+     the tempo's own words, which say as much, and the bar says the
+     click comes in as it plays: "Click at Play: about 92 BPM". *Start the Click* on a paused
      song plays the song's own click on from where it stands, heard at
      once, in the song's own sound. Play comes in on the click's bar, as
      after a count-in: the song waits less than a bar, so its own click's

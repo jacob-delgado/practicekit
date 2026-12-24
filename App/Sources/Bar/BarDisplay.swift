@@ -7,26 +7,13 @@ import SwiftUI
 struct BarDisplay: View {
     let player: PlayerModel?
     let session: SessionModel?
+    /// How far a session's bar has given way: only at its last are the
+    /// step's title and clock cut at their tails.
+    var fit = BarFit.whole
 
     var body: some View {
-        HStack(spacing: 12) {
-            VStack(alignment: .leading, spacing: 4) {
-                // Shorter whole words where the full title doesn't fit,
-                // not "Step 1 of 1: So…"; VoiceOver hears it all.
-                ViewThatFits(in: .horizontal) {
-                    Text(title)
-                    Text(shortTitle)
-                }
-                .font(.callout.weight(.semibold)).lineLimit(1)
-                .accessibilityLabel(title)
-                Strip(segments: segments)
-                    .frame(height: 5)
-                    .accessibilityHidden(true)
-                detail
-                    .font(.caption)
-                    .lineLimit(1)
-            }
-            .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
+        let panel = HStack(spacing: 12) {
+            lines
             Figure(value: tempo, unit: "BPM")
             Figure(value: key, unit: "key")
             if let session {
@@ -36,7 +23,67 @@ struct BarDisplay: View {
         .padding(.horizontal, 12)
         .padding(.vertical, 6)
         .background(.quaternary.opacity(0.5), in: .rect(cornerRadius: 8))
-        .accessibilityElement(children: .combine)
+        if session == nil {
+            // A song's long name cut short past 160 points, as the click
+            // matters more than the rest of a name (``BarLayout``), and
+            // the display wider by whatever room the bar has left.
+            panel
+                .frame(minWidth: 160, idealWidth: 160, maxWidth: .infinity)
+                .accessibilityElement(children: .combine)
+        } else {
+            panel.accessibilityElement(children: .combine)
+        }
+    }
+
+    /// The title, the strip and the clock or position. In a session, each
+    /// line in its longest form that fits, and the display as wide as the
+    /// wider of them, the strip spanning it: the step's name and clock are
+    /// what a person in a session reads most, so the bar gives its room to
+    /// them before it shortens the buttons' words. Otherwise as wide as
+    /// the display.
+    @ViewBuilder
+    private var lines: some View {
+        // Not an AnyLayout, which, made afresh as the clock ticks, is a
+        // new layout each second, which lays the whole bar out again.
+        if session == nil {
+            VStack(alignment: .leading, spacing: 4) { rows }
+                .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
+        } else {
+            StripSpansLines(spacing: 4) { rows }
+        }
+    }
+
+    @ViewBuilder
+    private var rows: some View {
+        titleLine
+            .font(.callout.weight(.semibold)).lineLimit(1)
+            // VoiceOver hears the whole title, however short it shows.
+            .accessibilityLabel(title)
+        Strip(segments: segments)
+            .frame(height: 5)
+            .accessibilityHidden(true)
+        detail
+            .font(.caption)
+            .lineLimit(1)
+    }
+
+    /// In a session the step's title whole, "Step 2 of 6: Cold run", or
+    /// the step's name alone, never cut until the bar has nothing else
+    /// to give (``BarFit/linesCut``).
+    @ViewBuilder
+    private var titleLine: some View {
+        if session != nil {
+            ViewThatFits(in: .horizontal) {
+                Text(title)
+                if fit >= .linesCut {
+                    Text(shortTitle)
+                } else {
+                    Text(shortTitle).fixedSize()
+                }
+            }
+        } else {
+            Text(title)
+        }
     }
 
     /// The step's count of clean in a row: "0 clean" after a clean cold
@@ -67,24 +114,34 @@ struct BarDisplay: View {
         return player?.song.name ?? "Nothing playing"
     }
 
-    /// The title in fewer whole words: in a session, the step's alone.
+    /// The title in fewer whole words: in a session, the step's name alone.
     private var shortTitle: String { session?.stepTitle ?? title }
 
     @ViewBuilder
     private var detail: some View {
         if let session {
-            // The step's time alone where both don't fit, not "Session
-            // 0:01… 4:59", which reads as a range.
-            let step = StepCountdown(
+            // The step's time alone where the session's doesn't fit, never
+            // "Session 0:01… 4:59", which reads as a range.
+            let countdown = StepCountdown(
                 remaining: session.stepRemaining, mayRunOver: session.stepMayRunOver)
+            let steadyCountdown = countdown.fixedSize()
+                .laidOut(as: Text(Self.steady(countdown.text)).monospacedDigit())
+            let stepAlone = HStack(spacing: 4) {
+                Text("Step")
+                steadyCountdown
+            }
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 4) {
-                    Text("Session \(StepsPanel.clock(session.elapsed)), step")
-                    step
+                    let clock = StepsPanel.clock(session.elapsed)
+                    Self.ticking(
+                        Text("Session \(clock), step"),
+                        steadyAs: Text("Session \(Self.steady(clock)), step"))
+                    steadyCountdown
                 }
-                HStack(spacing: 4) {
-                    Text("Step")
-                    step
+                if fit >= .linesCut {
+                    stepAlone
+                } else {
+                    stepAlone.fixedSize()
                 }
             }
         } else if let player, player.durationSeconds > 0 {
@@ -95,10 +152,13 @@ struct BarDisplay: View {
             // VoiceOver, which reads the text shown, still hears the length.
             // Even digits, so the line doesn't shift as they tick.
             ViewThatFits(in: .horizontal) {
-                Text("\(position) of \(length)")
-                Text(position).accessibilityLabel("\(position) of \(length)")
+                Self.ticking(
+                    Text("\(position) of \(length)"),
+                    steadyAs: Text("\(Self.steady(position)) of \(Self.steady(length))"))
+                Self.ticking(
+                    Text(position).accessibilityLabel("\(position) of \(length)"),
+                    steadyAs: Text(Self.steady(position)))
             }
-            .monospacedDigit()
         } else {
             // Fewer whole words where it doesn't fit, not "Choose a song in
             // the sidebar to…".
@@ -108,6 +168,19 @@ struct BarDisplay: View {
                 Text("Choose a song.")
             }
         }
+    }
+
+    /// `live`, which ticks as it runs, laid out as `steady`, the same with
+    /// every digit a 0 (``steady(_:)``), as wide in even digits: the bar is
+    /// laid out again only when the count of digits changes, not every
+    /// second.
+    private static func ticking(_ live: Text, steadyAs steady: Text) -> some View {
+        live.monospacedDigit().fixedSize().laidOut(as: steady.monospacedDigit())
+    }
+
+    /// `text` with every digit a 0.
+    private static func steady(_ text: String) -> String {
+        String(text.map { $0.isNumber ? "0" : $0 })
     }
 
     /// Session steps done, on and to come; or how far the song has played.
@@ -132,6 +205,55 @@ struct BarDisplay: View {
     }
 }
 
+/// Lines one under another, as wide as the widest of them, each counted
+/// no wider than its ideal: the strip, which takes any width, counts as
+/// its ideal, and spans the lines as it is laid out. A Grid with the
+/// strip's width unsized laid out the same, but laid the whole bar out
+/// again each second as the clock drawn over it ticked; so would a
+/// layout value marking the strip, read from lines made afresh as it
+/// ticks.
+private struct StripSpansLines: Layout {
+    let spacing: CGFloat
+
+    func sizeThatFits(
+        proposal: ProposedViewSize, subviews: Subviews, cache: inout ()
+    ) -> CGSize {
+        let width = width(in: proposal, of: subviews)
+        let heights = subviews.map {
+            $0.sizeThatFits(ProposedViewSize(width: width, height: nil)).height
+        }
+        return CGSize(width: width, height: heights.reduce(0, +) + gaps(subviews))
+    }
+
+    func placeSubviews(
+        in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()
+    ) {
+        let lineProposal = ProposedViewSize(width: bounds.width, height: nil)
+        var top = bounds.minY
+        for subview in subviews {
+            subview.place(
+                at: CGPoint(x: bounds.minX, y: top), anchor: .topLeading,
+                proposal: lineProposal)
+            top += subview.sizeThatFits(lineProposal).height + spacing
+        }
+    }
+
+    /// The widest of the lines in the width `proposal` offers, each no
+    /// wider than its ideal.
+    private func width(in proposal: ProposedViewSize, of subviews: Subviews) -> CGFloat {
+        subviews.map { subview in
+            min(
+                subview.sizeThatFits(ProposedViewSize(width: proposal.width, height: nil)).width,
+                subview.sizeThatFits(.unspecified).width)
+        }
+        .max() ?? 0
+    }
+
+    private func gaps(_ subviews: Subviews) -> CGFloat {
+        spacing * CGFloat(max(subviews.count - 1, 0))
+    }
+}
+
 /// A number with its unit under it.
 private struct Figure: View {
     let value: String
@@ -145,6 +267,9 @@ private struct Figure: View {
             Text(unit).font(.caption2)
         }
         .frame(minWidth: 34)
+        // Each on its own line, never wrapped again or hyphenated, as
+        // "Orig-inal" was.
+        .fixedSize()
         .accessibilityElement(children: .combine)
         if let spoken {
             figure.accessibilityLabel(spoken)
