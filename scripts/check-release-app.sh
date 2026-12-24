@@ -19,7 +19,9 @@
 #   LAME's COPYING and the LGPL 2.1 one of its files is under, and every
 #   license text the NOTICE names there (Licenses/<component>/<file>);
 # - the About window's credits (Contents/Resources/Credits.html) name every
-#   component the NOTICE lists, by its "- <name> <version>" line.
+#   component the NOTICE lists, one to a bulleted line, "- <name> <version>"
+#   or "- <name> (<note>)", and the NOTICE has no bulleted line of another
+#   shape.
 # Given source-packages, the folder of the build's package checkouts
 # (DerivedData's SourcePackages), a license text copied from a package must
 # also match that package's own, so a version whose license changed can't
@@ -170,40 +172,52 @@ check_licenses() {
   fi
 }
 
-# components prints the name of each component a NOTICE lists, from its
-# "- <name> <version> (...)" lines; two names joined by "and" are two.
+# components reads a NOTICE's bulleted lines, each one component's: at the
+# start of a line, "- <name> <version>", "- <name> (<note>)" or
+# "- <name> <version> (<note>)", where the name holds no comma, parenthesis
+# or "and", and the version starts with a digit. It prints
+# "component<TAB><name>" for each, and "unreadable<TAB><number>: <line>" for
+# any other line that starts, indented or not, with a bullet (-, * or +):
+# one that lists two components, or ends where a list was wrapped onto the
+# next line, would otherwise lose a name unseen.
 #   components <notice>
 components() {
-  awk '/^- / {
-    line = substr($0, 3)
-    sub(/[(].*/, "", line)
-    count = split(line, parts, / and /)
-    for (part = 1; part <= count; part++) {
-      words = split(parts[part], word, / +/)
-      name = ""
-      for (at = 1; at <= words; at++) {
-        if (word[at] == "") continue
-        if (word[at] ~ /^[0-9]/) break
-        name = name (name == "" ? "" : " ") word[at]
+  awk '
+    function unreadable() { print "unreadable\t" NR ": " $0 }
+    !/^[[:space:]]*[-*+]([[:space:]]|$)/ { next }
+    !/^- [^ ]/ || !match(substr($0, 3), / [0-9(]/) { unreadable(); next }
+    {
+      name = substr($0, 3, RSTART - 1)
+      rest = substr($0, RSTART + 3)
+      if (name ~ /[,()]|  |(^| )and( |$)/) { unreadable(); next }
+      if (rest ~ /^[0-9]/) {
+        version = rest
+        sub(/ .*/, "", version)
+        rest = substr(rest, length(version) + 2)
+        if (version !~ /^[0-9][0-9A-Za-z.+-]*$/) { unreadable(); next }
       }
-      sub(/,$/, "", name)
-      if (name != "") print name
-    }
-  }' "$1"
+      if (rest != "" && rest !~ /^[(][^()]*[)]$/) { unreadable(); next }
+      print "component\t" name
+    }' "$1"
 }
 
 # check_credits refuses an app whose About window's credits leave out a
-# component the NOTICE lists.
+# component the NOTICE lists, or whose NOTICE has a bulleted line that
+# isn't one component's.
 check_credits() {
-  local notice="${resources}/Licenses/NOTICE" credits="${resources}/Credits.html" component listed=0
+  local notice="${resources}/Licenses/NOTICE" credits="${resources}/Credits.html" kind value listed=0
   [[ -s "${notice}" ]] || return 0
   if [[ ! -s "${credits}" ]]; then
     refuse "no Credits.html in Contents/Resources, so the About window names no component"
     return 0
   fi
-  while IFS= read -r component; do
-    if ! grep -q -F -- "${component}" "${credits}"; then
-      refuse "the About window's credits (Credits.html) don't name ${component}, which the NOTICE lists"
+  while IFS=$'\t' read -r kind value; do
+    if [[ "${kind}" == unreadable ]]; then
+      refuse "NOTICE's line ${value%%: *} can't be read as one component, '- <name> <version>' or '- <name> (<note>)': ${value#*: }"
+      continue
+    fi
+    if ! grep -q -F -- "${value}" "${credits}"; then
+      refuse "the About window's credits (Credits.html) don't name ${value}, which the NOTICE lists"
     fi
     listed=$((listed + 1))
   done < <(components "${notice}")
