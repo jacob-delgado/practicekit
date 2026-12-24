@@ -1,5 +1,6 @@
 import Foundation
 @_spi(JournalInvariants) import Journal
+import SwiftData
 import Testing
 
 /// A write saves all it changed or nothing. A save the store refuses as
@@ -22,7 +23,7 @@ struct JournalSaveFailureTests {
 
     /// A change the store refuses as invalid: a required value missing
     /// (Core Data's `NSValidationMissingMandatoryPropertyError`).
-    private static let invalid = NSError(domain: NSCocoaErrorDomain, code: 1570)
+    nonisolated private static let invalid = NSError(domain: NSCocoaErrorDomain, code: 1570)
 
     private static func journal(on store: Store) throws -> Journal {
         try Journal.inMemory {
@@ -83,12 +84,20 @@ struct JournalSaveFailureTests {
         #expect(ana.role == .student)
     }
 
-    @Test func aChangeRefusedAsInvalidIsUndoneAndTheJournalCarriesOn() throws {
+    /// How the store refuses a save as invalid: Core Data's code for a
+    /// required value left empty, and SwiftData's error for a required
+    /// link left empty, as when a row another's link needs is deleted.
+    nonisolated private static let refusals: [any Error] = [
+        invalid, SwiftDataError.modelValidationFailure,
+    ]
+
+    @Test(arguments: refusals)
+    func aChangeRefusedAsInvalidIsUndoneAndTheJournalCarriesOn(refusal: any Error) throws {
         // Arrange: adding Ben was refused as invalid
         let store = Store()
         let journal = try Self.journal(on: store)
         try journal.addPerson(named: "Ana", role: .student)
-        store.failure = Self.invalid
+        store.failure = refusal
         #expect(throws: Journal.Failure.notSaved) {
             try journal.addPerson(named: "Ben", role: .student)
         }
