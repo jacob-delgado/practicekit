@@ -82,7 +82,10 @@ struct BarDisplay: View {
 
     /// In a session the step's title whole, "Step 2 of 6: Cold run", or
     /// the step's name alone, never cut until the bar has nothing else
-    /// to give (``BarFit/titleCut``).
+    /// to give (``BarFit/titleCut``). With nothing playing, "Nothing
+    /// playing", or "No song" where it doesn't fit, never "Nothing pl…":
+    /// the display keeps to its 160 points there, so the click keeps its
+    /// − and +.
     @ViewBuilder
     private var titleLine: some View {
         if session != nil {
@@ -93,6 +96,11 @@ struct BarDisplay: View {
                 } else {
                     Text(shortTitle).fixedSize()
                 }
+            }
+        } else if player == nil {
+            ViewThatFits(in: .horizontal) {
+                Text(title)
+                Text("No song")
             }
         } else {
             Text(title)
