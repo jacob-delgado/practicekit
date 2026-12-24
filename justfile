@@ -80,10 +80,13 @@ check-launch: build
 # Every build of the scheme is instrumented for coverage, since its tests
 # gather it, unless ENABLE_CODE_COVERAGE is off: on the command line, which
 # reaches the package's targets too, as release.yml's build does as well.
+# The app is then held to what NOTICE says of it, as release.yml holds the
+# app it ships.
 #
-# Build the app as a release builds it, without its version or update key
+# Build the app as a release builds it, without its version or update key, and check it ships as NOTICE says
 build-release: gen
     xcodebuild -project PracticeKit.xcodeproj -scheme PracticeKit -configuration Release -destination 'generic/platform=macOS' -derivedDataPath tmp/DerivedData.release.noindex ENABLE_CODE_COVERAGE=NO build -quiet
+    scripts/check-release-app.sh tmp/DerivedData.release.noindex/Build/Products/Release/PracticeKit.app tmp/DerivedData.release.noindex/SourcePackages
 
 # Build and open the app
 run: build
