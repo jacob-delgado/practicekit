@@ -63,5 +63,6 @@ To update LAME:
    `App/Resources/Credits.html`.
 6. Run `just test`, whose `MP3EncoderTests` encode through the new LAME, and
    `just build-release`, whose `scripts/check-release-app.sh` checks the app
-   still ships it as a library of its own with its license text.
+   still ships it as a library of its own with its license texts, and that
+   the About window's credits give its copyright notice.
 7. Say why in the commit.

@@ -21,7 +21,7 @@
 # - the About window's credits (Contents/Resources/Credits.html) name every
 #   component the NOTICE lists, one to a bulleted line, "- <name> <version>"
 #   or "- <name> (<note>)", and the NOTICE has no bulleted line of another
-#   shape.
+#   shape; and they give LAME's copyright notice.
 # Given source-packages, the folder of the build's package checkouts
 # (DerivedData's SourcePackages), a license text copied from a package must
 # also match that package's own, so a version whose license changed can't
@@ -53,6 +53,9 @@ fi
 readonly lame="${app}/Contents/Frameworks/LAME.framework/Versions/A/LAME"
 readonly lame_install_name="@rpath/LAME.framework/Versions/A/LAME"
 readonly resources="${app}/Contents/Resources"
+# LAME's copyright notice as the credits give it: a year span, then its
+# holders, the LAME project among them. LGPL section 6 asks for it.
+readonly lame_notice='(&copy;|©) ?[0-9]{4}(&ndash;|–|-)[0-9]{4}[^<]* the LAME project'
 
 problems=0
 compared=0
@@ -225,6 +228,9 @@ check_credits() {
     fi
     listed=$((listed + 1))
   done < <(components "${notice}")
+  if ! grep -q -E -i -- "${lame_notice}" <<<"${words}"; then
+    refuse "the About window's credits give no copyright notice for LAME (© <years> <holders>, the LAME project among them), which LAME's LGPL asks the window show"
+  fi
   if ((listed == 0)); then
     refuse "the NOTICE lists no component as '- <name> <version>', so the credits were checked against none"
   fi
