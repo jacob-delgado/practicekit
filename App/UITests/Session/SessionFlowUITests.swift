@@ -303,6 +303,17 @@ final class SessionFlowUITests: UITestCase {
             "on Hear it first")
         XCTAssertFalse(
             barSays("clean in a row", in: app).exists, "no count of clean runs on Hear it first")
+
+        // Act: back to Tune once practice has begun
+        XCTAssertTrue(
+            barMatches("Session 0:0[1-9], step", in: app).appears(within: 5), "practice begun")
+        app.typeKey(.leftArrow, modifierFlags: .command)
+
+        // Assert: the session's time, said with "tuning", not timed
+        XCTAssertTrue(barSays("Step 1 of", in: app).appears(within: 5), "back on Tune")
+        XCTAssertTrue(
+            barMatches("Session [1-9][0-9]* seconds?, tuning, not timed", in: app).exists,
+            "the session's time since practice began, tuning, not timed")
     }
 
     @MainActor
@@ -341,6 +352,16 @@ private extension SessionFlowUITests {
     func barSays(_ words: String, in app: XCUIApplication) -> XCUIElement {
         app.groups["PlayerBar"].descendants(matching: .any).matching(
             NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", words, words)
+        ).firstMatch
+    }
+
+    /// The bar's element whose words match `pattern` somewhere, as
+    /// ``barSays(_:in:)`` finds words.
+    @MainActor
+    func barMatches(_ pattern: String, in app: XCUIApplication) -> XCUIElement {
+        let anywhere = "(?s).*\(pattern).*"
+        return app.groups["PlayerBar"].descendants(matching: .any).matching(
+            NSPredicate(format: "label MATCHES %@ OR value MATCHES %@", anywhere, anywhere)
         ).firstMatch
     }
 
