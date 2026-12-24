@@ -56,7 +56,9 @@ struct StripSpansLines: Layout {
 /// under it, the position or what a song loading or unable to play says,
 /// take the name's width in their shorter forms and never set the
 /// display's, so the bar's parts give way to the name alone, never to
-/// the song loading, failing or playing on past 10:00.
+/// the song loading, failing or playing on past 10:00; but never
+/// narrower than those lines at their narrowest, so a short name
+/// ("Tide") never cuts "Can't play." to "Can't…".
 struct FirstLineSetsWidth: Layout {
     let ideal: CGFloat
     let widest: CGFloat
@@ -74,11 +76,19 @@ struct FirstLineSetsWidth: Layout {
     }
 
     /// As wide as offered; else the name's width, up to `ideal` for the
-    /// ideal and up to `widest` offered all the room there is.
+    /// ideal and up to `widest` offered all the room there is, and never
+    /// narrower than the lines under the name at their narrowest. A
+    /// finite offer is taken whole, floor or not: a container measuring
+    /// how far the lines can shrink (an HStack offers 0) would read a
+    /// floor there as lines that can't stretch.
     private func width(in proposal: ProposedViewSize, of subviews: Subviews) -> CGFloat {
+        if let offered = proposal.width, offered.isFinite { return offered }
         let name = subviews.first?.sizeThatFits(.unspecified).width ?? 0
-        guard let offered = proposal.width else { return min(name, ideal) }
-        return offered.isFinite ? offered : min(name, widest)
+        let narrowest =
+            subviews.dropFirst()
+            .map { $0.sizeThatFits(ProposedViewSize(width: 0, height: nil)).width }
+            .max() ?? 0
+        return max(min(name, proposal.width == nil ? ideal : widest), narrowest)
     }
 
     func placeSubviews(

@@ -55,6 +55,22 @@ import Theory
     }
 }
 
+#Preview("The rig on, a short name loading, then one that can't play, at 960 points") {
+    // The width where "Can't play." and "Loading…" were cut short under a
+    // name of four letters, before the lines' floor.
+    let song = PreviewLibrary.typicalSong.setting(\.title, to: "Tide")
+    let rig = rig(on: true, in: PreviewLibrary.practiced())
+    return VStack(alignment: .leading, spacing: 12) {
+        PlayerBar(
+            player: .previewLoading(song), session: nil, rig: rig, startSession: {}, showPlay: {})
+        PlayerBar(
+            player: .failed(song, .tracksUnreadable), session: nil, rig: rig, startSession: {},
+            showPlay: {})
+    }
+    .frame(width: 960)
+    .environment(MetronomeModel(offline: true))
+}
+
 #Preview("The rig on, a song playing, at four widths") {
     barsOutsideASession(playing: .preview(playback: .playing(.take(.playing(0)))))
 }

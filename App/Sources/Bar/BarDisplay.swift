@@ -82,9 +82,34 @@ struct BarDisplay: View {
         Strip(segments: segments)
             .frame(height: 5)
             .accessibilityHidden(true)
-        detail
-            .font(.caption)
-            .lineLimit(1)
+        Group {
+            if session == nil {
+                ZStack(alignment: .leading) {
+                    Self.shortestDetails
+                    detail
+                }
+            } else {
+                detail
+            }
+        }
+        .font(.caption)
+        .lineLimit(1)
+    }
+
+    /// The line under a song's name in its shortest forms, unseen, under
+    /// it: the lines are never narrower than the widest of them
+    /// (``FirstLineSetsWidth``), so a short name leaves "Can't play." and
+    /// "Loading…" whole. All of them whatever the song's phase, so the bar
+    /// holds still as a song loads and plays, or can't.
+    private static var shortestDetails: some View {
+        ZStack {
+            Text("Can't play.")
+            Text("Loading…")
+            Text(verbatim: "0:00").monospacedDigit()
+        }
+        .fixedSize()
+        .hidden()
+        .accessibilityHidden(true)
     }
 
     /// In a session the step's title whole, "Step 2 of 6: Cold run", or
