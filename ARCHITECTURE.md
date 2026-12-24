@@ -4,7 +4,8 @@
 
 ```text
 App/ (SwiftUI, thin)  ──links──▶  Packages/PracticeKit (Swift package, all logic)
-                                   └─ one module per responsibility, each tested from the CLI
+   │                               └─ one module per responsibility, each tested from the CLI
+   └─ embeds ──▶  Packages/LAME (LAME, LGPL, as its own dynamic library)
 ```
 
 The app target holds scenes, views and view models only. Everything that can

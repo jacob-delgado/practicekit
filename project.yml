@@ -34,6 +34,8 @@ settings:
 packages:
   PracticeKit:
     path: Packages/PracticeKit
+  LAME:
+    path: Packages/LAME
 # In the Project navigator, to open in Xcode's test plan editor.
 fileGroups:
   - TestPlans
@@ -119,7 +121,7 @@ targets:
         product: Updates
       # LAME (LGPL) as its own embedded library, loaded at launch and found
       # by Pipeline's MP3Encoder; replaceable in the app's Frameworks.
-      - package: PracticeKit
+      - package: LAME
         product: LAME
         embed: true
   PracticeKitUITests:
