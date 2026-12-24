@@ -126,7 +126,11 @@ struct ImportView: View {
             // Said only when it is short: need and free side by side, every
             // time, left the sum to the person.
             if let shortage = model.spaceShortage {
-                TintedIconLabel.problem(shortage).acrossTheRow()
+                HStack {
+                    TintedIconLabel.problem(shortage).acrossTheRow()
+                    // Where the Mac shows what takes its space, and frees it.
+                    Button("Open Storage Settings", action: openStorageSettings)
+                }
             }
         }
     }
@@ -135,6 +139,12 @@ struct ImportView: View {
         if let url = URL(
             string: "x-apple.systempreferences:com.apple.Notifications-Settings.extension")
         {
+            NSWorkspace.shared.open(url)
+        }
+    }
+
+    private func openStorageSettings() {
+        if let url = URL(string: "x-apple.systempreferences:com.apple.settings.Storage") {
             NSWorkspace.shared.open(url)
         }
     }
