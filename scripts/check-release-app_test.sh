@@ -26,6 +26,19 @@ xcrun clang -dynamiclib -install_name @rpath/LAME.framework/Versions/A/LAME \
 xcrun clang -o "${parts}/linked" "${parts}/main.c" "${parts}/LAME"
 xcrun clang "${coverage[@]}" -o "${parts}/covered" "${parts}/main.c" "${parts}/LAME"
 xcrun clang -o "${parts}/static" "${parts}/main.c" "${parts}/lame.c"
+printf 'int other(void) { return 0; }\n' >"${parts}/other.c"
+xcrun clang -dynamiclib -install_name @rpath/LAME.framework/Versions/A/LAME \
+  -o "${parts}/not-LAME" "${parts}/other.c"
+printf '#!/bin/sh\n' >"${parts}/text"
+# Each mark of coverage alone: a coverage-mapping segment, and a profile
+# counters section.
+printf '%s\n' '__attribute__((used, section("__LLVM_COV,__llvm_covfun")))' \
+  'static const char mapping[] = "x";' >"${parts}/mapping.c"
+printf '%s\n' '__attribute__((used, section("__DATA,__llvm_prf_cnts")))' \
+  'static long counters[1];' >"${parts}/counters.c"
+for mark in mapping counters; do
+  xcrun clang -o "${parts}/${mark}" "${parts}/main.c" "${parts}/${mark}.c" "${parts}/LAME"
+done
 
 # app makes an app with the executable and the LAME library given, and the
 # license texts its NOTICE names, and prints its path.
@@ -58,6 +71,20 @@ no_license="$(app no-license linked LAME)"
 rm "${no_license}/Contents/Resources/Licenses/LAME/COPYING"
 no_executable="$(app no-executable linked LAME)"
 plutil -remove CFBundleExecutable "${no_executable}/Contents/Info.plist"
+missing_executable="$(app missing-executable linked LAME)"
+plutil -replace CFBundleExecutable -string Missing "${missing_executable}/Contents/Info.plist"
+not_lame="$(app not-lame linked not-LAME)"
+text_only="$(app text-only text LAME)"
+rm -r "${text_only}/Contents/Frameworks"
+second_lame="$(app second-lame linked LAME)"
+mkdir -p "${second_lame}/Contents/Frameworks/Other.framework/Versions/A"
+cp "${parts}/LAME" "${second_lame}/Contents/Frameworks/Other.framework/Versions/A/Other"
+nested="$(app nested linked LAME)"
+mkdir -p "${nested}/Contents/Resources/Helpers"
+cp "${parts}/covered" "${nested}/Contents/Resources/Helpers/tool"
+for mark in mapping counters; do
+  app "${mark}" "${mark}" LAME >/dev/null
+done
 nothing_named="$(app nothing-named linked LAME)"
 echo "No licenses here." >"${nothing_named}/Contents/Resources/Licenses/NOTICE"
 
@@ -77,6 +104,8 @@ expect_exit 2 "no app given" "${script}"
 expect_exit 2 "an app that isn't there" "${script}" "${workdir}/none/Test.app"
 expect_output 2 "an app whose Info.plist names no executable" "names no executable" \
   "${script}" "${no_executable}"
+expect_output 2 "an app without the executable its Info.plist names" \
+  "has no executable at Contents/MacOS/Missing" "${script}" "${missing_executable}"
 expect_output 2 "a source-packages folder without checkouts" "holds no package checkouts" \
   "${script}" "${shipped}" "${workdir}"
 expect_output pass "an app that ships as its NOTICE says" "ships LAME as its own library" \
@@ -88,6 +117,18 @@ expect_output fail "no LAME.framework" "no LAME.framework in Contents/Frameworks
 expect_output fail "an executable that doesn't load LAME" \
   "Contents/MacOS/Test doesn't load @rpath/LAME.framework/Versions/A/LAME" \
   "${script}" "${static}"
+expect_output fail "a LAME.framework that isn't LAME" "LAME.framework doesn't define lame_init" \
+  "${script}" "${not_lame}"
+expect_output fail "an app with no binary" "no binary found in ${text_only}" "${script}" "${text_only}"
+expect_output fail "LAME's functions in a second framework" \
+  "Contents/Frameworks/Other.framework/Versions/A/Other defines LAME's functions" \
+  "${script}" "${second_lame}"
+expect_output fail "a covered binary deep in the app" \
+  "Contents/Resources/Helpers/tool carries code-coverage instrumentation" "${script}" "${nested}"
+for mark in mapping counters; do
+  expect_output fail "an executable with coverage's ${mark} alone" \
+    "Contents/MacOS/Test carries code-coverage instrumentation" "${script}" "${workdir}/${mark}/Test.app"
+done
 expect_output fail "a covered executable" "Contents/MacOS/Test carries code-coverage instrumentation" \
   "${script}" "${covered}"
 expect_output fail "a covered framework" \
