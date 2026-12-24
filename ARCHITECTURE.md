@@ -5,7 +5,7 @@
 ```text
 App/ (SwiftUI, thin)  ──links──▶  Packages/PracticeKit (Swift package, all logic)
    │                               └─ one module per responsibility, each tested from the CLI
-   └─ embeds ──▶  Packages/LAME (LAME, LGPL, as its own dynamic library)
+   └─ embeds ──▶  Packages/LAME (LAME, LGPL, as its own dynamic library, which Pipeline links)
 ```
 
 The app target holds scenes, views and view models only. Everything that can
@@ -175,3 +175,12 @@ that value is the whole state.
 - **Signalsmith Stretch**: best spectral fidelity of the three engines
   measured, and MIT, which keeps the app MIT. See
   `spikes/stretch-compare/REPORT.md`.
+- **LAME, its own dynamic library, called through Swift's C import**: MP3
+  export calls LAME's functions directly, checked by the compiler, while
+  LAME (LGPL) stays a separate library the person can replace. It is a
+  package of its own, `Packages/LAME`, because SwiftPM and Xcode both link
+  another package's dynamic product as a library; a target of
+  PracticeKit's own that depended on LAME's would take LAME's code in. A
+  module map's `link`, which Xcode can't follow to `LAME.framework`, and a
+  prebuilt XCFramework, which would need building before any package
+  resolves, were tried and left.

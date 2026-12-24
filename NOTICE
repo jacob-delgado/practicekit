@@ -23,9 +23,10 @@ the same change that vendors or bundles it.
   Packages/LAME/ThirdParty/lame/ (pinned by SHA-256 in the README beside
   that folder) and built as a separate dynamic library, LAME.framework, in
   the app's Frameworks folder. You may replace that library with your own
-  build of LAME; PracticeKit finds LAME's functions at run time and links
-  nothing else from it. The complete source of PracticeKit and of this LAME
-  is in this repository.
+  build of LAME: PracticeKit links it dynamically, by its install name
+  (@rpath/LAME.framework/Versions/A/LAME), calls only functions that LAME's
+  public header lame.h declares, and holds no LAME code itself. The
+  complete source of PracticeKit and of this LAME is in this repository.
 
 - Sparkle 2.10.1 (sparkle-project/Sparkle)
   Copyright (c) 2006-2013 Andy Matuschak and others; 2013-2026 Sparkle

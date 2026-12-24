@@ -223,6 +223,12 @@ The rules at the top are import's; export writes into each song's
   a Trash the disk hasn't got, or mixes none were made of. Like an importer, an exporter
   is handed its Trash, never given one by default, so a test's export
   can't reach the Mac's.
+- **MP3 is LAME's, linked, never looked up.** `MP3Encoder` calls LAME
+  through its C module (`internal import CLAME`, from the LAME package's
+  dynamic `LAME` product), so the compiler checks every call; LAME stays
+  its own library, embedded in the app, never in a static target
+  (`Packages/PracticeKit/CLAUDE.md`, NOTICE). MP3 is always offered: the
+  app can't launch without the library.
 - **A failure names its cause.** `ExportFailure` says a full disk, a
   folder that can't be written in, a song gone or a mixes folder that
   can't be read apart, each with what to do, from whatever Core Audio or

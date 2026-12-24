@@ -102,9 +102,7 @@ struct ExportSheet: View {
                 Text("Apple Lossless").tag(AudioFileFormat.alac)
                 Text("FLAC").tag(AudioFileFormat.flac)
                 Text("WAV").tag(AudioFileFormat.wav)
-                if MP3Encoder.isAvailable {
-                    Text("MP3").tag(AudioFileFormat.mp3)
-                }
+                Text("MP3").tag(AudioFileFormat.mp3)
             }
             .pickerStyle(.radioGroup)
             Toggle("Also make the first four mixes at 75% speed", isOn: $model.makesSlowerCopies)
