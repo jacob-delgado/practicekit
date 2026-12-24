@@ -53,8 +53,9 @@ final class ExportModel {
 
     /// Stops the export as the model goes, the window's content rebuilt
     /// for another library: no sheet is left to show it or stop it, and
-    /// its mixes would go on into the library left. Quit then sees only
-    /// the new window's export, so none goes on unseen.
+    /// its mixes would go on into the library left. Choosing another
+    /// library asked first about one running; one stopping finishes the
+    /// mix in hand.
     isolated deinit {
         stop()
     }

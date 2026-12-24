@@ -171,7 +171,7 @@ struct ExportRunCopyTests {
     }
 
     /// A copy makes no mixes in the library, and what it leaves copied
-    /// is whole, so quitting asks nothing of it.
+    /// is whole, so choosing another library asks nothing of it.
     @Test func aCopyRunningIsntMakingMixes() throws {
         // Arrange
         var stopping = try Self.copying()

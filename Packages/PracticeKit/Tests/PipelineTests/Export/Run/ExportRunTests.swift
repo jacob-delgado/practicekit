@@ -375,7 +375,8 @@ struct ExportRunTests {
     }
 
     /// An export stopping still makes the mix in hand, as one running
-    /// does, so quitting now would lose it; one running is stopped too.
+    /// does: choosing another library stops one running, and lets one
+    /// stopping finish its mix as the window goes.
     @Test func anExportRunningOrStoppingIsMakingMixes() throws {
         // Arrange
         let runs = [
