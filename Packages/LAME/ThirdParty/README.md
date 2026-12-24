@@ -40,7 +40,9 @@ To update LAME:
 4. Check `Packages/LAME/Config/config.h` against the new release's
    `config.h.in` and `configure.ac`: a macro the encoder now reads goes in,
    and its first line names the new version.
-5. Update the version, and the years of LAME's copyright, in `NOTICE`.
+5. Update the version and LAME's copyright lines in `NOTICE`, from the
+   README's and the source files' own, and the years and names in
+   `App/Resources/Credits.html`.
 6. Run `just test`, whose `MP3EncoderTests` encode through the new LAME, and
    `just build-release`, whose `scripts/check-release-app.sh` checks the app
    still ships it as a library of its own with its license text.
