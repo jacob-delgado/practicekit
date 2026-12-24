@@ -118,10 +118,11 @@ final class CantPlayUITests: UITestCase {
 
     /// The sound devices changing under the rig as it starts stops it,
     /// and Play's note says so in its top button's words; away from Play,
-    /// the bar keeps Amp Stopped, which opens Play again. Under UI test
-    /// the rig has no engine, so the change is the hook's
-    /// (`soundDevicesChangeAsPlayStartsAgain`); `RigPlayerTests` pins
-    /// that a real engine's change stops the rig and tells Play.
+    /// the bar keeps Amp Stopped, which opens Play again, and in a
+    /// session keeps its sign at the bar's end, named, which opens Play
+    /// as well. Under UI test the rig has no engine, so the change is the
+    /// hook's (`soundDevicesChangeAsPlayStartsAgain`); `RigPlayerTests`
+    /// pins that a real engine's change stops the rig and tells Play.
     @MainActor
     func testTheAmpStopsAndSaysSoAsTheSoundDevicesChange() throws {
         // Arrange: the amp on and off, the devices to change at the next
@@ -159,5 +160,20 @@ final class CantPlayUITests: UITestCase {
 
         // Assert: Play, saying why
         XCTAssertTrue(note.appears(within: 5), "Amp Stopped opens Play, its note saying why")
+
+        // Act: a session
+        app.outlines["Songs"].staticTexts["Today"].click()
+        app.startSession(song: "Song A")
+
+        // Assert: the bar's end keeps it said, its sign named
+        XCTAssertTrue(
+            ampStopped.appears(within: 5), "in a session, the sign at the bar's end, named")
+
+        // Act: by it, in the session
+        ampStopped.click()
+
+        // Assert: Play again, saying why
+        XCTAssertTrue(
+            note.appears(within: 5), "Amp Stopped opens Play from a session, its note saying why")
     }
 }

@@ -371,7 +371,15 @@ private struct SessionForms {
     metronome.sessionStepBegan(tempo: 80)
     return barsInASession(
         atStep: 4, player: songWithBeats(for: "a scale step, the rig on"), metronome: metronome,
-        rigOn: true)
+        rig: .playing)
+}
+
+#Preview("A scale step beside a song, the amp stopped by itself, at four widths") {
+    let metronome = MetronomeModel(offline: true)
+    metronome.sessionStepBegan(tempo: 80)
+    return barsInASession(
+        atStep: 4, player: songWithBeats(for: "a scale step, the amp stopped"),
+        metronome: metronome, rig: .stoppedByItself(.devicesChanged))
 }
 
 #Preview("Tune, no song open, at four widths") {
@@ -417,24 +425,24 @@ private struct SessionForms {
 }
 
 #Preview("The last step with the rig on, at four widths") {
-    barsInASession(atStep: 13, player: songWithBeats(for: "the rig on"), rigOn: true)
+    barsInASession(atStep: 13, player: songWithBeats(for: "the rig on"), rig: .playing)
 }
 
 #Preview("The last step with the rig on, past its time, at four widths") {
     barsInASession(
-        atStep: 13, player: songWithBeats(for: "past its time"), rigOn: true, secondsOn: 192)
+        atStep: 13, player: songWithBeats(for: "past its time"), rig: .playing, secondsOn: 192)
 }
 
 /// The bar in a sixty-minute session, on its step `number`, as wide as
 /// the narrowest window, the window a 1024-point screen opens (nine
 /// tenths of it), that screen, and the window as designed; `player`'s
-/// song open, the click `metronome` holds, the rig on if `rigOn`, and
+/// song open, the click `metronome` holds, the rig in `rigState`, and
 /// shown `secondsOn` into the step.
 @MainActor
 private func barsInASession(
     atStep number: Int, player: PlayerModel?,
-    metronome: MetronomeModel = MetronomeModel(offline: true), rigOn: Bool = false,
-    secondsOn: TimeInterval = 0
+    metronome: MetronomeModel = MetronomeModel(offline: true),
+    rig rigState: PlayModel.State = .stopped, secondsOn: TimeInterval = 0
 ) -> some View {
     let library = PreviewLibrary.practiced()
     let flow = SessionFlow.preview(
@@ -446,7 +454,7 @@ private func barsInASession(
     return VStack(alignment: .leading, spacing: 12) {
         ForEach([760.0, 922, 1024, 1200], id: \.self) { width in
             PlayerBar(
-                player: player, session: session, rig: rig(on: rigOn, in: library),
+                player: player, session: session, rig: rig(rigState, in: library),
                 startSession: {}, showPlay: {}
             )
             .frame(width: width)
@@ -461,6 +469,15 @@ private func rig(on: Bool, in library: PreviewLibrary) -> PlayModel {
     let rig = PlayModel(journal: library.journal, problems: LibraryProblems(), offline: true)
     if on { rig.toggle() }
     return rig
+}
+
+/// Play, offline, in `state`: started where it plays, else shown so with
+/// nothing started.
+@MainActor
+private func rig(_ state: PlayModel.State, in library: PreviewLibrary) -> PlayModel {
+    guard state != .playing else { return rig(on: true, in: library) }
+    return PlayModel(
+        journal: library.journal, problems: LibraryProblems(), offline: true, state: state)
 }
 
 /// The sample song, its beats found, in a folder of its own, `preview`'s.
