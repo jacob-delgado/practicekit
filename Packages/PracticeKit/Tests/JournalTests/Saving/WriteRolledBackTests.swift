@@ -8,8 +8,8 @@ import Theory
 /// keep or read: a later change to the row it was under saves only that
 /// change. On macOS 27.0.x a rollback left each row the write inserted in
 /// the list of the row it was under, and the next save that changed that
-/// row stored it, its values reset (the Journal guide, *Writes and
-/// reads*).
+/// row stored it, its values reset where each has a default, or was
+/// refused (the Journal guide, *Writes and reads*).
 @MainActor
 struct WriteRolledBackTests {
     /// The song these tests practice.

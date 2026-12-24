@@ -188,36 +188,46 @@ maps the rest.
 - **When a write fails.** A throw from its work undoes the work and is
   rethrown. A save the store refuses as invalid is undone and throws
   `Failure.notSaved`, and the journal carries on: SwiftData's
-  `modelValidationFailure`, which a required link left empty throws,
-  or Cocoa's validation codes, 1550–1679, read as domain and code,
-  which a required value left empty throws. **Any other failed
-  save closes the journal:** a context whose save failed on a full disk
-  saves what it undid once there is room again (spike R5b), so the
-  journal undoes the work, throws `Failure.closed` for that write and
-  every write after, and calls `onClose` on the main actor's next turn,
-  for its holder to open the journal afresh. Nothing is reloaded in
-  place. `FullDiskTests` proves it on a real disk image (`just
-  test-journal-disk`, which `just check` runs).
+  `modelValidationFailure`, which a delete that leaves another row's
+  required link empty throws (CI's 27.0.1, 27.3, the iOS 26.5
+  simulator), or Cocoa's validation codes, 1550–1679, read as domain
+  and code, which a required value or link found empty as the save
+  checks each row throws (1570: a value on all three, a link on the
+  simulator). No write leaves a required link empty, as every list a
+  required link backs cascades, so `JournalSaveFailureTests` injects
+  both, and `SwiftDataRollbackTests` has a store of its own throw
+  SwiftData's. **Any other failed save closes the journal:** a context
+  whose save failed on a full disk saves what it undid once there is
+  room again (spike R5b), so the journal undoes the work, throws
+  `Failure.closed` for that write and every write after, and calls
+  `onClose` on the main actor's next turn, for its holder to open the
+  journal afresh. Nothing is reloaded in place. `FullDiskTests` proves
+  it on a real disk image (`just test-journal-disk`, which `just check`
+  runs).
 - **A write rolled back fetches the parents of its inserts**
   (`rollBack()`, `ChildRow.swift`). On macOS 27.0.x, SwiftData's
   rollback leaves a row the write inserted in the list of the row it
-  links back to, when that link is never nil (a step's reps, a rep's
-  run through, a session's help, a setlist's entries, a quiz's answers
-  and standings, a song's sections, chords and lyrics), in no context,
-  where 27.3's takes it out. A read of the list in hand finds it, and
-  the next save that changes the parent stores it with its values
-  reset. A fetch of the parent returns the same instance with its list
-  mended, so `rollBack()` reads the parent of each row in
-  `insertedModelsArray` and `deletedModelsArray` before
+  links back to, when that link is never nil (every `ChildRow`: a
+  session's steps and help, a step's reps, a rep's run through, a
+  setlist's entries, a quiz's answers and standings, a card review's
+  answers, a scale's passes and cold runs, a song's sections, chords,
+  timeline and lyrics), in no context, or, for a rep's run through, as
+  another instance in this one, where 27.3's takes it out. A read of
+  the list in hand finds it, and the next save that changes the parent
+  stores it, its values reset where each has a default, or is refused
+  for one that has none (1570). A fetch of the parent returns the same
+  instance with its list mended, so `rollBack()` reads the parent of
+  each row in `insertedModelsArray` and `deletedModelsArray` before
   `context.rollback()`, as a rolled-back rating's link to its rep traps
   after, and fetches each by its id after. The deletes' parents are
   fetched as well, should a rollback leave a list short in hand. It is
-  the journal's only rollback, and a parent it can't fetch closes the
-  journal. So does one the fetch didn't mend: SwiftData documents no
+  the journal's only rollback. A fetch that throws closes the journal,
+  and so does a parent the fetch didn't mend: SwiftData documents no
   mend, so after each fetch the rollback checks that it returned the
   parent in hand, whose rows of that kind are all saved ones
-  (`HeldParent`). Nothing else held on CI's 27.0.1: deleting the
-  inserts first, `processPendingChanges()`, a second rollback,
+  (`HeldParent`). A fetch that finds no parent, deleted meanwhile,
+  leaves nothing to mend. Nothing else held on CI's 27.0.1: deleting
+  the inserts first, `processPendingChanges()`, a second rollback,
   `model(for:)` and a fetch of the rows all left them. A model linked
   back so is a `ChildRow` (*The schema*), and a reader walks its
   parent's list plainly.
