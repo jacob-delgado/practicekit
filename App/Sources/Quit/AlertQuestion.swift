@@ -27,6 +27,7 @@ enum AlertQuestion {
         let first = NSApplication.ModalResponse.alertFirstButtonReturn.rawValue
         // NSAlert gives Escape only to a button titled Cancel; staying is
         // named for what it keeps going, Keep Importing, and is Return's.
+        // Its key equivalent is Return, and a button holds only one.
         let monitor = escapes(to: escape.map { NSApplication.ModalResponse(rawValue: first + $0) })
         defer { monitor.map(NSEvent.removeMonitor) }
         let chosen = alert.runModal().rawValue - first
