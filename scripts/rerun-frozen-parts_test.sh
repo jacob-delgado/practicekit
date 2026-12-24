@@ -227,6 +227,17 @@ says moved-on 11 frozen.json
 jq -n '{name: "fix/frozen", commit: {sha: "c0ffee0000000000000000000000000000000002"}}' \
   >"${workdir}/moved-on/branch.json"
 
+# The nightly run on main, after which a pull request merged: main has
+# moved on, but a scheduled run shares no concurrency group with a push's
+# or a pull request's, so its rerun cancels none of theirs.
+record nightly-moved-on 1 "${part1}=failure" "UI test coverage=skipped" "ci-gate=failure"
+says nightly-moved-on 11 frozen.json
+jq '.event = "schedule" | .head_branch = "main"' "${workdir}/nightly-moved-on/run.json" \
+  >"${workdir}/nightly-moved-on/run.json.next"
+mv "${workdir}/nightly-moved-on/run.json.next" "${workdir}/nightly-moved-on/run.json"
+jq -n '{name: "main", commit: {sha: "c0ffee0000000000000000000000000000000002"}}' \
+  >"${workdir}/nightly-moved-on/branch.json"
+
 # The run's branch was deleted after the run.
 record deleted 1 "${part1}=failure" "UI test coverage=skipped" "ci-gate=failure"
 says deleted 11 frozen.json
@@ -343,6 +354,8 @@ expect_output "${left}" "the attempt asked about is the one read" \
   "Lint, unit tests and coverage failed for a reason other" decide attempts-differ 2
 expect_output "${left}" "a branch with a newer commit since: left" \
   "its branch, fix/frozen, has moved on to a newer commit" decide moved-on
+expect_exit "${reran}" "a nightly run whose main has moved on since: rerun" \
+  decide nightly-moved-on
 expect_output "${left}" "a branch deleted since: left" \
   "its branch, fix/frozen, no longer exists" decide deleted
 expect_output "${left}" "a rerun refused as a person's has started: left" \

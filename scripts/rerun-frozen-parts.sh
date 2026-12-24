@@ -12,7 +12,8 @@
 # one whose test failed or that ran past its limit), and when its branch
 # has a newer commit or is gone: a rerun of a run a newer one has
 # replaced would cancel that newer one, which shares its concurrency
-# group. A part where a test failed before the window server froze is
+# group. The nightly run is rerun whatever main holds since: no other
+# run shares its group. A part where a test failed before the window server froze is
 # rerun, since the watchdog's error is there and its unfinished result
 # bundle can't say more; a real failure shows again on the rerun.
 #
@@ -126,16 +127,21 @@ if [[ -z "${frozen}" ]]; then
 fi
 
 # head_branch is the branch the run ran on: a pull request's own, not its
-# merge with the base, and main for a push or the nightly run.
-branch="$(jq -r '.head_branch' <<<"${the_run}")"
-tip="$(branch_tip "${branch}")"
-if [[ -z "${tip}" ]]; then
-  decided "left as it is" "its branch, ${branch}, no longer exists"
-  exit 0
-fi
-if [[ "${tip}" != "$(jq -r '.head_sha' <<<"${the_run}")" ]]; then
-  decided "left as it is" "its branch, ${branch}, has moved on to a newer commit"
-  exit 0
+# merge with the base, and main for a push or the nightly run. The
+# nightly run is the one scheduled run on main, in a concurrency group
+# of its own, so a commit merged since cancels nothing it would start:
+# it is rerun on the commit it ran, whatever main holds now.
+if [[ "$(jq -r '.event' <<<"${the_run}")" != schedule ]]; then
+  branch="$(jq -r '.head_branch' <<<"${the_run}")"
+  tip="$(branch_tip "${branch}")"
+  if [[ -z "${tip}" ]]; then
+    decided "left as it is" "its branch, ${branch}, no longer exists"
+    exit 0
+  fi
+  if [[ "${tip}" != "$(jq -r '.head_sha' <<<"${the_run}")" ]]; then
+    decided "left as it is" "its branch, ${branch}, has moved on to a newer commit"
+    exit 0
+  fi
 fi
 
 if ! gh api --method POST "repos/{owner}/{repo}/actions/runs/${run}/rerun-failed-jobs" >/dev/null; then
