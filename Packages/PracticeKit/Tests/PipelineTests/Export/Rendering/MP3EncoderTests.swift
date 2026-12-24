@@ -62,6 +62,20 @@ struct MP3EncoderTests {
         #expect(metadata.contains { $0.commonKey == .commonKeyArtwork })
     }
 
+    @Test(arguments: [0, 0.5, -44_100, 1e12])
+    func aSampleRateLAMECantTakeThrowsAndWritesNothing(sampleRate: Double) {
+        // Arrange
+        let url = Self.file()
+        defer { try? FileManager.default.removeItem(at: url) }
+        let audio = AudioSamples(channels: Self.tone.channels, sampleRate: sampleRate)
+
+        // Act & Assert
+        #expect(throws: MP3Encoder.Failure.encodingFailed) {
+            try MP3Encoder.write(audio, to: url, tags: MP3Encoder.Tags())
+        }
+        #expect(!FileManager.default.fileExists(atPath: url.path))
+    }
+
     @Test func lameIsALibraryOfItsOwnNeverLinkedIntoTheTests() throws {
         // Arrange: the first of LAME's functions the encoder calls
         let initialize: @convention(c) () -> OpaquePointer? = lame_init
