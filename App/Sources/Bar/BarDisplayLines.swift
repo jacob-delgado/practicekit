@@ -49,29 +49,36 @@ struct StripSpansLines: Layout {
     }
 }
 
-/// Its view as wide as it's offered, its ideal width its own up to `cap`:
-/// a song's name whole up to that, for the bar's parts to give way to,
-/// and no more.
-struct IdealWidthUpTo: Layout {
+/// Lines one under another, leading, as wide as they're offered, and
+/// ideally as wide as the first, a song's name, up to `cap`. The lines
+/// under it, the position or what a song loading or unable to play says,
+/// take the name's width in their shorter forms and never set the
+/// display's, so the bar's parts give way to the name alone, never to
+/// the song loading, failing or playing on past 10:00.
+struct FirstLineSetsIdealWidth: Layout {
     let cap: CGFloat
-
-    init(_ cap: CGFloat) {
-        self.cap = cap
-    }
+    let spacing: CGFloat
 
     func sizeThatFits(
         proposal: ProposedViewSize, subviews: Subviews, cache: inout ()
     ) -> CGSize {
-        guard let content = subviews.first else { return .zero }
-        let size = content.sizeThatFits(proposal)
-        guard proposal.width == nil else { return size }
-        return CGSize(width: min(size.width, cap), height: size.height)
+        let width =
+            proposal.width ?? min(subviews.first?.sizeThatFits(.unspecified).width ?? 0, cap)
+        let line = ProposedViewSize(width: width, height: nil)
+        let heights = subviews.map { $0.sizeThatFits(line).height }
+        return CGSize(
+            width: width,
+            height: heights.reduce(0, +) + spacing * CGFloat(max(subviews.count - 1, 0)))
     }
 
     func placeSubviews(
         in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()
     ) {
-        subviews.first?.place(
-            at: bounds.origin, anchor: .topLeading, proposal: ProposedViewSize(bounds.size))
+        let line = ProposedViewSize(width: bounds.width, height: nil)
+        var top = bounds.minY
+        for subview in subviews {
+            subview.place(at: CGPoint(x: bounds.minX, y: top), anchor: .topLeading, proposal: line)
+            top += subview.sizeThatFits(line).height + spacing
+        }
     }
 }

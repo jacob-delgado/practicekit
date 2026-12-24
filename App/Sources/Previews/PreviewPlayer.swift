@@ -28,6 +28,15 @@ extension PlayerModel {
             rigs: previewRigs(for: sections), playback: playback, practicing: practicing)
     }
 
+    /// `song` as it is while its stems load, nothing yet to play: no
+    /// preview loads it.
+    static func previewLoading(_ song: Song = PreviewLibrary.typicalSong) -> PlayerModel {
+        PlayerModel(
+            song: song, stems: PreviewLibrary.stems(in: song.folder),
+            journal: PreviewLibrary.inMemoryJournal(), problems: LibraryProblems(),
+            practicing: PreviewLibrary.practicing, people: { [] })
+    }
+
     /// Each solo of `sections` on rig B, as the sample song plays it.
     private static func previewRigs(for sections: [SongSection]) -> SectionRigs {
         var rigs = SectionRigs()
