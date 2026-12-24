@@ -203,6 +203,7 @@ final class CantPlayUITests: UITestCase {
 
 extension CantPlayUITests {
     /// The bar's display, read as one text, saying `words` among its lines.
+    @MainActor
     private static func barDisplay(saying words: String, in app: XCUIApplication) -> XCUIElement {
         app.groups["PlayerBar"].staticTexts.matching(
             NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", words, words)
