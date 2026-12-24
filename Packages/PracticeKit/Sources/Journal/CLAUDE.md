@@ -64,6 +64,13 @@ maps the rest.
   linked so joins `Journal.oneWayLinks` (`People/OneWayLink.swift`), which
   the removal reads, and is a `PersonsRow` (`People/PersonsRow.swift`),
   which the refusal of a row for someone being removed reads.
+- **A row another holds in a list links back to it by a link never
+  nil**, and the list cascades (a step's reps, a setlist's entries).
+  A new model linked so is a `ChildRow` (`ChildRow.swift`), naming
+  that link by its key path, as a write rolled back fetches the parent
+  through it (*Writes and reads*).
+  `everyRequiredLinkBackIsAChildRowsWhoseListCascades` checks each
+  against the listing.
 - **A read too long for one turn runs a few sessions at a time**
   (`Reads/Journal+LongRead.swift`; Progress's range of sessions, and
   its tempo lines' day summaries and the streak's practice days, a span
@@ -207,8 +214,8 @@ maps the rest.
   closes the journal. Nothing else held on CI's 27.0.1: deleting the
   inserts first, `processPendingChanges()`, a second rollback,
   `model(for:)` and a fetch of the rows all left them. A model linked
-  back so is a `ChildRow` (`everyModelLinkedBackToItsParentIsAChildRow`
-  checks the listing), and a reader walks its parent's list plainly.
+  back so is a `ChildRow` (*The schema*), and a reader walks its
+  parent's list plainly.
 - **Durability, as SwiftData leaves it.** A save is all or nothing. A
   save that never returned (a crash, a quit) may still be in the store:
   after a crash, read, don't assume. A power cut can roll back the last
