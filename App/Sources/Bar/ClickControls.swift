@@ -151,6 +151,8 @@ struct ClickControls: View {
     /// starts and stops or its tempo changes; short, the tempo alone
     /// ("80 BPM", "about 92 BPM"), the button's metronome, filled or not,
     /// saying whether it clicks; or the number alone between − and +.
+    /// Beside a song's own tempo, another number, the short forms keep
+    /// the click's name: "Click 100 BPM", "Click 100" (``named(_:)``).
     /// The short forms are as wide as three digits too, so a tempo from
     /// 95 to 100 doesn't take the room that keeps the click in its form,
     /// moving + from under the pointer.
@@ -263,8 +265,8 @@ struct ClickControls: View {
                 case .steady:
                     Text(tempoSaidAtMost).hidden()
                     Text(tempoSaidWidest).hidden()
-                case .short: Text(tempoAloneWidest).hidden()
-                case .number: Text(Self.widestNumber).hidden()
+                case .short: Text(named(tempoAloneWidest)).hidden()
+                case .number: Text(named(Self.widestNumber)).hidden()
                 }
                 Text(words(fit))
             }
@@ -341,9 +343,24 @@ extension ClickControls {
     private func words(_ fit: TempoFit) -> String {
         switch fit {
         case .steady: tempoSaid
-        case .short: tempoAlone
-        case .number: "\(Int(metronome.settings.tempoBPM.rounded()))"
+        case .short: named(tempoAlone)
+        case .number: named("\(Int(metronome.settings.tempoBPM.rounded()))")
         }
+    }
+
+    /// `tempo` named for the click, "Click 100 BPM" or "Click 100", where
+    /// the display beside it shows the song's own tempo, another number:
+    /// two tempos side by side with no name read as one song's two.
+    private func named(_ tempo: String) -> String {
+        besideTheSongsTempo ? "Click \(tempo)" : tempo
+    }
+
+    /// Whether the display shows the open song's tempo while the click is
+    /// the metronome's, at a tempo of its own: neither the song's own
+    /// click, which follows the band, nor a step's, which the display
+    /// shows.
+    private var besideTheSongsTempo: Bool {
+        player != nil && songWhoseClickShows == nil && metronome.stepTempoBPM == nil
     }
 
     /// The fastest tempo's number, as wide as any tempo's, which the
@@ -370,8 +387,8 @@ extension ClickControls {
     }
 
     /// The tempo alone, "80 BPM" or a song's click's "about 92 BPM", where
-    /// the bar has no room for "Click" and whether it's off: the button
-    /// beside it shows that, and VoiceOver hears it all.
+    /// the bar has no room for whether it's off: the button beside it
+    /// shows that, and VoiceOver hears it all.
     private var tempoAlone: String {
         songWhoseClickShows?.aboutClickTempo ?? metronome.settings.saidTempo
     }
