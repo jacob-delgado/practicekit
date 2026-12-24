@@ -145,9 +145,9 @@ struct HeldParent {
 
 extension Journal {
     /// The parent of each row the write under way inserted or deleted
-    /// (``ChildRow``), and each row it changed that holds child rows, for
-    /// each kind it holds; but a parent it inserted too, which its
-    /// rollback takes out whole. Read before the rollback: after it, a
+    /// (``ChildRow``), and each row it changed or deleted that holds
+    /// child rows, for each kind it holds; but a parent it inserted too,
+    /// which its rollback takes out whole. Read before the rollback: after it, a
     /// rolled-back rating's link to its rep traps on macOS 27.0.x.
     static func heldParents(ofRowsChangedIn context: ModelContext) -> [HeldParent] {
         let inserted = context.insertedModelsArray
@@ -162,9 +162,10 @@ extension Journal {
         // A row the write both inserted and deleted is in neither array
         // once its changes are processed, as a save does; on macOS 27.0.1
         // the rollback puts it back in its parent's list, and only the
-        // parent's change names it.
+        // parent's change names it, or, where the write deleted the
+        // parent and the row with it, the parent's delete.
         let kinds = childRowKinds
-        for model in context.changedModelsArray {
+        for model in context.changedModelsArray + context.deletedModelsArray {
             for kind in kinds {
                 if let parent = heldParent(model, holding: kind) { hold(parent) }
             }
