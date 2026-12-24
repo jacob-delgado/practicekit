@@ -4,9 +4,8 @@ import Library
 /// The Export Practice Mixes sheet and the export it runs: whether the
 /// sheet is open, and what it shows, the choices, an export running or
 /// stopping, or what one came to. An export runs only with the sheet
-/// open, Stop its one way out, and Quit's (``stopToQuit()``); closed,
-/// the sheet keeps what it last showed, so it doesn't change as it
-/// goes. Each transition answers
+/// open, Stop its one way out; closed, the sheet keeps what it last
+/// showed, so it doesn't change as it goes. Each transition answers
 /// every mode, so a new one asks each for a decision.
 public struct ExportRun: Equatable, Sendable {
     /// What the sheet shows.
@@ -17,10 +16,6 @@ public struct ExportRun: Equatable, Sendable {
         case exporting(Progress)
         /// An export stopped, making the mix in hand, where it was.
         case stopping(Progress)
-        /// An export stopped for PracticeKit to quit, making the mix in
-        /// hand, where it was: once it is made the sheet closes, and
-        /// PracticeKit quits.
-        case stoppingToQuit(Progress)
         /// What the export came to, stopped or not, and where its mixes
         /// are, to show in Finder or copy.
         case finished(ExportReport, mixes: Mixes)
@@ -105,9 +100,8 @@ public struct ExportRun: Equatable, Sendable {
         /// Export Again was asked for where no song failed or was left
         /// by Stop.
         case nothingToExportAgain
-        /// Stop, or Quit's stop, was asked for with nothing running to
-        /// stop: none ran, or what ran was stopping already, as Stop
-        /// dims and Quit waits.
+        /// Stop was asked for with nothing running to stop: none ran, or
+        /// what ran was stopping already, as Stop dims.
         case nothingToStop
     }
 
@@ -121,48 +115,21 @@ public struct ExportRun: Equatable, Sendable {
     public var makingMixes: LeavingQuestion.Export? {
         switch mode {
         case .exporting: .running
-        case .stopping, .stoppingToQuit: .stopping
+        case .stopping: .stopping
         case .choosing, .finished: nil
         }
     }
 
-    /// What Quit does with the sheet as it is.
-    public enum AtQuit: Equatable, Sendable {
-        /// Nothing: the sheet is closed.
-        case nothingOpen
-        /// Closes it, on its choices or an export's end, then quits.
-        case closes
-        /// Asks first: what runs, the export or a copy of its mixes,
-        /// stops if PracticeKit quits.
-        case asks(Running)
-        /// Stops what stops already, the export or a copy of its mixes,
-        /// asking nothing, and quits once it ends (``stopToQuit()``).
-        case stops
-        /// Waits for what it stopped to end, Quit asked again changing
-        /// nothing.
-        case waits
-    }
-
-    /// What runs that Quit asks about.
-    public enum Running: Equatable, Sendable {
-        /// The export, making mixes.
-        case export
-        /// A copy of its mixes, into a folder the person chose.
-        case copy
-    }
-
-    /// What Quit does with the sheet as it is: nothing closed; closes it
-    /// on its choices or an export's end; asks first while an export, or
-    /// a copy of its mixes, runs; stops what stops already, as the person
-    /// chose; or waits, once it has.
-    public var atQuit: AtQuit {
-        guard isOpen else { return .nothingOpen }
+    /// Whether an export, or a copy of its mixes, runs or stops, making
+    /// or copying the mix in hand: the sheet can't close then, and it
+    /// refuses Quit, as a sheet does on a Mac. Once the work has ended,
+    /// Quit may close the sheet, losing nothing: the mixes are on disk.
+    public var isWorking: Bool {
         switch mode {
-        case .exporting: return .asks(.export)
-        case .finished(_, .ofSongs(.copying)): return .asks(.copy)
-        case .stopping, .finished(_, .ofSongs(.stopping)): return .stops
-        case .stoppingToQuit, .finished(_, .ofSongs(.stoppingToQuit)): return .waits
-        case .choosing, .finished: return .closes
+        case .exporting, .stopping, .finished(_, .ofSongs(.copying)),
+            .finished(_, .ofSongs(.stopping)):
+            true
+        case .choosing, .finished: false
         }
     }
 
@@ -171,7 +138,7 @@ public struct ExportRun: Equatable, Sendable {
     public var isStoppable: Bool {
         switch mode {
         case .exporting, .finished(_, .ofSongs(.copying)): true
-        case .choosing, .stopping, .stoppingToQuit, .finished: false
+        case .choosing, .stopping, .finished: false
         }
     }
 
@@ -188,8 +155,8 @@ public struct ExportRun: Equatable, Sendable {
     /// copy of its mixes, running or stopping goes on, shown.
     public mutating func open() {
         switch mode {
-        case .exporting, .stopping, .stoppingToQuit, .finished(_, .ofSongs(.copying)),
-            .finished(_, .ofSongs(.stopping)), .finished(_, .ofSongs(.stoppingToQuit)):
+        case .exporting, .stopping, .finished(_, .ofSongs(.copying)),
+            .finished(_, .ofSongs(.stopping)):
             break
         case .choosing, .finished:
             mode = .choosing
@@ -204,7 +171,7 @@ public struct ExportRun: Equatable, Sendable {
         case .choosing where isOpen:
             mode = .exporting(
                 Progress(song: songs.first ?? "", songCount: songs.count, mixCount: mixes))
-        case .choosing, .exporting, .stopping, .stoppingToQuit, .finished:
+        case .choosing, .exporting, .stopping, .finished:
             throw .notChoosing
         }
     }
@@ -219,7 +186,7 @@ public struct ExportRun: Equatable, Sendable {
                 Progress(
                     song: song, songNumber: number, songCount: progress.songCount,
                     madeBefore: madeBefore, mixCount: progress.mixCount))
-        case .choosing, .stopping, .stoppingToQuit, .finished:
+        case .choosing, .stopping, .finished:
             break
         }
     }
@@ -231,8 +198,7 @@ public struct ExportRun: Equatable, Sendable {
     public mutating func count(made done: Int, of total: Int, onSong number: Int) {
         switch mode {
         case .exporting(let progress) where progress.songNumber != number,
-            .stopping(let progress) where progress.songNumber != number,
-            .stoppingToQuit(let progress) where progress.songNumber != number:
+            .stopping(let progress) where progress.songNumber != number:
             break
         case .exporting(var progress):
             progress.done = done
@@ -242,10 +208,6 @@ public struct ExportRun: Equatable, Sendable {
             progress.done = done
             progress.total = total
             mode = .stopping(progress)
-        case .stoppingToQuit(var progress):
-            progress.done = done
-            progress.total = total
-            mode = .stoppingToQuit(progress)
         case .choosing, .finished:
             break
         }
@@ -262,7 +224,7 @@ public struct ExportRun: Equatable, Sendable {
             progress.mixCount = max(
                 progress.mixCount + made - counted, progress.madeBefore + made)
             mode = .exporting(progress)
-        case .choosing, .exporting, .stopping, .stoppingToQuit, .finished:
+        case .choosing, .exporting, .stopping, .finished:
             break
         }
     }
@@ -276,38 +238,17 @@ public struct ExportRun: Equatable, Sendable {
             mode = .stopping(progress)
         case .finished(let report, .ofSongs(.copying(let progress))):
             mode = .finished(report, mixes: .ofSongs(.stopping(progress)))
-        case .choosing, .stopping, .stoppingToQuit, .finished:
+        case .choosing, .stopping, .finished:
             throw .nothingToStop
         }
     }
 
-    /// Quit: the export, or a copy of its mixes, running or stopping ends
-    /// once the mix in hand is made or copied, as Stop ends it, and then
-    /// the sheet closes, for PracticeKit to quit. Refused with none
-    /// running or stopping, or one stopping for Quit already, as Quit
-    /// stops only what its `atQuit` finds.
-    public mutating func stopToQuit() throws(Refusal) {
-        switch mode {
-        case .exporting(let progress), .stopping(let progress):
-            mode = .stoppingToQuit(progress)
-        case .finished(let report, .ofSongs(.copying(let progress))),
-            .finished(let report, .ofSongs(.stopping(let progress))):
-            mode = .finished(report, mixes: .ofSongs(.stoppingToQuit(progress)))
-        case .choosing, .stoppingToQuit, .finished:
-            throw .nothingToStop
-        }
-    }
-
-    /// The export ended with `report`, its mixes where `mixes` says, the
-    /// sheet closed if it stopped for PracticeKit to quit; with none
-    /// running or stopping, nothing changes.
+    /// The export ended with `report`, its mixes where `mixes` says; with
+    /// none running or stopping, nothing changes.
     public mutating func end(with report: ExportReport, mixes: Mixes) {
         switch mode {
         case .exporting, .stopping:
             mode = .finished(report, mixes: mixes)
-        case .stoppingToQuit:
-            mode = .finished(report, mixes: mixes)
-            isOpen = false
         case .choosing, .finished:
             break
         }
@@ -319,11 +260,10 @@ public struct ExportRun: Equatable, Sendable {
     /// running.
     public var offersExportAgain: Bool {
         switch mode {
-        case .finished(_, .ofSongs(.copying)), .finished(_, .ofSongs(.stopping)),
-            .finished(_, .ofSongs(.stoppingToQuit)):
+        case .finished(_, .ofSongs(.copying)), .finished(_, .ofSongs(.stopping)):
             false
         case .finished(let report, _): isOpen && (!report.problems.isEmpty || report.wasStopped)
-        case .choosing, .exporting, .stopping, .stoppingToQuit: false
+        case .choosing, .exporting, .stopping: false
         }
     }
 
@@ -333,12 +273,11 @@ public struct ExportRun: Equatable, Sendable {
     /// Refused where it isn't offered (``offersExportAgain``).
     public mutating func startAgain(songs: [String]) throws(Refusal) {
         switch mode {
-        case .finished(_, .ofSongs(.copying)), .finished(_, .ofSongs(.stopping)),
-            .finished(_, .ofSongs(.stoppingToQuit)):
+        case .finished(_, .ofSongs(.copying)), .finished(_, .ofSongs(.stopping)):
             throw .copying
         case .finished where offersExportAgain:
             mode = .exporting(Progress(song: songs.first ?? "", songCount: songs.count))
-        case .choosing, .exporting, .stopping, .stoppingToQuit, .finished:
+        case .choosing, .exporting, .stopping, .finished:
             throw .nothingToExportAgain
         }
     }
@@ -352,10 +291,9 @@ public struct ExportRun: Equatable, Sendable {
         case .finished(let report, .ofSongs(.notCopied)) where isOpen,
             .finished(let report, .ofSongs(.copied)) where isOpen:
             mode = .finished(report, mixes: .ofSongs(.copying(MixesCopy.Progress())))
-        case .finished(_, .ofSongs(.copying)), .finished(_, .ofSongs(.stopping)),
-            .finished(_, .ofSongs(.stoppingToQuit)):
+        case .finished(_, .ofSongs(.copying)), .finished(_, .ofSongs(.stopping)):
             throw .copying
-        case .choosing, .exporting, .stopping, .stoppingToQuit, .finished:
+        case .choosing, .exporting, .stopping, .finished:
             throw .nothingToCopy
         }
     }
@@ -368,24 +306,18 @@ public struct ExportRun: Equatable, Sendable {
             mode = .finished(report, mixes: .ofSongs(.copying(progress)))
         case .finished(let report, .ofSongs(.stopping)):
             mode = .finished(report, mixes: .ofSongs(.stopping(progress)))
-        case .finished(let report, .ofSongs(.stoppingToQuit)):
-            mode = .finished(report, mixes: .ofSongs(.stoppingToQuit(progress)))
-        case .choosing, .exporting, .stopping, .stoppingToQuit, .finished:
+        case .choosing, .exporting, .stopping, .finished:
             break
         }
     }
 
-    /// The copy ended with `copy`, the export's end still shown, or the
-    /// sheet closed if it stopped for PracticeKit to quit; with none
+    /// The copy ended with `copy`, the export's end still shown; with none
     /// running or stopping, nothing changes.
     public mutating func endCopy(with copy: MixesCopy.Report) {
         switch mode {
         case .finished(let report, .ofSongs(.copying)), .finished(let report, .ofSongs(.stopping)):
             mode = .finished(report, mixes: .ofSongs(.copied(copy)))
-        case .finished(let report, .ofSongs(.stoppingToQuit)):
-            mode = .finished(report, mixes: .ofSongs(.copied(copy)))
-            isOpen = false
-        case .choosing, .exporting, .stopping, .stoppingToQuit, .finished:
+        case .choosing, .exporting, .stopping, .finished:
             break
         }
     }
@@ -394,10 +326,9 @@ public struct ExportRun: Equatable, Sendable {
     /// copy of its mixes, runs or stops: the sheet says how it ends.
     public mutating func close() throws(Refusal) {
         switch mode {
-        case .exporting, .stopping, .stoppingToQuit:
+        case .exporting, .stopping:
             throw .exporting
-        case .finished(_, .ofSongs(.copying)), .finished(_, .ofSongs(.stopping)),
-            .finished(_, .ofSongs(.stoppingToQuit)):
+        case .finished(_, .ofSongs(.copying)), .finished(_, .ofSongs(.stopping)):
             throw .copying
         case .choosing, .finished:
             isOpen = false

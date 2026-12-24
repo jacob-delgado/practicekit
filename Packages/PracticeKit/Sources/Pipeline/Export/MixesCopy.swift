@@ -24,10 +24,6 @@ public enum MixesCopy {
         case copying(Progress)
         /// Stopped, copying the mix in hand, where it was.
         case stopping(Progress)
-        /// Stopped for PracticeKit to quit, copying the mix in hand, where
-        /// it was: once it is copied the sheet closes, and PracticeKit
-        /// quits.
-        case stoppingToQuit(Progress)
         /// What the last copy came to.
         case copied(Report)
     }

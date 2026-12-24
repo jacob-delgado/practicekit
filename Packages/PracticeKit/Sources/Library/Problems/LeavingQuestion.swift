@@ -86,9 +86,9 @@ public struct LeavingQuestion: Equatable, Sendable {
     /// An export making mixes, as leaving would cut it short, from what
     /// loses least to what loses most.
     public enum Export: Comparable, Sendable {
-        /// Stopping once the mix in hand is made, which leaving lets
-        /// finish: choosing another library as its window goes, and Quit
-        /// before it asks (the app's Quit command).
+        /// Stopping once the mix in hand is made, which choosing another
+        /// library lets finish as its window goes. Quit never meets it:
+        /// the export's sheet refuses Quit while its export works.
         case stopping
         /// Running: leaving stops it, keeping the mixes made so far.
         case running

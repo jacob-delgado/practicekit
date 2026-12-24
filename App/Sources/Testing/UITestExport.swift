@@ -10,7 +10,7 @@
     /// its sheet and Stop are the app's own (``ExportRunner``); only
     /// making a song's mixes is a stand-in, which writes nothing.
     /// `copying` opens the sheet on a copy of many songs' mixes running,
-    /// which copies nothing, for Quit's question about it.
+    /// which copies nothing, for Quit to meet.
     @MainActor
     enum UITestExport {
         static let variable = "PRACTICEKIT_UI_TEST_EXPORT"

@@ -2318,43 +2318,21 @@ suggestion the user takes is recorded.
   aren't importing: "1 song is waiting to import", "Song Three is
   waiting for the instrument separator. If you quit now, you'll need to
   import it again.", with *Cancel*. A window's songs end as it closes,
-  so none of a window closed is asked about. Quit (⌘Q) is PracticeKit's
-  own command, as AppKit's refuses Quit under a sheet without asking the
-  app, and meets an export's sheet first, as the sheet stays up while
-  it exports. Its ⌥ alternate, *Quit and Keep Windows* (⌥⌘Q), isn't
-  offered: keeping the windows for one quit has no public API. On its
-  choices or what an export came to, Quit closes it, then quits; while an
-  export runs, Quit asks on its own, under "Practice mixes are still
-  being made." ("If you quit now, the export stops once the mix being
-  made is finished, and then PracticeKit quits. The mixes made so far
-  are kept, and next time you export, PracticeKit makes only the mixes
-  still missing."), with *Keep Exporting* (Return, and Escape) and
-  *Stop and Quit*, neither drawn as destructive, as neither loses what
-  is made; while a copy of its mixes runs, under "Practice mixes are
-  still being copied." ("If you quit now, the copy stops once the mix
-  being copied is finished, and then PracticeKit quits. The folder you
-  chose keeps the mixes copied so far, and choosing Copy Mixes To…
-  again finishes it."), with *Keep Copying* and *Stop and Quit* alike;
-  an export or a copy already stopping asks nothing, as the person
-  stopped it. Once stopped for Quit, the sheet says "Stopping after
-  this mix, then PracticeKit quits." ("Stopping after copying this
-  mix, then PracticeKit quits." for a copy; VoiceOver hears it as it
-  changes), Quit again changes nothing, and once the mix in hand is
-  made or copied, the sheet closes and Quit goes on, asking whatever
-  else it asks, once. With another sheet up in any window, one waiting
-  for the person's answer, Quit is refused, as AppKit refuses it under
-  a sheet, and no export is touched. The Dock's Quit, logging out and
-  restarting, which reach PracticeKit as the quit event, not as ⌘Q,
-  meet the export's sheet as ⌘Q does, where AppKit alone refuses them
-  under a sheet without asking (tried on macOS 27.3), PracticeKit
-  coming in front to ask (`QuitEvent`): a logout waits, unanswered,
-  until Quit is decided, and is cancelled when the person keeps the
-  export or copy going, or answers Cancel to what Quit asks after it.
-  Log Out and Restart are tried only as their quit event, sent by the
-  app to itself under UI test, never for real; before a release, the
-  maintainer checks by hand a real Log Out and Restart with nothing
-  running and with an export running. The separator's download goes on
-  from where it was at the next launch, and isn't asked about.
+  so none of a window closed is asked about. Quit is the Mac's own:
+  ⌘Q and the app menu's Quit, with *Quit and Keep Windows* (⌥⌘Q) its
+  Option alternate, the Dock's Quit, and logging out or restarting all
+  ask the same, and with nothing to ask about they quit at once. A
+  sheet with an export or a copy of its mixes still working, running
+  or stopping, blocks Quit, as any sheet does on a Mac: ⌘Q, the Dock's
+  Quit and a logout beep, unasked, and the work goes on, so a logout
+  stops there. Once it has stopped, or on the export's choices or what
+  an export came to, Quit closes the sheet and quits, losing nothing,
+  as the mixes are on disk. Log Out and Restart are tried only as
+  their quit event, sent by the app to itself under UI test, never for
+  real; before a release, the maintainer checks by hand a real Log Out
+  and Restart with nothing running and with an export running. The
+  separator's download goes on from where it was at the next launch,
+  and isn't asked about.
   Each loss after the first is said in full with what it is, as the
   title names only the first. The alert
   ends "Everything else is saved." only when Quit knows it: not when
@@ -3189,10 +3167,8 @@ suggestion the user takes is recorded.
   that refills for each song and so seems to go backwards. While it
   exports, *Stop* is the sheet's way out: it finishes the mix in hand,
   saying "Stopping after this mix…" meanwhile, and keeps the mixes made,
-  so exporting again makes only the rest. Quit asks first, then stops it
-  the same way and quits once the mix in hand is made, the sheet saying
-  "Stopping after this mix, then PracticeKit quits." (*Quit saves
-  first, then asks*). A song that couldn't be exported is listed at
+  so exporting again makes only the rest; while it exports or stops,
+  the sheet blocks Quit (*Quit saves first, then asks*). A song that couldn't be exported is listed at
   the end with its cause and what to do (a full disk, a folder that
   can't be written in, a song moved to the Trash meanwhile, a song
   separated again meanwhile, whose tracks are checked
@@ -3228,8 +3204,9 @@ suggestion the user takes is recorded.
   ("Harbor Road", a second song of the title "Harbor Road 2"), a bar
   meanwhile ("Copying the mixes of Harbor Road…", "21 of 112 mixes")
   with *Stop*, which finishes the mix in hand ("Stopping after copying
-  this mix…" meanwhile), and then Finder shows them; Quit asks first, as above, then stops it the same way and quits
-  once the mix in hand is copied. Nothing in the folder chosen is ever replaced,
+  this mix…" meanwhile), and then Finder shows them; the sheet blocks
+  Quit while it copies or stops, as above. Nothing in the folder chosen
+  is ever replaced,
   as it is the person's, and nothing is asked: a mix the same as
   one there already, under its name or numbered beside a file of its
   name, is left as it is, so copying again adds nothing, and any other

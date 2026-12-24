@@ -211,10 +211,13 @@ Where a failure is said:
 - **An alert**, for what failed after its screen went:
   `PlayerModel.sayTakeNotSaved`, for a take whose song went to the
   Trash as it was recorded (one whose song was only left is said in
-  the banner, Try Again saving it); and at Quit (`QuitSaves`), once every
-  save waiting is made, for a save the banner still holds
+  the banner, Try Again saving it); and at Quit (`QuitSaves`, which
+  the app delegate asks however Quit came: ⌘Q, the Dock or a logout),
+  once every save waiting is made, for a save the banner still holds
   (`LibraryProblems.lost(by:)`) and a reply a review window would
-  lose (`ReviewModel.lostAtQuit`).
+  lose (`ReviewModel.lostAtQuit`). A sheet whose export or copy is
+  still working blocks Quit before it asks, as a sheet does on any Mac
+  (`ExportRun.isWorking`), so the work is never asked about there.
 - **`Mistake.report`**, for a refusal the caller ruled out: never the
   person's, so it names no one.
 

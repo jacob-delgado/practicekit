@@ -344,6 +344,36 @@ struct ExportRunTests {
         #expect(try Self.exporting().isStoppable)
     }
 
+    /// An export, or a copy of its mixes, running or stopping is working,
+    /// as the sheet can't close then, so its sheet refuses Quit too; on
+    /// the choices, or once it has ended, nothing is.
+    @Test func anExportOrACopyRunningOrStoppingIsWorking() throws {
+        // Arrange
+        let copy = { (state: MixesCopy.State) in
+            ExportRun(openOn: .finished(ExportReport(), mixes: .ofSongs(state)))
+        }
+        let progress = MixesCopy.Progress(song: "Harbor Road", copied: 1, total: 4)
+        let working = [
+            try Self.exporting(), try Self.stopping(), copy(.copying(progress)),
+            copy(.stopping(progress)),
+        ]
+        let idle = [ExportRun(), Self.choosing(), try Self.finished(), copy(.notCopied)]
+
+        // Act
+        let isWorking = (working + idle).map(\.isWorking)
+
+        // Assert: working where closing is refused
+        #expect(isWorking == [true, true, true, true, false, false, false, false])
+        for run in working {
+            var closed = run
+            #expect(throws: ExportRun.Refusal.self) { try closed.close() }
+        }
+        for run in idle {
+            var closed = run
+            #expect(throws: Never.self) { try closed.close() }
+        }
+    }
+
     /// An export stopping still makes the mix in hand, as one running
     /// does, so quitting now would lose it; one running is stopped too.
     @Test func anExportRunningOrStoppingIsMakingMixes() throws {
