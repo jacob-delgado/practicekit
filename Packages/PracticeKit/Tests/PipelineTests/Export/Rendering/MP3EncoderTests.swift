@@ -76,6 +76,22 @@ struct MP3EncoderTests {
         #expect(!FileManager.default.fileExists(atPath: url.path))
     }
 
+    @Test(arguments: [0, 3])
+    func channelsLAMECantTakeThrowAndWriteNothing(channelCount: Int) {
+        // Arrange
+        let url = Self.file()
+        defer { try? FileManager.default.removeItem(at: url) }
+        let audio = AudioSamples(
+            channels: Array(repeating: Self.tone.channels[0], count: channelCount),
+            sampleRate: 44_100)
+
+        // Act & Assert
+        #expect(throws: MP3Encoder.Failure.encodingFailed) {
+            try MP3Encoder.write(audio, to: url, tags: MP3Encoder.Tags())
+        }
+        #expect(!FileManager.default.fileExists(atPath: url.path))
+    }
+
     @Test func lameIsALibraryOfItsOwnNeverLinkedIntoTheTests() throws {
         // Arrange: the first of LAME's functions the encoder calls
         let initialize: @convention(c) () -> OpaquePointer? = lame_init
