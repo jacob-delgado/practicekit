@@ -191,21 +191,24 @@ maps the rest.
   for its holder to open the journal afresh. Nothing is reloaded in
   place. `FullDiskTests` proves it on a real disk image (`just
   test-journal-disk`, which `just check` runs).
-- **A write rolled back can leave its inserts behind.** macOS 27.0.x's
-  SwiftData leaves a rolled-back insert in the links of the rows it was
-  linked to, in no context, where 27.3's rollback takes it out. A step's
-  reps (`orderedReps`) and a rep's run through (`keptRunThrough`) leave
-  out such a row, in no context and never saved
-  (`isRolledBackInsert`); so read them through those, never through
-  `SessionStep.reps` or `RepRecord.runThrough`. A write that changes a
-  rep unlinks a leftover rating first, as `keepRunThrough` does: a link
-  to it refuses another, and a save of the rep may keep it, its values
-  reset, where the filter no longer leaves it out. The rest stay, on
-  main as here: a help episode in its session's, an entry in its
-  setlist's, an answer in its quiz's. A later save may keep a leftover
-  with its values reset, as the quiz's end keeps the answer and the
-  session's end a rep, which the filter then no longer leaves out.
-  Issue #547 tracks their fix, at the rollback; CI's 27.0.1 showed them.
+- **A write rolled back fetches the parents of its inserts**
+  (`rollBack()`, `ChildRow.swift`). On macOS 27.0.x, SwiftData's
+  rollback leaves a row the write inserted in the list of the row it
+  links back to, when that link is never nil (a step's reps, a rep's
+  run through, a session's help, a setlist's entries, a quiz's answers
+  and standings, a song's sections, chords and lyrics), in no context,
+  where 27.3's takes it out. A read of the list in hand finds it, and
+  the next save that changes the parent stores it with its values
+  reset. A fetch of the parent returns the same instance with its list
+  mended, so `rollBack()` reads the parent of each row in
+  `insertedModelsArray` before `context.rollback()`, as a rolled-back
+  rating's link to its rep traps after, and fetches each by its id
+  after; it is the journal's only rollback, and a parent it can't fetch
+  closes the journal. Nothing else held on CI's 27.0.1: deleting the
+  inserts first, `processPendingChanges()`, a second rollback,
+  `model(for:)` and a fetch of the rows all left them. A model linked
+  back so is a `ChildRow` (`everyModelLinkedBackToItsParentIsAChildRow`
+  checks the listing), and a reader walks its parent's list plainly.
 - **Durability, as SwiftData leaves it.** A save is all or nothing. A
   save that never returned (a crash, a quit) may still be in the store:
   after a crash, read, don't assume. A power cut can roll back the last
@@ -273,10 +276,12 @@ maps the rest.
   unit job is the 27.0.x check, on 27.0.x, CI's runner today; it warns
   once its image moves past it, and 27.1 and 27.2 are untested. This
   Mac's 27.3 passes with or without the rules here. The iOS 26.5
-  simulator shows the defects, but not how 27.0.x takes a fix: a
+  simulator shows the defects, but not always how 27.0.x takes a fix: a
   rollback that deleted the write's inserts first cleared every
-  leftover there and none on CI's 27.0.1. So the simulator can show a
-  defect, and only CI shows that a fix holds. To run the journal's
+  leftover there and none on CI's 27.0.1, while the parents' fetch
+  matched 27.0.1 case for case. It also leaves a rolled-back row whose
+  link back is optional, which 27.0.1 takes out. So the simulator can
+  show a defect, and only CI shows that a fix holds. To run the journal's
   tests there, build `JournalTests` with `swift build --build-tests
   --triple arm64-apple-ios26.5-simulator --sdk "$(xcrun --sdk
   iphonesimulator --show-sdk-path)"` in a package in `tmp/` whose
