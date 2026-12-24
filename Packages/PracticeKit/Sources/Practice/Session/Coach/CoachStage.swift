@@ -139,6 +139,18 @@ public enum CoachStage: Equatable, Sendable {
         }
     }
 
+    /// Whether a run marked here goes toward the step's clean in a row,
+    /// so the count is shown: from a warm first run on, and over a
+    /// review's loop. Not the day's cold run, a scale's run from memory,
+    /// a review's run through or its run once more, each judged on its
+    /// own, nor a step that takes no more.
+    public var countsCleanInARow: Bool {
+        switch self {
+        case .firstRun(.warm), .counting, .loopingTheSlip: true
+        case .firstRun(.cold), .scaleFromMemory, .runThrough, .awaitingOnceMore, .done: false
+        }
+    }
+
     /// What counts as a clean run of `step` here, said right above the
     /// marks it decides: the step's own while its runs are marked, any
     /// run's in a review's loop over where it slipped, as a listener

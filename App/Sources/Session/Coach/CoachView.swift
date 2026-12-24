@@ -88,7 +88,8 @@ struct CoachView: View {
 
     /// Counting clean runs in a row, after how the first run went: on a
     /// review, after how its run through went, looping where it slipped,
-    /// then playing it once more.
+    /// then playing it once more, which the count, as the bar's, leaves
+    /// off (``CoachStage/countsCleanInARow``).
     @ViewBuilder
     private func counting(_ stage: CoachStage) -> some View {
         if case .counting = stage {
@@ -110,7 +111,13 @@ struct CoachView: View {
         if let missed = model.coldRunMissedLine {
             Text(missed).fixedSize(horizontal: false, vertical: true)
         }
-        if let onceMore = model.onceMoreAsked {
+        if stage.countsCleanInARow {
+            countSoFar
+            if let countHeading = model.countHeading {
+                Text(countHeading)
+            }
+            countDots
+        } else if let onceMore = model.onceMoreAsked {
             // A review's part held: no more to count, the song once more
             // to play.
             Text(onceMore).fontWeight(.semibold).fixedSize(horizontal: false, vertical: true)
@@ -121,12 +128,6 @@ struct CoachView: View {
                     turnGuitarOff: { model.holdTheGuitarOff(on: $0) },
                     forgetPlayed: { model.forgetPlayed(on: $0) })
             }
-        } else {
-            countSoFar
-            if let countHeading = model.countHeading {
-                Text(countHeading)
-            }
-            countDots
         }
         if model.playsAPlainLoop {
             Button("Save Loop as Section…") { player?.isNamingLoop = true }
