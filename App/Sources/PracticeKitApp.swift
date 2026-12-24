@@ -26,6 +26,7 @@ struct PracticeKitApp: App {
         #if DEBUG
             UITestLayouts.forgetUnlessRelaunched()
             UITestQuit.listen()
+            UITestFieldHelper.showIfAsked()
         #endif
         let metronome = Self.makeMetronome()
         let tuner = TunerModel(

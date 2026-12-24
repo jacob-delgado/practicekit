@@ -8,8 +8,12 @@ final class MinuteDrillUITests: UITestCase {
     /// drill, with the click at `clickBPM`, or 100: at 30 BPM a one-bar
     /// count-in lasts 8 seconds, long enough to act in. A minute lasts 2
     /// seconds under UI test, or `minuteSeconds`, long enough to act in.
+    /// The drills `before` it, chosen too, come first, and are stepped
+    /// past.
     @MainActor
-    private func drillAToD(clickBPM: Int? = nil, minuteSeconds: Int? = nil) -> XCUIApplication {
+    private func drillAToD(
+        clickBPM: Int? = nil, minuteSeconds: Int? = nil, after before: [String] = []
+    ) -> XCUIApplication {
         let app = XCUIApplication()
         if let minuteSeconds {
             app.launchEnvironment["PRACTICEKIT_UI_TEST_DRILL_MINUTE"] = "\(minuteSeconds)"
@@ -26,8 +30,12 @@ final class MinuteDrillUITests: UITestCase {
         from.radioButtons["A"].click()
         app.sheets.radioGroups.matching(identifier: "To").firstMatch.radioButtons["D"].click()
         app.sheets.buttons["Choose"].click()
+        for drill in before { app.chooseDrill(drill) }
         app.descendants(matching: .any)["5 min"].firstMatch.click()
         app.toolbars.buttons["Start Session"].click()
+        XCTAssertTrue(
+            app.groups["PlayerBar"].buttons["Stop Session"].appears(within: 10), "the session")
+        for _ in before { app.typeKey(.rightArrow, modifierFlags: .command) }
         XCTAssertTrue(app.staticTexts["A to D"].appears(within: 10))
         app.radioButtons["2. Practice Changes"].click()
         return app
@@ -104,26 +112,52 @@ final class MinuteDrillUITests: UITestCase {
         XCTAssertTrue(app.staticTexts[Self.howMany].appears(within: 20))
     }
 
+    /// Along the way, after a scale step, ⌘← while the count types is
+    /// the field's, moving its caret, not Session › Previous Step's,
+    /// which dims while a field types (`TextFieldTyping`), so the step
+    /// stays.
     @MainActor
     func testTheCleanChangesCanBeTyped() throws {
-        // Arrange: a minute over
-        let app = drillAToD()
+        // Arrange: a minute over, after a scale step
+        let app = drillAToD(after: ["Scale"])
         app.buttons["Start the Minute"].click()
         XCTAssertTrue(app.staticTexts[Self.howMany].appears(within: 10))
         let count = app.buttons["Clean changes"]
+        // The display, read whole, starting with its title, its clock after.
+        let display = { (start: String) in
+            app.groups["PlayerBar"].staticTexts.matching(
+                NSPredicate(format: "label BEGINSWITH %@ OR value BEGINSWITH %@", start, start)
+            ).firstMatch
+        }
+        let anyStep = display("Step ")
+        XCTAssertTrue(anyStep.appears(within: 5), "the step's title in the bar")
+        let read = anyStep.label.hasPrefix("Step ") ? anyStep.label : anyStep.value as? String
+        let onTheDrill = display(String((read ?? "").prefix { $0 != ":" }) + ":")
 
-        // Act: click the count, type 23 and Return
+        // Act: click the count, type 23
         count.click()
         let field = app.textFields["Clean changes"]
         let opened = field.appears(within: 5)
         try app.auditAccessibility()
         app.typeKey("a", modifierFlags: .command)
-        app.typeText("23\r")
+        app.typeText("23")
+
+        // Act: ⌘← as it types
+        app.typeKey(.leftArrow, modifierFlags: .command)
+
+        // Assert: the field's, the step where it was, Previous Step dimmed
+        XCTAssertTrue(onTheDrill.stays(for: 2), "⌘← in the count left the step where it was")
+        XCTAssertEqual(
+            app.enabledItems(in: "Session", of: ["Previous Step", "Next Step"]), [],
+            "Previous Step and Next Step dimmed while the count types")
+
+        // Act: Return
+        app.typeKey(.return, modifierFlags: [])
 
         // Assert: a field only once clicked; the count is what was typed
-        XCTAssertTrue(opened)
-        XCTAssertTrue(count.appears(within: 5))
-        XCTAssertEqual(count.value as? String, "23")
+        XCTAssertTrue(opened, "the count a field once clicked")
+        XCTAssertTrue(count.appears(within: 5), "Return sets the count")
+        XCTAssertEqual(count.value as? String, "23", "the count is what was typed")
 
         // Act
         app.buttons["Save"].click()

@@ -16,6 +16,13 @@
 # so the folder grows with the app's screens and has no second reason to change.
 App/UITests 32 cohesive
 
+# One file per UI-test hook the app reads at launch (PRACTICEKIT_UI_TEST_*):
+# each sets up the state a test starts from or stands in for what a test
+# can't reach (the library, the journal, the click's tempo, a helper window
+# over a field). Every file is a hook; the folder has no second reason to
+# change.
+App/Sources/Testing 13
+
 # One suite per type or behavior of the problems the library says and
 # how each is put right: the banner and a person's, the leaving
 # questions, songs without details, damaged song files, how an alert

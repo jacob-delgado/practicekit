@@ -12,5 +12,10 @@
 	<string>$(SPARKLE_PUBLIC_KEY)</string>
 	<key>SUEnableInstallerLauncherService</key>
 	<false/>
+	<!-- AutoFill's one-time-code suggestions only in a field that asks for
+	     them (none here): a goal, a name or a note has nothing for it to
+	     suggest, and its window took key over the field as it typed. -->
+	<key>NSAutoFillRequiresTextContentTypeForOneTimeCodeOnMac</key>
+	<true/>
 </dict>
 </plist>
