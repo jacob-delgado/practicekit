@@ -7,8 +7,8 @@ import SwiftData
 /// rollback leaves such a row, inserted by the write it undoes, in its
 /// parent's list in hand, where the next save that changes the parent
 /// stores it; a fetch of the parent mends the list. So a write rolled
-/// back fetches the parent of each row it inserted (the Journal guide,
-/// *Writes and reads*).
+/// back fetches the parent of each row it inserted or deleted (the
+/// Journal guide, *Writes and reads*).
 protocol ChildRow: PersistentModel {
     /// The model of the row that holds it.
     associatedtype Parent: PersistentModel
@@ -106,15 +106,16 @@ struct ParentFetch {
 }
 
 extension Journal {
-    /// The fetch of each parent of a row the write under way inserted
-    /// (``ChildRow``), once each, but of a parent it inserted too, which
-    /// its rollback takes out whole. Read before the rollback: after it, a
-    /// rolled-back rating's link to its rep traps on macOS 27.0.x.
-    static func parentFetches(ofRowsInsertedIn context: ModelContext) -> [ParentFetch] {
+    /// The fetch of each parent of a row the write under way inserted or
+    /// deleted (``ChildRow``), once each, but of a parent it inserted
+    /// too, which its rollback takes out whole. Read before the rollback:
+    /// after it, a rolled-back rating's link to its rep traps on macOS
+    /// 27.0.x, and a row both inserted and deleted is gone.
+    static func parentFetches(ofRowsChangedIn context: ModelContext) -> [ParentFetch] {
         let inserted = context.insertedModelsArray
         let insertedIDs = Set(inserted.map(\.persistentModelID))
         var fetches: [PersistentIdentifier: ParentFetch] = [:]
-        for case let row as any ChildRow in inserted {
+        for case let row as any ChildRow in inserted + context.deletedModelsArray {
             let fetch = ParentFetch(of: row.parent)
             if !insertedIDs.contains(fetch.id) { fetches[fetch.id] = fetch }
         }

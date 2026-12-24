@@ -208,9 +208,10 @@ maps the rest.
   the next save that changes the parent stores it with its values
   reset. A fetch of the parent returns the same instance with its list
   mended, so `rollBack()` reads the parent of each row in
-  `insertedModelsArray` before `context.rollback()`, as a rolled-back
-  rating's link to its rep traps after, and fetches each by its id
-  after; it is the journal's only rollback, and a parent it can't fetch
+  `insertedModelsArray` and `deletedModelsArray` before
+  `context.rollback()`, as a rolled-back rating's link to its rep traps
+  after, and fetches each by its id after. The deletes' parents are
+  fetched as well, should a rollback leave a list short in hand; it is the journal's only rollback, and a parent it can't fetch
   closes the journal. Nothing else held on CI's 27.0.1: deleting the
   inserts first, `processPendingChanges()`, a second rollback,
   `model(for:)` and a fetch of the rows all left them. A model linked
