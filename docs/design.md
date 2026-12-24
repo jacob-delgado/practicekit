@@ -265,7 +265,20 @@ Two strips stay visible on every screen, and the bar holds the click:
    The tempo opens the Metronome window for the meter,
    accents and spoken count; it keeps its width as the click starts and
    stops and as its tempo changes, as wide as three digits, so nothing
-   beside it shifts from 99 BPM to 100. Practicing to a click is how slow and right
+   beside it shifts from 99 BPM to 100. Where the bar has no room for
+   all of it, the click gives way a piece at a time: *Tap* (and a song's
+   own click's − and +, the Playback menu's *Slower* and *Faster* doing
+   the same); the tempo's steady wording, for the tempo alone ("80
+   BPM", "about 92 BPM"), the button's metronome, filled or outlined,
+   saying whether it clicks; the lights; the tempo's words, leaving the
+   number alone between the metronome's − and +, "− 80 +", as a step's
+   tempo is its exercise; and those, leaving the button. Each form is
+   as wide as three digits, so a tempo from 95 to 100 never takes the
+   room that keeps the click in its form, and ⌘K never moves + under
+   the pointer. − and + say the tempo they leave to VoiceOver ("85
+   BPM"), so a press is heard. VoiceOver hears the tempo's
+   whole wording however short it shows, and ⌘K starts and stops the
+   click in any of them. Practicing to a click is how slow and right
    becomes fast and right, and beginners skip it because it's harder, so it
    is never more than a key away:
    - A step with a tempo of its own starts the click at it: the warm-up

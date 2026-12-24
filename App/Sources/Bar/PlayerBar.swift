@@ -446,3 +446,33 @@ private struct RigOn: View {
     .environment(MetronomeModel(offline: true))
     .frame(width: 760)
 }
+
+#Preview("A scale step, as wide as a window on a 1024-point screen") {
+    let metronome = MetronomeModel(offline: true)
+    metronome.sessionStepBegan(tempo: 80)
+    return barInASession(player: nil, metronome: metronome, width: 922)
+}
+
+#Preview("A song's click in a session, as wide as a 1024-point screen") {
+    let player = PlayerModel.preview(withFilesIn: "Player Bar, a song's click in a session")
+    player.beatSearch = .found
+    player.foundBeatsBPM = player.song.tempo.bpm
+    return barInASession(player: player, metronome: MetronomeModel(offline: true), width: 1024)
+}
+
+/// The bar `width` wide in a session's scale step, its controls beside
+/// the click `metronome` holds, with `player`'s song open.
+@MainActor
+private func barInASession(
+    player: PlayerModel?, metronome: MetronomeModel, width: CGFloat
+) -> some View {
+    let library = PreviewLibrary.practiced()
+    let flow = SessionFlow.preview(library, minutes: 5, song: nil, drills: [.scale])
+    return PlayerBar(
+        player: player, session: flow.session,
+        rig: PlayModel(journal: library.journal, problems: LibraryProblems(), offline: true),
+        startSession: {}, showPlay: {}
+    )
+    .environment(metronome)
+    .frame(width: width)
+}
