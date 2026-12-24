@@ -54,6 +54,19 @@ struct WriteRolledBackTests {
                     measured: .init(pausedSeconds: 0, tuningSeconds: 0, stepSeconds: [600]))
             }
         }
+
+        /// Expects `session` changed as ``make(on:in:)`` changes it.
+        @MainActor
+        func expectMade(on session: PracticeSession) {
+            switch self {
+            case .paused: #expect(session.pausedSeconds == 30)
+            case .tuned: #expect(session.tuningSeconds == 20)
+            case .rated:
+                #expect(session.feeling == .aboutRight)
+                #expect(session.note == "Smooth")
+            case .ended: #expect(session.state == .ended(.finished, at: noon + 600))
+            }
+        }
     }
 
     @Test(arguments: SessionChange.allCases)
@@ -73,6 +86,7 @@ struct WriteRolledBackTests {
         try change.make(on: session, in: journal)
 
         // Assert
+        change.expectMade(on: session)
         let rows = try journal.rowCounts()
         #expect(rows["HelpShown"] == 1)
         #expect(rows["HelpTaken"] == 0)
@@ -91,6 +105,15 @@ struct WriteRolledBackTests {
             switch self {
             case .entered: try journal.enter(step, at: noon + 180)
             case .left: try journal.leave(step, at: noon + 180)
+            }
+        }
+
+        /// Expects `step` changed as ``make(on:in:)`` changes it.
+        @MainActor
+        func expectMade(on step: SessionStep) {
+            switch self {
+            case .entered: #expect(step.startedAt == noon + 180)
+            case .left: #expect(step.endedAt == noon + 180)
             }
         }
     }
@@ -113,6 +136,7 @@ struct WriteRolledBackTests {
         try change.make(on: step, in: journal)
 
         // Assert
+        change.expectMade(on: step)
         #expect(try journal.rowCounts()["RepRecord"] == 1)
         #expect(step.orderedReps.map(\.playedAt) == [Self.noon + 60])
     }
