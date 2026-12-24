@@ -187,3 +187,10 @@ that value is the whole state.
   splits into a framework of its own; a target naming its own package's
   product, which SwiftPM refuses; and a prebuilt XCFramework, which would
   need building before any package resolves.
+- **LAME's FFTs on Accelerate, not its `fft.c`**: `fft.c` grants no license
+  and says it may fall under the GPL, which the app can't hold, nor could
+  a Mac App Store build. `Packages/LAME/AccelerateFFT` implements its header
+  on vDSP instead, a change to LAME under the LGPL, and the app doesn't
+  build `fft.c` (#564). The two agree to within float rounding, and vDSP
+  is the closer to the exact transform; an encode takes no longer. Only
+  LAME's tests build `fft.c`, to hold them to that.
