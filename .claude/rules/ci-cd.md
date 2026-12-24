@@ -74,7 +74,12 @@ paths:
   `sign-attest` job, which holds the update signing key, selects the
   pinned Xcode with setup-macos's first step alone, so no mise tool runs
   beside the key. Moving `.xcode-version` to a new major means moving the
-  runner label with it.
+  runner label with it. The unit job says its macOS (`sw_vers`) first,
+  before checkout, and warns when it isn't 27.0.x, the image's OS today,
+  whose SwiftData shows the journal's 27.0.x rules; 27.1 and 27.2 are
+  untested (`Sources/Journal/CLAUDE.md`, *Writes and reads*). It never
+  fails for that, so a new image keeps CI green, and the warning says
+  those checks may then run nowhere.
 - **mise's own version** is pinned on each `jdx/mise-action` step; move all
   copies together.
 - **Timeouts and concurrency** on every job and workflow.

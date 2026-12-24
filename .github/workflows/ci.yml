@@ -89,6 +89,20 @@ jobs:
     runs-on: xcode-27
     timeout-minutes: 30
     steps:
+      # The journal's rules for macOS 27.0.x's SwiftData show on 27.0.x,
+      # this image's OS today; 27.1 and 27.2 are untested
+      # (Sources/Journal/CLAUDE.md, *Writes and reads*). Said first, before
+      # checkout and setup, so no failed step after can hide it, and never
+      # failed: once the image moves on, CI stays green and says the check
+      # may be gone.
+      - name: Say which macOS the unit tests run on
+        run: |
+          sw_vers
+          version="$(sw_vers -productVersion)"
+          case "${version}" in
+            27.0 | 27.0.*) ;;
+            *) echo "::warning title=Journal checks for macOS 27.0.x::The unit tests ran on macOS ${version}, not 27.0.x, so the journal's 27.0.x checks may no longer run anywhere (Sources/Journal/CLAUDE.md)." ;;
+          esac
       # The whole history (some 30 MB), so just lint's
       # check-journal-versions.sh has the main it compares with.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
