@@ -391,9 +391,13 @@ Two strips stay visible on every screen, and the bar holds the click:
    one leaves the rig's controls whole at 922 points and the song's
    volume at 1024 with a starting rig's name ("Clean", "Crunch"); a rig
    renamed longer costs its controls at 922 whatever the song's name
-   (#568). Only the name counts: the line
-   under it, the position or a song still loading, never moves the
-   bar's other parts, so they keep their forms as a song loads. With
+   (#568). Only the name counts: the line under it, the position or a
+   song still loading, never moves the bar's other parts, so they keep
+   their forms as a song loads. But the lines are never narrower than
+   that line's shortest forms ("Can't play.", "Loading…", "0:00"),
+   whatever the song is doing, so a short name ("Tide") never cuts them
+   to "Can't…"; at 960 points the song's volume gives way to its button
+   before they do. With
    nothing playing, the display keeps to 160 points in all, its title
    and sentence in shorter whole forms ("No song", "Choose a song."),
    never "Nothing pl…", so nothing gives way for it. The rig, while it
