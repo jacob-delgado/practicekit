@@ -20,7 +20,7 @@ which scripts/check-release-app.sh checks by reading those lines.
   In the app: Licenses/signalsmith-stretch/LICENSE.txt.
 
 - Signalsmith Linear 0.6.4
-  Copyright (c) Geraint Luff / Signalsmith Audio Ltd. MIT License.
+  Copyright (c) 2025 Signalsmith Audio. MIT License.
   The FFTs and vector math Signalsmith Stretch runs on.
   Vendored in Packages/PracticeKit/ThirdParty/ (see its README for pins).
   In the app: Licenses/signalsmith-linear/LICENSE.txt.
