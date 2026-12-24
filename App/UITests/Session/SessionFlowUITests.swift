@@ -272,9 +272,11 @@ final class SessionFlowUITests: UITestCase {
 
     /// A double-click on Skip This Step, on the step before the last,
     /// where neither step's song can play, moves on to the last step and
-    /// no further: Finish and Save comes in its place under the pointer,
-    /// and ignores the double-click's second click, as the bar's Finish
-    /// does after Next Step (`LayoutUITests`).
+    /// no further: the page's Finish and Save comes in its place under the
+    /// pointer, and ignores the double-click's second click, as the bar's
+    /// Finish does after Next Step (`LayoutUITests`). Along the way, the
+    /// page's sentence ends on what its button does: skipping the step,
+    /// then finishing the session.
     @MainActor
     func testADoubleClickOnSkipThisStepStopsOnTheLastStep() throws {
         // Arrange: Song A's tracks gone, on the step before the last
@@ -291,6 +293,7 @@ final class SessionFlowUITests: UITestCase {
         XCTAssertTrue(bar.buttons["Next Step"].appears(within: 5), "the step before the last")
         let skip = app.buttons["Skip This Step"]
         XCTAssertTrue(skip.appears(within: 5), "the step can't play its song")
+        XCTAssertTrue(pageSays(endingWith: "or skip this step.", in: app), "skipping, said")
 
         // Act
         skip.doubleClick()
@@ -301,5 +304,19 @@ final class SessionFlowUITests: UITestCase {
             app.sheets.buttons["Done"].staysAway(for: 2),
             "the double-click's second click didn't finish the session")
         XCTAssertTrue(finish.exists, "still on the last step")
+        let finishes = app.buttons.matching(NSPredicate(format: "label == 'Finish and Save'"))
+        XCTAssertEqual(finishes.count, 2, "the page's Finish and Save, where Skip This Step was")
+        XCTAssertTrue(pageSays(endingWith: "or finish the session.", in: app), "finishing, said")
+    }
+}
+
+private extension SessionFlowUITests {
+    /// Whether a text of the window's ends with `words`, as macOS gives
+    /// them as its label or its value.
+    @MainActor
+    func pageSays(endingWith words: String, in app: XCUIApplication) -> Bool {
+        app.staticTexts.matching(
+            NSPredicate(format: "label ENDSWITH %@ OR value ENDSWITH %@", words, words)
+        ).firstMatch.exists
     }
 }

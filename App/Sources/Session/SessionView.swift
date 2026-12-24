@@ -64,7 +64,7 @@ struct SessionView: View {
             if let tuner {
                 TunerView(model: tuner, ownTuner: model.next)
             } else {
-                unavailable("The tuner isn't available right now.")
+                unavailable(.tunerUnavailable)
             }
         case .hearIt(let focus), .coldRun(let focus), .song(let focus), .eyesClosed(let focus):
             songStep(focus)
@@ -97,7 +97,7 @@ struct SessionView: View {
                         scales.readSongScale(of: model.songID.flatMap { song(.whole($0)) })
                     }
             } else {
-                unavailable("Your scale progress couldn't be read.")
+                unavailable(.scaleProgressUnread)
             }
         case .drill(.changes(let choice)):
             changesStep(choice)
@@ -127,15 +127,14 @@ struct SessionView: View {
                     ChordChangesView(model: chords) { model.isChoosingChanges = true }
                         .disabled(model.isPaused)
                 } else {
-                    unavailable("The song for these chord changes isn't in the library.")
+                    unavailable(.chordChangesSongGone)
                 }
             case .pair(let change):
                 if let chords = model.chords(for: .pair(change)) {
                     ChordChangesView(model: chords) { model.isChoosingChanges = true }
                         .disabled(model.isPaused)
                 } else {
-                    unavailable(
-                        "These chord changes can't be recorded without someone practicing.")
+                    unavailable(.chordChangesWithNoOne)
                 }
             }
         }
@@ -177,20 +176,9 @@ struct SessionView: View {
                 // As the player tells the coach of a song it shows.
                 .task(id: focus) { model.showClickInstead() }
         } else if let inTrash = inTrash(focus) {
-            unavailable(
-                "\(inTrash.title) is in the Trash. Put it back to practice it, or skip this step.",
-                puttingBack: inTrash)
+            unavailable(.inTrash(inTrash))
         } else {
-            let listed = songs.first { $0.id == focus.song }
-            // Only a step that counts runs: Hear It is for listening.
-            let clickAt =
-                model.step.countsReps
-                ? listed?.tempo.fullSpeedBPM.map {
-                    (bpm: model.clickInsteadTempo(fullSpeedBPM: $0), fullSpeed: $0)
-                } : nil
-            unavailable(
-                missing(focus, orWithClick: clickAt != nil), importing: listed?.name,
-                clickAt: clickAt)
+            unavailable(missing(focus))
         }
     }
 
@@ -240,15 +228,10 @@ struct SessionView: View {
         .accessibilityLabel(model.stepTitle)
     }
 
-    /// Why the step can't show what it needs, and the ways on
+    /// The step's page when it can't show what it needs, for `why`
     /// (``StepUnavailable``).
-    private func unavailable(
-        _ sentence: String, puttingBack: TrashedSong? = nil, importing: String? = nil,
-        clickAt: (bpm: Int, fullSpeed: Int)? = nil
-    ) -> some View {
-        StepUnavailable(
-            model: model, sentence: sentence, puttingBack: puttingBack, importing: importing,
-            clickAt: clickAt, putBack: putBack, importAgain: importAgain)
+    private func unavailable(_ why: StepUnavailable.Why) -> some View {
+        StepUnavailable(model: model, why: why, putBack: putBack, importAgain: importAgain)
     }
 
     /// The playable song `focus` works on, if it's still in the library.
@@ -262,17 +245,18 @@ struct SessionView: View {
         return trashed.first { $0.id == focus.song }
     }
 
-    /// Why `focus`'s song can't play, and the ways on: importing it again,
-    /// playing it with the click when `orWithClick`, or skipping.
-    private func missing(_ focus: SongFocus, orWithClick: Bool) -> String {
-        guard let song = songs.first(where: { $0.id == focus.song }) else {
-            return "The song isn't in the library anymore."
-        }
-        let ways =
-            orWithClick
-            ? "Import it again, play it with the click instead, or skip this step."
-            : "Import it again, or skip this step."
-        return "\(song.name) can't play: its separated tracks are missing. " + ways
+    /// Why `focus`'s song, neither playable nor in the Trash, can't play:
+    /// gone from the library, or its tracks missing, which a step that
+    /// counts runs offers to play with the click from the song's tempo.
+    /// Hear It is for listening, so it offers no click.
+    private func missing(_ focus: SongFocus) -> StepUnavailable.Why {
+        guard let listed = songs.first(where: { $0.id == focus.song }) else { return .songGone }
+        let clickAt =
+            model.step.countsReps
+            ? listed.tempo.fullSpeedBPM.map {
+                (bpm: model.clickInsteadTempo(fullSpeedBPM: $0), fullSpeed: $0)
+            } : nil
+        return .tracksMissing(songName: listed.name, clickAt: clickAt)
     }
 
     @ToolbarContentBuilder
