@@ -305,8 +305,10 @@ final class SessionFlowUITests: UITestCase {
             barSays("clean in a row", in: app).exists, "no count of clean runs on Hear it first")
 
         // Act: back to Tune once practice has begun
+        // Tune's line needs a whole second; the clock rounds, so 0:02 is past it
         XCTAssertTrue(
-            barMatches("Session 0:0[1-9], step", in: app).appears(within: 5), "practice begun")
+            barMatches("Session 0:(0[2-9]|[1-5][0-9]), step", in: app).appears(within: 5),
+            "practice begun")
         app.typeKey(.leftArrow, modifierFlags: .command)
 
         // Assert: the session's time, said with "tuning", not timed
