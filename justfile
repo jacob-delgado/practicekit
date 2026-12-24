@@ -77,10 +77,13 @@ check-launch: build
 
 # Release optimizes across modules, which crashed the compiler where
 # Debug built cleanly (0.2.0 and 0.2.1 never shipped), so CI builds both.
+# Every build of the scheme is instrumented for coverage, since its tests
+# gather it, unless ENABLE_CODE_COVERAGE is off: on the command line, which
+# reaches the package's targets too, as release.yml's build does as well.
 #
 # Build the app as a release builds it, without its version or update key
 build-release: gen
-    xcodebuild -project PracticeKit.xcodeproj -scheme PracticeKit -configuration Release -destination 'generic/platform=macOS' -derivedDataPath tmp/DerivedData.release.noindex build -quiet
+    xcodebuild -project PracticeKit.xcodeproj -scheme PracticeKit -configuration Release -destination 'generic/platform=macOS' -derivedDataPath tmp/DerivedData.release.noindex ENABLE_CODE_COVERAGE=NO build -quiet
 
 # Build and open the app
 run: build

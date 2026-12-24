@@ -80,10 +80,12 @@ jobs:
           fi
           version="${TAG#v}"
           just gen
+          # Coverage off as just build-release turns it off: the scheme's
+          # tests gather coverage, which would instrument the app.
           xcodebuild -project PracticeKit.xcodeproj -scheme PracticeKit -configuration Release \
             -destination 'generic/platform=macOS' -derivedDataPath build -quiet \
             MARKETING_VERSION="${version}" CURRENT_PROJECT_VERSION="${version}" \
-            SPARKLE_PUBLIC_KEY="${SPARKLE_PUBLIC_KEY}" build
+            SPARKLE_PUBLIC_KEY="${SPARKLE_PUBLIC_KEY}" ENABLE_CODE_COVERAGE=NO build
 
       # The About box and Sparkle read these: both must be the tag's version.
       - name: Check the app's version is the tag's
