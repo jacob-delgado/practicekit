@@ -183,28 +183,26 @@ struct QuitQuestionTests {
         #expect(choices.map(\.title) == ["Cancel", "Quit Anyway"])
     }
 
-    @Test func anExportRunningIsAskedWithKeepExportingFirst() {
+    /// An export runs only under its sheet, which refuses Quit while it
+    /// works, so Quit never meets one, and never asks about one, as
+    /// choosing another library does.
+    @Test func quittingNeverAsksAboutAnExport() {
         // Arrange
         let question = LeavingQuestion(.quitting, export: .running, everythingElseIsSaved: true)
 
         // Act
-        let choices = question.choices
+        let needsAsking = question.needsAsking
 
-        // Assert: what it made stays, and exporting again goes on from it
-        #expect(question.needsAsking)
-        #expect(question.title == "Practice mixes are still being made")
-        #expect(
-            question.text
-                == "If you quit now, the export stops. The mixes made so far are kept, and "
-                + "exporting again goes on from them.\n\nEverything else is saved.")
-        #expect(choices.map(\.title) == ["Keep Exporting", "Quit Anyway"])
+        // Assert
+        #expect(!needsAsking)
+        #expect(question.title.isEmpty)
     }
 
     @Test func everythingQuittingWouldLoseIsAskedAtOnce() {
         // Arrange
         let question = LeavingQuestion(
-            .quitting, notSaved: notSaved, songsImporting: ["Song One"], export: .running,
-            everythingElseIsSaved: true)
+            .quitting, notSaved: notSaved, songsImporting: ["Song One"],
+            songsWaiting: ["Song Three"], everythingElseIsSaved: true)
 
         // Act
         let text = question.text
@@ -213,7 +211,7 @@ struct QuitQuestionTests {
         // Try Again first, as it can save some of it
         #expect(question.title == "Some changes couldn't be saved")
         #expect(text.hasPrefix(notSaved.said + "\n\nSong One is still importing. If you quit now,"))
-        #expect(text.contains("\n\nPractice mixes are still being made. If you quit now,"))
+        #expect(text.contains("\n\nSong Three is waiting for the instrument separator. If you"))
         #expect(text.hasSuffix("\n\nEverything else is saved."))
         #expect(question.choices.first?.answer == .tryAgain)
     }
@@ -232,7 +230,6 @@ struct QuitQuestionTests {
     /// Escape chooses what stays, whatever it is called.
     @Test(arguments: [
         LeavingQuestion(.quitting, songsImporting: ["Song One"], everythingElseIsSaved: true),
-        LeavingQuestion(.quitting, export: .running, everythingElseIsSaved: true),
         LeavingQuestion(.quitting, takesSaving: [UUID()], everythingElseIsSaved: true),
         LeavingQuestion(
             .quitting, replies: [LeavingQuestion.Lost("Your reply isn't kept.", ids: [UUID()])],

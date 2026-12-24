@@ -4260,11 +4260,12 @@ A report is one `.practicekit` file sent by AirDrop, Messages, Mail or Files.
   the person chose to lose already, as Quit asks in the same words.
   Songs importing into the library left stop, and so does an export,
   once the mix in hand is made, as no sheet is left to show it, so the
-  first question names them as Quit's does, with *Keep Importing* or
-  *Keep Exporting* first ("If you choose another library now, Song One
-  stops, and you'll need to import it again."), and says "Everything
-  else is saved." when it is; an export already stopping isn't asked
-  about, as it finishes the mix in hand either way); *Keep
+  first question names them, the songs as Quit's does (Quit never meets
+  an export, as its sheet refuses Quit while it works), with *Keep
+  Importing* or *Keep Exporting* first ("If you choose another library
+  now, Song One stops, and you'll need to import it again."), and says
+  "Everything else is saved." when it is; an export already stopping
+  isn't asked about, as it finishes the mix in hand either way); *Keep
   this Mac awake while importing*; space used by separated tracks (the
   stems), exported mixes and the instrument separator (the model), in
   those plain words and the primary color, nothing yet said "None yet",

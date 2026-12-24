@@ -34,7 +34,9 @@ public struct LeavingQuestion: Equatable, Sendable {
     /// The songs waiting for the instrument separator, which isn't coming:
     /// its download put off, paused or failed.
     public var songsWaiting: [String]
-    /// The export making mixes, if one is, and how.
+    /// The export making mixes, if one is, and how: choosing another
+    /// library asks about one running. Quit never meets one, as the
+    /// export's sheet refuses Quit while it works.
     public var export: Export?
     /// What leaving would end, in the person's words: "your practice
     /// session", "the take being recorded along with Song A".
@@ -83,12 +85,11 @@ public struct LeavingQuestion: Equatable, Sendable {
         }
     }
 
-    /// An export making mixes, as leaving would cut it short, from what
-    /// loses least to what loses most.
+    /// An export making mixes, as choosing another library would cut it
+    /// short, from what loses least to what loses most.
     public enum Export: Comparable, Sendable {
         /// Stopping once the mix in hand is made, which choosing another
-        /// library lets finish as its window goes. Quit never meets it:
-        /// the export's sheet refuses Quit while its export works.
+        /// library lets finish as its window goes.
         case stopping
         /// Running: leaving stops it, keeping the mixes made so far.
         case running
@@ -154,7 +155,7 @@ public struct LeavingQuestion: Equatable, Sendable {
         let lost = [notSaved, keptUntilLeft].compactMap(\.self) + repliesLost
         var known = Set((lost.flatMap(\.ids) + takesSaving).map(Known.lost))
         known.formUnion((songsImporting + songsWaiting).map(Known.toImport))
-        if export == .running { known.insert(.export) }
+        if exportCutShort { known.insert(.export) }
         return known
     }
 
@@ -300,8 +301,14 @@ public struct LeavingQuestion: Equatable, Sendable {
         var losses: [Loss] = []
         if !songsImporting.isEmpty { losses.append(importing(songsImporting)) }
         if !songsWaiting.isEmpty { losses.append(waiting(songsWaiting)) }
-        if export == .running { losses.append(exportStopped) }
+        if exportCutShort { losses.append(exportStopped) }
         return losses
+    }
+
+    /// An export running, which choosing another library stops; Quit
+    /// never meets one (``export``).
+    private var exportCutShort: Bool {
+        leaving == .choosingAnotherLibrary && export == .running
     }
 
     /// An export running, which leaving stops.

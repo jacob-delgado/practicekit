@@ -38,9 +38,11 @@ final class QuitSaves {
         windows.append(Weak(part: window))
     }
 
-    /// A window's `imports` and `exports` take part in Quit while it is
-    /// open: songs still importing, and an export making mixes, are asked
-    /// about.
+    /// A window's `imports` and `exports` take part in leaving while it
+    /// is open: songs still importing are asked about, and an export
+    /// making mixes, which choosing another library would stop. Quit
+    /// never meets one, as the export's sheet refuses Quit while it
+    /// works.
     func join(imports: ImportModel, exports: ExportModel) {
         self.imports.removeAll { $0.part == nil || $0.part === imports }
         self.imports.append(Weak(part: imports))
