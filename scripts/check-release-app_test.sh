@@ -18,7 +18,7 @@ readonly parts="${workdir}/parts"
 readonly coverage=(-fprofile-instr-generate -fcoverage-mapping)
 # The app's LAME computes its FFTs with Accelerate's vDSP_DFT_Execute.
 readonly accelerate=(-framework Accelerate)
-readonly lame_notice='LAME, copyright &copy; 1988&ndash;2017 the LAME project'
+readonly lame_notice='LAME, copyright &copy; 1998&ndash;2017 the LAME project'
 mkdir -p "${parts}"
 printf 'int lame_init(void) { return 0; }\n' >"${parts}/lame.c"
 printf '%s\n' 'void vDSP_DFT_Execute(const void *, const float *, const float *, float *, float *);' \
