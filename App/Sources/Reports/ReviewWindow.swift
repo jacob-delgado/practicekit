@@ -61,7 +61,10 @@ struct SendReplyCommand: Commands {
     @FocusedValue(\.sendReply) private var sendReply
 
     var body: some Commands {
-        CommandGroup(after: .saveItem) {
+        // Beside Share Practice Report… and Open Report or Reply…, in the
+        // group the library's commands add to first. Not after Save's:
+        // in an app without documents, what follows it isn't shown.
+        CommandGroup(after: .newItem) {
             Button("Send Reply…") { sendReply?.send() }
                 .keyboardShortcut(.return, modifiers: .command)
                 .disabled(sendReply == nil)
