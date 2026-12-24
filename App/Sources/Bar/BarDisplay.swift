@@ -54,16 +54,13 @@ struct BarDisplay: View {
     /// what a person in a session reads most, so the bar gives its room to
     /// them before it shortens the buttons' words. Otherwise as wide as
     /// the display, ideally as wide as the song's name, up to
-    /// ``nameShownWhole``.
+    /// ``nameShownWhole``, whatever the lines under it say.
     @ViewBuilder
     private var lines: some View {
         // Not an AnyLayout, which, made afresh as the clock ticks, is a
         // new layout each second, which lays the whole bar out again.
         if session == nil {
-            IdealWidthUpTo(Self.nameShownWhole) {
-                VStack(alignment: .leading, spacing: 4) { rows }
-                    .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
-            }
+            FirstLineSetsIdealWidth(cap: Self.nameShownWhole, spacing: 4) { rows }
         } else {
             StripSpansLines(spacing: 4) { rows }
         }

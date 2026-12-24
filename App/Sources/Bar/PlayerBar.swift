@@ -359,6 +359,13 @@ private struct SessionForms {
     barsOutsideASession(playing: nil)
 }
 
+#Preview("The rig on, a song loading, then one that can't play, at four widths") {
+    VStack(alignment: .leading, spacing: 24) {
+        barsOutsideASession(playing: .previewLoading())
+        barsOutsideASession(playing: .failed(PreviewLibrary.typicalSong, .tracksUnreadable))
+    }
+}
+
 #Preview("The rig on, a song playing, at four widths") {
     barsOutsideASession(playing: .preview(playback: .playing(.take(.playing(0)))))
 }
