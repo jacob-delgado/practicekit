@@ -7,7 +7,9 @@ import AppKit
 /// they happen, however late the app reads them, so the guard reads the
 /// press's own event (`NSApp.currentEvent`). VoiceOver's and Voice
 /// Control's presses bring no click of their own, and each Finish takes
-/// them by `.accessibilityAction`, so they never reach the guard.
+/// them by `.accessibilityAction`, which runs in place of the button's
+/// own action, so they never reach the guard: seen on macOS 27.3, not
+/// documented.
 struct SecondClickGuard {
     /// When the click it last ignored happened, so it's ignored once.
     private var ignoredClickTime: TimeInterval?
