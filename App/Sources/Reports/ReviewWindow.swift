@@ -42,6 +42,33 @@ struct ReviewWindow: View {
     }
 }
 
+extension FocusedValues {
+    /// Sends the reply in the review window in front, for File › Send
+    /// Reply….
+    @Entry var sendReply: SendReply?
+}
+
+/// What File › Send Reply… does in the review window in front.
+struct SendReply {
+    let send: () -> Void
+}
+
+/// File › Send Reply… (⌘Return), the review window's Send Reply… in the
+/// menu bar, where its shortcut is said. Not Return, which a comment
+/// field takes as it is typed, where the window's Return sent a reply
+/// half written.
+struct SendReplyCommand: Commands {
+    @FocusedValue(\.sendReply) private var sendReply
+
+    var body: some Commands {
+        CommandGroup(after: .saveItem) {
+            Button("Send Reply…") { sendReply?.send() }
+                .keyboardShortcut(.return, modifiers: .command)
+                .disabled(sendReply == nil)
+        }
+    }
+}
+
 #Preview("Ms. Lee's reply to a month of practice") {
     let report = previewReport(.practiced(), takes: 2)
     return ReviewWindow(

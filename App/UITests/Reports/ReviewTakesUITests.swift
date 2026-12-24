@@ -92,8 +92,8 @@ final class ReviewTakesUITests: UITestCase {
 
     /// A take whose sound can't be read says what to do next, with Try
     /// Again and the report to show in Finder: a report still copying or
-    /// downloading reads once it is whole. Return stays Send Reply…'s, as
-    /// the take's row may be out of sight, and Try Again failing again
+    /// downloading reads once it is whole. ⌘Return stays Send Reply…'s,
+    /// as the take's row may be out of sight, and Try Again failing again
     /// leaves the note said.
     @MainActor
     func testATakeThatCantBeReadSaysWhatToDo() throws {
@@ -118,8 +118,8 @@ final class ReviewTakesUITests: UITestCase {
         XCTAssertTrue(review.buttons["Show Report in Finder"].exists, "Show Report in Finder")
         try app.auditAccessibility()
 
-        // Act: Return
-        app.typeKey(.return, modifierFlags: [])
+        // Act: ⌘Return, File › Send Reply…'s
+        app.typeKey(.return, modifierFlags: .command)
 
         // Assert: Send Reply…'s panel, not the take tried again
         let panel = app.dialogs.firstMatch
