@@ -99,12 +99,12 @@ struct RollbackLab {
 
     /// Whether what the write left pending leads to the shelf, as the
     /// journal's rollback finds a parent: a book inserted or deleted on
-    /// it, or the shelf among the changed models.
+    /// it, or the shelf among the changed or deleted models.
     var pendingLeadsToTheShelf: Bool {
         let books = (context.insertedModelsArray + context.deletedModelsArray)
             .compactMap { $0 as? RollbackBook }
         return books.contains { $0.shelf === shelf }
-            || context.changedModelsArray.contains { $0 === shelf }
+            || (context.changedModelsArray + context.deletedModelsArray).contains { $0 === shelf }
     }
 }
 
@@ -114,6 +114,17 @@ enum UndoneWrite: CaseIterable, Sendable {
     case insertThenThrow
     /// Book 3 deleted again before the write's work threw.
     case insertAndDeleteThenThrow
+    /// Book 3 on an empty shelf, the shelf deleted and book 3 with it,
+    /// then the save refused: no saved book leads to the shelf.
+    case insertThenDeleteTheShelfThenRefused
+
+    /// The books stored before the write.
+    var booksBefore: [Int] {
+        switch self {
+        case .insertThenThrow, .insertAndDeleteThenThrow: [1, 2]
+        case .insertThenDeleteTheShelfThenRefused: []
+        }
+    }
 
     /// Makes the write in `lab`, up to its rollback.
     @MainActor
@@ -123,6 +134,9 @@ enum UndoneWrite: CaseIterable, Sendable {
         switch self {
         case .insertThenThrow: break
         case .insertAndDeleteThenThrow: lab.context.delete(book)
+        case .insertThenDeleteTheShelfThenRefused:
+            lab.context.delete(lab.shelf)
+            try lab.saveRefused()
         }
     }
 }
@@ -244,7 +258,7 @@ struct SwiftDataRollbackTests {
     @Test(arguments: UndoneWrite.allCases)
     func whatAnUndoneWriteLeavesPendingLeadsToItsShelf(_ write: UndoneWrite) throws {
         // Arrange
-        let lab = try RollbackLab(books: [1, 2])
+        let lab = try RollbackLab(books: write.booksBefore)
 
         // Act
         try write.make(in: lab)
@@ -256,7 +270,7 @@ struct SwiftDataRollbackTests {
     @Test(arguments: UndoneWrite.allCases)
     func theShelfFetchedAfterAnUndoneWriteHoldsItsBooksAsStored(_ write: UndoneWrite) throws {
         // Arrange
-        let lab = try RollbackLab(books: [1, 2])
+        let lab = try RollbackLab(books: write.booksBefore)
         try write.make(in: lab)
 
         // Act
@@ -266,7 +280,7 @@ struct SwiftDataRollbackTests {
         try lab.context.save()
 
         // Assert
-        #expect(lab.shelf.numbers == [1, 2])
-        #expect(try lab.stored() == [1, 2])
+        #expect(lab.shelf.numbers == write.booksBefore)
+        #expect(try lab.stored() == write.booksBefore)
     }
 }
