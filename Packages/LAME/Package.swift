@@ -33,10 +33,13 @@ let package = Package(
                 .define("HAVE_CONFIG_H"),
                 .headerSearchPath("../../Config"),
                 .headerSearchPath("libmp3lame"),
-                // Not our code, so not in coverage. Xcode instruments every
-                // target when the scheme's tests gather coverage, even in a
-                // Release build, then links this library without the
+                // Never instrumented for coverage. A Debug build of the app's
+                // scheme instruments every target, since the scheme's tests
+                // gather coverage, then links this C-only library without the
                 // profiling runtime: ___llvm_profile_runtime is undefined.
+                // Release builds turn coverage off (just build-release). SwiftPM
+                // takes unsafeFlags here only because LAME is a local package:
+                // one fetched from a repository may not use them.
                 .unsafeFlags(["-fno-profile-instr-generate", "-fno-coverage-mapping"]),
             ])
     ]
