@@ -41,7 +41,10 @@ struct ExportFinishedView: View {
             )
             .fixedSize(horizontal: false, vertical: true)
         case .copying(let progress):
-            copyProgress(progress, saying: "Copying the mixes of \(progress.song)…")
+            copyProgress(
+                progress,
+                saying: progress.total > 0
+                    ? "Copying the mixes of \(progress.song)…" : "Copying the mixes…")
         case .stopping(let progress):
             copyProgress(progress, saying: "Stopping after copying this mix…")
         case .copied(let report):
@@ -53,7 +56,7 @@ struct ExportFinishedView: View {
 
     private func copyProgress(_ progress: MixesCopy.Progress, saying what: String) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(progress.total > 0 ? what : "Copying the mixes…")
+            Text(what)
                 .fixedSize(horizontal: false, vertical: true)
             if progress.total > 0 {
                 ProgressView(value: Double(progress.copied), total: Double(progress.total)) {

@@ -253,6 +253,25 @@ final class ExportUITests: UITestCase {
         XCTAssertFalse(app.sheets.buttons["Show in Finder"].exists)
     }
 
+    /// A copy stopped while it still lists the songs' mixes, before its
+    /// first count, says it's stopping, never that it's copying.
+    @MainActor
+    func testACopyStoppedBeforeItsFirstCountSaysItsStopping() throws {
+        // Arrange: a copy of many songs' mixes, none counted yet
+        let app = FixtureLibrary(songs: ["Song A"], heldExport: .copyUncounted).launch()
+        let copying = app.sheets.staticTexts["Copying the mixes…"]
+        XCTAssertTrue(copying.appears(within: 10), "the copy listing the mixes")
+
+        // Act
+        app.sheets.buttons["Stop"].click()
+
+        // Assert
+        XCTAssertTrue(
+            app.sheets.staticTexts["Stopping after copying this mix…"].appears(within: 5),
+            "stopping said")
+        XCTAssertFalse(copying.exists, "no longer said to be copying")
+    }
+
     /// ⌘E under the running export's sheet is dimmed: the export goes on,
     /// shown, never a second one's choices.
     @MainActor
