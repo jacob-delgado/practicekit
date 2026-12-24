@@ -255,10 +255,13 @@ Two strips stay visible on every screen, and the bar holds the click:
    whole, and in a session always, a guitars button that opens them (2,
    below). When the amp stops by itself (the sound devices changed, the
    guitar's sound stopped), its controls go and *Amp Stopped* stays in
-   their place, behind a yellow warning sign, its help tag saying why: it
-   opens Play, whose note says why and turns it on again. Where its name
-   doesn't fit, and in a session always, the sign alone stays, as the
-   guitars button does.
+   their place, behind a yellow warning sign with a black mark, its help
+   tag saying why: it opens Play, whose note says why and turns it on
+   again. Where its name doesn't fit, and in a session always, the sign
+   alone stays, as the guitars button does: a session's forms keep the
+   guitars button's width at the bar's end, and at 922 points, the window
+   a 1024-point screen opens, that leaves about 3 points spare, too few
+   for the words.
 2. **Player and session bar** (iTunes-style): back to loop start, play/pause,
    stop; a display with the song or current step ("Step 2 of 7: Cold run",
    just "Cold run" where that doesn't fit, and the session's time and the
