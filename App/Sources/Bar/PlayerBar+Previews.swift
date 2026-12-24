@@ -1,6 +1,7 @@
 import Library
 import Practice
 import SwiftUI
+import Theory
 
 // The bar with the rig on and in a session, each at the narrowest
 // window, the window a 1024-point screen opens, that screen and the
@@ -61,6 +62,19 @@ import SwiftUI
 #Preview("The rig on, a long title playing, at four widths") {
     barsOutsideASession(
         playing: .preview(PreviewLibrary.longTitleSong, playback: .playing(.take(.playing(0)))))
+}
+
+#Preview("The rig on, a song moved in key, at the window a 1024-point screen opens") {
+    let rig = rig(on: true, in: PreviewLibrary.practiced())
+    return VStack(alignment: .leading, spacing: 12) {
+        ForEach([KeyShift.none, .up(1), .down(12)], id: \.self) { shift in
+            PlayerBar(
+                player: moved(by: shift), session: nil, rig: rig, startSession: {}, showPlay: {}
+            )
+            .frame(width: 922)
+        }
+    }
+    .environment(MetronomeModel(offline: true))
 }
 
 #Preview("A scale step, no song open, at four widths") {
@@ -186,6 +200,17 @@ private func barsOutsideASession(playing player: PlayerModel?) -> some View {
         }
     }
     .environment(MetronomeModel(offline: true))
+}
+
+/// A song of unknown key playing, moved `shift` from its recording, its
+/// name about as wide as the bar keeps whole.
+@MainActor
+private func moved(by shift: KeyShift) -> PlayerModel {
+    let player = PlayerModel.preview(
+        PreviewLibrary.typicalSong.setting(\.title, to: "Over the Hill Again"),
+        playback: .playing(.take(.playing(0))))
+    player.keyShift = shift
+    return player
 }
 
 /// Play, offline, playing if `on`.

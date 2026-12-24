@@ -175,6 +175,32 @@ struct HeardKeyTests {
         #expect(key.short == short)
     }
 
+    @Test func anUnknownKeysShortFormsAreEveryShiftThePlayerPlays() {
+        // Arrange
+        let key = HeardKey(recorded: nil, shift: .up(3))
+
+        // Act
+        let forms = key.shortFormsAtEveryShift
+
+        // Assert
+        #expect(forms.count == 25)
+        #expect(Set(forms).isSuperset(of: ["Original", "Down 12", "Up 12", "Up 3"]))
+    }
+
+    @Test func aKnownKeysShortFormsAreItsTwelveKeysWhateverTheShift() throws {
+        // Arrange
+        let recorded = try Self.key("G", .ionian)
+
+        // Act
+        let original = HeardKey(recorded: recorded, shift: .none).shortFormsAtEveryShift
+        let moved = HeardKey(recorded: recorded, shift: .down(5)).shortFormsAtEveryShift
+
+        // Assert
+        #expect(original.count == 12)
+        #expect(original.contains("G"))
+        #expect(moved == original)
+    }
+
     @Test(arguments: [
         (nil, -1, "down 1 fret"), ("G", 2, "A (up 2 frets)"), (nil, 0, "original"),
     ])

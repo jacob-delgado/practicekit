@@ -291,7 +291,10 @@ Two strips stay visible on every screen, and the bar holds the click:
    shows no dots there; the place keeps its width, so the bar holds still
    as the step's stage changes. The key reads as the Key control says it:
    the key heard, or with the recording's key unknown "Original", "Up 2"
-   or "Down 1", never a bare "+2". With no song open it says "Choose a
+   or "Down 1", never a bare "+2"; without a session it takes the room
+   of the widest it says anywhere the song moves, "Down 12" or the
+   widest key, so moving the key never moves the bar's other parts as
+   the song plays. With no song open it says "Choose a
    song in the sidebar to play it here.", or where that doesn't fit
    "Choose a song in the sidebar." or "Choose a song.", never cut
    mid-sentence. A song open with nothing to play yet says so in that
