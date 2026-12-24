@@ -3,8 +3,9 @@ import XCTest
 /// A session on its own screen, Today: starting one, a session that
 /// passes and is saved, a later sitting, Space, Focus, pausing, I'm
 /// Stuck, and the screen's audits. What works on every screen is in
-/// SessionFlowUITests; the coach's help in CoachUITests, its count in
-/// CoachCountUITests; the cold run in ColdRunUITests. The method's words
+/// SessionFlowUITests, the bar's clock and count in SessionBarUITests;
+/// the coach's help in CoachUITests, its count in CoachCountUITests; the
+/// cold run in ColdRunUITests. The method's words
 /// (cold run, first run, sitting, reps, pass) are docs/design.md's, *The
 /// method*.
 final class SessionUITests: UITestCase {
