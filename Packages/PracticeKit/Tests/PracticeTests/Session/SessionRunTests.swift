@@ -120,10 +120,11 @@ struct SessionRunTests {
         #expect(throws: SessionRun.Failure.notLastStep) { try run.finish(at: Self.start + 60) }
     }
 
-    @Test func aStepWithoutRepsCountsNone() throws {
-        // Arrange: tuning
+    @Test(arguments: [PracticeStep.tune, .hearIt(.whole(songA)), .rest])
+    func aStepWithoutRepsCountsNone(step: PracticeStep) throws {
+        // Arrange: a session of that step alone
         var run = SessionRun(
-            plan: try PlanDraft(suggested: [PlannedStep(.tune, minutes: 5)]).approve(),
+            plan: try PlanDraft(suggested: [PlannedStep(step, minutes: 5)]).approve(),
             at: Self.start)
 
         // Act & Assert
