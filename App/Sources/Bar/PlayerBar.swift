@@ -50,15 +50,16 @@ extension PlayerBar {
     /// The bar's parts. Where the bar is narrow, the click gives way
     /// first, down to its button, or in a step with a tempo of its own
     /// to the tempo between − and +; then the display's lines, each to
-    /// its longest form that fits. Without a session the rig gives way
-    /// next, to a button that opens it, and only where even that leaves
-    /// the display's title cut, the song's volume, to a button that
-    /// opens it. In a session the window's width alone decides, alike on
-    /// every step (``SessionForms``): the song's volume, then Stop's and
-    /// Next Step's words, then the rig's level; then the title is cut,
-    /// and last a step's own tempo goes. The rest of the transport never
-    /// gives way, nor does the rig's button in a session, at the bar's
-    /// end (``BarLayout``).
+    /// its longest form that fits. Without a session the song's volume
+    /// gives way next, to a button that opens it, then the rig, to a
+    /// button that opens it: until all of them have, a song's name is
+    /// cut short only past 160 points (``BarDisplay``). In a session the
+    /// window's width alone decides, alike on every step
+    /// (``SessionForms``): the song's volume, then Stop's and Next Step's
+    /// words, then the rig's level; then the title is cut, and last a
+    /// step's own tempo goes. The rest of the transport never gives way,
+    /// nor does the rig's button in a session, at the bar's end
+    /// (``BarLayout``).
     private var bar: some View {
         BarLayout(spacing: 14, volume: volumeRule) {
             Transport(
@@ -115,8 +116,9 @@ extension PlayerBar {
                 displayCut(session)
             }
         } else {
-            // The rig's controls where they fit whole beside the display's
-            // 160 points, which stretches and would take their room.
+            // The rig's controls where they fit whole beside the display
+            // at its ideal, a song's name whole up to 160 points: the
+            // display stretches and would take their room.
             ViewThatFits(in: .horizontal) {
                 displayBesideStart { rigPart.fixedSize() }
                 displayBesideStart { rigPart }
@@ -353,6 +355,19 @@ private struct SessionForms {
     .environment(MetronomeModel(offline: true))
 }
 
+#Preview("The rig on, nothing playing, at four widths") {
+    barsOutsideASession(playing: nil)
+}
+
+#Preview("The rig on, a song playing, at four widths") {
+    barsOutsideASession(playing: .preview(playback: .playing(.take(.playing(0)))))
+}
+
+#Preview("The rig on, a long title playing, at four widths") {
+    barsOutsideASession(
+        playing: .preview(PreviewLibrary.longTitleSong, playback: .playing(.take(.playing(0)))))
+}
+
 #Preview("A scale step, no song open, at four widths") {
     let metronome = MetronomeModel(offline: true)
     metronome.sessionStepBegan(tempo: 80)
@@ -461,6 +476,21 @@ private func barsInASession(
         }
     }
     .environment(metronome)
+}
+
+/// The bar with no session, the rig on and `player`'s song playing, or
+/// nothing, as wide as the narrowest window, the window a 1024-point screen opens,
+/// that screen, and the window as designed.
+@MainActor
+private func barsOutsideASession(playing player: PlayerModel?) -> some View {
+    let rig = rig(on: true, in: PreviewLibrary.practiced())
+    return VStack(alignment: .leading, spacing: 12) {
+        ForEach([760.0, 922, 1024, 1200], id: \.self) { width in
+            PlayerBar(player: player, session: nil, rig: rig, startSession: {}, showPlay: {})
+                .frame(width: width)
+        }
+    }
+    .environment(MetronomeModel(offline: true))
 }
 
 /// Play, offline, playing if `on`.
