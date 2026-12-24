@@ -16,6 +16,7 @@ source "${here}/lib/testing.sh"
 
 readonly parts="${workdir}/parts"
 readonly coverage=(-fprofile-instr-generate -fcoverage-mapping)
+readonly lame_notice='LAME, copyright &copy; 1988&ndash;2017 the LAME project'
 mkdir -p "${parts}"
 printf 'int lame_init(void) { return 0; }\n' >"${parts}/lame.c"
 printf 'int lame_init(void);\nint main(void) { return lame_init(); }\n' >"${parts}/main.c"
@@ -55,7 +56,7 @@ app() {
   printf '%s\n' "- LAME 3.100 (lame.example)" "  In the app: Licenses/LAME/COPYING." \
     "- Kit 1.0" "  In the app: Licenses/Kit/LICENSE." "- Other Kit (a model)" \
     >"${bundle}/Contents/Resources/Licenses/NOTICE"
-  echo "<p>LAME, Kit and Other Kit.</p>" >"${bundle}/Contents/Resources/Credits.html"
+  echo "<p>${lame_notice}; Kit and Other Kit.</p>" >"${bundle}/Contents/Resources/Credits.html"
   echo "GNU Library General Public License" >"${bundle}/Contents/Resources/Licenses/LAME/COPYING"
   echo "GNU Lesser General Public License" >"${bundle}/Contents/Resources/Licenses/LAME/LGPL-2.1.txt"
   echo "MIT License" >"${bundle}/Contents/Resources/Licenses/Kit/LICENSE"
@@ -103,9 +104,13 @@ echo "No licenses here." >"${nothing_named}/Contents/Resources/Licenses/NOTICE"
 no_credits="$(app no-credits linked LAME)"
 rm "${no_credits}/Contents/Resources/Credits.html"
 short_credits="$(app short-credits linked LAME)"
-echo "<p>LAME and Kit.</p>" >"${short_credits}/Contents/Resources/Credits.html"
+echo "<p>${lame_notice}; Kit.</p>" >"${short_credits}/Contents/Resources/Credits.html"
+no_lame_notice="$(app no-lame-notice linked LAME)"
+echo "<p>These licenses, LAME&rsquo;s included, are inside the app. Kit and Other Kit.</p>" \
+  >"${no_lame_notice}/Contents/Resources/Credits.html"
 wrapped_credits="$(app wrapped-credits linked LAME)"
-printf '<p>LAME, Kit and Other\n  Kit.</p>\n' >"${wrapped_credits}/Contents/Resources/Credits.html"
+printf '<p>%s; Kit and Other\n  Kit.</p>\n' "${lame_notice}" \
+  >"${wrapped_credits}/Contents/Resources/Credits.html"
 nothing_listed="$(app nothing-listed linked LAME)"
 printf '%s\n' "LAME: Licenses/LAME/COPYING" "Kit: Licenses/Kit/LICENSE" \
   >"${nothing_listed}/Contents/Resources/Licenses/NOTICE"
@@ -118,7 +123,7 @@ app_listing() {
   bundle="$(app "$1" linked LAME)"
   shift
   printf '%s\n' "$@" >>"${bundle}/Contents/Resources/Licenses/NOTICE"
-  echo "<p>LAME, Kit, Other Kit and Third Kit.</p>" >"${bundle}/Contents/Resources/Credits.html"
+  echo "<p>${lame_notice}; Kit, Other Kit and Third Kit.</p>" >"${bundle}/Contents/Resources/Credits.html"
 }
 app_listing three-names "- Kit 1.0, Lost Kit 2.0 and Third Kit 3.0"
 app_listing wrapped-pair "- Third Kit 3.0 and" "  Lost Kit 4.0"
@@ -191,6 +196,8 @@ expect_output fail "no Credits.html" "no Credits.html in Contents/Resources" "${
 expect_output fail "credits that leave out a component NOTICE lists" \
   "the About window's credits (Credits.html) don't name Other Kit, which the NOTICE lists" \
   "${script}" "${short_credits}"
+expect_output fail "credits that mention LAME but give no copyright for it" \
+  "the About window's credits give no copyright notice for LAME" "${script}" "${no_lame_notice}"
 expect_exit pass "credits that wrap a name onto the next line" "${script}" "${wrapped_credits}"
 expect_output fail "a NOTICE listing no component" "the NOTICE lists no component" \
   "${script}" "${nothing_listed}"
