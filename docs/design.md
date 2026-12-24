@@ -2343,8 +2343,12 @@ suggestion the user takes is recorded.
   Each loss after the first is said in full with what it is, as the
   title names only the first. The alert
   ends "Everything else is saved." only when Quit knows it: not when
-  the drive didn't answer. Escape always chooses what stays, whatever
-  it is called. Only then does Quit end what quitting ends (a take
+  the drive didn't answer. When another app is in front, as it can be
+  for the Dock's Quit or a logout, the alert gets no keys until the
+  person brings PracticeKit forward: a click answers it there, and
+  Escape does once PracticeKit is in front. Escape always chooses what
+  stays, whatever it is called. Only then does Quit end what quitting
+  ends (a take
   being recorded, the session, a quiz left part-way), so *Cancel*
   leaves them as they were; one of those that fails to save is asked
   about the same way, but without *Cancel*, as staying wouldn't put
