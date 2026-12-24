@@ -204,12 +204,9 @@ extension Journal {
             if played == .removed { return }
             let parts = RunThroughRecord.Parts(
                 played: played.record, slippedIn: try part(rating.slippedIn, of: step).record)
-            if let kept = run.keptRunThrough {
+            if let kept = run.runThrough {
                 kept.rate(rating, parts: parts)
             } else {
-                // A rating a write rolled back may still be linked
-                // (isRolledBackInsert), and a link to it refuses another.
-                run.runThrough = nil
                 let kept = RunThroughRecord(rep: run)
                 context.insert(kept)
                 kept.rate(rating, parts: parts)
@@ -237,7 +234,7 @@ extension Journal {
     public func keepOnceMore(in step: SessionStep) throws {
         try write {
             guard step.runThrough != nil, let last = step.orderedReps.last,
-                last.keptRunThrough == nil
+                last.runThrough == nil
             else { return }
             last.isOnceMore = true
         }
@@ -262,7 +259,7 @@ extension SessionStep {
     /// none: any but a review, or one not played yet.
     var runThrough: RunThroughRecord? {
         guard kind == .review else { return nil }
-        return orderedReps.first?.keptRunThrough
+        return orderedReps.first?.runThrough
     }
 }
 

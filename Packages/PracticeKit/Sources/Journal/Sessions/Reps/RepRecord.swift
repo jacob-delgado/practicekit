@@ -53,15 +53,8 @@ public final class RepRecord {
     /// played, after the part it slipped in held.
     public internal(set) var isOnceMore = false
     /// The run through it was, as rated: only a review step's first rep.
-    /// Read as ``keptRunThrough``.
     @Relationship(deleteRule: .cascade, inverse: \RunThroughRecord.rep)
     var runThrough: RunThroughRecord?
-
-    /// The run through it was, as rated and kept: none for a rating a
-    /// write rolled back (``PersistentModel/isRolledBackInsert``).
-    var keptRunThrough: RunThroughRecord? {
-        runThrough.flatMap { $0.isRolledBackInsert ? nil : $0 }
-    }
 
     /// A rep in `step` at `playedAt`, clean or not, the cold run or not,
     /// at `tempo`.
@@ -139,16 +132,5 @@ extension MethodStep {
         case .metronome: !kind.playsSong
         case .unmeasured: true
         }
-    }
-}
-
-extension PersistentModel {
-    /// Whether the row is an insert a write rolled back: in no context,
-    /// and never saved. On macOS 27.0.x's SwiftData the rollback leaves it
-    /// in the links of the rows it was linked to, a rep in its step's reps
-    /// and a rating on its run, where 27.3 takes it out (the Journal
-    /// guide, *Writes and reads*).
-    var isRolledBackInsert: Bool {
-        modelContext == nil && persistentModelID.storeIdentifier == nil
     }
 }
