@@ -4,12 +4,13 @@ on:
   push:
     branches: [main]
   pull_request:
-    # labeled: adding full-ci to a stack's top pull request runs it in full.
+    # labeled: adding full-ci to a stack's top pull request runs it in full,
+    # and adding ui-tests runs the UI suite on a pull request.
     # Not edited: a pull request retargeted onto main runs once pushed.
     types: [opened, synchronize, reopened, labeled]
-  # The UI suite runs before a merge, on the pull request (scope), and on
-  # main nightly, not after every merge: a run on main held the macOS
-  # runners while the next pull request's CI waited.
+  # The UI suite runs on main nightly, and on a pull request only when
+  # labeled ui-tests (scope), not after every merge: a run on main held
+  # the macOS runners while the next pull request's CI waited.
   schedule:
     - cron: "17 9 * * *"
   workflow_dispatch:
@@ -30,11 +31,13 @@ jobs:
   # bottom), and one labeled full-ci (its top, which holds every commit).
   # The pull requests between run only the Linux checks; every commit still
   # passed the local pre-commit checks, and every push the unit tests.
-  # ui (the UI suite): a pull request onto main, unless it changes only
-  # documents (scripts/needs-ui-tests.sh); a stack's full-ci top, which
-  # holds every commit and through which a whole stack can merge; main
-  # nightly; and a branch when run by hand. Never a push, nor the pull
-  # requests between a stack's ends.
+  # ui (the UI suite): main nightly, a branch when run by hand, and a
+  # pull request labeled ui-tests, unless it changes only documents
+  # (scripts/needs-ui-tests.sh). A pull request's own UI check is the
+  # touched screens' suites, run on the Mac before it is pushed: a part
+  # froze on its runner's window server in most pull request runs
+  # (2026-12-23/24), and each freeze held the merge for a rerun. Never a
+  # push.
   scope:
     name: Scope
     runs-on: ubuntu-latest
@@ -59,7 +62,7 @@ jobs:
             || github.event.pull_request.base.ref == 'main'
             || contains(github.event.pull_request.labels.*.name, 'full-ci') }}
           EVENT: ${{ github.event_name }}
-          BASE: ${{ github.event.pull_request.base.ref }}
+          UI_LABEL: ${{ contains(github.event.pull_request.labels.*.name, 'ui-tests') }}
         # --no-renames lists a renamed file by both its paths, so code moved
         # into docs/ still runs the suite; git quotes an odd path, which then
         # matches no document. A list that can't be read runs it.
@@ -68,14 +71,12 @@ jobs:
           ui=false
           if [ "${EVENT}" = schedule ] || [ "${EVENT}" = workflow_dispatch ]; then
             ui=true
-          elif [ "${EVENT}" = pull_request ] && [ "${BASE}" = main ]; then
+          elif [ "${EVENT}" = pull_request ] && [ "${UI_LABEL}" = true ]; then
             files="$(git diff --name-only --no-renames HEAD^1 HEAD)" || {
               echo "::warning::The pull request's files could not be listed, so the UI suite runs."
               files=""
             }
             ui="$(printf '%s\n' "${files}" | scripts/needs-ui-tests.sh)"
-          elif [ "${EVENT}" = pull_request ] && [ "${FULL}" = true ]; then
-            ui=true
           fi
           echo "full=${FULL}" >> "${GITHUB_OUTPUT}"
           echo "ui=${ui}" >> "${GITHUB_OUTPUT}"
@@ -395,7 +396,7 @@ jobs:
           # Scope decided a light run (a pull request in the middle of a
           # stack); and for the UI
           # suite and its coverage only when Scope decided it needn't run (a
-          # push, a pull request onto another branch, or a change to
+          # pull request not labeled ui-tests, a push, or a change to
           # documents alone). A skip anywhere else is a mistyped `if:` and
           # fails.
           if echo "${RESULTS}" | jq -e '
