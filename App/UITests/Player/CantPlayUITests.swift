@@ -52,6 +52,9 @@ final class CantPlayUITests: UITestCase {
         XCTAssertTrue(app.buttons["Show in Finder"].exists)
         XCTAssertTrue(app.buttons["Import Again…"].exists)
         XCTAssertFalse(app.buttons["Show Mixer"].exists)
+
+        // Assert: the bar says it can't play, not to choose a song
+        XCTAssertTrue(Self.barDisplay(saying: "Can't play", in: app).exists, "the bar's line")
     }
 
     @MainActor
@@ -88,6 +91,9 @@ final class CantPlayUITests: UITestCase {
         XCTAssertTrue(app.buttons["Open Sound Settings"].exists)
         XCTAssertTrue(app.buttons["Try Again"].exists)
         XCTAssertFalse(app.buttons["Import Again…"].exists)
+
+        // Assert: the bar says it can't play, not to choose a song
+        XCTAssertTrue(Self.barDisplay(saying: "Can't play", in: app).exists, "the bar's line")
     }
 
     @MainActor
@@ -192,5 +198,14 @@ final class CantPlayUITests: UITestCase {
         XCTAssertTrue(
             note.satisfies(within: 5) { $0.isHittable },
             "Amp Stopped on Play scrolls back to the note saying why")
+    }
+}
+
+extension CantPlayUITests {
+    /// The bar's display, read as one text, saying `words` among its lines.
+    private static func barDisplay(saying words: String, in app: XCUIApplication) -> XCUIElement {
+        app.groups["PlayerBar"].staticTexts.matching(
+            NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", words, words)
+        ).firstMatch
     }
 }
