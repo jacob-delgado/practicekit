@@ -389,7 +389,9 @@ Two strips stay visible on every screen, and the bar holds the click:
    at every width, one of 20 characters wherever the click's button
    leaves it the room, as at 1200 points with the rig on, and a long
    one leaves the rig's controls whole at 922 points and the song's
-   volume at 1024, whichever rig is on. Only the name counts: the line
+   volume at 1024 with a starting rig's name ("Clean", "Crunch"); a rig
+   renamed longer costs its controls at 922 whatever the song's name
+   (#568). Only the name counts: the line
    under it, the position or a song still loading, never moves the
    bar's other parts, so they keep their forms as a song loads. With
    nothing playing, the display keeps to 160 points in all, its title

@@ -48,7 +48,9 @@ struct BarDisplay: View {
     /// give way to: past it the name is cut before them, as a person
     /// playing along needs the guitar's level and Stop at hand. Little
     /// enough that a long name leaves them whole at 922 and 1024 points,
-    /// whichever rig is on and whatever the key's room.
+    /// whatever the key's room, with a starting rig's name as measured
+    /// ("Clean", "Crunch"): a rig renamed longer costs its controls at 922
+    /// whatever the song's name.
     private static let nameBeforeTheRest: CGFloat = 80
 
     /// The title, the strip and the clock or position. In a session, each
