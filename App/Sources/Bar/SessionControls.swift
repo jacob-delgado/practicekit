@@ -1,4 +1,3 @@
-import AppKit
 import Practice
 import SwiftUI
 
@@ -12,8 +11,8 @@ struct SessionControls: View {
     let session: SessionModel?
     var fit = BarFit.whole
     let startSession: () -> Void
-    /// When the click Finish last ignored happened, so it's ignored once.
-    @State private var ignoredClickTime: TimeInterval?
+    /// Finish, kept from the second click of a double-click on Next Step.
+    @State private var secondClick = SecondClickGuard()
 
     var body: some View {
         if let session {
@@ -120,23 +119,11 @@ struct SessionControls: View {
             .labelStyle(.titleAndIcon)
     }
 
-    /// Finishes, unless this is the second click of a double-click: as
-    /// Finish takes Next Step's place under the pointer, a double-click
-    /// on Next Step, the step before, would finish the session. The Mac
-    /// counts the clicks by its double-click interval as they happen,
-    /// however late the app reads them. A press that brings no event of
-    /// its own, VoiceOver's or Voice Control's, finds the last one the
-    /// app read: after a double-click this Finish never saw (two steps
-    /// before the last, elsewhere in the app, or in the bar's other copy
-    /// of these controls), one such press is dropped, and the next
-    /// finishes.
+    /// Finishes, unless this is the second click of a double-click on
+    /// Next Step, whose place Finish takes under the pointer
+    /// (``SecondClickGuard``).
     private func finish(_ session: SessionModel) {
-        if let event = NSApp.currentEvent, [.leftMouseDown, .leftMouseUp].contains(event.type),
-            event.clickCount > 1, event.timestamp != ignoredClickTime
-        {
-            ignoredClickTime = event.timestamp
-            return
-        }
+        guard !secondClick.ignoresThisPress() else { return }
         session.finish()
     }
 }
