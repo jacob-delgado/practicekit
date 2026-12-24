@@ -175,7 +175,7 @@ struct ExportRunnerTests {
         for await _ in started.stream { break }
 
         // Act
-        runner.stop()
+        try runner.stop()
         await work.value
 
         // Assert
@@ -205,7 +205,7 @@ struct ExportRunnerTests {
         for await _ in started.stream { break }
 
         // Act: stop, then wait for the mix in hand
-        runner.stop()
+        try runner.stop()
         let stopping = runner.run.mode
         await work.value
 

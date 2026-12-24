@@ -56,7 +56,7 @@ final class ExportModel {
     /// its mixes would go on into the library left. Quit then sees only
     /// the new window's export, so none goes on unseen.
     isolated deinit {
-        runner.stop()
+        stop()
     }
 
     /// The sheet, and the export it runs.
@@ -126,9 +126,16 @@ final class ExportModel {
     }
 
     /// The sheet's Stop: the export ends once the mix in hand is made, or
-    /// the copy of its mixes once the mix in hand is copied.
+    /// the copy of its mixes once the mix in hand is copied. Nothing
+    /// happens with nothing to stop, as when Stop is pressed again before
+    /// it dims, or as the export ends.
     func stop() {
-        runner.stop()
+        guard run.isStoppable else { return }
+        do {
+            try runner.stop()
+        } catch {
+            Mistake.report("Stop was refused with nothing to stop: \(error)")
+        }
     }
 
     /// What the sheet says once Quit has stopped the export, for

@@ -259,10 +259,10 @@ The machines:
   is asked about (`asks(.export)`, `asks(.copy)`); one stopping is
   stopped asking nothing (`stops`), as the person stopped it. Stopped
   for Quit (`stopToQuit()`), it ends as Stop's does, then closes the
-  sheet, and Quit asked again changes nothing (`waits`). Quit's stop is
-  a command that `atQuit` rules out with nothing to stop, so it's
-  refused then (`nothingToStop`), and the app reports it, as it does
-  Export's. Tests:
+  sheet, and Quit asked again changes nothing (`waits`). Stop and
+  Quit's stop are commands that Stop's button and `atQuit` rule out
+  with nothing to stop, so they're refused then (`nothingToStop`), and
+  the app reports it, as it does Export's. Tests:
   `ExportRunTests`, `ExportRunCopyTests`, `ExportStopToQuitTests`.
 - **`ExportRunner`: a window's export.** Holds the run and its task:
   the songs in order, each with its options adapted to its tuning, a

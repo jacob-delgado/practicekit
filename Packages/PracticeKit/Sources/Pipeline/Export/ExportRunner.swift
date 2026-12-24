@@ -109,9 +109,9 @@ public final class ExportRunner {
 
     /// Stops the export once the mix in hand is made, or the copy of its
     /// mixes once the mix in hand is copied; what is made or copied
-    /// stays.
-    public func stop() {
-        run.stop()
+    /// stays. Refused with nothing running (``ExportRun/stop()``).
+    public func stop() throws(ExportRun.Refusal) {
+        try run.stop()
         work?.cancel()
         copyWork?.cancel()
     }

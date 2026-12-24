@@ -104,9 +104,9 @@ public struct ExportRun: Equatable, Sendable {
         case copying
         /// Export Again was asked for where no song failed.
         case nothingFailed
-        /// Quit's stop was asked for with nothing running to stop: none
-        /// ran, or what ran was stopping for Quit already, as Quit then
-        /// waits.
+        /// Stop, or Quit's stop, was asked for with nothing running to
+        /// stop: none ran, or what ran was stopping already, as Stop
+        /// dims and Quit waits.
         case nothingToStop
     }
 
@@ -162,6 +162,15 @@ public struct ExportRun: Equatable, Sendable {
         case .stopping, .finished(_, .ofSongs(.stopping)): return .stops
         case .stoppingToQuit, .finished(_, .ofSongs(.stoppingToQuit)): return .waits
         case .choosing, .finished: return .closes
+        }
+    }
+
+    /// Whether Stop has something to stop: an export, or a copy of its
+    /// mixes, running.
+    public var isStoppable: Bool {
+        switch mode {
+        case .exporting, .finished(_, .ofSongs(.copying)): true
+        case .choosing, .stopping, .stoppingToQuit, .finished: false
         }
     }
 
@@ -258,16 +267,16 @@ public struct ExportRun: Equatable, Sendable {
     }
 
     /// Stop: the export ends once the mix in hand is made, and a copy of
-    /// its mixes once the mix in hand is copied. With none running,
-    /// nothing changes.
-    public mutating func stop() {
+    /// its mixes once the mix in hand is copied. Refused with none
+    /// running, as Stop is offered only while one runs.
+    public mutating func stop() throws(Refusal) {
         switch mode {
         case .exporting(let progress):
             mode = .stopping(progress)
         case .finished(let report, .ofSongs(.copying(let progress))):
             mode = .finished(report, mixes: .ofSongs(.stopping(progress)))
         case .choosing, .stopping, .stoppingToQuit, .finished:
-            break
+            throw .nothingToStop
         }
     }
 

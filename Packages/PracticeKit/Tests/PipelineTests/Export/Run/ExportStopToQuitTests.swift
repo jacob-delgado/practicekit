@@ -36,7 +36,7 @@ struct ExportStopToQuitTests {
     /// The sheet open on that export stopping.
     private static func stopping() throws -> ExportRun {
         var run = try exporting()
-        run.stop()
+        try run.stop()
         return run
     }
 
@@ -67,7 +67,7 @@ struct ExportStopToQuitTests {
     /// The sheet open on that copy stopping.
     private static func copyStopping() throws -> ExportRun {
         var run = try copying()
-        run.stop()
+        try run.stop()
         return run
     }
 
@@ -166,7 +166,7 @@ struct ExportStopToQuitTests {
         // Act: Stop, Quit again, and the sheet's command
         let pressed = before.map { stoppedToQuit in
             var run = stoppedToQuit
-            run.stop()
+            #expect(throws: ExportRun.Refusal.nothingToStop) { try run.stop() }
             #expect(throws: ExportRun.Refusal.nothingToStop) { try run.stopToQuit() }
             run.open()
             return run
