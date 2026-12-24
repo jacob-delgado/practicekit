@@ -386,8 +386,8 @@ extension ReviewRunTests {
     }
 
     /// A rating whose write was rolled back, and never tried again, is
-    /// kept by no session's end. It holds without the filter too, as the
-    /// end reads its step's reps afresh: a guard of what is stored.
+    /// kept by no session's end: a guard of what the end stores, as the
+    /// rollback's fetch of the rep takes the rating out of it in hand.
     @Test func aRatingRolledBackIsKeptByNoSessionEnd() throws {
         // Arrange: the run played, its rating's save refused
         let store = RefusingStore()
