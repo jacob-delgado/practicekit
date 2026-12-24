@@ -277,6 +277,66 @@ struct ClickControls: View {
         .accessibilityHint("Opens the Metronome window")
     }
 
+    /// " (-)": the Playback menu's key for a speed button, said only for
+    /// the song in this window, which that menu acts on; never another
+    /// window's, as the bar shows with no song of its own.
+    private func speedKey(_ key: String) -> String {
+        player == nil ? "" : " (\(key))"
+    }
+
+    /// "Click off: this step plays at 80 BPM", in a step with a tempo
+    /// whose click is off, as the button says Start.
+    private var offInStep: String? {
+        click.handOff.stepTempoUnheard.map {
+            "Click off: this step plays at \($0) BPM"
+        }
+    }
+
+    /// The tempo, `fit` to the room: between − and + for the metronome's
+    /// own click, as a step whose click is too fast is slowed here; alone
+    /// for a song's, whose − and + go with Tap, the Playback menu's
+    /// Slower and Faster doing the same.
+    @ViewBuilder
+    private func keptTempo(_ fit: TempoFit) -> some View {
+        if songWhoseClickShows != nil {
+            tempoButton(fit)
+        } else {
+            nudged { tempoButton(fit) }
+        }
+    }
+
+    /// Slower, then `shown`, then Faster. Named for the click, apart from
+    /// the song's speed's Slower and Faster; while the click is a song's,
+    /// they are the Playback menu's Slower and Faster, the song's speed's,
+    /// and named for the song, so VoiceOver never hears them as the
+    /// metronome's.
+    @ViewBuilder
+    private func nudged<Shown: View>(@ViewBuilder _ shown: () -> Shown) -> some View {
+        if let song = songWhoseClickShows {
+            Button("Song Slower", systemImage: "minus") { song.nudgeSpeed(.slower) }
+                .labelStyle(.evenIcon)
+                .help("Play the song slower, and its click with it" + speedKey("-"))
+                .disabled(song.isShowingTempo || !song.canNudgeSpeed(.slower))
+            shown()
+            Button("Song Faster", systemImage: "plus") { song.nudgeSpeed(.faster) }
+                .labelStyle(.evenIcon)
+                .help("Play the song faster, and its click with it" + speedKey("="))
+                .disabled(song.isShowingTempo || !song.canNudgeSpeed(.faster))
+        } else {
+            @Bindable var metronome = metronome
+            PlusMinus(
+                names: .init(
+                    fewer: "Click Slower", more: "Click Faster",
+                    fewerHelp: metronome.settings.nudgeHelp(by: -5) + " (⌃⌘↓)",
+                    moreHelp: metronome.settings.nudgeHelp(by: 5) + " (⌃⌘↑)"),
+                value: $metronome.steppedTempo, range: MetronomeSettings.tempoRange, step: 5,
+                valueSaid: metronome.settings.saidTempo, shown: shown)
+        }
+    }
+}
+
+// The tempo's words, each form's and the widest any tempo takes.
+extension ClickControls {
     /// The tempo's words as `fit` says it: whole, alone, or the number.
     private func words(_ fit: TempoFit) -> String {
         switch fit {
@@ -337,63 +397,6 @@ struct ClickControls: View {
     private var tempoAloneWidest: String {
         let widest = "\(Int(MetronomeSettings.tempoRange.upperBound)) BPM"
         return songWhoseClickShows == nil ? widest : "about \(widest)"
-    }
-
-    /// " (-)": the Playback menu's key for a speed button, said only for
-    /// the song in this window, which that menu acts on; never another
-    /// window's, as the bar shows with no song of its own.
-    private func speedKey(_ key: String) -> String {
-        player == nil ? "" : " (\(key))"
-    }
-
-    /// "Click off: this step plays at 80 BPM", in a step with a tempo
-    /// whose click is off, as the button says Start.
-    private var offInStep: String? {
-        click.handOff.stepTempoUnheard.map {
-            "Click off: this step plays at \($0) BPM"
-        }
-    }
-
-    /// The tempo, `fit` to the room: between − and + for the metronome's
-    /// own click, as a step whose click is too fast is slowed here; alone
-    /// for a song's, whose − and + go with Tap, the Playback menu's
-    /// Slower and Faster doing the same.
-    @ViewBuilder
-    private func keptTempo(_ fit: TempoFit) -> some View {
-        if songWhoseClickShows != nil {
-            tempoButton(fit)
-        } else {
-            nudged { tempoButton(fit) }
-        }
-    }
-
-    /// Slower, then `shown`, then Faster. Named for the click, apart from
-    /// the song's speed's Slower and Faster; while the click is a song's,
-    /// they are the Playback menu's Slower and Faster, the song's speed's,
-    /// and named for the song, so VoiceOver never hears them as the
-    /// metronome's.
-    @ViewBuilder
-    private func nudged<Shown: View>(@ViewBuilder _ shown: () -> Shown) -> some View {
-        if let song = songWhoseClickShows {
-            Button("Song Slower", systemImage: "minus") { song.nudgeSpeed(.slower) }
-                .labelStyle(.evenIcon)
-                .help("Play the song slower, and its click with it" + speedKey("-"))
-                .disabled(song.isShowingTempo || !song.canNudgeSpeed(.slower))
-            shown()
-            Button("Song Faster", systemImage: "plus") { song.nudgeSpeed(.faster) }
-                .labelStyle(.evenIcon)
-                .help("Play the song faster, and its click with it" + speedKey("="))
-                .disabled(song.isShowingTempo || !song.canNudgeSpeed(.faster))
-        } else {
-            @Bindable var metronome = metronome
-            PlusMinus(
-                names: .init(
-                    fewer: "Click Slower", more: "Click Faster",
-                    fewerHelp: metronome.settings.nudgeHelp(by: -5) + " (⌃⌘↓)",
-                    moreHelp: metronome.settings.nudgeHelp(by: 5) + " (⌃⌘↑)"),
-                value: $metronome.steppedTempo, range: MetronomeSettings.tempoRange, step: 5,
-                valueSaid: metronome.settings.saidTempo, shown: shown)
-        }
     }
 }
 
