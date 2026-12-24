@@ -194,5 +194,5 @@ that value is the whole state.
   build `fft.c`
   ([#564](https://github.com/jacob-delgado/practicekit/issues/564)). The
   two agree to within float rounding, and vDSP is the closer to the exact
-  transform; an encode takes no longer. Only LAME's tests build `fft.c`,
+  transform; an encode takes no longer. Only LAME's tests use `fft.c`,
   holding both to the exact transform.

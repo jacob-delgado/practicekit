@@ -61,7 +61,7 @@ which scripts/check-release-app.sh checks by reading those lines.
     Jacob Delgado, which computes the same transforms with Apple's
     Accelerate framework
     (github.com/jacob-delgado/practicekit/issues/564).
-  Only LAME's tests build fft.c, to check it and its replacement against
+  Only LAME's tests use fft.c, to check it and its replacement against
   the exact transform. LAME's LICENSE asks that changes to LAME go back
   to the LAME project under the LGPL: PracticeKit's are published, under
   the LGPL, in PracticeKit's repository.
