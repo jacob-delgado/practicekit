@@ -226,11 +226,16 @@ maps the rest.
   mend, so after each fetch the rollback checks that it returned the
   parent in hand, whose rows of that kind are all saved ones
   (`HeldParent`). A fetch that finds no parent, deleted meanwhile,
-  leaves nothing to mend. Nothing else held on CI's 27.0.1: deleting
-  the inserts first, `processPendingChanges()`, a second rollback,
-  `model(for:)` and a fetch of the rows all left them. A model linked
-  back so is a `ChildRow` (*The schema*), and a reader walks its
-  parent's list plainly.
+  leaves nothing to mend. **A write never deletes a child row it
+  inserted:** once its pending changes are processed, as every save
+  and the Debug build's check before it do, such a row is in neither
+  array, so its parent isn't fetched, and 27.0.1's rollback puts it
+  back in the parent's list in hand. No write does: each deletes only
+  rows it read before its inserts. Nothing else held on CI's 27.0.1:
+  deleting the inserts first, `processPendingChanges()`, a second
+  rollback, `model(for:)` and a fetch of the rows all left them. A
+  model linked back so is a `ChildRow` (*The schema*), and a reader
+  walks its parent's list plainly.
 - **Durability, as SwiftData leaves it.** A save is all or nothing. A
   save that never returned (a crash, a quit) may still be in the store:
   after a crash, read, don't assume. A power cut can roll back the last
