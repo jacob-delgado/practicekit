@@ -2993,20 +2993,20 @@ suggestion the user takes is recorded.
   read it. Import a copy you own, such as an MP3 or a song bought from
   the iTunes Store." A failure that may not
   happen twice says what to do, naming the row's command: *Import
-  Again*, or, for a song the library already has, *Separate Again*,
+  Again*, or, for a song the library already has, *Separate Again…*,
   asked first, as "Import Again" there read as making a second copy,
   and asked again after a *Separate Again* stopped or failed, or when
   *Import Again* finds the library has come to have the song since it
   was listed (from another row or window), which turns the row into
-  *Separate Again*. VoiceOver
+  *Separate Again…*. VoiceOver
   says such a song "couldn't be separated again", as the library still
   has it, not "couldn't be imported". *Clear Finished* takes off
   the songs in the library and those that failed for good; a song
   stopped, or one importing again may mend, stays with its command,
-  *Import Again* or *Separate Again*. A song waiting whose file another
+  *Import Again* or *Separate Again…*. A song waiting whose file another
   window imports meanwhile isn't separated again as its turn comes: it
   is left alone, as one the library already had when it was added is,
-  offering *Separate Again*. A file that
+  offering *Separate Again…*. A file that
   became a song of another name says so ("Imported as “Harbor Road 2”,
   beside the Harbor Road already in your library": not "a different
   recording", which a match on name and length can't know), and its
