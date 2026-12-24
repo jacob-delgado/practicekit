@@ -92,6 +92,7 @@ struct PracticeKitApp: App {
             LearnCommands()
             AnswerCommands()
             FindCommand()
+            SendReplyCommand()
         }
         // A report opened for review, in its own window.
         WindowGroup("Review", id: "review", for: URL.self) { $url in

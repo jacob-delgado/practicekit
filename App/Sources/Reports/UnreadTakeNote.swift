@@ -4,8 +4,8 @@ import SwiftUI
 /// What to do about a take in a report under review whose sound couldn't
 /// be read: a report still copying or downloading reads once it is whole,
 /// else the person who sent it sends it again. Try Again plays it again;
-/// the report shows in Finder, to see it copied. Its buttons are plain:
-/// Return stays the window's, Send Reply…'s.
+/// the report shows in Finder, to see it copied. Its buttons are plain,
+/// so Return never tries a take again unseen.
 struct UnreadTakeNote: View {
     /// The report's sender, as it names them; empty when it doesn't.
     let sender: String

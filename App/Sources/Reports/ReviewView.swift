@@ -108,6 +108,9 @@ struct ReviewView: View {
             sendSection(report)
         }
         .formStyle(.grouped)
+        // On the form, which is always there: its rows are built only as
+        // they scroll into sight.
+        .focusedSceneValue(\.sendReply, SendReply { send(report) })
         .navigationTitle("Review: \(report.personName)")
         // Its person's practice is its title: the toolbar's would repeat it.
         .toolbar(removing: .title)
@@ -227,7 +230,6 @@ struct ReviewView: View {
                 .fixedSize(horizontal: false, vertical: true)
                 Spacer()
                 Button("Send Reply…") { send(report) }
-                    .keyboardShortcut(.defaultAction)
             }
         }
     }

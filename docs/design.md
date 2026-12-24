@@ -4094,8 +4094,9 @@ A report is one `.practicekit` file sent by AirDrop, Messages, Mail or Files.
   a report with no session needs most (its field opens from *Comment on
   All These Days…*, as a field on the page would take the keyboard as
   the window opens), suggested goals, progress marks (for example
-  *Able to play → Mastered*), *Send reply…*. Nothing they open changes their
-  own journal. A report already open for review, opened again from
+  *Able to play → Mastered*), *Send reply…*, which ⌘Return sends too
+  (*File › Send Reply…*), never Return, which a comment field takes
+  as it is typed. Nothing they open changes their own journal. A report already open for review, opened again from
   another file of it (a copy sent twice), brings its window forward
   with what is written there: a second window would keep its reply
   over the first's. Each reviewer's reply is their own: the window shows the
@@ -4191,9 +4192,9 @@ A report is one `.practicekit` file sent by AirDrop, Messages, Mail or Files.
   copying or downloading (Show Report in Finder shows it), wait for it
   to finish, then click Try Again. Otherwise, ask Sam to send the
   report again.", "the person who sent it" for a report naming no
-  one), with *Show Report in Finder* and *Try Again*, plain buttons:
-  Return stays *Send Reply…*'s, the window's primary action, as a take
-  scrolled out of sight would otherwise be tried again unseen;
+  one), with *Show Report in Finder* and *Try Again*, plain buttons,
+  as a take scrolled out of sight would otherwise be tried again unseen
+  by Return;
   VoiceOver hears it each time Play or Try Again fails; or the Mac's
   sound output didn't start ("Your Mac
   couldn't play sound. In Sound settings, choose your speakers or
