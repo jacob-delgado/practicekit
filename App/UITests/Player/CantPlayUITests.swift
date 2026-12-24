@@ -120,9 +120,11 @@ final class CantPlayUITests: UITestCase {
     /// and Play's note says so in its top button's words; away from Play,
     /// the bar keeps Amp Stopped, which opens Play again, and in a
     /// session keeps its sign at the bar's end, named, which opens Play
-    /// as well. Under UI test the rig has no engine, so the change is the
-    /// hook's (`soundDevicesChangeAsPlayStartsAgain`); `RigPlayerTests`
-    /// pins that a real engine's change stops the rig and tells Play.
+    /// as well; on Play, scrolled past its note, the bar's sign scrolls
+    /// back to it. Under UI test the rig has no engine, so the change is
+    /// the hook's (`soundDevicesChangeAsPlayStartsAgain`);
+    /// `RigPlayerTests` pins that a real engine's change stops the rig and
+    /// tells Play.
     @MainActor
     func testTheAmpStopsAndSaysSoAsTheSoundDevicesChange() throws {
         // Arrange: the amp on and off, the devices to change at the next
@@ -175,5 +177,20 @@ final class CantPlayUITests: UITestCase {
         // Assert: Play again, saying why
         XCTAssertTrue(
             note.appears(within: 5), "Amp Stopped opens Play from a session, its note saying why")
+
+        // Act: Play scrolled to its foot, the looper's
+        let page = app.scrollViews.containing(.button, identifier: "Turn Amp On").firstMatch
+        app.scrollPlay(toShow: page.disclosureTriangles.firstMatch)
+
+        // Assert: the note out of sight
+        XCTAssertFalse(note.isHittable, "Play's note is out of sight at the page's foot")
+
+        // Act: by the bar's sign, on Play
+        ampStopped.click()
+
+        // Assert: Play brings its note into sight
+        XCTAssertTrue(
+            note.satisfies(within: 5) { $0.isHittable },
+            "Amp Stopped on Play scrolls back to the note saying why")
     }
 }
