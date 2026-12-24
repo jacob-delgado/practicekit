@@ -30,13 +30,14 @@ printf 'int other(void) { return 0; }\n' >"${parts}/other.c"
 xcrun clang -dynamiclib -install_name @rpath/LAME.framework/Versions/A/LAME \
   -o "${parts}/not-LAME" "${parts}/other.c"
 printf '#!/bin/sh\n' >"${parts}/text"
-# Each mark of coverage alone: a coverage-mapping segment, and a profile
-# counters section.
+# Each mark of coverage alone: a coverage-mapping segment, a profile
+# counters section, and the profile runtime's symbol.
 printf '%s\n' '__attribute__((used, section("__LLVM_COV,__llvm_covfun")))' \
   'static const char mapping[] = "x";' >"${parts}/mapping.c"
 printf '%s\n' '__attribute__((used, section("__DATA,__llvm_prf_cnts")))' \
   'static long counters[1];' >"${parts}/counters.c"
-for mark in mapping counters; do
+printf 'int __llvm_profile_runtime = 0;\n' >"${parts}/runtime.c"
+for mark in mapping counters runtime; do
   xcrun clang -o "${parts}/${mark}" "${parts}/main.c" "${parts}/${mark}.c" "${parts}/LAME"
 done
 
@@ -82,7 +83,7 @@ cp "${parts}/LAME" "${second_lame}/Contents/Frameworks/Other.framework/Versions/
 nested="$(app nested linked LAME)"
 mkdir -p "${nested}/Contents/Resources/Helpers"
 cp "${parts}/covered" "${nested}/Contents/Resources/Helpers/tool"
-for mark in mapping counters; do
+for mark in mapping counters runtime; do
   app "${mark}" "${mark}" LAME >/dev/null
 done
 nothing_named="$(app nothing-named linked LAME)"
@@ -125,7 +126,7 @@ expect_output fail "LAME's functions in a second framework" \
   "${script}" "${second_lame}"
 expect_output fail "a covered binary deep in the app" \
   "Contents/Resources/Helpers/tool carries code-coverage instrumentation" "${script}" "${nested}"
-for mark in mapping counters; do
+for mark in mapping counters runtime; do
   expect_output fail "an executable with coverage's ${mark} alone" \
     "Contents/MacOS/Test carries code-coverage instrumentation" "${script}" "${workdir}/${mark}/Test.app"
 done
