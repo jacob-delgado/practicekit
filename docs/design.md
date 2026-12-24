@@ -1098,10 +1098,11 @@ shift every later layer; tempo and length lock once a loop exists.
   in its countdown's place, and on it the bar says so, standing still
   as the session's time does, never read as stuck: "Tuning · not
   timed" (spoken "Tuning, not timed"), or, once practice has begun,
-  "Session 12:40 · tuning, not timed", "Not timed" alone where that
-  doesn't fit, and nothing where neither does, never cut off ("Not
-  t…"), the title above saying Tune. On Tune the bar counts no clean
-  runs, as it has none. A chime marks the end of a timed step;
+  "Session 12:40 · not timed" (spoken with "tuning"), no wider than a
+  timed step's line, so the click keeps its room; "Not timed" alone
+  where that doesn't fit, and nothing where neither does, never cut off
+  ("Not t…"), the title above saying Tune. On Tune the bar counts no
+  clean runs, as it has none. A chime marks the end of a timed step;
   nothing advances without the user. Tune is never paced, so never over
   its time, in Progress or the coach.
 - **The session belongs to the window**, not its screen: while it runs, its
