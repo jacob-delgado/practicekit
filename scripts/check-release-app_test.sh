@@ -125,6 +125,9 @@ app_listing wrapped-pair "- Third Kit 3.0 and" "  Lost Kit 4.0"
 app_listing tab-bullet "$(printf -- '-\tLost Kit 1.0')"
 app_listing star-bullet "* Lost Kit 1.0"
 app_listing indented-bullet "  - Lost Kit 1.0"
+app_listing note-with-version "- Third Kit 3.0 (with Lost Kit 2.0)"
+app_listing note-with-and "- Third Kit (Lost Kit and Kit)"
+app_listing note-with-comma "- Third Kit 3.0 (Lost Kit, Kit)"
 
 mkdir -p "${workdir}/same/checkouts/Kit" "${workdir}/changed/checkouts/Kit"
 echo "MIT License" >"${workdir}/same/checkouts/Kit/LICENSE"
@@ -188,7 +191,8 @@ expect_output fail "credits that leave out a component NOTICE lists" \
 expect_exit pass "credits that wrap a name onto the next line" "${script}" "${wrapped_credits}"
 expect_output fail "a NOTICE listing no component" "the NOTICE lists no component" \
   "${script}" "${nothing_listed}"
-for listing in three-names wrapped-pair tab-bullet star-bullet indented-bullet; do
+for listing in three-names wrapped-pair tab-bullet star-bullet indented-bullet \
+  note-with-version note-with-and note-with-comma; do
   expect_output fail "a NOTICE line, ${listing}, that isn't one component" \
     "NOTICE's line 6 can't be read as one component" "${script}" "${workdir}/${listing}/Test.app"
 done
