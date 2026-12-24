@@ -19,13 +19,20 @@ skip this folder. Each component is listed in the repository's `NOTICE`.
 The front end, the decoder (`mpglib`), the x86 assembly, and the Windows and
 autotools files were left out.
 
-Every kept source file that grants a license grants the LGPL, version 2 or
-later, whose text is `COPYING`, but for `libmp3lame/gain_analysis.c` and
+LAME's README and LICENSE put the whole library under the LGPL, whose
+version 2 text is `COPYING`. Every compiled file that grants a license grants
+version 2 or later, but for `libmp3lame/gain_analysis.c` and
 `gain_analysis.h`: version 2.1 or later. LAME's tarball holds no 2.1 text, so
 `LGPL-2.1.txt`, beside `lame/`, is gnu.org's, unchanged
 (<https://www.gnu.org/licenses/old-licenses/lgpl-2.1.txt>, SHA-256
 `20e50fe7aae3e56378ebf0417d9de904f55a0e61e4df315333e632a4d3555d95`). The app
-ships both (`project.yml`). LAME's `configure` script was not run:
+ships both (`project.yml`). `libmp3lame/fft.c`, also compiled, grants none:
+its header says it "is kind of a derivative of a routine I once authored and
+released under the GPL, so it may fall under the free software foundation's
+restrictions". `NOTICE` quotes its note whole; whether the project takes it
+under the LGPL, as LAME distributes it, is #564.
+
+LAME's `configure` script was not run:
 `Packages/LAME/Config/config.h` is written by hand for macOS. Approved by the
 maintainer on 2026-12-03 for MP3 export.
 

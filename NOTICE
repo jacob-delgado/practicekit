@@ -38,11 +38,30 @@ which scripts/check-release-app.sh checks by reading those lines.
   As well as additional copyrights as documented in the source code.
   (Those lines are LAME's README's, but for mpglib's: that decoder isn't
   built here. The source files' own notices run from 1988 to 2017.)
-  GNU Library General Public License, version 2 or later
-  (Packages/LAME/ThirdParty/lame/COPYING), but for one part:
+  LAME's README and LICENSE put the whole library under the GNU Library
+  General Public License (Packages/LAME/ThirdParty/lame/COPYING), and its
+  source files grant version 2 or later, with two exceptions.
   libmp3lame/gain_analysis.c and gain_analysis.h, Copyright (C) 2001
-  David Robinson and Glen Sawyer, are under the GNU Lesser General Public
+  David Robinson and Glen Sawyer, grant the GNU Lesser General Public
   License, version 2.1 or later (Packages/LAME/ThirdParty/LGPL-2.1.txt).
+  libmp3lame/fft.c, Copyright 1988, 1993; Ron Mayer, and Copyright (c)
+  1999-2000 Takehiro Tominaga, grants no license of its own. Its header
+  notes:
+    "This routine uses at least 2 patented algorithms, and may be under
+    the restrictions of a bunch of different organizations. Although I
+    wrote it completely myself; it is kind of a derivative of a routine
+    I once authored and released under the GPL, so it may fall under the
+    free software foundation's restrictions; it was worked on as a
+    Stanford Univ project, so they claim some rights to it; it was
+    further optimized at work here, so I think this company claims parts
+    of it. The patents are held by R. Bracewell (the FHT algorithm) and
+    O. Buneman (the trig generator), both at Stanford Univ. If it were
+    up to me, I'd say go do whatever you want with it; but it would be
+    polite to give credit to the following people if you use this
+    anywhere:"
+  and it names Euler, Gauss, Hartley, Buneman and Mayer. LAME distributes
+  it under the LGPL with the rest; whether PracticeKit takes it so is
+  github.com/jacob-delgado/practicekit/issues/564.
   MP3 encoding. Its encoder sources are vendored unchanged in
   Packages/LAME/ThirdParty/lame/ (pinned by SHA-256 in the README beside
   that folder) and built as a separate dynamic library, LAME.framework, in
