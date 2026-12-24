@@ -162,7 +162,7 @@ struct SwiftDataRollbackTests {
         #expect(SwiftDataError.modelValidationFailure ~= refusal)
     }
 
-    @Test func anInsertTheStoreRefusedIsPendingUntilTheRollback() throws {
+    @Test func anInsertTheStoreRefusedIsStillPending() throws {
         // Arrange
         let lab = try RollbackLab(books: [1])
         let book = RollbackBook(number: 2, shelf: lab.shelf)
@@ -190,7 +190,7 @@ struct SwiftDataRollbackTests {
         #expect(try lab.stored() == [1])
     }
 
-    @Test func aDeleteTheStoreRefusedIsPendingUntilTheRollback() throws {
+    @Test func aDeleteTheStoreRefusedIsStillPending() throws {
         // Arrange
         let lab = try RollbackLab(books: [1, 2])
         let book = try lab.book(2)
