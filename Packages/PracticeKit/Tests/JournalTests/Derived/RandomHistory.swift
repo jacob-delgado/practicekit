@@ -25,12 +25,16 @@ struct SeededGenerator: RandomNumberGenerator {
 /// one that changes what a day's summaries, a song's reviews or a quiz
 /// day's standings fold from (§2.4 of the derived-data design), and some
 /// that change nothing they read. Each write is one the app could make,
-/// so none is refused: a person's sessions each keep to a slot of their
-/// own, as one session runs at a time, a rep kept after its session ended
-/// was played before that end, and an answer is kept at its quiz's next
-/// place, after it ended too, as Try Again keeps one. Each session begins in UTC, in Kiritimati, fourteen hours
-/// ahead, or in Pago Pago, eleven behind, so a person's next session
-/// often counts for the day before: the date line crossed eastward.
+/// so the journal refuses none: a person's sessions each keep to a slot
+/// of their own, as one session runs at a time, a rep kept after its
+/// session ended was played before that end, and an answer is kept at its
+/// quiz's next place, after it ended too, as Try Again keeps one. Now and
+/// then the store refuses the save of a write that inserts rows
+/// (``writesRefused``): the write is made again, as Try Again makes it,
+/// or left, as a person may leave it. Each session begins in UTC, in
+/// Kiritimati, fourteen hours ahead, or in Pago Pago, eleven behind, so a
+/// person's next session often counts for the day before: the date line
+/// crossed eastward.
 @MainActor
 struct RandomHistory {
     /// How many writes a history makes.
@@ -73,6 +77,7 @@ struct RandomHistory {
 
     let journal: Journal
     let people: [Person]
+    private let store: RefusingStore
     private var generator: SeededGenerator
     private var sessions: [PracticeSession] = []
     /// Each session's last rep, in seconds from its start.
@@ -81,7 +86,6 @@ struct RandomHistory {
     private var slotsTaken: [UUID: Set<Int>] = [:]
     /// Each song's sections that can be chosen as a step's part.
     private var sections: [SongID: [SongSection]] = [:]
-    private var riffSaved: SectionID?
     private var songBInTrash = false
     private var quizzes: [QuizDay] = []
     /// Each quiz's answers kept, by its id.
@@ -89,7 +93,9 @@ struct RandomHistory {
 
     init(seed: UInt64) throws {
         generator = SeededGenerator(seed: seed)
-        journal = try Journal.inMemory(knowing: Self.songA, Self.songB)
+        let store = RefusingStore()
+        self.store = store
+        journal = try Journal.inMemory(knowing: Self.songA, Self.songB) { try store.save() }
         people = [
             try journal.addPerson(named: "Sam", role: .student),
             try journal.addPerson(named: "Alex", role: .student),
@@ -128,6 +134,7 @@ struct RandomHistory {
         (14, { try $0.answer() }),
         (4, { try $0.endQuiz() }),
         (2, { try $0.endUnfinishedQuizzes() }),
+        (10, { try $0.refuseAWrite() }),
     ]
     private static let rolls = writesByShare.map(\.rolls).reduce(0, +)
 
@@ -279,16 +286,12 @@ struct RandomHistory {
     }
 
     /// Saves the riff's loop of Song A as a section, once, and marks a
-    /// person's runs over it as that section's.
+    /// person's runs over it as that section's. The riff is the journal's
+    /// own, read back from it rather than from a note of the history's.
     private mutating func saveRiff() throws {
-        let riff: SectionID
-        if let saved = riffSaved {
-            riff = saved
-        } else {
-            riff = try journal.section(
-                SongSection(name: "Riff", start: 62, end: 68), of: Self.songA)
-            riffSaved = riff
-        }
+        let riff =
+            try journal.sections(of: Self.songA).all.first { $0.name == "Riff" }?.id
+            ?? journal.section(SongSection(name: "Riff", start: 62, end: 68), of: Self.songA)
         try journal.markLoopRuns(
             over: 62...68, ofSong: Self.songA, for: pick(people), asSection: riff)
     }
@@ -321,9 +324,10 @@ struct RandomHistory {
         }
         songBInTrash.toggle()
     }
+}
 
-    // MARK: Choosing
-
+/// A history's choices, each from its generator.
+extension RandomHistory {
     private var readySongs: [SongID] { songBInTrash ? [Self.songA] : [Self.songA, Self.songB] }
 
     private mutating func chance(_ probability: Double) -> Bool {
@@ -337,6 +341,54 @@ struct RandomHistory {
     private mutating func pickPart(of song: SongID) -> SongSection? {
         let parts = sections[song] ?? []
         return parts.isEmpty ? nil : pick(parts)
+    }
+}
+
+/// A history's writes the store refuses, made again.
+extension RandomHistory {
+    /// The writes a history may have the store refuse, then make again or
+    /// leave: starting a session, keeping a rep, rating a run through,
+    /// saving the riff, starting a quiz and keeping an answer. Each may
+    /// insert source rows, which a write rolled back must leave in no
+    /// link, and most change rows in place too, as one kept after its
+    /// session or quiz ended refolds its day. Two insert no source rows:
+    /// rating a run already rated, and saving the riff once it is saved.
+    /// They change source rows in place, and may refold derived ones. The
+    /// other writes are never refused. Most change only source rows, and
+    /// the iOS 26.5 simulator, which stands in for macOS 27.0.x, keeps a
+    /// rolled-back change in hand where macOS undoes it, so it might fail
+    /// a history refusing them on that alone. That is untried; the changes
+    /// in place of the writes refused here pass there.
+    private static let writesRefused: [(inout Self) throws -> Void] = [
+        { try $0.start() }, { try $0.recordRep() }, { try $0.keepRunThrough() },
+        { try $0.saveRiff() }, { try $0.startQuiz() }, { try $0.answer() },
+    ]
+
+    /// A write whose save the store refuses, then as often as not made
+    /// again as it was, as Try Again makes it: the same choices, from the
+    /// history as it was and the journal as the rollback left it.
+    /// Otherwise the history goes on without it, the writes after it
+    /// reading what it rolled back.
+    private mutating func refuseAWrite() throws {
+        let write = pick(Self.writesRefused)
+        let again = chance(0.5)
+        let before = self
+        guard try refused(write) else { return }
+        self = before
+        if again { try write(&self) }
+    }
+
+    /// Makes `write` with its save refused: whether it was, as a write
+    /// that changes nothing saves nothing.
+    private mutating func refused(_ write: (inout Self) throws -> Void) throws -> Bool {
+        store.refuses = true
+        defer { store.refuses = false }
+        do {
+            try write(&self)
+            return false
+        } catch Journal.Failure.notSaved {
+            return true
+        }
     }
 }
 
