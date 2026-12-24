@@ -174,10 +174,9 @@ struct BarDisplay: View {
 
     /// Tune, which isn't timed, so the session's time stands still on it:
     /// said, so it never reads as stuck, with the session's time once
-    /// practice has begun, as briefly as a step's line, so the click
-    /// keeps its room; "Not timed" alone where that doesn't fit, and
-    /// nothing where neither does, never "Not t…": the title says Tune,
-    /// and VoiceOver hears it all.
+    /// practice has begun, leaving "tuning" to the title, which says
+    /// Tune; "Not timed" alone where that doesn't fit, and nothing where
+    /// neither does, never "Not t…". VoiceOver hears it all.
     private func notTimed(_ session: SessionModel) -> some View {
         let hasBegun = session.elapsed >= 1
         let clock = StepsPanel.clock(session.elapsed)
