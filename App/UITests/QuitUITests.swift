@@ -178,8 +178,10 @@ final class QuitUITests: UITestCase {
     }
 
     /// With no sheet up, the Dock's Quit and Log Out's quit event ask
-    /// what ⌘Q asks: songs still importing, Escape keeping them going,
-    /// and Quit Anyway quits.
+    /// what ⌘Q asks: songs still importing, Keep Importing keeping them
+    /// going, and Quit Anyway quits. The question comes from the
+    /// background, PracticeKit left where it was, so it's answered with a
+    /// click: Escape goes to the app in front.
     @MainActor
     func testTheDocksQuitAndLogOutAskAboutSongsImporting() throws {
         // Arrange: Song One holds separating, so Song Two waits
@@ -196,8 +198,8 @@ final class QuitUITests: UITestCase {
         XCTAssertTrue(alert.buttons["Keep Importing"].appears(within: 5), "asked from the Dock")
         XCTAssertTrue(alert.buttons["Quit Anyway"].exists, "Quit Anyway offered")
 
-        // Act: Escape
-        app.typeKey(.escape, modifierFlags: [])
+        // Act: Keep Importing
+        alert.buttons["Keep Importing"].click()
 
         // Assert: kept importing
         XCTAssertTrue(alert.disappears(within: 5), "the question gone")
