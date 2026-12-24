@@ -309,41 +309,75 @@ struct ReviewRunTests {
     @Test func aRatingWaitsForItsRunToBeSaved() throws {
         // Arrange: the run through's save was refused, then a run after
         // it was saved
-        let store = Store()
-        let journal = try Journal(storage: .inMemory) {
-            if store.refuses { throw Store.invalid }
-        }
+        let store = RefusingStore()
+        let journal = try store.journal()
         try journal.know(songA, songB)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let step = try Self.review(.song(songB), by: sam, in: journal)
-        store.refuses = true
-        #expect(throws: Journal.Failure.notSaved) {
+        store.refusing {
             try journal.recordRep(
                 clean: false, coldRun: false, tempo: .song(atBPM: 92), guitar: .heard, in: step,
                 at: Self.noon + 60)
         }
-        store.refuses = false
         try journal.recordRep(
             clean: true, coldRun: false, tempo: .song(atBPM: 84), guitar: .heard, in: step,
             at: Self.noon + 300)
 
         // Act & Assert: said, to be tried again once the run through is
-        // saved, and not kept with the later run
+        // saved, and not kept with the later run, the one run kept
         #expect(throws: ReviewRun.Failure.runNotSaved) {
             try journal.keepRunThrough(
                 ReviewRun.Rating(kind: .review, ending: .stopped), ofRunAt: Self.noon + 60,
                 in: step)
         }
+        #expect(try journal.rowCounts()["RepRecord"] == 1)
     }
 }
 
-/// The journal's store, which can refuse its saves as invalid, the one
-/// failed save the journal carries on after.
-@MainActor
-private final class Store {
-    /// A required value missing (Core Data's
-    /// `NSValidationMissingMandatoryPropertyError`).
-    static let invalid = NSError(domain: NSCocoaErrorDomain, code: 1_570)
+extension ReviewRunTests {
+    /// A rating whose write was rolled back is kept when tried again: the
+    /// one rolled back is no rating of its run's.
+    @Test func aRatingTriedAgainAfterItsWriteWasRolledBackIsKept() throws {
+        // Arrange: the run through saved, its rating's save refused
+        let store = RefusingStore()
+        let journal = try store.journal()
+        try journal.know(songA, songB)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let step = try Self.review(.song(songB), by: sam, in: journal)
+        try journal.recordRep(
+            clean: false, coldRun: false, tempo: .song(atBPM: 92), guitar: .heard, in: step,
+            at: Self.noon + 60)
+        let stopped = ReviewRun.Rating(kind: .review, ending: .stopped)
+        store.refusing { try journal.keepRunThrough(stopped, ofRunAt: Self.noon + 60, in: step) }
 
-    var refuses = false
+        // Act: Try Again
+        try journal.keepRunThrough(stopped, ofRunAt: Self.noon + 60, in: step)
+
+        // Assert
+        #expect(try journal.rowCounts()["RunThroughRecord"] == 1)
+        #expect(try journal.tally(of: step).runThrough?.rating == stopped)
+    }
+
+    /// A rating whose write was rolled back, and never tried again, is no
+    /// run through of its step's.
+    @Test func aRatingRolledBackIsNoRunThroughOfItsStep() throws {
+        // Arrange: the run played
+        let store = RefusingStore()
+        let journal = try store.journal()
+        try journal.know(songA, songB)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let step = try Self.review(.song(songB), by: sam, in: journal)
+        try journal.recordRep(
+            clean: true, coldRun: false, tempo: .song(atBPM: 92), guitar: .heard, in: step,
+            at: Self.noon + 60)
+
+        // Act: its rating's save refused
+        store.refusing {
+            try journal.keepRunThrough(
+                ReviewRun.Rating(kind: .review, ending: .clean), ofRunAt: Self.noon + 60, in: step)
+        }
+
+        // Assert
+        #expect(try journal.tally(of: step).runThrough == nil)
+    }
 }
