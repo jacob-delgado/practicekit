@@ -93,7 +93,8 @@ To update LAME:
    builds.
 7. Run `just test`, whose `MP3EncoderTests` encode through the new LAME, and
    `just build-release`, whose `scripts/check-release-app.sh` checks the app
-   still ships it as a library of its own, loading Accelerate for its FFTs,
+   still ships it as a library of its own, every slice of it computing its
+   FFTs with Accelerate's `vDSP_DFT_Execute` and none defining `fht_SSE2`,
    with its license texts, and that the About window's credits give its
    copyright notice.
 8. Say why in the commit.
