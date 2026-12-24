@@ -37,9 +37,9 @@ let package = Package(
                 // scheme instruments every target, since the scheme's tests
                 // gather coverage, then links this C-only library without the
                 // profiling runtime: ___llvm_profile_runtime is undefined.
-                // Release builds turn coverage off (just build-release). SwiftPM
-                // takes unsafeFlags here only because LAME is a local package:
-                // one fetched from a repository may not use them.
+                // Release builds turn coverage off (just build-release, and
+                // release.yml). SwiftPM refuses unsafeFlags only in a package
+                // required by version; LAME is a local package.
                 .unsafeFlags(["-fno-profile-instr-generate", "-fno-coverage-mapping"]),
             ])
     ]
