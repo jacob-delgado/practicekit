@@ -5,11 +5,12 @@ import SwiftData
 /// nil, the parent's list of such rows cascading: a step's rep, a
 /// session's help, a setlist's entry, a rep's rating. On macOS 27.0.x a
 /// rollback leaves such a row, inserted by the write it undoes, in its
-/// parent's list in hand, where the next save that changes the parent
-/// stores it; a fetch of the parent mends the list. So a write rolled
-/// back fetches the parent of each row it inserted or deleted, and
-/// checks its rows of that kind after (the Journal guide, *Writes and
-/// reads*).
+/// parent's list in hand, in no context (a rep's rating: another
+/// instance, in this one), where the next save that changes the parent
+/// stores it, or is refused for it; a fetch of the parent mends the
+/// list. So a write rolled back fetches the parent of each row it
+/// inserted or deleted, and checks its rows of that kind after (the
+/// Journal guide, *Writes and reads*).
 protocol ChildRow: PersistentModel {
     /// The model of the row that holds it.
     associatedtype Parent: PersistentModel

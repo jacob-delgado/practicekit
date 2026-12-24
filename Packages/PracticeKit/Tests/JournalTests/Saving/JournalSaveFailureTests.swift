@@ -21,8 +21,8 @@ struct JournalSaveFailureTests {
         var heardClosed = 0
     }
 
-    /// A change the store refuses as invalid: a required value missing
-    /// (Core Data's `NSValidationMissingMandatoryPropertyError`).
+    /// A change the store refuses as invalid: a required value or link
+    /// missing (Core Data's `NSValidationMissingMandatoryPropertyError`).
     nonisolated private static let invalid = NSError(domain: NSCocoaErrorDomain, code: 1570)
 
     private static func journal(on store: Store) throws -> Journal {
@@ -85,8 +85,12 @@ struct JournalSaveFailureTests {
     }
 
     /// How the store refuses a save as invalid: Core Data's code for a
-    /// required value left empty, and SwiftData's error for a required
-    /// link left empty, as when a row another's link needs is deleted.
+    /// required value or link found empty as the save checks each row,
+    /// and SwiftData's error for a delete that leaves another row's
+    /// required link empty. Injected, as no write the journal makes
+    /// leaves a required link empty: every list a required link backs
+    /// cascades, so a delete takes its rows with it.
+    /// `SwiftDataRollbackTests` has the store throw SwiftData's.
     nonisolated private static let refusals: [any Error] = [
         invalid, SwiftDataError.modelValidationFailure,
     ]

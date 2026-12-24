@@ -217,12 +217,10 @@ public final class Journal {
     /// inserted or deleted (``ChildRow``): on macOS 27.0.x the rollback
     /// leaves an inserted row in its parent's list in hand, where the next
     /// save that changes the parent would store it, and the fetch takes
-    /// it out. The one way the journal rolls back. Should a fetch leave
-    /// such a row there, as a build whose fetch mended nothing would, the
-    /// journal closes (``Failure/closed``) rather than let a later save
-    /// store it. A parent that can't be fetched closes the
-    /// journal (``Failure/closed``), as a later save could keep what was
-    /// undone.
+    /// it out. The one way the journal rolls back. A fetch that throws,
+    /// or one that leaves such a row there, as a build whose fetch mended
+    /// nothing would, closes the journal (``Failure/closed``) rather than
+    /// let a later save keep what was undone.
     private func rollBack() throws {
         let parents = Self.heldParents(ofRowsChangedIn: context)
         context.rollback()
@@ -241,9 +239,10 @@ public final class Journal {
 
     /// Whether the store refused a save as invalid, after which the
     /// context saves only what changes next: SwiftData's validation
-    /// failure, as for a required link left empty, or one of Core Data's
-    /// validation errors (1550–1679, read as the error's domain and code
-    /// alone), as for a required value left empty.
+    /// failure, as for a delete that leaves another row's required link
+    /// empty, or one of Core Data's validation errors (1550–1679, read as
+    /// the error's domain and code alone), as for a required value or
+    /// link found empty as the save checks each row (1570).
     private static func isRefusedAsInvalid(_ error: any Error) -> Bool {
         if SwiftDataError.modelValidationFailure ~= error { return true }
         let error = error as NSError
