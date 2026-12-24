@@ -31,8 +31,10 @@ struct ExportSheet: View {
             Group {
                 switch model.run.mode {
                 case .choosing: choices
-                case .exporting(let progress): progressView(progress)
-                case .stopping(let progress): progressView(progress, stopping: true)
+                case .exporting(let progress):
+                    progressView(progress, saying: "Exporting \(progress.song)…")
+                case .stopping(let progress):
+                    progressView(progress, saying: "Stopping after this mix…")
                 case .finished(let report, let mixes):
                     ExportFinishedView(report: report, mixes: mixes)
                 }
@@ -169,13 +171,9 @@ struct ExportSheet: View {
         return model.plan?.makesNothing ?? false
     }
 
-    private func progressView(
-        _ progress: ExportRun.Progress, stopping: Bool = false
-    )
-        -> some View
-    {
+    private func progressView(_ progress: ExportRun.Progress, saying what: String) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(stopping ? "Stopping after this mix…" : "Exporting \(progress.song)…")
+            Text(what)
                 .fixedSize(horizontal: false, vertical: true)
             // One bar for the whole export, never one that refills for
             // each song and so seems to go backwards.
