@@ -53,7 +53,7 @@ app() {
   cp "${parts}/$2" "${bundle}/Contents/MacOS/Test"
   cp "${parts}/$3" "${bundle}/Contents/Frameworks/LAME.framework/Versions/A/LAME"
   printf '%s\n' "- LAME 3.100 (lame.example)" "  In the app: Licenses/LAME/COPYING." \
-    "- Kit 1.0 and Other Kit 2.0" "  In the app: Licenses/Kit/LICENSE." \
+    "- Kit 1.0" "  In the app: Licenses/Kit/LICENSE." "- Other Kit (a model)" \
     >"${bundle}/Contents/Resources/Licenses/NOTICE"
   echo "<p>LAME, Kit and Other Kit.</p>" >"${bundle}/Contents/Resources/Credits.html"
   echo "GNU Library General Public License" >"${bundle}/Contents/Resources/Licenses/LAME/COPYING"
@@ -94,8 +94,8 @@ no_lgpl_2_1="$(app no-lgpl-2-1 linked LAME)"
 rm "${no_lgpl_2_1}/Contents/Resources/Licenses/LAME/LGPL-2.1.txt"
 unnamed_lame="$(app unnamed-lame linked LAME)"
 rm "${unnamed_lame}/Contents/Resources/Licenses/LAME/COPYING"
-printf '%s\n' "- LAME 3.100 (lame.example)" "- Kit 1.0 and Other Kit 2.0" \
-  "  In the app: Licenses/Kit/LICENSE." >"${unnamed_lame}/Contents/Resources/Licenses/NOTICE"
+printf '%s\n' "- LAME 3.100 (lame.example)" "- Kit 1.0" "  In the app: Licenses/Kit/LICENSE." \
+  >"${unnamed_lame}/Contents/Resources/Licenses/NOTICE"
 nothing_named="$(app nothing-named linked LAME)"
 echo "No licenses here." >"${nothing_named}/Contents/Resources/Licenses/NOTICE"
 
@@ -106,6 +106,22 @@ echo "<p>LAME and Kit.</p>" >"${short_credits}/Contents/Resources/Credits.html"
 nothing_listed="$(app nothing-listed linked LAME)"
 printf '%s\n' "LAME: Licenses/LAME/COPYING" "Kit: Licenses/Kit/LICENSE" \
   >"${nothing_listed}/Contents/Resources/Licenses/NOTICE"
+
+# app_listing makes an app whose NOTICE goes on with the lines given, after
+# its five, and whose credits name Third Kit too, but never Lost Kit.
+#   app_listing <name> <line>...
+app_listing() {
+  local bundle
+  bundle="$(app "$1" linked LAME)"
+  shift
+  printf '%s\n' "$@" >>"${bundle}/Contents/Resources/Licenses/NOTICE"
+  echo "<p>LAME, Kit, Other Kit and Third Kit.</p>" >"${bundle}/Contents/Resources/Credits.html"
+}
+app_listing three-names "- Kit 1.0, Lost Kit 2.0 and Third Kit 3.0"
+app_listing wrapped-pair "- Third Kit 3.0 and" "  Lost Kit 4.0"
+app_listing tab-bullet "$(printf -- '-\tLost Kit 1.0')"
+app_listing star-bullet "* Lost Kit 1.0"
+app_listing indented-bullet "  - Lost Kit 1.0"
 
 mkdir -p "${workdir}/same/checkouts/Kit" "${workdir}/changed/checkouts/Kit"
 echo "MIT License" >"${workdir}/same/checkouts/Kit/LICENSE"
@@ -166,6 +182,10 @@ expect_output fail "credits that leave out a component NOTICE lists" \
   "${script}" "${short_credits}"
 expect_output fail "a NOTICE listing no component" "the NOTICE lists no component" \
   "${script}" "${nothing_listed}"
+for listing in three-names wrapped-pair tab-bullet star-bullet indented-bullet; do
+  expect_output fail "a NOTICE line, ${listing}, that isn't one component" \
+    "NOTICE's line 6 can't be read as one component" "${script}" "${workdir}/${listing}/Test.app"
+done
 expect_exit pass "a license the same as its package's" "${script}" "${shipped}" "${workdir}/same"
 expect_output fail "a license other than its package's" \
   "Licenses/Kit/LICENSE isn't the Kit package's LICENSE as built" \
