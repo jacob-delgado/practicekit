@@ -384,4 +384,33 @@ extension ReviewRunTests {
         // Assert
         #expect(try journal.tally(of: step).runThrough == nil)
     }
+
+    /// A rating whose write was rolled back, and never tried again, is
+    /// kept by no session's end. It holds without the filter too, as the
+    /// end reads its step's reps afresh: a guard of what is stored.
+    @Test func aRatingRolledBackIsKeptByNoSessionEnd() throws {
+        // Arrange: the run played, its rating's save refused
+        let store = RefusingStore()
+        let journal = try store.journal()
+        try journal.know(songA, songB)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let step = try Self.review(.song(songB), by: sam, in: journal)
+        try journal.recordRep(
+            clean: true, coldRun: false, tempo: .song(atBPM: 92), guitar: .heard, in: step,
+            at: Self.noon + 60)
+        store.refusing {
+            try journal.keepRunThrough(
+                ReviewRun.Rating(kind: .review, ending: .clean), ofRunAt: Self.noon + 60, in: step)
+        }
+
+        // Act
+        try journal.end(
+            step.session, as: .finished, at: Self.noon + 120,
+            measured: .init(pausedSeconds: 0, tuningSeconds: 0, stepSeconds: []))
+
+        // Assert: ended, with no run through, and none stored
+        #expect(step.session.state == .ended(.finished, at: Self.noon + 120))
+        #expect(try journal.tally(of: step).runThrough == nil)
+        #expect(try journal.rowCounts()["RunThroughRecord"] == 0)
+    }
 }
