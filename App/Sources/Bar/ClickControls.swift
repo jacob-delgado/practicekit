@@ -25,11 +25,14 @@ struct ClickControls: View {
 
     var body: some View {
         // As much as fits: everything, with a line in words beside it;
-        // everything; the button, Slower, the tempo and Faster, without
-        // Tap and the lights, for the metronome's own click; the button,
-        // the tempo and the lights; the button and the tempo; the button
-        // alone. ⌘K starts and stops it in any of them, and the button
-        // always carries "Click off" in a step.
+        // everything. Then the rest gives way a piece at a time: Tap (with
+        // a song's − and +, as the Playback menu's Slower and Faster do
+        // that); the tempo's steady wording, for its short one
+        // (``TempoFit``); the lights; the words, for the number
+        // alone between the metronome's − and +, as a step's tempo is its
+        // exercise; and those, leaving the button. ⌘K starts and stops it
+        // in any of them, and the button always carries "Click off" in a
+        // step.
         ViewThatFits(in: .horizontal) {
             HStack(spacing: 6) {
                 full
@@ -37,25 +40,18 @@ struct ClickControls: View {
             }
             .fixedSize()
             full
-            // A song's click goes without − and + before its tempo.
-            if songWhoseClickShows == nil {
-                HStack(spacing: 6) {
-                    toggle
-                    nudgedTempo
-                }
-                .fixedSize()
-            }
-            HStack(spacing: 6) {
-                toggle
-                tempoButton
+            toggleAnd {
+                keptTempo(.steady)
                 lights
             }
-            .fixedSize()
-            HStack(spacing: 6) {
-                toggle
-                tempoButton
+            toggleAnd {
+                keptTempo(.short)
+                lights
             }
-            .fixedSize()
+            toggleAnd { keptTempo(.short) }
+            if songWhoseClickShows == nil {
+                toggleAnd { keptTempo(.number) }
+            }
             toggle
         }
         .task(id: metronome.isRunning) {
@@ -108,13 +104,35 @@ struct ClickControls: View {
         return "Following the song's speed"
     }
 
+    /// How the tempo reads, each in turn where the bar has no room for
+    /// the one before: steady, as wide as its longest wording at any
+    /// tempo, so nothing after it moves under the pointer as the click
+    /// starts and stops or its tempo changes; short, the tempo alone
+    /// ("80 BPM", "about 92 BPM"), the button's metronome, filled or not,
+    /// saying whether it clicks; or the number alone between − and +.
+    /// The short forms are as wide as three digits too, so a tempo from
+    /// 95 to 100 doesn't take the room that keeps the click in its form,
+    /// moving + from under the pointer.
+    private enum TempoFit {
+        case steady, short, number
+    }
+
     /// Why Tap is disabled while the click is a song's.
     private static let songSetsTheClick = "The song's speed sets this click"
+
+    /// The button with `rest` after it, each as wide as it asks.
+    private func toggleAnd<Rest: View>(@ViewBuilder _ rest: () -> Rest) -> some View {
+        HStack(spacing: 6) {
+            toggle
+            rest()
+        }
+        .fixedSize()
+    }
 
     private var full: some View {
         HStack(spacing: 6) {
             toggle
-            nudgedTempo
+            nudged { tempoButton(.steady) }
             // "Tap" alone doesn't say to tap in time, or what it sets.
             Button("Tap") { metronome.tap() }
                 .accessibilityLabel("Tap Tempo")
@@ -168,16 +186,19 @@ struct ClickControls: View {
     /// and saying when the click is off, opening the Metronome window for
     /// the rest. A button, not a pop-up menu, which assistive apps can't
     /// press.
-    private var tempoButton: some View {
+    private func tempoButton(_ fit: TempoFit) -> some View {
         Button {
             openWindow(id: "metronome")
         } label: {
-            // As wide as its longest wordings, so the bar keeps its width
-            // as the click starts and stops and its tempo changes.
             ZStack {
-                Text(tempoSaidAtMost).hidden()
-                Text(tempoSaidWidest).hidden()
-                Text(tempoSaid)
+                switch fit {
+                case .steady:
+                    Text(tempoSaidAtMost).hidden()
+                    Text(tempoSaidWidest).hidden()
+                case .short: Text(tempoAloneWidest).hidden()
+                case .number: Text(Self.widestNumber).hidden()
+                }
+                Text(words(fit))
             }
         }
         .accessibilityLabel(tempoSaid)
@@ -187,6 +208,19 @@ struct ClickControls: View {
         .accessibilityValue(songWhoseClickShows.map(click.songsClickNote) ?? followingLine ?? "")
         .accessibilityHint("Opens the Metronome window")
     }
+
+    /// The tempo's words as `fit` says it: whole, alone, or the number.
+    private func words(_ fit: TempoFit) -> String {
+        switch fit {
+        case .steady: tempoSaid
+        case .short: tempoAlone
+        case .number: "\(Int(metronome.settings.tempoBPM.rounded()))"
+        }
+    }
+
+    /// The fastest tempo's number, as wide as any tempo's, which the
+    /// number alone is as wide as.
+    private static let widestNumber = "\(Int(MetronomeSettings.tempoRange.upperBound))"
 
     /// The tempo's help: what the song's own click's title leaves out, or
     /// that the metronome follows the song's speed, then what it opens.
@@ -207,9 +241,16 @@ struct ClickControls: View {
         return metronome.isRunning ? "Click: \(tempo)" : "Click off: \(tempo)"
     }
 
+    /// The tempo alone, "80 BPM" or a song's click's "about 92 BPM", where
+    /// the bar has no room for "Click" and whether it's off: the button
+    /// beside it shows that, and VoiceOver hears it all.
+    private var tempoAlone: String {
+        songWhoseClickShows?.aboutClickTempo ?? metronome.settings.saidTempo
+    }
+
     /// The tempo's longest wording as the click starts and stops at this
-    /// tempo, which the button is as wide as: "Click off: 92 BPM", or a
-    /// song's own click's "Click at Play: about 92 BPM".
+    /// tempo, which a steady tempo is at least as wide as: "Click off: 92
+    /// BPM", or a song's own click's "Click at Play: about 92 BPM".
     private var tempoSaidAtMost: String {
         if let song = songWhoseClickShows { return "Click at Play: " + song.aboutClickTempo }
         return "Click off: \(metronome.settings.saidTempo)"
@@ -221,6 +262,13 @@ struct ClickControls: View {
         let widest = "\(Int(MetronomeSettings.tempoRange.upperBound)) BPM"
         if songWhoseClickShows == nil { return "Click off: \(widest)" }
         return "Click at Play: about \(widest)"
+    }
+
+    /// The tempo alone with three digits: "240 BPM", or a song's click's
+    /// "about 240 BPM".
+    private var tempoAloneWidest: String {
+        let widest = "\(Int(MetronomeSettings.tempoRange.upperBound)) BPM"
+        return songWhoseClickShows == nil ? widest : "about \(widest)"
     }
 
     /// " (-)": the Playback menu's key for a speed button, said only for
@@ -238,20 +286,32 @@ struct ClickControls: View {
         }
     }
 
-    /// Slower, the tempo and Faster: kept when Tap and the lights don't
-    /// fit, as a step whose click is too fast is slowed here. Named for
-    /// the click, apart from the song's speed's Slower and Faster; while
-    /// the click is a song's, they are the Playback menu's Slower and
-    /// Faster, the song's speed's, and named for the song, so VoiceOver
-    /// never hears them as the metronome's.
+    /// The tempo, `fit` to the room: between − and + for the metronome's
+    /// own click, as a step whose click is too fast is slowed here; alone
+    /// for a song's, whose − and + go with Tap, the Playback menu's
+    /// Slower and Faster doing the same.
     @ViewBuilder
-    private var nudgedTempo: some View {
+    private func keptTempo(_ fit: TempoFit) -> some View {
+        if songWhoseClickShows != nil {
+            tempoButton(fit)
+        } else {
+            nudged { tempoButton(fit) }
+        }
+    }
+
+    /// Slower, then `shown`, then Faster. Named for the click, apart from
+    /// the song's speed's Slower and Faster; while the click is a song's,
+    /// they are the Playback menu's Slower and Faster, the song's speed's,
+    /// and named for the song, so VoiceOver never hears them as the
+    /// metronome's.
+    @ViewBuilder
+    private func nudged<Shown: View>(@ViewBuilder _ shown: () -> Shown) -> some View {
         if let song = songWhoseClickShows {
             Button("Song Slower", systemImage: "minus") { song.nudgeSpeed(.slower) }
                 .labelStyle(.evenIcon)
                 .help("Play the song slower, and its click with it" + speedKey("-"))
                 .disabled(song.isShowingTempo || !song.canNudgeSpeed(.slower))
-            tempoButton
+            shown()
             Button("Song Faster", systemImage: "plus") { song.nudgeSpeed(.faster) }
                 .labelStyle(.evenIcon)
                 .help("Play the song faster, and its click with it" + speedKey("="))
@@ -263,10 +323,8 @@ struct ClickControls: View {
                     fewer: "Click Slower", more: "Click Faster",
                     fewerHelp: metronome.settings.nudgeHelp(by: -5),
                     moreHelp: metronome.settings.nudgeHelp(by: 5)),
-                value: $metronome.steppedTempo, range: MetronomeSettings.tempoRange, step: 5
-            ) {
-                tempoButton
-            }
+                value: $metronome.steppedTempo, range: MetronomeSettings.tempoRange, step: 5,
+                valueSaid: metronome.settings.saidTempo, shown: shown)
         }
     }
 }
@@ -362,9 +420,7 @@ private func songWithBeats(clicking on: Bool, for preview: String) -> PlayerMode
 }
 
 #Preview("A step's click, clicking at the step's tempo") {
-    let metronome = MetronomeModel(offline: true)
-    metronome.sessionStepBegan(tempo: 80)
-    return clickPreview(metronome: metronome)
+    clickPreview(metronome: stepClicking())
 }
 
 #Preview("Clicking") {
@@ -458,16 +514,34 @@ private func songFollowed(for preview: String) -> (PlayerModel, MetronomeModel) 
         player: songWithBeats(clicking: true, for: "step's tempo, off"), metronome: metronome)
 }
 
+/// A metronome in a step at 80 BPM, clicking, as a step starts it.
+@MainActor
+private func stepClicking() -> MetronomeModel {
+    let metronome = MetronomeModel(offline: true)
+    metronome.sessionStepBegan(tempo: 80)
+    return metronome
+}
+
 /// A metronome in a step at 80 BPM, its click stopped.
 @MainActor
 private func stepClickOff() -> MetronomeModel {
-    let metronome = MetronomeModel(offline: true)
-    metronome.sessionStepBegan(tempo: 80)
+    let metronome = stepClicking()
     metronome.toggle()
     return metronome
 }
 
-#Preview("Narrow: the button and the tempo") {
+#Preview("As wide as its words at this tempo, off and on, + in one place") {
+    VStack(alignment: .leading, spacing: 0) {
+        clickPreview(metronome: stepClickOff(), width: 330)
+        clickPreview(metronome: stepClicking(), width: 330)
+    }
+}
+
+#Preview("Narrow: the tempo short, between − and +") {
+    clickPreview(metronome: stepClickOff(), width: 215)
+}
+
+#Preview("Narrower: the number alone, between − and +") {
     clickPreview(metronome: stepClickOff(), width: 200)
 }
 

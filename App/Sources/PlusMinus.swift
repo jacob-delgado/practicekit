@@ -11,6 +11,10 @@ struct PlusMinus<Value: Strideable, Shown: View>: View {
     @Binding var value: Value
     let range: ClosedRange<Value>
     var step: Value.Stride = 1
+    /// What it is now in words, which each button says as its value, so
+    /// VoiceOver, on the button, hears it change as it's pressed ("85
+    /// BPM"); nil where the value between them is enough.
+    var valueSaid: String?
     /// What it is now, between the buttons.
     @ViewBuilder let shown: Shown
 
@@ -25,17 +29,29 @@ struct PlusMinus<Value: Strideable, Shown: View>: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            Button(names.fewer, systemImage: "minus") { change(by: -step) }
-                .labelStyle(.evenIcon)
-                .help(names.fewerHelp ?? "")
-                .disabled(value <= range.lowerBound)
+            said(
+                Button(names.fewer, systemImage: "minus") { change(by: -step) }
+                    .labelStyle(.evenIcon)
+                    .help(names.fewerHelp ?? "")
+                    .disabled(value <= range.lowerBound))
             // LabeledContent grays its value, which beside − and + reads
             // as disabled.
             shown.foregroundStyle(.primary)
-            Button(names.more, systemImage: "plus") { change(by: step) }
-                .labelStyle(.evenIcon)
-                .help(names.moreHelp ?? "")
-                .disabled(value >= range.upperBound)
+            said(
+                Button(names.more, systemImage: "plus") { change(by: step) }
+                    .labelStyle(.evenIcon)
+                    .help(names.moreHelp ?? "")
+                    .disabled(value >= range.upperBound))
+        }
+    }
+
+    /// `button` saying the value as its own, where it is said.
+    @ViewBuilder
+    private func said(_ button: some View) -> some View {
+        if let valueSaid {
+            button.accessibilityValue(valueSaid)
+        } else {
+            button
         }
     }
 
