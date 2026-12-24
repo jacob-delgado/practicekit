@@ -3087,11 +3087,14 @@ suggestion the user takes is recorded.
   saying so: "These songs need about 1.2 GB, and the instrument
   separator's download 673 MB more, but only 800 MB is free on your
   library's disk. Free up some space on it, or import fewer songs at a
-  time." Need and free aren't listed side by side otherwise, which left
-  the sum to the person. The space free is measured as the screen shows
-  and after each song, with what was still to come of the download
-  then, and what the download brings since comes out of it, so the
-  warning stays while the disk is short (`ImportSpace.Measured`).
+  time.", with *Open Storage Settings* beside it, which opens System
+  Settings › General › Storage, where the Mac shows what takes its
+  space and frees it, named as the app's other buttons into System
+  Settings are. Need and free aren't listed side by side otherwise,
+  which left the sum to the person. The space free is measured as the
+  screen shows and after each song, with what was still to come of the
+  download then, and what the download brings since comes out of it, so
+  the warning stays while the disk is short (`ImportSpace.Measured`).
 - VoiceOver says each song's import ending, once, on whatever screen is
   showing: "Harbor Road is in your library", or that it couldn't be
   imported and why. A song the person stopped isn't said.
