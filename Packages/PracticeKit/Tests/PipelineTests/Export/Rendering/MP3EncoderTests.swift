@@ -78,9 +78,4 @@ struct MP3EncoderTests {
             library.hasSuffix("/libLAME.dylib")
                 || library.hasSuffix("/LAME.framework/Versions/A/LAME"), "\(library)")
     }
-
-    @Test func lameIsFoundInTheRunningProgram() {
-        // Act & Assert: the tests link LAME's code, as the app links its library
-        #expect(MP3Encoder.isAvailable)
-    }
 }

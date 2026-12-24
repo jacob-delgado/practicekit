@@ -351,10 +351,10 @@ final class ExportUITests: UITestCase {
 
     @MainActor
     func testExportingAsMP3MakesMP3s() throws {
-        // Arrange: MP3 is offered only when the app's own LAME is found
+        // Arrange
         let app = openExportSheet()
         let mp3 = app.radioButtons["MP3"]
-        XCTAssertTrue(mp3.appears(within: 5), "the embedded LAME was found")
+        XCTAssertTrue(mp3.appears(within: 5), "MP3 offered")
         mp3.click()
 
         // Act

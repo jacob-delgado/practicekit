@@ -88,13 +88,14 @@ let package = Package(
         .testTarget(
             name: "SeparationTests",
             dependencies: ["Separation", "Audio", "Library", "PracticeVocabulary"]),
+        // MP3Encoder calls LAME through its C module, linking its library.
         .target(
             name: "Pipeline",
             dependencies: [
                 "Audio", "Library", "Analysis", "PracticeVocabulary", "Separation", "Stretch",
+                .product(name: "LAME", package: "LAME"),
             ]),
-        // The tests link LAME's library, as the app embeds it, so
-        // MP3Encoder finds LAME's functions in the running program.
+        // LAME too, to check that the encoder's LAME is a library of its own.
         .testTarget(
             name: "PipelineTests",
             dependencies: [
