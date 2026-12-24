@@ -45,22 +45,32 @@ paths:
 - **The UI suite runs nightly on `main`, and on a pull request only when
   it is labeled `ui-tests`.** A pull request's UI check is the touched
   screens' suites, run on the Mac before it is pushed (root `CLAUDE.md`,
-  *Testing*); its CI is lint, the unit tests and the scans. Why: on
-  2026-12-23 and 24 a part froze on its runner's window server
-  (`AppleParavirtGPU`) in most pull request runs, and each freeze held
-  the merge for a forty-minute rerun. This is a trial over five pull
-  requests, kept if the nightly run rarely finds what the local runs
-  missed. Label a pull request `ui-tests` for a change whose UI may
+  *Testing*); its CI is lint, the unit tests and the scans, so the
+  app's UI coverage floor (`ui-coverage`) is checked only where the
+  suite runs. Why: on 2026-12-23 and 24 a part froze on its runner's
+  window server (`AppleParavirtGPU`) in most pull request runs, and each
+  freeze held the merge for a forty-minute rerun. This is a trial over
+  five pull requests, each counting itself in its description; it ends
+  if the nightly run finds more than one failure the local runs missed.
+  Label a pull request `ui-tests` as it opens for a change whose UI may
   differ on CI's macOS 27.0.x (the journal's rollbacks, a layout near
-  CI's 1024-point window); the label runs it unless it changes only
-  documents (Markdown, or anything in `docs/`:
-  `scripts/needs-ui-tests.sh`), counting a renamed file's old path. A
+  CI's 1024-point window): any label added to an open pull request
+  cancels its run and starts another, and a green `ci-gate` from before
+  the label still shows until the new run's `ci-gate` reports, so merge
+  only on that one. The label runs the suite unless the pull request
+  changes only documents (Markdown, or anything in `docs/`:
+  `scripts/needs-ui-tests.sh`), counting a renamed file's old path; a
+  stack's top lists its files against the pull request below, so label
+  its bottom too. A
   pull request retargeted onto `main` (its base merged) runs nothing
   until it's pushed, and `ci-gate` doesn't require it to be current:
   rebase it on `origin/main`, push, and merge on that run. `main` runs
   the suite nightly, to find what the local runs missed and two changes
   that passed alone and break together; fix a nightly failure before
-  anything else merges. `App/CLAUDE.md` (*When a
+  anything else merges, and check the last nightly run before merging
+  (`gh run list --workflow ci.yml --event schedule --branch main
+  --limit 1`), since `ci-gate` doesn't. A frozen nightly part is rerun
+  whatever has merged since (`scripts/rerun-frozen-parts.sh`). `App/CLAUDE.md` (*When a
   UI test fails*) says where a failure's reason and pictures are. Start a
   run by hand (`workflow_dispatch`) only on `main` or a branch with no
   open pull request: on a pull request's branch its `ci-gate`, which skips
