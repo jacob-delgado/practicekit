@@ -118,21 +118,23 @@ struct BarDisplay: View {
     /// so it says "0 of 5" over "in a row", which VoiceOver hears as the
     /// dots say it. Before the day's cold run is marked, the cold run in
     /// its place, as "0 of 5" read as the cold run one of the five; where
-    /// a run goes toward no count, nothing, and nothing said. Its place
-    /// stays as wide either way, so the bar holds still as the step's
-    /// stage changes.
+    /// a run goes toward no count, or while the step's song can't play and
+    /// Return takes none, nothing, and nothing said. Paused, the count
+    /// stays, as the runs go on from it. Its place stays as wide either
+    /// way, so the bar holds still as the step's stage changes.
     @ViewBuilder
     private func count(_ session: SessionModel) -> some View {
         let stage = session.coachStage
+        let takesRuns = !session.stepSongBlocksRuns
         let inARow = Figure(
             value: "\(session.streak) of \(session.coach.target)", unit: "in a row",
             spoken: GateCoach.count(clean: session.streak, of: session.coach.target))
-        if stage.countsCleanInARow {
+        if stage.countsCleanInARow, takesRuns {
             inARow
         } else {
             ZStack {
                 inARow.hidden().accessibilityHidden(true)
-                if stage == .firstRun(.cold) {
+                if stage == .firstRun(.cold), takesRuns {
                     Figure(value: "Cold", unit: "run", spoken: "Cold run")
                 }
             }
