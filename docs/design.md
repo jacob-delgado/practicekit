@@ -747,28 +747,28 @@ each note sounds against home." A groove's row is *Style*, not a second
 *Groove*. *Turn Amp On* turns the guitar on through the rig, and *Turn Amp
 Off* off, one verb flipped (*Turn Sound On* and *Off* when the pedal's own
 sound passes through); the amp's pilot light is lit, amber, only while it
-is on. An input that can't be heard says so at the top of Play, in
-words that fit a guitar cabled in and a microphone alike: "No sound
-input is connected. Connect your guitar or a microphone to your Mac,
-then choose it in Sound settings.", beside *Open Sound Settings*; and
-once it stops after Play started it, "Your guitar's sound stopped.
-Check that your guitar or microphone is still connected, then choose
-Turn Amp On.", naming the button that starts it again as it reads then
-(*Turn Amp On* or *Turn Sound On*). One not allowed the microphone
-says so beside *Open Privacy Settings*. Sound devices that change while
-it plays, input or output (headphones or an audio interface plugged in
-or out, AirPods connecting), stop it: the note at the top of Play, under the row
-of Turn Amp On and the level, with the page's width to itself, says
-so in the top button's words, "Your Mac's sound devices changed, so the
-amp stopped. Choose Turn Amp On to play again.", and the looper pauses
-with it in the same words. Nothing turns the amp on again by itself:
-through the Mac's own microphone and speakers it would howl, so where
-that microphone is the input now the note says "…Put on headphones,
-then choose Turn Amp On.", the headphones line showing under it. An
-input that stops by itself, one unplugged with no other change, keeps
-the sentence above. VoiceOver hears the note's sentence as the amp stops
-by itself, as the note shows at Play's top, out of its place, and on
-another page not at all. Free play isn't practice unless counted: "Time here isn't logged as
+is on. An input that can't be heard says so in the note at the top of
+Play, under the row of Turn Amp On and the level, with the page's width
+to itself, in words that fit a guitar cabled in and a microphone alike:
+"No sound input is connected. Connect your guitar or a microphone to
+your Mac, choose it in Sound settings, then choose Turn Amp On.", beside
+*Open Sound Settings*; and once it stops after Play started it, "Your
+guitar's sound stopped. Check that your guitar or microphone is still
+connected, then choose Turn Amp On.", each naming the button that starts
+it again as it reads then (*Turn Amp On* or *Turn Sound On*). One not
+allowed the microphone says so beside *Open Privacy Settings*. Sound
+devices that change while it plays, input or output (headphones or an
+audio interface plugged in or out, AirPods connecting), stop it: the
+note says so in the top button's words, "Your Mac's sound devices
+changed, so the amp stopped. Choose Turn Amp On to play again.", and the
+looper pauses with it in the same words. Nothing turns the amp on again
+by itself: through the Mac's own microphone and speakers it would howl,
+so where that microphone is the input now the note says "…Put on
+headphones, then choose Turn Amp On.", the headphones line showing under
+it. An input that stops by itself, one unplugged with no other change,
+keeps the sentence above. VoiceOver hears the note's sentence as the amp
+stops by itself, as the note shows at Play's top, out of its place, and
+on another page not at all. Free play isn't practice unless counted: "Time here isn't logged as
 practice unless you count it when you stop." under the button, and after a
 stretch of it *Count this as practice* and *Start today's session*.
 
