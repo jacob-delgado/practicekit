@@ -105,9 +105,10 @@ test: test-scripts test-lame
     swift test --package-path {{ package }} --quiet
     swift test --package-path Tools/TestShape --quiet
 
-# fft.c, which the app's LAME leaves out (NOTICE), is built only here.
+# fft.c, which the app's LAME leaves out (NOTICE), is in a target only these
+# tests use, and no product holds.
 #
-# LAME's tests: its FFTs on Accelerate against LAME's own fft.c
+# LAME's tests: its FFTs and fft.c's, against the exact transform
 test-lame:
     swift test --package-path Packages/LAME --quiet
 

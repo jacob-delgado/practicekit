@@ -68,7 +68,8 @@ let package = Package(
             ],
             linkerSettings: [.linkedFramework("Accelerate")]),
         // fft.c as LAME releases it, under other names, beside AccelerateFFT,
-        // for the tests to compare them. It is built only for the tests.
+        // and the exact transform both compute, for the tests: a target only
+        // they use, in no product.
         .target(
             name: "FFTComparison",
             dependencies: ["AccelerateFFT"],
