@@ -76,20 +76,34 @@
 
         /// The requested library's folder, built once per launch so every
         /// window and Settings see the same songs; nil when not under UI test.
-        static let folder: URL? = make(from: ProcessInfo.processInfo.environment)
+        static var folder: URL? { launch?.folder }
+
+        /// This launch's library, and the lock it holds in it while it
+        /// runs, so another launch's sweep (``sweepEarlierLaunches(now:)``)
+        /// keeps it and all else this launch writes.
+        private struct Launch: Sendable {
+            let folder: URL
+            let hold: LaunchLeftovers.Hold?
+        }
+
+        private static let launch = make(from: ProcessInfo.processInfo.environment)
 
         /// How each launch's library folder is named, with a UUID after.
         private static let libraryPrefix = "PracticeKitUITests-"
 
-        private static func make(from environment: [String: String]) -> URL? {
+        private static func make(from environment: [String: String]) -> Launch? {
             guard let spec = environment[variable] else { return nil }
-            if isRelaunch, let earlier = latestLibrary() { return earlier }
+            if isRelaunch, let earlier = latestLibrary() {
+                return Launch(folder: earlier, hold: try? LaunchLeftovers.hold(in: earlier))
+            }
             sweepEarlierLaunches()
             let parts = spec.split(separator: "|", omittingEmptySubsequences: false)
             let folder = FileManager.default.temporaryDirectory
                 .appending(
                     path: "\(libraryPrefix)\(UUID().uuidString)", directoryHint: .isDirectory)
             try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            // Held before the library fills, as another launch may sweep.
+            let hold = try? LaunchLeftovers.hold(in: folder)
             UITestJournal.prepareIfAsked(inLibrary: folder, environment: environment)
             for song in names(parts.first) { write(song, in: folder) }
             // Replies kept to go on from that can't be read: no one may
@@ -131,7 +145,7 @@
                     at: mixes, withIntermediateDirectories: true)
                 try? Data().write(to: mixes.appending(path: "\(song) - drums only.m4a"))
             }
-            return folder
+            return Launch(folder: folder, hold: hold)
         }
 
         /// A playable song for `song`, four seconds long, with what its name
@@ -489,39 +503,12 @@
         /// launch wrote a library of about 45 MB and nothing removed it, so
         /// a day of UI tests filled the disk (3,439 of them, 2026-12-04).
         /// Only items from before this launch go, so this launch's own are
-        /// never touched; scripts/check-ui-test-leftovers.sh checks it after
-        /// every UI test run.
+        /// never touched, and none a launch still running uses, by the lock
+        /// it holds in its library; scripts/check-ui-test-leftovers.sh
+        /// checks it after every UI test run.
         static func sweepEarlierLaunches(now: Date = .now) {
-            let launched = NSRunningApplication.current.launchDate ?? now
-            let manager = FileManager.default
-            let temporary = manager.temporaryDirectory
-            let items =
-                (try? manager.contentsOfDirectory(
-                    at: temporary, includingPropertiesForKeys: [.contentModificationDateKey])) ?? []
-            for item in items
-            where prefixes.contains(where: { item.lastPathComponent.hasPrefix($0) }) {
-                let modified =
-                    (try? item.resourceValues(forKeys: [.contentModificationDateKey]))?
-                    .contentModificationDate ?? now
-                guard modified < launched else { continue }
-                openUp(item)
-                try? manager.removeItem(at: item)
-            }
-        }
-
-        /// Opens up `folder` and every folder in it, as a locked one, a
-        /// song's or the replies', can't be removed.
-        fileprivate static func openUp(_ folder: URL) {
-            let manager = FileManager.default
-            try? manager.setAttributes(
-                [.posixPermissions: 0o755], ofItemAtPath: folder.path(percentEncoded: false))
-            let children =
-                (try? manager.contentsOfDirectory(
-                    at: folder, includingPropertiesForKeys: [.isDirectoryKey])) ?? []
-            for child in children
-            where (try? child.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true {
-                openUp(child)
-            }
+            LaunchLeftovers(in: FileManager.default.temporaryDirectory, prefixes: prefixes)
+                .sweep(launchedAt: NSRunningApplication.current.launchDate ?? now)
         }
     }
 #endif
