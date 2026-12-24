@@ -103,7 +103,8 @@ jobs:
           echo "PracticeKit ${short} (${build})"
 
       # LAME its own library, no coverage instrumentation, and the license
-      # texts NOTICE names, as just build-release checks on every pull request.
+      # texts NOTICE names, as just build-release checks on every pull
+      # request onto main.
       - name: Check the app ships as its NOTICE says
         run: bash scripts/check-release-app.sh build/Build/Products/Release/PracticeKit.app build/SourcePackages
 
