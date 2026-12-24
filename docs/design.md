@@ -257,7 +257,8 @@ Two strips stay visible on every screen, and the bar holds the click:
    guitar's sound stopped), its controls go and *Amp Stopped* stays in
    their place, behind a yellow warning sign with a black mark, its help
    tag saying why: it opens Play, whose note says why and turns it on
-   again. Where its name doesn't fit, and in a session always, the sign
+   again, and on Play scrolls back to that note, VoiceOver's focus on
+   it. Where its name doesn't fit, and in a session always, the sign
    alone stays, as the guitars button does: a session's forms keep the
    guitars button's width at the bar's end, and at 922 points, the window
    a 1024-point screen opens, that leaves about 3 points spare, too few

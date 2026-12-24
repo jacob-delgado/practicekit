@@ -189,6 +189,14 @@ final class PlayModel {
     /// was, for a note that says why to take VoiceOver's focus each time.
     private(set) var startsRefused = 0
 
+    /// How many times the bar's Amp Stopped asked Play to show why the
+    /// rig stopped by itself: counted, as an event is, so each press
+    /// brings Play's note into sight and VoiceOver's focus to it.
+    private(set) var whyAsked = 0
+
+    /// Asks Play to show why the rig stopped by itself.
+    func askWhy() { whyAsked += 1 }
+
     func toggle() {
         if isPlaying {
             if !offline { player.stop() }

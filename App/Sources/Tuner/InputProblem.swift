@@ -114,6 +114,10 @@ struct InputProblemView: View {
     var alignment = HorizontalAlignment.leading
     /// The screen's button that starts the input again, if it has one.
     var turnOn: InputProblem.TurnOn?
+    /// How many times the screen asked for VoiceOver's focus on the
+    /// sentence: each one moves it there.
+    var focusesAsked = 0
+    @AccessibilityFocusState private var sentenceFocused: Bool
     @Environment(\.openURL) private var openURL
 
     var body: some View {
@@ -121,6 +125,7 @@ struct InputProblemView: View {
             Text(problem.sentence(turnOn: turnOn))
                 .multilineTextAlignment(alignment == .center ? .center : .leading)
                 .fixedSize(horizontal: false, vertical: true)
+                .accessibilityFocused($sentenceFocused)
             if let settings = problem.settings {
                 Button(settings.title) { openURL(settings.url) }
             }
@@ -128,6 +133,7 @@ struct InputProblemView: View {
         // As wide as it's given, its lines at its own edge: a frame wider
         // than the sentence centered it, an indent nothing explained.
         .frame(maxWidth: .infinity, alignment: Alignment(horizontal: alignment, vertical: .center))
+        .onChange(of: focusesAsked) { sentenceFocused = true }
     }
 }
 

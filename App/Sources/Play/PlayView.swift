@@ -27,12 +27,19 @@ struct PlayView: View {
     var body: some View {
         ScrollViewReader { page in
             ScrollView { content(page) }
+                // The bar's Amp Stopped, pressed on Play, which it opens:
+                // back to the page's top, where the note under Turn Amp On
+                // says why. Opening the page already open showed nothing.
+                .onChange(of: model.whyAsked) { page.scrollTo(Self.topID, anchor: .top) }
         }
         .navigationTitle("Play")
         // The rig keeps sounding when Play is left, so a song or a session
         // can be played through it; the bar shows it, with Stop.
         .onAppear { if !model.isPlaying { model.load(for: person) } }
     }
+
+    /// The page's top, its title, which the page scrolls back to.
+    private static let topID = "Play's top"
 
     /// The page, which `page` scrolls.
     private func content(_ page: ScrollViewProxy) -> some View {
@@ -47,6 +54,7 @@ struct PlayView: View {
                 .labelsHidden()
                 .fixedSize()
             }
+            .id(Self.topID)
             controls
             // The rig first, the sound itself; what to play along
             // with after it, where it had pushed the rig to the end.
@@ -197,7 +205,9 @@ struct PlayView: View {
             // The headphones line under a problem too: after the devices
             // change, the Mac's own microphone and speakers can be left.
             VStack(alignment: .leading, spacing: 8) {
-                InputProblemView(problem: problem, turnOn: model.turnOn(by: model.toggleTitle))
+                InputProblemView(
+                    problem: problem, turnOn: model.turnOn(by: model.toggleTitle),
+                    focusesAsked: model.whyAsked)
                 if model.needsHeadphones { headphones }
             }
         } else if model.needsHeadphones {

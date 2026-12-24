@@ -87,14 +87,18 @@ struct AmpStoppedInASession: View {
 }
 
 /// Amp Stopped, which opens Play, whose note says why and turns it on
-/// again; its help tag says why too.
+/// again, and on Play brings the note back into sight, VoiceOver's focus
+/// on it; its help tag says why too.
 private struct AmpStoppedButton: View {
     let rig: PlayModel
     let problem: InputProblem
     let showPlay: () -> Void
 
     var body: some View {
-        Button(action: showPlay) {
+        Button {
+            rig.askWhy()
+            showPlay()
+        } label: {
             Label {
                 Text(title)
             } icon: {
