@@ -367,7 +367,7 @@ Simple-UX principles that hold everywhere:
 | `Packages/PracticeKit/Sources/Quiz/CLAUDE.md` | the Daily Quiz's run and results |
 | `Packages/PracticeKit/Sources/Reports/CLAUDE.md` | a report, its reply as written, the review window's state and its copies of the reply |
 | `Packages/LAME/ThirdParty/README.md` | LAME: its pinned sources, how to update them, and why it is a package of its own |
-| `Packages/LAME/CLAUDE.md` | PracticeKit's change to LAME, `AccelerateFFT/fft_accelerate.c`: how a change is dated and published, what stays out of the build, its tests |
+| `Packages/LAME/CLAUDE.md` | anything in `Packages/LAME`: `ThirdParty/` (never edited), `CLAME`'s exclude list, PracticeKit's change to LAME (`AccelerateFFT/fft_accelerate.c`), how a change is dated and published, LAME's tests |
 | `docs/design.md` | any screen, the practice method's rules, or the journal data model |
 | `docs/data-model.md` | a journal model: why each exists, its faces, kept facts and the files beside the store |
 | `scripts/CLAUDE.md` | a gate script, its test, or a data file a gate reads |
