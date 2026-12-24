@@ -179,22 +179,16 @@ struct ReviewView: View {
                         // A day of one session has the day's field alone,
                         // where two asked the same thing twice.
                         if sessions.count > 1 {
-                            TextField(
-                                "Comment", text: $model.draft[session: session.id],
-                                prompt: Text("A comment on this session"),
-                                axis: .vertical
-                            )
-                            // A grouped form shows no title for these, so
-                            // name them for VoiceOver
-                            .accessibilityLabel("Comment on \(report.heading(of: session))")
+                            CommentEditor(
+                                name: "Comment on \(report.heading(of: session))",
+                                prompt: "A comment on this session",
+                                text: $model.draft[session: session.id])
                         }
                     }
                 }
-                TextField(
-                    "Comment on \(report.name(ofDay: day))", text: $model.draft[day: day],
-                    prompt: Text("A comment on the whole day"), axis: .vertical
-                )
-                .accessibilityLabel("Comment on \(report.name(ofDay: day))")
+                CommentEditor(
+                    name: "Comment on \(report.name(ofDay: day))",
+                    prompt: "A comment on the whole day", text: $model.draft[day: day])
             }
         }
     }

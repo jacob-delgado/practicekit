@@ -29,7 +29,7 @@ final class ReplyDraftUITests: UITestCase {
         let open = review.buttons["Comment on All These Days…"]
         XCTAssertTrue(open.appears(within: 10))
         open.click()
-        let field = review.textFields["Comment on all these days"]
+        let field = review.textViews["Comment on all these days"]
         XCTAssertTrue(field.appears(within: 5))
         app.typeText("Lovely tone")
         XCTAssertTrue(field.satisfies(within: 5) { ($0.value as? String) == "Lovely tone" })
@@ -37,12 +37,34 @@ final class ReplyDraftUITests: UITestCase {
     }
 
     /// Kept as the window closes, nothing asked, and the report opened
-    /// again goes on from it.
+    /// again goes on from it. Along the way, Return in a comment starts
+    /// a second line, sending nothing, and ⌘Return, File › Send
+    /// Reply…'s, sends.
     @MainActor
     func testAReplyNotSentIsKeptAsItsWindowCloses() throws {
         // Arrange
         let writing = writeACommentInReview()
         let (app, review, field) = (writing.app, writing.review, writing.field)
+        let twoLines = "Lovely tone\nSecond line"
+
+        // Act: Return, then a second line
+        app.typeKey(.return, modifierFlags: [])
+        app.typeText("Second line")
+
+        // Assert: both lines, nothing sent
+        XCTAssertTrue(
+            field.satisfies(within: 5) { ($0.value as? String) == twoLines },
+            "Return starts a second line")
+        XCTAssertFalse(app.dialogs.firstMatch.exists, "Send Reply… not opened")
+
+        // Act: ⌘Return
+        app.typeKey(.return, modifierFlags: .command)
+
+        // Assert: Send Reply…'s panel
+        let panel = app.dialogs.firstMatch
+        XCTAssertTrue(panel.appears(within: 5), "⌘Return opens Send Reply…")
+        app.typeKey(.escape, modifierFlags: [])
+        XCTAssertTrue(panel.disappears(within: 5), "the panel closed")
 
         // Act: close the window, then open the report again
         app.typeKey("w", modifierFlags: .command)
@@ -50,9 +72,9 @@ final class ReplyDraftUITests: UITestCase {
         app.menuBars.menuBarItems["File"].click()
         app.menuItems["Review This Week’s Report"].click()
 
-        // Assert
+        // Assert: the draft
         XCTAssertTrue(
-            field.satisfies(within: 10) { ($0.value as? String) == "Lovely tone" },
+            field.satisfies(within: 10) { ($0.value as? String) == twoLines },
             "the reply goes on from the draft")
     }
 
