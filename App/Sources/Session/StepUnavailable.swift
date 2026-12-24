@@ -53,6 +53,8 @@ struct StepUnavailable: View {
                 waysToPutItRight
                 if model.isOnLastStep {
                     Button("Finish and Save", action: finish)
+                        // As the bar's Finish takes it (`SessionControls`).
+                        .accessibilityAction { model.finish() }
                 } else {
                     Button("Skip This Step", action: model.next)
                 }
