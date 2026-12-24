@@ -9,8 +9,9 @@ import SwiftData
 /// instance, in this one), where the next save that changes the parent
 /// stores it, or is refused for it; a fetch of the parent mends the
 /// list. So a write rolled back fetches the parent of each row it
-/// inserted or deleted, and checks its rows of that kind after (the
-/// Journal guide, *Writes and reads*).
+/// inserted or deleted, and each row it changed that holds such rows,
+/// and checks its rows of that kind after (the Journal guide, *Writes
+/// and reads*).
 protocol ChildRow: PersistentModel {
     /// The model of the row that holds it.
     associatedtype Parent: PersistentModel
@@ -102,8 +103,8 @@ extension TimelineChord: ChildRow {
     static func rows(heldBy song: SongRecord) -> [TimelineChord] { song.timeline ?? [] }
 }
 
-/// The parent of a row a write inserted or deleted, read before the
-/// write is rolled back, and the fetch that mends it after.
+/// A parent of rows a write inserted, deleted or may have left, read
+/// before the write is rolled back, and the fetch that mends it after.
 @MainActor
 struct HeldParent {
     /// The parent's identity and the kind of row it holds: one fetch
@@ -121,7 +122,11 @@ struct HeldParent {
 
     /// The parent of `row`, read now.
     init<Row: ChildRow>(of row: Row) {
-        let parent = row.parent
+        self.init(row.parent, holding: Row.self)
+    }
+
+    /// `parent`, as the holder of its rows of `Row`'s kind.
+    init<Row: ChildRow>(_ parent: Row.Parent, holding _: Row.Type) {
         let id = parent.persistentModelID
         key = Key(parent: id, rows: ObjectIdentifier(Row.self))
         mend = { context in
@@ -140,19 +145,44 @@ struct HeldParent {
 
 extension Journal {
     /// The parent of each row the write under way inserted or deleted
-    /// (``ChildRow``), but a parent it inserted too, which its rollback
-    /// takes out whole. Read before the rollback: after it, a rolled-back
-    /// rating's link to its rep traps on macOS 27.0.x, and a row both
-    /// inserted and deleted is gone.
+    /// (``ChildRow``), and each row it changed that holds child rows, for
+    /// each kind it holds; but a parent it inserted too, which its
+    /// rollback takes out whole. Read before the rollback: after it, a
+    /// rolled-back rating's link to its rep traps on macOS 27.0.x.
     static func heldParents(ofRowsChangedIn context: ModelContext) -> [HeldParent] {
         let inserted = context.insertedModelsArray
         let insertedIDs = Set(inserted.map(\.persistentModelID))
         var parents: [HeldParent.Key: HeldParent] = [:]
-        for case let row as any ChildRow in inserted + context.deletedModelsArray {
-            let parent = HeldParent(of: row)
+        func hold(_ parent: HeldParent) {
             if !insertedIDs.contains(parent.key.parent) { parents[parent.key] = parent }
         }
+        for case let row as any ChildRow in inserted + context.deletedModelsArray {
+            hold(HeldParent(of: row))
+        }
+        // A row the write both inserted and deleted is in neither array
+        // once its changes are processed, as a save does; on macOS 27.0.1
+        // the rollback puts it back in its parent's list, and only the
+        // parent's change names it.
+        let kinds = childRowKinds
+        for model in context.changedModelsArray {
+            for kind in kinds {
+                if let parent = heldParent(model, holding: kind) { hold(parent) }
+            }
+        }
         return Array(parents.values)
+    }
+
+    /// `model` as the holder of `Row`'s kind of rows; nil when it holds
+    /// none.
+    private static func heldParent<Row: ChildRow>(
+        _ model: any PersistentModel, holding kind: Row.Type
+    ) -> HeldParent? {
+        (model as? Row.Parent).map { HeldParent($0, holding: kind) }
+    }
+
+    /// Each child row's kind, among the journal's models.
+    private static var childRowKinds: [any ChildRow.Type] {
+        models.compactMap { $0 as? any ChildRow.Type }
     }
 
     /// Each child row's link back to its parent, named as the shape
@@ -160,9 +190,7 @@ extension Journal {
     /// of such rows cascades.
     @_spi(JournalInvariants)
     public static var childRowLinks: [(link: String, cascades: Bool)] {
-        models.compactMap { model in
-            (model as? any ChildRow.Type).map { childRowLink(of: $0) }
-        }
+        childRowKinds.map { childRowLink(of: $0) }
     }
 
     /// `Row`'s link back to its parent, found in the schema by its key
