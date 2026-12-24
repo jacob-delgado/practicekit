@@ -175,7 +175,8 @@ check_licenses() {
 # components reads a NOTICE's bulleted lines, each one component's: at the
 # start of a line, "- <name> <version>", "- <name> (<note>)" or
 # "- <name> <version> (<note>)", where the name holds no comma, parenthesis
-# or "and", and the version starts with a digit. It prints
+# or "and", the version starts with a digit, and the note names no other
+# component: it holds no ", ", " and " or number after a space. It prints
 # "component<TAB><name>" for each, and "unreadable<TAB><number>: <line>" for
 # any other line that starts, indented or not, with a bullet (-, * or +):
 # one that lists two components, or ends where a list was wrapped onto the
@@ -197,6 +198,7 @@ components() {
         if (version !~ /^[0-9][0-9A-Za-z.+-]*$/) { unreadable(); next }
       }
       if (rest != "" && rest !~ /^[(][^()]*[)]$/) { unreadable(); next }
+      if (rest ~ /, | and | [0-9]/) { unreadable(); next }
       print "component\t" name
     }' "$1"
 }
