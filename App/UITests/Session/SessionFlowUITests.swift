@@ -271,7 +271,8 @@ final class SessionFlowUITests: UITestCase {
     }
 
     /// Tune isn't timed, so the session's time stands still on it: the
-    /// bar says why, never reading as stuck at "Session 0:00".
+    /// bar says why, never reading as stuck at "Session 0:00". Nor does
+    /// it count clean runs, as Tune has none to play.
     @MainActor
     func testTheBarSaysTuningIsntTimed() throws {
         // Arrange
@@ -286,6 +287,7 @@ final class SessionFlowUITests: UITestCase {
             barSays("Tuning, not timed", in: app).appears(within: 5),
             "the bar saying Tune isn't timed")
         XCTAssertFalse(barSays("Session 0:00", in: app).exists, "no clock standing still")
+        XCTAssertFalse(barSays("clean in a row", in: app).exists, "no count of clean runs")
     }
 
     /// The bar's element whose words hold `words`: its display is one
