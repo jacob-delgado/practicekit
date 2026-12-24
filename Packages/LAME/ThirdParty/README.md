@@ -44,10 +44,10 @@ the LGPL as the rest of LAME is (`NOTICE`). `fft.c` stays here as released,
 and only LAME's tests use it: `Tests/FFTComparison` builds it under other
 names, to check it and its replacement against the exact transform. LAME's
 `LICENSE` asks that changes to LAME go back to the LAME project under the
-LGPL: this one is published here, in this repository, under the LGPL. It
-isn't offered upstream, where a file for Apple's platforms alone would be of
-little use (the maintainer's decision, 2026-12-24). `Packages/LAME/CLAUDE.md`
-says how a later change is recorded.
+LGPL: this one is published here, in this repository, under the LGPL. Asked
+whether to offer it to the LAME project too, the maintainer chose to keep it
+here (2026-12-24). `Packages/LAME/CLAUDE.md` says how a later change is
+recorded.
 
 LAME's `configure` script was not run:
 `Packages/LAME/Config/config.h` is written by hand for macOS. Approved by the
