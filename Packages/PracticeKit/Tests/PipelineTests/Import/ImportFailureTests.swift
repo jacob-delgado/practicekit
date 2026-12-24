@@ -45,6 +45,28 @@ struct ImportFailureTests {
         )
     }
 
+    /// A file PracticeKit can never import says what to try instead, as
+    /// its row offers only Remove from List.
+    @Test(arguments: [
+        (
+            ImportFailure.unreadable,
+            "This file isn't audio PracticeKit can read. Try another copy of the song, such as "
+                + "one saved as M4A or MP3."
+        ),
+        (
+            .silent,
+            "This file has no sound in it. Check that it's the file you meant, or choose "
+                + "another."
+        ),
+    ])
+    func aFileThatCantBeImportedSaysWhatToTryInstead(failure: ImportFailure, sentence: String) {
+        // Act
+        let said = failure.explanation(naming: .importAgain)
+
+        // Assert
+        #expect(said == sentence)
+    }
+
     @Test(arguments: [
         ImportFailure.missing, .diskFull, .libraryGone, .modelUnavailable, .unexpected,
     ])

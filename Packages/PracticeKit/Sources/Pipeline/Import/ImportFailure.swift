@@ -92,8 +92,10 @@ public enum ImportFailure: Error, Equatable, Sendable {
             "PracticeKit can't import this kind of file. Choose a song file (M4A, MP3, WAV, FLAC or AIFF) or a video (MOV or MP4)."
         case .protected:
             "This song is protected, as songs from Apple Music are, so PracticeKit can't read it. Import a copy you own, such as an MP3 or a song bought from the iTunes Store."
-        case .unreadable: "This file isn't audio PracticeKit can read."
-        case .silent: "This file has no sound in it."
+        case .unreadable:
+            "This file isn't audio PracticeKit can read. Try another copy of the song, such as one saved as M4A or MP3."
+        case .silent:
+            "This file has no sound in it. Check that it's the file you meant, or choose another."
         case .missing, .diskFull, .libraryGone, .songInTheTrash, .songGone, .modelUnavailable,
             .unexpected:
             nil
