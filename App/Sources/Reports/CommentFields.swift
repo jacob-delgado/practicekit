@@ -13,13 +13,14 @@ struct CommentEditor: View {
 
     var body: some View {
         TextEditor(text: $text)
+            .font(.body)
             .frame(minHeight: 48)
             .overlay(alignment: .topLeading) {
                 if text.isEmpty {
                     Text(prompt)
+                        .font(.body)
                         .foregroundStyle(.placeholder)
-                        .padding(.horizontal, 7)
-                        .padding(.vertical, 5)
+                        .padding(.leading, 5)
                         .allowsHitTesting(false)
                         // The comment's name says what it's for.
                         .accessibilityHidden(true)
