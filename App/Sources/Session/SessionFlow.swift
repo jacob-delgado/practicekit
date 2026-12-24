@@ -146,3 +146,12 @@ extension SessionFlow {
         return flow
     }
 }
+
+extension SessionModel {
+    /// Shows the session as `seconds` from now, as its clock would run to
+    /// without the chime a tick plays as a step's time is up: a step past
+    /// its time, as previews show it.
+    func showForPreview(secondsOn seconds: TimeInterval) {
+        now = .now + seconds
+    }
+}

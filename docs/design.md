@@ -223,7 +223,9 @@ Two strips stay visible on every screen, and the bar holds the click:
    next ("Chorus coming: B, Crunch"), **Guitar** volume with a live input
    meter (green, yellow when too hot), **Song** volume (a quiet and a loud
    speaker at the slider's ends, as the system's volume has), *Tuner*,
-   *Rig on/off*.
+   *Rig on/off*; where the bar has no room for them with the rig's name
+   whole, and in a session always, a guitars button that opens them (2,
+   below).
 2. **Player and session bar** (iTunes-style): back to loop start, play/pause,
    stop; a display with the song or current step ("Step 2 of 7: Cold run",
    just "Cold run" where that doesn't fit, and the session's time and the
@@ -252,27 +254,98 @@ Two strips stay visible on every screen, and the bar holds the click:
    session it adds *Pause/Resume* for the session
    timer, *Stop*, *‹ Previous*, *Next ›* and *Focus*.
    Where the bar is narrow, its parts give way in turn. The click goes
-   first, down to its button (3, below). Then, in a session, each of the
+   first, down to its button, or in a step with a tempo of its own to
+   that tempo between − and + (3, below). Then, in a session, each of the
    display's two lines takes its longest form that fits, on its own: the
    title whole ("Step 2 of 7: Cold run") or the step's name alone ("Cold
    run"), the clock whole or the step's time alone ("Step 4:00"). The
-   display is as wide as the wider of them, and the room it doesn't need
-   goes back to the click. The buttons give up their words only where
-   even the shorter lines don't fit, and only as far as they need:
-   *Stop*'s first, its icon understood everywhere; *Finish and Save*, on
-   the last step, as *Finish*; then *Next Step*'s, as it is the step's
-   main action. Last, the lines are cut at their tails. Until then the
-   display is read whole: each line on one line, and each figure on its
-   two lines, never wrapped further or hyphenated, as the step's name
-   and clock are what a person in a session reads most. Each button
-   keeps its name for VoiceOver and its help tag. Room left over sits
-   between the click and the display, so the session's controls keep to
-   the bar's end. The transport and the song's volume never give way,
-   the volume being the person's own control, which hiding at one width
-   would surprise. Without a session, the click comes before a song's
-   long name, which the display cuts short past 160 points.
+   step's time is laid out as wide as when it runs past ("−0:12"), so a
+   step running over widens nothing. The display is as wide as the wider
+   of its lines, and the room it doesn't need goes back to the click. In
+   a session the bar's forms are decided by the window's width and the
+   session's fixed facts (a song beside it, the rig on or off), never by
+   the step: stepping never moves a control under the pointer or turns
+   one from one form to another, though the steps' displays differ in
+   width (a longer name, a step's own tempo). *Next Step*, and on the
+   last step *Finish and Save* in its place, are one width in each form,
+   the wider of the two, so *Stop*, *‹ Previous*, *Pause* and *Focus*
+   keep their places on the last step too. As *Finish* comes under the
+   pointer where *Next Step* was, the second click of a double-click, as
+   the Mac counts them, doesn't finish the session, so a double-click on
+   *Next Step* on the step before the last never does; Session › *Finish
+   and Save*, and VoiceOver's or Voice Control's press, aren't clicks.
+   Each form shows from the narrowest window where every kind of step
+   fits it, and in a narrower one gives way on every step at once, in
+   this order. First the song's volume gives way to a speaker button, as
+   a narrow Mac window collapses a slider: one click away, not hidden,
+   and set once, where the session's buttons are read on every step.
+   It's a slider from 1051 points, or 1157 with the rig on, where every
+   step fits it beside the buttons' words (a scale step's own tempo is
+   the widest). Then the buttons give up their words: *Stop*'s below 950
+   points (1056 with the rig on), its icon understood everywhere; then
+   *Next Step*'s, as it is the step's main action, below 913 points
+   (1019), where on the last step *Finish and Save* is *Finish*.
+   *Finish* keeps its word at every width, never a lone checkmark, which
+   is too unclear for a novice's way out of a session. Then, with the
+   rig on, the guitar's level beside the rig's button, below 960 points:
+   a glance that the guitar is coming in, still a click away under the
+   rig's button. Then the title is cut at its tail, as the page above
+   shows it whole; the clock never is. Until then the display is read
+   whole: each line on one line, and each figure on its two lines, never
+   wrapped further or hyphenated, as the step's name and clock are what
+   a person in a session reads most. Last, a step's own tempo gives way
+   to the click's button, below 854 points (912 with the rig on): it
+   outlasts the level and the title, as it is the step's exercise,
+   raised after clean runs. A step with a tempo has a short title,
+   narrower than its clock, so cutting it frees no room, and the tempo
+   goes where it would with the title whole. Below it, the button says
+   the step's tempo ("Click off: this step plays at 80 BPM"), as does
+   the display's "Click at 80 BPM", and Playback's ⌃⌘↓ and ⌃⌘↑ change
+   it. This supersedes "− 80 +" in the smallest window (760 points):
+   *Next Step* as wide as *Finish* on every step, and the clock laid out
+   as past its time, take some 55 points of every step's room, and
+   controls that never move under the pointer outrank the tempo's − and
+   - there. Each button keeps its name for VoiceOver and its help tag.
+   In a session with a song, a step that doesn't open it (*Tune*, a
+   scale) keeps the song's volume too, dimmed at the level the song
+   plays at, its track drawn, so nothing beside it moves; a popover it
+   had open closes as the step changes, which can close the song under
+   it. Room left over sits between the click and the display, so the
+   session's controls keep to the bar's end, or with the rig on to the
+   rig's button there. The rest of the transport never gives way.
+   Without a session the song's volume gives way where the display
+   doesn't fit beside it. Its waves say how loud the song is (none, with
+   a slash, wherever it reads 0%), the speaker as wide whatever its
+   waves; VoiceOver hears "Song Volume" and the level; and it opens the
+   slider in a popover, which takes the arrow keys as it opens (a Mac's
+   slider takes keys only with Keyboard navigation on), and Escape
+   closes. Playback › *Song Quieter* and *Song Louder* (⌘↓, ⌘↑, as the
+   Mac's music players turn theirs) do what the arrows do, from any
+   screen, as Space and Return, which play and mark runs, never reach
+   the button. Each press is 5%, onto whole 5%s: from 82%, 80% or 85%.
+   Without a session, the click, the song's volume and then the rig's
+   controls give way before a song's long name, which the display cuts
+   short past 160 points: the rig on with no session is a person playing
+   along, its level and Stop at hand. The rig, while it is on, sits
+   between the display and *Start a Session…*, its controls whole, never
+   its name cut ("Ri…"), or where they don't fit a guitars button, named
+   for the rig, which opens them in a popover, *Rig*, which Escape
+   closes, its first control focused as it opens where Keyboard
+   navigation is on. In a session it sits at the bar's end, after the
+   session's controls, always that button, with the guitar's level
+   beside it from 960 points (above). In a fixed place on every step, it
+   never moves, and nor does *Next Step*'s edge beside it, which the hand
+   reaches for most; the session is driven by ⌘→, Return and Delete, so
+   *Next Step* not being the bar's last costs little. The next section's
+   rig ("Chorus coming: B, Crunch") shows over the bar's end: out of a
+   session cut short rather than over the display, and in one whole,
+   from the rig's button over the session's buttons beside it, as the
+   button alone has no room for it.
 3. **The click**, in the same bar: *Start the Click* (⌘K, also in the
-   Playback menu, with *Click Slower*, *Click Faster* and *Tap Tempo*),
+   Playback menu, with *Click Slower* (⌃⌘↓), *Click Faster* (⌃⌘↑) and
+   *Tap Tempo*, so a step's tempo changes from the keyboard or a pedal
+   whatever room the bar leaves the click; in a text field the keys are
+   the field's),
    *Click Slower* and *Click Faster* by 5 BPM ("Click 5 BPM slower", or
    where they go when that isn't 5 away: "Click faster, to 30 BPM" from a
    song's 23), disabled in the bar and the menu at the slowest and fastest tempo a
@@ -304,8 +377,12 @@ Two strips stay visible on every screen, and the bar holds the click:
    tempo is its exercise; and those, leaving the button. Each form is
    as wide as three digits, so a tempo from 95 to 100 never takes the
    room that keeps the click in its form, and ⌘K never moves + under
-   the pointer. − and + say the tempo they leave to VoiceOver ("85
-   BPM"), so a press is heard. VoiceOver hears the tempo's
+   the pointer. In a step with a tempo of its own, "− 80 +" stays until
+   the display's longer lines, the song's volume, the session's buttons'
+   words and the rig's level have given way and the title is cut, and
+   goes last, by the window's width, on every step at once (2, above).
+   − and + say the tempo they leave to VoiceOver ("85 BPM"), so a press
+   is heard. VoiceOver hears the tempo's
    whole wording however short it shows; where it doesn't show, the
    button says it, to VoiceOver and in its help tag, with what to know
    of it ("Step's click at pause: 80 BPM"), which nothing else in the

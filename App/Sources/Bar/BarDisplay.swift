@@ -8,8 +8,8 @@ struct BarDisplay: View {
     let player: PlayerModel?
     let session: SessionModel?
     @Environment(MetronomeModel.self) private var metronome
-    /// How far a session's bar has given way: only at its last are the
-    /// step's title and clock cut at their tails.
+    /// How far a session's bar has given way: only at its last is the
+    /// step's title cut at its tail, never its clock.
     var fit = BarFit.whole
 
     var body: some View {
@@ -70,13 +70,13 @@ struct BarDisplay: View {
 
     /// In a session the step's title whole, "Step 2 of 6: Cold run", or
     /// the step's name alone, never cut until the bar has nothing else
-    /// to give (``BarFit/linesCut``).
+    /// to give (``BarFit/titleCut``).
     @ViewBuilder
     private var titleLine: some View {
         if session != nil {
             ViewThatFits(in: .horizontal) {
                 Text(title)
-                if fit >= .linesCut {
+                if fit >= .titleCut {
                     Text(shortTitle)
                 } else {
                     Text(shortTitle).fixedSize()
@@ -125,12 +125,11 @@ struct BarDisplay: View {
             // "Session 0:01… 4:59", which reads as a range.
             let countdown = StepCountdown(
                 remaining: session.stepRemaining, mayRunOver: session.stepMayRunOver)
+            // Laid out as past the step's time, "−0:00", whether it is or
+            // not, so a step running over widens nothing around it.
+            let overTime = "−" + StepsPanel.clock(abs(session.stepRemaining))
             let steadyCountdown = countdown.fixedSize()
-                .laidOut(as: Text(Self.steady(countdown.text)).monospacedDigit())
-            let stepAlone = HStack(spacing: 4) {
-                Text("Step")
-                steadyCountdown
-            }
+                .laidOut(as: Text(Self.steady(overTime)).monospacedDigit())
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 4) {
                     let clock = StepsPanel.clock(session.elapsed)
@@ -139,11 +138,11 @@ struct BarDisplay: View {
                         steadyAs: Text("Session \(Self.steady(clock)), step"))
                     steadyCountdown
                 }
-                if fit >= .linesCut {
-                    stepAlone
-                } else {
-                    stepAlone.fixedSize()
+                HStack(spacing: 4) {
+                    Text("Step")
+                    steadyCountdown
                 }
+                .fixedSize()
             }
         } else if let player, player.durationSeconds > 0 {
             let position = WaveformView.clock(player.positionSeconds)

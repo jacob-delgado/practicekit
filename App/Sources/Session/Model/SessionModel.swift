@@ -55,7 +55,7 @@ final class SessionModel {
     /// (SessionModel+Ending, +Help), which Swift's private can't span.
     var run: SessionRun
     /// The moment the views show the session at, advanced each second;
-    /// set only by the model's own files, as `run` is.
+    /// set only by the model's own files, as `run` is, and by a preview.
     var now: Date
     /// Today's goals met and set, for the summary; nil on a day with none.
     /// Read as the summary draws, after the session's end has checked off

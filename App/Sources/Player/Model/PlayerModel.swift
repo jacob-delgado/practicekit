@@ -232,8 +232,21 @@ final class PlayerModel {
         }
     }
 
-    private static var savedSongVolume: Float {
+    /// The song's volume kept from song to song, which the next song
+    /// opens at.
+    static var savedSongVolume: Float {
         AppSettings.store.object(forKey: AppSettings.songVolume) as? Float ?? 1
+    }
+
+    /// Song Louder or Song Quieter, 5% a press onto whole 5%s.
+    func nudgeSongVolume(_ nudge: VolumeNudge) {
+        songVolume = nudge.volume(from: songVolume)
+    }
+
+    /// Whether Song Louder or Song Quieter moves the volume: not at full
+    /// volume or silence, where its menu item is disabled.
+    func canNudgeSongVolume(_ nudge: VolumeNudge) -> Bool {
+        nudge.volume(from: songVolume) != songVolume
     }
 
     /// The click's bar: its beats, so the click accents the first, and
