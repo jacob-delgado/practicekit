@@ -3,10 +3,21 @@ import XCTest
 /// The scale step's gate, passed part by part or marked known, and what
 /// it says of when a passed scale comes back (`ScaleReviewUITests`).
 final class ScaleStepUITests: UITestCase {
+    /// The click in `bar` saying `words`: its tempo, or where the bar has
+    /// no room for that, its button, which says the tempo in its place.
+    @MainActor
+    private func click(in bar: XCUIElement, saying words: String) -> XCUIElement {
+        bar.buttons.matching(
+            NSPredicate(format: "label CONTAINS[c] %@ OR value CONTAINS[c] %@", words, words)
+        ).firstMatch
+    }
+
     @MainActor
     func testTheCoachPassesTheScalesGatePartByPart() throws {
-        // Arrange: the scale step, its first part at 80 BPM
-        let app = FixtureLibrary(songs: ["Song A"]).launch()
+        // Arrange: the scale step, its first part at 80 BPM, in a window
+        // whose bar has room for the click's tempo beside − and +
+        let app = FixtureLibrary(songs: ["Song A"], screen: FixtureLibrary.screenAsWideAsCIs)
+            .launch()
         app.startSession(song: nil, drills: ["Scale"])
         XCTAssertTrue(app.staticTexts["A minor pentatonic"].appears(within: 5))
         let first = app.descendants(matching: .any)[
@@ -39,7 +50,9 @@ final class ScaleStepUITests: UITestCase {
             app.descendants(matching: .any)[
                 "Passed today: Up and down, one note per click at 80 BPM."
             ].exists)
-        XCTAssertTrue(app.groups["PlayerBar"].buttons["Click: 60 BPM"].exists)
+        XCTAssertTrue(
+            click(in: app.groups["PlayerBar"], saying: "Click: 60 BPM").exists,
+            "the click at the part's 60")
 
         // Act: five more for it, then five with eyes closed
         for _ in 0..<10 { app.typeKey(.return, modifierFlags: []) }
@@ -117,16 +130,19 @@ final class ScaleStepUITests: UITestCase {
     @MainActor
     func testACleanRunUnderThePartsTempoHoldsTheCount() throws {
         // Arrange: the scale step, three clean at 80, then the click
-        // slowed to 70
-        let app = FixtureLibrary(songs: ["Song A"]).launch()
+        // slowed to 70, in a window whose bar has room for its tempo
+        let app = FixtureLibrary(songs: ["Song A"], screen: FixtureLibrary.screenAsWideAsCIs)
+            .launch()
         app.startSession(song: nil, drills: ["Scale"])
         XCTAssertTrue(app.staticTexts["A minor pentatonic"].appears(within: 5))
         for _ in 0..<3 { app.typeKey(.return, modifierFlags: []) }
         let bar = app.groups["PlayerBar"]
-        XCTAssertTrue(bar.buttons["Click: 80 BPM"].appears(within: 5))
+        XCTAssertTrue(
+            click(in: bar, saying: "Click: 80 BPM").appears(within: 5), "the click at 80")
         bar.buttons["Click Slower"].click()
         bar.buttons["Click Slower"].click()
-        XCTAssertTrue(bar.buttons["Click: 70 BPM"].appears(within: 5))
+        XCTAssertTrue(
+            click(in: bar, saying: "Click: 70 BPM").appears(within: 5), "the click at 70")
 
         // Act
         app.typeKey(.return, modifierFlags: [])

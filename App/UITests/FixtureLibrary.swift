@@ -38,6 +38,11 @@ struct FixtureLibrary {
     /// never below the main window's minimum (760 by 560), so a small
     /// screen gives the smallest window a 13-inch laptop could show.
     var screen = "1024x743"
+    /// The screen for a window as wide as CI's 1024-by-768 display
+    /// allows, 1024 points, so a run on a bigger display lays the bar out
+    /// as CI does: a wider screen opens the window at 1200 here and 1024
+    /// there, and a bar that fit only here passed here and failed there.
+    static let screenAsWideAsCIs = "1138x826"
     /// The click's tempo, as a person sets it, if not 100 BPM. Its
     /// Faster and Slower keep a test of their own
     /// (`ClickUITests.testFasterSlowerAndTheMetronomeWindow`).
