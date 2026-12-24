@@ -79,7 +79,6 @@ struct PracticeKitApp: App {
         .onChange(of: libraryFolder) { host.libraryChanged() }
         .commands {
             UpdateCommands(updates: updates)
-            QuitCommand()
             // First after New Window, before the library's commands.
             PeopleCommands(people: host.opened?.people)
             LibraryCommands(

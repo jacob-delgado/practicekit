@@ -31,12 +31,8 @@ struct ExportSheet: View {
             Group {
                 switch model.run.mode {
                 case .choosing: choices
-                case .exporting(let progress):
-                    progressView(progress, saying: "Exporting \(progress.song)…")
-                case .stopping(let progress):
-                    progressView(progress, saying: "Stopping after this mix…")
-                case .stoppingToQuit(let progress):
-                    progressView(progress, saying: ExportModel.stoppingToQuit)
+                case .exporting(let progress): progressView(progress)
+                case .stopping(let progress): progressView(progress, stopping: true)
                 case .finished(let report, let mixes):
                     ExportFinishedView(report: report, mixes: mixes)
                 }
@@ -173,10 +169,13 @@ struct ExportSheet: View {
         return model.plan?.makesNothing ?? false
     }
 
-    /// The export's bar, under what it is doing.
-    private func progressView(_ progress: ExportRun.Progress, saying what: String) -> some View {
+    private func progressView(
+        _ progress: ExportRun.Progress, stopping: Bool = false
+    )
+        -> some View
+    {
         VStack(alignment: .leading, spacing: 8) {
-            Text(what)
+            Text(stopping ? "Stopping after this mix…" : "Exporting \(progress.song)…")
                 .fixedSize(horizontal: false, vertical: true)
             // One bar for the whole export, never one that refills for
             // each song and so seems to go backwards.
@@ -219,14 +218,14 @@ struct ExportSheet: View {
             case .exporting:
                 Button("Stop", role: .cancel) { model.stop() }
                     .keyboardShortcut(.cancelAction)
-            case .stopping, .stoppingToQuit:
+            case .stopping:
                 Button("Stop", role: .cancel) {}
                     .keyboardShortcut(.cancelAction)
                     .disabled(true)
             case .finished(_, .ofSongs(.copying)):
                 Button("Stop", role: .cancel) { model.stop() }
                     .keyboardShortcut(.cancelAction)
-            case .finished(_, .ofSongs(.stopping)), .finished(_, .ofSongs(.stoppingToQuit)):
+            case .finished(_, .ofSongs(.stopping)):
                 Button("Stop", role: .cancel) {}
                     .keyboardShortcut(.cancelAction)
                     .disabled(true)
@@ -341,16 +340,6 @@ struct ExportSheet: View {
     ExportSheet(
         model: .preview(
             .stopping(
-                .init(
-                    song: PreviewLibrary.typicalSong.name, songNumber: 2, songCount: 14, done: 3,
-                    total: 8, madeBefore: 8, mixCount: 112))),
-        selected: nil, listing: .listed(PreviewLibrary.songs))
-}
-
-#Preview("Stopping for PracticeKit to quit") {
-    ExportSheet(
-        model: .preview(
-            .stoppingToQuit(
                 .init(
                     song: PreviewLibrary.typicalSong.name, songNumber: 2, songCount: 14, done: 3,
                     total: 8, madeBefore: 8, mixCount: 112))),

@@ -237,12 +237,11 @@ The machines:
 - **The export sheet and its run** (`Export/ExportRun.swift`): whether the
   Export Practice Mixes sheet is open, and its mode: `choosing`,
   `exporting(progress)`, `stopping(progress)` until the mix in hand is
-  made, `stoppingToQuit(progress)` likewise, for PracticeKit to quit, or
-  `finished(report, mixes:)`, kept as it was while closed, so
+  made, or `finished(report, mixes:)`, kept as it was while closed, so
   the sheet doesn't change as it slides away. Each transition switches
   over every mode. A many-song export's end copies its mixes into one
   folder (`ExportRun.Mixes.ofSongs`, `MixesCopy`): not copied, copying,
-  stopping, stopping to quit, copied, and again; the sheet stays open
+  stopping, copied, and again; the sheet stays open
   while it copies.
   An end where songs failed, or that Stop ended, offers Export Again
   (`offersExportAgain`, `startAgain`): the songs that failed, the one
@@ -258,17 +257,15 @@ The machines:
   sheet's buttons (the
   app reports a refusal with `Mistake.report`); opening it while an
   export runs shows the export, and a song reached, mixes counted or an
-  end with none running change nothing. Quit meets the sheet before
-  anything else (`atQuit`), as AppKit refuses Quit under a sheet: on the
-  choices or an end it closes; an export or a copy of its mixes running
-  is asked about (`asks(.export)`, `asks(.copy)`); one stopping is
-  stopped asking nothing (`stops`), as the person stopped it. Stopped
-  for Quit (`stopToQuit()`), it ends as Stop's does, then closes the
-  sheet, and Quit asked again changes nothing (`waits`). Stop and
-  Quit's stop are commands that Stop's button and `atQuit` rule out
-  with nothing to stop, so they're refused then (`nothingToStop`), and
-  the app reports it, as it does Export's. Tests:
-  `ExportRunTests`, `ExportRunCopyTests`, `ExportStopToQuitTests`.
+  end with none running change nothing. While an export or a copy of
+  its mixes runs or stops (`isWorking`), the sheet can't close, and it
+  refuses Quit, as a sheet does on a Mac: ⌘Q, the Dock's Quit and a
+  logout beep, unasked, and the work goes on. On the choices or an end,
+  Quit closes the sheet and goes on, losing nothing, as the mixes are
+  on disk. Stop is a command that Stop's button rules out with nothing
+  to stop, so it's refused then (`nothingToStop`), and the app reports
+  it, as it does Export's. Tests: `ExportRunTests`,
+  `ExportRunCopyTests`.
 - **`ExportRunner`: a window's export.** Holds the run and its task:
   the songs in order, each with its options adapted to its tuning, a
   song's failure listed while the rest go on, Stop, and where the mixes
@@ -285,5 +282,5 @@ The machines:
   choices, the count of what they make, and the sheet's buttons. Tests:
   `ExportRunnerTests`, `ExportFailureTests`, `ExportAgainTests`,
   `MixesCopyTests`, `MixesCopyNeverReplacesTests`, `MadeMixesOfferTests`;
-  UI tests: `ExportUITests`,
-  `ExportQuitUITests`.
+  UI tests: `ExportUITests`, and
+  `QuitUITests` for Quit meeting the sheet.

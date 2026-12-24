@@ -3,7 +3,9 @@ import SwiftUI
 
 /// The window's Export Practice Mixes sheet. With no song that can play,
 /// its Import Songs… closes it, then opens the panel to choose songs once
-/// it has gone, as a window shows one sheet at a time.
+/// it has gone, as a window shows one sheet at a time. While its export,
+/// or a copy of its mixes, works, it refuses Quit, as a sheet does on a
+/// Mac; on its choices, or once the work has ended, Quit closes it.
 struct PresentsExport: ViewModifier {
     @Bindable var exports: ExportModel
     let selected: Song?
@@ -18,6 +20,7 @@ struct PresentsExport: ViewModifier {
                 choosesFilesOnceClosed = true
                 exports.close()
             }
+            .presentationPreventsAppTermination(exports.run.isWorking)
         }
     }
 

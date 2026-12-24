@@ -126,18 +126,6 @@ public final class ExportRunner {
         copyWork?.cancel()
     }
 
-    /// Quit: the export, or the copy of its mixes, running or stopping
-    /// ends once the mix in hand is made or copied, and then the sheet
-    /// closes, for PracticeKit to quit (``ExportRun/stopToQuit()``).
-    /// Returns the work to wait for. Refused with none running or
-    /// stopping.
-    public func stopToQuit() throws(ExportRun.Refusal) -> Task<Void, Never>? {
-        try run.stopToQuit()
-        work?.cancel()
-        copyWork?.cancel()
-        return work ?? copyWork
-    }
-
     /// Closes the sheet, by Cancel or Done; refused while an export runs
     /// or stops.
     public func close() throws(ExportRun.Refusal) {

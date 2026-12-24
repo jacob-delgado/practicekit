@@ -122,7 +122,7 @@ struct FixtureLibrary {
         /// export is the app's own; nothing is written.
         case export = "held"
         /// A copy of many songs' mixes, its sheet open on it running from
-        /// launch, with nothing copied: for Quit's question about it.
+        /// launch, with nothing copied: for Quit to meet.
         case copy = "copying"
     }
 
