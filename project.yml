@@ -56,7 +56,7 @@ targets:
           - "**/*.md"
       # NOTICE, and the license texts it names at the paths it gives, in
       # Contents/Resources/Licenses: LAME's LGPL and the MIT License ask
-      # that they go with every copy.
+      # that they go with every copy (scripts/check-release-app.sh checks).
       - path: NOTICE
         buildPhase:
           copyFiles:
