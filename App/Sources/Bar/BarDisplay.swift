@@ -17,9 +17,7 @@ struct BarDisplay: View {
             lines
             Figure(value: tempo.value, unit: "BPM", spoken: tempo.spoken)
             Figure(value: key, unit: "key")
-            // Tune has no runs to count: "0 of 5 in a row" there asked a
-            // novice to do something five times.
-            if let session, session.kinds[session.index] != .tune {
+            if let session, session.step.countsReps {
                 count(session)
             }
         }

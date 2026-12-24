@@ -290,6 +290,26 @@ final class SessionFlowUITests: UITestCase {
         XCTAssertFalse(barSays("clean in a row", in: app).exists, "no count of clean runs")
     }
 
+    /// The bar counts clean runs only on a step that counts them: Hear it
+    /// first is a listen, with no runs to count.
+    @MainActor
+    func testTheBarCountsNoCleanRunsOnHearItFirst() throws {
+        // Arrange: a session with Song A, on Tune
+        let app = FixtureLibrary(songs: ["Song A"]).launch()
+        app.startSession("10 min", song: "Song A")
+        XCTAssertTrue(app.buttons["I'll Use My Own Tuner"].appears(within: 10), "on Tune")
+
+        // Act
+        app.typeKey(.rightArrow, modifierFlags: .command)
+
+        // Assert
+        XCTAssertTrue(
+            barSays("Step 2 of", in: app).appears(within: 5)
+                && barSays("Hear it first", in: app).exists,
+            "on Hear it first")
+        XCTAssertFalse(barSays("clean in a row", in: app).exists, "no count of clean runs")
+    }
+
     /// The bar's element whose words hold `words`: its display is one
     /// element, which VoiceOver hears whole.
     @MainActor
