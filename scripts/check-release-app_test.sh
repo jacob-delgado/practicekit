@@ -103,6 +103,8 @@ no_credits="$(app no-credits linked LAME)"
 rm "${no_credits}/Contents/Resources/Credits.html"
 short_credits="$(app short-credits linked LAME)"
 echo "<p>LAME and Kit.</p>" >"${short_credits}/Contents/Resources/Credits.html"
+wrapped_credits="$(app wrapped-credits linked LAME)"
+printf '<p>LAME, Kit and Other\n  Kit.</p>\n' >"${wrapped_credits}/Contents/Resources/Credits.html"
 nothing_listed="$(app nothing-listed linked LAME)"
 printf '%s\n' "LAME: Licenses/LAME/COPYING" "Kit: Licenses/Kit/LICENSE" \
   >"${nothing_listed}/Contents/Resources/Licenses/NOTICE"
@@ -180,6 +182,7 @@ expect_output fail "no Credits.html" "no Credits.html in Contents/Resources" "${
 expect_output fail "credits that leave out a component NOTICE lists" \
   "the About window's credits (Credits.html) don't name Other Kit, which the NOTICE lists" \
   "${script}" "${short_credits}"
+expect_exit pass "credits that wrap a name onto the next line" "${script}" "${wrapped_credits}"
 expect_output fail "a NOTICE listing no component" "the NOTICE lists no component" \
   "${script}" "${nothing_listed}"
 for listing in three-names wrapped-pair tab-bullet star-bullet indented-bullet; do

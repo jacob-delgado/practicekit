@@ -205,18 +205,20 @@ components() {
 # component the NOTICE lists, or whose NOTICE has a bulleted line that
 # isn't one component's.
 check_credits() {
-  local notice="${resources}/Licenses/NOTICE" credits="${resources}/Credits.html" kind value listed=0
+  local notice="${resources}/Licenses/NOTICE" credits="${resources}/Credits.html" words kind value listed=0
   [[ -s "${notice}" ]] || return 0
   if [[ ! -s "${credits}" ]]; then
     refuse "no Credits.html in Contents/Resources, so the About window names no component"
     return 0
   fi
+  # As the window shows it: a name wrapped onto the next line is one name.
+  words="$(tr -s '[:space:]' ' ' <"${credits}")"
   while IFS=$'\t' read -r kind value; do
     if [[ "${kind}" == unreadable ]]; then
       refuse "NOTICE's line ${value%%: *} can't be read as one component, '- <name> <version>' or '- <name> (<note>)': ${value#*: }"
       continue
     fi
-    if ! grep -q -F -- "${value}" "${credits}"; then
+    if [[ "${words}" != *"${value}"* ]]; then
       refuse "the About window's credits (Credits.html) don't name ${value}, which the NOTICE lists"
     fi
     listed=$((listed + 1))
