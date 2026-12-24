@@ -211,8 +211,12 @@ maps the rest.
   `insertedModelsArray` and `deletedModelsArray` before
   `context.rollback()`, as a rolled-back rating's link to its rep traps
   after, and fetches each by its id after. The deletes' parents are
-  fetched as well, should a rollback leave a list short in hand; it is the journal's only rollback, and a parent it can't fetch
-  closes the journal. Nothing else held on CI's 27.0.1: deleting the
+  fetched as well, should a rollback leave a list short in hand. It is
+  the journal's only rollback, and a parent it can't fetch closes the
+  journal. So does one the fetch didn't mend: SwiftData documents no
+  mend, so after each fetch the rollback checks that it returned the
+  parent in hand, whose rows of that kind are all saved ones
+  (`HeldParent`). Nothing else held on CI's 27.0.1: deleting the
   inserts first, `processPendingChanges()`, a second rollback,
   `model(for:)` and a fetch of the rows all left them. A model linked
   back so is a `ChildRow` (*The schema*), and a reader walks its
