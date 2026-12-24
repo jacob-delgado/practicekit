@@ -54,6 +54,30 @@ struct KeptStepWordsTests {
         #expect(detail == kept.words)
     }
 
+    /// A kept step with nothing played or timed in it, whose coach counts
+    /// runs, wasn't played, as Session Saved says of a cold run not
+    /// played: the step may have been skipped because its song couldn't
+    /// play, and "done" would read as work done.
+    @Test(arguments: [StepKind.warmUp, .scale, .song, .chordChanges, .review, .eyesClosed])
+    func aStepThatCountsRunsWithNoneSaysNotPlayed(_ kind: StepKind) {
+        // Act
+        let line = kind.lineWithNothingPlayed
+
+        // Assert
+        #expect(line == "not played")
+    }
+
+    /// A kept step whose coach counts no runs (tuning, a listen, a break)
+    /// was done by being there.
+    @Test(arguments: [StepKind.tune, .hearIt, .rest])
+    func aStepThatCountsNoRunsSaysDone(_ kind: StepKind) {
+        // Act
+        let line = kind.lineWithNothingPlayed
+
+        // Assert
+        #expect(line == "done")
+    }
+
     /// A scale step that kept no scale, as one whose scale was changed
     /// after it had runs, says only that it was a scale step.
     @Test func aScaleStepWithNoScaleKeptSaysNoMore() {

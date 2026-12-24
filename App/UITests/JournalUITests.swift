@@ -112,7 +112,10 @@ final class JournalUITests: UITestCase {
     /// The calendar marks today's cell, and only today's, with its short
     /// practice, and clicking a day with practice opens it. Which day is
     /// today, gone or to come, and what its mark says, is JournalDayTests';
-    /// the cells showing it is the calendar's glue.
+    /// the cells showing it is the calendar's glue. Along the way, the
+    /// session's song step, finished with no run, reads "not played", not
+    /// "done": the only check of the day's step lines reading
+    /// `StepKind.lineWithNothingPlayed`, which `KeptStepWordsTests` pins.
     @MainActor
     func testClickingADayWithPracticeOpensIt() throws {
         // Arrange: one finished session today
@@ -146,6 +149,7 @@ final class JournalUITests: UITestCase {
         let opened = app.disclosureTriangles.matching(NSPredicate(format: "value == 1")).firstMatch
         XCTAssertTrue(opened.appears(within: 5))
         XCTAssertFalse(cell.label.hasSuffix("lesson day"))
+        XCTAssertTrue(app.staticTexts["Song, Song A: not played"].exists, "no run, not played")
     }
 
     /// Previous Month clicked twice in a row goes back two months: the
