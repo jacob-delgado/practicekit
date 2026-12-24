@@ -3205,7 +3205,10 @@ suggestion the user takes is recorded.
   which exports the songs that failed again, as they are now in the
   library, with the same choices, once the cause is put right, making
   only the mixes they still miss (a song gone from the library since is
-  said gone, as above, and not exported);
+  said gone, as above, and not exported), and, after *Stop*, where it
+  is offered too, the song stopped in hand and those never reached, in
+  order; with "Replace mixes already made" on, it keeps the mixes this
+  export made, by name, and replaces only those made before;
   Show in Finder is offered only where there are mixes to show: one
   song's, its mixes folder. Many songs' mixes are each in their own
   song's folder in the library, which Finder can't show together, so
@@ -3240,7 +3243,11 @@ suggestion the user takes is recorded.
   and Night Drive, 3 files there already had mixes' names. They were
   kept, and the new mixes copied beside them, their names ending in a
   number. To send only this export's mixes, click Copy Mixes To… and
-  choose an empty folder."), and a song whose mixes couldn't be copied with why
+  choose an empty folder."), the songs a stopped export never reached,
+  left out, as their mixes weren't made, up to three named ("Low Tide
+  wasn't exported, as the export was stopped, so its mixes weren't
+  copied. Click Export Again, then Copy Mixes To… again."), and a song
+  whose mixes couldn't be copied with why
   and what to do ("The mixes of Harbor Road couldn't be copied, as its
   folder in “Practice Mixes” can't be changed. Unlock it in Finder, or
   click Copy Mixes To… and choose another folder."; a full disk ends

@@ -17,7 +17,8 @@ struct ExportFailureTests {
         (SongExporter.Failure.songChanged, .songChanged(.noneMade)),
         (
             SongExporter.Interrupted(
-                done: 3, kept: 3, total: 8, cause: CocoaError(.fileWriteOutOfSpace)),
+                done: 3, kept: (1...3).map { URL(filePath: "/mixes/\($0).flac") }, total: 8,
+                cause: CocoaError(.fileWriteOutOfSpace)),
             .diskFull
         ),
         (SongExporter.Failure.noStems, .unexpected),

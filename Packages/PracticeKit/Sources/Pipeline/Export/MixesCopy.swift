@@ -73,6 +73,9 @@ public enum MixesCopy {
         /// Each song whose mixes couldn't be copied, a sentence each, with
         /// what to do.
         public let problems: [String]
+        /// The songs whose mixes weren't copied as the export was stopped
+        /// before it reached them, in order.
+        public let notExported: [String]
         /// The songs' folders in the one chosen that mixes went in, in
         /// order, for Finder to show.
         public let folders: [URL]
@@ -82,11 +85,12 @@ public enum MixesCopy {
         /// `copied` of `total` mixes copied into `folder`, in `folders`
         /// there, `keptBeside` of them beside a file of their name in the
         /// song folders `keptBesideIn`, and `alreadyThere` there already,
-        /// with `problems`, stopped or not.
+        /// with `problems`, those of the songs `notExported` left out,
+        /// stopped or not.
         public init(
             into folder: URL, copied: Int = 0, of total: Int = 0, alreadyThere: Int = 0,
             keptBeside: Int = 0, in keptBesideIn: [String] = [], problems: [String] = [],
-            folders: [URL] = [], wasStopped: Bool = false
+            notExported: [String] = [], folders: [URL] = [], wasStopped: Bool = false
         ) {
             self.folder = folder
             self.copied = copied
@@ -95,16 +99,30 @@ public enum MixesCopy {
             self.keptBeside = keptBeside
             self.keptBesideIn = keptBesideIn
             self.problems = problems
+            self.notExported = notExported
             self.folders = folders
             self.wasStopped = wasStopped
         }
 
         /// The copy's end: "Copied 112 mixes into “Practice Mixes”.",
         /// "Copied 40 of 112 …" when some weren't, or that it was stopped,
-        /// then the mixes already there, and the files kept beside those
-        /// copied, where, with how to send only this export's mixes.
+        /// then the mixes already there, the files kept beside those
+        /// copied, where, with how to send only this export's mixes, and
+        /// the songs the export didn't reach, with what to do.
         public var summary: String {
-            [ended, alreadyThereSaid, keptBesideSaid].compactMap(\.self).joined(separator: " ")
+            [ended, alreadyThereSaid, keptBesideSaid, notExportedSaid].compactMap(\.self)
+                .joined(separator: " ")
+        }
+
+        /// The songs left out as the export was stopped before them, up
+        /// to three by name, and what to do; nil with none.
+        private var notExportedSaid: String? {
+            guard !notExported.isEmpty else { return nil }
+            let one = notExported.count == 1
+            let named = ExportPlan.named(notExported)
+            return "\(named) \(one ? "wasn't" : "weren't") exported, as the export was stopped, "
+                + "so \(one ? "its" : "their") mixes weren't copied. Click Export Again, then "
+                + "Copy Mixes To… again."
         }
 
         /// The mixes there were to copy, less those already there.
@@ -117,11 +135,12 @@ public enum MixesCopy {
                     ? "Stopped before any mixes were copied."
                     : "Stopped after copying \(copied) of \(ExportPlan.mixes(toCopy))."
             }
+            let isWhole = problems.isEmpty && notExported.isEmpty
             if copied == 0 {
-                if alreadyThere > 0, problems.isEmpty {
+                if alreadyThere > 0, isWhole {
                     return "Every mix was already there in “\(folder.lastPathComponent)”."
                 }
-                return problems.isEmpty ? "There were no mixes to copy." : "No mixes were copied."
+                return isWhole ? "There were no mixes to copy." : "No mixes were copied."
             }
             let mixes =
                 copied == toCopy
@@ -131,7 +150,9 @@ public enum MixesCopy {
 
         /// The mixes already there, unless every one was; nil with none.
         private var alreadyThereSaid: String? {
-            guard alreadyThere > 0, copied > 0 || wasStopped || !problems.isEmpty else {
+            guard alreadyThere > 0,
+                copied > 0 || wasStopped || !problems.isEmpty || !notExported.isEmpty
+            else {
                 return nil
             }
             return alreadyThere == 1
@@ -168,7 +189,7 @@ public enum MixesCopy {
     @concurrent
     static func copy(
         _ songs: [Song], options: SongExporter.Options, into folder: URL,
-        progress: @escaping @Sendable (Progress) -> Void
+        notExported: [String] = [], progress: @escaping @Sendable (Progress) -> Void
     ) async -> Report {
         guard FileManager.default.isWritableFile(atPath: folder.path(percentEncoded: false)) else {
             return Report(into: folder, problems: [lockedFolder(folder)])
@@ -185,7 +206,7 @@ public enum MixesCopy {
         }
         var copying = Copying(
             folder: folder, total: listed.reduce(0) { $0 + $1.mixes.count }, problems: problems,
-            progress: progress)
+            notExported: notExported, progress: progress)
         for (song, mixes) in listed where !copying.hasEnded {
             copying.copy(mixes, of: song)
         }
@@ -226,6 +247,7 @@ private struct Copying {
     let folder: URL
     let total: Int
     var problems: [String]
+    let notExported: [String]
     let progress: @Sendable (MixesCopy.Progress) -> Void
     private var copied = 0
     private var alreadyThere = 0
@@ -238,12 +260,13 @@ private struct Copying {
     private var diskIsFull = false
 
     init(
-        folder: URL, total: Int, problems: [String],
+        folder: URL, total: Int, problems: [String], notExported: [String],
         progress: @escaping @Sendable (MixesCopy.Progress) -> Void
     ) {
         self.folder = folder
         self.total = total
         self.problems = problems
+        self.notExported = notExported
         self.progress = progress
     }
 
@@ -253,8 +276,8 @@ private struct Copying {
     var report: MixesCopy.Report {
         MixesCopy.Report(
             into: folder, copied: copied, of: total, alreadyThere: alreadyThere,
-            keptBeside: keptBeside, in: keptBesideIn, problems: problems, folders: folders,
-            wasStopped: wasStopped)
+            keptBeside: keptBeside, in: keptBesideIn, problems: problems,
+            notExported: notExported, folders: folders, wasStopped: wasStopped)
     }
 
     /// Copies `mixes`, files in `song`'s mixes folder, into a folder of

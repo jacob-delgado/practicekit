@@ -41,14 +41,14 @@ extension SongExporter {
     ) -> Interrupted {
         guard FileManager.default.fileExists(atPath: song.folder.path(percentEncoded: false))
         else {
-            return Interrupted(done: made.count, kept: 0, total: total, cause: Failure.songGone)
+            return Interrupted(done: made.count, kept: [], total: total, cause: Failure.songGone)
         }
         guard !tracks.changed else {
             let earlier = putAside(made, of: song)
             return Interrupted(
-                done: made.count, kept: 0, total: total, cause: ExportFailure.songChanged(earlier))
+                done: made.count, kept: [], total: total, cause: ExportFailure.songChanged(earlier))
         }
-        return Interrupted(done: made.count, kept: made.count, total: total, cause: error)
+        return Interrupted(done: made.count, kept: made, total: total, cause: error)
     }
 
     /// Puts `files`, made from tracks since made again, aside together

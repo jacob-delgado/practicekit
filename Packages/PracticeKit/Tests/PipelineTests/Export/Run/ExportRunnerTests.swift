@@ -132,7 +132,8 @@ struct ExportRunnerTests {
             guard song.name == "Harbor Road" else { return Self.made(2) }
             progress(3, 8)
             throw SongExporter.Interrupted(
-                done: 3, kept: 3, total: 8, cause: CocoaError(.fileWriteOutOfSpace))
+                done: 3, kept: Self.made(3).files, total: 8,
+                cause: CocoaError(.fileWriteOutOfSpace))
         }
         watched.runner = runner
         runner.open()
