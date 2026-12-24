@@ -214,10 +214,11 @@ public final class Journal {
     }
 
     /// Undoes the write under way, then fetches the parent of each row it
-    /// inserted or deleted (``ChildRow``): on macOS 27.0.x the rollback
-    /// leaves an inserted row in its parent's list in hand, where the next
-    /// save that changes the parent would store it, and the fetch takes
-    /// it out. The one way the journal rolls back. A fetch that throws,
+    /// inserted or deleted (``ChildRow``), and each row it changed that
+    /// holds such rows: on macOS 27.0.x the rollback leaves an inserted
+    /// row in its parent's list in hand, where the next save that changes
+    /// the parent would store it, and the fetch takes it out. The one way
+    /// the journal rolls back. A fetch that throws,
     /// or one that leaves such a row there, as a build whose fetch mended
     /// nothing would, closes the journal (``Failure/closed``) rather than
     /// let a later save keep what was undone.

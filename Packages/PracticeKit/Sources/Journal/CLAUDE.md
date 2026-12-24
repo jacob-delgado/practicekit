@@ -217,7 +217,8 @@ maps the rest.
   stores it, its values reset where each has a default, or is refused
   for one that has none (1570). A fetch of the parent returns the same
   instance with its list mended, so `rollBack()` reads the parent of
-  each row in `insertedModelsArray` and `deletedModelsArray` before
+  each row in `insertedModelsArray` and `deletedModelsArray`, and each
+  model in `changedModelsArray` that holds such rows, before
   `context.rollback()`, as a rolled-back rating's link to its rep traps
   after, and fetches each by its id after. The deletes' parents are
   fetched as well, should a rollback leave a list short in hand. It is
@@ -226,14 +227,16 @@ maps the rest.
   mend, so after each fetch the rollback checks that it returned the
   parent in hand, whose rows of that kind are all saved ones
   (`HeldParent`). A fetch that finds no parent, deleted meanwhile,
-  leaves nothing to mend. **A write never deletes a child row it
-  inserted:** once its pending changes are processed, as every save
-  and the Debug build's check before it do, such a row is in neither
-  array, so its parent isn't fetched, and 27.0.1's rollback puts it
-  back in the parent's list in hand. No write does: each deletes only
-  rows it read before its inserts. Nothing else held on CI's 27.0.1:
-  deleting the inserts first, `processPendingChanges()`, a second
-  rollback, `model(for:)` and a fetch of the rows all left them. A
+  leaves nothing to mend. The changed models are read for a child row
+  the write inserted and then deleted: once its pending changes are
+  processed, as every save and the Debug build's check before it do,
+  such a row is in neither array, yet 27.0.1's rollback puts it back in
+  its parent's list in hand, and only the parent's change names it. No
+  write does so today, each deleting only rows it read before its
+  inserts; the fetch, not a rule, keeps a later one safe. Nothing else
+  held on CI's 27.0.1: deleting the inserts first,
+  `processPendingChanges()`, a second rollback, `model(for:)` and a
+  fetch of the rows all left them. A
   model linked back so is a `ChildRow` (*The schema*), and a reader
   walks its parent's list plainly.
 - **Durability, as SwiftData leaves it.** A save is all or nothing. A
