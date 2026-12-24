@@ -51,11 +51,12 @@ let package = Package(
         // PracticeKit's change to LAME (NOTICE): fft.h's functions on
         // Accelerate's vDSP, in place of fft.c's, built into LAME's library
         // with CLAME. It reads LAME's own headers and has none of its own,
-        // but SwiftPM asks a C target for a public headers folder.
+        // but SwiftPM asks a C target for a public headers folder, include/
+        // by default: empty but for git's placeholder, it keeps the sources
+        // off the include path of the targets that depend on this one.
         .target(
             name: "AccelerateFFT",
             path: "AccelerateFFT",
-            publicHeadersPath: ".",
             cSettings: [
                 .define("HAVE_CONFIG_H"),
                 .headerSearchPath("../Config"),
