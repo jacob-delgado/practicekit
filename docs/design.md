@@ -367,9 +367,14 @@ Two strips stay visible on every screen, and the bar holds the click:
    screen, as Space and Return, which play and mark runs, never reach
    the button. Each press is 5%, onto whole 5%s: from 82%, 80% or 85%.
    Without a session, the click, the song's volume and then the rig's
-   controls give way before a song's long name, which the display cuts
-   short past 160 points: the rig on with no session is a person playing
-   along, its level and Stop at hand. The rig, while it is on, sits
+   controls give way before a song's name, up to 160 points of it: a
+   short name ("Harbor Road") shows whole, and only the rest of a longer
+   one, past 160 points, is cut short before them, as the click matters
+   more than a long name's end. With nothing playing, the display keeps
+   to 160 points in all, its sentence in shorter forms, so nothing gives
+   way for it. The rig gives way last, as the rig on with no session is
+   a person playing along, its level and Stop at hand. The rig, while it
+   is on, sits
    between the display and *Start a Session…*, its controls whole, never
    its name cut ("Ri…"), or where they don't fit a guitars button, named
    for the rig, which opens them in a popover, *Rig*, which Escape

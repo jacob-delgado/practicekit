@@ -25,30 +25,43 @@ struct BarDisplay: View {
         .padding(.vertical, 6)
         .background(.quaternary.opacity(0.5), in: .rect(cornerRadius: 8))
         if session == nil {
-            // A song's long name cut short past 160 points, as the click
-            // matters more than the rest of a name (``BarLayout``), and
-            // the display wider by whatever room the bar has left.
+            // Wider by whatever room the bar has left, never narrower than
+            // 160 points. With nothing playing there is no name to keep
+            // whole, and the sentence has shorter forms of its own: 160
+            // points in all, so nothing gives way for it.
             panel
-                .frame(minWidth: 160, idealWidth: 160, maxWidth: .infinity)
+                .frame(
+                    minWidth: 160, idealWidth: player == nil ? 160 : nil,
+                    maxWidth: .infinity
+                )
                 .accessibilityElement(children: .combine)
         } else {
             panel.accessibilityElement(children: .combine)
         }
     }
 
+    /// How much of a song's name the bar keeps before the click, the
+    /// song's volume and the rig's controls give way: a shorter name
+    /// whole, a longer one cut short past it, as the click matters more
+    /// than a long name's end (docs/design.md, *Bottom of every screen*).
+    private static let nameShownWhole: CGFloat = 160
+
     /// The title, the strip and the clock or position. In a session, each
     /// line in its longest form that fits, and the display as wide as the
     /// wider of them, the strip spanning it: the step's name and clock are
     /// what a person in a session reads most, so the bar gives its room to
     /// them before it shortens the buttons' words. Otherwise as wide as
-    /// the display.
+    /// the display, ideally as wide as the song's name, up to
+    /// ``nameShownWhole``.
     @ViewBuilder
     private var lines: some View {
         // Not an AnyLayout, which, made afresh as the clock ticks, is a
         // new layout each second, which lays the whole bar out again.
         if session == nil {
-            VStack(alignment: .leading, spacing: 4) { rows }
-                .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
+            IdealWidthUpTo(Self.nameShownWhole) {
+                VStack(alignment: .leading, spacing: 4) { rows }
+                    .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
+            }
         } else {
             StripSpansLines(spacing: 4) { rows }
         }
@@ -300,6 +313,33 @@ private struct StripSpansLines: Layout {
 
     private func gaps(_ subviews: Subviews) -> CGFloat {
         spacing * CGFloat(max(subviews.count - 1, 0))
+    }
+}
+
+/// Its view as wide as it's offered, its ideal width its own up to `cap`:
+/// a song's name whole up to that, for the bar's parts to give way to,
+/// and no more.
+private struct IdealWidthUpTo: Layout {
+    let cap: CGFloat
+
+    init(_ cap: CGFloat) {
+        self.cap = cap
+    }
+
+    func sizeThatFits(
+        proposal: ProposedViewSize, subviews: Subviews, cache: inout ()
+    ) -> CGSize {
+        guard let content = subviews.first else { return .zero }
+        let size = content.sizeThatFits(proposal)
+        guard proposal.width == nil else { return size }
+        return CGSize(width: min(size.width, cap), height: size.height)
+    }
+
+    func placeSubviews(
+        in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()
+    ) {
+        subviews.first?.place(
+            at: bounds.origin, anchor: .topLeading, proposal: ProposedViewSize(bounds.size))
     }
 }
 
