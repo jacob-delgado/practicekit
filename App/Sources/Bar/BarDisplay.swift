@@ -198,6 +198,7 @@ struct BarDisplay: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(spoken)
+        .accessibilityAddTraits(.isStaticText)
     }
 
     /// `live`, which ticks as it runs, laid out as `steady`, the same with
