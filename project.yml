@@ -54,6 +54,44 @@ targets:
         excludes:
           - Info.plist
           - "**/*.md"
+      # NOTICE, and the license texts it names at the paths it gives, in
+      # Contents/Resources/Licenses: LAME's LGPL and the MIT License ask
+      # that they go with every copy.
+      - path: NOTICE
+        buildPhase:
+          copyFiles:
+            destination: resources
+            subpath: Licenses
+      - path: LICENSE
+        buildPhase:
+          copyFiles:
+            destination: resources
+            subpath: Licenses
+      - path: Packages/LAME/ThirdParty/lame/COPYING
+        buildPhase:
+          copyFiles:
+            destination: resources
+            subpath: Licenses/LAME
+      - path: Packages/PracticeKit/ThirdParty/signalsmith-stretch/LICENSE.txt
+        buildPhase:
+          copyFiles:
+            destination: resources
+            subpath: Licenses/signalsmith-stretch
+      - path: Packages/PracticeKit/ThirdParty/signalsmith-linear/LICENSE.txt
+        buildPhase:
+          copyFiles:
+            destination: resources
+            subpath: Licenses/signalsmith-linear
+      - path: Packages/PracticeKit/ThirdParty/licenses/Sparkle/LICENSE
+        buildPhase:
+          copyFiles:
+            destination: resources
+            subpath: Licenses/Sparkle
+      - path: Packages/PracticeKit/ThirdParty/licenses/swift-vocal-isolation/LICENSE
+        buildPhase:
+          copyFiles:
+            destination: resources
+            subpath: Licenses/swift-vocal-isolation
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: io.github.jacob-delgado.practicekit

@@ -14,6 +14,14 @@ nothing here builds them. Chosen by `spikes/stretch-compare/REPORT.md`.
 
 LAME, under the LGPL, is a package of its own: `Packages/LAME`.
 
+`licenses/` holds the license texts of the package dependencies the app
+ships, copied verbatim at the versions `Package.resolved` pins: Sparkle 2.10.1
+and swift-vocal-isolation 1.3.1, each in a folder named as SwiftPM names its
+checkout. The app's build copies them into its bundle (`project.yml`), beside
+the vendored components' own, and `just build-release` fails when one is no
+longer the license of the version it built: after a version change, copy
+that version's `LICENSE` over the one here.
+
 To update one: download the new tag's tarball, check its SHA-256, replace the
 folder, prune the same directories, update this table and `NOTICE`, and say
 why in the commit.
