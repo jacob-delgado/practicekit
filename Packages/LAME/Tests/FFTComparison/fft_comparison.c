@@ -2,6 +2,7 @@
 # include <config.h>
 #endif
 
+#include <math.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -80,4 +81,24 @@ void fft_comparison_windows(FFTImplementation implementation, float *long_window
     memcpy(long_window, gfc->cd_psy->window, sizeof gfc->cd_psy->window);
     memcpy(short_window, gfc->cd_psy->window_s, sizeof gfc->cd_psy->window_s);
     free_flags(gfc);
+}
+
+void fft_comparison_exact_hartley(const double *windowed, int length, double *transform) {
+    // cos t + sin t at each multiple of 2 pi / length: n k mod length picks t's.
+    double *const cas = malloc((size_t)length * sizeof *cas);
+    if (cas == NULL) {
+        abort();
+    }
+    for (int multiple = 0; multiple < length; multiple++) {
+        double const angle = 2 * M_PI * multiple / length;
+        cas[multiple] = cos(angle) + sin(angle);
+    }
+    for (int frequency = 0; frequency < length; frequency++) {
+        double sum = 0;
+        for (int time = 0; time < length; time++) {
+            sum += windowed[time] * cas[(time * frequency) & (length - 1)];
+        }
+        transform[frequency] = sum;
+    }
+    free(cas);
 }

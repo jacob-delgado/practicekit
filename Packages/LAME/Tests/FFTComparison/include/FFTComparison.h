@@ -41,4 +41,11 @@ void fft_comparison_short(FFTImplementation implementation, const float *left,
 void fft_comparison_windows(FFTImplementation implementation, float *long_window,
                             float *short_window);
 
+/// The exact Hartley transform the implementations compute, in double,
+/// unscaled and in natural order: transform[k] = sum over n of
+/// windowed[n] (cos t + sin t), t = 2 pi n k / length, each of `length`
+/// numbers, which must be a power of two. A direct sum, the definition
+/// itself, so that nothing in it is either implementation's.
+void fft_comparison_exact_hartley(const double *windowed, int length, double *transform);
+
 #endif

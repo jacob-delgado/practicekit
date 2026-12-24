@@ -2,67 +2,63 @@ import FFTComparison
 import Foundation
 import Testing
 
-/// AccelerateFFT, which the app's LAME builds in place of fft.c, against
-/// fft.c itself: the same windows, bit for bit, and the same transforms,
-/// to within the rounding of either.
+/// AccelerateFFT, which the app's LAME builds in place of fft.c: fft.c's
+/// windows, bit for bit, and the transform fft.c computes, the unscaled
+/// Hartley transform of the windowed samples. Each implementation is held
+/// to the exact transform, fft.c too, so that the exact one is shown to be
+/// fft.c's, and the two agree to within the sum of their bounds.
 struct AccelerateFFTTests {
     @Test func theWindowsAreFFTcsBitForBit() {
         // Arrange
-        let longLength = fft_comparison_long_length
-        let halfShortLength = fft_comparison_short_length / 2
-        var lameLong = [Float](repeating: .nan, count: longLength)
-        var lameShort = [Float](repeating: .nan, count: halfShortLength)
-        var accelerateLong = [Float](repeating: .nan, count: longLength)
-        var accelerateShort = [Float](repeating: .nan, count: halfShortLength)
+        let expected = Windows(by: .LAME)
 
         // Act
-        fft_comparison_windows(.LAME, &lameLong, &lameShort)
-        fft_comparison_windows(.accelerate, &accelerateLong, &accelerateShort)
+        let windows = Windows(by: .accelerate)
 
         // Assert
-        #expect(accelerateLong.map(\.bitPattern) == lameLong.map(\.bitPattern))
-        #expect(accelerateShort.map(\.bitPattern) == lameShort.map(\.bitPattern))
+        #expect(windows.long.map(\.bitPattern) == expected.long.map(\.bitPattern))
+        #expect(windows.shortHalf.map(\.bitPattern) == expected.shortHalf.map(\.bitPattern))
     }
 
-    @Test(arguments: Signal.all, Input.channels)
-    func theLongBlocksTransformIsFFTcs(signal: Signal, channel: Int32) {
+    @Test(arguments: Implementation.both, Input.all)
+    func theLongBlockIsHartleyTransformed(by implementation: Implementation, input: Input) {
         // Arrange
-        let input = Input(signal, channel: channel)
-        let expected = input.longBlock(by: .LAME)
+        let exact = HartleyTransform(of: input.samples[...], windowedBy: Windows(by: .LAME).long)
 
         // Act
-        let transform = input.longBlock(by: .accelerate)
+        let transform = input.longBlock(by: implementation.kind)
 
         // Assert
-        let allowed = Self.tolerance(of: input.samples[...])
-        #expect(Self.largestDifference(transform[...], expected[...]) <= allowed)
+        #expect(exact.largestError(of: transform[...]) <= implementation.allowedError)
     }
 
-    @Test(arguments: Signal.all, Input.channels)
-    func theShortBlocksTransformsAreFFTcs(signal: Signal, channel: Int32) {
-        // Arrange
-        let input = Input(signal, channel: channel)
-        let expected = input.shortBlocks(by: .LAME)
+    @Test(arguments: Implementation.both, Input.all)
+    func theShortBlocksAreHartleyTransformed(by implementation: Implementation, input: Input) {
+        // Arrange: each block, from a third of a granule (192 samples) on
+        let window = Windows(by: .LAME).short
         let length = fft_comparison_short_length
+        let exact = (0..<fft_comparison_short_blocks).map { block in
+            let start = 192 * (block + 1)
+            return HartleyTransform(of: input.samples[start..<start + length], windowedBy: window)
+        }
 
         // Act
-        let transforms = input.shortBlocks(by: .accelerate)
+        let transforms = input.shortBlocks(by: implementation.kind)
 
-        // Assert: each block, from a third of a granule (192 samples) on
-        for block in 0..<fft_comparison_short_blocks {
+        // Assert
+        for (block, exact) in exact.enumerated() {
             let numbers = block * length..<(block + 1) * length
-            let start = 192 * (block + 1)
-            let allowed = Self.tolerance(of: input.samples[start..<start + length])
             #expect(
-                Self.largestDifference(transforms[numbers], expected[numbers]) <= allowed,
+                exact.largestError(of: transforms[numbers]) <= implementation.allowedError,
                 "block \(block)")
         }
     }
 
     @Test func encodersTransformingAtOnceEachGetTheirOwnTransform() async {
         // Arrange: more encoders than threads can run at once
+        let window = Windows(by: .LAME).long
         let inputs = (1...64).map { Input(.noise(seed: UInt64($0)), channel: 0) }
-        let expected = inputs.map { $0.longBlock(by: .LAME) }
+        let exact = inputs.map { HartleyTransform(of: $0.samples[...], windowedBy: window) }
 
         // Act
         let transforms = await withTaskGroup(of: (Int, [Float]).self) { group in
@@ -78,116 +74,73 @@ struct AccelerateFFTTests {
 
         // Assert
         for index in inputs.indices {
-            let allowed = Self.tolerance(of: inputs[index].samples[...])
             #expect(
-                Self.largestDifference(transforms[index][...], expected[index][...]) <= allowed,
+                exact[index].largestError(of: transforms[index][...])
+                    <= Implementation.accelerate.allowedError,
                 "encoder \(index)")
         }
     }
+}
 
-    /// How far the two implementations' transforms of `samples` may be
-    /// apart at any number. Each rounds every number at each of its log2(N)
-    /// stages to within ε, and no number there exceeds √2 Σ|s| (a window is
-    /// at most 1, and |cos + sin| at most √2), so each is off by at most
-    /// about log2(N) ε √2 Σ|s|, and the two by twice that: 28 ε Σ|s| for a
-    /// long block. fft.c's sines and cosines, worked out from each other,
-    /// are off the most: up to 10 ε Σ|s| from the exact transform, measured
-    /// on a sine at each frequency of a long block; vDSP's, 0.4 ε Σ|s|.
-    static func tolerance(of samples: ArraySlice<Float>) -> Float {
-        let sum = samples.reduce(0) { $0 + Double(abs($1)) }
-        let stages = log2(Double(samples.count))
-        return Float(2 * stages * Double(Float.ulpOfOne) * 2.squareRoot() * sum)
+/// One of fft.h's two implementations, and how far its transforms may be
+/// from the exact ones, in units of ε Σ|x| (`HartleyTransform`). Both
+/// bounds are empirical. They were measured on 2026-12-24, built at -O0
+/// and at -O2 alike, against the exact transforms of an impulse at each of
+/// a long block's 1,024 samples, of 5,858 pairs of impulses, of a sine at
+/// each of its frequencies and of 200 noises, and of the short blocks of
+/// each. The short blocks' worst were 4.6 (fft.c) and 4.2 (vDSP).
+struct Implementation: Sendable, CustomTestStringConvertible {
+    /// vDSP, whose worst was 5.0, for an impulse at sample 239: held to
+    /// log2(1,024) √2 ≈ 14, the error of a long block's ten stages if each
+    /// rounded to within ε numbers no larger than √2 Σ|x|.
+    static let accelerate = Implementation(
+        testDescription: "Accelerate", kind: .accelerate, allowedError: 14)
+
+    /// fft.c works out each sine and cosine of a stage from the one before,
+    /// up to 255 times, so its rounding builds up: its worst was 58.9, for
+    /// an impulse at sample 319, and 22 for a sine. Held to 64, it still
+    /// shows that the exact transform is fft.c's: a wrong sign, order or
+    /// scale is some 10⁵ times further off.
+    static let fftc = Implementation(testDescription: "fft.c", kind: .LAME, allowedError: 64)
+
+    static let both = [fftc, accelerate]
+
+    let testDescription: String
+    let kind: FFTImplementation
+    let allowedError: Double
+}
+
+/// The exact Hartley transform of a block, in Double, unscaled and in
+/// natural order, as fft.c computes it: H[k] = Σ x[n] (cos θ + sin θ), with
+/// θ = 2πnk/N and x[n] = w[n] s[n], the sample under the window, each
+/// product exact in Double. Its own rounding comes to a millionth of
+/// ε Σ|x| at most.
+struct HartleyTransform {
+    let numbers: [Double]
+
+    /// Σ|x|. No number of the transform exceeds √2 times it, and an
+    /// implementation's rounding errors grow with it.
+    let magnitude: Double
+
+    init(of samples: ArraySlice<Float>, windowedBy window: [Float]) {
+        let windowed = zip(window, samples).map { Double($0) * Double($1) }
+        var numbers = [Double](repeating: .nan, count: windowed.count)
+        // In C: a direct sum of N² terms takes a debug build's Swift seconds.
+        fft_comparison_exact_hartley(windowed, Int32(windowed.count), &numbers)
+        self.numbers = numbers
+        magnitude = windowed.reduce(0) { $0 + abs($1) }
     }
 
-    /// The largest difference between two transforms' numbers at the same
-    /// place, infinite where either isn't a number or they differ in length.
-    static func largestDifference(_ some: ArraySlice<Float>, _ other: ArraySlice<Float>) -> Float {
-        guard some.count == other.count else { return .infinity }
-        return zip(some, other).reduce(0) { largest, pair in
-            let difference = abs(pair.0 - pair.1)
+    /// How far `transform` is from this one at its furthest, in units of
+    /// ε Σ|x|, ε being Float's: infinite where it holds something that
+    /// isn't a number or has another length, and anything but nothing for
+    /// a transform of silence.
+    func largestError(of transform: ArraySlice<Float>) -> Double {
+        guard transform.count == numbers.count else { return .infinity }
+        let largest = zip(transform, numbers).reduce(0.0) { largest, pair in
+            let difference = abs(Double(pair.0) - pair.1)
             return difference.isNaN ? .infinity : max(largest, difference)
         }
-    }
-}
-
-/// A signal at LAME's scale, where full scale is 32,768, long enough for a
-/// long block and for the short blocks of a granule.
-struct Signal: Sendable, CustomTestStringConvertible {
-    let testDescription: String
-    let samples: [Float]
-
-    static let all: [Signal] = [
-        Signal(testDescription: "silence", samples: wave { _ in 0 }),
-        Signal(testDescription: "an impulse", samples: wave { $0 == 400 ? 30_000 : 0 }),
-        Signal(
-            testDescription: "a sine on one of a long block's frequencies",
-            samples: wave { 20_000 * sin(2 * .pi * 37 * Double($0) / 1_024) }),
-        Signal(
-            testDescription: "A440 at 44.1 kHz, between them",
-            samples: wave { 20_000 * sin(2 * .pi * 440 * Double($0) / 44_100) }),
-        Signal(
-            testDescription: "a full-scale square wave",
-            samples: wave { $0 / 25 % 2 == 0 ? 32_767 : -32_768 }),
-        Signal(testDescription: "quiet noise", samples: noise(seed: 9).samples.map { $0 / 1e7 }),
-        noise(seed: 1), noise(seed: 2), noise(seed: 3),
-    ]
-
-    /// Full-scale white noise, the same for the same seed.
-    static func noise(seed: UInt64) -> Signal {
-        var generator = SeededGenerator(seed: seed)
-        return Signal(
-            testDescription: "noise, seed \(seed)",
-            samples: wave { _ in Double.random(in: -32_768..<32_768, using: &generator) })
-    }
-
-    private static func wave(_ sample: (Int) -> Double) -> [Float] {
-        (0..<fft_comparison_long_length).map { Float(sample($0)) }
-    }
-}
-
-/// Two channels for a transform: the signal in `channel`, and other noise
-/// in the other one, which the transform must not read.
-struct Input: Sendable {
-    /// LAME's left and right.
-    static let channels: [Int32] = [0, 1]
-
-    let samples: [Float]
-    let channel: Int32
-    private let left: [Float]
-    private let right: [Float]
-
-    init(_ signal: Signal, channel: Int32) {
-        let other = Signal.noise(seed: 1_000).samples
-        samples = signal.samples
-        self.channel = channel
-        left = channel == 0 ? signal.samples : other
-        right = channel == 0 ? other : signal.samples
-    }
-
-    func longBlock(by implementation: FFTImplementation) -> [Float] {
-        var transform = [Float](repeating: .nan, count: fft_comparison_long_length)
-        fft_comparison_long(implementation, left, right, channel, &transform)
-        return transform
-    }
-
-    func shortBlocks(by implementation: FFTImplementation) -> [Float] {
-        let count = fft_comparison_short_blocks * fft_comparison_short_length
-        var transforms = [Float](repeating: .nan, count: count)
-        fft_comparison_short(implementation, left, right, channel, &transforms)
-        return transforms
-    }
-}
-
-/// A deterministic random source, so a failure can be run again.
-struct SeededGenerator: RandomNumberGenerator {
-    private var state: UInt64
-
-    init(seed: UInt64) {
-        state = seed
-    }
-
-    mutating func next() -> UInt64 {
-        state = state &* 6_364_136_223_846_793_005 &+ 1_442_695_040_888_963_407
-        return state
+        return largest == 0 ? 0 : largest / (Double(Float.ulpOfOne) * magnitude)
     }
 }
