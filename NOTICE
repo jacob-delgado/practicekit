@@ -49,13 +49,18 @@ which scripts/check-release-app.sh checks by reading those lines.
   1999-2000 Takehiro Tominaga, grants no license of its own, and its
   header says it "may fall under the free software foundation's
   restrictions". It isn't built into the app.
-  PracticeKit's LAME is modified: on 2026-12-24, libmp3lame/fft.c was
-  replaced by Packages/LAME/AccelerateFFT/fft_accelerate.c, Copyright (c)
-  2026 Jacob Delgado, which computes the same transforms with Apple's
-  Accelerate framework, under the GNU Library General Public License,
-  version 2 or later, as the rest of LAME is
-  (github.com/jacob-delgado/practicekit/issues/564). Only LAME's tests
-  build fft.c, to compare the two.
+  PracticeKit's LAME is modified, under the GNU Library General Public
+  License, version 2 or later, as the rest of LAME is. Its changes, each
+  dated:
+  2026-12-24: libmp3lame/fft.c replaced by
+    Packages/LAME/AccelerateFFT/fft_accelerate.c, Copyright (c) 2026
+    Jacob Delgado, which computes the same transforms with Apple's
+    Accelerate framework
+    (github.com/jacob-delgado/practicekit/issues/564).
+  Only LAME's tests build fft.c, to check it and its replacement against
+  the exact transform. LAME's LICENSE asks that changes to LAME go back
+  to the LAME project under the LGPL: PracticeKit's are published, under
+  the LGPL, in PracticeKit's repository.
   MP3 encoding. Its encoder sources are vendored unchanged in
   Packages/LAME/ThirdParty/lame/ (pinned by SHA-256 in the README beside
   that folder) and built, with fft_accelerate.c in fft.c's place, as a
@@ -64,8 +69,8 @@ which scripts/check-release-app.sh checks by reading those lines.
   PracticeKit links it dynamically, by its install name
   (@rpath/LAME.framework/Versions/A/LAME), calls only functions that
   LAME's public header lame.h declares, and holds no LAME code itself.
-  The complete source of PracticeKit and of this LAME is in this
-  repository.
+  The complete source of PracticeKit and of this LAME, for each
+  release, is in this repository at that release's tag.
   In the app: Licenses/LAME/COPYING and Licenses/LAME/LGPL-2.1.txt.
 
 - Sparkle 2.10.1 (sparkle-project/Sparkle)

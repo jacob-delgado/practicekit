@@ -1,0 +1,26 @@
+# Packages/LAME
+
+LAME 3.100, vendored unchanged in `ThirdParty/` (its `README.md` says how to
+update it), built as the app's own dynamic library, with one change of
+PracticeKit's: `AccelerateFFT/fft_accelerate.c`, which computes `fft.h`'s
+transforms on Accelerate in place of `fft.c` (NOTICE).
+
+- **`ThirdParty/` is never edited.** A change to LAME goes in a file of
+  PracticeKit's beside it, as `AccelerateFFT/` does, under the LGPL, version 2
+  or later, as the rest of LAME is, and is published in this repository: LAME's
+  `LICENSE` asks that changes go back under the LGPL.
+- **Every change to LAME is dated.** A change to `fft_accelerate.c` adds a
+  line, with the date, what changed and its issue, to the list in its header
+  and to NOTICE's LAME entry, and keeps the lines before it. The LGPL asks
+  that a modified library's files carry the date of any change (section
+  2(b)).
+- **`fft.c` and `vector/xmm_quantize_sub.c` stay out of `CLAME`.** `fft.c`
+  may fall under the GPL, and `fht_SSE2`, in the other, is its transform in
+  SSE. `scripts/check-release-app.sh` refuses an app whose LAME doesn't call
+  `vDSP_DFT_Execute` or defines `fht_SSE2`.
+- **The vDSP setups are made once, under `pthread_once`, and only read
+  after.** Encoders run on several threads at once; everything else is on the
+  caller's stack.
+- **`just test-lame` checks the change against the exact transform, and
+  `fft.c` too** (`Tests/`). `FFTComparison` builds `fft.c` under other
+  names: a target only the tests use, in no product.
