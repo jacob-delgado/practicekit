@@ -38,8 +38,10 @@ app() {
   plutil -insert CFBundleExecutable -string Test "${bundle}/Contents/Info.plist"
   cp "${parts}/$2" "${bundle}/Contents/MacOS/Test"
   cp "${parts}/$3" "${bundle}/Contents/Frameworks/LAME.framework/Versions/A/LAME"
-  printf 'LAME: Licenses/LAME/COPYING\nKit: Licenses/Kit/LICENSE.\n' \
+  printf '%s\n' "- LAME 3.100 (lame.example)" "  In the app: Licenses/LAME/COPYING." \
+    "- Kit 1.0 and Other Kit 2.0" "  In the app: Licenses/Kit/LICENSE." \
     >"${bundle}/Contents/Resources/Licenses/NOTICE"
+  echo "<p>LAME, Kit and Other Kit.</p>" >"${bundle}/Contents/Resources/Credits.html"
   echo "GNU Library General Public License" >"${bundle}/Contents/Resources/Licenses/LAME/COPYING"
   echo "MIT License" >"${bundle}/Contents/Resources/Licenses/Kit/LICENSE"
   echo "${bundle}"
@@ -58,6 +60,14 @@ no_executable="$(app no-executable linked LAME)"
 plutil -remove CFBundleExecutable "${no_executable}/Contents/Info.plist"
 nothing_named="$(app nothing-named linked LAME)"
 echo "No licenses here." >"${nothing_named}/Contents/Resources/Licenses/NOTICE"
+
+no_credits="$(app no-credits linked LAME)"
+rm "${no_credits}/Contents/Resources/Credits.html"
+short_credits="$(app short-credits linked LAME)"
+echo "<p>LAME and Kit.</p>" >"${short_credits}/Contents/Resources/Credits.html"
+nothing_listed="$(app nothing-listed linked LAME)"
+printf '%s\n' "LAME: Licenses/LAME/COPYING" "Kit: Licenses/Kit/LICENSE" \
+  >"${nothing_listed}/Contents/Resources/Licenses/NOTICE"
 
 mkdir -p "${workdir}/same/checkouts/Kit" "${workdir}/changed/checkouts/Kit"
 echo "MIT License" >"${workdir}/same/checkouts/Kit/LICENSE"
@@ -89,6 +99,12 @@ expect_output fail "a license NOTICE names, missing" \
   "${script}" "${no_license}"
 expect_output fail "a NOTICE naming no license" "the NOTICE names no license text" \
   "${script}" "${nothing_named}"
+expect_output fail "no Credits.html" "no Credits.html in Contents/Resources" "${script}" "${no_credits}"
+expect_output fail "credits that leave out a component NOTICE lists" \
+  "the About window's credits (Credits.html) don't name Other Kit, which the NOTICE lists" \
+  "${script}" "${short_credits}"
+expect_output fail "a NOTICE listing no component" "the NOTICE lists no component" \
+  "${script}" "${nothing_listed}"
 expect_exit pass "a license the same as its package's" "${script}" "${shipped}" "${workdir}/same"
 expect_output fail "a license other than its package's" \
   "Licenses/Kit/LICENSE isn't the Kit package's LICENSE as built" \

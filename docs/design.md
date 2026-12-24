@@ -4495,8 +4495,11 @@ A report is one `.practicekit` file sent by AirDrop, Messages, Mail or Files.
 ### About
 
 The app name, version, © 2026 Jacob Delgado, the MIT License, the practice
-method credit, and every bundled or downloaded component, generated from
-`NOTICE`.
+method credit, and every bundled or downloaded component `NOTICE` lists,
+with its license and, for LAME, its copyright, as LAME's license asks.
+`App/Resources/Credits.html` is written by hand from `NOTICE`, and
+`just build-release` fails when it leaves out a component `NOTICE` lists
+(`scripts/check-release-app.sh`).
 
 ## The method
 
