@@ -96,13 +96,43 @@ struct RollbackLab {
     func stored() throws -> [Int] {
         try ModelContext(container).fetch(FetchDescriptor<RollbackBook>()).map(\.number).sorted()
     }
+
+    /// Whether what the write left pending leads to the shelf, as the
+    /// journal's rollback finds a parent: a book inserted or deleted on
+    /// it, or the shelf among the changed models.
+    var pendingLeadsToTheShelf: Bool {
+        let books = (context.insertedModelsArray + context.deletedModelsArray)
+            .compactMap { $0 as? RollbackBook }
+        return books.contains { $0.shelf === shelf }
+            || context.changedModelsArray.contains { $0 === shelf }
+    }
+}
+
+/// A write the rollback undoes, which inserted book 3 on the shelf.
+enum UndoneWrite: CaseIterable, Sendable {
+    /// Its own work threw: nothing processed, no save tried.
+    case insertThenThrow
+    /// Book 3 deleted again before the write's work threw.
+    case insertAndDeleteThenThrow
+
+    /// Makes the write in `lab`, up to its rollback.
+    @MainActor
+    func make(in lab: RollbackLab) throws {
+        let book = RollbackBook(number: 3, shelf: lab.shelf)
+        lab.context.insert(book)
+        switch self {
+        case .insertThenThrow: break
+        case .insertAndDeleteThenThrow: lab.context.delete(book)
+        }
+    }
 }
 
 /// What the journal's rollback (`rollBack()`) asks of SwiftData, in a
 /// store of its own: the error a save refused as invalid throws, the
 /// write's rows still pending once it is refused, a row inserted and
-/// deleted in the write pending only as its parent's change, and a
-/// fetch of the parent leaving its books as stored. On macOS 27.0.x the
+/// deleted in the write pending only as its parent's change, what a
+/// write whose own work threw leaves pending, and a fetch of the parent
+/// leaving its books as stored. On macOS 27.0.x the
 /// rollback alone leaves the parent's books wrong in hand; the fetch
 /// mends them.
 @MainActor
@@ -199,6 +229,35 @@ struct SwiftDataRollbackTests {
         lab.context.insert(book)
         lab.context.delete(book)
         try lab.saveRefused()
+
+        // Act
+        lab.context.rollback()
+        try lab.fetchShelf()
+        lab.shelf.name = "renamed"
+        try lab.context.save()
+
+        // Assert
+        #expect(lab.shelf.numbers == [1, 2])
+        #expect(try lab.stored() == [1, 2])
+    }
+
+    @Test(arguments: UndoneWrite.allCases)
+    func whatAnUndoneWriteLeavesPendingLeadsToItsShelf(_ write: UndoneWrite) throws {
+        // Arrange
+        let lab = try RollbackLab(books: [1, 2])
+
+        // Act
+        try write.make(in: lab)
+
+        // Assert
+        #expect(lab.pendingLeadsToTheShelf)
+    }
+
+    @Test(arguments: UndoneWrite.allCases)
+    func theShelfFetchedAfterAnUndoneWriteHoldsItsBooksAsStored(_ write: UndoneWrite) throws {
+        // Arrange
+        let lab = try RollbackLab(books: [1, 2])
+        try write.make(in: lab)
 
         // Act
         lab.context.rollback()
