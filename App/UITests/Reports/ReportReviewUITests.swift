@@ -49,7 +49,7 @@ final class ReportReviewUITests: UITestCase {
         open.click()
 
         // Assert: the field, ready to type in
-        let field = review.textFields["Comment on all these days"]
+        let field = review.textViews["Comment on all these days"]
         XCTAssertTrue(field.appears(within: 5))
         app.typeKey("q", modifierFlags: [])
         XCTAssertEqual(field.value as? String, "q")
@@ -279,7 +279,7 @@ final class ReportReviewUITests: UITestCase {
         let open = reviews.firstMatch.buttons["Comment on All These Days…"]
         XCTAssertTrue(open.appears(within: 10))
         open.click()
-        let field = reviews.firstMatch.textFields["Comment on all these days"]
+        let field = reviews.firstMatch.textViews["Comment on all these days"]
         XCTAssertTrue(field.appears(within: 5))
         app.typeText("Lovely tone")
 

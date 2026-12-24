@@ -23,7 +23,8 @@ final class ReviewTakesUITests: UITestCase {
 
     /// What the reviewer reads of a session, and the take they hear under
     /// it. A day of one session asks for one comment: a field for the
-    /// session and another for the day asked the same thing twice.
+    /// session and another for the day asked the same thing twice. No
+    /// comment takes the keyboard as the window opens.
     @MainActor
     func testAReviewerSeesTheSessionsAndHearsTheTakes() throws {
         // Arrange
@@ -58,11 +59,17 @@ final class ReviewTakesUITests: UITestCase {
 
         // Assert: one comment field for the day, its session's own left out
         let today = Date.now.formatted(.dateTime.weekday(.wide).month().day())
-        let field = review.textFields["Comment on \(today)"]
+        let field = review.textViews["Comment on \(today)"]
         XCTAssertTrue(field.appears(within: 5))
         XCTAssertEqual(
-            review.textFields.matching(NSPredicate(format: "label BEGINSWITH 'Comment on'")).count,
+            review.textViews.matching(NSPredicate(format: "label BEGINSWITH 'Comment on'")).count,
             1)
+
+        // Act: a key pressed, nothing clicked
+        app.typeKey("q", modifierFlags: [])
+
+        // Assert: no comment takes the keyboard as the window opens
+        XCTAssertEqual(field.value as? String, "", "the day's comment left empty")
 
         // Assert: the take to play under the session, none left over
         XCTAssertTrue(review.buttons["Play Song 120 take"].appears(within: 5))

@@ -4094,9 +4094,12 @@ A report is one `.practicekit` file sent by AirDrop, Messages, Mail or Files.
   a report with no session needs most (its field opens from *Comment on
   All These Days…*, as a field on the page would take the keyboard as
   the window opens), suggested goals, progress marks (for example
-  *Able to play → Mastered*), *Send reply…*, which ⌘Return sends too
-  (*File › Send Reply…*), never Return, which a comment field takes
-  as it is typed. Nothing they open changes their own journal. A report already open for review, opened again from
+  *Able to play → Mastered*), *Send reply…*. A comment takes as many
+  lines as it needs: Return starts a new one, and ⌘Return sends the
+  reply (*File › Send Reply…*), never Return, which would send a reply
+  half written; a field would end the comment at Return and select it
+  all, so the next key replaced it. Nothing they open changes their
+  own journal. A report already open for review, opened again from
   another file of it (a copy sent twice), brings its window forward
   with what is written there: a second window would keep its reply
   over the first's. Each reviewer's reply is their own: the window shows the
