@@ -270,14 +270,20 @@ final class SessionFlowUITests: UITestCase {
             ].appears(within: 10))
     }
 
-    /// Tune isn't timed, so the session's time stands still on it: the
-    /// bar says why, never reading as stuck at "Session 0:00". It counts
-    /// clean runs only on a step that counts them: on neither Tune nor
-    /// Hear it first, a listen. This is the only check of the bar's read
-    /// of `StepKind.countsReps` (`BarDisplay`); the rule behind it is
-    /// pinned by `SessionRunTests.aStepWithoutRepsCountsNone`.
+    /// The bar from Tune to Hear it first and back to Tune:
+    /// - on Tune, which isn't timed, so the session's time stands still,
+    ///   it says why, never reading as stuck at "Session 0:00", and shows
+    ///   no count of clean runs;
+    /// - on Hear it first, a listen, it shows no count either;
+    /// - back on Tune once practice has begun, it says the session's
+    ///   time, which VoiceOver hears with "tuning, not timed".
+    ///
+    /// This is the only check that the bar leaves its count off a kind of
+    /// step that counts no runs, its read of `StepKind.countsReps` in
+    /// `BarDisplay`; the rule behind it is pinned by
+    /// `SessionRunTests.aStepWithoutRepsCountsNone`.
     @MainActor
-    func testTheBarOnTuneThenHearItFirst() throws {
+    func testTheBarOnTuneThenHearItFirstThenTuneAgain() throws {
         // Arrange
         let app = FixtureLibrary(songs: ["Song A"]).launch()
 
