@@ -167,7 +167,7 @@ struct MixesCopyTests {
 
         // Act
         let copy = try runner.copyMixes(into: chosen)
-        runner.stop()
+        try runner.stop()
         await copy.value
 
         // Assert
@@ -208,7 +208,7 @@ struct MixesCopyTests {
 
         // Act
         let copy = try runner.copyMixes(of: songs, options: Fixture.options(), into: chosen)
-        runner.stop()
+        try runner.stop()
         await copy.value
 
         // Assert: the export's end, stopped, its mixes not copied

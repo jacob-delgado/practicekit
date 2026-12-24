@@ -117,7 +117,7 @@ struct ExportRunCopyTests {
         let report = Self.report(copied: 10, of: 16)
 
         // Act: stopped
-        run.stop()
+        try run.stop()
 
         // Assert: stopping where it was
         #expect(run.mode == .finished(ExportReport(), mixes: .ofSongs(.stopping(progress))))
@@ -136,7 +136,7 @@ struct ExportRunCopyTests {
         // Arrange
         var running = try Self.copying()
         var stopping = try Self.copying()
-        stopping.stop()
+        try stopping.stop()
         let shown = [running.mode, stopping.mode]
 
         // Act
@@ -175,7 +175,7 @@ struct ExportRunCopyTests {
     @Test func aCopyRunningIsntMakingMixes() throws {
         // Arrange
         var stopping = try Self.copying()
-        stopping.stop()
+        try stopping.stop()
 
         // Act
         let making = [try Self.copying(), stopping].map(\.makingMixes)

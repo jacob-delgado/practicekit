@@ -25,7 +25,7 @@ struct ExportRunTests {
     /// The sheet open on an export of one song stopping.
     private static func stopping() throws -> ExportRun {
         var run = try exporting()
-        run.stop()
+        try run.stop()
         return run
     }
 
@@ -296,7 +296,7 @@ struct ExportRunTests {
         run.count(made: 3, of: 8, onSong: 1)
 
         // Act
-        run.stop()
+        try run.stop()
 
         // Assert
         #expect(
@@ -325,19 +325,23 @@ struct ExportRunTests {
         #expect(run.mode == .finished(report, mixes: .inFolder(Self.folder)))
     }
 
-    @Test func stopOffAnExportChangesNothing() throws {
+    /// Stop is offered only while something runs, so with nothing to
+    /// stop it is refused, changing nothing.
+    @Test func stopWithNothingToStopIsRefused() throws {
         // Arrange
         let runs = [ExportRun(), Self.choosing(), try Self.stopping(), try Self.finished()]
 
         // Act
         let stopped = runs.map { run in
             var stopped = run
-            stopped.stop()
+            #expect(throws: ExportRun.Refusal.nothingToStop) { try stopped.stop() }
             return stopped
         }
 
         // Assert
         #expect(stopped == runs)
+        #expect(runs.allSatisfy { !$0.isStoppable })
+        #expect(try Self.exporting().isStoppable)
     }
 
     /// An export stopping still makes the mix in hand, as one running
