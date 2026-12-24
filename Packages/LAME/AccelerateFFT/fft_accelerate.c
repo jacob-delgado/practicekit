@@ -4,14 +4,20 @@
  *      Copyright (c) 2026 Jacob Delgado
  *
  * This file is part of PracticeKit's modified LAME 3.100. It replaces
- * LAME's libmp3lame/fft.c, which PracticeKit doesn't build: changed on
- * 2026-12-24 (github.com/jacob-delgado/practicekit/issues/564). fft.c
- * grants no license of its own, and its header says it "may fall under
- * the free software foundation's restrictions"; Debian lists it as GPL.
- * This file is new code, on vDSP, that keeps fft.h's declarations and
- * computes what fft.c computes: the same windows, and the same Hartley
- * transforms of the windowed samples, in the same order and scale, to
- * within float rounding.
+ * LAME's libmp3lame/fft.c, which PracticeKit doesn't build. fft.c grants
+ * no license of its own, and its header says it "may fall under the free
+ * software foundation's restrictions"; Debian lists it as GPL. This file
+ * is new code, on vDSP, that keeps fft.h's declarations and computes what
+ * fft.c computes: the same windows, and the same Hartley transforms of the
+ * windowed samples, in the same order and scale, to within float rounding.
+ * Its two window loops are fft.c's init_fft's own lines, LAME's code for
+ * the textbook Blackman and Hann windows, so that the windows match bit
+ * for bit; nothing of fft.c's transform, Ron Mayer's FHT, is used.
+ *
+ * PracticeKit's changes to LAME, each dated, here and in its NOTICE; a
+ * later change adds a line and keeps these:
+ *   2026-12-24  libmp3lame/fft.c replaced by this file
+ *               (github.com/jacob-delgado/practicekit/issues/564).
  *
  * This library is free software; you can redistribute it and/or
  * modify it under the terms of the GNU Library General Public
@@ -42,6 +48,10 @@
 #include "encoder.h"
 #include "util.h"
 #include "fft.h"
+
+/* vDSP's single-precision DFT reads and writes float; a FLOAT of double
+ * would be narrowed here without a word. machine.h makes it float. */
+_Static_assert(sizeof(FLOAT) == sizeof(float), "fft_accelerate.c computes in float");
 
 /*
  * The model reads each transform as a Hartley transform of the windowed
