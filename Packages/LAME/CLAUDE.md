@@ -16,8 +16,11 @@ transforms on Accelerate in place of `fft.c` (NOTICE).
   2(b)).
 - **`fft.c` and `vector/xmm_quantize_sub.c` stay out of `CLAME`.** `fft.c`
   may fall under the GPL, and `fht_SSE2`, in the other, is its transform in
-  SSE. `scripts/check-release-app.sh` refuses an app whose LAME doesn't call
-  `vDSP_DFT_Execute` or defines `fht_SSE2`.
+  SSE. `scripts/check-release-app.sh` refuses an app whose LAME, in any of
+  its slices, doesn't call `vDSP_DFT_Execute` or defines `fht_SSE2`. It
+  reads symbols a strip keeps; were LAME to export only `lame.h`'s
+  functions (an exports list, hidden visibility), `fht_SSE2` would be
+  stripped, and that half of the check would need another way to see it.
 - **The vDSP setups are made once, under `pthread_once`, and only read
   after.** Encoders run on several threads at once; everything else is on the
   caller's stack.
