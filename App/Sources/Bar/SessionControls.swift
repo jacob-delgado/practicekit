@@ -126,7 +126,10 @@ struct SessionControls: View {
     /// counts the clicks by its double-click interval as they happen,
     /// however late the app reads them. A press that brings no event of
     /// its own, VoiceOver's or Voice Control's, finds the last one the
-    /// app read, so a click is ignored once: the press after it finishes.
+    /// app read: after a double-click this Finish never saw (two steps
+    /// before the last, elsewhere in the app, or in the bar's other copy
+    /// of these controls), one such press is dropped, and the next
+    /// finishes.
     private func finish(_ session: SessionModel) {
         if let event = NSApp.currentEvent, [.leftMouseDown, .leftMouseUp].contains(event.type),
             event.clickCount > 1, event.timestamp != ignoredClickTime

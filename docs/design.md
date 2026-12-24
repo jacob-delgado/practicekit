@@ -301,7 +301,11 @@ Two strips stay visible on every screen, and the bar holds the click:
    pointer where *Next Step* was, the second click of a double-click, as
    the Mac counts them, doesn't finish the session, so a double-click on
    *Next Step* on the step before the last never does; Session › *Finish
-   and Save*, and VoiceOver's or Voice Control's press, aren't clicks.
+   and Save* isn't a click. VoiceOver's or Voice Control's press brings
+   no click of its own, so after a double-click *Finish* never saw (two
+   steps before the last, elsewhere in the app, or as the bar swaps its
+   two copies of the session's buttons) one such press is dropped, and
+   the next finishes.
    Each form shows from the narrowest window where every kind of step
    fits it, and in a narrower one gives way on every step at once, in
    this order. First the song's volume gives way to a speaker button, as
@@ -333,7 +337,8 @@ Two strips stay visible on every screen, and the bar holds the click:
    *Next Step* as wide as *Finish* on every step, and the clock laid out
    as past its time, take some 55 points of every step's room, and
    controls that never move under the pointer outrank the tempo's − and
-   - there. Each button keeps its name for VoiceOver and its help tag.
+   its + there. Each button keeps its name for VoiceOver and its help
+   tag.
    In a session with a song, a step that doesn't open it (*Tune*, a
    scale) keeps the song's volume too, dimmed at the level the song
    plays at, its track drawn, so nothing beside it moves; a popover it
