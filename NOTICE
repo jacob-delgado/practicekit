@@ -29,7 +29,10 @@ Contents/Resources/Licenses, at the path given with the component.
   (Those lines are LAME's README's, but for mpglib's: that decoder isn't
   built here. The source files' own notices run from 1988 to 2017.)
   GNU Library General Public License, version 2 or later
-  (Packages/LAME/ThirdParty/lame/COPYING).
+  (Packages/LAME/ThirdParty/lame/COPYING), but for one part:
+  libmp3lame/gain_analysis.c and gain_analysis.h, Copyright (C) 2001
+  David Robinson and Glen Sawyer, are under the GNU Lesser General Public
+  License, version 2.1 or later (Packages/LAME/ThirdParty/LGPL-2.1.txt).
   MP3 encoding. Its encoder sources are vendored unchanged in
   Packages/LAME/ThirdParty/lame/ (pinned by SHA-256 in the README beside
   that folder) and built as a separate dynamic library, LAME.framework, in
@@ -38,7 +41,7 @@ Contents/Resources/Licenses, at the path given with the component.
   (@rpath/LAME.framework/Versions/A/LAME), calls only functions that LAME's
   public header lame.h declares, and holds no LAME code itself. The
   complete source of PracticeKit and of this LAME is in this repository.
-  In the app: Licenses/LAME/COPYING.
+  In the app: Licenses/LAME/COPYING and Licenses/LAME/LGPL-2.1.txt.
 
 - Sparkle 2.10.1 (sparkle-project/Sparkle)
   Copyright (c) 2006-2013 Andy Matuschak and others; 2013-2026 Sparkle

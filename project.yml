@@ -72,6 +72,11 @@ targets:
           copyFiles:
             destination: resources
             subpath: Licenses/LAME
+      - path: Packages/LAME/ThirdParty/LGPL-2.1.txt
+        buildPhase:
+          copyFiles:
+            destination: resources
+            subpath: Licenses/LAME
       - path: Packages/PracticeKit/ThirdParty/signalsmith-stretch/LICENSE.txt
         buildPhase:
           copyFiles:
