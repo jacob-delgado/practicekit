@@ -1,0 +1,149 @@
+import Foundation
+import Library
+import Testing
+
+/// Each UI-test launch sweeps what earlier launches left in the temporary
+/// folder; a launch still running keeps its own, as two runs of the UI
+/// tests at once deleted each other's journal (2026-12-24).
+struct LaunchLeftoversTests {
+    static let prefixes = ["Launch-", "Report-"]
+
+    @Test func whatEndedLaunchesLeftGoesAndTheRestStays() throws {
+        // Arrange: an ended launch's library, with its lock let go, and
+        // its report; a folder no one may open; an item named otherwise;
+        // and one made since this launch began
+        let shared = try TemporaryFolder()
+        defer { shared.remove() }
+        let ended = try Self.folder("Launch-ended", in: shared, madeAgo: 0)
+        _ = try LaunchLeftovers.hold(in: ended)
+        try Self.date(ended, madeAgo: 120)
+        let report = try Self.file("Report-ended", in: shared, madeAgo: 120)
+        let closed = try Self.folder("Launch-closed", in: shared, madeAgo: 0)
+        try Self.folder("Song", in: closed, madeAgo: 120)
+        try Self.date(closed, madeAgo: 120)
+        try Self.close(closed)
+        let other = try Self.file("Other", in: shared, madeAgo: 120)
+        let since = try Self.folder("Launch-since", in: shared, madeAgo: 0)
+        let launched = Date.now.addingTimeInterval(-60)
+
+        // Act
+        LaunchLeftovers(in: shared.url, prefixes: Self.prefixes).sweep(launchedAt: launched)
+
+        // Assert
+        #expect(!Self.exists(ended))
+        #expect(!Self.exists(report))
+        #expect(!Self.exists(closed))
+        #expect(Self.exists(other))
+        #expect(Self.exists(since))
+    }
+
+    @Test func aRunningLaunchKeepsItsFolderAndWhatItMadeSince() throws {
+        // Arrange: a launch still running, holding its lock in its library,
+        // with a model made since; an ended launch's library from before it
+        let shared = try TemporaryFolder()
+        defer { shared.remove() }
+        let ended = try Self.folder("Launch-ended", in: shared, madeAgo: 120)
+        let running = try Self.folder("Launch-running", in: shared, madeAgo: 0)
+        let leftovers = LaunchLeftovers(in: shared.url, prefixes: Self.prefixes)
+        let model: URL
+        do {
+            let hold = try LaunchLeftovers.hold(in: running)
+            model = try Self.folder("Launch-model", in: shared, madeAgo: 0)
+
+            // Act: a launch that began after it sweeps
+            withExtendedLifetime(hold) {
+                leftovers.sweep(launchedAt: .now.addingTimeInterval(60))
+            }
+
+            // Assert: the running launch keeps its library and model
+            #expect(Self.exists(running))
+            #expect(Self.exists(model))
+            #expect(!Self.exists(ended))
+        }
+
+        // Act: it ends, and another launch sweeps
+        leftovers.sweep(launchedAt: .now.addingTimeInterval(60))
+
+        // Assert: gone
+        #expect(!Self.exists(running))
+        #expect(!Self.exists(model))
+    }
+
+    @Test func aRelaunchKeepsTheLibraryItGoesOnWith() throws {
+        // Arrange: the launch before quit; the relaunch goes on with its
+        // library, holding the same lock, and makes a model of its own
+        let shared = try TemporaryFolder()
+        defer { shared.remove() }
+        let library = try Self.folder("Launch-library", in: shared, madeAgo: 0)
+        _ = try LaunchLeftovers.hold(in: library)
+        try Self.date(library.appending(path: LaunchLeftovers.lockFileName), madeAgo: 120)
+        try Self.date(library, madeAgo: 120)
+        let relaunch = try LaunchLeftovers.hold(in: library)
+        let model = try Self.folder("Launch-model", in: shared, madeAgo: 60)
+
+        // Act: a launch that began after it sweeps
+        withExtendedLifetime(relaunch) {
+            LaunchLeftovers(in: shared.url, prefixes: Self.prefixes)
+                .sweep(launchedAt: .now.addingTimeInterval(60))
+        }
+
+        // Assert
+        #expect(Self.exists(library))
+        #expect(Self.exists(model))
+    }
+
+    @discardableResult
+    private static func folder(
+        _ name: String, in shared: TemporaryFolder, madeAgo seconds: Double
+    )
+        throws -> URL
+    {
+        try folder(name, in: shared.url, madeAgo: seconds)
+    }
+
+    @discardableResult
+    private static func folder(
+        _ name: String, in parent: URL, madeAgo seconds: Double
+    ) throws
+        -> URL
+    {
+        let folder = parent.appending(path: name, directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try date(folder, madeAgo: seconds)
+        return folder
+    }
+
+    private static func file(
+        _ name: String, in shared: TemporaryFolder, madeAgo seconds: Double
+    )
+        throws -> URL
+    {
+        let file = try shared.write("a report", at: name)
+        try date(file, madeAgo: seconds)
+        return file
+    }
+
+    private static func date(_ item: URL, madeAgo seconds: Double) throws {
+        guard seconds > 0 else { return }
+        try FileManager.default.setAttributes(
+            [.modificationDate: Date.now.addingTimeInterval(-seconds)],
+            ofItemAtPath: item.path(percentEncoded: false))
+    }
+
+    /// Locks `folder` and every folder in it against changes, as a test's
+    /// locked song or replies folder is.
+    private static func close(_ folder: URL) throws {
+        for child in try FileManager.default.contentsOfDirectory(
+            at: folder, includingPropertiesForKeys: nil)
+        {
+            try FileManager.default.setAttributes(
+                [.posixPermissions: 0], ofItemAtPath: child.path(percentEncoded: false))
+        }
+        try FileManager.default.setAttributes(
+            [.posixPermissions: 0], ofItemAtPath: folder.path(percentEncoded: false))
+    }
+
+    private static func exists(_ item: URL) -> Bool {
+        FileManager.default.fileExists(atPath: item.path(percentEncoded: false))
+    }
+}
