@@ -4,11 +4,6 @@ import PracticeVocabulary
 import Testing
 import Theory
 
-/// The song these tests practice.
-private let theSong = SongID()
-/// Another song a setlist holds.
-private let otherSong = SongID()
-
 /// A write whose save was refused leaves nothing for a later write to
 /// keep or read: a later change to the row it was under saves only that
 /// change. On macOS 27.0.x a rollback left each row the write inserted in
@@ -17,25 +12,30 @@ private let otherSong = SongID()
 /// reads*).
 @MainActor
 struct WriteRolledBackTests {
-    private static let noon = Date(timeIntervalSince1970: 1_796_040_000)
+    /// The song these tests practice.
+    static let theSong = SongID()
+    /// Another song a setlist holds.
+    static let otherSong = SongID()
 
-    private static var calendar: Calendar {
+    static let noon = Date(timeIntervalSince1970: 1_796_040_000)
+
+    static var calendar: Calendar {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(identifier: "UTC") ?? .gmt
         return calendar
     }
 
     /// A journal whose saves `store` makes, knowing the songs, with Sam.
-    private static func journal(on store: RefusingStore) throws -> (Journal, Person) {
+    static func journal(on store: RefusingStore) throws -> (Journal, Person) {
         let journal = try store.journal()
-        try journal.know(theSong, otherSong)
+        try journal.know(Self.theSong, Self.otherSong)
         return (journal, try journal.addPerson(named: "Sam", role: .student))
     }
 
     /// Sam's session on the song, its one step the song.
-    private static func session(of sam: Person, in journal: Journal) throws -> PracticeSession {
+    static func session(of sam: Person, in journal: Journal) throws -> PracticeSession {
         try journal.startSession(
-            for: sam, song: theSong, steps: [(.song, 10)], at: noon, calendar: calendar)
+            for: sam, song: Self.theSong, steps: [(.song, 10)], at: noon, calendar: calendar)
     }
 
     /// A write that changes a session itself, and nothing under it.
@@ -173,8 +173,8 @@ struct WriteRolledBackTests {
         in journal: Journal, on store: RefusingStore, for sam: Person
     ) throws -> Setlist {
         let setlist = try journal.addSetlist(named: "Friday", for: sam, at: noon)
-        try journal.setSongs([theSong], of: setlist)
-        store.refusing { try journal.setSongs([otherSong, theSong], of: setlist) }
+        try journal.setSongs([Self.theSong], of: setlist)
+        store.refusing { try journal.setSongs([Self.otherSong, Self.theSong], of: setlist) }
         return setlist
     }
 
@@ -189,7 +189,7 @@ struct WriteRolledBackTests {
 
         // Assert
         #expect(try journal.setlists(for: sam).map(\.name) == ["Saturday"])
-        #expect(setlist.songIDs == [theSong])
+        #expect(setlist.songIDs == [Self.theSong])
         #expect(try journal.rowCounts()["SetlistEntry"] == 1)
     }
 
@@ -263,11 +263,11 @@ struct WriteRolledBackTests {
         // Act
         store.refusing {
             try journal.keepLyrics(
-                SongLyrics(lines: [.init(time: 0, text: "First line")]), of: theSong)
+                SongLyrics(lines: [.init(time: 0, text: "First line")]), of: Self.theSong)
         }
 
         // Assert
-        #expect(try journal.lyrics(of: theSong) == nil)
+        #expect(try journal.lyrics(of: Self.theSong) == nil)
     }
 
     @Test func aProgressionWhoseWriteWasRefusedIsNoProgression() throws {
@@ -279,9 +279,9 @@ struct WriteRolledBackTests {
         ]
 
         // Act
-        store.refusing { try journal.setProgression(chords, of: theSong) }
+        store.refusing { try journal.setProgression(chords, of: Self.theSong) }
 
         // Assert
-        #expect(try journal.progression(of: theSong) == [])
+        #expect(try journal.progression(of: Self.theSong) == [])
     }
 }
