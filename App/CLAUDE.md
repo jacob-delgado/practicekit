@@ -507,8 +507,9 @@ The root's binding references apply; these are the decisions already made:
 
 A rule the package decides gets a unit test there: it runs in seconds,
 before every push and on every pull request, while the UI suite takes
-over half an hour on four of CI's five macOS runners, and runs nightly
-on `main` and before a push only for the screens a change touches
+over half an hour on four of CI's five macOS runners, and runs on CI
+only nightly on `main` and on a pull request labeled `ui-tests`; before
+a push, only the touched screens' suites run, here
 (`.claude/rules/ci-cd.md`). A rule only a UI
 test checks is found broken late, and at that price. A UI test checks
 what only the running app shows:
