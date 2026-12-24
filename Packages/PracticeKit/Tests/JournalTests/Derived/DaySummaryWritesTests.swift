@@ -20,18 +20,6 @@ struct DaySummaryWritesTests {
     private static var noon: Date { DaySummaryFixture.noon }
     private static let riff = RepLoop(seconds: 62...68, leeway: 2)
 
-    /// Whether SwiftData here leaves a write's rolled-back inserts in
-    /// their parents' links: on macOS 27.0.x and the iOS simulator (the
-    /// Journal guide, *Writes and reads*).
-    private static var keepsRolledBackInserts: Bool {
-        #if os(macOS)
-            let version = ProcessInfo.processInfo.operatingSystemVersion
-            return version.majorVersion == 27 && version.minorVersion == 0
-        #else
-            return true
-        #endif
-    }
-
     private static func journal(on store: RefusingStore) throws -> Journal {
         let journal = try store.journal()
         try journal.know(songA)
@@ -89,12 +77,7 @@ struct DaySummaryWritesTests {
         let songDay = try #require(summaries.songs[SongDayKey(song: songA, day: Self.day)])
         #expect(songDay.fastestSpeed == 0.95)
         #expect(songDay.lastSpeed == 0.95)
-        let repsStored = try journal.rowCounts()["RepRecord"]
-        withKnownIssue("The session's end keeps the rep rolled back (#547)") {
-            #expect(repsStored == 2)
-        } when: {
-            Self.keepsRolledBackInserts
-        }
+        #expect(try journal.rowCounts()["RepRecord"] == 2)
         #expect(try journal.invariantViolations() == [])
     }
 
