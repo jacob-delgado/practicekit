@@ -40,11 +40,12 @@ final class StemPreviewUITests: UITestCase {
         XCTAssertTrue(confirm.appears(within: 5), "asked first")
         confirm.click()
 
-        // Assert: made again from the row's file, not asked for one
-        XCTAssertTrue(app.dialogs.firstMatch.staysAway(for: 2), "no Open panel")
+        // Assert: made again from the row's file, not asked for one; in
+        // line at once, as its vocals are damaged again as it's made
         XCTAssertTrue(
             queue.staticTexts["Couldn't be read"].disappears(within: 10),
             "the song in line again")
+        XCTAssertTrue(app.dialogs.firstMatch.staysAway(for: 2), "no Open panel")
     }
 
     /// An instrument heard on its own stops as its song scrolls out of
