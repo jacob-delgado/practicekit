@@ -330,9 +330,12 @@ final class LoopUITests: UITestCase {
     @MainActor
     func testALoopCanStartABarEarly() throws {
         // Arrange: a 64-second song at 40 BPM (a bar is six seconds),
-        // looping from 0:08 or 0:09, paused in the loop, with Start Loop a
-        // Bar Early on. Each mark waits for a two-second window, which a
-        // slow runner's queries can't step over.
+        // looping from where [ lands, 0:08 or later, to two seconds or
+        // more after, paused in the loop, slowed to a quarter speed, with
+        // Start Loop a Bar Early on. As the song plays, a slow runner
+        // types a key up to ten seconds late, as XCTest waits for the app
+        // to settle (seen on CI): ] waits for the clock past where [
+        // landed, not for a moment of it.
         let app = FixtureLibrary(songs: ["Song Long 40"]).launch()
         app.outlines["Songs"].staticTexts["Song Long 40"].click()
         XCTAssertTrue(app.buttons["Play"].appears(within: 10))
@@ -344,20 +347,33 @@ final class LoopUITests: UITestCase {
         }
         XCTAssertTrue(clock(["0:08", "0:09"]).appears(within: 20))
         app.typeKey("[", modifierFlags: [])
-        XCTAssertTrue(clock(["0:12", "0:13"]).appears(within: 10))
+        let marked = app.staticTexts.matching(
+            NSPredicate(
+                format: "label BEGINSWITH 'Loop starts at ' OR value BEGINSWITH 'Loop starts at '")
+        ).firstMatch
+        XCTAssertTrue(marked.appears(within: 5))
+        let markedAt = try XCTUnwrap(Self.loopTimes(of: marked).first)
+        guard Int(markedAt) + 2 <= 63 else {
+            return XCTFail("[ landed at \(markedAt) s, too late for ] two seconds after it")
+        }
+        XCTAssertTrue(clock(Self.clockReadings(Int(markedAt) + 2...63)).appears(within: 15))
         app.typeKey("]", modifierFlags: [])
         app.typeKey(" ", modifierFlags: [])
+        // Slower, 5% a press, from 100% to 25%, the slowest.
+        for _ in 0..<15 { app.typeKey("-", modifierFlags: []) }
+        XCTAssertTrue(app.staticTexts["25%"].appears(within: 5))
         app.menuBars.menuBarItems["Playback"].click()
         app.menuItems["Start Loop a Bar Early"].click()
         // Without the lead-in the clock never reads earlier than the loop's
-        // start; with it, it reads earlier for at least five seconds, longer
-        // than a slow runner takes between two keys (2.7 s seen on CI).
+        // start; with it, at a quarter speed, it reads earlier for 24
+        // seconds, longer than a slow runner takes from Play to Pause (8 s
+        // seen on CI, past a lead-in played at full speed).
         let label = app.staticTexts.matching(
             NSPredicate(format: "label BEGINSWITH 'Loop ' OR value BEGINSWITH 'Loop '")
         ).firstMatch
         XCTAssertTrue(label.appears(within: 5))
         let start = try XCTUnwrap(Self.loopTimes(of: label).first)
-        let beforeTheLoop = clock((0..<Int(start)).map { String(format: "0:%02d", $0) })
+        let beforeTheLoop = clock(Self.clockReadings(0..<Int(start)))
         XCTAssertFalse(beforeTheLoop.exists)
 
         // Act: play, and pause at once, so the clock stays in the lead-in
@@ -415,15 +431,22 @@ extension LoopUITests {
         loopTimes(of: label).last ?? -1
     }
 
-    /// The start and end a "Loop 0:00.0–0:01.2" label shows, in seconds.
+    /// The times a loop's line shows, in seconds: the start and end of
+    /// "Loop 0:00.0–0:01.2", or the start of "Loop starts at 0:10.0.
+    /// Press ] where it ends."
     @MainActor
     private static func loopTimes(of label: XCUIElement) -> [Double] {
         let text = (label.value as? String).flatMap { $0.isEmpty ? nil : $0 } ?? label.label
-        return text.dropFirst("Loop ".count).split(separator: "–").compactMap { time in
-            let parts = time.split(separator: ":")
-            guard parts.count == 2, let minutes = Double(parts[0]), let seconds = Double(parts[1])
+        return text.matches(of: /(\d+):(\d+(?:\.\d+)?)/).compactMap { time in
+            guard let minutes = Double(time.output.1), let seconds = Double(time.output.2)
             else { return nil }
             return minutes * 60 + seconds
         }
+    }
+
+    /// What the play clock reads over `seconds` of the song: "0:08",
+    /// "1:02".
+    private static func clockReadings(_ seconds: some Sequence<Int>) -> [String] {
+        seconds.map { String(format: "%d:%02d", $0 / 60, $0 % 60) }
     }
 }
