@@ -79,6 +79,10 @@ struct SessionControls: View {
             }
             .buttonStyle(.borderedProminent)
             .accessibilityLabel("Finish and Save")
+            // An assistive press brings no click for the guard to read.
+            // This runs in place of the button's own action for it: seen
+            // on macOS 27.3, not documented.
+            .accessibilityAction { session.finish() }
             .help("Finish the session and save it")
         } else {
             Button {

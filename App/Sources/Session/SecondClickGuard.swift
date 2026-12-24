@@ -4,11 +4,10 @@ import AppKit
 /// step it takes the place of the button onward under the pointer, so a
 /// double-click on that button on the step before would finish the
 /// session. The Mac counts the clicks by its double-click interval as
-/// they happen, however late the app reads them. A press that brings no
-/// event of its own, VoiceOver's or Voice Control's, finds the last one
-/// the app read: after a double-click this Finish never saw (two steps
-/// before the last, elsewhere in the app, or in another copy of the
-/// button), one such press is dropped, and the next finishes.
+/// they happen, however late the app reads them, so the guard reads the
+/// press's own event (`NSApp.currentEvent`). VoiceOver's and Voice
+/// Control's presses bring no click of their own, and each Finish takes
+/// them by `.accessibilityAction`, so they never reach the guard.
 struct SecondClickGuard {
     /// When the click it last ignored happened, so it's ignored once.
     private var ignoredClickTime: TimeInterval?

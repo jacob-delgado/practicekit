@@ -208,6 +208,9 @@ struct TempoSheet: View {
             .keyboardShortcut(choice.isTyping ? nil : KeyboardShortcut(.space, modifiers: []))
             Button("Tap Tempo", systemImage: "hand.tap", action: tapByEvent)
                 .keyboardShortcut(choice.isTyping ? nil : KeyboardShortcut("t", modifiers: []))
+                // For VoiceOver's and Voice Control's press, this runs in
+                // place of the button's own action: seen on macOS 27.3, not
+                // documented. Were both to run, one press would be two taps.
                 .accessibilityAction { tapByAssistiveTechnology() }
             if model.hasBeats {
                 Spacer()

@@ -323,14 +323,12 @@ Two strips stay visible on every screen, and the bar holds the click:
    last step *Finish and Save* in its place, are one width in each form,
    the wider of the two, so *Stop*, *‹ Previous*, *Pause* and *Focus*
    keep their places on the last step too. As *Finish* comes under the
-   pointer where *Next Step* was, the second click of a double-click, as
-   the Mac counts them, doesn't finish the session, so a double-click on
-   *Next Step* on the step before the last never does; Session › *Finish
-   and Save* isn't a click. VoiceOver's or Voice Control's press brings
-   no click of its own, so after a double-click *Finish* never saw (two
-   steps before the last, elsewhere in the app, or as the bar swaps its
-   two copies of the session's buttons) one such press is dropped, and
-   the next finishes.
+   pointer where *Next Step* was, and the page's *Finish and Save* where
+   *Skip This Step* was on a step whose song can't play, the second
+   click of a double-click, as the Mac counts them, doesn't finish the
+   session, so a double-click on either on the step before the last
+   never does. Session › *Finish and Save* isn't a click, and neither is
+   VoiceOver's or Voice Control's press, which finishes.
    Each form shows from the narrowest window where every kind of step
    fits it, and in a narrower one gives way on every step at once, in
    this order. First the song's volume gives way to a speaker button, as
