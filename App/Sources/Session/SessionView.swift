@@ -240,44 +240,15 @@ struct SessionView: View {
         .accessibilityLabel(model.stepTitle)
     }
 
-    /// Why the step can't show what it needs, and the ways on: putting
-    /// back the song `puttingBack` names from the Trash, importing the
-    /// song `importing` names again, playing it with the click from a
-    /// tempo when `clickAt` says one, else skipping or finishing.
+    /// Why the step can't show what it needs, and the ways on
+    /// (``StepUnavailable``).
     private func unavailable(
         _ sentence: String, puttingBack: TrashedSong? = nil, importing: String? = nil,
         clickAt: (bpm: Int, fullSpeed: Int)? = nil
     ) -> some View {
-        VStack(spacing: 12) {
-            Text(model.stepTitle).pageTitleStyle()
-            Image(systemName: "exclamationmark.triangle")
-                .font(.title)
-                .accessibilityHidden(true)
-            Text(sentence)
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: 420)
-            HStack {
-                if let puttingBack {
-                    Button("Put Back") { putBack(puttingBack) }
-                }
-                if let importing {
-                    Button("Import Again…") { importAgain(importing) }
-                }
-                if let clickAt {
-                    Button("Play It with the Click") {
-                        model.playWithClick(at: clickAt.bpm, fullSpeedBPM: clickAt.fullSpeed)
-                    }
-                }
-                if model.isOnLastStep {
-                    Button("Finish and Save", action: model.finish)
-                } else {
-                    Button("Skip This Step", action: model.next)
-                }
-            }
-        }
-        .padding()
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel(model.stepTitle)
+        StepUnavailable(
+            model: model, sentence: sentence, puttingBack: puttingBack, importing: importing,
+            clickAt: clickAt, putBack: putBack, importAgain: importAgain)
     }
 
     /// The playable song `focus` works on, if it's still in the library.
