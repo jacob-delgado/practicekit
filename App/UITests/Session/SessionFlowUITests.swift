@@ -271,43 +271,38 @@ final class SessionFlowUITests: UITestCase {
     }
 
     /// Tune isn't timed, so the session's time stands still on it: the
-    /// bar says why, never reading as stuck at "Session 0:00". Nor does
-    /// it count clean runs, as Tune has none to play.
+    /// bar says why, never reading as stuck at "Session 0:00". It counts
+    /// clean runs only on a step that counts them: on neither Tune nor
+    /// Hear it first, a listen. This is the only check of the bar's read
+    /// of `StepKind.countsReps` (`BarDisplay`); the rule behind it is
+    /// pinned by `SessionRunTests.aStepWithoutRepsCountsNone`.
     @MainActor
-    func testTheBarSaysTuningIsntTimed() throws {
+    func testTheBarOnTuneThenHearItFirst() throws {
         // Arrange
         let app = FixtureLibrary(songs: ["Song A"]).launch()
 
-        // Act
+        // Act: start, on Tune
         app.startSession("10 min", song: "Song A")
 
-        // Assert
+        // Assert: not timed, and no count
         XCTAssertTrue(app.buttons["I'll Use My Own Tuner"].appears(within: 10), "on Tune")
         XCTAssertTrue(
             barSays("Tuning, not timed", in: app).appears(within: 5),
             "the bar saying Tune isn't timed")
         XCTAssertFalse(barSays("Session 0:00", in: app).exists, "no clock standing still")
-        XCTAssertFalse(barSays("clean in a row", in: app).exists, "no count of clean runs")
-    }
+        XCTAssertFalse(
+            barSays("clean in a row", in: app).exists, "no count of clean runs on Tune")
 
-    /// The bar counts clean runs only on a step that counts them: Hear it
-    /// first is a listen, with no runs to count.
-    @MainActor
-    func testTheBarCountsNoCleanRunsOnHearItFirst() throws {
-        // Arrange: a session with Song A, on Tune
-        let app = FixtureLibrary(songs: ["Song A"]).launch()
-        app.startSession("10 min", song: "Song A")
-        XCTAssertTrue(app.buttons["I'll Use My Own Tuner"].appears(within: 10), "on Tune")
-
-        // Act
+        // Act: on to Hear it first
         app.typeKey(.rightArrow, modifierFlags: .command)
 
-        // Assert
+        // Assert: no count there either
         XCTAssertTrue(
             barSays("Step 2 of", in: app).appears(within: 5)
                 && barSays("Hear it first", in: app).exists,
             "on Hear it first")
-        XCTAssertFalse(barSays("clean in a row", in: app).exists, "no count of clean runs")
+        XCTAssertFalse(
+            barSays("clean in a row", in: app).exists, "no count of clean runs on Hear it first")
     }
 
     @MainActor
