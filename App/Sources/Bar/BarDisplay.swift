@@ -1,5 +1,7 @@
+import Journal
 import Library
 import Practice
+import PracticeVocabulary
 import SwiftUI
 
 /// The display, like a music player's: what is on, how far along, and the
@@ -100,23 +102,30 @@ struct BarDisplay: View {
         }
     }
 
-    /// The step's count of clean in a row: "0 clean" after a clean cold
-    /// run read as the Clean not taken, so it says "0 of 5" over "in a
-    /// row", which VoiceOver hears as the dots say it. Before the day's
-    /// cold run is marked, the cold run in its place, as wide, as "0 of
-    /// 5" read as the cold run one of the five.
+    /// The step's count of clean in a row, where a run marked goes
+    /// toward it (``CoachStage/countsCleanInARow``), as the coach shows
+    /// it: "0 clean" after a clean cold run read as the Clean not taken,
+    /// so it says "0 of 5" over "in a row", which VoiceOver hears as the
+    /// dots say it. Before the day's cold run is marked, the cold run in
+    /// its place, as "0 of 5" read as the cold run one of the five; where
+    /// a run goes toward no count, nothing, and nothing said. Its place
+    /// stays as wide either way, so the bar holds still as the step's
+    /// stage changes.
     @ViewBuilder
     private func count(_ session: SessionModel) -> some View {
+        let stage = session.coachStage
         let inARow = Figure(
             value: "\(session.streak) of \(session.coach.target)", unit: "in a row",
             spoken: GateCoach.count(clean: session.streak, of: session.coach.target))
-        if session.coachStage == .firstRun(.cold) {
+        if stage.countsCleanInARow {
+            inARow
+        } else {
             ZStack {
                 inARow.hidden().accessibilityHidden(true)
-                Figure(value: "Cold", unit: "run", spoken: "Cold run")
+                if stage == .firstRun(.cold) {
+                    Figure(value: "Cold", unit: "run", spoken: "Cold run")
+                }
             }
-        } else {
-            inARow
         }
     }
 
@@ -418,4 +427,72 @@ private struct Strip: View {
         .environment(MetronomeModel(offline: true))
         .frame(width: 400)
         .padding()
+}
+
+#Preview("The cold run, then the count: the song's, a review's loop") {
+    VStack(alignment: .leading) {
+        sessionDisplay(on: .song)
+        sessionDisplay(on: .song) { session in
+            for _ in 1...3 { session.record(.clean) }
+        }
+        sessionDisplay(on: .review) { session in
+            missedThenStopped(session)
+            session.record(.clean)
+        }
+    }
+}
+
+#Preview("Runs toward no count: none shown") {
+    VStack(alignment: .leading) {
+        // The cold run's own step, its run played.
+        sessionDisplay(on: .song, drills: [.warmUp, .changes]) { $0.record(.clean) }
+        sessionDisplay(on: .scale, drills: [.warmUp, .scale], passedFirstScale: true)
+        sessionDisplay(on: .review)
+        sessionDisplay(on: .review) { $0.record(.clean) }
+        sessionDisplay(on: .review) { session in
+            missedThenStopped(session)
+            for _ in 1...3 { session.record(.clean) }
+        }
+    }
+}
+
+/// A review's run through missed, and stopped: on to loop where it
+/// slipped.
+@MainActor
+private func missedThenStopped(_ session: SessionModel) {
+    session.record(.miss)
+    // As the question shows a moment after it appears, taking answers.
+    session.questionGate = .open
+    session.answer(.ended(.stopped))
+}
+
+/// The display of a 15-minute session on Harbor Road with `drills`, on
+/// its first `kind` step after `act`, at the width the bar gives it; the
+/// path's first scale passed yesterday when `passedFirstScale`, so the
+/// scale is played from memory first.
+@MainActor
+private func sessionDisplay(
+    on kind: StepKind, drills: [Drill.Slot] = [.warmUp], passedFirstScale: Bool = false,
+    _ act: (SessionModel) -> Void = { _ in }
+) -> some View {
+    let library = PreviewLibrary.practiced()
+    if passedFirstScale, let person = library.person {
+        let scale = ScalePath.beginner[0]
+        let parts = Set(scale.gate.map(\.rawValue))
+        library.problems.attempt(.notSaved("the preview's passed scale")) {
+            for part in parts {
+                try library.journal.pass(
+                    part, of: scale.id, allParts: parts, for: person, at: .now - 86_400)
+            }
+        }
+    }
+    let flow = SessionFlow.preview(library, song: PreviewLibrary.typicalSong, drills: drills)
+    if let session = flow.session {
+        session.go(to: session.kinds.firstIndex(of: kind) ?? 0)
+        act(session)
+    }
+    return BarDisplay(player: .preview(), session: flow.session)
+        .environment(MetronomeModel(offline: true))
+        .fixedSize()
+        .padding(8)
 }

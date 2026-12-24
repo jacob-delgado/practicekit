@@ -284,12 +284,17 @@ Two strips stay visible on every screen, and the bar holds the click:
    taken), which VoiceOver hears as the dots say it; on a step that asks
    for the day's cold run (a song step or a Cold run step), until that run
    is marked, "Cold" over "run" in its place, as wide, as the cold run is
-   none of the count. The key reads as the Key control says it: the key
-   heard, or with the recording's key unknown "Original", "Up 2" or "Down
-   1", never a bare "+2". With no song open it says "Choose a song in the
-   sidebar to play it here.", or where that doesn't fit "Choose a song in
-   the sidebar." or "Choose a song.", never cut mid-sentence. During a
-   session it adds *Pause/Resume* for the session
+   none of the count. Where a run marked goes toward no count (a Cold run
+   step once its run is marked, a scale's run from memory, a review's run
+   through, its run once more, and a review that takes no more), the
+   count's place shows nothing and VoiceOver hears none, as the coach
+   shows no dots there; the place keeps its width, so the bar holds still
+   as the step's stage changes. The key reads as the Key control says it:
+   the key heard, or with the recording's key unknown "Original", "Up 2"
+   or "Down 1", never a bare "+2". With no song open it says "Choose a
+   song in the sidebar to play it here.", or where that doesn't fit
+   "Choose a song in the sidebar." or "Choose a song.", never cut
+   mid-sentence. During a session it adds *Pause/Resume* for the session
    timer, *Stop*, *‹ Previous*, *Next ›* and *Focus*.
    Where the bar is narrow, its parts give way in turn. The click goes
    first, down to its button, or in a step with a tempo of its own to
@@ -1191,11 +1196,12 @@ shift every later layer; tempo and length lock once a loop exists.
   off ("Not t…"). The bar shows its count of clean runs only on a kind of
   step that counts them, not on Tune, Hear it first or a break. A step that
   asks for the day's cold run, a song step or a Cold run step, shows "Cold
-  run" in the count's place until that run is marked (*Player and session
-  bar*, above); otherwise the bar shows the count in every stage, even one
-  that takes no runs toward it: a Cold run step once the cold run is
-  marked, a scale's run from memory, a review's run through (until the
-  count follows the coach, #557). A chime marks the end of a timed step;
+  run" in the count's place until that run is marked; otherwise the bar
+  shows the count only where the coach does, where a run marked goes
+  toward the clean in a row, and nothing where it goes toward none: a Cold
+  run step once its run is marked, a scale's run from memory, a review's
+  run through and its run once more, and a review that takes no more
+  (*Player and session bar*, above). A chime marks the end of a timed step;
   nothing advances without the user.
   Tune is never paced, so never over its time, in Progress or the coach.
 - **The session belongs to the window**, not its screen: while it runs, its

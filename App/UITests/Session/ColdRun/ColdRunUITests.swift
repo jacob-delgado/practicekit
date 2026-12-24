@@ -8,6 +8,11 @@ final class ColdRunUITests: UITestCase {
     /// the song in that order, the song's step asking for a first run, not
     /// another cold run. The order the plan makes them in is pinned by
     /// `ColdRunPlanTests.theSongsColdRunComesBeforeItsOwnChangesAndItsRepsAfter`.
+    /// Along the way, the only check of the bar's read of the coach's
+    /// stage (`CoachStage.countsCleanInARow`, in `BarDisplay`), whose rule
+    /// `CoachStageTests.aRunMarkedHereIsNoneOfTheCleanInARow` pins: the
+    /// cold run's own step, its run played, shows and says no count of
+    /// clean runs, and the song's step its own.
     @MainActor
     func testTheColdRunComesBeforeTheSongsChangesAndItsRepsAfter() throws {
         // Arrange: a quarter of an hour on Song A and its chord changes, on
@@ -28,6 +33,10 @@ final class ColdRunUITests: UITestCase {
                 .appears(within: 5))
         XCTAssertFalse(app.buttons["Clean"].exists)
         XCTAssertFalse(app.buttons["I'm Stuck"].exists)
+        XCTAssertTrue(Self.barStep(saying: "Cold run", in: app).exists, "the bar on the step")
+        XCTAssertFalse(
+            Self.barStep(saying: "in a row", in: app).exists,
+            "no count of clean runs in the bar, the step taking no more runs")
         try app.auditAccessibility()
 
         // Act: on to the changes, then to the song
@@ -35,13 +44,17 @@ final class ColdRunUITests: UITestCase {
         let changes = app.buttons["Add Chords…"].appears(within: 5)
         app.typeKey(.rightArrow, modifierFlags: .command)
 
-        // Assert: the song's reps open warm, the cold run played
+        // Assert: the song's reps open warm, the cold run played, and
+        // counted in the bar
         XCTAssertTrue(changes)
         XCTAssertTrue(
             app.staticTexts[
                 "First run: play it once, straight through. It counts toward 5 clean in a row."
             ]
             .appears(within: 5))
+        XCTAssertTrue(
+            Self.barStep(saying: "5 clean in a row to go", in: app).appears(within: 5),
+            "the song's count in the bar")
     }
 
     /// A cold run that can count starts set up, and the guitar brought

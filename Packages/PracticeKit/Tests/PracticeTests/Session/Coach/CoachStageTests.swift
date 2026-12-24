@@ -270,6 +270,33 @@ struct CoachStageTests {
     }
 
     @Test(arguments: [
+        CoachStage.firstRun(.warm), .counting,
+        .loopingTheSlip(slippedIn: nil, after: .runThrough),
+        .loopingTheSlip(slippedIn: nil, after: .onceMoreMissed),
+    ])
+    func aRunMarkedHereCountsTowardTheCleanInARow(_ stage: CoachStage) {
+        // Act
+        let counts = stage.countsCleanInARow
+
+        // Assert
+        #expect(counts)
+    }
+
+    @Test(arguments: [
+        CoachStage.firstRun(.cold), .scaleFromMemory, .runThrough(.run),
+        .runThrough(.ifItKeptGoing), .runThrough(.whereItSlipped(among: [])),
+        .awaitingOnceMore(slippedIn: nil), .done(.coldRunAlone),
+        .done(.reviewed(.cleanThrough)), .done(.reviewed(.cleanOnceMore)),
+    ])
+    func aRunMarkedHereIsNoneOfTheCleanInARow(_ stage: CoachStage) {
+        // Act
+        let counts = stage.countsCleanInARow
+
+        // Assert
+        #expect(!counts)
+    }
+
+    @Test(arguments: [
         (MarkKeys.markARun, "Clean", "Miss"), (.answerKeptGoing, "Kept Going", "Stopped"),
         (.skipSayingWhere, "Clean", "Skip"), (.nothingLeft, "Clean", "Miss"),
     ])
