@@ -68,9 +68,9 @@ export PRACTICEKIT_DERIVED_DATA="$HOME/Library/Developer/Xcode/DerivedData/Pract
 
 Run `just check` before opening a pull request, and for a change a user can
 see, the UI suites of the screens it touches (`just test-ui-only
-LearnUITests`). CI runs the whole UI suite, which takes over an hour and
-a half on one Mac, on every pull request onto `main` that changes more
-than documents, and nightly on `main`.
+LearnUITests`): a pull request's CI doesn't run them. CI runs the whole
+UI suite, which takes over an hour and a half on one Mac, nightly on
+`main`, and on a pull request labeled `ui-tests`.
 
 ## Code
 

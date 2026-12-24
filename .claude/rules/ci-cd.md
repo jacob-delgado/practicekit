@@ -42,16 +42,25 @@ paths:
   and on one labeled `full-ci` (its top, which holds every commit). Label
   a stack's top PR `full-ci` after `gh stack submit`; the PRs between run
   the Linux checks.
-- **The UI suite runs before a merge, not after.** A pull request onto
-  `main` runs it unless it changes only documents (Markdown, or anything
-  in `docs/`: `scripts/needs-ui-tests.sh`), counting a renamed file's old
-  path. A stack's `full-ci` top runs it too, since it holds every commit
-  and a whole stack can merge through it; the pull requests between don't.
-  A pull request retargeted onto `main` (its base merged) runs nothing
+- **The UI suite runs nightly on `main`, and on a pull request only when
+  it is labeled `ui-tests`.** A pull request's UI check is the touched
+  screens' suites, run on the Mac before it is pushed (root `CLAUDE.md`,
+  *Testing*); its CI is lint, the unit tests and the scans. Why: on
+  2026-12-23 and 24 a part froze on its runner's window server
+  (`AppleParavirtGPU`) in most pull request runs, and each freeze held
+  the merge for a forty-minute rerun. This is a trial over five pull
+  requests, kept if the nightly run rarely finds what the local runs
+  missed. Label a pull request `ui-tests` for a change whose UI may
+  differ on CI's macOS 27.0.x (the journal's rollbacks, a layout near
+  CI's 1024-point window); the label runs it unless it changes only
+  documents (Markdown, or anything in `docs/`:
+  `scripts/needs-ui-tests.sh`), counting a renamed file's old path. A
+  pull request retargeted onto `main` (its base merged) runs nothing
   until it's pushed, and `ci-gate` doesn't require it to be current:
-  rebase it on `origin/main`, push, and merge on that run. `main` runs it
-  nightly, to find two changes that passed alone and break together; fix
-  a nightly failure before anything else merges. `App/CLAUDE.md` (*When a
+  rebase it on `origin/main`, push, and merge on that run. `main` runs
+  the suite nightly, to find what the local runs missed and two changes
+  that passed alone and break together; fix a nightly failure before
+  anything else merges. `App/CLAUDE.md` (*When a
   UI test fails*) says where a failure's reason and pictures are. Start a
   run by hand (`workflow_dispatch`) only on `main` or a branch with no
   open pull request: on a pull request's branch its `ci-gate`, which skips

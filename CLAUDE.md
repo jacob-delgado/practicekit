@@ -195,9 +195,10 @@ docs, formatter passes, dependency bumps, config-only changes, scaffolding.
 can see, the UI suites of the screens it touches (`just test-ui-only
 LearnUITests PlanUITests`). The whole UI suite takes over an hour and a
 half on one Mac and holds its screen throughout, so CI runs it, in parts,
-on every pull request onto `main` that changes more than documents, and
-nightly on `main` (`.claude/rules/ci-cd.md`); run `just test-ui` locally
-only to chase what CI found. Never present
+nightly on `main`, and on a pull request labeled `ui-tests`
+(`.claude/rules/ci-cd.md`). A pull request's UI check is those suites of
+the screens it touches, run here before it is pushed; run `just test-ui`
+locally only to chase what CI found. Never present
 work as complete while the build is red; say what's broken and why.
 
 ## Working through Xcode
