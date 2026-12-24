@@ -190,8 +190,9 @@ final class PlayModel {
     private(set) var startsRefused = 0
 
     /// How many times the bar's Amp Stopped asked Play to show why the
-    /// rig stopped by itself: counted, as an event is, so each press
-    /// brings Play's note into sight and VoiceOver's focus to it.
+    /// rig stopped by itself: counted, as an event is, so each press on
+    /// Play brings Play's note into sight and VoiceOver's focus to it. A
+    /// press from another page opens Play, whose note already shows.
     private(set) var whyAsked = 0
 
     /// Asks Play to show why the rig stopped by itself.
