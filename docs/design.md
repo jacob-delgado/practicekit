@@ -2986,8 +2986,11 @@ suggestion the user takes is recorded.
   leaves the song in the library and says so (its help and VoiceOver
   hint). Import again only where it can help: never for a song just
   imported, which would be made the same again, nor a file that isn't
-  audio, can't be read or has no sound, which says so instead (one that
-  isn't audio also names the kinds that are), nor a song protected as
+  audio, can't be read or has no sound, which says so instead, with what
+  to try: one that isn't audio names the kinds that are, one that can't
+  be read asks for another copy ("…such as one saved as M4A or MP3."),
+  and a silent one to check it's the file meant, or choose another;
+  nor a song protected as
   Apple Music's are (an `.m4p`), which says so as it is added: "This
   song is protected, as songs from Apple Music are, so PracticeKit can't
   read it. Import a copy you own, such as an MP3 or a song bought from
