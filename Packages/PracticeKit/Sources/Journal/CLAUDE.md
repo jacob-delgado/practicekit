@@ -194,14 +194,16 @@ maps the rest.
   linked to, in no context, where 27.3's rollback takes it out. A step's
   reps (`orderedReps`) and a rep's run through (`keptRunThrough`) leave
   out such a row, in no context and never saved
-  (`isRolledBackInsert`), and a new rating unlinks one first, as a link
-  to it refuses another; so read them through those, never through
-  `reps` or `runThrough`. The rest stay, on main as here: a help episode
-  in its session's, an entry in its setlist's, an answer in its quiz's.
-  A later save may keep a leftover with its values reset, as the quiz's
-  end keeps the answer and the session's end a rep, which the filter
-  then no longer leaves out. Their fix, at the rollback, is an issue of
-  its own. CI's 27.0.1 shows every one.
+  (`isRolledBackInsert`); so read them through those, never through
+  `SessionStep.reps` or `RepRecord.runThrough`. A write that changes a
+  rep unlinks a leftover rating first, as `keepRunThrough` does: a link
+  to it refuses another, and a save of the rep may keep it, its values
+  reset, where the filter no longer leaves it out. The rest stay, on
+  main as here: a help episode in its session's, an entry in its
+  setlist's, an answer in its quiz's. A later save may keep a leftover
+  with its values reset, as the quiz's end keeps the answer and the
+  session's end a rep, which the filter then no longer leaves out.
+  Issue #547 tracks their fix, at the rollback; CI's 27.0.1 showed them.
 - **Durability, as SwiftData leaves it.** A save is all or nothing. A
   save that never returned (a crash, a quit) may still be in the store:
   after a crash, read, don't assume. A power cut can roll back the last
