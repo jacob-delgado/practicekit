@@ -16,8 +16,8 @@
 #   which counts every call the app makes and may write a profile when it
 #   quits;
 # - Contents/Resources/Licenses holds the NOTICE, PracticeKit's own LICENSE,
-#   LAME's COPYING, and every license text the NOTICE names there
-#   (Licenses/<component>/<file>);
+#   LAME's COPYING and the LGPL 2.1 one of its files is under, and every
+#   license text the NOTICE names there (Licenses/<component>/<file>);
 # - the About window's credits (Contents/Resources/Credits.html) name every
 #   component the NOTICE lists, by its "- <name> <version>" line.
 # Given source-packages, the folder of the build's package checkouts
@@ -154,6 +154,7 @@ check_licenses() {
   local notice="${resources}/Licenses/NOTICE" path named=0
   require_license Licenses/LICENSE "the MIT License asks that PracticeKit's go with every copy"
   require_license Licenses/LAME/COPYING "LAME's LGPL asks that it go with every copy"
+  require_license Licenses/LAME/LGPL-2.1.txt "LAME's gain_analysis.c is under the LGPL 2.1, which asks that it go with every copy"
   if [[ ! -s "${notice}" ]]; then
     refuse "no NOTICE in Contents/Resources/Licenses"
     return 0

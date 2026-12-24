@@ -57,6 +57,7 @@ app() {
     >"${bundle}/Contents/Resources/Licenses/NOTICE"
   echo "<p>LAME, Kit and Other Kit.</p>" >"${bundle}/Contents/Resources/Credits.html"
   echo "GNU Library General Public License" >"${bundle}/Contents/Resources/Licenses/LAME/COPYING"
+  echo "GNU Lesser General Public License" >"${bundle}/Contents/Resources/Licenses/LAME/LGPL-2.1.txt"
   echo "MIT License" >"${bundle}/Contents/Resources/Licenses/Kit/LICENSE"
   echo "MIT License" >"${bundle}/Contents/Resources/Licenses/LICENSE"
   echo "${bundle}"
@@ -89,6 +90,8 @@ for mark in mapping counters runtime; do
 done
 no_own_license="$(app no-own-license linked LAME)"
 rm "${no_own_license}/Contents/Resources/Licenses/LICENSE"
+no_lgpl_2_1="$(app no-lgpl-2-1 linked LAME)"
+rm "${no_lgpl_2_1}/Contents/Resources/Licenses/LAME/LGPL-2.1.txt"
 unnamed_lame="$(app unnamed-lame linked LAME)"
 rm "${unnamed_lame}/Contents/Resources/Licenses/LAME/COPYING"
 printf '%s\n' "- LAME 3.100 (lame.example)" "- Kit 1.0 and Other Kit 2.0" \
@@ -153,6 +156,8 @@ expect_output fail "no license of PracticeKit's own" "no Licenses/LICENSE in Con
   "${script}" "${no_own_license}"
 expect_output fail "no LAME license, and a NOTICE that doesn't name it" \
   "no Licenses/LAME/COPYING in Contents/Resources" "${script}" "${unnamed_lame}"
+expect_output fail "no LGPL 2.1 text, for LAME's part under it" \
+  "no Licenses/LAME/LGPL-2.1.txt in Contents/Resources" "${script}" "${no_lgpl_2_1}"
 expect_output fail "a NOTICE naming no license" "the NOTICE names no license text" \
   "${script}" "${nothing_named}"
 expect_output fail "no Credits.html" "no Credits.html in Contents/Resources" "${script}" "${no_credits}"

@@ -5,7 +5,7 @@ skip this folder. Each component is listed in the repository's `NOTICE`.
 
 | Component | Version | License | Source | Tarball SHA-256 |
 | --- | --- | --- | --- | --- |
-| LAME | 3.100 | LGPL-2.0-or-later | [lame-3.100.tar.gz](https://downloads.sourceforge.net/project/lame/lame/3.100/lame-3.100.tar.gz) | `ddfe36cab873794038ae2c1210557ad34857a4b6bdc515785d1da9e175b1da1e` |
+| LAME | 3.100 | LGPL-2.0-or-later AND LGPL-2.1-or-later | [lame-3.100.tar.gz](https://downloads.sourceforge.net/project/lame/lame/3.100/lame-3.100.tar.gz) | `ddfe36cab873794038ae2c1210557ad34857a4b6bdc515785d1da9e175b1da1e` |
 
 `lame/` keeps only these files from the tarball, as released:
 
@@ -17,7 +17,15 @@ skip this folder. Each component is listed in the repository's `NOTICE`.
   are kept too, and `Package.swift` excludes them from the build).
 
 The front end, the decoder (`mpglib`), the x86 assembly, and the Windows and
-autotools files were left out. LAME's `configure` script was not run:
+autotools files were left out.
+
+Every kept source file that grants a license grants the LGPL, version 2 or
+later, whose text is `COPYING`, but for `libmp3lame/gain_analysis.c` and
+`gain_analysis.h`: version 2.1 or later. LAME's tarball holds no 2.1 text, so
+`LGPL-2.1.txt`, beside `lame/`, is gnu.org's, unchanged
+(<https://www.gnu.org/licenses/old-licenses/lgpl-2.1.txt>, SHA-256
+`20e50fe7aae3e56378ebf0417d9de904f55a0e61e4df315333e632a4d3555d95`). The app
+ships both (`project.yml`). LAME's `configure` script was not run:
 `Packages/LAME/Config/config.h` is written by hand for macOS. Approved by the
 maintainer on 2026-12-03 for MP3 export.
 
@@ -32,7 +40,10 @@ To update LAME:
 1. Download the new release's tarball from SourceForge, where LAME publishes
    its releases (`lame/<version>/lame-<version>.tar.gz`), and record its
    SHA-256 in the table.
-2. Replace `lame/` with the same files from the new release, as listed above.
+2. Replace `lame/` with the same files from the new release, as listed above,
+   and read each file's license grant: a file under a license whose text
+   isn't here gets that text beside `lame/`, in `NOTICE`, in `project.yml`'s
+   copy into the app, and in `scripts/check-release-app.sh`.
 3. In `Packages/LAME/Package.swift`, update the version in the comment above
    `CLAME`, the `exclude:` list (files the new `libmp3lame/vector/` adds,
    renames or drops), and the defines and header search paths, if the
