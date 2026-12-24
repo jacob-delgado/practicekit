@@ -219,6 +219,35 @@ struct MixesCopyTests {
         #expect(try Fixture.names(in: chosen).isEmpty)
     }
 
+    /// A song an export was stopped before reaching isn't copied, though
+    /// its folder holds mixes made before, and the end says so, with what
+    /// to do.
+    @Test func aSongTheExportWasStoppedBeforeIsSaidNotCopied() async throws {
+        // Arrange: every song's mixes made before, then an export stopped
+        // on reaching the second song
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let songs = try ["Harbor Road", "Night Drive", "Low Tide"].map {
+            try Fixture.song($0, in: workspace)
+        }
+        _ = try await Fixture.exported(songs, in: workspace)
+        let runner = Fixture.runner(in: workspace, stoppingAt: "Night Drive")
+        runner.open()
+        try await runner.start(songs, options: Fixture.options()).value
+        let chosen = try Fixture.chosenFolder(in: workspace)
+
+        // Act
+        try await runner.copyMixes(into: chosen).value
+
+        // Assert
+        #expect(try Fixture.names(in: chosen) == ["Harbor Road", "Night Drive"])
+        #expect(
+            try Fixture.copied(runner).summary
+                == "Copied \(2 * Fixture.mixesEach) mixes into “Practice Mixes”. Low Tide wasn't "
+                + "exported, as the export was stopped, so its mixes weren't copied. Click Export "
+                + "Again, then Copy Mixes To… again.")
+    }
+
     /// One song's export shows its mixes folder instead: there is nothing
     /// to gather.
     @Test func oneSongsExportHasNoMixesToCopy() async throws {

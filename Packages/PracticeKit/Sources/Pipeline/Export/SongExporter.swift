@@ -21,6 +21,10 @@ public struct SongExporter: Sendable {
         public var transpose = Semitones(0)
         /// Whether to make files again that already exist.
         public var replacesExisting = false
+        /// The mixes, each a file's name in the song's mixes folder, never
+        /// made again however `replacesExisting` is: those the export
+        /// Export Again finishes made already.
+        public var keeps: Set<String> = []
 
         /// The defaults: AAC, 75% copies, -16 LUFS, no transposition.
         public init() {}
@@ -71,8 +75,9 @@ public struct SongExporter: Sendable {
     public struct Interrupted: Error {
         /// The mixes made before it failed.
         public let done: Int
-        /// The mixes made that stay in the song's mixes folder.
-        public let kept: Int
+        /// The mixes made that stay, each a file in the song's mixes
+        /// folder.
+        public let kept: [URL]
         /// The mixes the song had to make; 0 when it failed before they
         /// were counted.
         public let total: Int
@@ -81,7 +86,7 @@ public struct SongExporter: Sendable {
 
         /// An export that failed for `cause` after `done` of `total`
         /// mixes, `kept` of them staying.
-        public init(done: Int, kept: Int, total: Int, cause: any Error) {
+        public init(done: Int, kept: [URL], total: Int, cause: any Error) {
             self.done = done
             self.kept = kept
             self.total = total
@@ -410,10 +415,9 @@ extension SongExporter.Options {
     public func pending(for song: Song) throws -> [ExportVariant] {
         let existing = try SongExporter.existingFiles(in: song)
         let fileExtension = format.fileExtension
-        let all = ExportVariant.all(transpose: transpose, speeds: slowerSpeeds)
-        guard !replacesExisting else { return all }
-        return all.filter { variant in
-            !existing.contains { variant.names($0, fileExtension: fileExtension) }
+        let made = replacesExisting ? existing.filter(keeps.contains) : existing
+        return ExportVariant.all(transpose: transpose, speeds: slowerSpeeds).filter { variant in
+            !made.contains { variant.names($0, fileExtension: fileExtension) }
         }
     }
 

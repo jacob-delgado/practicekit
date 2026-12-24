@@ -66,6 +66,25 @@ enum MixesCopyFixture {
         }
     }
 
+    /// A runner whose export makes nothing, every mix made already, but
+    /// for the song titled `stopped`, on reaching which Stop is pressed.
+    static func runner(in workspace: Workspace, stoppingAt stopped: String) -> ExportRunner {
+        let pressed = StopPressed()
+        let runner = ExportRunner(library: workspace.library) { song, _, _ in
+            let stops = song.name == stopped
+            if stops { try await MainActor.run { try pressed.runner?.stop() } }
+            return SongExporter.Made(files: [], total: stops ? 1 : 0)
+        }
+        pressed.runner = runner
+        return runner
+    }
+
+    /// The runner whose Stop a fake export presses.
+    @MainActor
+    private final class StopPressed {
+        weak var runner: ExportRunner?
+    }
+
     /// The copy's report, once it has ended.
     static func copied(_ runner: ExportRunner) throws -> MixesCopy.Report {
         guard case .finished(_, .ofSongs(.copied(let report))) = runner.run.mode else {

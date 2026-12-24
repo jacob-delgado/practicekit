@@ -250,7 +250,7 @@ struct SongExporterTests {
         // Assert
         #expect(thrown.map { ExportFailure($0) } == .notAllowed)
         #expect(thrown?.done == 1)
-        #expect(thrown?.kept == 1)
+        #expect(thrown?.kept.count == 1)
         #expect(thrown?.total == MixRecipe.all.count)
     }
 }

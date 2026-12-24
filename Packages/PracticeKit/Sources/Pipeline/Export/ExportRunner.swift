@@ -28,9 +28,16 @@ public final class ExportRunner {
     /// them, and its choices: what Copy Mixes To… copies the mixes of.
     @ObservationIgnored private var exported: (songs: [Song], options: SongExporter.Options) =
         ([], SongExporter.Options())
-    /// The songs of the export last ended that failed: what Export Again
-    /// exports again.
-    @ObservationIgnored private var failed: [Song.ID] = []
+    /// The songs of the export last ended that failed, or that Stop left
+    /// unfinished or never reached: what Export Again exports again.
+    @ObservationIgnored private var unfinished: [Song.ID] = []
+    /// The songs the export last ended never reached, as it was stopped:
+    /// what Copy Mixes To… leaves out, and names.
+    @ObservationIgnored private var notReached: [Song.ID] = []
+    /// The mixes each song's export made, by file name, since the export
+    /// last begun: those Export Again keeps, never made again, even where
+    /// the export replaces the mixes made before it.
+    @ObservationIgnored private var madeByExport: [Song.ID: Set<String>] = [:]
     /// The copy of its mixes running, which Stop cancels.
     @ObservationIgnored private var copyWork: Task<Void, Never>?
 
@@ -78,6 +85,7 @@ public final class ExportRunner {
         let mixes = songs.reduce(0) { $0 + (counted[$1.id] ?? 0) }
         try run.start(songs: songs.map(\.name), mixes: mixes)
         exported = (songs, options)
+        madeByExport = [:]
         return begin(songs, counted: counted, gone: [])
     }
 
@@ -91,16 +99,18 @@ public final class ExportRunner {
         return work
     }
 
-    /// Exports the songs of the export ended that failed again, as they
-    /// are now among `current`, the library's songs, with its choices:
-    /// Export Again, once a failure's cause is put right, makes only
-    /// what they still miss, and says a song gone from `current` gone.
-    /// Returns the export's work, for a caller that waits for it to end.
-    /// Refused where no song failed (``ExportRun/startAgain(songs:)``).
+    /// Exports the songs of the export ended that failed, or that Stop
+    /// left, again, in order, as they are now among `current`, the
+    /// library's songs, with its choices: Export Again, once a failure's
+    /// cause is put right, makes only what they still miss, keeping the
+    /// mixes the export made even where it replaces those made before,
+    /// and says a song gone from `current` gone. Returns the export's
+    /// work, for a caller that waits for it to end. Refused where none
+    /// failed or was left (``ExportRun/startAgain(songs:)``).
     @discardableResult
     public func exportAgain(current: [Song]) throws(ExportRun.Refusal) -> Task<Void, Never> {
         let now = Dictionary(current.map { ($0.id, $0) }) { first, _ in first }
-        let unexported = exported.songs.filter { failed.contains($0.id) }
+        let unexported = exported.songs.filter { unfinished.contains($0.id) }
         let again = unexported.compactMap { now[$0.id] }
         try run.startAgain(songs: again.map(\.name))
         exported.songs = exported.songs.map { now[$0.id] ?? $0 }
@@ -140,44 +150,71 @@ public final class ExportRunner {
         for song in gone {
             report.add(problem: ExportFailure.songGone.explanation(for: song.name))
         }
-        var failed = gone.map(\.id)
+        var unfinished = gone.map(\.id)
+        var reached = 0
         var made = 0
-        var isWhole = true
-        for (index, song) in songs.enumerated() {
-            guard !Task.isCancelled else {
-                isWhole = false
-                break
-            }
+        var wasStopped = false
+        for (index, song) in songs.enumerated() where !Task.isCancelled {
+            reached = index + 1
             run.reach(song.name, number: index + 1, madeBefore: made)
-            let songMade: Int
-            do {
-                let mixes = try await export(song, options, number: index + 1)
-                songMade = mixes.files.count
-                report.add(filesMade: songMade)
-                report.add(filesRenamed: mixes.renamed.count)
-                isWhole = mixes.isWhole
-            } catch is CancellationError {
-                isWhole = false
-                break
-            } catch let interrupted as SongExporter.Interrupted {
-                songMade = interrupted.done
-                report.add(filesMade: interrupted.kept)
-                report.add(
-                    problem: ExportFailure(interrupted).explanation(
-                        for: song.name, made: interrupted.kept, of: interrupted.total))
-                failed.append(song.id)
-            } catch {
-                songMade = 0
-                report.add(problem: ExportFailure(error).explanation(for: song.name))
-                failed.append(song.id)
-            }
-            run.settle(song: index + 1, made: songMade, counted: counted[song.id] ?? 0)
-            made += songMade
+            let songMade = await export(song, options, number: index + 1, into: &report)
+            if songMade.ending != .whole { unfinished.append(song.id) }
+            wasStopped = wasStopped || songMade.ending == .stopped
+            run.settle(song: index + 1, made: songMade.count, counted: counted[song.id] ?? 0)
+            made += songMade.count
         }
-        if !isWhole { report.stop() }
-        self.failed = failed
+        notReached = songs.dropFirst(reached).map(\.id)
+        if wasStopped || !notReached.isEmpty { report.stop() }
+        self.unfinished = unfinished + notReached
         run.end(with: report, mixes: mixes(of: exported.songs))
         work = nil
+    }
+
+    /// What one song's export came to: the mixes it made, and how it
+    /// ended: every mix made, or some left as it was stopped or failed.
+    private struct SongMade {
+        enum Ending {
+            case whole
+            case stopped
+            case failed
+        }
+
+        let count: Int
+        let ending: Ending
+    }
+
+    /// Exports `song`, number `number`, adding to `report` what it made
+    /// and why it failed, and noting the mixes made for Export Again to
+    /// keep.
+    private func export(
+        _ song: Song, _ options: SongExporter.Options, number: Int,
+        into report: inout ExportReport
+    ) async -> SongMade {
+        do {
+            let mixes = try await export(song, options, number: number)
+            report.add(filesMade: mixes.files.count)
+            report.add(filesRenamed: mixes.renamed.count)
+            note(mixes.files, of: song)
+            return SongMade(count: mixes.files.count, ending: mixes.isWhole ? .whole : .stopped)
+        } catch is CancellationError {
+            return SongMade(count: 0, ending: .stopped)
+        } catch let interrupted as SongExporter.Interrupted {
+            report.add(filesMade: interrupted.kept.count)
+            report.add(
+                problem: ExportFailure(interrupted).explanation(
+                    for: song.name, made: interrupted.kept.count, of: interrupted.total))
+            note(interrupted.kept, of: song)
+            return SongMade(count: interrupted.done, ending: .failed)
+        } catch {
+            report.add(problem: ExportFailure(error).explanation(for: song.name))
+            return SongMade(count: 0, ending: .failed)
+        }
+    }
+
+    /// Notes `files`, mixes of `song` the export made, for Export Again
+    /// to keep.
+    private func note(_ files: [URL], of song: Song) {
+        madeByExport[song.id, default: []].formUnion(files.map(\.lastPathComponent))
     }
 
     /// Exports `song`, number `number`, its mixes in standard tuning too
@@ -186,7 +223,8 @@ public final class ExportRunner {
     private func export(
         _ song: Song, _ base: SongExporter.Options, number: Int
     ) async throws -> SongExporter.Made {
-        let options = base.adapted(to: song)
+        var options = base.adapted(to: song)
+        options.keeps = madeByExport[song.id] ?? []
         // The export's work holds the runner until it ends, so its
         // progress can too.
         return try await exportSong(song, options) { done, total in
@@ -231,15 +269,20 @@ public final class ExportRunner {
 
     /// Copies the mixes of the many-song export just ended into `folder`,
     /// each song's into a folder of its own named for it (``MixesCopy``),
-    /// off the main actor. Returns the copy's work, for a caller that
+    /// off the main actor: but for the songs a Stop left it never
+    /// reaching, whose mixes weren't made, which its end names. Returns the copy's work, for a caller that
     /// waits for it to end. Refused with none to copy, or while a copy
     /// runs (``ExportRun/startCopy()``).
     @discardableResult
     public func copyMixes(into folder: URL) throws(ExportRun.Refusal) -> Task<Void, Never> {
         try run.startCopy()
         let (songs, options) = exported
+        let reached = songs.filter { !notReached.contains($0.id) }
+        let leftOut = songs.filter { notReached.contains($0.id) }.map(\.name)
         let work = Task {
-            let copy = await MixesCopy.copy(songs, options: options, into: folder) { progress in
+            let copy = await MixesCopy.copy(
+                reached, options: options, into: folder, notExported: leftOut
+            ) { progress in
                 Task { @MainActor in self.run.countCopy(progress) }
             }
             run.endCopy(with: copy)

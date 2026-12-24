@@ -29,7 +29,7 @@ struct ExportAsTheSongChangesTests {
         // Assert
         #expect(thrown.map { ExportFailure($0) } == .songGone)
         #expect(thrown?.done == 1)
-        #expect(thrown?.kept == 0)
+        #expect(thrown?.kept.isEmpty == true)
     }
 
     /// A song separated again as it exports has the mixes made from its
@@ -62,7 +62,7 @@ struct ExportAsTheSongChangesTests {
             atPath: trash.folder.appending(path: "Earlier mixes of Morning Tone").path(
                 percentEncoded: false))
         #expect(thrown.map { ExportFailure($0) } == .songChanged(.inTheTrash))
-        #expect(thrown?.kept == 0)
+        #expect(thrown?.kept.isEmpty == true)
         #expect(mixes.isEmpty)
         #expect(putAside.count == thrown?.done)
     }

@@ -244,10 +244,15 @@ The machines:
   folder (`ExportRun.Mixes.ofSongs`, `MixesCopy`): not copied, copying,
   stopping, stopping to quit, copied, and again; the sheet stays open
   while it copies.
-  An end where songs failed offers Export Again (`offersExportAgain`,
-  `startAgain`): the songs that failed, as they are now in the window's
-  library (`exportAgain(current:)`; one gone since is said gone), with
-  the same choices, only what they miss made.
+  An end where songs failed, or that Stop ended, offers Export Again
+  (`offersExportAgain`, `startAgain`): the songs that failed, the one
+  stopped in hand and those never reached, in order, as they are now in
+  the window's library (`exportAgain(current:)`; one gone since is said
+  gone), with the same choices, only what they miss made: the mixes the
+  export made are kept by name even where it replaces those made before
+  (`SongExporter.Options.keeps`, from `Made.files` and
+  `Interrupted.kept`). A copy after a Stop leaves out the songs never
+  reached, whose mixes weren't made, and names them.
   Export is refused off the choices, closing while an export or a copy
   runs or stops, and a copy with none to make, all ruled out by the
   sheet's buttons (the

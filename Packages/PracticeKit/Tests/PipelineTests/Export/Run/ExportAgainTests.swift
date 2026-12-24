@@ -4,9 +4,9 @@ import Pipeline
 import PracticeVocabulary
 import Testing
 
-/// Export Again, on an export's end where songs failed: those songs
-/// exported again, as they are now, once the cause is put right, only
-/// what they miss made.
+/// Export Again, on an export's end where songs failed or Stop left
+/// songs unexported: those songs exported again, as they are now, once
+/// the cause is put right, only what they miss made.
 @MainActor
 struct ExportAgainTests {
     private static let songs = ["Harbor Road", "Night Drive"]
@@ -18,21 +18,33 @@ struct ExportAgainTests {
         // and the test.
         var songs: [String] = []
         var tracks: [UUID] = []
+        var options: [String: SongExporter.Options] = [:]
         var failing: Set<String> = ["Night Drive"]
+        var failure: any Error = SongExporter.Failure.songChanged
+        /// The song on reaching which Stop is pressed, its mix unmade.
+        var stopsAt: String?
+        weak var runner: ExportRunner?
     }
 
     /// A runner whose export notes each song asked for in `exported`, and
-    /// fails those it names as failing, each made of one mix.
+    /// fails those it names as failing, each made of one mix; Stop is
+    /// pressed on reaching the song it names.
     private static func runner(in workspace: Workspace, noting exported: Exported) -> ExportRunner {
-        ExportRunner(library: workspace.library) { song, _, _ in
-            let fails = await MainActor.run {
+        let runner = ExportRunner(library: workspace.library) { song, options, _ in
+            let (fails, stops) = try await MainActor.run {
                 exported.songs.append(song.name)
                 exported.tracks.append(song.facts.stemsID)
-                return exported.failing.contains(song.name)
+                exported.options[song.name] = options
+                let stops = exported.stopsAt == song.name
+                if stops { try exported.runner?.stop() }
+                return (exported.failing.contains(song.name), stops)
             }
-            if fails { throw SongExporter.Failure.songChanged }
-            return SongExporter.Made(files: [URL(filePath: "/mixes/\(song.name).flac")], total: 1)
+            if fails { throw exported.failure }
+            let made = stops ? [] : [URL(filePath: "/mixes/\(song.name).flac")]
+            return SongExporter.Made(files: made, total: 1)
         }
+        exported.runner = runner
+        return runner
     }
 
     /// The report of the export ended.
@@ -61,13 +73,15 @@ struct ExportAgainTests {
         return options
     }
 
-    /// The sheet open on an export of the songs ended with `problems`.
-    private static func finished(problems: [String]) throws -> ExportRun {
+    /// The sheet open on an export of the songs ended with `problems`,
+    /// stopped or not.
+    private static func finished(problems: [String], stopped: Bool = false) throws -> ExportRun {
         var run = ExportRun()
         run.open()
         try run.start(songs: songs)
         var report = ExportReport()
         problems.forEach { report.add(problem: $0) }
+        if stopped { report.stop() }
         run.end(with: report, mixes: .ofSongs(.notCopied))
         return run
     }
@@ -96,6 +110,106 @@ struct ExportAgainTests {
         #expect(exported.songs == Self.songs + ["Night Drive"])
         #expect(report.problems.isEmpty)
         #expect(report.summary == "Made 1 mix.")
+    }
+
+    /// After Stop, Export Again exports the songs that failed, the one
+    /// stopped in hand and those never reached, in order.
+    @Test func afterStopExportAgainExportsTheSongsNeverReachedToo() async throws {
+        // Arrange: the second song fails, and Stop is pressed on the third
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let titles = ["Harbor Road", "Night Drive", "Low Tide", "Morning Light"]
+        let songs = try titles.map { try Self.song($0, in: workspace) }
+        let exported = Exported()
+        exported.stopsAt = "Low Tide"
+        let runner = Self.runner(in: workspace, noting: exported)
+        runner.open()
+        try await runner.start(songs, options: Self.options()).value
+        exported.failing = []
+        exported.stopsAt = nil
+
+        // Act
+        try await runner.exportAgain(current: songs).value
+
+        // Assert
+        #expect(exported.songs == titles.prefix(3) + ["Night Drive", "Low Tide", "Morning Light"])
+        #expect(try Self.report(of: runner).summary == "Made 3 mixes.")
+    }
+
+    /// Stop leaves songs unexported, so its end offers Export Again,
+    /// which exports the rest, though none failed.
+    @Test func aStoppedExportOffersExportAgainForTheRest() async throws {
+        // Arrange: Stop is pressed on the second song
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let songs = try Self.songs.map { try Self.song($0, in: workspace) }
+        let exported = Exported()
+        exported.failing = []
+        exported.stopsAt = "Night Drive"
+        let runner = Self.runner(in: workspace, noting: exported)
+        runner.open()
+        try await runner.start(songs, options: Self.options()).value
+        let offered = runner.run.offersExportAgain
+        exported.stopsAt = nil
+
+        // Act
+        try await runner.exportAgain(current: songs).value
+
+        // Assert
+        #expect(offered)
+        #expect(exported.songs == Self.songs + ["Night Drive"])
+    }
+
+    /// With Replace mixes already made on, Export Again makes again none
+    /// of the mixes the export made of a song before it failed.
+    @Test func exportAgainKeepsTheMixesAFailedSongMadeThoughReplacing() async throws {
+        // Arrange: the second song fails after making one of its mixes
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let songs = try Self.songs.map { try Self.song($0, in: workspace) }
+        let exported = Exported()
+        exported.failure = SongExporter.Interrupted(
+            done: 1, kept: [URL(filePath: "/mixes/Night Drive - drums only.flac")], total: 2,
+            cause: CocoaError(.fileWriteOutOfSpace))
+        let runner = Self.runner(in: workspace, noting: exported)
+        var options = Self.options()
+        options.replacesExisting = true
+        runner.open()
+        try await runner.start(songs, options: options).value
+        exported.failing = []
+
+        // Act
+        try await runner.exportAgain(current: songs).value
+
+        // Assert
+        let again = try #require(exported.options["Night Drive"])
+        #expect(again.replacesExisting)
+        #expect(again.keeps == ["Night Drive - drums only.flac"])
+    }
+
+    /// Replacing the mixes already made, a mix the options keep isn't made
+    /// again, and every other is.
+    @Test func aMixKeptIsntMadeAgainWhenReplacing() async throws {
+        // Arrange: every mix made
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let source = try workspace.writeSong(named: "Harbor Road.wav")
+        _ = try await SongImporter(
+            library: workspace.library, songs: workspace.songs, separator: FakeSeparator()
+        )
+        .importSong(from: source)
+        let song = try #require(try workspace.listed().first)
+        var options = Self.options()
+        let made = try await SongExporter(options: options, trashItem: workspace.trash.trash)
+            .export(song).files
+        options.replacesExisting = true
+        options.keeps = [try #require(made.first).lastPathComponent]
+
+        // Act
+        let pending = try options.pending(for: song)
+
+        // Assert
+        #expect(pending.count == made.count - 1)
     }
 
     /// A song separated again as it exported is exported again from its
@@ -156,10 +270,10 @@ struct ExportAgainTests {
         #expect(run.mode == .exporting(.init(song: "Night Drive", songCount: 1)))
     }
 
-    /// Only an end with a failure offers Export Again: nothing failed is
-    /// nothing to put right, and one ended can't start again while its
-    /// mixes are copied or once its sheet closed.
-    @Test func exportAgainIsOfferedOnlyWhereSongsFailed() throws {
+    /// Only an end with a failure, or stopped, offers Export Again:
+    /// nothing failed or left is nothing to do, and one ended can't start
+    /// again while its mixes are copied or once its sheet closed.
+    @Test func exportAgainIsOfferedOnlyWhereSongsFailedOrWereLeft() throws {
         // Arrange
         let problem = "Night Drive couldn't be exported."
         var choosing = ExportRun()
@@ -171,16 +285,17 @@ struct ExportAgainTests {
         var copying = try Self.finished(problems: [problem])
         try copying.startCopy()
         let refused = [choosing, exporting, try Self.finished(problems: []), closed]
+        let stopped = try Self.finished(problems: [], stopped: true)
 
         // Act
-        let offered = (refused + [copying, try Self.finished(problems: [problem])]).map(
+        let offered = (refused + [copying, try Self.finished(problems: [problem]), stopped]).map(
             \.offersExportAgain)
 
         // Assert
-        #expect(offered == [false, false, false, false, false, true])
+        #expect(offered == [false, false, false, false, false, true, true])
         for run in refused {
             var run = run
-            #expect(throws: ExportRun.Refusal.nothingFailed) {
+            #expect(throws: ExportRun.Refusal.nothingToExportAgain) {
                 try run.startAgain(songs: Self.songs)
             }
         }

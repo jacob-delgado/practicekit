@@ -102,8 +102,9 @@ public struct ExportRun: Equatable, Sendable {
         /// The sheet was closed, or a copy begun, while a copy ran or
         /// stopped.
         case copying
-        /// Export Again was asked for where no song failed.
-        case nothingFailed
+        /// Export Again was asked for where no song failed or was left
+        /// by Stop.
+        case nothingToExportAgain
         /// Stop, or Quit's stop, was asked for with nothing running to
         /// stop: none ran, or what ran was stopping already, as Stop
         /// dims and Quit waits.
@@ -313,22 +314,23 @@ public struct ExportRun: Equatable, Sendable {
     }
 
     /// Whether the export's end offers Export Again: songs failed, each
-    /// said with what puts it right, then "export again"; the sheet open,
-    /// and no copy of its mixes running.
+    /// said with what puts it right, then "export again", or Stop left
+    /// songs unexported; the sheet open, and no copy of its mixes
+    /// running.
     public var offersExportAgain: Bool {
         switch mode {
         case .finished(_, .ofSongs(.copying)), .finished(_, .ofSongs(.stopping)),
             .finished(_, .ofSongs(.stoppingToQuit)):
             false
-        case .finished(let report, _): isOpen && !report.problems.isEmpty
+        case .finished(let report, _): isOpen && (!report.problems.isEmpty || report.wasStopped)
         case .choosing, .exporting, .stopping, .stoppingToQuit: false
         }
     }
 
-    /// Begins exporting `songs`, those of the export ended that failed,
-    /// again, as Export Again does once a failure's cause is put right:
-    /// the mixes made stay, so only the rest are made. Refused where it
-    /// isn't offered (``offersExportAgain``).
+    /// Begins exporting `songs`, those of the export ended that failed or
+    /// that Stop left, again, as Export Again does once a failure's cause
+    /// is put right: the mixes made stay, so only the rest are made.
+    /// Refused where it isn't offered (``offersExportAgain``).
     public mutating func startAgain(songs: [String]) throws(Refusal) {
         switch mode {
         case .finished(_, .ofSongs(.copying)), .finished(_, .ofSongs(.stopping)),
@@ -337,7 +339,7 @@ public struct ExportRun: Equatable, Sendable {
         case .finished where offersExportAgain:
             mode = .exporting(Progress(song: songs.first ?? "", songCount: songs.count))
         case .choosing, .exporting, .stopping, .stoppingToQuit, .finished:
-            throw .nothingFailed
+            throw .nothingToExportAgain
         }
     }
 
