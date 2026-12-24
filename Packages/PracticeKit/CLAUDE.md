@@ -28,16 +28,23 @@ established Swift practice, change the rule. Departures worth naming:
   `AllPublicDeclarationsHaveDocumentation`). A seam only tests use (a
   looper driven with no device, `RigLooper.renderOffline`) is `package`:
   the test target, in this package, sees it, and the app doesn't.
-- **Third-party code** (Signalsmith Stretch, LAME) enters through a small C
-  or C++ target with a minimal C interface, wrapped by a Swift type that owns
+- **Third-party code** (Signalsmith Stretch) enters through a small C or
+  C++ target with a minimal C interface, wrapped by a Swift type that owns
   it. Vendored sources live in `ThirdParty/` at a pinned version with their
   checksum, and go in NOTICE.
 - **LGPL code stays its own dynamic library.** LAME is a package of its own,
-  `Packages/LAME`, and a target here depends on its `LAME` product, never on
-  its `CLAME` target: a dynamic product of another package is linked as a
-  library, while a target of this package that depended on LAME's would take
-  LAME's code into every static target and test bundle above it
-  (`MP3EncoderTests` checks).
+  `Packages/LAME` (its `ThirdParty/README.md` says how to update it). A
+  target here that calls it depends on `.product(name: "LAME", package:
+  "LAME")` and writes `internal import CLAME`, which keeps LAME's C types
+  out of the target's public interface; a test target that imports `CLAME`
+  depends on the product too. LAME's code would end up in a static target,
+  and in the app's binary, if a target in `Packages/LAME` that depends on
+  `CLAME` shipped in a product that isn't `.dynamic`, if `CLAME` joined a
+  second product there, if LAME's sources were copied back into this
+  package, or if the app's Release build merged its libraries
+  (`MERGED_BINARY_TYPE`). `MP3EncoderTests` checks the test bundle, and
+  `scripts/check-release-app.sh`, which `just build-release` runs, checks
+  the app.
 
 ## Swift style
 

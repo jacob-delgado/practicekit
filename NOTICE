@@ -22,7 +22,7 @@ Contents/Resources/Licenses, at the path given with the component.
   In the app: Licenses/swift-vocal-isolation/LICENSE.
 
 - LAME 3.100 (lame.sourceforge.io)
-  Copyright (c) 1999-2017 the LAME project. GNU Lesser General Public
+  Copyright (c) 1999-2017 the LAME project. GNU Library General Public
   License, version 2 or later (Packages/LAME/ThirdParty/lame/COPYING).
   MP3 encoding. Its encoder sources are vendored unchanged in
   Packages/LAME/ThirdParty/lame/ (pinned by SHA-256 in the README beside

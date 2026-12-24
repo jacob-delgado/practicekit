@@ -7,12 +7,19 @@ skip this folder. Each component is listed in the repository's `NOTICE`.
 | --- | --- | --- | --- | --- |
 | LAME | 3.100 | LGPL-2.0-or-later | [lame-3.100.tar.gz](https://downloads.sourceforge.net/project/lame/lame/3.100/lame-3.100.tar.gz) | `ddfe36cab873794038ae2c1210557ad34857a4b6bdc515785d1da9e175b1da1e` |
 
-LAME keeps only its encoder (`libmp3lame`, with the `vector` folder whose
-header it includes), `include/lame.h`, and `COPYING`, `LICENSE` and `README`;
-the front end, the decoder (`mpglib`), the x86 assembly, and the Windows and
-autotools files were left out. Its `configure` script was not run:
-`Config/config.h` is written by hand for macOS. Approved by the maintainer on
-2026-12-03 for MP3 export.
+`lame/` keeps only these files from the tarball, as released:
+
+- `COPYING`, `LICENSE` and `README`;
+- `include/lame.h`;
+- every `.c` and `.h` file at the top of `libmp3lame/`;
+- `libmp3lame/vector/` whole, whose `lame_intrin.h` the encoder includes
+  (its `Makefile.am`, `Makefile.in` and the x86-only `xmm_quantize_sub.c`
+  are kept too, and `Package.swift` excludes them from the build).
+
+The front end, the decoder (`mpglib`), the x86 assembly, and the Windows and
+autotools files were left out. LAME's `configure` script was not run:
+`Packages/LAME/Config/config.h` is written by hand for macOS. Approved by the
+maintainer on 2026-12-03 for MP3 export.
 
 It is a package of its own so that it builds only as its own dynamic library,
 the package's `LAME` product: `libLAME.dylib` from SwiftPM, `LAME.framework`
@@ -20,6 +27,21 @@ from Xcode, which the app embeds in its Frameworks folder, where it can be
 replaced, as the LGPL asks of a library other software uses. A target that
 depends on the product links that library; LAME's code never enters it.
 
-To update it: download the new tag's tarball, check its SHA-256, replace the
-folder, prune the same directories, update this table and `NOTICE`, and say
-why in the commit.
+To update LAME:
+
+1. Download the new release's tarball from SourceForge, where LAME publishes
+   its releases (`lame/<version>/lame-<version>.tar.gz`), and record its
+   SHA-256 in the table.
+2. Replace `lame/` with the same files from the new release, as listed above.
+3. In `Packages/LAME/Package.swift`, update the version in the comment above
+   `CLAME`, the `exclude:` list (files the new `libmp3lame/vector/` adds,
+   renames or drops), and the defines and header search paths, if the
+   release changes what its build passes.
+4. Check `Packages/LAME/Config/config.h` against the new release's
+   `config.h.in` and `configure.ac`: a macro the encoder now reads goes in,
+   and its first line names the new version.
+5. Update the version, and the years of LAME's copyright, in `NOTICE`.
+6. Run `just test`, whose `MP3EncoderTests` encode through the new LAME, and
+   `just build-release`, whose `scripts/check-release-app.sh` checks the app
+   still ships it as a library of its own with its license text.
+7. Say why in the commit.

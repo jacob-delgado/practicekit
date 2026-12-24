@@ -180,7 +180,10 @@ that value is the whole state.
   LAME (LGPL) stays a separate library the person can replace. It is a
   package of its own, `Packages/LAME`, because SwiftPM and Xcode both link
   another package's dynamic product as a library; a target of
-  PracticeKit's own that depended on LAME's would take LAME's code in. A
-  module map's `link`, which Xcode can't follow to `LAME.framework`, and a
-  prebuilt XCFramework, which would need building before any package
-  resolves, were tried and left.
+  PracticeKit's own that depended on LAME's would take LAME's code in.
+  Tried and left: a module map's `link`, which Xcode can't follow to
+  `LAME.framework`; LAME's C target in PracticeKit beside the product,
+  whose code SwiftPM links statically into the tests and which Xcode
+  splits into a framework of its own; a target naming its own package's
+  product, which SwiftPM refuses; and a prebuilt XCFramework, which would
+  need building before any package resolves.

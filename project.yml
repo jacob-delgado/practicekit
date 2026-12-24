@@ -157,8 +157,8 @@ targets:
         product: Tuner
       - package: PracticeKit
         product: Updates
-      # LAME (LGPL) as its own embedded library, loaded at launch and found
-      # by Pipeline's MP3Encoder; replaceable in the app's Frameworks.
+      # LAME (LGPL): the dynamic library Pipeline links, named here so the
+      # app embeds it in its Frameworks, where it can be replaced.
       - package: LAME
         product: LAME
         embed: true
