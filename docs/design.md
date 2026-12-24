@@ -302,10 +302,12 @@ Two strips stay visible on every screen, and the bar holds the click:
    "Choose a song in the sidebar." or "Choose a song.", never cut
    mid-sentence. A song open with nothing to play yet says so in that
    place, as its page does: "Loading the song…" or "Loading…" while it
-   loads, and where it can't play, "Can't play:" and what its page
-   offers ("try again, or import it again", or "check Sound settings"),
-   or "Can't play." where that doesn't fit. During a session it adds *Pause/Resume* for the session
-   timer, *Stop*, *‹ Previous*, *Next ›* and *Focus*.
+   loads, and where it can't play, "Can't play:" and what to do, true
+   with the song's page away too ("open the song to try again", or
+   shorter "open it"; or "check Sound settings"), or "Can't play."
+   where that doesn't fit.
+   During a session it adds *Pause/Resume* for the session timer,
+   *Stop*, *‹ Previous*, *Next ›* and *Focus*.
    Where the bar is narrow, its parts give way in turn. The click goes
    first, down to its button, or in a step with a tempo of its own to
    that tempo between − and + (3, below). Then, in a session, each of the

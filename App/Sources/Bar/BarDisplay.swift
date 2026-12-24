@@ -236,15 +236,16 @@ struct BarDisplay: View {
     }
 
     /// A song open with nothing to play yet, as its page says it: loading,
-    /// or unable to play and what to do, the page's buttons' words, in
-    /// fewer whole words where it doesn't fit.
+    /// or unable to play and what to do, true wherever the bar is, its
+    /// page away or not (the page's Try Again isn't in the bar), in fewer
+    /// whole words where it doesn't fit.
     @ViewBuilder
     private func notPlayable(_ player: PlayerModel) -> some View {
         switch player.phase {
         case .failed(.tracksUnreadable):
             ViewThatFits(in: .horizontal) {
-                Text("Can't play: try again, or import it again.")
-                Text("Can't play: try again.")
+                Text("Can't play: open the song to try again.")
+                Text("Can't play: open it.")
                 Text("Can't play.")
             }
         case .failed(.soundUnavailable):
