@@ -200,7 +200,7 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/setup-macos
         with:
-          install_args: just xcodegen jq
+          install_args: just jq
       # A step limit under the job's, so a part that takes too long fails
       # this step and the steps below still run; a job cancelled at its own
       # limit left nothing to read. A step cut off leaves a result bundle

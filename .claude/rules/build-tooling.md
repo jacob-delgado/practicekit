@@ -4,7 +4,8 @@ paths:
   - "mise.toml"
   - "mise.lock"
   - "lefthook.yml"
-  - "project.yml"
+  - "PracticeKit.xcodeproj/**"
+  - "TestPlans/**"
   - ".xcode-version"
   - "scripts/**"
   - "Tools/**"
@@ -21,23 +22,21 @@ paths:
   Moving it is its own `build:` commit, and swift-syntax (`Tools/TestShape`)
   moves with it: its major version tracks the Swift toolchain (604 = Swift
   6.4).
-- **`project.yml` is the Xcode project.** Never commit or hand-edit
-  `PracticeKit.xcodeproj`; change `project.yml` and run `just gen`. Info.plist
-  keys are `INFOPLIST_KEY_*` build settings; a key with no such setting
-  (Sparkle's) goes in `App/Resources/Info.plist`, which `project.yml`
-  merges in. The folders it names are Xcode's synchronized folders
-  (`defaultSourceDirectoryType: syncedFolder`): name a folder, never its
-  files, but for `App/Sources/Testing/UITestQuitSignal.swift`, which the
-  UI tests compile from the app's folder by a reference of its own.
-  Xcode keeps no patterns, so `just gen` turns an `excludes`
-  pattern into the files it matches then, and a file added since is built
-  until the next `just gen`. A file outside those folders, like a license
+- **`PracticeKit.xcodeproj` is the project, committed** in Xcode's JSON
+  format (`project.xcproj`, Xcode 27 and later), with its shared scheme
+  and workspace data; `xcuserdata/` stays out. Xcode writes it: change it
+  in Xcode or with `xcrun xcodeproj`. Info.plist keys are
+  `INFOPLIST_KEY_*` build settings; a key with no such setting
+  (Sparkle's) goes in `App/Resources/Info.plist`, which the build merges
+  in. `App/Sources`, `App/Resources` and `App/UITests` are Xcode's
+  synchronized folders: Xcode builds what is in them, and the project
+  names the folder, never its files. A file outside them, like a license
   NOTICE names, is listed by its path.
 - **Script phases stay in Xcode's script sandbox**
   (`ENABLE_USER_SCRIPT_SANDBOXING`), which lets a phase read only what it
   declares: the `Lint` target's phase lists its configurations and the
-  Swift files `just gen` writes to `swift-files.xcfilelist`. A file it
-  newly reads goes in its `inputFiles`, never a sandbox exception.
+  Swift files `just swift-file-list` writes to `swift-files.xcfilelist`.
+  A file it newly reads goes in its inputs, never a sandbox exception.
 - **`just` is the command runner.** Recipe names mirror the other repos'
   go-task names with `-` for `:` (`setup`, `test`, `test-cover`, `lint-*`,
   `fmt`, `check`), since `just` cannot use colons. A new gate becomes a
@@ -52,3 +51,56 @@ paths:
   failure. A hook gets a glob so it runs only on relevant staged files.
 - **Coverage floors** (`coverage_min_*` in `justfile`) are regression
   guards; raise one deliberately, never automatically.
+
+## The project, and why it is so
+
+The reasons behind the project's settings, which its JSON can't hold.
+
+- **Ad-hoc signing** (`CODE_SIGN_IDENTITY = -`, no team) until Developer
+  ID is set up (CONTRIBUTING.md, *Releasing*).
+- **The Debug build has a bundle identifier of its own**
+  (`App/CLAUDE.md`, *Settings*); `scripts/check-app-settles.sh` refuses
+  a Debug build that shares the released app's.
+- **NOTICE, and the license texts it names**, are copied to
+  `Contents/Resources/Licenses` at the paths it gives: LAME's LGPL and
+  the MIT License ask that they go with every copy
+  (`scripts/check-release-app.sh` checks).
+- **LAME is embedded** in the app's Frameworks, as the dynamic library
+  `Pipeline` links, where a person can replace it (LGPL).
+- **The app icon** is rendered from `App/Artwork/AppIcon.svg` by
+  `scripts/make-app-icon.sh`. `SPARKLE_PUBLIC_KEY` is set by the release
+  workflow from the maintainer's EdDSA key; empty leaves updates off.
+- **`UITestQuitSignal.swift`**, the notification a UI test has the app
+  quit by, is compiled into both the app and the UI tests, so its name
+  lives in one place (`App/UITests/UITestCase.swift`).
+- **`Lint`**, an aggregate target, runs SwiftLint and swift-format in a
+  Debug build, so ⌘B and the Xcode MCP's `BuildProject` show their
+  findings with the compiler's (`scripts/lint-build-phase.sh`). It is a
+  target of its own that the app doesn't depend on, so the lint runs
+  beside the compile and a release builds the same app; its phase's
+  inputs are what the sandbox lets it read and what reruns it.
+- **The scheme** builds the app for running, profiling, analyzing and
+  archiving, not for testing (the unit tests need only the packages,
+  and the UI tests' target builds the app it depends on), and `Lint`
+  only for running, as ⌘B and `BuildProject` do. It names the app as
+  the executable to run and profile.
+- **The `Unit` test plan**, the default, runs every test target of
+  `Packages/PracticeKit` and `Packages/LAME` with code coverage
+  (`scripts/check-test-plan.sh` holds it to them). `Tools/TestShape`'s
+  tests stay out: a plan runs only the targets of packages the project
+  references, and referencing that lint tool would make every resolve
+  of the app's packages fetch swift-syntax too; `just test` runs them.
+- **The `UI` test plan** runs only on purpose (`just test-ui-only`):
+  - with coverage of the app's own code while the tests drive it, read
+    by `scripts/check-app-coverage.sh`;
+  - with XCTest's own screen captures off: a screenshot before and
+    after every click and key cost three quarters of a second a test.
+    A test that fails attaches its window instead
+    (`App/UITests/UITestCase.swift`);
+  - with screenshots, not a screen recording of every test, if captures
+    are ever turned on again: on CI's virtual display the recorder
+    stopped answering, and every test after it hung waiting to start one;
+  - with a three-minute limit a test: one that runs past it has hung
+    (the slowest takes about one on CI), and fails on its own, with a
+    spindump of the app in the result bundle, instead of holding the
+    whole run until the job's limit.

@@ -1,0 +1,405 @@
+{
+  "default-configuration": "Debug",
+  "configurations": [
+    "Debug",
+    "Release",
+  ],
+  "localizations": {
+    "development": "en",
+    "supported": [
+      "Base",
+    ],
+  },
+  "packages": [
+    {
+      "kind": "local",
+      "path": "Packages/LAME",
+    }, {
+      "kind": "local",
+      "path": "Packages/PracticeKit",
+    },
+  ],
+  "files": [
+    { "path": "NOTICE", "target-membership": [ "id:249318566EAA59AB686E5B4E" ] },
+    {
+      "kind": "group",
+      "path": "App",
+      "children": [
+        { "path": "Sources/Testing/UITestQuitSignal.swift", "target-membership": [ "PracticeKitUITests/compile-sources" ] },
+        {
+          "kind": "folder",
+          "path": "Resources",
+          "target-membership": [
+            "PracticeKit",
+          ],
+          "membership-exceptions": [
+            {
+              "target": "PracticeKit",
+              "exclusions": [
+                "Info.plist",
+              ],
+            },
+          ],
+        },
+        { "kind": "folder", "path": "Sources", "target-membership": [ "PracticeKit" ] },
+        { "kind": "folder", "path": "UITests", "target-membership": [ "PracticeKitUITests" ] },
+      ],
+    }, {
+      "kind": "group",
+      "path": "Packages",
+      "children": [
+        { "path": "<PROJECT>/Packages/LAME" },
+        { "path": "<PROJECT>/Packages/PracticeKit" },
+        {
+          "kind": "group",
+          "path": "LAME",
+          "children": [
+            {
+              "kind": "group",
+              "path": "ThirdParty",
+              "children": [
+                { "path": "LGPL-2.1.txt", "target-membership": [ "id:A2C08B9A33941D7D41233AF5" ] },
+                {
+                  "kind": "group",
+                  "path": "lame",
+                  "children": [
+                    { "path": "COPYING", "target-membership": [ "id:A2C08B9A33941D7D41233AF5" ] },
+                  ],
+                },
+              ],
+            },
+          ],
+        }, {
+          "kind": "group",
+          "path": "PracticeKit",
+          "children": [
+            {
+              "kind": "group",
+              "path": "ThirdParty",
+              "children": [
+                {
+                  "kind": "group",
+                  "path": "licenses",
+                  "children": [
+                    {
+                      "kind": "group",
+                      "path": "Sparkle",
+                      "children": [
+                        { "path": "LICENSE", "target-membership": [ "id:2C043347B2ED2D4661AEC1B2" ] },
+                      ],
+                    }, {
+                      "kind": "group",
+                      "path": "swift-vocal-isolation",
+                      "children": [
+                        { "path": "LICENSE", "target-membership": [ "id:54887C77D76D6076FEAC7E4A" ] },
+                      ],
+                    },
+                  ],
+                }, {
+                  "kind": "group",
+                  "path": "signalsmith-linear",
+                  "children": [
+                    { "path": "LICENSE.txt", "target-membership": [ "id:65A351040B0A8D918BB1497B" ] },
+                  ],
+                }, {
+                  "kind": "group",
+                  "path": "signalsmith-stretch",
+                  "children": [
+                    { "path": "LICENSE.txt", "target-membership": [ "id:4372D2045CA32FBA56555382" ] },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    },
+    { "kind": "folder", "path": "TestPlans" },
+    {
+      "kind": "group",
+      "name": "Products",
+      "children": [
+        { "path": "<PRODUCTS>/PracticeKit.app", "id": "8C8E7A218D1CDE9FE5C347CA", "type": "wrapper.application", "index": false },
+        { "path": "<PRODUCTS>/PracticeKitUITests.xctest", "id": "1F8719648703E0D9794CE006", "type": "wrapper.cfbundle", "index": false },
+      ],
+    }, {
+      "kind": "group",
+      "name": "Recovered References",
+      "children": [
+        { "path": "LICENSE", "target-membership": [ "id:249318566EAA59AB686E5B4E" ] },
+      ],
+    },
+  ],
+  "targets": [
+    {
+      "name": "PracticeKit",
+      "id": "F3519806E78BB966C74E1E61",
+      "product": "Products/PracticeKit.app",
+      "product-type": "application",
+      "legacy-provisioning-style": "manual",
+      "legacy-team-id": "",
+      "build-phases": [
+        "compile-sources",
+        "resources",
+        {
+          "kind": "copy",
+          "id": "A2C08B9A33941D7D41233AF5",
+          "name": "Copy Files",
+          "bundle-base-path": "resources-directory",
+          "relative-path": "Licenses/LAME",
+        }, {
+          "kind": "copy",
+          "id": "2C043347B2ED2D4661AEC1B2",
+          "name": "Copy Files",
+          "bundle-base-path": "resources-directory",
+          "relative-path": "Licenses/Sparkle",
+        }, {
+          "kind": "copy",
+          "id": "249318566EAA59AB686E5B4E",
+          "name": "Copy Files",
+          "bundle-base-path": "resources-directory",
+          "relative-path": "Licenses",
+        }, {
+          "kind": "copy",
+          "id": "4372D2045CA32FBA56555382",
+          "name": "Copy Files",
+          "bundle-base-path": "resources-directory",
+          "relative-path": "Licenses/signalsmith-stretch",
+        }, {
+          "kind": "copy",
+          "id": "54887C77D76D6076FEAC7E4A",
+          "name": "Copy Files",
+          "bundle-base-path": "resources-directory",
+          "relative-path": "Licenses/swift-vocal-isolation",
+        }, {
+          "kind": "copy",
+          "id": "65A351040B0A8D918BB1497B",
+          "name": "Copy Files",
+          "bundle-base-path": "resources-directory",
+          "relative-path": "Licenses/signalsmith-linear",
+        },
+        "frameworks",
+        {
+          "kind": "copy",
+          "name": "Embed Frameworks",
+          "bundle-base-path": "frameworks-directory",
+        },
+      ],
+      "package-product-members": [
+        {
+          "product-name": "Analysis",
+          "build-phase": { "build-phase": "frameworks" },
+        }, {
+          "product-name": "Audio",
+          "build-phase": { "build-phase": "frameworks" },
+        }, {
+          "product-name": "AudioEngine",
+          "build-phase": { "build-phase": "frameworks" },
+        }, {
+          "product-name": "Coaching",
+          "build-phase": { "build-phase": "frameworks" },
+        }, {
+          "product-name": "Controllers",
+          "build-phase": { "build-phase": "frameworks" },
+        }, {
+          "product-name": "Journal",
+          "build-phase": { "build-phase": "frameworks" },
+        }, {
+          "product-name": "LAME",
+          "build-phase": { "build-phase": "copy/Embed Frameworks", "code-sign-on-copy": true, "header-preservation": "remove-on-copy" },
+        }, {
+          "product-name": "LAME",
+          "build-phase": { "build-phase": "frameworks" },
+        }, {
+          "product-name": "Library",
+          "build-phase": { "build-phase": "frameworks" },
+        }, {
+          "product-name": "Metronome",
+          "build-phase": { "build-phase": "frameworks" },
+        }, {
+          "product-name": "Navigation",
+          "build-phase": { "build-phase": "frameworks" },
+        }, {
+          "product-name": "Pipeline",
+          "build-phase": { "build-phase": "frameworks" },
+        }, {
+          "product-name": "Practice",
+          "build-phase": { "build-phase": "frameworks" },
+        }, {
+          "product-name": "PracticeVocabulary",
+          "build-phase": { "build-phase": "frameworks" },
+        }, {
+          "product-name": "Quiz",
+          "build-phase": { "build-phase": "frameworks" },
+        }, {
+          "product-name": "Reports",
+          "build-phase": { "build-phase": "frameworks" },
+        }, {
+          "product-name": "Separation",
+          "build-phase": { "build-phase": "frameworks" },
+        }, {
+          "product-name": "SongTempo",
+          "build-phase": { "build-phase": "frameworks" },
+        }, {
+          "product-name": "Tabs",
+          "build-phase": { "build-phase": "frameworks" },
+        }, {
+          "product-name": "Theory",
+          "build-phase": { "build-phase": "frameworks" },
+        }, {
+          "product-name": "Tuner",
+          "build-phase": { "build-phase": "frameworks" },
+        }, {
+          "product-name": "Updates",
+          "build-phase": { "build-phase": "frameworks" },
+        },
+      ],
+      "build-settings": {
+        "ASSETCATALOG_COMPILER_APPICON_NAME": "AppIcon",
+        "ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME": "AccentColor",
+        "COMBINE_HIDPI_IMAGES": "YES",
+        "GENERATE_INFOPLIST_FILE": "YES",
+        "INFOPLIST_FILE": "App/Resources/Info.plist",
+        "INFOPLIST_KEY_CFBundleDisplayName": "PracticeKit",
+        "INFOPLIST_KEY_LSApplicationCategoryType": "public.app-category.music",
+        "INFOPLIST_KEY_NSHumanReadableCopyright": "Copyright © 2026 Jacob Delgado. MIT License.",
+        "INFOPLIST_KEY_NSMicrophoneUsageDescription": "PracticeKit listens to your guitar to tune it and to play it through your rig.",
+        "LD_RUNPATH_SEARCH_PATHS": [
+          "$(inherited)",
+          "@executable_path/../Frameworks",
+        ],
+        "PRODUCT_BUNDLE_IDENTIFIER[config=Debug]": "io.github.jacob-delgado.practicekit.debug",
+        "PRODUCT_BUNDLE_IDENTIFIER[config=Release]": "io.github.jacob-delgado.practicekit",
+        "SDKROOT": "macosx",
+        "SPARKLE_PUBLIC_KEY": "",
+      },
+    }, {
+      "name": "PracticeKitUITests",
+      "id": "F7EC7959734EE9B199000ACB",
+      "product": "Products/PracticeKitUITests.xctest",
+      "product-type": "bundle.ui-testing",
+      "legacy-provisioning-style": "manual",
+      "legacy-team-id": "",
+      "test-host-target": "PracticeKit",
+      "dependencies": [
+        "PracticeKit",
+      ],
+      "build-phases": [
+        "compile-sources",
+        "resources",
+      ],
+      "build-settings": {
+        "BUNDLE_LOADER": "$(TEST_HOST)",
+        "COMBINE_HIDPI_IMAGES": "YES",
+        "GENERATE_INFOPLIST_FILE": "YES",
+        "LD_RUNPATH_SEARCH_PATHS": [
+          "$(inherited)",
+          "@executable_path/Frameworks",
+          "@loader_path/Frameworks",
+        ],
+        "PRODUCT_BUNDLE_IDENTIFIER": "io.github.jacob-delgado.practicekit.uitests",
+        "SDKROOT": "macosx",
+        "TEST_TARGET_NAME": "PracticeKit",
+      },
+    }, {
+      "name": "Lint",
+      "id": "4E36BF3D38A6B70E1425B7FF",
+      "kind": "aggregate",
+      "legacy-provisioning-style": "manual",
+      "legacy-team-id": "",
+      "build-phases": [
+        {
+          "kind": "script",
+          "name": "SwiftLint and swift-format",
+          "input-paths": [
+            "$(SRCROOT)/scripts/lint-build-phase.sh",
+            "$(SRCROOT)/.swiftlint.yml",
+            "$(SRCROOT)/.swift-format",
+            "$(SRCROOT)/mise.toml",
+          ],
+          "input-file-list-paths": [
+            "$(PROJECT_FILE_PATH)/swift-files.xcfilelist",
+          ],
+          "output-paths": [
+            "$(DERIVED_FILE_DIR)/lint.stamp",
+          ],
+          "shell": "/bin/sh",
+          "script": "\"${SRCROOT}/scripts/lint-build-phase.sh\"",
+        },
+      ],
+    },
+  ],
+  "build-settings": {
+    "ALWAYS_SEARCH_USER_PATHS": "NO",
+    "CLANG_ANALYZER_NONNULL": "YES",
+    "CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION": "YES_AGGRESSIVE",
+    "CLANG_CXX_LANGUAGE_STANDARD": "gnu++14",
+    "CLANG_CXX_LIBRARY": "libc++",
+    "CLANG_ENABLE_MODULES": "YES",
+    "CLANG_ENABLE_OBJC_ARC": "YES",
+    "CLANG_ENABLE_OBJC_WEAK": "YES",
+    "CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING": "YES",
+    "CLANG_WARN_BOOL_CONVERSION": "YES",
+    "CLANG_WARN_COMMA": "YES",
+    "CLANG_WARN_CONSTANT_CONVERSION": "YES",
+    "CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS": "YES",
+    "CLANG_WARN_DIRECT_OBJC_ISA_USAGE": "YES_ERROR",
+    "CLANG_WARN_DOCUMENTATION_COMMENTS": "YES",
+    "CLANG_WARN_EMPTY_BODY": "YES",
+    "CLANG_WARN_ENUM_CONVERSION": "YES",
+    "CLANG_WARN_INFINITE_RECURSION": "YES",
+    "CLANG_WARN_INT_CONVERSION": "YES",
+    "CLANG_WARN_NON_LITERAL_NULL_CONVERSION": "YES",
+    "CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF": "YES",
+    "CLANG_WARN_OBJC_LITERAL_CONVERSION": "YES",
+    "CLANG_WARN_OBJC_ROOT_CLASS": "YES_ERROR",
+    "CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER": "YES",
+    "CLANG_WARN_RANGE_LOOP_ANALYSIS": "YES",
+    "CLANG_WARN_STRICT_PROTOTYPES": "YES",
+    "CLANG_WARN_SUSPICIOUS_MOVE": "YES",
+    "CLANG_WARN_UNGUARDED_AVAILABILITY": "YES_AGGRESSIVE",
+    "CLANG_WARN_UNREACHABLE_CODE": "YES",
+    "CLANG_WARN__DUPLICATE_METHOD_MATCH": "YES",
+    "CODE_SIGN_IDENTITY": "-",
+    "CODE_SIGN_STYLE": "Manual",
+    "COPY_PHASE_STRIP": "NO",
+    "CURRENT_PROJECT_VERSION": "1",
+    "DEAD_CODE_STRIPPING": "YES",
+    "DEBUG_INFORMATION_FORMAT[config=Debug]": "dwarf",
+    "DEBUG_INFORMATION_FORMAT[config=Release]": "dwarf-with-dsym",
+    "DEVELOPMENT_TEAM": "",
+    "ENABLE_NS_ASSERTIONS[config=Release]": "NO",
+    "ENABLE_STRICT_OBJC_MSGSEND": "YES",
+    "ENABLE_TESTABILITY[config=Debug]": "YES",
+    "ENABLE_USER_SCRIPT_SANDBOXING": "YES",
+    "GCC_C_LANGUAGE_STANDARD": "gnu11",
+    "GCC_DYNAMIC_NO_PIC[config=Debug]": "NO",
+    "GCC_NO_COMMON_BLOCKS": "YES",
+    "GCC_OPTIMIZATION_LEVEL[config=Debug]": "0",
+    "GCC_PREPROCESSOR_DEFINITIONS[config=Debug]": [
+      "$(inherited)",
+      "DEBUG=1",
+    ],
+    "GCC_WARN_64_TO_32_BIT_CONVERSION": "YES",
+    "GCC_WARN_ABOUT_RETURN_TYPE": "YES_ERROR",
+    "GCC_WARN_UNDECLARED_SELECTOR": "YES",
+    "GCC_WARN_UNINITIALIZED_AUTOS": "YES_AGGRESSIVE",
+    "GCC_WARN_UNUSED_FUNCTION": "YES",
+    "GCC_WARN_UNUSED_VARIABLE": "YES",
+    "MACOSX_DEPLOYMENT_TARGET": "27.0",
+    "MARKETING_VERSION": "0.4.0",
+    "MTL_ENABLE_DEBUG_INFO[config=Debug]": "INCLUDE_SOURCE",
+    "MTL_ENABLE_DEBUG_INFO[config=Release]": "NO",
+    "MTL_FAST_MATH": "YES",
+    "ONLY_ACTIVE_ARCH[config=Debug]": "YES",
+    "PRODUCT_NAME": "$(TARGET_NAME)",
+    "SDKROOT": "macosx",
+    "SWIFT_ACTIVE_COMPILATION_CONDITIONS[config=Debug]": "DEBUG",
+    "SWIFT_COMPILATION_MODE[config=Release]": "wholemodule",
+    "SWIFT_OPTIMIZATION_LEVEL[config=Debug]": "-Onone",
+    "SWIFT_OPTIMIZATION_LEVEL[config=Release]": "-O",
+    "SWIFT_STRICT_CONCURRENCY": "complete",
+    "SWIFT_VERSION": "6.0",
+  },
+  "last-upgrade": "16.0",
+}

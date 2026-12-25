@@ -25,7 +25,8 @@ xcodebuild := "xcodebuild -project PracticeKit.xcodeproj -scheme PracticeKit -de
 # The UI suite's test plan: the scheme's default plan is the unit tests', so
 # every UI run names it. It fails a UI test after three minutes, with a
 # spindump, unless its runner hangs along with the app; on CI the hang
-# sampler ends that app instead (project.yml says what else it holds).
+# sampler ends that app instead (.claude/rules/build-tooling.md says what
+# else it holds).
 ui_test_plan := "-testPlan UI"
 # CI's parts run a failed UI test once more, straight after it, in the same
 # test runner: a stall gets a second chance, and a real failure fails twice.
@@ -53,19 +54,22 @@ default:
 cloc:
     cloc --config .clocrc
 
-# Install git hooks and generate the Xcode project (after `mise install`)
-setup: gen
+# Install git hooks and list the Swift files the Lint phase reads (after `mise install`)
+setup: swift-file-list
     lefthook install
 
-# No --use-cache: the cache missed a new source file after switching
-# branches, and regenerating takes about a second.
-
-# Generate PracticeKit.xcodeproj from project.yml
-gen:
-    xcodegen generate --quiet
+# The Swift files the Lint target's phase may read in Xcode's script
+# sandbox: those just lint-format lints (swift_files above), and new ones
+# not yet added to git. Replaced only when the list changes: a file list
+# with a new time makes Xcode plan the whole build again.
+#
+# List the Swift files the Lint phase reads (PracticeKit.xcodeproj/swift-files.xcfilelist)
+swift-file-list:
+    git ls-files --cached --others --exclude-standard -- '*.swift' ':!:spikes/*' ':!:*ThirdParty/*' | sed 's|^|$(SRCROOT)/|' > PracticeKit.xcodeproj/swift-files.xcfilelist.new
+    if cmp -s PracticeKit.xcodeproj/swift-files.xcfilelist.new PracticeKit.xcodeproj/swift-files.xcfilelist; then rm PracticeKit.xcodeproj/swift-files.xcfilelist.new; else mv PracticeKit.xcodeproj/swift-files.xcfilelist.new PracticeKit.xcodeproj/swift-files.xcfilelist; fi
 
 # Build the app
-build: gen
+build: swift-file-list
     {{ xcodebuild }} build -quiet
 
 # A redraw or layout loop keeps the app busy after launch. Needs no
@@ -84,7 +88,7 @@ check-launch: build
 # app it ships.
 #
 # Build the app as a release builds it, without its version or update key, and check it ships as NOTICE says
-build-release: gen
+build-release: swift-file-list
     xcodebuild -project PracticeKit.xcodeproj -scheme PracticeKit -configuration Release -destination 'generic/platform=macOS' -derivedDataPath tmp/DerivedData.release.noindex ENABLE_CODE_COVERAGE=NO build -quiet
     scripts/check-release-app.sh tmp/DerivedData.release.noindex/Build/Products/Release/PracticeKit.app tmp/DerivedData.release.noindex/SourcePackages
 
@@ -96,8 +100,8 @@ run: build
 # (CLAUDE.md, Working through Xcode). xed opens the Xcode that xcode-select
 # picks, the one mcpbridge talks to.
 #
-# Regenerate the project and open it in Xcode
-xcode: gen
+# Open the project in Xcode
+xcode: swift-file-list
     xed PracticeKit.xcodeproj
 
 # Unit tests (the packages and the TestShape tool) and the script tests
@@ -283,4 +287,4 @@ check: lint test-cover test-lame test-journal-disk test-scripts secrets build-re
 
 # Remove build output
 clean:
-    rm -rf PracticeKit.xcodeproj {{ derived_data }} {{ package }}/.build Packages/LAME/.build Tools/TestShape/.build
+    rm -rf PracticeKit.xcodeproj/swift-files.xcfilelist {{ derived_data }} {{ package }}/.build Packages/LAME/.build Tools/TestShape/.build
