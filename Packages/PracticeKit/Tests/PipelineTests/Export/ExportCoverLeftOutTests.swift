@@ -44,6 +44,34 @@ struct ExportCoverLeftOutTests {
         #expect(made.coverLeftOut == said)
     }
 
+    /// A cover that only begins as a JPEG or a PNG does, as one cut short
+    /// or damaged, isn't a picture either: it never goes in as it is, for
+    /// a player to show nothing, or for LAME to refuse and fail the song.
+    /// It is left out, the mixes made all the same, and said.
+    @Test(
+        arguments: [
+            Data([0xFF, 0xD8]), Data([0x89, 0x50, 0x4E, 0x47]),
+            Data([0xFF, 0xD8, 0xFF, 0xE0, 9, 9, 9, 9]),
+        ], [AudioFileFormat.mp3, .aac])
+    func aCoverThatOnlyBeginsAsAPictureIsLeftOutAndSaid(
+        cover: Data, format: AudioFileFormat
+    ) async throws {
+        // Arrange
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let song = try await Fixture.song(withCover: cover, in: workspace)
+
+        // Act
+        let made = try await SongExporter(
+            options: Fixture.options(format), trashItem: workspace.trash.trash
+        ).export(song)
+
+        // Assert
+        #expect(made.files.count == MixRecipe.all.count)
+        #expect(try await Fixture.cover(in: made.files) == nil)
+        #expect(made.coverLeftOut)
+    }
+
     /// Mixes renamed for the song's tempo now, never made again, are
     /// retagged: their cover is left out the same, and said the same.
     @Test(arguments: [(AudioFileFormat.mp3, true), (.aac, true), (.flac, false)])
