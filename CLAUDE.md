@@ -250,9 +250,9 @@ down.
   Xcode drops comments from `project.xcproj` when it saves, so a
   setting's reason goes in `.claude/rules/build-tooling.md` (*The
   project, and why it is so*). The repository is public: leave
-  Signing's Team and the project's Organization empty, and take the
-  "Created by" header out of a file a template wrote; `just
-  lint-privacy` refuses all three.
+  Signing's Team and the project's Organization empty. Xcode's templates
+  write no "Created by" header here; `just lint-privacy` refuses all
+  three.
 - **After each change**: `BuildProject`, which lists the errors, then
   `GetBuildLog` with `severity: warning`; fix every error and new warning
   before the next change. A Debug build runs SwiftLint and swift-format
