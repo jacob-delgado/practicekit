@@ -15,7 +15,10 @@ extension XCUIApplication {
     ///   the screen shows: cut off by the window or a scroll view around it
     ///   (a list's rows scrolled out of view, a page's text running on
     ///   under the bottom bar), or covered by what is drawn over it (the
-    ///   bottom bar, a popover, a menu, a window in front).
+    ///   bottom bar, a popover, a menu, a window in front). Decided by
+    ///   geometry alone, the element's frame against what shows it and
+    ///   what covers it, never by the element's type, its words or the
+    ///   screen it's on.
     /// - Contrast on the system's translucent materials, where it depends on
     ///   whatever is behind the window: inside the sidebar, whose rows use the
     ///   system's label colors; and in a popover's own window, an alert's
