@@ -143,6 +143,56 @@ struct ImportFailureTests {
         )
     }
 
+    /// A song imported, wholly or but for its artwork, is in the library's
+    /// songs, ready, and the notification a person asked for says so.
+    @Test(arguments: [
+        ImportEnding.imported(Self.harborRoad),
+        .partlyImported(Self.harborRoad, without: .artwork),
+    ])
+    func aSongInTheLibraryIsNotifiedReady(ending: ImportEnding) {
+        // Act
+        let notice = ending.notice
+
+        // Assert
+        #expect(
+            notice
+                == ImportNotice(title: "Ready to practice", body: "Harbor Road is in your library.")
+        )
+    }
+
+    /// A new song whose tracks are in, but the journal couldn't mark it
+    /// ready, isn't listed until Try Again opens the practice history:
+    /// the notification never says it is in the library.
+    @Test func aSongNotYetListedIsNotifiedAsNotYetAdded() throws {
+        // Act
+        let notice = try #require(
+            ImportEnding.partlyImported(Self.harborRoad, without: .details).notice)
+
+        // Assert
+        #expect(notice.title == "Harbor Road isn't in your songs yet")
+        #expect(
+            notice.body
+                == "Its tracks are in, but it can't be added while your practice history can't "
+                + "be saved. Once Try Again in PracticeKit opens your practice history, the "
+                + "song is added.")
+        #expect(!notice.body.contains("in your library"))
+    }
+
+    /// An import stopped, which the person did, or failed, which its row
+    /// says, notifies nothing.
+    @Test(arguments: [ImportEnding.stopped, .failed(.diskFull)])
+    func anImportNotInTheLibraryNotifiesNothing(ending: ImportEnding) {
+        // Act & Assert
+        #expect(ending.notice == nil)
+    }
+
+    private static let harborRoad = SavedSong(
+        folder: URL(filePath: "/Library/Songs/1", directoryHint: .isDirectory),
+        title: "Harbor Road",
+        stems: StemFiles(
+            in: URL(filePath: "/Library/Songs/1/stems-1", directoryHint: .isDirectory),
+            storedGain: nil))
+
     /// Each way a song can leave as it is imported, and what is said.
     private static let whereItWent: [(ImportFailure, String)] = [
         (

@@ -16,6 +16,43 @@ public enum ImportEnding: Equatable, Sendable {
     case failed(ImportFailure)
 }
 
+/// What a notification says as a song's import ends, for a person who
+/// asked to be told when each song is ready.
+public struct ImportNotice: Equatable, Sendable {
+    /// Its title.
+    public let title: String
+    /// Its sentence.
+    public let body: String
+
+    /// A notification titled `title`, saying `body`.
+    public init(title: String, body: String) {
+        self.title = title
+        self.body = body
+    }
+}
+
+extension ImportEnding {
+    /// The notification that the import ended so: a song in the library's
+    /// songs is ready to practice; one whose tracks are in, but which the
+    /// journal couldn't mark ready, isn't listed until Try Again opens
+    /// the practice history, so it is said not added yet. None for an
+    /// import stopped, which the person did, or failed, which its row
+    /// says.
+    public var notice: ImportNotice? {
+        switch self {
+        case .imported(let song), .partlyImported(let song, without: .artwork):
+            ImportNotice(title: "Ready to practice", body: "\(song.title) is in your library.")
+        case .partlyImported(let song, without: .details):
+            ImportNotice(
+                title: "\(song.title) isn't in your songs yet",
+                body: "Its tracks are in, but it can't be added while your practice history "
+                    + "can't be saved. Once Try Again in PracticeKit opens your practice "
+                    + "history, the song is added.")
+        case .stopped, .failed: nil
+        }
+    }
+}
+
 /// One window's import queue: adds dropped or chosen songs and imports
 /// them one at a time with the app's one separation model, keeping the Mac
 /// awake while it does, and telling the window how each ended. Each song

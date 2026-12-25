@@ -3243,7 +3243,13 @@ suggestion the user takes is recorded.
   cleanly."). 48 and 96 kHz files are fine:
   the model runs at 44.1 kHz and the separator resamples.
 - *Keep this Mac awake while importing* (worded so in Settings › Library
-  too), *Tell me when each song is ready*,
+  too), *Tell me when each song is ready*, whose notification says
+  only what is so as the import ends: "Ready to practice", "Harbor Road
+  is in your library.", or, for a new song the journal couldn't mark
+  ready, which isn't listed yet, "Harbor Road isn't in your songs yet",
+  "Its tracks are in, but it can't be added while your practice history
+  can't be saved. Once Try Again in PracticeKit opens your practice
+  history, the song is added." (`ImportEnding.notice`),
   where it is saved, in words, not a path ("Songs are saved in the
   “PracticeKit” folder in your Music folder."), with *Show in Finder*,
   and, only when the songs waiting don't fit in the space free on the
