@@ -105,10 +105,10 @@ struct MixTags {
 
     /// `cover` as JPEG or PNG, the pictures both an MP3's tag takes and an
     /// M4A's names, once ImageIO has read it whole: a JPEG or PNG as it
-    /// is, any other picture, as HEIC or TIFF, converted, to PNG where it
-    /// is partly clear, which JPEG can't keep, else to JPEG. A cover that
-    /// only begins as a picture does, cut short or damaged, isn't one, so
-    /// LAME, which looks only at those first bytes, is never handed it.
+    /// is, any other picture, as HEIC or TIFF, converted (``converted(_:)``).
+    /// A cover that only begins as a picture does, cut short or damaged,
+    /// isn't one, so LAME, which looks only at those first bytes, is
+    /// never handed it.
     private static func picture(of cover: Data) throws -> Data {
         guard let source = CGImageSourceCreateWithData(cover as CFData, nil),
             CGImageSourceGetStatus(source) == .statusComplete,
@@ -120,7 +120,34 @@ struct MixTags {
         {
             return cover
         }
-        let format: UTType = image.isPartlyClear ? .png : .jpeg
+        return try converted(source, clear: image.isPartlyClear)
+    }
+
+    /// The longest side, in pixels, of a converted cover. Each of a song's
+    /// mixes carries its own copy, a song a dozen or more, and a phone at
+    /// its widest or a car's screen shows a cover at not much more, so a
+    /// photo's 4000 pixels would make every mix megabytes larger for
+    /// nothing anyone sees.
+    static let largestConvertedSide = 1400
+
+    /// The picture `source` reads, as JPEG, or as PNG where it is partly
+    /// `clear`, which JPEG can't keep: turned upright as it is stored to
+    /// show, as a portrait photo from an iPhone is stored on its side,
+    /// for a player that ignores how a tag's picture is stored, and made
+    /// no larger than ``largestConvertedSide``.
+    private static func converted(_ source: CGImageSource, clear: Bool) throws -> Data {
+        let upright: [CFString: Any] = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceThumbnailMaxPixelSize: largestConvertedSide,
+        ]
+        guard
+            let image = CGImageSourceCreateThumbnailAtIndex(
+                source, 0, upright as CFDictionary)
+        else { throw NotAPicture() }
+        // The picture as stored says whether it is clear anywhere: the
+        // turned copy's pixels have room for clearness either way.
+        let format: UTType = clear ? .png : .jpeg
         let converted = NSMutableData()
         guard
             let destination = CGImageDestinationCreateWithData(

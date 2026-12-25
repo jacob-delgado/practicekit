@@ -15,24 +15,41 @@ enum CoverFixture {
     /// The side of the synthesized covers, in pixels.
     static let side = 48
 
-    /// A cover `side` pixels square, as a picture of `type`; with
-    /// transparency, its left half clear.
-    static func picture(as type: UTType, transparent: Bool = false) throws -> Data {
+    /// A cover `width` by `height` pixels, `side` square unless given, as
+    /// a picture of `type`; with transparency, its left half clear; with
+    /// an `orientation` (EXIF's 1 to 8), stored to be turned as it shows.
+    static func picture(
+        as type: UTType, width: Int = side, height: Int = side, transparent: Bool = false,
+        orientation: Int? = nil
+    ) throws -> Data {
         let space = try #require(CGColorSpace(name: CGColorSpace.sRGB))
         let alpha: CGImageAlphaInfo = transparent ? .premultipliedLast : .noneSkipLast
         let context = try #require(
             CGContext(
-                data: nil, width: side, height: side, bitsPerComponent: 8, bytesPerRow: 0,
+                data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
                 space: space, bitmapInfo: alpha.rawValue))
         context.setFillColor(red: 0.8, green: 0.3, blue: 0.1, alpha: 1)
-        context.fill(CGRect(x: transparent ? side / 2 : 0, y: 0, width: side, height: side))
+        context.fill(CGRect(x: transparent ? width / 2 : 0, y: 0, width: width, height: height))
         let image = try #require(context.makeImage())
         let data = NSMutableData()
         let destination = try #require(
             CGImageDestinationCreateWithData(data, type.identifier as CFString, 1, nil))
-        CGImageDestinationAddImage(destination, image, nil)
+        let properties = orientation.map { [kCGImagePropertyOrientation: $0] as CFDictionary }
+        CGImageDestinationAddImage(destination, image, properties)
         try #require(CGImageDestinationFinalize(destination))
         return data as Data
+    }
+
+    /// The width and height of `picture` as it shows, turned by any
+    /// orientation it is stored with.
+    static func shownSize(of picture: Data) throws -> (width: Int, height: Int) {
+        let source = try #require(CGImageSourceCreateWithData(picture as CFData, nil))
+        let properties = try #require(
+            CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any])
+        let width = try #require(properties[kCGImagePropertyPixelWidth] as? Int)
+        let height = try #require(properties[kCGImagePropertyPixelHeight] as? Int)
+        let turned = [5, 6, 7, 8].contains(properties[kCGImagePropertyOrientation] as? Int ?? 1)
+        return turned ? (height, width) : (width, height)
     }
 
     /// The song imported into `workspace`'s library, its cover `cover`,

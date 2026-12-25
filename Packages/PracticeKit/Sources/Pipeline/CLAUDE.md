@@ -236,7 +236,9 @@ The rules at the top are import's; export writes into each song's
   tag takes (LAME refuses all but those and GIF, and `MP3Encoder`
   throws `artworkRefused` rather than leave one out unsaid) and an
   M4A's names: a cover of another format, as HEIC or TIFF, is
-  converted, to PNG where it is partly clear. One that can't be read as
+  converted, to PNG where it is partly clear, turned upright as it is
+  stored to show and no larger than 1400 pixels a side
+  (`MixTags.largestConvertedSide`, which says why). One that can't be read as
   a picture is left out of the song's mixes, which play the same, and
   the end says so (`SongExporter.Made.coverLeftOut`,
   `ExportReport.notes`), as something to know, not a song that failed:
