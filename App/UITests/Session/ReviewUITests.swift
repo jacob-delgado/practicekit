@@ -210,6 +210,55 @@ final class ReviewUITests: UITestCase {
                 .appears(within: 5))
     }
 
+    /// While the song can't play, the coach of a run through that slipped
+    /// asks for no loop or run once more: Clean and Miss take none, so
+    /// neither the loop's runs to hold nor its set-up shows, though how
+    /// the run went stays. The only check that the slip's loop reads
+    /// `SessionModel.asksForRuns`.
+    @MainActor
+    func testAStoppedRunsLoopIsAskedForNoMoreWhileTheSongCantPlay() throws {
+        // Arrange: the play-through of Song Long Parts missed, stopped and
+        // slipped in the Chorus, its loop offered
+        let app = FixtureLibrary(songs: ["Song Long Parts"]).launch()
+        app.chooseSong("Song Long Parts")
+        app.chooseDrill("Warm-up")
+        app.chooseDrill("Scale")
+        app.chooseDrill("Chord changes")
+        app.descendants(matching: .any)["15 min"].firstMatch.click()
+        app.toolbars.buttons["Start Session"].click()
+        XCTAssertTrue(app.groups["PlayerBar"].buttons["Stop Session"].appears(within: 10))
+        let prompt = app.staticTexts.matching(
+            NSPredicate.text(beginning: "Play Song Long Parts once"))
+        for _ in 0..<12 where !prompt.firstMatch.appears(within: 1) {
+            app.typeKey(.rightArrow, modifierFlags: .command)
+        }
+        XCTAssertTrue(prompt.firstMatch.exists, "on the play-through")
+        app.typeKey(.delete, modifierFlags: [])
+        waitToAnswer(app.buttons["Stopped"])
+        app.typeKey(.delete, modifierFlags: [])
+        waitToAnswer(app.buttons["Chorus"])
+        app.typeKey("2", modifierFlags: [])
+        let loop = app.buttons.matching(NSPredicate.text(beginning: "Loop the Chorus")).firstMatch
+        let asked = app.staticTexts.matching(
+            NSPredicate.text(beginning: "Only that first run counts.")
+        ).firstMatch
+        XCTAssertTrue(loop.appears(within: 5), "the loop offered")
+        XCTAssertTrue(asked.exists, "the loop's runs asked for")
+
+        // Act: the song's separated tracks deleted
+        app.deleteTracksInSettings(of: "Song Long Parts")
+
+        // Assert: no loop or runs asked for, and how the run went kept
+        XCTAssertTrue(app.buttons["Import Again…"].appears(within: 10), "the song can't play")
+        XCTAssertFalse(asked.exists, "no loop's runs asked for while the song can't play")
+        XCTAssertFalse(loop.exists, "no loop offered while the song can't play")
+        let line = NSPredicate(
+            format: "label CONTAINS %@ OR value CONTAINS %@", "slipped in the Chorus",
+            "slipped in the Chorus")
+        XCTAssertTrue(
+            app.staticTexts.matching(line).firstMatch.exists, "how the run went, kept")
+    }
+
     @MainActor
     func testALearnedSongStoppedAgainIsOfferedBackToWorkingOn() throws {
         // Arrange

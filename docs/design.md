@@ -291,8 +291,8 @@ Two strips stay visible on every screen, and the bar holds the click:
    shows no dots there. While the step's song can't play, Return takes
    no runs, so neither the bar nor the coach asks for one: the count's
    place shows nothing, not "Cold run" either, as the coach shows no
-   dots and no prompt to play, until the song can play or plays with
-   the click. Paused, the count stays, as the runs go on from it.
+   dots, no prompt to play and no loop to play, until the song can play
+   or plays with the click. Paused, the count stays, as the runs go on from it.
    The place keeps its width, so the bar holds still as the step's stage
    changes. The key reads as the Key control says it:
    the key heard, or with the recording's key unknown "Original", "Up 2"
@@ -1350,10 +1350,13 @@ shift every later layer; tempo and length lock once a loop exists.
 
 While the step's song can't play (the song or its tracks gone, or the
 player couldn't open it), Return takes no runs, so the coach asks for
-none: no cold run or first run, no run through or run once more, and
-no dots, the song's page saying what to do instead. The bar shows the
-same, by the same rule. What was played before it stays: how the cold
-run went, what it was played at.
+none: no cold run or first run, no run through or run once more, no loop
+over where a review's run slipped or its set-up, no dots, and no advice
+that asks for runs at the end of a line (where to start the reps, how to
+play them), the song's page saying what to do instead. The bar shows the
+same, by the same rule. What was played before it stays: how each run
+went and what it was played at, and the days a missed cold run starts
+over.
 
 The cold run is the day's first play of a song: what stuck from the last
 day, which is what a teacher reads it for. The coach asks for it by the
