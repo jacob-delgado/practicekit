@@ -53,8 +53,11 @@ final class CantPlayUITests: UITestCase {
         XCTAssertTrue(app.buttons["Import Again…"].exists)
         XCTAssertFalse(app.buttons["Show Mixer"].exists)
 
-        // Assert: the bar says it can't play, not to choose a song
-        XCTAssertTrue(Self.barDisplay(saying: "Can't play", in: app).exists, "the bar's line")
+        // Assert: the bar says it can't play, not to choose a song, in the
+        // page's words, heard whole at any width
+        XCTAssertTrue(
+            Self.barDisplay(saying: "Can't play: try again, or import it again.", in: app).exists,
+            "the bar's line, in the page's words, heard whole")
     }
 
     @MainActor
@@ -92,8 +95,11 @@ final class CantPlayUITests: UITestCase {
         XCTAssertTrue(app.buttons["Try Again"].exists)
         XCTAssertFalse(app.buttons["Import Again…"].exists)
 
-        // Assert: the bar says it can't play, not to choose a song
-        XCTAssertTrue(Self.barDisplay(saying: "Can't play", in: app).exists, "the bar's line")
+        // Assert: the bar says it can't play, not to choose a song, and
+        // what to do, heard whole at any width
+        XCTAssertTrue(
+            Self.barDisplay(saying: "Can't play: check Sound settings.", in: app).exists,
+            "the bar's line, heard whole")
     }
 
     @MainActor
