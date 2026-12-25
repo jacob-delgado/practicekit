@@ -1,3 +1,4 @@
+import AppKit
 import XCTest
 
 extension XCUIApplication {
@@ -10,9 +11,11 @@ extension XCUIApplication {
     ///   VoiceOver moves through their labeled children.
     /// - "Element has no description" on a slider's *value indicator*: the
     ///   thumb the system draws inside a slider that is itself labeled.
-    /// - Contrast on an element not fully inside the window: text scrolled out
-    ///   of view (lower rows of the mixer) is not drawn, so its contrast cannot
-    ///   be measured.
+    /// - Contrast on an element not drawn whole, as the audit measures what
+    ///   the screen shows: cut off by the window or a scroll view around it
+    ///   (a list's rows scrolled out of view, a page's text running on
+    ///   under the bottom bar), or covered by what is drawn over it (the
+    ///   bottom bar, a popover, a menu, a window in front).
     /// - Contrast inside the sidebar: its rows use the system's label colors on
     ///   the system's translucent sidebar material, so the measured contrast
     ///   depends on whichever window happens to be behind this one.
@@ -47,7 +50,7 @@ extension XCUIApplication {
         activate()
         let pausedHere = pauseSession()
         defer { if pausedHere { toggleSessionPause(awaiting: "Pause Session") } }
-        waitForStillWindow()
+        let picture = pictureOfStillWindow()
         // The windows are read once, and each issue judged against the
         // read: looking up each issue's element took a query of its own,
         // about twenty an audit, and asking a sheet about each of its
@@ -55,7 +58,7 @@ extension XCUIApplication {
         // to read than the windows.
         let filter = AuditFilter(
             windows: try windows.allElementsBoundByIndex.map { try $0.snapshot() },
-            lowResolution: Self.screenScale < 2)
+            lowResolution: pixelsPerPoint(in: picture) < 2)
         try performAccessibilityAudit { try filter.ignores($0) }
     }
 
@@ -85,6 +88,8 @@ extension XCUIApplication {
 
         private let window: CGRect
         private let sidebar: CGRect
+        /// The elements not drawn whole, whose contrast can't be measured.
+        private let undrawn: Set<Identity>
         /// The sheet's elements, when one is up.
         private let sheet: Set<Identity>?
         private let lowResolution: Bool
@@ -105,6 +110,7 @@ extension XCUIApplication {
             for window in windows { add(window, isOnSheet: false, isInChart: false) }
             window = windows.first?.frame ?? .null
             sidebar = elements.first { $0.element.elementType == .outline }?.element.frame ?? .null
+            undrawn = Placement.undrawn(in: windows)
             let onSheet = elements.filter(\.isOnSheet)
             sheet = onSheet.isEmpty ? nil : Set(onSheet.map { Identity($0.element) })
             self.lowResolution = lowResolution
@@ -196,10 +202,65 @@ extension XCUIApplication {
                 default: return false
                 }
             case .contrast:
-                return !window.contains(element.frame) || sidebar.contains(element.frame)
+                return undrawn.contains(Identity(element)) || !window.contains(element.frame)
+                    || sidebar.contains(element.frame)
             default:
                 return false
             }
+        }
+    }
+
+    /// Where an element of a window is drawn: the part of the screen its
+    /// window and the scroll views around it show, and the overlay drawn
+    /// over the window (the bottom bar, a popover, a menu) it is part of.
+    private struct Placement {
+        /// Its window's place, front to back.
+        var window: Int
+        var shown = CGRect.infinite
+        var overlay: CGRect?
+
+        /// The bottom bar, which a page's scroll view runs on under.
+        private static let bar = "PlayerBar"
+
+        /// The placement of `element`, a child of an element placed here.
+        @MainActor
+        func placing(_ element: any XCUIElementSnapshot) -> Placement {
+            var placed = self
+            switch element.elementType {
+            case .window, .scrollView: placed.shown = shown.intersection(element.frame)
+            case .popover, .menu: placed.overlay = element.frame
+            default: if element.identifier == Self.bar { placed.overlay = element.frame }
+            }
+            return placed
+        }
+
+        /// The elements of `windows`, read front to back, that aren't
+        /// drawn whole: cut off by what shows them, or under an overlay
+        /// they aren't part of, or under a window in front of theirs.
+        @MainActor
+        static func undrawn(in windows: [any XCUIElementSnapshot]) -> Set<Identity> {
+            var placed: [(element: any XCUIElementSnapshot, placement: Placement)] = []
+            func place(_ element: any XCUIElementSnapshot, in parent: Placement) {
+                let placement = parent.placing(element)
+                placed.append((element, placement))
+                element.children.forEach { place($0, in: placement) }
+            }
+            for (index, window) in windows.enumerated() {
+                place(window, in: Placement(window: index))
+            }
+            let overlays = placed.compactMap(\.placement.overlay)
+            let fronts = windows.map(\.frame)
+            func covers(_ over: CGRect, _ frame: CGRect) -> Bool {
+                let overlap = over.intersection(frame)
+                return overlap.width > 0 && overlap.height > 0
+            }
+            let undrawn = placed.filter { element, placement in
+                let frame = element.frame
+                return !placement.shown.contains(frame)
+                    || overlays.contains { $0 != placement.overlay && covers($0, frame) }
+                    || fronts.prefix(placement.window).contains { covers($0, frame) }
+            }
+            return Set(undrawn.map { Identity($0.element) })
         }
     }
 
@@ -234,8 +295,8 @@ extension XCUIApplication {
         _ = buttons[label].appears(within: 5)
     }
 
-    /// What tells an element of a sheet or a chart from one outside it: its
-    /// type, frame and label.
+    /// What tells an element of the windows read from another: its type,
+    /// frame and label.
     private struct Identity: Hashable {
         let type: XCUIElement.ElementType
         let frame: String
@@ -249,31 +310,35 @@ extension XCUIApplication {
         }
     }
 
-    /// Pixels per point of the main screen: 1 on CI's runner, 2 on Retina.
-    /// Read once a run, from a picture of the whole screen.
+    /// Pixels per point where the window is drawn, 1 on CI's runner and 2
+    /// on Retina: the pixels of `picture`, the window's, against the points
+    /// of its frame. Not the size of the picture's image, which macOS 27.3
+    /// gives in pixels too: that read 1 on Retina, and the filter dropped
+    /// every contrast issue everywhere (found 2026-12-23).
     @MainActor
-    private static let screenScale: Double = {
-        let image = XCUIScreen.main.screenshot().image
-        guard let pixels = image.representations.first?.pixelsWide, image.size.width > 0 else {
+    private func pixelsPerPoint(in picture: Data) -> Double {
+        let points = windows.firstMatch.frame.width
+        guard let pixels = NSBitmapImageRep(data: picture)?.pixelsWide, points > 0 else {
             return 1
         }
-        return Double(pixels) / image.size.width
-    }()
+        return (Double(pixels) / points).rounded()
+    }
 
-    /// Waits (up to five seconds) until two screenshots of the window a
-    /// quarter-second apart match. The audit measures drawn pixels, and text
-    /// caught mid-animation (an Inspector sliding open) fails contrast on
-    /// slower machines like CI's.
+    /// Waits (up to five seconds) until two pictures of the window a
+    /// quarter-second apart match, and returns the last, as PNG. The audit
+    /// measures drawn pixels, and text caught mid-animation (an Inspector
+    /// sliding open) fails contrast on slower machines like CI's.
     @MainActor
-    private func waitForStillWindow() {
+    private func pictureOfStillWindow() -> Data {
         let window = windows.firstMatch
         var previous = window.screenshot().pngRepresentation
         for _ in 0..<20 {
             Thread.sleep(forTimeInterval: 0.25)
             let current = window.screenshot().pngRepresentation
-            if current == previous { return }
+            if current == previous { return current }
             previous = current
         }
+        return previous
     }
 }
 

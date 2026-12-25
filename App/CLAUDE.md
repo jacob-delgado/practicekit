@@ -541,16 +541,22 @@ The root's binding references apply; these are the decisions already made:
     issue with no element);
   - a tooltip left showing, which is the system's;
   - everything behind a sheet, which VoiceOver can't reach until it closes;
-  - contrast it cannot measure: text scrolled out of the window, on the
-    translucent sidebar where it depends on the window behind, or anywhere
-    on a 1x screen like CI's, where small text antialiases to gray.
+  - contrast it cannot measure: text not drawn whole (cut off by the
+    window or a scroll view around it, running on under the bottom bar,
+    or covered by a popover, a menu or a window in front), on the
+    translucent sidebar where it depends on the window behind, or
+    anywhere on a 1x screen like CI's, where small text antialiases to
+    gray.
 
-  **Contrast isn't checked anywhere yet.** The filter reads a Retina
-  screen's scale as 1 as well, so it drops every contrast issue Apple's
-  audit reports, locally as on CI, until that's fixed. No audit run shows
-  that a text is readable: measure it in a light-mode Retina render of
-  its preview, the text's color against what's behind it, 4.5:1 for body
-  text.
+  **Contrast is checked on a Retina screen only**, so by the touched
+  screens' suites run on a Mac before a push, and never on CI's 1x
+  runners. The filter reads the scale from the audited window's
+  picture, its pixels against its points: the picture's image size,
+  which macOS 27.3 gives in pixels too, read 1 on Retina, and until
+  2026-12-24 no contrast issue was ever checked. A text the audit
+  can't reach (hidden from VoiceOver, or not drawn whole) is measured
+  in a light-mode Retina render of its preview, the text's color
+  against what's behind it, 4.5:1 for body text.
 
   Each exception says why in that file. Never widen the filter to make a
   test pass; fix the view. A pop-up menu fails the audit's action check, so
