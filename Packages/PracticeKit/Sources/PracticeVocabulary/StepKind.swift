@@ -62,13 +62,16 @@ public enum StepKind: String, CaseIterable, Sendable, Codable {
 public enum KeptStepTime: Equatable, Sendable {
     /// Paced as its session ended: the seconds it took, pauses left out.
     case paced(TimeInterval)
-    /// Not paced, as for a step passed through in under 5 seconds or cut
-    /// short by a stop: at most these seconds, from its first start to
+    /// Not paced, as for a step passed through in under 5 seconds, cut
+    /// short by a stop, or left in a session the app crashed or was
+    /// forced to quit in: at most these seconds, from its first start to
     /// when it was last left, pauses and any steps played between its
     /// visits included. Enough to say it took little (under a minute, or
     /// half its plan), never how many minutes it took.
     case atMost(TimeInterval)
-    /// Not known at all, as for the steps of a session the app quit or
-    /// crashed in, ended at the last moment it shows activity.
+    /// Not known at all: the step a session was on as the app crashed or
+    /// was forced to quit, ended at the next launch at the last moment it
+    /// shows activity. A Quit ends the session in the app, leaving the
+    /// step, so its time is at most its span.
     case unknown
 }
