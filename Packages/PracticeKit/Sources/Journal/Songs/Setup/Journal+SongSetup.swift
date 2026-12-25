@@ -58,7 +58,7 @@ extension Journal {
     }
 
     /// `person`'s setup of `song`; nil while they have none.
-    private func existingSetup(of song: SongID, for person: Person) throws -> SongSetup? {
+    func existingSetup(of song: SongID, for person: Person) throws -> SongSetup? {
         let personID = person.persistentModelID
         let id = song.uuid
         var descriptor = FetchDescriptor<SongSetup>(

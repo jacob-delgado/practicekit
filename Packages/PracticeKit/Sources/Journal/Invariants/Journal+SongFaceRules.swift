@@ -39,10 +39,13 @@ extension Journal {
         }
     }
 
-    /// Each chord of a song, typed or in time, is spelled as
+    /// Each chord of a song, typed, in time or given a shape, is spelled as
     /// `Chord(symbol:)` spells it now, so one chord is one symbol.
     static var chordRules: [InvariantRule] {
-        [spelled(SongChord.self, \.symbol), spelled(TimelineChord.self, \.symbol)]
+        [
+            spelled(SongChord.self, \.symbol), spelled(TimelineChord.self, \.symbol),
+            spelled(ChordShapeChoice.self, \.chordSymbol),
+        ]
     }
 
     /// No row of `Model` has a chord `symbol` reads spelled otherwise than

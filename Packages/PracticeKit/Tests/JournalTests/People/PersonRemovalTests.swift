@@ -42,6 +42,7 @@ struct PersonRemovalTests {
         var setup = SongSettings()
         setup.strips[.other] = StemSettings()
         try journal.setSongSettings(setup, of: song, for: person, at: date)
+        try journal.setChordShapes(["G": "G-open"], of: song, for: person)
     }
 
     /// A session of a step on the song's verse, a review step and a

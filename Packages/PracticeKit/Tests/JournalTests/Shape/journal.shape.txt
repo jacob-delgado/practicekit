@@ -33,6 +33,15 @@ model ChangeDrill
   count: Int
   id: UUID
 
+model ChordShapeChoice
+  -- owner: person's own
+  -- natural key: (setup, chordSymbol)
+  setup -> SongSetup, to-one, inverse shapes, required
+  -- delete rule: nullify
+  chordSymbol: String
+  id: UUID
+  voicingID: String
+
 model GatePartPass
   -- owner: person's own
   progress -> ScaleProgress, to-one, inverse passes, required
@@ -473,6 +482,8 @@ model SongSetup
   -- natural key: (person, song)
   person -> Person, to-one, one way, required
   -- delete rule: nullify
+  shapes -> ChordShapeChoice, to-many, inverse setup
+  -- delete rule: cascade
   song -> SongRecord, to-one, one way, required
   -- delete rule: nullify
   strips -> StemStrip, to-many, inverse setup
