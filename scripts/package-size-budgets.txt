@@ -19,9 +19,9 @@ App/UITests 32 cohesive
 # One file per UI-test hook the app reads at launch (PRACTICEKIT_UI_TEST_*):
 # each sets up the state a test starts from or stands in for what a test
 # can't reach (the library, the journal, the click's tempo, an export held
-# running, a helper window over a field). Every file is a hook; the folder
-# has no second reason to change.
-App/Sources/Testing 14
+# running, a helper window over a field, a text too faint to read). Every
+# file is a hook; the folder has no second reason to change.
+App/Sources/Testing 15
 
 # One suite per type of the library on disk, as the package keeps one per
 # type or behavior: its location, scan and song folders, the files kept

@@ -553,10 +553,17 @@ The root's binding references apply; these are the decisions already made:
   runners. The filter reads the scale from the audited window's
   picture, its pixels against its points: the picture's image size,
   which macOS 27.3 gives in pixels too, read 1 on Retina, and until
-  2026-12-24 no contrast issue was ever checked. A text the audit
-  can't reach (hidden from VoiceOver, or not drawn whole) is measured
-  in a light-mode Retina render of its preview, the text's color
-  against what's behind it, 4.5:1 for body text.
+  2026-12-24 no contrast issue was ever checked. Two guards keep that
+  from happening again. Each audit fails when the scale it reads isn't
+  the backing scale of the screen the window is on, and names that
+  screen: a window on a 1x monitor beside a Retina laptop is read, and
+  left unmeasured, at 1x. And
+  `AccessibilityAuditUITests.testAFaintTextFailsTheAudit` shows a text
+  too faint to read (`PRACTICEKIT_UI_TEST_FAINT_TEXT`) and fails
+  unless the audit reports it, skipping itself on a 1x screen. A text
+  the audit can't reach (hidden from VoiceOver, or not drawn whole) is
+  measured in a light-mode Retina render of its preview, the text's
+  color against what's behind it, 4.5:1 for body text.
 
   Each exception says why in that file. Never widen the filter to make a
   test pass; fix the view. A pop-up menu fails the audit's action check, so
