@@ -29,7 +29,8 @@ public protocol SampleSource: AnyObject {
 public final class LiveInput: SampleSource {
     /// Why the input could not be heard.
     public enum Failure: Error, Equatable {
-        /// The input has no channels: nothing is connected.
+        /// Nothing can be heard: the input has no channels, nothing being
+        /// connected, or the engine refused its tap or couldn't start.
         case noInput
     }
 
@@ -85,9 +86,10 @@ public final class LiveInput: SampleSource {
     /// device under it until the next start, the engine stopped by then,
     /// the tap at the format from before: stop and start it again to hear
     /// the device there is now. Call it once until ``stop()``: a second start
-    /// would tap the input over its tap, which the input refuses. One that
-    /// throws as its engine won't start has tapped the input: stop it,
-    /// which takes the tap off.
+    /// would tap the input over its tap, which the input refuses. Throws
+    /// ``Failure/noInput`` when nothing can be heard; one that throws as
+    /// its engine won't start has tapped the input: stop it, which takes
+    /// the tap off.
     public func start(
         receive: @escaping @Sendable ([Float], Double) -> Void,
         deviceChanged: @escaping @MainActor @Sendable () -> Void
@@ -99,10 +101,14 @@ public final class LiveInput: SampleSource {
         let format = input.outputFormat(forBus: 0)
         guard format.channelCount > 0, format.sampleRate > 0 else { throw Failure.noInput }
         let rate = format.sampleRate
-        try input.installAudioTap(
-            onBus: 0, bufferSize: 2_048, format: format,
-            tapProvider: Self.tap(rate: rate, receive: receive))
-        try engine.start()
+        do {
+            try input.installAudioTap(
+                onBus: 0, bufferSize: 2_048, format: format,
+                tapProvider: Self.tap(rate: rate, receive: receive))
+            try engine.start()
+        } catch {
+            throw Failure.noInput
+        }
     }
 
     /// The tap, made outside the main actor: the input calls it on its own
