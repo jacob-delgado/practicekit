@@ -2321,14 +2321,16 @@ suggestion the user takes is recorded.
   time, the pauses left out. A step not paced (passed through in under
   5 seconds, or cut short by a stop) has only its span from first start
   to last leaving, which holds its pauses (a closed lid too) and any
-  steps played between its visits: enough to say it was left within a
-  minute, never how many minutes it took. The step the app quit or
-  crashed in has no time known. Where it takes runs: "not played" if
-  left within a minute, as Session Saved says of a cold run (skipped,
-  as for a song that couldn't play); "4 min, no runs marked" if paced
-  longer, as a warm-up or a scale is often played without a mark;
-  else "no runs marked". Hear it first or a break left within a minute
-  says "skipped", else "done"; Tune says "done".
+  steps played between its visits: enough to say it took little, never
+  how many minutes it took. The step the app quit or crashed in has no
+  time known. Little is under a minute, or under half the step's
+  planned time where that is less, so a one-minute Hear it first heard
+  for 45 seconds was heard. Where it takes runs: "not played" if it
+  took little, as Session Saved says of a cold run (skipped, as for a
+  song that couldn't play); "4 min, no runs marked" if paced longer, as
+  a warm-up or a scale is often played without a mark; else "no runs
+  marked". Hear it first or a break that took little says "skipped",
+  else "done"; Tune says "done".
 
 ### Songs
 
