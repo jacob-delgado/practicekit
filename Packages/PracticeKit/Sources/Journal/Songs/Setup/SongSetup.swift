@@ -1,0 +1,113 @@
+import Foundation
+import PracticeVocabulary
+import SwiftData
+import Theory
+
+/// How one person set one song up in the player: its mix, speed, key,
+/// tuning correction and click, theirs alone. Made by the first write of
+/// any part of it; a part never written holds the defaults.
+@Model
+final class SongSetup {
+    /// The identity.
+    var id = UUID()
+    /// Whose it is, one way.
+    var person: Person
+    /// The song, one way.
+    var song: SongRecord
+    /// The playback speed; 1 is as recorded.
+    var speed = 1.0
+    /// How far the song is moved from its recorded key, in semitones, up
+    /// when positive.
+    var keyShiftSemitones = 0
+    /// Whether the recording's tuning is corrected to A440.
+    var correctsTuning = true
+    /// Whether the song's own click is on, and how loud it plays while
+    /// on, kept while it is off.
+    var isClickOn = false
+    var clickLevel = Double(SongClickSetting.startingLevel)
+    /// When the person last kept the player's settings; nil while they
+    /// never have, and the columns above hold ``SongSettings``' defaults.
+    var settingsChangedAt: Date?
+    /// Each stem's fader strip; a stem with none plays at its defaults.
+    @Relationship(deleteRule: .cascade, inverse: \StemStrip.setup)
+    var strips: [StemStrip]? = []
+
+    /// `person`'s setup of `song`, as recorded.
+    init(person: Person, song: SongRecord) {
+        self.person = person
+        self.song = song
+    }
+
+    /// The player's settings, as kept; the bar is the song's.
+    var settings: SongSettings {
+        var settings = SongSettings()
+        settings.strips = Dictionary(
+            (strips ?? []).compactMap { strip in strip.stem.map { ($0, strip.settings) } },
+            uniquingKeysWith: { first, _ in first })
+        settings.speed = speed
+        settings.keyShift = KeyShift(semitones: keyShiftSemitones)
+        settings.correctsTuning = correctsTuning
+        var click = SongClickSetting()
+        click.level = Float(clickLevel)
+        if isClickOn { click.turnOn() }
+        settings.click = click
+        return settings
+    }
+
+    /// Keeps `settings` but for its strips, which ``StemStrip`` rows
+    /// hold, as changed at `date`.
+    func keepColumns(of settings: SongSettings, at date: Date) {
+        speed = settings.speed
+        keyShiftSemitones = settings.keyShift.semitones
+        correctsTuning = settings.correctsTuning
+        isClickOn = settings.click.isOn
+        clickLevel = Double(settings.click.level)
+        settingsChangedAt = date
+    }
+}
+
+/// One stem's fader strip in a person's setup of a song.
+@Model
+final class StemStrip {
+    /// The identity.
+    var id = UUID()
+    /// The setup it is part of.
+    var setup: SongSetup
+    /// The stem, as a ``Stem`` raw value.
+    var stemValue = Stem.other.rawValue
+    /// Linear gain, 0 (silent) to 1 (as separated); above 1 boosts.
+    var volume = 1.0
+    var isMuted = false
+    var isSoloed = false
+    /// Where the stem sits between the speakers, as a ``Placement`` raw
+    /// value.
+    var placementValue = Placement.center.rawValue
+
+    /// `stem`'s strip in `setup`, at its defaults.
+    init(setup: SongSetup, stem: Stem) {
+        self.setup = setup
+        stemValue = stem.rawValue
+    }
+
+    /// The stem; nil for one this build doesn't know.
+    var stem: Stem? { Stem(rawValue: stemValue) }
+
+    /// The strip's settings; centered for a placement this build doesn't
+    /// know.
+    var settings: StemSettings {
+        get {
+            var settings = StemSettings()
+            settings.volume = Float(volume)
+            settings.isMuted = isMuted
+            settings.isSoloed = isSoloed
+            settings.placement = Placement(rawValue: placementValue) ?? .center
+            return settings
+        }
+        set {
+            volume = Double(newValue.volume)
+            isMuted = newValue.isMuted
+            isSoloed = newValue.isSoloed
+            placementValue = newValue.placement.rawValue
+        }
+    }
+}

@@ -60,6 +60,13 @@ extension Journal {
         try write { try record(of: song).tab = tab }
     }
 
+    /// Keeps `bar` as `song`'s, for everyone: the beats its click counts
+    /// in a bar, and where the accent falls. Throws
+    /// ``Failure/songUnknown`` for a song not ready.
+    public func setBar(_ bar: SongBar, ofSong song: SongID) throws {
+        try write { try record(of: song).bar = bar }
+    }
+
     /// When a lookup last found no cover art for each of `songs`, by song;
     /// a song never looked up, or whose lookups found some, isn't there.
     public func coverArtNotFoundAt(of songs: Set<SongID>) throws -> [SongID: Date] {

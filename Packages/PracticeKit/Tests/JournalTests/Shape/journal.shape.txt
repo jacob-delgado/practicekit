@@ -1,4 +1,4 @@
-schema version 26
+schema version 27
 
 model CardAnswer
   -- owner: person's own
@@ -438,9 +438,11 @@ model SongRecord
   -- delete rule: cascade
   timeline -> TimelineChord, to-many, inverse song
   -- delete rule: cascade
+  accentOffset: Int
   addedAt: Date
   album: String?
   artist: String?
+  beatsPerBar: Int
   chordsCorrectedAt: Date?
   chordsFoundAt: Date?
   chosenKeyHome: Int?
@@ -465,6 +467,35 @@ model SongRecord
   tabStartSeconds: Double?
   title: String
   trashedPath: String?
+
+model SongSetup
+  -- owner: person's own
+  -- natural key: (person, song)
+  person -> Person, to-one, one way, required
+  -- delete rule: nullify
+  song -> SongRecord, to-one, one way, required
+  -- delete rule: nullify
+  strips -> StemStrip, to-many, inverse setup
+  -- delete rule: cascade
+  clickLevel: Double
+  correctsTuning: Bool
+  id: UUID
+  isClickOn: Bool
+  keyShiftSemitones: Int
+  settingsChangedAt: Date?
+  speed: Double
+
+model StemStrip
+  -- owner: person's own
+  -- natural key: (setup, stemValue)
+  setup -> SongSetup, to-one, inverse strips, required
+  -- delete rule: nullify
+  id: UUID
+  isMuted: Bool
+  isSoloed: Bool
+  placementValue: String
+  stemValue: String
+  volume: Double
 
 model TakenBackReplyItem
   -- owner: person's own
@@ -523,3 +554,5 @@ enum SongRecord.chosenKeyModeValue: lydian, ionian, mixolydian, dorian, aeolian,
 enum SongRecord.guitarTuningValue: standard, halfStepDown, wholeStepDown, cSharpStandard, bStandard, dropD, dropCSharp, dropC, openG, openD, openE, openA, openC, dadgad
 enum SongRecord.heardKeyModeValue: lydian, ionian, mixolydian, dorian, aeolian, phrygian, locrian
 enum SongRecord.stateValue: importing, ready, inTrash
+enum StemStrip.placementValue: center, left, right
+enum StemStrip.stemValue: drums, bass, other, vocals

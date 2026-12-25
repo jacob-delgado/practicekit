@@ -31,13 +31,15 @@ public struct SongFacts: Equatable, Sendable {
     public var tuning: SongTuning
     /// The song's tab, and how it lies over the recording; nil with none.
     public var tab: AdoptedTab?
+    /// The song's bar, which its click counts.
+    public var bar: SongBar
 
     /// A song's facts, as given.
     public init(
         title: String, artist: String? = nil, album: String? = nil, recordingSeconds: Double,
         recordingTuningSemitones: Double? = nil, stemsID: UUID,
         tempo: SongTempo = SongTempo(), key: SongKey = SongKey(),
-        tuning: SongTuning = SongTuning(), tab: AdoptedTab? = nil
+        tuning: SongTuning = SongTuning(), tab: AdoptedTab? = nil, bar: SongBar = SongBar()
     ) {
         self.title = title
         self.artist = artist
@@ -49,6 +51,7 @@ public struct SongFacts: Equatable, Sendable {
         self.key = key
         self.tuning = tuning
         self.tab = tab
+        self.bar = bar
     }
 }
 

@@ -18,15 +18,15 @@ extension Journal {
         ReportComment.self, ReportSuggestion.self, RepRecord.self, RunThroughRecord.self,
         ScaleColdRun.self, ScaleProgress.self, SectionDaySummary.self, SectionRecord.self,
         SessionStep.self, Setlist.self, SetlistEntry.self, SongChord.self, SongDaySummary.self,
-        SongProgress.self, SongRecord.self, TakenBackReplyItem.self, TheoryLessonDone.self,
-        TimelineChord.self,
+        SongProgress.self, SongRecord.self, SongSetup.self, StemStrip.self,
+        TakenBackReplyItem.self, TheoryLessonDone.self, TimelineChord.self,
     ]
 
     /// The journal's version, which goes up by one exactly when a build
     /// must not read the journals before it: its layout's fingerprint
     /// changed, or a stored enum lost a raw value. `just journal-shape`
     /// records each in `Tests/JournalTests/Shape/journal.versions.txt`.
-    public static let schemaVersion = 26
+    public static let schemaVersion = 27
 
     /// The journal's shape, as `just journal-shape` lists it.
     public static var shape: JournalShape {
@@ -84,5 +84,7 @@ extension Journal {
         .init("SongRecord.guitarTuningValue", GuitarTuning.self),
         .init("SongRecord.heardKeyModeValue", Mode.self),
         .init("SongRecord.stateValue", SongRecord.State.Kind.self),
+        .init("StemStrip.placementValue", Placement.self),
+        .init("StemStrip.stemValue", Stem.self),
     ]
 }

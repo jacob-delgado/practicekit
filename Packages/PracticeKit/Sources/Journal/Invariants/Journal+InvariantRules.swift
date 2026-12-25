@@ -30,6 +30,12 @@ extension Journal {
             .key(SongProgress.self, "(person, song)") {
                 [$0.person.persistentModelID, $0.song.persistentModelID]
             },
+            .key(SongSetup.self, "(person, song)") {
+                [$0.person.persistentModelID, $0.song.persistentModelID]
+            },
+            .key(StemStrip.self, "(setup, stemValue)") {
+                [$0.setup.persistentModelID, $0.stemValue]
+            },
             .key(CardReview.self, "(person, cardID)") { [$0.person.persistentModelID, $0.cardID] },
             .key(ScaleProgress.self, "(person, scaleID)") {
                 [$0.person.persistentModelID, $0.scaleID]
