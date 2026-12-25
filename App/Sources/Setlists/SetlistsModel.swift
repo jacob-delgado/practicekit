@@ -90,8 +90,7 @@ final class SetlistsModel {
     nonisolated static func savedSetup(_ song: Song) -> Setup? {
         let folder = song.folder
         return Setup(
-            settings: SongFile.peek(SongSettings.self, from: SongSettings.url(in: folder))
-                ?? SongSettings(),
+            settings: SongSettings.peek(in: folder) ?? SongSettings(),
             tuning: song.facts.tuning)
     }
 

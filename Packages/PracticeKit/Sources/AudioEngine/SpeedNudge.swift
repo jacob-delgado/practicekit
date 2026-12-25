@@ -1,3 +1,5 @@
+import PracticeVocabulary
+
 /// A press of Slower or Faster: the Playback menu's, its keys', or a
 /// pedal's.
 public enum SpeedNudge: Sendable {

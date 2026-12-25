@@ -137,10 +137,12 @@ struct SongSettingsTests {
     @Test(arguments: [(0.0, 0.25), (9.0, 1.25), (-2.0, 0.25), (0.3, 0.3)])
     func aSavedSpeedReadsWithinTheSlidersRange(saved: Double, read: Double) throws {
         // Arrange: a hand-edited file
-        let json = Data(#"{"speed": \#(saved)}"#.utf8)
+        let song = try Self.folder()
+        defer { try? FileManager.default.removeItem(at: song) }
+        try Data(#"{"speed": \#(saved)}"#.utf8).write(to: SongSettings.url(in: song))
 
         // Act
-        let settings = try JSONDecoder().decode(SongSettings.self, from: json)
+        let settings = try SongSettings.load(from: song)
 
         // Assert
         #expect(settings.speed == read)
@@ -152,10 +154,13 @@ struct SongSettingsTests {
     func aSavedClickLevelReadsWithinItsLevels(volume: Float, level: Float?, read: Float) throws {
         // Arrange: a hand-edited file
         let saved = level.map { #", "clickLevel": \#($0)"# } ?? ""
-        let json = Data(#"{"clickVolume": \#(volume)\#(saved)}"#.utf8)
+        let song = try Self.folder()
+        defer { try? FileManager.default.removeItem(at: song) }
+        try Data(#"{"clickVolume": \#(volume)\#(saved)}"#.utf8).write(
+            to: SongSettings.url(in: song))
 
         // Act
-        let settings = try JSONDecoder().decode(SongSettings.self, from: json)
+        let settings = try SongSettings.load(from: song)
 
         // Assert: on, and heard
         #expect(settings.click.isOn)
@@ -172,6 +177,39 @@ struct SongSettingsTests {
         #expect(throws: SongFile.Failure.damaged(setAside: "practice.damaged.json")) {
             try SongSettings.load(from: song)
         }
+    }
+
+    /// A list of songs (a setlist, a scale's song) reads the settings saved.
+    @Test func aListReadsTheSettingsSaved() throws {
+        // Arrange
+        let song = try Self.folder()
+        defer { try? FileManager.default.removeItem(at: song) }
+        let saved = SongSettings(
+            mix: MixSettings(), speed: 0.75, keyShift: .down(2), correctsTuning: false)
+        try saved.save(to: song)
+
+        // Act
+        let read = SongSettings.peek(in: song)
+
+        // Assert
+        #expect(read == saved)
+    }
+
+    /// A list shows what it can, and leaves a damaged file where it is,
+    /// for the song's own screen to set aside and say.
+    @Test func aListLeavesADamagedFileWhereItIs() throws {
+        // Arrange
+        let song = try Self.folder()
+        defer { try? FileManager.default.removeItem(at: song) }
+        let file = song.appending(path: "practice.json")
+        try Data("{not json".utf8).write(to: file)
+
+        // Act
+        let read = SongSettings.peek(in: song)
+
+        // Assert
+        #expect(read == nil)
+        #expect(FileManager.default.fileExists(atPath: file.path(percentEncoded: false)))
     }
 
     /// A save that fails names only what changed since the last one kept:
