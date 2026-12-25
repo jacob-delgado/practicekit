@@ -1,6 +1,7 @@
 import AudioEngine
 import Foundation
 import Practice
+import PracticeVocabulary
 import Theory
 
 /// What the coach's help does to the song when the person takes it (#50).

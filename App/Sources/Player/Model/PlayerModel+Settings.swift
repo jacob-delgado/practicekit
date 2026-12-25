@@ -2,6 +2,7 @@ import Audio
 import AudioEngine
 import Foundation
 import Library
+import PracticeVocabulary
 
 /// Keeping the song's setup (mix, speed, key, tuning, click) beside it in
 /// practice.json (#29), so it reopens as the person left it.
