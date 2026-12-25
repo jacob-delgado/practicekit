@@ -1,0 +1,5 @@
+// The app's version. release-please raises it in each release pull
+// request (release-please-config.json), and the release build sets it
+// again from the tag. Every configuration of the project is based on
+// this file, so a value set in the project or a target would override it.
+MARKETING_VERSION = 0.4.0 // x-release-please-version

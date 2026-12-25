@@ -108,5 +108,8 @@ paths:
   signing secret. The flow: `release-please.yml` keeps a release PR open
   from Conventional Commits on main; when the maintainer merges it, the gate
   runs and `scripts/release/push-release-tag.sh` tags the commit and
-  dispatches `release.yml`. The app's version lives in `project.yml`
-  (`MARKETING_VERSION`, annotated `x-release-please-version`).
+  dispatches `release.yml`. The app's version lives in `App/Version.xcconfig`
+  (`MARKETING_VERSION`, annotated `x-release-please-version`), the base
+  of the project's configurations, since Xcode drops comments from
+  `project.xcproj` when it saves. Set it nowhere else: a value in the
+  project or a target overrides the file's.

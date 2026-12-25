@@ -23,7 +23,7 @@
       "initial-version": "0.1.0",
       "skip-github-release": true,
       "extra-files": [
-        { "type": "generic", "path": "project.yml" }
+        { "type": "generic", "path": "App/Version.xcconfig" }
       ]
     }
   }
