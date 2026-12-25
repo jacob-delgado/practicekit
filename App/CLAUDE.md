@@ -222,6 +222,10 @@ Where a failure is said:
   lose (`ReviewModel.lostAtQuit`). A sheet whose export or copy is
   still working blocks Quit before it asks, as a sheet does on any Mac
   (`ExportRun.isWorking`), so the work is never asked about there.
+  Every other window's export sheet blocks it too meanwhile
+  (`QuitSaves.anExportWorks`): a Quit one sheet blocks still closes
+  every sheet that doesn't, and, never asked, the app has nothing to
+  bring one back by.
 - **`Mistake.report`**, for a refusal the caller ruled out: never the
   person's, so it names no one.
 

@@ -298,7 +298,11 @@ The machines:
   end with none running change nothing. While an export or a copy of
   its mixes runs or stops (`isWorking`), the sheet can't close, and it
   refuses Quit, as a sheet does on a Mac: ⌘Q, the Dock's Quit and a
-  logout beep, unasked, and the work goes on. On the choices or an end,
+  logout beep, unasked, and the work goes on. So does every other
+  window's export sheet meanwhile (the app's `QuitSaves.anExportWorks`):
+  a Quit one sheet refuses first closes every sheet that doesn't refuse
+  it, and, never asked, the app has nothing to bring an end back by
+  (`QuitUITests`, two windows). On the choices or an end,
   Quit closes the sheet and goes on, losing nothing, as the mixes are
   on disk. SwiftUI closes it as Quit begins, before Quit asks anything,
   so the sheet is put away (`Sheet.putAway`), not closed: Quit

@@ -12,19 +12,21 @@ import Reports
 /// Cancel at the first question leaves a session running and a take
 /// recording. Choosing another library takes the same steps, asking the
 /// same question, as the other library's notice starts afresh
-/// (``StorageModel/choose(_:)``).
+/// (``StorageModel/choose(_:)``). Observed only for its windows' exports
+/// (``anExportWorks``).
 @MainActor
+@Observable
 final class QuitSaves {
     /// The app's one, which every window joins.
     static let shared = QuitSaves()
 
-    private var windows: [Weak<WindowModels>] = []
-    private var reviews = ReviewsAtQuit()
-    private var imports: [Weak<ImportModel>] = []
+    @ObservationIgnored private var windows: [Weak<WindowModels>] = []
+    @ObservationIgnored private var reviews = ReviewsAtQuit()
+    @ObservationIgnored private var imports: [Weak<ImportModel>] = []
     private var exports: [Weak<ExportModel>] = []
     /// The takes quitting ended, each saved off the main actor, then its
     /// failure said on it: awaited once every take is saved.
-    private var takesEnded: [Task<Void, Never>] = []
+    @ObservationIgnored private var takesEnded: [Task<Void, Never>] = []
 
     private struct Weak<Part: AnyObject> {
         weak var part: Part?
@@ -48,6 +50,15 @@ final class QuitSaves {
         self.imports.append(Weak(part: imports))
         self.exports.removeAll { $0.part == nil || $0.part === exports }
         self.exports.append(Weak(part: exports))
+    }
+
+    /// Whether any window's export, or a copy of its mixes, works, for
+    /// every export sheet to refuse Quit by (``PresentsExport``). A Quit
+    /// one sheet refuses still closes every sheet that doesn't, and the
+    /// app is never asked, so ``mayQuit(library:)`` never brings back an
+    /// export's end it closed.
+    var anExportWorks: Bool {
+        exports.contains { $0.part?.run.isWorking == true }
     }
 
     /// `review`, a review window's reply, takes part in Quit while its
