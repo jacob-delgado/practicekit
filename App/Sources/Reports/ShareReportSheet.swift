@@ -115,10 +115,12 @@ struct ShareReportSheet: View {
                     // The Mac shows a date picker's title beside it without
                     // naming the picker; VoiceOver needs the name on it.
                     DatePicker("From", selection: $from, in: ...to, displayedComponents: .date)
+                        .datePickerStyle(.field)
                         .accessibilityLabel("From")
                     DatePicker(
                         "To", selection: $to, in: from...Date.now, displayedComponents: .date
                     )
+                    .datePickerStyle(.field)
                     .accessibilityLabel("To")
                 }
                 .fixedSize()
