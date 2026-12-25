@@ -75,7 +75,7 @@ public final class BackingPlayer {
             channel.update(from: base, count: samples.count)
         }
         do {
-            try start(at: format)
+            try startEngine(at: format)
             node.stop()
             node.scheduleBuffer(buffer, at: nil, options: .loops)
             try node.playAudio()
@@ -88,12 +88,10 @@ public final class BackingPlayer {
     }
 
     /// Starts the engine if it isn't running, connecting the player to it
-    /// the first time.
-    private func start(at format: AVAudioFormat) throws {
+    /// at `format` the first time.
+    private func startEngine(at format: AVAudioFormat) throws {
         guard !engine.isRunning else { return }
-        if engine.outputConnectionPoints(for: node, outputBus: 0).isEmpty {
-            try engine.connectNode(node, to: engine.mainMixerNode, format: format)
-        }
+        try engine.connectToMainMixerIfUnconnected(node, format: format)
         try engine.start()
     }
 

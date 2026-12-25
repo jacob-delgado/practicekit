@@ -111,13 +111,13 @@ public final class LiveInput: SampleSource {
     /// render thread, so copying the first channel out is allowed.
     private nonisolated static func tap(
         rate: Double, receive: @escaping @Sendable ([Float], Double) -> Void
-    ) -> @Sendable (AVReadOnlyAudioPCMBuffer, AVAudioTime) -> Void {
+    ) -> AudioTap {
         { buffer, _ in
-            guard case .float(let samples) = buffer.channelData(0) else { return }
-            // Interleaved, the first channel's span holds every channel.
-            let stride = max(buffer.stride, 1)
-            let count = min(buffer.frameLength, samples.count / stride)
-            receive((0..<count).map { samples[$0 * stride] }, rate)
+            let copied = buffer.withFirstChannel { samples, stride, frames in
+                (0..<frames).map { samples[$0 * stride] }
+            }
+            guard let copied else { return }
+            receive(copied, rate)
         }
     }
 
@@ -196,9 +196,7 @@ public final class ReferenceTone {
     /// the first time, and plays `buffer` in place of whatever was playing.
     private func startPlaying(_ buffer: AVAudioPCMBuffer, format: AVAudioFormat) throws {
         if !engine.isRunning {
-            if engine.outputConnectionPoints(for: player, outputBus: 0).isEmpty {
-                try engine.connectNode(player, to: engine.mainMixerNode, format: format)
-            }
+            try engine.connectToMainMixerIfUnconnected(player, format: format)
             try engine.start()
         }
         player.stop()
