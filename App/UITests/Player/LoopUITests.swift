@@ -148,18 +148,25 @@ final class LoopUITests: UITestCase {
     /// Play after the loop stopped by itself plays it again, as Play at a
     /// song's end plays the song again, with Start Loop a Bar Early off.
     ///
+    /// The first time again is watched at a quarter speed, a loop of four
+    /// seconds or more lasting sixteen: while a song plays, a slow runner
+    /// waits after a click for the app to settle, until the song stopped
+    /// on CI (6.7 s after Play, 2026-12-23), past all three times through
+    /// a loop of two seconds.
+    ///
     /// The only check that Play after a loop's passes starts from the
     /// loop (`PlayerModel.startPlaying(_:from:)`, `.loopStart`);
     /// SongPlaybackTests.playStartsAgainOnceTheSongStoppedByItself pins
     /// the rule.
     @MainActor
     func testPlayAfterALoopStoppedPlaysItAgain() throws {
-        // Arrange: a loop of a few seconds, stopped after three times
+        // Arrange: a loop of four seconds or more, stopped after three
+        // times, then slowed to a quarter
         let app = launch()
         app.outlines["Songs"].staticTexts["Song Long"].click()
         XCTAssertTrue(app.buttons["Play"].appears(within: 10))
         app.buttons["Play"].click()
-        XCTAssertTrue(Self.clockMoved(in: app), "the clock moves while playing")
+        XCTAssertTrue(Self.clock(at: 4...59, in: app).appears(within: 15), "the clock past 0:04")
         app.typeKey("]", modifierFlags: [])
         XCTAssertTrue(app.radioButtons["3 Times"].appears(within: 5))
         app.radioButtons["3 Times"].click()
@@ -168,6 +175,9 @@ final class LoopUITests: UITestCase {
             NSPredicate(format: "label == '1st time' OR value == '1st time'")
         ).firstMatch
         XCTAssertFalse(firstTime.exists, "stopped past the first time")
+        // Slower, 5% a press, from 100% to 25%, the slowest.
+        for _ in 0..<15 { app.typeKey("-", modifierFlags: []) }
+        XCTAssertTrue(app.staticTexts["25%"].appears(within: 5))
 
         // Act
         app.buttons["Play"].click()
@@ -442,6 +452,19 @@ extension LoopUITests {
             else { return nil }
             return minutes * 60 + seconds
         }
+    }
+
+    /// The play clock reading any second in `seconds` of the song.
+    @MainActor
+    private static func clock(
+        at seconds: ClosedRange<Int>, in app: XCUIApplication
+    )
+        -> XCUIElement
+    {
+        let readings = clockReadings(seconds)
+        return app.staticTexts.matching(
+            NSPredicate(format: "label IN %@ OR value IN %@", readings, readings)
+        ).firstMatch
     }
 
     /// What the play clock reads over `seconds` of the song: "0:08",
