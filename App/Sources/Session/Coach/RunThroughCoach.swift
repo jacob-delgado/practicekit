@@ -160,6 +160,15 @@ struct RunThroughOutcome: View {
         }
     }
 
+    #Preview("Review missed: did it keep going? Then its song gone") {
+        coachPreview(on: .review) { session in
+            session.record(.miss)
+            // As it shows a moment after it appears, taking answers.
+            session.questionGate = .open
+            session.libraryChanged(playable: [])
+        }
+    }
+
     #Preview("Review missed: where did it slip?") {
         coachPreview(on: .review) { session in
             session.previewShows(HowPlayed(), by: previewParts)
