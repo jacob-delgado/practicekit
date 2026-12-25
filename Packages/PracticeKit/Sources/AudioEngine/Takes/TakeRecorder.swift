@@ -5,7 +5,7 @@ import Synchronization
 /// audio interface, say) captured on the input thread into a ring, drained
 /// on the main actor, and placed against the song when it stops.
 @MainActor
-final class TakeRecorder {
+package final class TakeRecorder {
     /// Why recording could not start.
     enum Failure: Error {
         case noInput
@@ -27,7 +27,9 @@ final class TakeRecorder {
     /// from (``CountedIn/keptFrom``) is left out.
     private var countedIn = CountedIn.none
 
-    init(engine: AVAudioEngine) {
+    /// A recorder of `engine`'s input; nothing is connected until the
+    /// first ``start(channel:countedIn:)``.
+    package init(engine: AVAudioEngine) {
         self.engine = engine
     }
 
@@ -40,11 +42,45 @@ final class TakeRecorder {
         let input = engine.inputNode
         let format = input.inputFormat(forBus: 0)
         guard format.channelCount > 0, format.sampleRate > 0 else { throw .noInput }
-        let capture = Capture(
-            ring: SampleRing(capacity: Int(format.sampleRate * 10)),
-            channel: min(max(channel, 0), Int(format.channelCount) - 1),
-            sampleRate: format.sampleRate)
         if sink == nil { try connect(input, at: format) }
+        begin(
+            channel: min(max(channel, 0), Int(format.channelCount) - 1),
+            sampleRate: format.sampleRate, countedIn: countedIn)
+    }
+
+    /// Starts a take of one channel heard at `sampleRate` with nothing
+    /// connected: for tests, which open no input, and hand it blocks
+    /// through ``inputReceiver()``.
+    package func startOffline(sampleRate: Double) {
+        begin(channel: 0, sampleRate: sampleRate, countedIn: .none)
+    }
+
+    /// What the input's sink is given, which the input thread calls with
+    /// each block: for tests, which call it on a thread of their own, as
+    /// the input does.
+    package func inputReceiver() -> AVAudioSinkNodeReceiverBlock {
+        Self.receiver(slot)
+    }
+
+    /// The sink's receiver, made outside the main actor: the input thread
+    /// calls it, and a closure written in a main-actor method, as the
+    /// sink's argument, checks on every block that it runs on the main
+    /// actor, which aborts the app there.
+    private nonisolated static func receiver(
+        _ slot: Handoff<Capture>
+    ) -> AVAudioSinkNodeReceiverBlock {
+        { time, frames, list in
+            slot.take()?.take(time, frames, list)
+            return noErr
+        }
+    }
+
+    /// Hands the input thread a fresh capture of `channel`, for a take
+    /// begun as `countedIn` says.
+    private func begin(channel: Int, sampleRate: Double, countedIn: CountedIn) {
+        let capture = Capture(
+            ring: SampleRing(capacity: Int(sampleRate * 10)), channel: channel,
+            sampleRate: sampleRate)
         samples = []
         startAnchor = nil
         self.countedIn = countedIn
@@ -59,10 +95,7 @@ final class TakeRecorder {
     /// the song plays on as before; it throws then, as when the engine
     /// can't start again, its device gone.
     private func connect(_ input: AVAudioInputNode, at format: AVAudioFormat) throws(Failure) {
-        let sink = AVAudioSinkNode { [slot] time, frames, list in
-            slot.take()?.take(time, frames, list)
-            return noErr
-        }
+        let sink = AVAudioSinkNode(receiverBlock: Self.receiver(slot))
         engine.stop()
         engine.attach(sink)
         let connected = Result {
@@ -76,7 +109,7 @@ final class TakeRecorder {
 
     /// Moves what was captured to the main actor; the first anchor after the
     /// first sample places the take.
-    func drain(anchor: TakeAnchor?) {
+    package func drain(anchor: TakeAnchor?) {
         guard let capture else { return }
         capture.ring.read { samples += $0 }
         if startAnchor == nil, capture.firstHostSeconds != nil { startAnchor = anchor }
@@ -85,7 +118,7 @@ final class TakeRecorder {
     /// Stops and returns what was recorded, placed against the song; nil
     /// when nothing was heard, the song was not playing, or it was stopped
     /// before the song came in (in a count-in).
-    func stop(
+    package func stop(
         anchor: TakeAnchor?, inputLatency: Double, outputLatency: Double, songRate: Double
     ) -> Recording? {
         guard let capture else { return nil }
