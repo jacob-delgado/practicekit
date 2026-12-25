@@ -63,8 +63,8 @@ plutil -create binary1 "${allowed}/Settings.plist"
 plutil -insert library -string "${users}/me/Music" "${allowed}/Settings.plist"
 plutil -insert teamID -string "" "${allowed}/Settings.plist"
 printf '%s = "";\n%s = "";\n' DEVELOPMENT_TEAM ORGANIZATIONNAME >"${allowed}/App.pbxproj"
-printf 'Set %s: to nothing, and keep out the header saying who created a file.\n' \
-  organizationName >"${allowed}/Notes.md"
+printf 'Set %s: to nothing, and keep out the header saying who created a file.\n%s by a script on each build, the list is new.\n' \
+  organizationName Created >"${allowed}/Notes.md"
 printf '{"library": "%s\\/me\\/Music"}\n' "${escaped_users}" >"${allowed}/Tests/Library.json"
 git -C "${allowed}" add .
 expect pass "made-up homes, also in a binary property list, an empty team and organization, a certificate's kind, prose" \
@@ -145,10 +145,28 @@ expect fail "an organization name in a property-list project" \
   "$(repository_with org-pbxproj App.xcodeproj/project.pbxproj \
     "$(printf '%s = "Alex Doe";' ORGANIZATIONNAME)")"
 
-# The header Xcode's file templates write.
+# The header Xcode's file templates write, in each comment their files
+# take: Swift's, a shell script's or a file list's, a CLIPS file's, a
+# property list's or a privacy manifest's XML comment, and a strings
+# file's block comment.
 expect fail "a Created by header" \
   "Sources/Tuner.swift:2: a file header naming who created it" \
   "$(repository_with header Sources/Tuner.swift "$(printf '//\n//  %s by Alex Doe on 12/23/26.' Created)")"
+expect fail "a Created by header in a shell script" \
+  "scripts/tidy.sh:3: a file header naming who created it" \
+  "$(repository_with header-shell scripts/tidy.sh "$(printf '#!/bin/sh\n#\n#  %s by Alex Doe on 12/23/26.' Created)")"
+expect fail "a Created by header in a file list" \
+  "Inputs.xcfilelist:2: a file header naming who created it" \
+  "$(repository_with header-list Inputs.xcfilelist "$(printf '#\n#  %s by Alex Doe on 12/23/26.' Created)")"
+expect fail "a Created by header in a CLIPS file" \
+  "Rules.clp:2: a file header naming who created it" \
+  "$(repository_with header-clips Rules.clp "$(printf ';\n;  %s by Alex Doe on 12/23/26.' Created)")"
+expect fail "a Created by header in a privacy manifest's XML comment" \
+  "PrivacyInfo.xcprivacy:3: a file header naming who created it" \
+  "$(repository_with header-xml PrivacyInfo.xcprivacy "$(printf '<!--\n   PrivacyInfo.xcprivacy\n   %s by Alex Doe on 12/23/26.\n-->' Created)")"
+expect fail "a Created by header in a strings file's block comment" \
+  "Localizable.strings:2: a file header naming who created it" \
+  "$(repository_with header-strings Localizable.strings "$(printf '/*\n  %s by Alex Doe on 12/23/26.\n*/' Created)")"
 
 # Only what git tracks: a scratch file stays out of it.
 untracked="$(repository_with untracked Clean.md "Nothing here")"

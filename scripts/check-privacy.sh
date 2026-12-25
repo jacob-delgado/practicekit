@@ -7,9 +7,9 @@
 #
 # The repository is public, and the tools write personal details on their
 # own: a path into someone's home folder in a log or a build setting, the
-# team signing picks, the organization a new project asks for, and the
-# "Created by <full name> on <date>" atop every file Xcode's templates make,
-# a signing certificate's full name, and each person's own Xcode state, in a
+# team signing picks, the organization a new project asks for, the
+# "Created by <full name> on <date>." Xcode's file templates write, a
+# signing certificate's full name, and each person's own Xcode state, in a
 # folder named for their account.
 # A path counts as well with JSON's escaped slashes, a backslash before each,
 # as JSONEncoder writes it unless told otherwise. The test fixtures' made-up
@@ -107,8 +107,12 @@ report "a development team: DEVELOPMENT_TEAM stays empty" \
 report "an organization's name: the project names none" \
   -E '(ORGANIZATIONNAME|ORGANIZATION_NAME|organizationName|organization)"?[[:space:]]*[:=][[:space:]]*"?[^"[:space:];]' \
   -- '*.xcproj' '*.pbxproj' '*.xcconfig'
+# Xcode's templates write "Created by <full name> on <date>." in whatever
+# comment the file takes: //, #, ;, or a line of its own inside an XML or
+# block comment.
 report "a file header naming who created it: leave the header out" \
-  -E '^[[:space:]]*//[[:space:]]*Created by '
+  -E -e '^[[:space:]]*//[[:space:]]*Created by ' \
+  -e '^[[:space:]]*(#|;)?[[:space:]]*Created by .+ on [^[:space:]]+\.$'
 # "Apple Development: <name> (<team>)"; the kind alone, or -, names no one.
 report "a signing certificate's full name: give its kind alone, or -" \
   -E 'CODE_SIGN_IDENTITY(\[[^]]*\])*"?[[:space:]]*[:=][[:space:]]*"?[^"]*: '
