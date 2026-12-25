@@ -109,7 +109,7 @@ package final class TakeRecorder {
 
     /// Moves what was captured to the main actor; the first anchor after the
     /// first sample places the take.
-    package func drain(anchor: TakeAnchor?) {
+    func drain(anchor: TakeAnchor?) {
         guard let capture else { return }
         capture.ring.read { samples += $0 }
         if startAnchor == nil, capture.firstHostSeconds != nil { startAnchor = anchor }
