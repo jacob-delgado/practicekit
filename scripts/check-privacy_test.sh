@@ -140,6 +140,9 @@ expect fail "an organization name in a JSON project" \
   "App.xcodeproj/project.xcproj:1: an organization's name" \
   "$(repository_with org-xcproj App.xcodeproj/project.xcproj \
     "$(printf '  "%s": "Alex Doe",' organization)")"
+expect fail "an organization name in a property list" \
+  "App.xcodeproj/xcshareddata/IDETemplateMacros.plist: an organization's name" \
+  "$(repository_with_plist org-plist App.xcodeproj/xcshareddata/IDETemplateMacros.plist xml1 ORGANIZATIONNAME "Alex Doe")"
 expect fail "an organization name in a property-list project" \
   "App.xcodeproj/project.pbxproj:1: an organization's name" \
   "$(repository_with org-pbxproj App.xcodeproj/project.pbxproj \
@@ -167,6 +170,11 @@ expect fail "a Created by header in a privacy manifest's XML comment" \
 expect fail "a Created by header in a strings file's block comment" \
   "Localizable.strings:2: a file header naming who created it" \
   "$(repository_with header-strings Localizable.strings "$(printf '/*\n  %s by Alex Doe on 12/23/26.\n*/' Created)")"
+
+# A property list it can't read fails, rather than going unchecked.
+expect fail "a property list plutil can't read" \
+  "Broken.plist: plutil can't read it as a property list" \
+  "$(repository_with unreadable Broken.plist 'not a plist <<<')"
 
 # Only what git tracks: a scratch file stays out of it.
 untracked="$(repository_with untracked Clean.md "Nothing here")"
