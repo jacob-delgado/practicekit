@@ -419,7 +419,7 @@ Simple-UX principles that hold everywhere:
 | `docs/data-model.md` | a journal model: why each exists, its faces, kept facts and the files beside the store |
 | `scripts/CLAUDE.md` | a gate script, its test, or a data file a gate reads |
 | `.claude/rules/ci-cd.md` | loads for `.github/**`: workflows, pins, required checks |
-| `.claude/rules/build-tooling.md` | loads for `justfile`, `mise.toml`, `lefthook.yml`, `PracticeKit.xcodeproj/**`, `TestPlans/**`, `scripts/**`: the project's settings and why |
+| `.claude/rules/build-tooling.md` | loads for `justfile`, `mise.toml`, `lefthook.yml`, `PracticeKit.xcodeproj/**`, `App/Version.xcconfig`, `App/Resources/Info.plist`, `TestPlans/**`, `scripts/**`: the project's settings and why |
 
 A module that needs rules of its own (the audio engine's real-time
 constraints, the pipeline's file atomicity) gets a `CLAUDE.md` beside it in

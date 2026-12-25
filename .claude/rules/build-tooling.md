@@ -5,6 +5,8 @@ paths:
   - "mise.lock"
   - "lefthook.yml"
   - "PracticeKit.xcodeproj/**"
+  - "App/Version.xcconfig"
+  - "App/Resources/Info.plist"
   - "TestPlans/**"
   - ".xcode-version"
   - "scripts/**"
