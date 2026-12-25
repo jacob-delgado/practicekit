@@ -101,6 +101,37 @@ struct LibraryLocationTests {
         #expect(shares == (true, false))
     }
 
+    /// A library on the Mac's startup disk, made or not, is on the disk
+    /// Storage settings shows, whose space the Mac frees there.
+    @Test func aLibraryOnTheMacsOwnDiskIsOnTheStartupDisk() async throws {
+        // Arrange: a library not made yet
+        let folder = try TemporaryFolder()
+        defer { folder.remove() }
+        let library = LibraryLocation(folder: folder.url.appending(path: "Library/PracticeKit"))
+
+        // Act
+        let disk = await library.disk()
+
+        // Assert
+        #expect(disk == .startup)
+    }
+
+    /// A library on another disk is on a disk Storage settings doesn't
+    /// show: its name, as Finder gives it, and its top folder, which
+    /// Finder opens.
+    @Test func aLibraryOnAnotherDiskIsOnThatDisk() async {
+        // Arrange: on the devices' disk, which isn't the startup disk
+        let library = LibraryLocation(
+            folder: URL(filePath: "/dev/PracticeKit", directoryHint: .isDirectory))
+
+        // Act
+        let disk = await library.disk()
+
+        // Assert
+        #expect(
+            disk == .other(named: "dev", at: URL(filePath: "/dev", directoryHint: .isDirectory)))
+    }
+
     /// Show in Finder selects a library folder there, in the one holding
     /// it, and for one that isn't, as on a drive disconnected, opens the
     /// nearest folder above it that is, so what it holds shows, the

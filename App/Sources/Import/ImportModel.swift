@@ -214,6 +214,10 @@ final class ImportModel {
     /// its space counts there: most libraries are on the Mac itself, as
     /// the separator is, so taken to until measured.
     private(set) var separatorDownloadsOntoTheLibraryDisk = true
+    /// The disk the library is on, as last measured with the space free:
+    /// where a shortage's button frees space. Nil until measured, or when
+    /// the disk won't say.
+    private(set) var libraryDisk: LibraryLocation.Disk?
 
     /// Finds whether the library's disk has a Trash, off the main actor,
     /// once for the window: SwiftUI makes and drops models as views are
@@ -232,6 +236,7 @@ final class ImportModel {
         freeSpace = await library.freeBytes().map {
             ImportSpace.Measured(free: $0, separatorToCome: separatorToCome)
         }
+        libraryDisk = await library.disk()
     }
 
     /// The bytes of the separator's download still to come onto the
@@ -331,7 +336,8 @@ extension ImportModel {
     static func preview(
         _ songs: [PreviewSong] = [],
         separation: SeparationModel.State = .ready(PreviewLibrary.folder),
-        notificationsAllowed: Bool = true, free: Int64? = nil
+        notificationsAllowed: Bool = true, free: Int64? = nil,
+        disk: LibraryLocation.Disk? = .startup
     ) -> ImportModel {
         let library = LibraryLocation(folder: PreviewLibrary.folder)
         let downloads = URL(filePath: "/Previews/Downloads", directoryHint: .isDirectory)
@@ -349,6 +355,7 @@ extension ImportModel {
         model.freeSpace = free.map {
             ImportSpace.Measured(free: $0, separatorToCome: model.separatorToCome)
         }
+        model.libraryDisk = disk
         for item in queue.items where item.status.isImported {
             model.previews[item.id] = .preview(
                 peaks: Dictionary(

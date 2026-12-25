@@ -88,6 +88,38 @@ public struct LibraryLocation: Equatable, Sendable {
         return library.standardizedFileURL == other.standardizedFileURL
     }
 
+    /// The disk a library is on, as the Mac shows its space.
+    public enum Disk: Equatable, Sendable {
+        /// The Mac's startup disk, whose space Storage settings shows
+        /// and frees.
+        case startup
+        /// Another disk, which Storage settings doesn't show: `name`, as
+        /// Finder names it, and its top folder, which Finder opens.
+        case other(named: String, at: URL)
+    }
+
+    /// The disk the library is on, judged at its folder or, before that
+    /// is made, the nearest folder above it; nil when the disk won't say.
+    /// It reads the disk, so it runs off the caller's actor.
+    @concurrent
+    public func disk() async -> Disk? {
+        var measured = nearestFolder()
+        measured.removeAllCachedResourceValues()
+        let values: URLResourceValues
+        do {
+            values = try measured.resourceValues(forKeys: [
+                .volumeIsRootFileSystemKey, .volumeLocalizedNameKey, .volumeURLKey,
+            ])
+        } catch {
+            // Unknown: the import screen offers Storage settings, as most
+            // libraries are on the Mac itself.
+            return nil
+        }
+        if values.volumeIsRootFileSystem == true { return .startup }
+        guard let top = values.volume else { return nil }
+        return .other(named: values.volumeLocalizedName ?? top.lastPathComponent, at: top)
+    }
+
     /// The bytes free for songs on the library's disk, measured at its
     /// folder or, before that is made, the nearest folder above it; nil
     /// when the disk won't say. It reads the disk, so it runs off the
