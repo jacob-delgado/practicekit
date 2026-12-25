@@ -62,7 +62,8 @@ printf '#!/usr/bin/env bash\nexit 1\n' >"${tools}/mise-without-swiftlint"
 chmod +x "${tools}"/*
 
 # project makes a source root with two listed Swift files, the list as
-# `just gen` writes it and a temporary folder, and prints the root.
+# write-lint-file-list.sh writes it and a temporary folder, and prints the
+# root.
 #   project <name>
 project() {
   local root="${workdir}/$1"
@@ -179,14 +180,15 @@ printf 'UNPARSABLE\n' >"${unparsable}/A.swift"
 expect_output fail "swift-format stops" \
   "error: swift-format stopped (exit 1) before it finished" lint "${unparsable}" Debug
 
-# A file new since `just gen` is out of the sandbox's reach: a warning on
-# it says so.
+# A file the list leaves out, one git ignores or one new since the build
+# began, is out of the sandbox's reach: a warning on it says why.
 new="$(project new-file)"
 printf 'let c = 3\n' >"${new}/New.swift"
-expect_output pass "a file new since just gen" \
-  "${new}/New.swift:1:1: warning: SwiftLint couldn't read this file" lint "${new}" Debug
+expect_output pass "a file the list leaves out" \
+  "${new}/New.swift:1:1: warning: SwiftLint couldn't read this file, which the Lint phase's list leaves out: git ignores it, or it's new since the build began" \
+  lint "${new}" Debug
 
-# A listed file deleted since `just gen` is left out.
+# A listed file deleted since the list was written is left out.
 gone="$(project gone)"
 rm "${gone}/B.swift"
 expect_exit pass "a listed file that's gone" lint "${gone}" Debug

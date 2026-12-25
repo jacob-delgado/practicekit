@@ -61,11 +61,14 @@ jobs:
         with:
           persist-credentials: false
 
-      # No cache: a restored cache is outside state feeding a release build.
-      - uses: ./.github/actions/setup-macos
-        with:
-          install_args: just
-          cache: "false"
+      # setup-macos's first step alone: the build runs no mise tool, so
+      # none is installed beside it.
+      - name: Select the pinned Xcode
+        run: |
+          set -euo pipefail
+          version="$(tr -d '[:space:]' < .xcode-version)"
+          sudo xcode-select -s "/Applications/Xcode_${version}.app"
+          xcodebuild -version
 
       # Without the key the app would have updates turned off for good.
       - name: Build the app
@@ -79,7 +82,6 @@ jobs:
             exit 1
           fi
           version="${TAG#v}"
-          just swift-file-list
           # Coverage off as just build-release turns it off: the scheme's
           # tests gather coverage, which would instrument the app.
           xcodebuild -project PracticeKit.xcodeproj -scheme PracticeKit -configuration Release \
