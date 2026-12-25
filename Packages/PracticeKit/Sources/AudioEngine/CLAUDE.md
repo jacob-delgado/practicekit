@@ -78,10 +78,11 @@ applies.
   computed property returning one that isn't `nonisolated`. Neither sees
   a block put in an untyped local or a property declared elsewhere
   first, a completion handler, an observer's or the synthesizer's
-  callback, or the shapes the rules' comment in `.swiftlint.yml` names. No test can reach the block a sink holds: a
-  sink doesn't run in manual rendering mode. A source's block runs on
-  the thread that calls `renderOffline`, and the players are main-actor
-  types, so in every test that is the main actor, where the check passes.
+  callback, or the shapes the rules' comment in `.swiftlint.yml` names.
+  No test can reach the block a sink holds: a sink doesn't run in
+  manual rendering mode. A source's block runs on the thread that calls
+  `renderOffline`, and the players are main-actor types, so in every
+  test that is the main actor, where the check passes.
 - **A device change is heard off the main actor and acted on there.**
   As the sound devices change under an engine (an audio interface
   plugged in or out), it stops itself and posts
