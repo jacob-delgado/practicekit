@@ -33,10 +33,13 @@ struct SongPickerSheet: View {
             } else {
                 List(selection: $selection) {
                     ForEach(songs) { song in
-                        Label {
-                            Text(song.name)
-                        } icon: {
+                        // The cover beside the name's element, not in it as
+                        // a Label holds it: the audit measures an element's
+                        // whole frame, and the cover's square, 2.9:1 against
+                        // the list, failed the name's contrast, 11:1 alone.
+                        HStack(alignment: .top, spacing: 8) {
                             CoverArtView(url: song.coverArt, fallbackSymbol: "music.note", size: 18)
+                            Text(song.name)
                         }
                         .tag(Choice(song: song.id, sectionID: nil))
                         ForEach(parts[song.id] ?? []) { part in
