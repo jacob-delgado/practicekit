@@ -121,6 +121,10 @@ struct FixtureLibrary {
     /// Whether a line of text too faint to read shows under the columns,
     /// for the test that the audit fails it (`UITestFaintText`).
     var showsFaintText = false
+    /// Whether another run of the UI tests launches as this one does,
+    /// making a library of its own in the temporary folder they share,
+    /// newer than this launch's.
+    var anotherRunLaunches = false
 
     /// What of an export is held, as the app's UI-test hook reads it.
     enum HeldExport: String {
@@ -238,6 +242,7 @@ struct FixtureLibrary {
             "PRACTICEKIT_UI_TEST_IMPORT_HOLDS": importHolds?.rawValue,
             "PRACTICEKIT_UI_TEST_EXPORT": heldExport?.rawValue,
             "PRACTICEKIT_UI_TEST_FAINT_TEXT": showsFaintText ? "YES" : nil,
+            "PRACTICEKIT_UI_TEST_ANOTHER_RUN": anotherRunLaunches ? "YES" : nil,
             UITestQuitSignal.variable: UITestQuitSignal.runToken,
         ]
         return asked.compactMapValues { $0 }
@@ -259,6 +264,8 @@ struct FixtureLibrary {
             "-asksAboutOnlineLookups", asksAboutOnlineLookups ? "YES" : "NO",
         ]
         app.launchEnvironment.merge(environment) { _, asked in asked }
+        // Names the library's folder, which a relaunch opens again.
+        app.launchEnvironment["PRACTICEKIT_UI_TEST_LAUNCH"] = UUID().uuidString
         app.launch()
         return app
     }
@@ -274,7 +281,9 @@ struct FixtureLibrary {
 extension XCUIApplication {
     /// Quits the app and opens it again on the library and settings the
     /// launch before left, as a person relaunching it would: the same
-    /// people, and what they chose.
+    /// people, and what they chose. The library is the one the first
+    /// launch named (`PRACTICEKIT_UI_TEST_LAUNCH`), never the newest in
+    /// the temporary folder, which another run's launch may have made.
     @MainActor
     func relaunch() {
         terminate()

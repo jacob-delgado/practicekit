@@ -88,22 +88,27 @@
 
         private static let launch = make(from: ProcessInfo.processInfo.environment)
 
-        /// How each launch's library folder is named, with a UUID after.
+        /// How each launch's library folder is named, with the launch's
+        /// name after: the one the test gives it (`PRACTICEKIT_UI_TEST_LAUNCH`),
+        /// which its relaunch keeps.
         private static let libraryPrefix = "PracticeKitUITests-"
 
         private static func make(from environment: [String: String]) -> Launch? {
             guard let spec = environment[variable] else { return nil }
-            if isRelaunch, let earlier = latestLibrary() {
-                return Launch(folder: earlier, hold: try? LaunchLeftovers.hold(in: earlier))
+            let name = environment["PRACTICEKIT_UI_TEST_LAUNCH"] ?? UUID().uuidString
+            let folder = FileManager.default.temporaryDirectory
+                .appending(path: "\(libraryPrefix)\(name)", directoryHint: .isDirectory)
+            // The library the first launch made, never the newest in the
+            // temporary folder, which another run's launch may have made since.
+            if isRelaunch {
+                return Launch(folder: folder, hold: try? LaunchLeftovers.hold(in: folder))
             }
             sweepEarlierLaunches()
             let parts = spec.split(separator: "|", omittingEmptySubsequences: false)
-            let folder = FileManager.default.temporaryDirectory
-                .appending(
-                    path: "\(libraryPrefix)\(UUID().uuidString)", directoryHint: .isDirectory)
             try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
             // Held before the library fills, as another launch may sweep.
             let hold = try? LaunchLeftovers.hold(in: folder)
+            makeAnotherRunsLibraryIfAsked(environment)
             UITestJournal.prepareIfAsked(inLibrary: folder, environment: environment)
             for song in names(parts.first) { write(song, in: folder) }
             // Replies kept to go on from that can't be read: no one may
@@ -223,20 +228,17 @@
             }
         }
 
-        /// The library the launch before this one wrote, for a relaunch:
-        /// the newest, as each launch sweeps away those before it.
-        private static func latestLibrary() -> URL? {
-            let manager = FileManager.default
-            let items =
-                (try? manager.contentsOfDirectory(
-                    at: manager.temporaryDirectory, includingPropertiesForKeys: [.creationDateKey]))
-                ?? []
-            let created = { (item: URL) in
-                (try? item.resourceValues(forKeys: [.creationDateKey]))?.creationDate
-                    ?? .distantPast
-            }
-            return items.filter { $0.lastPathComponent.hasPrefix(libraryPrefix) }
-                .max { created($0) < created($1) }
+        /// Another run's library, newer than this launch's, as a launch of
+        /// another run of the UI tests makes in the temporary folder they
+        /// share, when the test asks (`PRACTICEKIT_UI_TEST_ANOTHER_RUN`):
+        /// the test runner can't write there itself, as it is sandboxed.
+        private static func makeAnotherRunsLibraryIfAsked(_ environment: [String: String]) {
+            guard environment["PRACTICEKIT_UI_TEST_ANOTHER_RUN"] == "YES" else { return }
+            let library = FileManager.default.temporaryDirectory
+                .appending(
+                    path: "\(libraryPrefix)\(UUID().uuidString)", directoryHint: .isDirectory)
+            try? FileManager.default.createDirectory(
+                at: library, withIntermediateDirectories: false)
         }
 
         private static func names(_ list: Substring?) -> [String] {

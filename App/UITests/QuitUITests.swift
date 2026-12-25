@@ -351,11 +351,13 @@ final class QuitUITests: UITestCase {
     }
 
     /// A change waiting its half second to be saved is saved by Quit,
-    /// which then quits unasked, and the song opens with it next time.
+    /// which then quits unasked, and the song opens with it next time:
+    /// in its own library, though another run of the UI tests, launched
+    /// meanwhile, made a newer one in the temporary folder they share.
     @MainActor
     func testQuittingSavesAChangeWaitingThenQuits() throws {
         // Arrange: Song A slowed, its speed not saved yet
-        let app = FixtureLibrary(songs: ["Song A"]).launch()
+        let app = FixtureLibrary(songs: ["Song A"], anotherRunLaunches: true).launch()
         app.outlines["Songs"].staticTexts["Song A"].click()
         XCTAssertTrue(app.buttons["Play"].appears(within: 10), "Song A open")
         app.typeKey("-", modifierFlags: [])
