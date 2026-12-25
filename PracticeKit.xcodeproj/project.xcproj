@@ -20,7 +20,7 @@
     },
   ],
   "files": [
-    { "path": "NOTICE", "target-membership": [ "id:249318566EAA59AB686E5B4E" ] },
+    { "path": "NOTICE", "target-membership": [ "PracticeKit/copy/Copy NOTICE and PracticeKit's License" ] },
     {
       "kind": "group",
       "path": "App",
@@ -71,12 +71,12 @@
               "kind": "group",
               "path": "ThirdParty",
               "children": [
-                { "path": "LGPL-2.1.txt", "target-membership": [ "id:A2C08B9A33941D7D41233AF5" ] },
+                { "path": "LGPL-2.1.txt", "target-membership": [ "PracticeKit/copy/Copy LAME's Licenses" ] },
                 {
                   "kind": "group",
                   "path": "lame",
                   "children": [
-                    { "path": "COPYING", "target-membership": [ "id:A2C08B9A33941D7D41233AF5" ] },
+                    { "path": "COPYING", "target-membership": [ "PracticeKit/copy/Copy LAME's Licenses" ] },
                   ],
                 },
               ],
@@ -98,13 +98,13 @@
                       "kind": "group",
                       "path": "Sparkle",
                       "children": [
-                        { "path": "LICENSE", "target-membership": [ "id:2C043347B2ED2D4661AEC1B2" ] },
+                        { "path": "LICENSE", "target-membership": [ "PracticeKit/copy/Copy Sparkle's License" ] },
                       ],
                     }, {
                       "kind": "group",
                       "path": "swift-vocal-isolation",
                       "children": [
-                        { "path": "LICENSE", "target-membership": [ "id:54887C77D76D6076FEAC7E4A" ] },
+                        { "path": "LICENSE", "target-membership": [ "PracticeKit/copy/Copy swift-vocal-isolation's License" ] },
                       ],
                     },
                   ],
@@ -112,13 +112,13 @@
                   "kind": "group",
                   "path": "signalsmith-linear",
                   "children": [
-                    { "path": "LICENSE.txt", "target-membership": [ "id:65A351040B0A8D918BB1497B" ] },
+                    { "path": "LICENSE.txt", "target-membership": [ "PracticeKit/copy/Copy Signalsmith Linear's License" ] },
                   ],
                 }, {
                   "kind": "group",
                   "path": "signalsmith-stretch",
                   "children": [
-                    { "path": "LICENSE.txt", "target-membership": [ "id:4372D2045CA32FBA56555382" ] },
+                    { "path": "LICENSE.txt", "target-membership": [ "PracticeKit/copy/Copy Signalsmith Stretch's License" ] },
                   ],
                 },
               ],
@@ -136,7 +136,7 @@
         { "path": "<PRODUCTS>/PracticeKitUITests.xctest", "id": "1F8719648703E0D9794CE006", "type": "wrapper.cfbundle", "index": false },
       ],
     },
-    { "path": "LICENSE", "target-membership": [ "id:249318566EAA59AB686E5B4E" ] },
+    { "path": "LICENSE", "target-membership": [ "PracticeKit/copy/Copy NOTICE and PracticeKit's License" ] },
   ],
   "targets": [
     {
@@ -151,37 +151,31 @@
         "resources",
         {
           "kind": "copy",
-          "id": "A2C08B9A33941D7D41233AF5",
           "name": "Copy LAME's Licenses",
           "bundle-base-path": "resources-directory",
           "relative-path": "Licenses/LAME",
         }, {
           "kind": "copy",
-          "id": "2C043347B2ED2D4661AEC1B2",
           "name": "Copy Sparkle's License",
           "bundle-base-path": "resources-directory",
           "relative-path": "Licenses/Sparkle",
         }, {
           "kind": "copy",
-          "id": "249318566EAA59AB686E5B4E",
           "name": "Copy NOTICE and PracticeKit's License",
           "bundle-base-path": "resources-directory",
           "relative-path": "Licenses",
         }, {
           "kind": "copy",
-          "id": "4372D2045CA32FBA56555382",
           "name": "Copy Signalsmith Stretch's License",
           "bundle-base-path": "resources-directory",
           "relative-path": "Licenses/signalsmith-stretch",
         }, {
           "kind": "copy",
-          "id": "54887C77D76D6076FEAC7E4A",
           "name": "Copy swift-vocal-isolation's License",
           "bundle-base-path": "resources-directory",
           "relative-path": "Licenses/swift-vocal-isolation",
         }, {
           "kind": "copy",
-          "id": "65A351040B0A8D918BB1497B",
           "name": "Copy Signalsmith Linear's License",
           "bundle-base-path": "resources-directory",
           "relative-path": "Licenses/signalsmith-linear",
