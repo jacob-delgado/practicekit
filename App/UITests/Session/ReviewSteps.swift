@@ -94,6 +94,30 @@ extension XCTestCase {
         XCTAssertTrue(button.satisfies(within: 5) { $0.isEnabled })
     }
 
+    /// 15 minutes on Song Long Parts, a verse and a chorus marked, with
+    /// the warm-up, a scale and chord changes, on to its play-through:
+    /// the time to play it whole.
+    @MainActor
+    func launchToThePlayThroughOfSongLongParts() -> XCUIApplication {
+        let app = FixtureLibrary(songs: ["Song Long Parts"]).launch()
+        app.chooseSong("Song Long Parts")
+        app.chooseDrill("Warm-up")
+        app.chooseDrill("Scale")
+        app.chooseDrill("Chord changes")
+        app.descendants(matching: .any)["15 min"].firstMatch.click()
+        app.toolbars.buttons["Start Session"].click()
+        XCTAssertTrue(
+            app.groups["PlayerBar"].buttons["Stop Session"].appears(within: 10),
+            "the session started")
+        let prompt = app.staticTexts.matching(
+            NSPredicate.text(beginning: "Play Song Long Parts once"))
+        for _ in 0..<12 where !prompt.firstMatch.appears(within: 1) {
+            app.typeKey(.rightArrow, modifierFlags: .command)
+        }
+        XCTAssertTrue(prompt.firstMatch.exists, "on the play-through")
+        return app
+    }
+
     /// Renames the Verse on the player showing, `name`.
     @MainActor
     func renameTheVerse(to name: String, in app: XCUIApplication) {
