@@ -25,13 +25,17 @@ paths:
 - **`PracticeKit.xcodeproj` is the project, committed** in Xcode's JSON
   format (`project.xcproj`, Xcode 27 and later), with its shared scheme
   and workspace data; `xcuserdata/` stays out. Xcode writes it: change it
-  in Xcode or with `xcrun xcodeproj`. Info.plist keys are
-  `INFOPLIST_KEY_*` build settings; a key with no such setting
-  (Sparkle's) goes in `App/Resources/Info.plist`, which the build merges
-  in. `App/Sources`, `App/Resources` and `App/UITests` are Xcode's
-  synchronized folders: Xcode builds what is in them, and the project
-  names the folder, never its files. A file outside them, like a license
-  NOTICE names, is listed by its path.
+  in Xcode or with `xcrun xcodeproj`. An older branch's `just gen`
+  writes `project.pbxproj` and `swift-files.xcfilelist` into the same
+  folder, which git no longer ignores, and Xcode refuses a project
+  holding both formats: `just build`, `just build-release` and `just
+  xcode` remove them first (`scripts/remove-generated-project.sh`).
+  Info.plist keys are `INFOPLIST_KEY_*` build settings; a key with no
+  such setting (Sparkle's) goes in `App/Resources/Info.plist`, which the
+  build merges in. `App/Sources`, `App/Resources` and `App/UITests` are
+  Xcode's synchronized folders: Xcode builds what is in them, and the
+  project names the folder, never its files. A file outside them, like
+  a license NOTICE names, is listed by its path.
 - **Script phases stay in Xcode's script sandbox**
   (`ENABLE_USER_SCRIPT_SANDBOXING`), which lets a phase read only what it
   declares: the `Lint` target's phase lists its configurations and the
