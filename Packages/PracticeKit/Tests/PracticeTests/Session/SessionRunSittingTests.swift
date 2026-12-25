@@ -41,6 +41,30 @@ struct SessionRunSittingTests {
         #expect(run.coach.awaitsFirstRun && !run.coach.awaitsColdRun)
     }
 
+    /// Session Saved names the step that played the day's cold run, not
+    /// the first step by place: a person can skip ahead to a later song
+    /// step for it and come back to an earlier one warm.
+    @Test func theColdRunPlayedOnALaterStepIsTheFirstRunTheSessionNames() throws {
+        // Arrange: the song twice, skipped ahead to the second for the
+        // cold run
+        var run = SessionRun(
+            plan: try PlanDraft(suggested: [
+                PlannedStep(.song(Self.song), minutes: 5),
+                PlannedStep(.song(Self.song), minutes: 5),
+            ]).approve(),
+            at: Self.start)
+        try run.go(to: 1, at: Self.start + 10)
+        let coldRun = try run.record(.miss)
+
+        // Act: back to the first step, its first run warm
+        try run.go(to: 0, at: Self.start + 300)
+        let warm = try run.record(.clean)
+
+        // Assert
+        #expect(coldRun.wasColdRun && !warm.wasColdRun && warm.wasFirstRun)
+        #expect(run.namedFirstRunStep == 1)
+    }
+
     @Test func aSessionAfterTheDaysColdRunAsksForAWarmFirstRun() throws {
         // Arrange
         var run = try Self.run()
