@@ -62,11 +62,14 @@ final class CantPlayUITests: UITestCase {
 
     /// Beside the rig's controls the bar's line is shorter, "Can't play:
     /// try again.", and heard as the whole of it: what the page offers.
+    /// It doesn't check which form shows: run without the shorter forms'
+    /// labels, it failed at this window, so the short form showed; a bar
+    /// that gives the long form room here would let it pass without them.
     @MainActor
     func testTheBarsShorterCantPlayLineIsHeardWhole() throws {
         // Arrange: the rig on, its controls taking the bar's room
         let app = FixtureLibrary(songs: ["Song Unreadable"]).launch()
-        XCTAssertTrue(app.outlines["Songs"].appears(within: 10))
+        XCTAssertTrue(app.outlines["Songs"].appears(within: 10), "the library open")
         app.outlines["Songs"].staticTexts["Play"].click()
         app.buttons["Turn Amp On"].click()
         XCTAssertTrue(
@@ -76,7 +79,9 @@ final class CantPlayUITests: UITestCase {
         app.outlines["Songs"].staticTexts["Song Unreadable"].click()
 
         // Assert
-        XCTAssertTrue(app.staticTexts["Can't Play “Song Unreadable”"].appears(within: 10))
+        XCTAssertTrue(
+            app.staticTexts["Can't Play “Song Unreadable”"].appears(within: 10),
+            "the song's page says it can't play")
         XCTAssertTrue(
             Self.barDisplay(saying: "Can't play: try again, or import it again.", in: app).exists,
             "the bar's shorter line, heard whole")

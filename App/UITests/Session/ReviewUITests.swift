@@ -248,12 +248,17 @@ final class ReviewUITests: UITestCase {
         // Act: the song's separated tracks deleted
         app.deleteTracksInSettings(of: "Song Long Parts")
 
-        // Assert: no line on runs over the question, which still answers
+        // Assert: no line on runs over the question, which still takes its
+        // answer
         XCTAssertTrue(app.buttons["Import Again…"].appears(within: 10), "the song can't play")
         let why = app.staticTexts.matching(NSPredicate.text(beginning: "No runs count"))
         XCTAssertFalse(why.firstMatch.exists, "no line on runs over the question's answers")
         waitToAnswer(keptGoing)
+
+        // Act: answered
         keptGoing.click()
+
+        // Assert: the question answered
         XCTAssertTrue(app.buttons["Stopped"].disappears(within: 5), "the question answered")
     }
 
