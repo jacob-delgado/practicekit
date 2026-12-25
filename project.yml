@@ -7,6 +7,10 @@ options:
   deploymentTarget:
     macOS: "27.0"
   createIntermediateGroups: true
+  # Every folder below is one of Xcode's synchronized folders: Xcode and
+  # xcodebuild build a file added to it, or leave out one removed, without
+  # a `just gen`, and the project names the folder, never its files.
+  defaultSourceDirectoryType: syncedFolder
   # The Swift files the Lint target's phase may read in Xcode's script
   # sandbox: those just lint-format lints (justfile, swift_files), and new
   # ones not yet added to git. Replaced only when the list changes: a file
@@ -44,7 +48,9 @@ targets:
     type: application
     platform: macOS
     # Markdown is for people, never the app: CI skips the UI suite for a
-    # change to documents alone (scripts/needs-ui-tests.sh).
+    # change to documents alone (scripts/needs-ui-tests.sh). A synchronized
+    # folder leaves files out one by one, so the patterns name the Markdown
+    # there is when `just gen` runs.
     sources:
       - path: App/Sources
         excludes:
@@ -173,8 +179,12 @@ targets:
     sources:
       - path: App/UITests
       # The notification a test has the app quit by, named in one place
-      # for both (App/UITests/UITestCase.swift).
+      # for both (App/UITests/UITestCase.swift). A file of the app's
+      # folder, which XcodeGen can add to this target only by a reference
+      # of its own, kept beside the folders rather than in a second
+      # App/Sources group.
       - path: App/Sources/Testing/UITestQuitSignal.swift
+        group: App
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: io.github.jacob-delgado.practicekit.uitests

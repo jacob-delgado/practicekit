@@ -25,7 +25,12 @@ paths:
   `PracticeKit.xcodeproj`; change `project.yml` and run `just gen`. Info.plist
   keys are `INFOPLIST_KEY_*` build settings; a key with no such setting
   (Sparkle's) goes in `App/Resources/Info.plist`, which `project.yml`
-  merges in.
+  merges in. The folders it names are Xcode's synchronized folders
+  (`defaultSourceDirectoryType: syncedFolder`): name a folder, never its
+  files. Xcode keeps no patterns, so `just gen` turns an `excludes`
+  pattern into the files it matches then, and a file added since is built
+  until the next `just gen`. A file outside those folders, like a license
+  NOTICE names, is listed by its path.
 - **Script phases stay in Xcode's script sandbox**
   (`ENABLE_USER_SCRIPT_SANDBOXING`), which lets a phase read only what it
   declares: the `Lint` target's phase lists its configurations and the

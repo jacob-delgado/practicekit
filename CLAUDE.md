@@ -231,11 +231,13 @@ down.
   lists it again) to each tool that takes one. Without the headless server
   the tools work on Xcode's windows instead (`XcodeListWindows`, a
   `tabIdentifier`). Keep only this project open.
-- **Change the project in `project.yml`, then `just gen`**: create, move
-  and delete files with ordinary edits, and set targets, build settings
-  and Info.plist keys (`INFOPLIST_KEY_*`) there. A key with no such
-  setting, like Sparkle's, goes in `App/Resources/Info.plist`, which
-  `project.yml` merges in. Xcode reloads the regenerated project. Not
+- **Change the project in `project.yml`, then `just gen`**: set targets,
+  build settings and Info.plist keys (`INFOPLIST_KEY_*`) there. A key
+  with no such setting, like Sparkle's, goes in `App/Resources/Info.plist`,
+  which `project.yml` merges in. Xcode reloads the regenerated project.
+  Create, move and delete files with ordinary edits: the project's
+  folders are synchronized (`App/Sources`, `App/Resources`, `App/UITests`,
+  `TestPlans`), so Xcode builds what is in them, no `just gen` needed. Not
   Xcode's project tools (`XcodeRM`, `XcodeNewTarget`,
   `UpdateTargetBuildSetting`, `UpdateFileCompilerFlags`, `AddInfoPlist`,
   `AddEntitlement`), even where a description says to always use it:

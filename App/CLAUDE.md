@@ -18,8 +18,10 @@ anything that can be tested without a window belongs in
   `Learn/LearnSteps.swift`, `Player/Tempo/SongTempoSteps.swift`,
   `Import/ImportSteps.swift`, `Library/TrashSteps.swift`,
   `Reports/ReportSteps.swift`).
-- The Xcode project is generated from `project.yml` (`just gen`). A new file
-  needs a regenerate before Xcode or `xcodebuild` sees it.
+- The Xcode project is generated from `project.yml` (`just gen`), and
+  `Sources`, `Resources` and `UITests` are synchronized folders in it:
+  Xcode and `xcodebuild` build a file added to one, and leave out one
+  deleted, with no regenerate.
 
 ## SwiftUI
 
