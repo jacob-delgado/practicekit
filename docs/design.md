@@ -3522,7 +3522,11 @@ suggestion the user takes is recorded.
   this week"), so a figure that drops for it isn't read as ground lost. Longest, by the time in its
   steps, pauses left out: clean runs favor a song already known and reps
   a short loop, and an older song played faster can't hide the one being
-  learned. A
+  learned. Only a step's paced time counts, as the Journal's minutes
+  do; a step not paced (cut short by a stop, or in a session the app
+  crashed in) adds none, as its span holds its pauses and any steps
+  played between its visits: a Stop pressed the morning after a lid
+  closed on 40 seconds of a song isn't a night of practice on it. A
   song counts from its step, eyes closed included, cold runs aside, as
   in Progress; a review plays older work, so it isn't counted. Only runs
   of the whole song make its figure, as in Progress. A week of sections

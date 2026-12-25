@@ -5,7 +5,9 @@ import SwiftData
 /// A song's week: the time spent on it, and its best tempo held for the
 /// clean runs in a row a step passes on.
 public struct SongWeek: Equatable, Sendable {
-    /// The seconds spent in the steps that played it.
+    /// The seconds spent in the steps that played it, as they were
+    /// paced, pauses left out; a step not paced adds none, as its span
+    /// says only how long it took at most (``KeptStepTime``).
     public let seconds: TimeInterval
     /// Its best tempo held for that many clean warm runs in a row of the
     /// whole song, at the slowest of them, in BPM; nil when no such run
@@ -138,10 +140,9 @@ extension Journal {
         }
     }
 
-    /// The time in `steps`, as each kept it or else from entering to
-    /// leaving, and the best tempo they held for `inARow` clean runs in a
-    /// row over the whole song, as their reps say, by the song each
-    /// step's session works on.
+    /// The time in `steps`, as each was paced, and the best tempo they
+    /// held for `inARow` clean runs in a row over the whole song, as
+    /// their reps say, by the song each step's session works on.
     fileprivate static func songs(in steps: [SessionStep], inARow: Int) -> [SongID: SongWeek] {
         var weeks: [SongID: SongWeek] = [:]
         for step in steps {
@@ -155,7 +156,7 @@ extension Journal {
                 else { return nil }
                 return HeldSection(name: name, bpm: bpm)
             }
-            let seconds = step.actualSeconds ?? step.secondsSpent
+            let seconds = Self.pacedSeconds(of: step)
             let before = weeks[song]
             weeks[song] = SongWeek(
                 seconds: (before?.seconds ?? 0) + seconds,
@@ -165,6 +166,17 @@ extension Journal {
                 fullSpeedBPM: step.session.song?.tempo.fullSpeedBPM)
         }
         return weeks
+    }
+
+    /// The seconds `step` took, as its session paced it; none where it
+    /// wasn't, as a step's span is only an upper bound on its time: a
+    /// Stop asked while paused holds the whole pause, and a step come back
+    /// to as the app crashed the steps after its first visit.
+    private static func pacedSeconds(of step: SessionStep) -> TimeInterval {
+        switch step.timeTaken {
+        case .paced(let seconds): seconds
+        case .atMost, .unknown: 0
+        }
     }
 }
 
