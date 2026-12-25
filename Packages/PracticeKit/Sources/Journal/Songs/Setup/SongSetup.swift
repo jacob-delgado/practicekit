@@ -4,8 +4,9 @@ import SwiftData
 import Theory
 
 /// How one person set one song up in the player: its mix, speed, key,
-/// tuning correction and click, the shape they play each chord in, and
-/// the rig each section plays with, theirs alone. Made by the first write of any part of it; a part never
+/// tuning correction and click, the shape they play each chord in, the
+/// rig each section plays with, and the part of its tab shown, theirs
+/// alone. Made by the first write of any part of it; a part never
 /// written holds the defaults.
 @Model
 final class SongSetup {
@@ -39,6 +40,11 @@ final class SongSetup {
     /// ``SectionRigs/RigSwitching`` raw value; nil by section, as set by
     /// no one.
     var rigSwitchingValue: String?
+    /// The part of the song's tab shown, by its position in the file,
+    /// with the tab it was chosen from: both or neither. A tab adopted
+    /// since shows its first part.
+    var tabID: UUID?
+    var tabPart: Int?
     /// The rig chosen for each of the song's sections with one.
     @Relationship(deleteRule: .cascade, inverse: \SectionRig.setup)
     var sectionRigs: [SectionRig]? = []

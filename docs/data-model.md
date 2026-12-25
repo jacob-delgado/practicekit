@@ -463,7 +463,11 @@ section plays with, a `SectionRig` each, and how their rig changes
 during the song, by section or with their pedal
 (`rigSwitchingValue`, nil by section), read as one `SectionRigs`
 (`sectionRigs(of:for:)`, `setRig(_:of:ofSong:for:)`,
-`setRigSwitching(_:of:for:)`). Two people
+`setRigSwitching(_:of:for:)`); and the part of the song's tab they show
+(`tabPart`, by its position in the file), with the tab it was chosen
+from (`tabID`): a tab adopted since, another file with other parts,
+shows its first (`tabPart(of:for:)`, `setTabPart(_:ofTab:of:for:)`).
+`tabID` is a kept fact (*Kept facts*). Two people
 practicing one song on one Mac each keep their own: the guitarist's "no
 guitar, 75%" isn't the singer's. The first write of any part of it makes
 the row, the one way one is made; each part is written alone, so the
@@ -731,6 +735,7 @@ changes.
 | `ScaleProgress.passedAt` | the gate's decision when it passed; which parts a gate asks for is code |
 | `QuizAnswer.topic`, `rank` | what the quiz asked then; the bank's ranks are tuned between versions |
 | `dayValue` on `Goal`, `QuizDay`, `LessonDay` | the calendar day it counted for, in the time zone then; no time kept beside it gives that day back after a move between time zones. It is a `DayNumber`, a count of days from 2001-01-01, taken from the day's date at midnight in a fixed GMT calendar, so daylight saving never shortens or lengthens a day |
+| `SongSetup.tabID` | which tab the person's part was chosen from; the song's `tabID` moves on when a new tab is adopted, and a part of the old one means nothing in the new |
 | `PracticeSession.dayValue`, `PlayTime.dayValue` | the day it counts for, in the time zone it began in. Grouping by today's time zone would move old practice after travel. |
 
 ## Derived data: copies kept current
@@ -912,6 +917,8 @@ combinations their face reads.
 - `face SongRecord.lyrics`: lyrics marked removed have no lines.
 - `face SongRecord.chords`: a song with chords in time says where they
   came from, by one of its two dates.
+- `face SongSetup.tab`: a person's tab part with the tab it was chosen
+  from, both or neither, a part from 0.
 - `face SongRecord.tab`: the tab's ID, where bar 1 starts and the beats to
   each quarter note, all three or none; bar 1 at or after the
   recording's start, and some beats to a quarter.
