@@ -456,7 +456,9 @@ How one person set one song up in the player, theirs alone: the speed
 is corrected (`correctsTuning`), and the song's own click, on or off at
 a level kept while off (`isClickOn`, `clickLevel`), with each stem's
 fader strip as a `StemStrip`, read and kept as one `SongSettings`
-(`songSettings(of:for:)`, `setSongSettings(_:of:for:at:)`). Two people
+(`songSettings(of:for:)`, `setSongSettings(_:of:for:at:)`); and the
+shape they play each chord in, a `ChordShapeChoice` each
+(`chordShapes(of:for:)`, `setChordShapes(_:of:for:)`). Two people
 practicing one song on one Mac each keep their own: the guitarist's "no
 guitar, 75%" isn't the singer's. The first write of any part of it makes
 the row, the one way one is made; each part is written alone, so the
@@ -474,6 +476,17 @@ solo and placement (`stemValue`, `volume`, `isMuted`, `isSoloed`,
 `placementValue`, a `StemSettings`). A stem with no strip plays at its
 defaults, as recorded, centered; one the person's settings leave out is
 deleted as they are kept.
+
+### `ChordShapeChoice`
+
+The way a person chose to play one of a song's chords, in their setup
+of it: the chord (`chordSymbol`, as the song's own key spells it, before
+Key moves it) and the shape (`voicingID`, a `Voicing`'s id). A person's
+shapes for a song are kept whole, as they choose: a chord their choice
+leaves out loses its shape, so a chord gone from the song loses its
+shape at their next choice, and no one's shapes change by another
+person's write. Until then it is read past: `chordShapes(of:for:)`
+gives only the chords the song's progression has.
 
 ### `Setlist`
 
@@ -785,8 +798,10 @@ insert, and no model declares `#Unique`. The shape listing notes each.
 - `key TimelineChord (song, timeSeconds)`: one chord in time at each
   time of a song.
 - `key SongProgress (person, song)`: one status for a person's song.
-- `key SongSetup (person, song)`: one setup for a person's song, and
-  `key StemStrip (setup, stemValue)`: one strip for each of its stems.
+- `key SongSetup (person, song)`: one setup for a person's song,
+  `key StemStrip (setup, stemValue)`: one strip for each of its stems,
+  and `key ChordShapeChoice (setup, chordSymbol)`: one shape for each of
+  its chords.
 - `key CardReview (person, cardID)`: one standing for a person's card.
 - `key ScaleProgress (person, scaleID)`: one progress for a person's
   scale.
@@ -868,8 +883,9 @@ combinations their face reads.
   11 with a mode, or neither.
 - `face SongRecord.tuning`: a tuning this build names, and the band's
   capo none or a fret up to the 12th.
-- `face SongChord.chord` and `face TimelineChord.chord`: a chord spelled
-  as `Chord(symbol:)` spells it now, so one chord is one symbol.
+- `face SongChord.chord`, `face TimelineChord.chord` and
+  `face ChordShapeChoice.chord`: a chord spelled as `Chord(symbol:)`
+  spells it now, so one chord is one symbol.
 - `face SongRecord.lyrics`: lyrics marked removed have no lines.
 - `face SongRecord.chords`: a song with chords in time says where they
   came from, by one of its two dates.

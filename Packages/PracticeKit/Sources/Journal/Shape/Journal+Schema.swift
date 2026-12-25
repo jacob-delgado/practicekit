@@ -11,7 +11,8 @@ extension Journal {
 
     /// The models, by type.
     static let models: [any PersistentModel.Type] = [
-        CardAnswer.self, CardReview.self, ChangeDrill.self, GatePartPass.self, Goal.self,
+        CardAnswer.self, CardReview.self, ChangeDrill.self, ChordShapeChoice.self,
+        GatePartPass.self, Goal.self,
         HelpShown.self, HelpTaken.self, LessonDay.self, LyricLine.self, Person.self, PlayTime.self,
         PracticeSession.self, QuizAnswer.self, QuizDay.self, QuizDayStanding.self,
         QuizQuestionSummary.self, RemovedPerson.self,

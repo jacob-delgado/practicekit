@@ -36,6 +36,9 @@ extension Journal {
             .key(StemStrip.self, "(setup, stemValue)") {
                 [$0.setup.persistentModelID, $0.stemValue]
             },
+            .key(ChordShapeChoice.self, "(setup, chordSymbol)") {
+                [$0.setup.persistentModelID, $0.chordSymbol]
+            },
             .key(CardReview.self, "(person, cardID)") { [$0.person.persistentModelID, $0.cardID] },
             .key(ScaleProgress.self, "(person, scaleID)") {
                 [$0.person.persistentModelID, $0.scaleID]

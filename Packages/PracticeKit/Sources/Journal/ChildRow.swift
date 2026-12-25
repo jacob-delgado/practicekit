@@ -3,7 +3,8 @@ import SwiftData
 
 /// A row its parent holds, linked back to it by a link that is never
 /// nil, the parent's list of such rows cascading: a step's rep, a
-/// session's help, a setlist's entry, a rep's rating, a setup's strip.
+/// session's help, a setlist's entry, a rep's rating, a setup's strip
+/// or chord shape.
 /// On macOS 27.0.x a rollback leaves such a row, inserted by the write
 /// it undoes, in its parent's list in hand, in no context (a rep's
 /// rating: another instance, in this one), where the next save that
@@ -29,6 +30,11 @@ extension ChildRow {
 extension CardAnswer: ChildRow {
     static var parentLink: KeyPath<CardAnswer, CardReview> { \.review }
     static func rows(heldBy review: CardReview) -> [CardAnswer] { review.answers ?? [] }
+}
+
+extension ChordShapeChoice: ChildRow {
+    static var parentLink: KeyPath<ChordShapeChoice, SongSetup> { \.setup }
+    static func rows(heldBy setup: SongSetup) -> [ChordShapeChoice] { setup.shapes ?? [] }
 }
 
 extension GatePartPass: ChildRow {

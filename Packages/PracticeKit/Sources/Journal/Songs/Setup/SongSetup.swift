@@ -4,8 +4,9 @@ import SwiftData
 import Theory
 
 /// How one person set one song up in the player: its mix, speed, key,
-/// tuning correction and click, theirs alone. Made by the first write of
-/// any part of it; a part never written holds the defaults.
+/// tuning correction and click, and the shape they play each chord in,
+/// theirs alone. Made by the first write of any part of it; a part never
+/// written holds the defaults.
 @Model
 final class SongSetup {
     /// The identity.
@@ -31,6 +32,9 @@ final class SongSetup {
     /// Each stem's fader strip; a stem with none plays at its defaults.
     @Relationship(deleteRule: .cascade, inverse: \StemStrip.setup)
     var strips: [StemStrip]? = []
+    /// The shape chosen for each of the song's chords.
+    @Relationship(deleteRule: .cascade, inverse: \ChordShapeChoice.setup)
+    var shapes: [ChordShapeChoice]? = []
 
     /// `person`'s setup of `song`, as recorded.
     init(person: Person, song: SongRecord) {
