@@ -25,7 +25,7 @@ public struct ImportNotice: Equatable, Sendable {
     public let body: String
 
     /// A notification titled `title`, saying `body`.
-    public init(title: String, body: String) {
+    package init(title: String, body: String) {
         self.title = title
         self.body = body
     }
