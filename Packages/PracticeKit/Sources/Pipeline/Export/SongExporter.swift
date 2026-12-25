@@ -57,14 +57,17 @@ public struct SongExporter: Sendable {
         /// The mixes made for a tempo the song no longer has, renamed and
         /// retagged for the one it has, where they now are.
         public let renamed: [URL]
-        /// Whether the mixes made or renamed have no cover art, though the
-        /// song has a cover and their format carries one: a cover that
-        /// can't be read as a picture.
-        public let coverLeftOut: Bool
+        /// Why the mixes made or renamed have no cover art, though the
+        /// song has a cover and their format carries one; nil when they
+        /// have it, or the song has none.
+        public let coverLeftOut: ExportReport.CoverLeftOut?
 
         /// `files` made of `total`, and `renamed`, with no cover art where
         /// `coverLeftOut`.
-        public init(files: [URL], total: Int, renamed: [URL] = [], coverLeftOut: Bool = false) {
+        public init(
+            files: [URL], total: Int, renamed: [URL] = [],
+            coverLeftOut: ExportReport.CoverLeftOut? = nil
+        ) {
             self.files = files
             self.total = total
             self.renamed = renamed

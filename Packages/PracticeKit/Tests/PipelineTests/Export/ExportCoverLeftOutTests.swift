@@ -41,7 +41,7 @@ struct ExportCoverLeftOutTests {
         // Assert
         #expect(made.files.count == MixRecipe.all.count)
         #expect(try await Fixture.cover(in: made.files) == nil)
-        #expect(made.coverLeftOut == said)
+        #expect(made.coverLeftOut == (said ? .notAPicture : nil))
     }
 
     /// A cover that only begins as a JPEG or a PNG does, as one cut short
@@ -69,7 +69,7 @@ struct ExportCoverLeftOutTests {
         // Assert
         #expect(made.files.count == MixRecipe.all.count)
         #expect(try await Fixture.cover(in: made.files) == nil)
-        #expect(made.coverLeftOut)
+        #expect(made.coverLeftOut == .notAPicture)
     }
 
     /// Mixes renamed for the song's tempo now, never made again, are
@@ -90,7 +90,7 @@ struct ExportCoverLeftOutTests {
         // Assert: renamed, none made
         #expect(made.files.isEmpty)
         #expect(made.renamed.count == MixRecipe.all.count)
-        #expect(made.coverLeftOut == said)
+        #expect(made.coverLeftOut == (said ? .notAPicture : nil))
     }
 
     /// A song without a cover has nothing left out.
@@ -111,41 +111,74 @@ struct ExportCoverLeftOutTests {
 
         // Assert
         #expect(made.files.count == MixRecipe.all.count)
-        #expect(!made.coverLeftOut)
+        #expect(made.coverLeftOut == nil)
     }
 
-    /// A song whose mixes were made without its cover, which can't be
-    /// read as a picture, is said at the end, as something to know: its
-    /// mixes are made, so it isn't a song that failed, to export again.
-    @Test func mixesMadeWithoutTheirSongsCoverAreSaid() async throws {
-        // Arrange: the second of two songs' cover isn't a picture
+    /// A cover whose file can't be read from the disk, as one a failing
+    /// drive or another account's permissions keep, is left out the same,
+    /// but said apart: it may be a picture, so Separate Again isn't what
+    /// brings it.
+    @Test func aCoverThatCantBeReadFromTheDiskIsSaidApart() async throws {
+        // Arrange: the cover a picture, but its file can't be read
         let workspace = try Workspace()
         defer { workspace.remove() }
-        let songs = try ["Harbor Road", "Night Drive"].map {
+        let song = try await Fixture.song(
+            withCover: try Fixture.picture(as: .jpeg), in: workspace)
+        let cover = try #require(song.coverArt)
+        try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: cover.path)
+
+        // Act
+        let made = try await SongExporter(
+            options: Fixture.options(.mp3), trashItem: workspace.trash.trash
+        ).export(song)
+
+        // Assert
+        #expect(made.files.count == MixRecipe.all.count)
+        #expect(made.coverLeftOut == .fileUnreadable)
+    }
+
+    /// A song whose mixes were made without its cover is said at the end,
+    /// why in its words, as something to know: its mixes are made, so it
+    /// isn't a song that failed, to export again. A cover that isn't a
+    /// picture says what brings one, and what that costs; one that
+    /// couldn't be read from the disk says only that.
+    @Test func mixesMadeWithoutTheirSongsCoverAreSaid() async throws {
+        // Arrange: the second song's cover isn't a picture, the third's
+        // can't be read
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let songs = try ["Harbor Road", "Night Drive", "Morning Light"].map {
             try Fixture.untracked($0, in: workspace)
         }
+        let leftOut: [String: ExportReport.CoverLeftOut] = [
+            "Night Drive": .notAPicture, "Morning Light": .fileUnreadable,
+        ]
         let runner = ExportRunner(library: workspace.library) { song, _, _ in
             SongExporter.Made(
-                files: [URL(filePath: "/mixes/1.flac"), URL(filePath: "/mixes/2.flac")],
-                total: 2, coverLeftOut: song.name == "Night Drive")
+                files: [URL(filePath: "/mixes/1.mp3"), URL(filePath: "/mixes/2.mp3")],
+                total: 2, coverLeftOut: leftOut[song.name])
         }
         runner.open()
 
         // Act
-        try await runner.start(songs, options: Fixture.options(.flac)).value
+        try await runner.start(songs, options: Fixture.options(.mp3)).value
 
         // Assert
         guard case .finished(let report, _) = runner.run.mode else {
             Issue.record("Not finished: \(runner.run.mode)")
             return
         }
-        #expect(report.filesMade == 4)
+        #expect(report.filesMade == 6)
         #expect(report.problems.isEmpty)
         #expect(
             report.notes == [
-                "Night Drive's mixes have no cover art, as its cover can't be read as a "
-                    + "picture. To add one, import a file of the song with cover art and "
-                    + "choose Separate Again; its next export puts the cover in its mixes."
+                "Night Drive's mixes have no cover art, as its saved cover isn't a picture "
+                    + "PracticeKit can read. To add one, import a copy of the same recording "
+                    + "that has cover art and choose Separate Again. That takes a few minutes "
+                    + "and sets the song's mixes aside, as they were made from the old tracks; "
+                    + "its next export makes them again, with the cover.",
+                "Morning Light's mixes have no cover art, as its cover couldn't be read "
+                    + "from your library's disk.",
             ])
         #expect(!runner.run.offersExportAgain)
     }

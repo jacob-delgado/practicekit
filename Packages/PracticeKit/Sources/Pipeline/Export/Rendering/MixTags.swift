@@ -15,9 +15,9 @@ struct MixTags {
         case none
         /// The picture, as JPEG or PNG.
         case picture(Data)
-        /// The song has one, but it can't be read as a picture, so its
-        /// mixes are made without it: they play the same.
-        case leftOut
+        /// The song has one, but it can't go in, and why: its mixes are
+        /// made without it, and play the same.
+        case leftOut(ExportReport.CoverLeftOut)
     }
 
     /// The song tagged.
@@ -59,11 +59,16 @@ struct MixTags {
         return items
     }
 
-    /// Whether `mixes` of `format`, made or retagged with these tags,
-    /// have no cover though the song has one, and their format carries
-    /// one (``carriesCover(_:)``).
-    func leavesCoverOut(of mixes: Int, as format: AudioFileFormat) -> Bool {
-        cover == .leftOut && mixes > 0 && Self.carriesCover(format)
+    /// Why `mixes` of `format`, made or retagged with these tags, have no
+    /// cover though the song has one, and their format carries one
+    /// (``carriesCover(_:)``); nil when none is left out.
+    func leavesCoverOut(
+        of mixes: Int, as format: AudioFileFormat
+    ) -> ExportReport.CoverLeftOut? {
+        guard case .leftOut(let why) = cover, mixes > 0, Self.carriesCover(format) else {
+            return nil
+        }
+        return why
     }
 
     /// Whether a mix of `format` carries a cover: an MP3's ID3 tag does,
@@ -77,15 +82,24 @@ struct MixTags {
         return picture
     }
 
-    /// The cover of `song` for its mixes' tags. A cover that can't be
-    /// read, gone or not a picture, is left out, to be said.
+    /// The cover of `song` for its mixes' tags. One that can't go in is
+    /// left out, to be said: a file that couldn't be read from its disk
+    /// apart from one that isn't a picture, as Separate Again brings a
+    /// cover only for the second.
     private static func cover(of song: Song) -> Cover {
         guard let url = song.coverArt else { return .none }
+        let data: Data
         do {
-            return .picture(try picture(of: try Data(contentsOf: url)))
+            data = try Data(contentsOf: url)
         } catch {
             // The mixes play the same without it; the export says so.
-            return .leftOut
+            return .leftOut(.fileUnreadable)
+        }
+        do {
+            return .picture(try picture(of: data))
+        } catch {
+            // Not a picture ImageIO reads: the export says so.
+            return .leftOut(.notAPicture)
         }
     }
 
