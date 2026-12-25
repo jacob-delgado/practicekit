@@ -233,6 +233,30 @@ final class ReviewUITests: UITestCase {
             app.staticTexts.matching(line).firstMatch.exists, "how the run went, kept")
     }
 
+    /// While the song can't play, a run through's question still takes its
+    /// answer, as nothing it asks is a run, so it says nothing of runs:
+    /// the line on why no runs count is for Clean and Miss, dimmed.
+    @MainActor
+    func testARunThroughsQuestionSaysNothingOfRunsWhileTheSongCantPlay() throws {
+        // Arrange: the play-through of Song Long Parts missed, asked if it
+        // kept going
+        let app = launchToThePlayThroughOfSongLongParts()
+        app.typeKey(.delete, modifierFlags: [])
+        let keptGoing = app.buttons["Kept Going"]
+        waitToAnswer(keptGoing)
+
+        // Act: the song's separated tracks deleted
+        app.deleteTracksInSettings(of: "Song Long Parts")
+
+        // Assert: no line on runs over the question, which still answers
+        XCTAssertTrue(app.buttons["Import Again…"].appears(within: 10), "the song can't play")
+        let why = app.staticTexts.matching(NSPredicate.text(beginning: "No runs count"))
+        XCTAssertFalse(why.firstMatch.exists, "no line on runs over the question's answers")
+        waitToAnswer(keptGoing)
+        keptGoing.click()
+        XCTAssertTrue(app.buttons["Stopped"].disappears(within: 5), "the question answered")
+    }
+
     @MainActor
     func testALearnedSongStoppedAgainIsOfferedBackToWorkingOn() throws {
         // Arrange
