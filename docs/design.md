@@ -3393,7 +3393,8 @@ suggestion the user takes is recorded.
   export made, by name, and replaces only those made before;
   a song's MP3 and M4A mixes carry its cover art (FLAC and WAV carry
   no tags), as JPEG or PNG, which every player shows and an MP3's tag
-  takes (a cover saved as HEIC or TIFF goes in converted), and a cover
+  takes (a cover saved as HEIC or TIFF goes in converted, upright, and
+  no larger than 1400 pixels a side), and a cover
   that can't be read as a picture is left out of them, the end saying
   so behind an information sign, as the mixes are made and Export Again
   wouldn't change it. It says what brings a cover, and what that costs
