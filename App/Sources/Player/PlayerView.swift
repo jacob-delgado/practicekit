@@ -125,8 +125,12 @@ struct PlayerView: View {
                 TempoSheet(model: model, undoManager: undoManager)
             }
             .inspector(isPresented: mixerShown) {
+                // Named for the accessibility audit, which leaves contrast
+                // on the inspector's translucent material, measured against
+                // whatever is behind the window (AccessibilityAudit.swift).
                 MixerInspector(model: model)
                     .inspectorColumnWidth(min: 260, ideal: 300)
+                    .accessibilityIdentifier("Inspector")
             }
             .focusedSceneValue(\.player, model)
             // The binding the mixer's state lives in, not a new closure
