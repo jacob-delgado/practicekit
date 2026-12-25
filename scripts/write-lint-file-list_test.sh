@@ -72,6 +72,25 @@ fi
 expect_exit pass "leaves no scratch file beside the list" \
   test "$(find "${root}/derived/objroot" -type f | wc -l | tr -d ' ')" = 1
 
+# A source archive or a Download ZIP has no git: the list is every Swift
+# file there but the ones git would leave out, and the build goes on.
+root="$(repository archive)"
+rm -rf "${root}/.git"
+mkdir -p "${root}/Lib/.build/checkouts" "${root}/App/DerivedData"
+printf 'let w = 4\n' >"${root}/Lib/.build/checkouts/Built.swift"
+printf 'let v = 5\n' >"${root}/App/DerivedData/Derived.swift"
+# shellcheck disable=SC2016 # Xcode's $(SRCROOT), written as it is
+GIT_CEILING_DIRECTORIES="${workdir}" expect_output pass \
+  "lists the Swift files of a copy with no git, less what git would leave out" \
+  '$(SRCROOT)/App/New.swift
+$(SRCROOT)/App/Tracked.swift' listed "${root}"
+for left_out in spikes ThirdParty Scratch Built Derived; do
+  count_case
+  if grep -q "${left_out}" "${root}/derived/objroot/lint.xcfilelist"; then
+    fail_case "leaves out ${left_out} with no git" "listed: $(cat "${root}/derived/objroot/lint.xcfilelist")"
+  fi
+done
+
 expect_output 2 "wants the list's path" "Usage:" "${script}"
 
 finish_tests
