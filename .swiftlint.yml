@@ -254,25 +254,41 @@ custom_rules:
     severity: error
   # A block an audio thread calls (a source node's render block, a sink
   # node's receiver) is made in a nonisolated function, never written
-  # where its node is made. Written there, in a method of a main-actor
-  # type, it takes the type's isolation, and Swift checks on every call
-  # that it runs on the main actor, which aborts the app on the audio
-  # thread; made in a main-actor method and handed back, it isn't
-  # checked, but runs as main-actor code off the main actor
-  # (AudioEngine/CLAUDE.md, Which code runs where).
+  # where its node is made. Both block types are NS_SWIFT_NONSENDABLE, so
+  # a closure of either takes the isolation of where it's written. In a
+  # main-actor method, written as an imported API's argument, Swift checks
+  # on every call that it runs on the main actor, which aborts the app on
+  # the audio thread; made there and handed back, it isn't checked, but
+  # runs as main-actor code off the main actor (AudioEngine/CLAUDE.md,
+  # Which code runs where).
+  # The first rule matches the closure's own signature (a capture list
+  # and three or four parameters, named, typed or in parentheses, or a
+  # $0), so a node's name in a type position (as?, is, where, an
+  # extension or subclass, a return type) isn't flagged; it also refuses
+  # .init, a labeled renderBlock: or receiverBlock:, and a block written
+  # into a typed local or property. The second refuses a function or
+  # computed property of a block type that isn't nonisolated. Neither
+  # sees a block put in an untyped local, or in a property declared
+  # elsewhere, then handed over; a node whose arguments nest parentheses
+  # two deep; nonisolated written on the line above a maker (flagged) or
+  # in a trailing comment on its line (missed); or any other closure the
+  # system calls on a thread of its own, a completion handler or a
+  # device observer's handler, which review holds. Both skip comments
+  # only, so a block made with a string in its arguments is still seen.
   audio_block_written_inline:
     name: Audio-thread block written where its node is made
-    regex: '(?<!extension\s)(?<![:,]\s)(?<!->\s)\bAVAudio(Sink|Source)Node\s*(\((?:[^(){}]|\([^()]*\))*\))?\s*\{|[rR](eceiver|ender)Block:\s*\{'
+    regex: '\bAVAudio(Sink|Source)Node(\s*=\s*\.init|\.init)?\s*(\((?:[^(){}]|\([^()]*\))*\))?\s*\{(?=\s*(\[[^\]]*\]\s*)?(\(\s*)?\w+(\s*:\s*[^,(){}]+)?(\s*,\s*\w+(\s*:\s*[^,(){}]+)?){2,3}\s*\)?(\s*->\s*\w+)?\s+in\b|[^{}]*\$\d)|[rR](eceiver|ender)Block:\s*\{|:\s*AVAudio(SinkNodeReceiver|SourceNodeRender)Block\s*=\s*\{'
     included: '/(App/Sources|Packages/PracticeKit/Sources)/'
-    excluded_match_kinds: *not_code
-    message: "Make the block in a nonisolated function and pass it in: written here it takes the main actor's isolation, and an audio thread calling it aborts the app (AudioEngine/CLAUDE.md, Which code runs where)."
+    excluded_match_kinds: &comments_only
+      [comment, comment.mark, comment.url, doccomment, doccomment.field]
+    message: "Make the block in a nonisolated function and pass it in: written here it takes the main actor's isolation, and an audio thread calling it aborts the app, or runs main-actor code off the main actor (AudioEngine/CLAUDE.md, Which code runs where)."
     severity: error
   audio_block_maker_isolated:
-    name: Audio-thread block made in a function that isn't nonisolated
-    regex: '^(?![^\n]*\bnonisolated\b)[^\n]*\bfunc\s+\w+[^{]*->\s*AVAudio(SinkNodeReceiver|SourceNodeRender)Block\b'
+    name: Audio-thread block made by a function or property that isn't nonisolated
+    regex: '^(?![^\n]*\bnonisolated\b)[^\n]*\b(func\s+\w+[^{]*->|var\s+\w+\s*:)\s*AVAudio(SinkNodeReceiver|SourceNodeRender)Block\s*\{'
     included: '/(App/Sources|Packages/PracticeKit/Sources)/'
-    excluded_match_kinds: *not_code
-    message: "Declare the function that makes an audio-thread block nonisolated, so the block is made outside any actor whatever type it is in (AudioEngine/CLAUDE.md, Which code runs where)."
+    excluded_match_kinds: *comments_only
+    message: "Declare the function or computed property that makes an audio-thread block nonisolated, so the block is made outside any actor whatever type it is in (AudioEngine/CLAUDE.md, Which code runs where)."
     severity: error
   no_testable_import:
     name: Black-box tests only
