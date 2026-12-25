@@ -1356,11 +1356,11 @@ most to work on, nor its loop or Choose Part, no dots, and no advice
 that asks for runs at the end of a line (where to start the reps, how
 to play them, the rest of a passed step), the song's page saying what
 to do instead. Clean and Miss, dimmed, say why: "No runs count while
-Harbor Road can't play." A run through's question, whose answers are no
-run, still answers, and says nothing of runs. The bar shows the same,
-by the same rule. What was played before it stays: how each run went
-and what it was played at, a pass and where it leaves the tempo, and
-the days a missed cold run starts over.
+Harbor Road can't play." A run through's question still takes its
+answer, since no answer is a run, and says nothing of runs. The bar
+shows the same, by the same rule. What was played before it stays: how
+each run went and what it was played at, a pass and where it leaves the
+tempo, and the days a missed cold run starts over.
 
 The cold run is the day's first play of a song: what stuck from the last
 day, which is what a teacher reads it for. The coach asks for it by the
@@ -2319,16 +2319,18 @@ suggestion the user takes is recorded.
   short. The journal says how each step went; a step with no run marked
   says no more than its time shows. Minutes come only from its paced
   time, the pauses left out. A step not paced (passed through in under
-  5 seconds, or cut short by a stop) has only its span from first start
-  to last leaving, which holds its pauses (a closed lid too) and any
-  steps played between its visits: enough to say it took little, never
-  how many minutes it took. The step the app quit or crashed in has no
-  time known. Little is under a minute, or under half the step's
-  planned time where that is less, so a one-minute Hear it first heard
-  for 45 seconds was heard. Where it takes runs: "not played" if it
-  took little, as Session Saved says of a cold run (skipped, as for a
-  song that couldn't play); "4 min, no runs marked" if paced longer, as
-  a warm-up or a scale is often played without a mark; else "no runs
+  5 seconds, cut short by a stop, or in a session the app crashed or
+  was forced to quit in, ended at the next launch) has only its span
+  from first start to last leaving, which holds its pauses (a closed
+  lid too) and any steps played between its visits: enough to say it
+  took little, never how many minutes it took. The step such a session
+  was on has no time known: the session ends at the last thing it
+  kept. Little is under a minute, or under half the step's planned
+  time where that is less, so a one-minute Hear it first heard for 45
+  seconds was heard. Where it takes runs: "not played" if it took
+  little, as Session Saved says of a cold run (skipped, as for a song
+  that couldn't play); "4 min, no runs marked" if paced longer, as a
+  warm-up or a scale is often played without a mark; else "no runs
   marked". Hear it first or a break that took little says "skipped",
   else "done"; Tune says "done".
 

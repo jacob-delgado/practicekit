@@ -123,7 +123,7 @@ struct SessionStepTests {
 /// nothing marked in it: paced where its session kept its time; else at
 /// most its span from first start to last leaving, pauses and other
 /// steps between its visits included; and unknown for the step a session
-/// the app quit or crashed in was on.
+/// was on as the app crashed or was forced to quit.
 @MainActor
 struct SessionStepTimeTests {
     private static let noon = Date(timeIntervalSince1970: 1_796_040_000)
@@ -242,10 +242,10 @@ struct SessionStepTimeTests {
         #expect(session.orderedSteps.map(\.timeTaken) == [.atMost(0), .atMost(0)])
     }
 
-    @Test func theStepASessionTheAppQuitInWasOnTookTimeUnknown() throws {
+    @Test func theStepACrashedSessionWasOnTookTimeUnknown() throws {
         // Arrange: Hear it first passed through, then the song entered and
-        // played unmarked until the app quit, which keeps no sign of how
-        // long
+        // played unmarked until the app crashed, which keeps no sign of
+        // how long
         let (journal, session) = try Self.session()
         let steps = session.orderedSteps
         try journal.enter(steps[0], at: Self.noon)
