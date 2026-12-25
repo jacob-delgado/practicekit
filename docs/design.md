@@ -2505,7 +2505,9 @@ suggestion the user takes is recorded.
   sheet with an export or a copy of its mixes still working, running
   or stopping, blocks Quit, as any sheet does on a Mac: ⌘Q, the Dock's
   Quit and a logout beep, unasked, and the work goes on, so a logout
-  stops there. Once it has stopped, or on the export's choices or what
+  stops there. Every other window's export sheet blocks it meanwhile
+  too, so what another window's export came to is still there after.
+  Once it has stopped, or on the export's choices or what
   an export came to, Quit closes the sheet and quits, losing nothing,
   as the mixes are on disk; Quit closes it before it asks anything, so
   a question answered to stay (*Keep Importing*, *Cancel*) brings the

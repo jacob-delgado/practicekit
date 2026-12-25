@@ -122,6 +122,94 @@ final class QuitUITests: UITestCase {
             "the export's end kept")
     }
 
+    /// Two windows: one's export runs, so its sheet refuses Quit; the
+    /// other's sheet shows its export's end. ⌘Q is refused, unasked, and
+    /// the other window's end is still there: never put away by a Quit
+    /// that never came to ask (`QuitSaves.mayQuit`), with nothing to bring
+    /// it back. Checked with either window in front, as SwiftUI doesn't
+    /// say in which order it asks the windows' sheets.
+    @MainActor
+    func testQuitOneWindowsExportRefusesLeavesTheOthersEnd() throws {
+        // Arrange: the first window's export stopped, on its end, and a
+        // second window's running, in front
+        let app = FixtureLibrary(songs: ["Song A"], heldExport: .export).launch()
+        let first = app.windows.element(boundBy: 0)
+        XCTAssertTrue(first.outlines["Songs"].staticTexts["Song A"].appears(within: 10))
+        let ended = app.windows[first.identifier]
+        startExport(of: "Song A", in: ended, of: app)
+        ended.sheets.buttons["Stop"].click()
+        let exportAgain = ended.sheets.buttons["Export Again"]
+        XCTAssertTrue(exportAgain.appears(within: 20), "the first window's end")
+        let (front, _) = openSecondWindow(in: app)
+        let working = app.windows[front.identifier]
+        startExport(of: "Song A", in: working, of: app)
+        let stop = working.sheets.buttons["Stop"]
+        let report = ended.sheets.staticTexts["Stopped before any mixes were made."]
+
+        // Act: quit, the working window in front
+        app.typeKey("q", modifierFlags: .command)
+
+        // Assert: refused, and the other window's end kept
+        assertQuitRefused(app, still: stop, by: "⌘Q, the working window in front")
+        XCTAssertTrue(exportAgain.exists, "the first window's end kept")
+        XCTAssertTrue(report.exists, "its report kept")
+
+        // Act: quit, the ended window in front
+        clickForward(ended, from: working, in: app)
+        app.typeKey("q", modifierFlags: .command)
+
+        // Assert: refused, and the end in front kept
+        assertQuitRefused(app, still: stop, by: "⌘Q, the ended window in front")
+        XCTAssertTrue(exportAgain.exists, "the end in front kept")
+        XCTAssertTrue(report.exists, "its report kept, in front")
+    }
+
+    /// Brings `window` in front by a click on the strip of it that
+    /// `cover`, cascaded down and right of it, leaves showing: ⌘` doesn't
+    /// move past a window showing a sheet.
+    @MainActor
+    private func clickForward(
+        _ window: XCUIElement, from cover: XCUIElement, in app: XCUIApplication,
+        file: StaticString = #filePath, line: UInt = #line
+    ) {
+        let under = window.frame
+        let over = cover.frame
+        let showing: CGVector
+        if over.minY - under.minY >= 8 {
+            showing = CGVector(dx: under.width / 2, dy: (over.minY - under.minY) / 2)
+        } else if over.minX - under.minX >= 8 {
+            showing = CGVector(dx: (over.minX - under.minX) / 2, dy: under.height / 2)
+        } else {
+            XCTFail(
+                "no strip of the window behind shows: \(under), \(over)", file: file, line: line)
+            return
+        }
+        window.coordinate(withNormalizedOffset: .zero).withOffset(showing).click()
+        XCTAssertTrue(
+            eventually(within: 5, for: "the window clicked in front") {
+                app.windows.element(boundBy: 0).identifier == window.identifier
+            }, "the window clicked in front", file: file, line: line)
+    }
+
+    /// Starts exporting `song` from `window`, in front, its mix in hand
+    /// held, and waits until it runs.
+    @MainActor
+    private func startExport(
+        of song: String, in window: XCUIElement, of app: XCUIApplication,
+        file: StaticString = #filePath, line: UInt = #line
+    ) {
+        window.outlines["Songs"].staticTexts[song].click()
+        XCTAssertTrue(
+            window.buttons["Play"].appears(within: 10), "\(song) open", file: file, line: line)
+        app.typeKey("e", modifierFlags: .command)
+        let export = window.sheets.buttons["Export"]
+        XCTAssertTrue(export.appears(within: 10), "the export's sheet open", file: file, line: line)
+        export.click()
+        XCTAssertTrue(
+            window.sheets.buttons["Stop"].satisfies(within: 10) { $0.isEnabled },
+            "the export running", file: file, line: line)
+    }
+
     /// The sheet on its choices, nothing running: Quit closes it and
     /// quits, as it would with no sheet.
     @MainActor
