@@ -11,26 +11,28 @@ extension StepKind {
 
     /// What the journal says of a kept step of this kind with no run
     /// marked in it, by what its `time` is known to be
-    /// (`SessionStep.timeTaken`). It claims no more than that: minutes
-    /// only of time paced; a step not paced only that it was left within
-    /// a minute, as its span holds its pauses and any steps between its
-    /// visits. A step that counts runs, left within a minute, "not
-    /// played", as Session Saved says of a cold run (skipped, as for a
-    /// song that couldn't play); paced longer, "4 min, no runs marked",
-    /// as a warm-up or a scale is often played without a mark; else "no
-    /// runs marked". A listen or a break left within a minute,
-    /// "skipped"; else "done", which being there does. Tune, never
-    /// paced, "done".
-    public func lineWithNothingMarked(in time: KeptStepTime) -> String {
+    /// (`SessionStep.timeTaken`) and the seconds it was `planned` for. It
+    /// claims no more than that: minutes only of time paced; of a step not
+    /// paced, only that it took little, as its span holds its pauses and
+    /// any steps between its visits. Little is under a minute, or under
+    /// half its plan where that is less, so a one-minute step played most
+    /// of the way through was played. A step that counts runs, if it took
+    /// little, "not played", as Session Saved says of a cold run (skipped,
+    /// as for a song that couldn't play); paced longer, "4 min, no runs
+    /// marked", as a warm-up or a scale is often played without a mark;
+    /// else "no runs marked". A listen or a break that took little,
+    /// "skipped"; else "done", which being there does. Tune, never paced,
+    /// "done".
+    public func lineWithNothingMarked(in time: KeptStepTime, planned: Double) -> String {
         guard self != .tune else { return "done" }
         let minute: Double = 60
-        let leftWithinAMinute =
+        let tookLittle =
             switch time {
-            case .paced(let seconds), .atMost(let seconds): seconds < minute
+            case .paced(let seconds), .atMost(let seconds): seconds < min(minute, planned / 2)
             case .unknown: false
             }
-        guard countsReps else { return leftWithinAMinute ? "skipped" : "done" }
-        guard !leftWithinAMinute else { return "not played" }
+        guard countsReps else { return tookLittle ? "skipped" : "done" }
+        guard !tookLittle else { return "not played" }
         guard case .paced(let seconds) = time else { return "no runs marked" }
         return "\(Int((seconds / minute).rounded())) min, no runs marked"
     }
