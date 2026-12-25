@@ -28,7 +28,13 @@ extension XCUIApplication {
     ///   heading at 7.2:1, an alert's message at 7.8:1 and the mixer's
     ///   footer at 12.5:1 (2026-12-24). An opaque background behind the
     ///   heading and the footer, tried for the check, made the audit pass
-    ///   them. Decided by where the element sits, never by its words.
+    ///   them. So in the bottom bar (identified "PlayerBar"), whose material
+    ///   a page runs on under: the audit failed its display while the
+    ///   strip there was hollow or short, its words at 10.1:1 and the strip
+    ///   at 5.7:1 as drawn (2026-12-25), where the material's dither held
+    ///   more pixels than either, and passed every one of those states over
+    ///   an opaque ground. Decided by where the element sits, never by its
+    ///   words.
     /// - Anything behind a sheet: while a sheet is up, macOS dims the window
     ///   behind it and VoiceOver cannot reach it until the sheet closes, so
     ///   only the sheet is audited.
@@ -219,13 +225,14 @@ extension XCUIApplication {
         private static let inspector = "Inspector"
 
         /// Whether `element` is a place the system draws on a translucent
-        /// material: a popover's own window, an alert's sheet, the inspector.
+        /// material: a popover's own window, an alert's sheet, the inspector,
+        /// the bottom bar.
         @MainActor
         private static func isOnMaterial(_ element: any XCUIElementSnapshot) -> Bool {
             switch element.elementType {
             case .popover: true
             case .sheet: element.label == "alert"
-            default: element.identifier == inspector
+            default: [inspector, Placement.bar].contains(element.identifier)
             }
         }
 
@@ -291,7 +298,7 @@ extension XCUIApplication {
         var overlay: CGRect?
 
         /// The bottom bar, which a page's scroll view runs on under.
-        private static let bar = "PlayerBar"
+        static let bar = "PlayerBar"
 
         /// The placement of `element`, a child of an element placed here.
         @MainActor
