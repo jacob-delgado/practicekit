@@ -54,7 +54,7 @@ if [[ -z "${released}" ]]; then
 fi
 if [[ "${identifier}" == "${released}" ]]; then
   echo "check-app-settles: ${app} has the released app's bundle identifier (${released}), so it would change a person's PracticeKit settings." >&2
-  echo "  Give the Debug configuration one of its own (project.yml, PRODUCT_BUNDLE_IDENTIFIER)." >&2
+  echo "  Give the Debug configuration one of its own (PracticeKit.xcodeproj, PRODUCT_BUNDLE_IDENTIFIER)." >&2
   exit 1
 fi
 

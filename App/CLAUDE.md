@@ -18,14 +18,12 @@ anything that can be tested without a window belongs in
   `Learn/LearnSteps.swift`, `Player/Tempo/SongTempoSteps.swift`,
   `Import/ImportSteps.swift`, `Library/TrashSteps.swift`,
   `Reports/ReportSteps.swift`).
-- The Xcode project is generated from `project.yml` (`just gen`), and
-  `Sources`, `Resources` and `UITests` are synchronized folders in it:
-  Xcode and `xcodebuild` build a file added to one, and leave out one
-  deleted, with no regenerate. Still run `just gen` after adding or
-  moving a Swift file, as the `Lint` phase checks only the files `just
-  gen` listed, and after adding Markdown to `Sources` or `Resources`
-  (a `CLAUDE.md` too), which Xcode copies into the app until `just gen`
-  leaves it out.
+- `Sources`, `Resources` and `UITests` are synchronized folders of the
+  committed Xcode project: Xcode and `xcodebuild` build a file added to
+  one, and leave out one deleted, with no change to the project. A
+  Markdown file in one, a `CLAUDE.md` too, stays out of the bundle
+  (`.claude/rules/build-tooling.md`). Change the project itself as the
+  root `CLAUDE.md` says (*Working through Xcode*).
 
 ## SwiftUI
 
@@ -241,13 +239,13 @@ macOS keeps an app's settings by its bundle identifier. Where a setting
 lives is three layers deep, each for a reason:
 
 - **The Debug build has an identifier of its own**
-  (`io.github.jacob-delgado.practicekit.debug`, `project.yml`), so no
-  Debug process, a UI test's app, a preview's host or `just run`,
-  touches a person's PracticeKit settings, not even what AppKit and
-  SwiftUI keep there themselves (window frames, column widths), which
-  no API redirects. Before every UI test run,
-  `scripts/check-app-settles.sh` refuses a Debug build with the
-  released app's identifier.
+  (`io.github.jacob-delgado.practicekit.debug`, the Debug configuration's
+  `PRODUCT_BUNDLE_IDENTIFIER`), so no Debug process, a UI test's app, a
+  preview's host or `just run`, touches a person's PracticeKit settings,
+  not even what AppKit and SwiftUI keep there themselves (window frames,
+  column widths), which no API redirects. Before every UI test run,
+  `scripts/check-app-settles.sh` refuses a Debug build with the released
+  app's identifier.
 - **A UI test's settings start empty** at each launch but a relaunch,
   which keeps them as a person's does (`UserDefaults.uiTests`), so a
   test starts from the defaults whatever the one before it changed.

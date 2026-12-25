@@ -12,15 +12,16 @@
    mise trust && mise install
    ```
 
-3. **Hooks and the Xcode project.**
+3. **Hooks.**
 
    ```sh
    just setup
    ```
 
-   `just setup` installs the git hooks and generates `PracticeKit.xcodeproj`
-   from `project.yml`. The project file is generated, never edited or
-   committed: change `project.yml` and run `just gen`.
+   `just setup` installs the git hooks. `PracticeKit.xcodeproj` is
+   committed: open it with `just xcode`, change it in Xcode or with
+   `xcrun xcodeproj`, and leave Signing's Team and the project's
+   Organization empty, as the repository is public.
 
 ## Day to day
 

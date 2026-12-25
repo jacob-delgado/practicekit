@@ -81,7 +81,11 @@ The reasons behind the project's settings, which its JSON can't hold.
   holds one; `scripts/needs-ui-tests.sh` counts on it.
 - **`UITestQuitSignal.swift`**, the notification a UI test has the app
   quit by, is compiled into both the app and the UI tests, so its name
-  lives in one place (`App/UITests/UITestCase.swift`).
+  lives in one place (`App/UITests/UITestCase.swift`). It is in the UI
+  tests by an exception on `App/Sources`, as Xcode's Target Membership
+  box writes it.
+- **The version** lives in `App/Version.xcconfig`, which every
+  configuration is based on (`.claude/rules/ci-cd.md`).
 - **`Lint`**, an aggregate target, runs SwiftLint and swift-format in a
   Debug build, so ⌘B and the Xcode MCP's `BuildProject` show their
   findings with the compiler's (`scripts/lint-build-phase.sh`). It is a

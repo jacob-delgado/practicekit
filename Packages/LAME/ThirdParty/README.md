@@ -35,12 +35,13 @@ LICENSE are their terms. LAME's tarball holds no 2.1 text, so `LGPL-2.1.txt`,
 beside `lame/`, is gnu.org's, unchanged
 (<https://www.gnu.org/licenses/old-licenses/lgpl-2.1.txt>, SHA-256
 `20e50fe7aae3e56378ebf0417d9de904f55a0e61e4df315333e632a4d3555d95`). The app
-ships both (`project.yml`). `libmp3lame/fft.c` grants none: its header says it
-"is kind of a derivative of a routine I once authored and released under the
-GPL, so it may fall under the free software foundation's restrictions". So the
-app doesn't build it (#564): `Packages/LAME/AccelerateFFT/` implements its
-header, `fft.h`, on Apple's Accelerate, PracticeKit's change to LAME, under
-the LGPL as the rest of LAME is (`NOTICE`). `fft.c` stays here as released,
+ships both (a copy phase of `PracticeKit.xcodeproj`). `libmp3lame/fft.c` grants
+none: its header says it "is kind of a derivative of a routine I once authored
+and released under the GPL, so it may fall under the free software
+foundation's restrictions". So the app doesn't build it (#564):
+`Packages/LAME/AccelerateFFT/` implements its header, `fft.h`, on Apple's
+Accelerate, PracticeKit's change to LAME, under the LGPL as the rest of LAME
+is (`NOTICE`). `fft.c` stays here as released,
 and only LAME's tests use it: `Tests/FFTComparison` builds it under other
 names, to check it and its replacement against the exact transform. LAME's
 `LICENSE` asks that changes to LAME go back to the LAME project under the
@@ -66,8 +67,9 @@ To update LAME:
    SHA-256 in the table.
 2. Replace `lame/` with the same files from the new release, as listed above,
    and read each file's license grant: a file under a license whose text
-   isn't here gets that text beside `lame/`, in `NOTICE`, in `project.yml`'s
-   copy into the app, and in `scripts/check-release-app.sh`.
+   isn't here gets that text beside `lame/`, in `NOTICE`, in the app
+   target's copy phase for LAME's licenses (`PracticeKit.xcodeproj`), and in
+   `scripts/check-release-app.sh`.
 3. In `Packages/LAME/Package.swift`, update the version in the comment above
    `CLAME`, the `exclude:` list (files the new `libmp3lame/vector/` adds,
    renames or drops; `libmp3lame/fft.c` stays in it, and so does
