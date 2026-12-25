@@ -33,11 +33,14 @@ jobs:
   # passed the local pre-commit checks, and every push the unit tests.
   # ui (the UI suite): main nightly, a branch when run by hand, and a
   # pull request labeled ui-tests, unless it changes only documents
-  # (scripts/needs-ui-tests.sh). A pull request's own UI check is the
-  # touched screens' suites, run on the Mac before it is pushed: a part
-  # froze on its runner's window server in most pull request runs
-  # (2026-12-23/24), and each freeze held the merge for a rerun. Never a
-  # push.
+  # (scripts/needs-ui-tests.sh). release-please's pull request runs it as
+  # if labeled, being the app's last check before a release; GITHUB_TOKEN
+  # opens it, so its runs wait for the maintainer's "Approve workflows to
+  # run". A pull request's own UI check is the touched screens' suites,
+  # run on the Mac before it is pushed: a part froze on its runner's
+  # window server in most pull request runs (2026-12-23/24), and each
+  # freeze held the merge for a rerun. Never a push. scripts/ci-scope.sh
+  # decides both.
   scope:
     name: Scope
     runs-on: ubuntu-latest
@@ -57,30 +60,25 @@ jobs:
       - name: Decide which macOS jobs run
         id: decide
         env:
-          FULL: >-
-            ${{ github.event_name != 'pull_request'
-            || github.event.pull_request.base.ref == 'main'
-            || contains(github.event.pull_request.labels.*.name, 'full-ci') }}
           EVENT: ${{ github.event_name }}
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          HEAD_IN_REPO: ${{ github.event.pull_request.head.repo.full_name == github.repository }}
+          FULL_CI_LABEL: ${{ contains(github.event.pull_request.labels.*.name, 'full-ci') }}
           UI_LABEL: ${{ contains(github.event.pull_request.labels.*.name, 'ui-tests') }}
         # --no-renames lists a renamed file by both its paths, so code moved
         # into docs/ still runs the suite; git quotes an odd path, which then
         # matches no document. A list that can't be read runs it.
         run: |
           set -euo pipefail
-          ui=false
-          if [ "${EVENT}" = schedule ] || [ "${EVENT}" = workflow_dispatch ]; then
-            ui=true
-          elif [ "${EVENT}" = pull_request ] && [ "${UI_LABEL}" = true ]; then
+          files=""
+          if [ "${EVENT}" = pull_request ]; then
             files="$(git diff --name-only --no-renames HEAD^1 HEAD)" || {
-              echo "::warning::The pull request's files could not be listed, so the UI suite runs."
+              echo "::warning::The pull request's files could not be listed, so a UI suite it asks for runs."
               files=""
             }
-            ui="$(printf '%s\n' "${files}" | scripts/needs-ui-tests.sh)"
           fi
-          echo "full=${FULL}" >> "${GITHUB_OUTPUT}"
-          echo "ui=${ui}" >> "${GITHUB_OUTPUT}"
-          echo "Full macOS CI: ${FULL}; UI suite: ${ui}"
+          scripts/ci-scope.sh <<<"${files}" | tee -a "${GITHUB_OUTPUT}"
 
   # Lint rides with the unit tests: one macOS runner set up instead of two.
   test:

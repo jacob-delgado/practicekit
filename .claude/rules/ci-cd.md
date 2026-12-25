@@ -43,7 +43,13 @@ paths:
   a stack's top PR `full-ci` after `gh stack submit`; the PRs between run
   the Linux checks.
 - **The UI suite runs nightly on `main`, and on a pull request only when
-  it is labeled `ui-tests`.** A pull request's UI check is the touched
+  it is labeled `ui-tests`,** or is release-please's, which runs it as if
+  labeled: its run is the app's last check before a release. GITHUB_TOKEN
+  opens that pull request, so its runs wait for the maintainer's "Approve
+  workflows to run". `scripts/ci-scope.sh` decides what `scope` runs,
+  tested against each kind of run (`ci-scope_test.sh`), the release pull
+  request by its branch in this repository, never a fork's branch of
+  that name. A pull request's UI check is the touched
   screens' suites, run on the Mac before it is pushed (root `CLAUDE.md`,
   *Testing*); its CI is lint, the unit tests and the scans, so the
   app's UI coverage floor (`ui-coverage`) is checked only where the
