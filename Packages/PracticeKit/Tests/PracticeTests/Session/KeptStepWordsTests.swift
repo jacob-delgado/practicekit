@@ -54,73 +54,93 @@ struct KeptStepWordsTests {
         #expect(detail == kept.words)
     }
 
-    /// A kept step of `kind`, nothing marked or timed in it, that took
-    /// `seconds`, pauses left out (nil where its time isn't kept), and
-    /// what the journal says of it.
+    /// A kept step of `kind`, nothing marked or timed in it, whose time
+    /// is known to be `time`, and what the journal says of it.
     struct NothingMarked: Sendable, CustomTestStringConvertible {
         let kind: StepKind
-        let seconds: Double
+        let time: StepTime
         let words: String
 
-        var testDescription: String { "\(kind), \(seconds) s: \(words)" }
+        var testDescription: String { "\(kind), \(time): \(words)" }
     }
 
     /// A step whose coach counts runs, left within a minute with none
-    /// marked, wasn't played, as Session Saved says of a cold run not
-    /// played: skipped, as for a song that couldn't play.
+    /// marked, paced or not, wasn't played, as Session Saved says of a
+    /// cold run not played: skipped, as for a song that couldn't play.
     @Test(arguments: [
-        NothingMarked(kind: .warmUp, seconds: 0, words: "not played"),
-        NothingMarked(kind: .song, seconds: 4, words: "not played"),
-        NothingMarked(kind: .review, seconds: 59, words: "not played"),
-        NothingMarked(kind: .chordChanges, seconds: 30, words: "not played"),
+        NothingMarked(kind: .warmUp, time: .atMost(0), words: "not played"),
+        NothingMarked(kind: .song, time: .atMost(4), words: "not played"),
+        NothingMarked(kind: .review, time: .atMost(59), words: "not played"),
+        NothingMarked(kind: .chordChanges, time: .paced(30), words: "not played"),
     ])
     func aStepThatCountsRunsLeftWithinAMinuteWasNotPlayed(_ step: NothingMarked) {
         // Act
-        let line = step.kind.lineWithNothingMarked(inSeconds: step.seconds)
+        let line = step.kind.lineWithNothingMarked(in: step.time)
 
         // Assert
         #expect(line == step.words)
     }
 
-    /// A step whose coach counts runs, kept a minute or more with none
+    /// A step whose coach counts runs, paced at a minute or more with none
     /// marked, says its minutes and that no run was marked, never "not
     /// played": a warm-up or a scale is often played without a mark.
     @Test(arguments: [
-        NothingMarked(kind: .warmUp, seconds: 240, words: "4 min, no runs marked"),
-        NothingMarked(kind: .scale, seconds: 60, words: "1 min, no runs marked"),
-        NothingMarked(kind: .song, seconds: 150, words: "3 min, no runs marked"),
-        NothingMarked(kind: .eyesClosed, seconds: 89, words: "1 min, no runs marked"),
+        NothingMarked(kind: .warmUp, time: .paced(240), words: "4 min, no runs marked"),
+        NothingMarked(kind: .scale, time: .paced(60), words: "1 min, no runs marked"),
+        NothingMarked(kind: .song, time: .paced(150), words: "3 min, no runs marked"),
+        NothingMarked(kind: .eyesClosed, time: .paced(89), words: "1 min, no runs marked"),
     ])
-    func aStepThatCountsRunsKeptAMinuteSaysItsMinutesWithNoRunsMarked(_ step: NothingMarked) {
+    func aStepThatCountsRunsPacedAMinuteSaysItsMinutesWithNoRunsMarked(_ step: NothingMarked) {
         // Act
-        let line = step.kind.lineWithNothingMarked(inSeconds: step.seconds)
+        let line = step.kind.lineWithNothingMarked(in: step.time)
 
         // Assert
         #expect(line == step.words)
     }
 
-    /// A listen or a break left within a minute was skipped, as Hear it
-    /// first is when its song can't play; one of a minute or more was
-    /// done by being there.
+    /// A step whose coach counts runs, not paced, claims no minutes past a
+    /// minute's bound or with no time known: its span holds its pauses and
+    /// any steps between its visits. A song played 40 seconds, paused 10
+    /// minutes, then stopped; a warm-up passed through either side of 6
+    /// minutes of the song; the step the app quit in.
     @Test(arguments: [
-        NothingMarked(kind: .hearIt, seconds: 3, words: "skipped"),
-        NothingMarked(kind: .rest, seconds: 59, words: "skipped"),
-        NothingMarked(kind: .hearIt, seconds: 200, words: "done"),
-        NothingMarked(kind: .rest, seconds: 60, words: "done"),
+        NothingMarked(kind: .song, time: .atMost(640), words: "no runs marked"),
+        NothingMarked(kind: .warmUp, time: .atMost(364), words: "no runs marked"),
+        NothingMarked(kind: .scale, time: .atMost(60), words: "no runs marked"),
+        NothingMarked(kind: .song, time: .unknown, words: "no runs marked"),
+    ])
+    func aStepThatCountsRunsNotPacedSaysNoMinutes(_ step: NothingMarked) {
+        // Act
+        let line = step.kind.lineWithNothingMarked(in: step.time)
+
+        // Assert
+        #expect(line == step.words)
+    }
+
+    /// A listen or a break left within a minute, paced or not, was
+    /// skipped, as Hear it first is when its song can't play; one of a
+    /// minute or more, or whose time isn't known, was done by being there.
+    @Test(arguments: [
+        NothingMarked(kind: .hearIt, time: .atMost(3), words: "skipped"),
+        NothingMarked(kind: .rest, time: .atMost(59), words: "skipped"),
+        NothingMarked(kind: .hearIt, time: .paced(200), words: "done"),
+        NothingMarked(kind: .rest, time: .paced(60), words: "done"),
+        NothingMarked(kind: .hearIt, time: .atMost(640), words: "done"),
+        NothingMarked(kind: .rest, time: .unknown, words: "done"),
     ])
     func aListenOrABreakIsSkippedWithinAMinuteElseDone(_ step: NothingMarked) {
         // Act
-        let line = step.kind.lineWithNothingMarked(inSeconds: step.seconds)
+        let line = step.kind.lineWithNothingMarked(in: step.time)
 
         // Assert
         #expect(line == step.words)
     }
 
     /// Tune, never paced, is done whatever its time.
-    @Test(arguments: [0, 300] as [Double])
-    func tuneIsDoneWhateverItsTime(_ seconds: Double) {
+    @Test(arguments: [.paced(300), .atMost(0), .unknown] as [StepTime])
+    func tuneIsDoneWhateverItsTime(_ time: StepTime) {
         // Act
-        let line = StepKind.tune.lineWithNothingMarked(inSeconds: seconds)
+        let line = StepKind.tune.lineWithNothingMarked(in: time)
 
         // Assert
         #expect(line == "done")

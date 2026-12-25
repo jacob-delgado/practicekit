@@ -1,3 +1,5 @@
+import Foundation
+
 /// What a step of a guided session is for: how the session shows a step
 /// of the method (``MethodStep/kind``) and how Progress and a report
 /// group them.
@@ -53,4 +55,20 @@ public enum StepKind: String, CaseIterable, Sendable, Codable {
         case .tune, .hearIt, .warmUp, .scale, .chordChanges, .review, .rest: false
         }
     }
+}
+
+/// What a kept step's time is known to be, as the journal words a step
+/// with nothing marked in it: minutes are said only of time paced.
+public enum StepTime: Equatable, Sendable {
+    /// Paced as its session ended: the seconds it took, pauses left out.
+    case paced(TimeInterval)
+    /// Not paced, as for a step passed through in under 5 seconds or cut
+    /// short by a stop: at most these seconds, from its first start to
+    /// when it was last left, pauses and any steps played between its
+    /// visits included. Enough to say it was left within a minute, never
+    /// how many minutes it took.
+    case atMost(TimeInterval)
+    /// Not known at all, as for the steps of a session the app quit or
+    /// crashed in, ended at the last moment it shows activity.
+    case unknown
 }

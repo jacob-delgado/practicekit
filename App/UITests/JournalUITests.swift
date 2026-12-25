@@ -115,7 +115,7 @@ final class JournalUITests: UITestCase {
     /// the cells showing it is the calendar's glue. Along the way, the
     /// session's song step, its last, finished within a minute with no
     /// run, reads "not played", not "done", however few seconds it took
-    /// (`SessionStep.secondsTaken`).
+    /// (`SessionStep.timeTaken`).
     @MainActor
     func testClickingADayWithPracticeOpensIt() throws {
         // Arrange: one finished session today
@@ -153,10 +153,10 @@ final class JournalUITests: UITestCase {
     }
 
     /// Steps skipped at once, in under 5 seconds, keep no paced time; the
-    /// day's lines word them by the time they took all the same
-    /// (`SessionStep.secondsTaken`, which `SessionStepSecondsTests`
-    /// pins, the words `KeptStepWordsTests`): Hear it first "skipped",
-    /// the song's step "not played", never "done" or "no runs marked".
+    /// day's lines word them by the most time they took all the same
+    /// (`SessionStep.timeTaken`, which `SessionStepTimeTests` pins, the
+    /// words `KeptStepWordsTests`): Hear it first "skipped", the song's
+    /// step "not played", never "done" or "no runs marked".
     @MainActor
     func testStepsSkippedAtOnceSayTheyWereSkipped() throws {
         // Arrange: ten minutes on Song A, every step but the last skipped

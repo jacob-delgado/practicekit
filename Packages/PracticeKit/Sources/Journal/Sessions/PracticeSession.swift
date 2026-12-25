@@ -190,17 +190,22 @@ extension SessionStep {
     /// isn't practiced.
     var wasReached: Bool { startedAt != nil || !orderedReps.isEmpty }
 
-    /// The seconds the step took: paced, with the pauses left out, where
-    /// its session kept its time (``actualSeconds``); else, for a step
-    /// passed through or cut short by a stop, from its start to when it
-    /// was last left or its session ended; none for a step never entered.
-    /// What the journal words a step with nothing marked in it by, and
-    /// the block's weeks add up.
-    public var secondsTaken: TimeInterval { actualSeconds ?? secondsSpent }
+    /// What the step's time is known to be, as the journal words a step
+    /// with nothing marked in it: paced, with the pauses left out, where
+    /// its session kept its time (``actualSeconds``); else at most its
+    /// span from its first start to when it was last left or its session
+    /// ended, for a step passed through in under 5 seconds or cut short
+    /// by a stop; unknown for the step a session the app quit or crashed
+    /// in was on, whose span ends at the last thing it kept.
+    public var timeTaken: StepTime {
+        if let actualSeconds { return .paced(actualSeconds) }
+        if endedAt == nil, startedAt != nil, session.ending == .interrupted { return .unknown }
+        return .atMost(secondsSpent)
+    }
 
     /// The seconds from its first start to when it was last left, or its
     /// session ended; none for a step never entered.
-    private var secondsSpent: TimeInterval {
+    var secondsSpent: TimeInterval {
         guard let start = startedAt, let end = endedAt ?? session.endedAt, end > start else {
             return 0
         }
