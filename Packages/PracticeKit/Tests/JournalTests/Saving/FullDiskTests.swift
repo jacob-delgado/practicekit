@@ -6,13 +6,13 @@ import Testing
 /// refuses every write, and once there is room a journal opened afresh
 /// holds what was saved and nothing of the write that failed; a full disk
 /// refuses to open one. On a real disk image made and filled here, so it
-/// runs only when `JOURNAL_DISK_IMAGE_TESTS` is 1, as `just
-/// test-journal-disk` sets it. The image is larger than the room an open
-/// asks for (100 MB), so the journal opens before it fills; one image at a
-/// time, as hdiutil fails some made at once.
+/// runs only when `DISK_IMAGE_TESTS` is 1, as `just test-disk-images`
+/// sets it. The image is larger than the room an open asks for (100 MB),
+/// so the journal opens before it fills; one image at a time, as hdiutil
+/// fails some made at once.
 @MainActor
 @Suite(
-    .enabled(if: ProcessInfo.processInfo.environment["JOURNAL_DISK_IMAGE_TESTS"] == "1"),
+    .enabled(if: ProcessInfo.processInfo.environment["DISK_IMAGE_TESTS"] == "1"),
     .serialized)
 struct FullDiskTests {
     @Test func aJournalOnAFullDiskClosesAndOpensAfreshWithoutWhatFailed() throws {
