@@ -3,6 +3,7 @@ import Foundation
 import Library
 import Pipeline
 import PracticeVocabulary
+import Synchronization
 import Testing
 
 /// Tracks made again replace a song's own only once whole and named by
@@ -238,35 +239,90 @@ struct ImportStagingTests {
         #expect(SongFolder.stemsFolders(in: song).map(\.lastPathComponent) == ["stems-\(named)"])
         #expect(try workspace.listed().first?.isPlayable == true)
     }
+
+    /// Stop pressed while an import waits for another window to finish
+    /// replacing the same song's tracks stops it then, not once the
+    /// other is done, which on a slow disk may be long: nothing of the
+    /// song has changed yet. The other's replacement goes on.
+    @Test func stoppingAnImportWaitingItsTurnToReplaceASongStopsItThen() async throws {
+        // Arrange: the first window's replacement held open once its
+        // tracks are in, and a second window to separate the song again
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let source = try workspace.writeSong(named: "Song.wav")
+        let song = try await SongImporter(
+            library: workspace.library, songs: workspace.songs, separator: FakeSeparator()
+        ).importSong(from: source).folder
+        let windows = TwoWindows(song: song, holdingAtMost: .seconds(20))
+        let first = SongImporter(
+            library: workspace.library, songs: workspace.songs, separator: FakeSeparator(),
+            moveItem: windows.movingTheFirstWindowsTracks)
+        let second = SongImporter(
+            library: workspace.library, songs: workspace.songs,
+            separator: windows.separatingOnceTheFirstsTracksAreIn)
+        let (saving, savingBegan) = AsyncStream<Void>.makeStream()
+        async let firstSaved = first.importSong(from: source)
+        let waiting = Task {
+            try await second.importSong(from: source) { stage in
+                if stage == .saving { savingBegan.yield() }
+            }
+        }
+        for await _ in saving { break }
+
+        // Act
+        waiting.cancel()
+        let stopped = await waiting.result
+
+        // Assert: stopped while the first's held, which then goes on
+        #expect(!windows.letTheFirstGoOn())
+        #expect(throws: CancellationError.self) { try stopped.get() }
+        _ = try await firstSaved
+        let named = try #require(workspace.songs.ready.first?.value.stemsID)
+        #expect(SongFolder.stemsFolders(in: song).map(\.lastPathComponent) == ["stems-\(named)"])
+    }
 }
 
 /// Two windows separating the song in `song` again at once: the first
 /// window's new tracks, once moved into the song, wait there until the
-/// journal names tracks, as the second window's would be, or two seconds,
-/// as on a slow disk; the second's separation ends once the first's
-/// tracks are in.
+/// journal names tracks, as the second window's would be, or a while, as
+/// on a slow disk; the second's separation ends once the first's tracks
+/// are in.
 private final class TwoWindows: Sendable {
     private let song: URL
+    private let longest: DispatchTimeInterval
     private let firstsTracksIn = AsyncStream<Void>.makeStream()
     private let named = DispatchSemaphore(value: 0)
+    private let firstWentOn = Atomic<Bool>(false)
 
-    init(song: URL) {
+    /// The windows separating `song` again, the first's tracks held in
+    /// it `longest` at most.
+    init(song: URL, holdingAtMost longest: DispatchTimeInterval = .seconds(2)) {
         self.song = song
+        self.longest = longest
     }
 
     /// Moves as the file system does; the first window's new tracks, once
-    /// in the song, wait for tracks to be named, two seconds at most.
+    /// in the song, wait for tracks to be named, `longest` at most.
     func movingTheFirstWindowsTracks(_ source: URL, to destination: URL) throws {
         try FileManager.default.moveItem(at: source, to: destination)
         let folder = destination.deletingLastPathComponent().standardizedFileURL
         guard folder == song.standardizedFileURL else { return }
         firstsTracksIn.continuation.yield()
-        _ = named.wait(timeout: .now() + .seconds(2))
+        _ = named.wait(timeout: .now() + longest)
+        firstWentOn.store(true, ordering: .sequentiallyConsistent)
     }
 
     /// The journal named a song's new tracks.
     func tracksNamed() {
         named.signal()
+    }
+
+    /// Lets the first window's held tracks go on, and returns whether
+    /// they had already, as no longer held.
+    func letTheFirstGoOn() -> Bool {
+        let wentOn = firstWentOn.load(ordering: .sequentiallyConsistent)
+        named.signal()
+        return wentOn
     }
 
     /// Separates as ``FakeSeparator`` does, once the first window's tracks
