@@ -29,6 +29,19 @@ repository_with() {
   printf '%s\n' "${dir}"
 }
 
+# repository_with_plist makes a repository tracking a clean file and a
+# property list, in the format given, with one string, and prints where it
+# is.
+#   repository_with_plist <name> <path> <xml1|binary1> <key> <value>
+repository_with_plist() {
+  local dir
+  dir="$(repository_with "$1" "$2" "")"
+  plutil -create "$3" "${dir}/$2"
+  plutil -insert "$4" -string "$5" "${dir}/$2"
+  git -C "${dir}" add "$2"
+  printf '%s\n' "${dir}"
+}
+
 # expect runs the gate in a repository and checks its exit and what it said.
 #   expect <pass|fail> <name> <text> <dir>
 expect() {
@@ -43,15 +56,19 @@ git -C "${allowed}" init -q
 printf 'let homes = ["%s/me/Music", "%s/sam/Music", "%s/someone/.Trash"]\n' \
   "${users}" "${users}" "${users}" >"${allowed}/Tests/HomeTests.swift"
 mkdir -p "${allowed}/App.xcodeproj"
-printf '{\n  "targets": [ { "%s": "" } ],\n  "build-settings": { "%s": "" },\n}\n' \
-  legacy-team-id DEVELOPMENT_TEAM >"${allowed}/App.xcodeproj/project.xcproj"
+printf '{\n  "targets": [ { "%s": "" } ],\n  "build-settings": { "%s": "", "%s": "%s" },\n}\n' \
+  legacy-team-id DEVELOPMENT_TEAM CODE_SIGN_IDENTITY "Apple Development" \
+  >"${allowed}/App.xcodeproj/project.xcproj"
+plutil -create binary1 "${allowed}/Settings.plist"
+plutil -insert library -string "${users}/me/Music" "${allowed}/Settings.plist"
+plutil -insert teamID -string "" "${allowed}/Settings.plist"
 printf '%s = "";\n%s = "";\n' DEVELOPMENT_TEAM ORGANIZATIONNAME >"${allowed}/App.pbxproj"
 printf 'Set %s: to nothing, and keep out the header saying who created a file.\n' \
   organizationName >"${allowed}/Notes.md"
 printf '{"library": "%s\\/me\\/Music"}\n' "${escaped_users}" >"${allowed}/Tests/Library.json"
 git -C "${allowed}" add .
-expect pass "made-up homes, also JSON-escaped, an empty team and organization, prose" \
-  "check-privacy: no personal details in 5 tracked files" "${allowed}"
+expect pass "made-up homes, also in a binary property list, an empty team and organization, a certificate's kind, prose" \
+  "check-privacy: no personal details in 6 tracked files" "${allowed}"
 
 # A home folder of someone real, from a log or a setting.
 expect fail "a home folder's path" \
@@ -62,6 +79,11 @@ expect fail "a home folder's path" \
 expect fail "a home folder's path in JSON with escaped slashes" \
   "Library.json:1: a home folder's path (${users}/alex)" \
   "$(repository_with escaped Library.json "$(printf '{"library": "%s\\/alex\\/Music"}' "${escaped_users}")")"
+
+# One in a binary property list, which git grep doesn't read.
+expect fail "a home folder's path in a binary property list" \
+  "Settings.plist: a home folder's path (${users}/alex)" \
+  "$(repository_with_plist binary-home Settings.plist binary1 library "${users}/alex/Music")"
 
 # A made-up home's name is a whole name, not the start of another.
 expect fail "a home whose name starts as a made-up one's" \
@@ -87,12 +109,30 @@ expect fail "a development team in a property-list project" \
   "App.xcodeproj/project.pbxproj:1: a development team" \
   "$(repository_with team-pbxproj App.xcodeproj/project.pbxproj \
     "$(printf '%s = AB12CD34EF;' DEVELOPMENT_TEAM)")"
+expect fail "a team in a property-list project's target attributes" \
+  "App.xcodeproj/project.pbxproj:1: a development team" \
+  "$(repository_with team-attributes App.xcodeproj/project.pbxproj \
+    "$(printf '%s = AB12CD34EF;' DevelopmentTeam)")"
+expect fail "a team in a property list, its key and value on two lines" \
+  "ExportOptions.plist: a development team" \
+  "$(repository_with_plist team-plist ExportOptions.plist xml1 teamID AB12CD34EF)"
 expect fail "a development team in an xcconfig" \
   "Base.xcconfig:1: a development team" \
   "$(repository_with team-xcconfig Base.xcconfig "$(printf '%s=AB12CD34EF' DEVELOPMENT_TEAM)")"
 expect fail "a development team for one SDK in an xcconfig" \
   "Base.xcconfig:1: a development team" \
   "$(repository_with team-sdk Base.xcconfig "$(printf '%s[sdk=macosx*] = AB12CD34EF' DEVELOPMENT_TEAM)")"
+
+# A signing certificate's full name holds its owner's and their team's.
+expect fail "a signing certificate's full name" \
+  "App.xcodeproj/project.xcproj:1: a signing certificate's full name" \
+  "$(repository_with certificate App.xcodeproj/project.xcproj \
+    "$(printf '    "%s[sdk=macosx*]": "Apple Development: Alex Doe (AB12CD34EF)",' CODE_SIGN_IDENTITY)")"
+
+# Each person's own Xcode state sits in a folder named for their account.
+expect fail "a person's own Xcode state" \
+  "App.xcodeproj/xcuserdata/alex.xcuserdatad/xcschemes/xcschememanagement.plist: a person's own Xcode state" \
+  "$(repository_with_plist user-state App.xcodeproj/xcuserdata/alex.xcuserdatad/xcschemes/xcschememanagement.plist xml1 SchemeUserState "")"
 
 # The organization a new project asks for, and the File inspector's
 # Organization field.
