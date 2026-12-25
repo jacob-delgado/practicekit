@@ -78,10 +78,15 @@ The reasons behind the project's settings, which its JSON can't hold.
 - **The app icon** is rendered from `App/Artwork/AppIcon.svg` by
   `scripts/make-app-icon.sh`. `SPARKLE_PUBLIC_KEY` is set by the release
   workflow from the maintainer's EdDSA key; empty leaves updates off.
-- **A file made from Xcode's templates has no header**
-  (`xcshareddata/IDETemplateMacros.plist`, an empty `FILEHEADER`): they
-  otherwise begin each file with "Created by" and the person's full
-  name, and the repository is public. `scripts/check-privacy.sh` refuses the header anyway.
+- **Xcode's templates write no one's name**
+  (`xcshareddata/IDETemplateMacros.plist`): an empty `FILEHEADER` leaves
+  a Swift file's header a bare `//`, and an empty `FULLUSERNAME` leaves
+  the name out of the "Created by" line a shell script, a property list,
+  a privacy manifest or a strings file begins with (tried 2026-12-25 on
+  the owner an Instruments package's target template fills in with
+  it). They otherwise write the person's full name, and the
+  repository is public. `scripts/check-privacy.sh` refuses a "Created
+  by" line with a name and a date in any comment anyway.
 - **No target bundles Markdown** (`EXCLUDED_SOURCE_FILE_NAMES = *.md`,
   set for the whole project): a synchronized folder copies each file in
   it that isn't code into the bundle, so a `CLAUDE.md` beside the app's
