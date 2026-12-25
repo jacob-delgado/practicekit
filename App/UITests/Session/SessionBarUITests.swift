@@ -60,8 +60,9 @@ final class SessionBarUITests: UITestCase {
     /// While the step's song can't play, Return takes no runs, so neither
     /// the bar nor the coach beside the song's page shows a count of clean
     /// in a row, and the marks say why they take none; played with the
-    /// click instead, runs count again, and both counts come back. Paused, they stay, as the runs go on from them
-    /// once the session resumes.
+    /// click instead, runs count again, and both counts come back.
+    /// Paused, they stay, as the runs go on from them once the session
+    /// resumes.
     ///
     /// With the next test, the only check that the bar and the coach read
     /// whether the step's song can play (`SessionModel.asksForRuns`); that

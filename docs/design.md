@@ -292,9 +292,9 @@ Two strips stay visible on every screen, and the bar holds the click:
    no runs, so neither the bar nor the coach asks for one: the count's
    place shows nothing, not "Cold run" either, as the coach shows no
    dots, no prompt to play and no loop to play, until the song can play
-   or plays with the click. Paused, the count stays, as the runs go on from it.
-   The place keeps its width, so the bar holds still as the step's stage
-   changes. The key reads as the Key control says it:
+   or plays with the click. Paused, the count stays, as the runs go on
+   from it. The place keeps its width, so the bar holds still as the
+   step's stage changes. The key reads as the Key control says it:
    the key heard, or with the recording's key unknown "Original", "Up 2"
    or "Down 1", never a bare "+2"; without a session it takes the room
    of the widest it says anywhere the song moves, "Down 12" or the
