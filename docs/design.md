@@ -1355,10 +1355,11 @@ loop over where a review's run slipped or its set-up, no dots, and no
 advice that asks for runs at the end of a line (where to start the
 reps, how to play them, the rest of a passed step), the song's page
 saying what to do instead. Clean and Miss, dimmed, say why: "No runs
-count until Harbor Road can play." The bar shows the same, by the same
-rule. What was played before it stays: how each run went and what it
-was played at, a pass and where it leaves the tempo, and the days a
-missed cold run starts over.
+count until Harbor Road can play." A run through's question, whose
+answers are no run, still answers, and says nothing of runs. The bar
+shows the same, by the same rule. What was played before it stays: how
+each run went and what it was played at, a pass and where it leaves the
+tempo, and the days a missed cold run starts over.
 
 The cold run is the day's first play of a song: what stuck from the last
 day, which is what a teacher reads it for. The coach asks for it by the
