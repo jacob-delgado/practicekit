@@ -5,10 +5,12 @@ import SwiftUI
 /// the coach, so no line above them (Record armed, a loop's warning, Key's
 /// move) pushes them out of view as the person reaches for them: Clean and
 /// Miss, or a question's answers on the same keys, with what counts as
-/// clean right above. Only that one line is pinned with them: the more
-/// the row holds, the less of the steps shows above it, and at the
-/// window's first size the cold run's Record went under it. Nothing where
-/// the step takes no marks, or a part is chosen by its name.
+/// clean right above, or, while the step's song can't play and the marks
+/// take no run, why they are dimmed. Only that one line is pinned with
+/// them: the more the row holds, the less of the steps shows above it,
+/// and at the window's first size the cold run's Record went under it.
+/// Nothing where the step takes no marks, or a part is chosen by its
+/// name.
 struct CoachMarkRow: View {
     let model: SessionModel
 
@@ -17,7 +19,10 @@ struct CoachMarkRow: View {
         switch stage.keys {
         case .markARun, .answerKeptGoing:
             VStack(alignment: .leading, spacing: 8) {
-                if let cleanMeans = stage.cleanMeans(of: model.practiceStep) {
+                if !model.asksForRuns {
+                    Text("No runs count until \(model.stepSongName ?? "the song") can play.")
+                        .fixedSize(horizontal: false, vertical: true)
+                } else if let cleanMeans = stage.cleanMeans(of: model.practiceStep) {
                     Text(cleanMeans).fixedSize(horizontal: false, vertical: true)
                 }
                 MarkButtons(clean: model.markTitle(.clean), miss: model.markTitle(.miss)) {
@@ -37,6 +42,10 @@ struct CoachMarkRow: View {
 
 #Preview("Counting, after the cold run") {
     markRowPreview { $0.record(.clean) }
+}
+
+#Preview("Its song's tracks gone") {
+    markRowPreview { $0.libraryChanged(playable: []) }
 }
 
 /// The marks on a session's song step, after `act`, as wide as the steps'
