@@ -14,7 +14,8 @@ struct ExportFinishedView: View {
             VStack(alignment: .leading, spacing: 8) {
                 Text(report.summary)
                 problems(report.problems)
-                ForEach(report.notes, id: \.self) { note in
+                // By place, not text: two songs of one name say the same.
+                ForEach(Array(report.notes.enumerated()), id: \.offset) { _, note in
                     TintedIconLabel.notice(note)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -26,8 +27,10 @@ struct ExportFinishedView: View {
         }
     }
 
+    /// Each of `problems`, by its place, not its text: two songs of one
+    /// name can fail alike.
     private func problems(_ problems: [String]) -> some View {
-        ForEach(problems, id: \.self) { problem in
+        ForEach(Array(problems.enumerated()), id: \.offset) { _, problem in
             TintedIconLabel.problem(problem)
                 .fixedSize(horizontal: false, vertical: true)
         }
