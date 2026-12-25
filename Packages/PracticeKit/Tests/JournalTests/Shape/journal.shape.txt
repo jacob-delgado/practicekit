@@ -508,6 +508,8 @@ model SongSetup
   rigSwitchingValue: String?
   settingsChangedAt: Date?
   speed: Double
+  tabID: UUID?
+  tabPart: Int?
 
 model StemStrip
   -- owner: person's own

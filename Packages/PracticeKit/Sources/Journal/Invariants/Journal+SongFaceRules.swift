@@ -12,6 +12,7 @@ extension Journal {
             .face("state", of: SongRecord.self, stateBroken),
             .face("cameIntoCanPlayAt", of: SongProgress.self, canPlayDateBroken),
             .face("reviews", of: SongProgress.self, reviewFactsBroken),
+            .face("tab", of: SongSetup.self, tabPartBroken),
             lyricsRemovedRule,
             chordsRule,
         ]
@@ -109,6 +110,15 @@ extension Journal {
             #Predicate { ($0.tabID == nil) != ($0.tabBeatsPerQuarter == nil) },
             #Predicate { ($0.tabStartSeconds ?? 0) < 0 },
             #Predicate { ($0.tabBeatsPerQuarter ?? 1) <= 0 },
+        ]
+    }
+
+    /// A person's part of a tab is kept with the tab it was chosen from,
+    /// both or neither, and counts from the first, 0.
+    private static var tabPartBroken: [Predicate<SongSetup>] {
+        [
+            #Predicate { ($0.tabID == nil) != ($0.tabPart == nil) },
+            #Predicate { ($0.tabPart ?? 0) < 0 },
         ]
     }
 

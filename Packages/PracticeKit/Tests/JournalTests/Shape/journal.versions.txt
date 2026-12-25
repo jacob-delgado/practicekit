@@ -35,7 +35,7 @@ enum SongRecord.heardKeyModeValue: lydian, ionian, mixolydian, dorian, aeolian, 
 enum SongRecord.stateValue: importing, ready, inTrash
 
 version 27
-fingerprint e0bfa6e9bb6d7d25b4294575a46edae416ddf38f616e5c6c5cf6bbe941e2d14d
+fingerprint 0eacbd85ed84697d2725b282f961b2d2efcaa0ab1ae1549b3a6c0ccd2f89f6cb
 enum Goal.itemKindValue: song, section, scale, change
 enum Goal.kindValue: tempo, streak, time, text
 enum Goal.sourceValue: person, teacher, suggested
