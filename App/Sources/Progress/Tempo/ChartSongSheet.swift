@@ -45,15 +45,19 @@ struct ChartSongSheet: View {
                             .padding(.leading, 48)
                             .accessibilityLabel(choice.label)
                     } else {
-                        Label {
+                        // The cover beside the name's element, not in it as
+                        // a Label holds it: the audit measures an element's
+                        // whole frame, and the cover's square, 2.9:1 against
+                        // the list, failed the name's contrast, 11:1 alone.
+                        HStack(alignment: .top, spacing: 8) {
+                            CoverArtView(
+                                url: coverArt(choice.line.song), fallbackSymbol: "music.note",
+                                size: 18)
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(choice.name)
                                 if !choice.isChoosable { Text(Self.noLineYet).font(.callout) }
                             }
-                        } icon: {
-                            CoverArtView(
-                                url: coverArt(choice.line.song), fallbackSymbol: "music.note",
-                                size: 18)
+                            .accessibilityElement(children: .combine)
                         }
                     }
                 }
