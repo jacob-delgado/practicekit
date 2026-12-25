@@ -1,8 +1,9 @@
 # PracticeVocabulary (`Sources/PracticeVocabulary/`)
 
 The words the journal stores and every module shares: the step of the
-method a session's step played (`MethodStep`) and the kind it is shown as
-(`StepKind`), what a step or a goal works on (`PracticeItem`),
+method a session's step played (`MethodStep`), the kind it is shown as
+(`StepKind`) and what its time is known to be as the journal words it
+(`KeptStepTime`), what a step or a goal works on (`PracticeItem`),
 why the coach offered help, what it suggested and how far a slow-down
 slows (`HelpReason`, `CoachSuggestion`, `SlowDown`), how a quiz question
 went (`QuizOutcome`), what it asks about and how hard (`QuizTopic`,

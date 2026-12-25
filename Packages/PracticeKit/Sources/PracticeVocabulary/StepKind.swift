@@ -59,7 +59,7 @@ public enum StepKind: String, CaseIterable, Sendable, Codable {
 
 /// What a kept step's time is known to be, as the journal words a step
 /// with nothing marked in it: minutes are said only of time paced.
-public enum StepTime: Equatable, Sendable {
+public enum KeptStepTime: Equatable, Sendable {
     /// Paced as its session ended: the seconds it took, pauses left out.
     case paced(TimeInterval)
     /// Not paced, as for a step passed through in under 5 seconds or cut
