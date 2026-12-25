@@ -78,11 +78,16 @@ struct TopicRanks: View {
         LazyVGrid(columns: [GridItem(.adaptive(minimum: 140), alignment: .leading)], spacing: 8) {
             ForEach(QuizTopic.allCases, id: \.self) { topic in
                 let standing = standings[topic] ?? .start
+                // One element a topic, on the badge alone, which says the
+                // topic too: the audit measures an element's whole frame,
+                // and the title's and the badge's together held the window
+                // and the badge's fill, which it judged text on its ground.
                 VStack(alignment: .leading, spacing: 2) {
                     Text(topic.title).font(.subheadline.weight(.semibold))
+                        .accessibilityHidden(true)
                     RankBadge(rank: standing.rank)
+                        .accessibilityLabel("\(topic.title), \(standing.rank.title)")
                 }
-                .accessibilityElement(children: .combine)
             }
         }
         .accessibilityElement(children: .contain)
