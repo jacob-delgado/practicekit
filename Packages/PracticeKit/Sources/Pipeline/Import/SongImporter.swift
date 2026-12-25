@@ -331,10 +331,24 @@ public struct SongImporter: Sendable {
     /// deleted once the journal names the new; should it not, the new go.
     /// Once they are in, the artwork is tried, and said apart should it
     /// not be saved (``Failure/tracksInWithout(_:song:)``), as the song
-    /// has changed.
+    /// has changed. Another window replacing the song's tracks finishes
+    /// first (``SongReplacements``).
     private func save(
         _ newStems: StemFiles, found: FoundSong, beside recording: Recording, held: HeldPlaces,
         staging: ImportStaging
+    ) async throws -> SavedSong {
+        try await SongReplacements.shared.oneAtATime(replacing: found.id) {
+            try await replace(
+                found, with: newStems, beside: recording, held: held, staging: staging)
+        }
+    }
+
+    /// Replaces the tracks of the song `found` names with `newStems`, as
+    /// ``save(_:found:beside:held:staging:)`` does, no other import
+    /// replacing them meanwhile.
+    private func replace(
+        _ found: FoundSong, with newStems: StemFiles, beside recording: Recording,
+        held: HeldPlaces, staging: ImportStaging
     ) async throws -> SavedSong {
         try held.checkStillThere(trashHolds: trashHolds)
         let song = SongFolder.folder(of: found.id, in: library)
