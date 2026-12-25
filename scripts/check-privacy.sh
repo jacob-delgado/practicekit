@@ -83,12 +83,16 @@ if [[ -n "${homes}" ]]; then
   done <<<"${homes}"
 fi
 
+# The setting, also for one configuration or SDK, and the team a target's
+# signing names in Xcode's JSON project.
 report "a development team: DEVELOPMENT_TEAM stays empty" \
-  -E 'DEVELOPMENT_TEAM"?[[:space:]]*[:=][[:space:]]*"?[A-Za-z0-9]'
+  -E '(DEVELOPMENT_TEAM(\[[^]]*\])*|legacy-team-id)"?[[:space:]]*[:=][[:space:]]*"?[A-Za-z0-9]'
 # In the project's own files only: prose naming the setting is no value.
+# The JSON project's key is "organization", the property list's
+# ORGANIZATIONNAME.
 report "an organization's name: the project names none" \
-  -E '(ORGANIZATIONNAME|ORGANIZATION_NAME|organizationName)"?[[:space:]]*[:=][[:space:]]*"?[^"[:space:];]' \
-  -- '*project.yml' '*.pbxproj' '*.xcproj' '*.xcproj/*' '*.xcconfig'
+  -E '(ORGANIZATIONNAME|ORGANIZATION_NAME|organizationName|organization)"?[[:space:]]*[:=][[:space:]]*"?[^"[:space:];]' \
+  -- '*.xcproj' '*.pbxproj' '*.xcconfig'
 report "a file header naming who created it: leave the header out" \
   -E '^[[:space:]]*//[[:space:]]*Created by '
 
