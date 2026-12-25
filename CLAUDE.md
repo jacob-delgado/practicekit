@@ -235,18 +235,51 @@ down.
   `scripts/remove-generated-project.sh` removes that, as every `just`
   recipe that builds or opens the project does first.
 - **Change the project with Xcode's tools.** `PracticeKit.xcodeproj` is
-  committed in Xcode's JSON format, and Xcode writes it. Use the
-  server's project tools: `UpdateTargetBuildSetting` for a target's
-  build setting, `AddInfoPlist` for an Info.plist key, `AddEntitlement`,
-  `UpdateFileCompilerFlags`, `XcodeNewTarget`, and `XcodeRM`, which
-  moves what it removes to the Trash. What they don't reach (a setting
-  for the whole project, a build phase, a file outside the synchronized
-  folders, a file in two targets) takes `xcrun xcodeproj`, Apple's
-  command-line tool for the project, or Xcode's own editor. Create and
+  committed in Xcode's JSON format, and Xcode writes it. Create and
   move files with ordinary edits: `App/Sources`, `App/Resources` and
   `App/UITests` are synchronized folders, so Xcode builds what is in
   them with no change to the project. The server has no tools to read
-  or edit a source file; use the ordinary file tools.
+  or edit a source file; use the ordinary file tools. For the project:
+  - **A target's build setting**: `UpdateTargetBuildSetting`, which
+    sets it for every configuration. For one configuration (the Debug
+    bundle identifier) or the whole project: `xcrun xcodeproj setting
+    set`, Apple's command-line tool, with `--config`, or without
+    `--target`.
+  - **An Info.plist key**: `AddInfoPlist`. It writes the key's
+    `INFOPLIST_KEY_*` setting where Xcode has one, and rewrites
+    `App/Resources/Info.plist` either way, dropping its comments; the
+    reasons for that file's keys are in `.claude/rules/build-tooling.md`.
+  - **An entitlement, a file's compiler flags, a file out of a target**:
+    `AddEntitlement`, `UpdateFileCompilerFlags`, and `XcodeRM`, which
+    moves what it removes to the Trash.
+  - **A new target**: `XcodeNewTarget`, with `organizationIdentifier:
+    io.github.jacob-delgado`. Its templates set what the project sets
+    once, so unset on the new target, with `UpdateTargetBuildSetting`
+    and no value, `MARKETING_VERSION`, `CURRENT_PROJECT_VERSION`,
+    `MACOSX_DEPLOYMENT_TARGET` and `SWIFT_VERSION` (`just lint-targets`
+    refuses them), and `CODE_SIGN_STYLE`, `SDKROOT` and
+    `SUPPORTED_PLATFORMS`. Move its folder from the repository's root
+    into `App/`. It may make the new target's scheme the active one:
+    its answer's `activeSchemeName` says, and `XcodeSwitchScheme` goes
+    back to `PracticeKit`. A UI test target goes in
+    `TestPlans/UI.xctestplan`; the Unit plan holds only the packages'
+    (`just lint-testplan`).
+  - **A build phase, or a file outside the synchronized folders**:
+    `xcrun xcodeproj` (`xcrun xcodeproj --help`).
+  - **A synchronized folder's file in a second target** (an exception,
+    as `UITestQuitSignal.swift` has): Xcode's Target Membership box, in
+    the File inspector. Neither the server nor `xcrun xcodeproj`, which
+    reaches only a folder's direct children, writes one; unattended,
+    edit `membership-exceptions` by hand, in the existing one's form.
+  - **The scheme and the test plans**: Xcode's scheme and test plan
+    editors. Neither the server nor `xcrun xcodeproj` edits them;
+    unattended, edit the file by hand.
+  - **By hand**, where no tool reaches. After a hand edit of
+    `project.xcproj`, let Xcode save it once before committing: set
+    any setting and unset it again, with `UpdateTargetBuildSetting` or
+    `xcrun xcodeproj setting set` and `unset`. The committed file is
+    then in Xcode's own form, and the next tool's diff holds only its
+    change.
 - **Read the project's diff after each change** (`git diff
   PracticeKit.xcodeproj`): it holds the change and nothing else. A tool
   called while Xcode reloads the file, after `xcrun xcodeproj` or an

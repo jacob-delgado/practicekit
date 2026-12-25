@@ -76,8 +76,20 @@ The reasons behind the project's settings, which its JSON can't hold.
 - **LAME is embedded** in the app's Frameworks, as the dynamic library
   `Pipeline` links, where a person can replace it (LGPL).
 - **The app icon** is rendered from `App/Artwork/AppIcon.svg` by
-  `scripts/make-app-icon.sh`. `SPARKLE_PUBLIC_KEY` is set by the release
-  workflow from the maintainer's EdDSA key; empty leaves updates off.
+  `scripts/make-app-icon.sh`.
+- **`App/Resources/Info.plist`** holds the keys with no
+  `INFOPLIST_KEY_*` setting, which the build merges into the generated
+  Info.plist. Xcode's `AddInfoPlist` rewrites the file without its
+  comments, so their reasons are here:
+  - **Sparkle's keys**: the appcast's address, and the public EdDSA key
+    from the `SPARKLE_PUBLIC_KEY` build setting, which the release
+    workflow fills from the maintainer's secret. A build without it,
+    every one but a release's, has updates turned off.
+  - **`NSAutoFillRequiresTextContentTypeForOneTimeCodeOnMac`**:
+    AutoFill's one-time-code suggestions only in a field that asks for
+    them, and none here does. A goal, a name or a note has nothing for
+    it to suggest, and its window took key focus from the field as the
+    person typed.
 - **Xcode's templates write no one's name**
   (`xcshareddata/IDETemplateMacros.plist`): an empty `FILEHEADER` leaves
   a Swift file's header a bare `//`, and an empty `FULLUSERNAME` leaves
