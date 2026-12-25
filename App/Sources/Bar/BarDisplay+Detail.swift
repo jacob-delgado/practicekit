@@ -100,8 +100,8 @@ extension BarDisplay {
     /// or unable to play and what to do, in the page's buttons' words. The
     /// bar has a song only from a player on screen, which outside a
     /// session is the song's page, open above it; in a session the line
-    /// is the step's clock. In fewer whole words where it doesn't fit;
-    /// VoiceOver hears it whole.
+    /// is the step's clock. In fewer whole words where it doesn't fit,
+    /// each shorter form heard as the whole sentence, as the position is.
     @ViewBuilder
     private func notPlayable(_ player: PlayerModel) -> some View {
         switch player.phase {
@@ -109,26 +109,23 @@ extension BarDisplay {
             let whole: LocalizedStringKey = "Can't play: try again, or import it again."
             ViewThatFits(in: .horizontal) {
                 Text(whole)
-                Text("Can't play: try again.")
-                Text("Can't play.")
+                Text("Can't play: try again.").accessibilityLabel(Text(whole))
+                Text("Can't play.").accessibilityLabel(Text(whole))
             }
-            .accessibilityLabel(Text(whole))
         case .failed(.soundUnavailable):
             let whole: LocalizedStringKey = "Can't play: check Sound settings."
             ViewThatFits(in: .horizontal) {
                 Text(whole)
-                Text("Can't play.")
+                Text("Can't play.").accessibilityLabel(Text(whole))
             }
-            .accessibilityLabel(Text(whole))
         case .loading, .ready:
             // Ready comes with the song's length, so only a song loading
             // is here.
             let whole: LocalizedStringKey = "Loading the song…"
             ViewThatFits(in: .horizontal) {
                 Text(whole)
-                Text("Loading…")
+                Text("Loading…").accessibilityLabel(Text(whole))
             }
-            .accessibilityLabel(Text(whole))
         }
     }
 
