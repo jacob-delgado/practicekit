@@ -55,6 +55,19 @@ public struct SessionRun: Equatable, Sendable {
         /// The step on now works on what its plan says, not a part found
         /// or chosen for it.
         case takesNoPart
+        /// What the step's run is played to counts in: none of the run
+        /// can have been played yet.
+        case countingIn
+    }
+
+    /// Whether what the step's run is played to, its song or the click,
+    /// counts in as Clean or Miss is pressed: Play's or Record's bars
+    /// before the song comes in, or the click's first bar.
+    public enum CountIn: Equatable, Sendable {
+        /// Counting in: none of the run can have been played yet.
+        case underWay
+        /// Past its count-in, or none: the run can have been played.
+        case notUnderWay
     }
 
     /// The steps, in order.
@@ -113,6 +126,12 @@ public struct SessionRun: Equatable, Sendable {
     /// them, whose coach takes more.
     public var canRecordRep: Bool {
         isRunning && step.kind.countsReps && !coach.isDone && runThrough?.isAsking != true
+    }
+    /// Whether a rep marked now is counted, what the step's run is played
+    /// to standing at `countIn`: as ``canRecordRep`` says, and not while
+    /// it counts in.
+    public func canRecordRep(countIn: CountIn) -> Bool {
+        canRecordRep && countIn == .notUnderWay
     }
     /// The step on now's run through, when it is a review.
     public var runThrough: RunThrough? { runThroughs[index] }
@@ -256,12 +275,16 @@ public struct SessionRun: Equatable, Sendable {
 
     /// Counts a rep in the step on now, played over `played` of the song
     /// when it says. A review's run through, marked so, played
-    /// `runningThrough`, which it must say.
+    /// `runningThrough`, which it must say. Refused while what the run is
+    /// played to counts in (`countIn`), as none of it can have been
+    /// played: a pedal pressed early marks nothing.
     @discardableResult
     public mutating func record(
-        _ rep: Rep, over played: PlayedStretch? = nil, runningThrough: RunThrough.Played? = nil
+        _ rep: Rep, over played: PlayedStretch? = nil, runningThrough: RunThrough.Played? = nil,
+        countIn: CountIn = .notUnderWay
     ) throws(Failure) -> RepCoach.Recorded {
         guard isRunning else { throw isEnded ? .ended : .notRunning }
+        guard countIn == .notUnderWay else { throw .countingIn }
         if runThrough?.isAsking == true { throw .asking }
         if runThrough?.phase == .awaitingRun, runningThrough == nil { throw .runThroughUnsaid }
         guard step.kind.countsReps, let recorded = coaches[index].record(rep, over: played) else {

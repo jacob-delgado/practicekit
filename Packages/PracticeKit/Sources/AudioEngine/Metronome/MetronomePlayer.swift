@@ -123,6 +123,11 @@ public final class MetronomePlayer {
         return isRunning && value >= 0 ? value : nil
     }
 
+    /// Whether it is counting in, as the latest block left it: in the
+    /// count-in bars it started with, up to the first beat after them
+    /// (``ClickTrack/isCountingIn``); never while stopped.
+    public var isCountingIn: Bool { isRunning && shared.countingIn.load(ordering: .relaxed) }
+
     /// Renders `frames` of the left channel without a sound device, for tests.
     public func renderOffline(frames: Int) throws -> [Float] {
         let format = engine.manualRenderingFormat
@@ -152,13 +157,14 @@ struct MetronomeControl: Sendable {
     var generation = 0
 }
 
-/// What the main actor and the audio thread share. `control` and `beat` are
-/// synchronized; `track`, `lastControl` and `sounds` are touched only by the
-/// audio thread after initialization, which is why the `@unchecked Sendable`
-/// is sound.
+/// What the main actor and the audio thread share. `control`, `beat` and
+/// `countingIn` are synchronized; `track`, `lastControl` and `sounds` are
+/// touched only by the audio thread after initialization, which is why the
+/// `@unchecked Sendable` is sound.
 private final class MetronomeShared: @unchecked Sendable {
     let control = Mutex(MetronomeControl())
     let beat = Atomic<Int>(-1)
+    let countingIn = Atomic<Bool>(false)
     /// Set once from the main actor; read by reference on the audio thread.
     let spoken = Mutex<SpokenWords?>(nil)
     private let sounds: ClickSounds
@@ -186,6 +192,7 @@ private final class MetronomeShared: @unchecked Sendable {
             if lastControl.isRunning {
                 track.render(into: output)
                 beat.store(track.lastBeat.beat, ordering: .relaxed)
+                countingIn.store(track.isCountingIn, ordering: .relaxed)
             }
             right.update(from: left, count: frames)
             return noErr

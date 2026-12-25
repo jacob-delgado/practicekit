@@ -22,6 +22,8 @@ final class PreviewStepPlayer: StepPlayer {
 
     func takePlayed() -> PlayedSinceLastRun? { nil }
     func forgetPlayed() {}
+    /// It plays nothing, so counts nothing in.
+    let isCountingIn = false
     func loop(_ part: SongFocus.Part?) {}
     func partLoop(over part: SongFocus.Part) -> PartLoop {
         PartLoop(over: part, barSeconds: 2, songSeconds: nil)

@@ -134,6 +134,8 @@ extension PlayerModel: StepPlayer {
 
     func forgetPlayed() { playedSinceRun = nil }
 
+    var isCountingIn: Bool { player?.isCountingIn == true }
+
     var songID: SongID { song.id }
 
     func partLoop(over part: SongFocus.Part) -> PartLoop {

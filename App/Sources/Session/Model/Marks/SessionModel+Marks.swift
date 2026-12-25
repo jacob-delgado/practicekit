@@ -14,6 +14,14 @@ extension SessionModel {
     /// them, whose song can play.
     var canRecordRep: Bool { run.canRecordRep && !stepSongBlocksRuns }
 
+    /// Whether what the step's run is played to counts in: the player
+    /// showing its song, as Play or Record count the song in, or the
+    /// click, in its first bar. No run is marked then
+    /// (``SessionRun/CountIn``).
+    var stepCountIn: SessionRun.CountIn {
+        stepPlayer?.isCountingIn == true || stepClick.isCountingIn ? .underWay : .notUnderWay
+    }
+
     /// Records a rep in the current step, however it was asked for (a
     /// button, a key or a pedal); asked how a review's missed run ended,
     /// the mark is the answer.
@@ -46,19 +54,22 @@ extension SessionModel {
     }
 
     /// Records a rep in the current step; nothing while paused or ended,
-    /// on a step that counts none, or on a song that can't play.
+    /// in a count-in, on a step that counts none, or on a song that can't
+    /// play.
     private func mark(_ rep: Rep) {
         guard !stepSongBlocksRuns else { return }
         if markFromMemory(rep) { return }
-        // Refused (paused, and pressed by a pedal, say), a run leaves what
-        // was played since the last for the next to cover.
-        guard run.canRecordRep else { return }
+        // Refused (paused, or in the count-in, and pressed by a pedal,
+        // say), a run leaves what was played since the last for the next
+        // to cover.
+        let countIn = stepCountIn
+        guard run.canRecordRep(countIn: countIn) else { return }
         let step = record.orderedSteps[run.index]
         let played = takePlayed(forRun: rep)
         let recorded: RepCoach.Recorded
         do {
             recorded = try run.record(
-                rep, over: played.covering, runningThrough: runThroughPlaying)
+                rep, over: played.covering, runningThrough: runThroughPlaying, countIn: countIn)
         } catch {
             return Self.nothingToDo(error)
         }

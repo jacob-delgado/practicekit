@@ -50,6 +50,10 @@ public struct ClickTrack: Sendable {
     /// Whether it has the spoken count's words.
     public var hasSpokenWords: Bool { spoken != nil }
 
+    /// Whether it is counting in: in its count-in bars, up to the first
+    /// beat after them, where what it counts in begins.
+    public var isCountingIn: Bool { lastBeat.bar < countIn }
+
     /// Speaks the count with `words` from the next click on, if the sound is
     /// the spoken count. Taking a reference never allocates.
     public mutating func use(_ words: SpokenWords) {

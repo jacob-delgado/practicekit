@@ -104,6 +104,10 @@ protocol StepPlayer: AnyObject {
     /// ``SessionModel/forgetPlayed(on:)``, which forgets what players
     /// closed on the step played too.
     func forgetPlayed()
+    /// Whether it counts the song in, as Play or Record does before the
+    /// song comes in: none of the run can have been played yet, so no
+    /// run is marked (``SessionRun/CountIn``).
+    var isCountingIn: Bool { get }
     /// The song it shows.
     var songID: SongID { get }
     /// The song's parts the person confirmed: where a review's run
