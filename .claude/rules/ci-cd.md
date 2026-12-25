@@ -89,10 +89,13 @@ paths:
 - **macOS jobs run on the `xcode-27` runner** (macOS 27; `macos-latest` is
   still macOS 26 with Xcode 26) and use `.github/actions/setup-macos`, which
   selects the Xcode `.xcode-version` pins and then installs mise tools; pass
-  `install_args` to install only what the job runs. The release's
-  `sign-attest` job, which holds the update signing key, selects the
-  pinned Xcode with setup-macos's first step alone, so no mise tool runs
-  beside the key. Moving `.xcode-version` to a new major means moving the
+  `install_args` to install only what the job runs. Two of the
+  release's jobs select the pinned Xcode with setup-macos's first step
+  alone, and install no mise tool: `build`, which runs only `xcodebuild`
+  and the repository's bash scripts (`Lint` does nothing in Release,
+  and the scheme's build pre-action needs only bash and git), so no
+  outside tool or cache feeds a release build; and `sign-attest`, which
+  holds the update signing key, so no mise tool runs beside it. Moving `.xcode-version` to a new major means moving the
   runner label with it. The unit job says its macOS (`sw_vers`) first,
   before checkout, and warns when it isn't 27.0.x, the image's OS today,
   whose SwiftData shows the journal's 27.0.x rules; 27.1 and 27.2 are
