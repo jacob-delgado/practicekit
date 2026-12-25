@@ -20,7 +20,7 @@ struct CoachMarkRow: View {
         case .markARun, .answerKeptGoing:
             VStack(alignment: .leading, spacing: 8) {
                 if !model.asksForRuns, stage.keys == .markARun {
-                    Text("No runs count until \(model.stepSongName ?? "the song") can play.")
+                    Text("No runs count while \(model.stepSongName ?? "the song") can't play.")
                         .fixedSize(horizontal: false, vertical: true)
                 } else if let cleanMeans = stage.cleanMeans(of: model.practiceStep) {
                     Text(cleanMeans).fixedSize(horizontal: false, vertical: true)

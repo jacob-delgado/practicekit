@@ -87,7 +87,7 @@ final class SessionBarUITests: UITestCase {
         XCTAssertTrue(withTheClick.appears(within: 10), "the song can't play")
         XCTAssertFalse(count.exists, "no count on the bar while the song can't play")
         XCTAssertFalse(dots.exists, "no count in the coach while the song can't play")
-        let why = app.staticTexts["No runs count until Song 120 can play."]
+        let why = app.staticTexts["No runs count while Song 120 can't play."]
         XCTAssertTrue(why.exists, "why Clean and Miss take no runs")
 
         // Act: played with the click instead
