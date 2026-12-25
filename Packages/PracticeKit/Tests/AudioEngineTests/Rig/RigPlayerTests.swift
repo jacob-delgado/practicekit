@@ -63,3 +63,43 @@ struct RigPlayerTests {
         #expect(!rig.isRunning)
     }
 }
+
+/// What the engine refuses as the rig is wired: said, never a crash.
+@MainActor
+struct RigPlayerRefusalTests {
+    private static let rate = 48_000.0
+
+    private static func engineWithNoDevice() throws -> AVAudioEngine {
+        let engine = AVAudioEngine()
+        let format = try #require(AVAudioFormat(standardFormatWithSampleRate: rate, channels: 1))
+        try engine.enableManualRenderingMode(.offline, format: format, maximumFrameCount: 512)
+        let fed = engine.inputNode.setManualRenderingInputPCMFormat(format) { _ in nil }
+        try #require(fed)
+        return engine
+    }
+
+    @Test func aLooperTheEngineWontTapStopsTheRigUntilItStartsAgain() throws {
+        // Arrange: playing, the rig's last unit, the room, tapped already,
+        // so the looper's tap after the rig is refused
+        let engine = try Self.engineWithNoDevice()
+        let rig = RigPlayer(engine: engine)
+        try rig.start()
+        let room = try #require(engine.attachedNodes.first { $0 is AVAudioUnitReverb })
+        try room.installAudioTap(onBus: 0, bufferSize: 4_800, format: nil) { _, _ in }
+
+        // Act: the looper put in, recording through the rig
+        let looper = RigLooper(sampleRate: Self.rate)
+        #expect(throws: (any Error).self) { try rig.attach(looper, wet: true) }
+
+        // Assert: stopped, never playing while the looper isn't heard
+        #expect(!rig.isRunning)
+
+        // Act: the tap in the way gone, the rig turned on again
+        room.removeTap(onBus: 0)
+        try rig.start()
+
+        // Assert: wired anew, the looper in it
+        #expect(rig.isRunning)
+        #expect(rig.looper === looper)
+    }
+}

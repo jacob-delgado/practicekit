@@ -16,8 +16,9 @@ public final class RigPlayer {
     private let chain = RigChain()
     private let meter = LevelMeter()
     /// The input's format the rig is connected at; nil until its first
-    /// start. Connections keep their formats as the devices change, so a
-    /// start at another format connects anew.
+    /// start, and after the engine refused a change to its connections.
+    /// Connections keep their formats as the devices change, so a start at
+    /// another format connects anew.
     private var connectedFormat: AVAudioFormat?
     private var devices: DeviceChangeObserver?
 
@@ -74,14 +75,15 @@ public final class RigPlayer {
             == Int32(kAudioDeviceTransportTypeBuiltIn)
     }
 
-    /// Starts playing the input through the rig.
+    /// Starts playing the input through the rig. Throws when there is no
+    /// input, the engine refuses a connection or it can't start.
     public func start() throws {
         guard !isRunning else { return }
         let input = engine.inputNode
         let format = input.outputFormat(forBus: 0)
         guard format.channelCount > 0, format.sampleRate > 0 else { throw Failure.noInput }
         if format != connectedFormat {
-            connect(input, at: format)
+            try connect(input, at: format)
         } else {
             // Started again with a looper paused in it, as the amp comes back
             // on: the input and the output start apart, so the guitar is
@@ -100,17 +102,35 @@ public final class RigPlayer {
     }
 
     /// Connects `input` through the rig to the output, with its meter, at
-    /// `format`: at the first start, and after the devices changed to
-    /// another format. A looper attached before captures from here on.
-    private func connect(_ input: AVAudioInputNode, at format: AVAudioFormat) {
-        chain.connect(from: input, to: engine.mainMixerNode, in: engine, format: format)
+    /// `format`, and the looper in it, if any: at the first start, after
+    /// the devices changed to another format, and after the engine refused
+    /// a change. A looper attached before captures from here on. Throws,
+    /// left to be connected anew, when the engine refuses.
+    private func connect(_ input: AVAudioInputNode, at format: AVAudioFormat) throws {
+        connectedFormat = nil
+        try chain.connect(from: input, to: engine.mainMixerNode, in: engine, format: format)
         // The meter tapped at the format before, if any: one tap a bus.
         input.removeTap(onBus: 0)
-        input.installTap(onBus: 0, bufferSize: 512, format: format, block: meter.tap())
+        try input.installAudioTap(
+            onBus: 0, bufferSize: 512, format: format, tapProvider: meter.tap())
+        // A looper put in as the engine refused it plays from here on.
+        if let looperSource, !plays(looperSource) {
+            try engine.connectNode(looperSource, to: engine.mainMixerNode, format: nil)
+        }
         connectedFormat = format
         guard looper != nil else { return }
-        disconnectCapture()
-        connectCapture(wet: looperWet)
+        do {
+            try disconnectCapture()
+            try connectCapture(wet: looperWet)
+        } catch {
+            connectedFormat = nil
+            throw error
+        }
+    }
+
+    /// Whether `node` is connected to play into another.
+    private func plays(_ node: AVAudioNode) -> Bool {
+        !engine.outputConnectionPoints(for: node, outputBus: 0).isEmpty
     }
 
     /// The input's and the output's latency together, in the input's
@@ -138,63 +158,71 @@ public final class RigPlayer {
 
     /// Plays `looper` in the rig's engine, on the same clock as the guitar,
     /// recording the guitar after the rig (`wet`) or as it comes in.
-    /// Throws, and stops, when the rig was playing and can't start again.
+    /// Throws, and stops, when the engine refuses the looper or the rig
+    /// was playing and can't start again; the looper stays in, connected
+    /// anew as the rig next starts.
     public func attach(_ looper: RigLooper, wet: Bool) throws {
         try detachLooper()
-        let wasRunning = isRunning
-        engine.stop()
-        let source = looper.sourceNode()
-        engine.attach(source)
-        engine.connect(source, to: engine.mainMixerNode, format: nil)
-        looperSource = source
-        self.looper = looper
-        connectCapture(wet: wet)
-        looper.latencyFrames = latencyFrames()
-        try restart(ifRunning: wasRunning)
+        try rewire {
+            let source = looper.sourceNode()
+            engine.attach(source)
+            looperSource = source
+            self.looper = looper
+            try engine.connectNode(source, to: engine.mainMixerNode, format: nil)
+            try connectCapture(wet: wet)
+            looper.latencyFrames = latencyFrames()
+        }
     }
 
     /// Records the guitar after the rig (`wet`) or as it comes in.
-    /// Throws, and stops, when the rig was playing and can't start again.
+    /// Throws, and stops, when the engine refuses the change or the rig
+    /// was playing and can't start again; connected anew as it next starts.
     public func captureLooper(wet: Bool) throws {
         guard looper != nil else { return }
-        let wasRunning = isRunning
-        engine.stop()
-        disconnectCapture()
-        connectCapture(wet: wet)
-        try restart(ifRunning: wasRunning)
+        try rewire {
+            try disconnectCapture()
+            try connectCapture(wet: wet)
+        }
     }
 
     /// Stops the looper and takes it out of the engine, telling it its
     /// clock stopped: put in again, it keeps an overdub it was recording
     /// as the rig played, as a hardware looper's Stop does, and leaves out
-    /// one armed, or one the rig's stop cut. Throws, and stops, when the
-    /// rig was playing and can't start again.
+    /// one armed, or one the rig's stop cut. Out, whatever fails after:
+    /// throws, and stops, when the engine refuses the guitar back into the
+    /// rig or the rig was playing and can't start again.
     public func detachLooper() throws {
         guard let source = looperSource else { return }
         let wasRunning = isRunning
-        engine.stop()
-        disconnectCapture()
-        engine.detach(source)
-        if wasRunning { looper?.takenOut() } else { looper?.rigStopped() }
-        looperSource = nil
-        looper = nil
-        try restart(ifRunning: wasRunning)
+        try rewire {
+            let capturedDry = removeCapture()
+            engine.detach(source)
+            if wasRunning { looper?.takenOut() } else { looper?.rigStopped() }
+            looperSource = nil
+            looper = nil
+            if capturedDry { try reconnectInput() }
+        }
     }
 
-    /// Starts the engine again after it was rewired, if it was running. One
-    /// that can't start (its sound device gone) leaves the rig stopped, so it
-    /// never says it plays while nothing is heard.
-    private func restart(ifRunning wasRunning: Bool) throws {
-        guard wasRunning else { return }
+    /// Makes `change` to the engine's connections, which it is stopped for,
+    /// then starts it again if the rig was playing. A change the engine
+    /// refuses, or a start that fails (its sound device gone), leaves the
+    /// rig stopped, so it never says it plays while nothing is heard, and
+    /// connected anew as it next starts, whatever the change left.
+    private func rewire(_ change: () throws -> Void) throws {
+        let wasRunning = isRunning
+        engine.stop()
         do {
-            try engine.start()
+            try change()
+            if wasRunning { try engine.start() }
         } catch {
+            connectedFormat = nil
             stop()
             throw error
         }
     }
 
-    private func connectCapture(wet: Bool) {
+    private func connectCapture(wet: Bool) throws {
         looperWet = wet
         // Before the first start the rig's units aren't in the engine yet;
         // start() connects the capture then.
@@ -204,34 +232,49 @@ public final class RigPlayer {
         let format = input.outputFormat(forBus: 0)
         guard format.channelCount > 0, let first = chain.units.first else { return }
         if wet, let last = chain.units.last {
-            last.installTap(onBus: 0, bufferSize: 512, format: nil, block: looper.tapBlock())
+            try last.installAudioTap(
+                onBus: 0, bufferSize: 512, format: nil, tapProvider: looper.tapBlock())
             looperTapped = true
         } else {
             let sink = looper.sinkNode()
             engine.attach(sink)
-            engine.connect(
+            // Kept first, so a refused connection is taken out with it.
+            looperSink = sink
+            try engine.connectNode(
                 input,
                 to: [
                     AVAudioConnectionPoint(node: first, bus: 0),
                     AVAudioConnectionPoint(node: sink, bus: 0),
                 ], fromBus: 0, format: format)
-            looperSink = sink
         }
     }
 
-    private func disconnectCapture() {
+    /// Takes the looper's capture out, and the input back to the rig
+    /// alone. Throws when the engine refuses the input back.
+    private func disconnectCapture() throws {
+        if removeCapture() { try reconnectInput() }
+    }
+
+    /// Takes the looper's capture out of the engine; true when it captured
+    /// the input as it comes in, which leaves the input to be connected to
+    /// the rig alone again.
+    private func removeCapture() -> Bool {
         if looperTapped {
             chain.units.last?.removeTap(onBus: 0)
             looperTapped = false
         }
-        if let sink = looperSink {
-            engine.detach(sink)
-            looperSink = nil
-            if let first = chain.units.first {
-                let format = engine.inputNode.outputFormat(forBus: 0)
-                engine.connect(engine.inputNode, to: first, format: format)
-            }
-        }
+        guard let sink = looperSink else { return false }
+        engine.detach(sink)
+        looperSink = nil
+        return true
+    }
+
+    /// Connects the input to the rig's first unit alone, as after a dry
+    /// capture fanned it out to the looper too.
+    private func reconnectInput() throws {
+        guard let first = chain.units.first else { return }
+        let format = engine.inputNode.outputFormat(forBus: 0)
+        try engine.connectNode(engine.inputNode, to: first, format: format)
     }
 
     /// Stops the input and the rig, and tells the looper in it, if any,
@@ -246,11 +289,13 @@ public final class RigPlayer {
     }
 
     private static func requestLowLatency(_ engine: AVAudioEngine) {
-        guard let unit = engine.outputNode.audioUnit else { return }
-        var frames = MetronomePlayer.lowLatencyFrames
-        _ = AudioUnitSetProperty(
-            unit, kAudioDevicePropertyBufferFrameSize, kAudioUnitScope_Global, 0, &frames,
-            UInt32(MemoryLayout<UInt32>.size))
+        engine.outputNode.withAudioUnit { unit in
+            guard let unit = copy unit else { return }
+            var frames = MetronomePlayer.lowLatencyFrames
+            _ = AudioUnitSetProperty(
+                unit, kAudioDevicePropertyBufferFrameSize, kAudioUnitScope_Global, 0, &frames,
+                UInt32(MemoryLayout<UInt32>.size))
+        }
     }
 }
 
@@ -263,12 +308,16 @@ private final class LevelMeter: Sendable {
 
     func reset() { level.store(0, ordering: .relaxed) }
 
-    /// The tap: each block's peak.
-    func tap() -> AVAudioNodeTapBlock {
+    /// The tap: each block's peak, of the first channel.
+    func tap() -> @Sendable (AVReadOnlyAudioPCMBuffer, AVAudioTime) -> Void {
         { [self] buffer, _ in
-            guard let samples = buffer.floatChannelData?[0] else { return }
+            guard case .float(let samples) = buffer.channelData(0) else { return }
+            // Interleaved, the first channel's span holds every channel.
+            let stride = max(buffer.stride, 1)
             var peak: Float = 0
-            for frame in 0..<Int(buffer.frameLength) { peak = max(peak, abs(samples[frame])) }
+            for frame in 0..<min(buffer.frameLength, samples.count / stride) {
+                peak = max(peak, abs(samples[frame * stride]))
+            }
             level.store(min(peak, 1).bitPattern, ordering: .relaxed)
         }
     }

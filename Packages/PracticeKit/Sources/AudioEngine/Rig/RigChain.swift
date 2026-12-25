@@ -38,17 +38,19 @@ public final class RigChain {
     /// Attaches the units to `engine`, if they aren't, and connects
     /// `source` through them to `destination`, breaking the connections
     /// made before: again, at another format, as the devices change.
+    /// Throws when the engine refuses a connection, as for a source or a
+    /// destination it doesn't hold.
     public func connect(
         from source: AVAudioNode, to destination: AVAudioNode, in engine: AVAudioEngine,
         format: AVAudioFormat
-    ) {
+    ) throws {
         for unit in units where unit.engine == nil { engine.attach(unit) }
         var previous = source
         for unit in units {
-            engine.connect(previous, to: unit, format: format)
+            try engine.connectNode(previous, to: unit, format: format)
             previous = unit
         }
-        engine.connect(previous, to: destination, format: format)
+        try engine.connectNode(previous, to: destination, format: format)
     }
 
     /// Sets every unit from `rig`.
@@ -81,14 +83,17 @@ public final class RigChain {
 
     private func applyGate(_ settings: Rig.Gate) {
         gate.bypass = !settings.isOn
-        guard let unit = gate.auAudioUnit.parameterTree else { return }
-        // Below the threshold the expander shuts the sound off; 0 to 10 is
-        // -80 dB (only true silence) to -30 dB (quiet playing too).
-        unit.parameter(withAddress: AUParameterAddress(kDynamicsProcessorParam_ExpansionThreshold))?
-            .value =
-            AUValue(-80 + settings.threshold * 5)
-        unit.parameter(withAddress: AUParameterAddress(kDynamicsProcessorParam_ExpansionRatio))?
-            .value = 50
+        gate.withAUAudioUnit { unit in
+            guard let parameters = unit.parameterTree else { return }
+            // Below the threshold the expander shuts the sound off; 0 to 10
+            // is -80 dB (only true silence) to -30 dB (quiet playing too).
+            parameters.parameter(
+                withAddress: AUParameterAddress(kDynamicsProcessorParam_ExpansionThreshold))?
+                .value = AUValue(-80 + settings.threshold * 5)
+            parameters.parameter(
+                withAddress: AUParameterAddress(kDynamicsProcessorParam_ExpansionRatio))?
+                .value = 50
+        }
     }
 
     private func applyAmpTone(_ amp: Rig.Amp) {
