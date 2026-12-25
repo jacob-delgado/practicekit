@@ -1,6 +1,8 @@
+import Audio
 import Foundation
 import Library
 import Pipeline
+import PracticeVocabulary
 import Testing
 
 /// Tracks made again replace a song's own only once whole and named by
@@ -198,5 +200,93 @@ struct ImportStagingTests {
 
         // Assert: the mixes, as they were, still made from the tracks
         #expect(FileManager.default.fileExists(atPath: mix.path(percentEncoded: false)))
+    }
+
+    /// Two windows separating one song again at once replace its tracks
+    /// one after the other, as each window imports apart: neither deletes,
+    /// as the old, the tracks the other moved in, so the song plays the
+    /// tracks the journal names. The first window's replacement is held
+    /// open once its tracks are in, as on a slow disk, while the second's
+    /// separation ends.
+    @Test func twoWindowsSeparatingASongAgainAtOnceLeaveItTracksThatPlay() async throws {
+        // Arrange: a song in the library, and two windows to separate it
+        // again
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let source = try workspace.writeSong(named: "Song.wav")
+        let song = try await SongImporter(
+            library: workspace.library, songs: workspace.songs, separator: FakeSeparator()
+        ).importSong(from: source).folder
+        let windows = TwoWindows(song: song)
+        workspace.songs.onStep = { step in
+            if step == .updateFound { windows.tracksNamed() }
+        }
+        let first = SongImporter(
+            library: workspace.library, songs: workspace.songs, separator: FakeSeparator(),
+            moveItem: windows.movingTheFirstWindowsTracks)
+        let second = SongImporter(
+            library: workspace.library, songs: workspace.songs,
+            separator: windows.separatingOnceTheFirstsTracksAreIn)
+
+        // Act
+        async let firstSaved = first.importSong(from: source)
+        async let secondSaved = second.importSong(from: source)
+        _ = try await (firstSaved, secondSaved)
+
+        // Assert: the tracks the journal names, alone in the song
+        let named = try #require(workspace.songs.ready.first?.value.stemsID)
+        #expect(SongFolder.stemsFolders(in: song).map(\.lastPathComponent) == ["stems-\(named)"])
+        #expect(try workspace.listed().first?.isPlayable == true)
+    }
+}
+
+/// Two windows separating the song in `song` again at once: the first
+/// window's new tracks, once moved into the song, wait there until the
+/// journal names tracks, as the second window's would be, or two seconds,
+/// as on a slow disk; the second's separation ends once the first's
+/// tracks are in.
+private final class TwoWindows: Sendable {
+    private let song: URL
+    private let firstsTracksIn = AsyncStream<Void>.makeStream()
+    private let named = DispatchSemaphore(value: 0)
+
+    init(song: URL) {
+        self.song = song
+    }
+
+    /// Moves as the file system does; the first window's new tracks, once
+    /// in the song, wait for tracks to be named, two seconds at most.
+    func movingTheFirstWindowsTracks(_ source: URL, to destination: URL) throws {
+        try FileManager.default.moveItem(at: source, to: destination)
+        let folder = destination.deletingLastPathComponent().standardizedFileURL
+        guard folder == song.standardizedFileURL else { return }
+        firstsTracksIn.continuation.yield()
+        _ = named.wait(timeout: .now() + .seconds(2))
+    }
+
+    /// The journal named a song's new tracks.
+    func tracksNamed() {
+        named.signal()
+    }
+
+    /// Separates as ``FakeSeparator`` does, once the first window's tracks
+    /// are in the song.
+    var separatingOnceTheFirstsTracksAreIn: some StemSeparating {
+        SeparatesAfter(firstsTracksIn.stream)
+    }
+
+    private struct SeparatesAfter: StemSeparating {
+        let event: AsyncStream<Void>
+
+        init(_ event: AsyncStream<Void>) {
+            self.event = event
+        }
+
+        func separate(
+            _ audio: AudioSamples, progress: @escaping @Sendable (Double) -> Void
+        ) async throws -> [Stem: AudioSamples] {
+            for await _ in event { break }
+            return try await FakeSeparator().separate(audio, progress: progress)
+        }
     }
 }
