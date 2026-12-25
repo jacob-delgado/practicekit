@@ -280,6 +280,49 @@ struct ImportStagingTests {
         let named = try #require(workspace.songs.ready.first?.value.stemsID)
         #expect(SongFolder.stemsFolders(in: song).map(\.lastPathComponent) == ["stems-\(named)"])
     }
+
+    /// An import whose new tracks failed to move in puts the song's mixes
+    /// back and settles its working folder before the next window takes
+    /// its turn at the song: never after, when its note of the mixes it
+    /// put aside would lead it to the next's, and put them back as made.
+    @Test func aFailedReplacementIsSettledBeforeTheNextReplacesTheSong() async throws {
+        // Arrange: a song with a mix, a first window whose new tracks fail
+        // to move in, and a second waiting its turn
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let source = try workspace.writeSong(named: "Song.wav")
+        let song = try await SongImporter(
+            library: workspace.library, songs: workspace.songs, separator: FakeSeparator()
+        ).importSong(from: source).folder
+        let mixes = SongFolder.mixes(in: song)
+        try FileManager.default.createDirectory(at: mixes, withIntermediateDirectories: true)
+        try Data().write(to: mixes.appending(path: "Song - no guitar.m4a"))
+        let windows = AFailedMoveThenAnother(song: song)
+        workspace.songs.onStep = { step in
+            if step == .abandon { windows.forgetting() }
+        }
+        let trash = FakeTrash(in: workspace)
+        let first = SongImporter(
+            library: workspace.library, songs: workspace.songs, separator: FakeSeparator(),
+            moveItem: windows.movingAllButTheFirstsTracks)
+        let second = SongImporter(
+            library: workspace.library, songs: workspace.songs,
+            separator: windows.separatingOnceTheFirstHasItsTurn,
+            moveItem: windows.movingTheSecondsMixesAside, trashItem: trash.trash)
+
+        // Act
+        let failed = Task { try await first.importSong(from: source) }
+        let replaced = Task {
+            try await second.importSong(from: source, stemSaved: windows.secondWrote)
+        }
+        _ = await failed.result
+        windows.firstHasEnded()
+        _ = try await replaced.value
+
+        // Assert: made from the old tracks, so in the Trash, not kept as made
+        #expect(trash.holds("Earlier mixes of Song/Song - no guitar.m4a"))
+        #expect(!FileManager.default.fileExists(atPath: mixes.path(percentEncoded: false)))
+    }
 }
 
 /// Two windows separating the song in `song` again at once: the first
@@ -330,19 +373,88 @@ private final class TwoWindows: Sendable {
     var separatingOnceTheFirstsTracksAreIn: some StemSeparating {
         SeparatesAfter(firstsTracksIn.stream)
     }
+}
 
-    private struct SeparatesAfter: StemSeparating {
-        let event: AsyncStream<Void>
+/// Two windows separating the song in `song` again, one after the other:
+/// the first's new tracks fail to move in once the second's are written,
+/// so it puts the song's mixes back. Its working folder is settled once
+/// the second has put the mixes aside again, if it can be, and the
+/// second's replacement waits for the first to end.
+private final class AFailedMoveThenAnother: Sendable {
+    private let song: URL
+    private let firstsTurn = AsyncStream<Void>.makeStream()
+    private let secondsStemsWritten = DispatchSemaphore(value: 0)
+    private let stemsWritten = Atomic<Int>(0)
+    private let secondsMixesAside = DispatchSemaphore(value: 0)
+    private let firstEnded = DispatchSemaphore(value: 0)
+    private let firstSettling = Atomic<Bool>(true)
 
-        init(_ event: AsyncStream<Void>) {
-            self.event = event
-        }
+    init(song: URL) {
+        self.song = song
+    }
 
-        func separate(
-            _ audio: AudioSamples, progress: @escaping @Sendable (Double) -> Void
-        ) async throws -> [Stem: AudioSamples] {
-            for await _ in event { break }
-            return try await FakeSeparator().separate(audio, progress: progress)
-        }
+    /// Moves as the file system does, but the first window's new tracks,
+    /// once the second's are written, fail to move into the song.
+    func movingAllButTheFirstsTracks(_ source: URL, to destination: URL) throws {
+        guard
+            destination.deletingLastPathComponent().standardizedFileURL
+                == song.standardizedFileURL,
+            source.lastPathComponent.hasPrefix("stems-")
+        else { return try FileManager.default.moveItem(at: source, to: destination) }
+        firstsTurn.continuation.yield()
+        _ = secondsStemsWritten.wait(timeout: .now() + .seconds(5))
+        throw CocoaError(.fileWriteUnknown)
+    }
+
+    /// Separates as ``FakeSeparator`` does, once the first window has the
+    /// song's turn.
+    var separatingOnceTheFirstHasItsTurn: some StemSeparating {
+        SeparatesAfter(firstsTurn.stream)
+    }
+
+    /// The second window wrote one of its tracks.
+    func secondWrote(_ stem: Stem) {
+        let written = stemsWritten.add(1, ordering: .sequentiallyConsistent).newValue
+        if written == Stem.allCases.count { secondsStemsWritten.signal() }
+    }
+
+    /// The first window settles its working folder, the journal first
+    /// forgetting the song it began there, which it began as no new
+    /// song: as the second puts the mixes aside, or two seconds on.
+    func forgetting() {
+        guard firstSettling.exchange(false, ordering: .sequentiallyConsistent) else { return }
+        _ = secondsMixesAside.wait(timeout: .now() + .seconds(2))
+    }
+
+    /// Moves as the file system does; once the second window's moved the
+    /// song's mixes aside, it waits for the first to end, five seconds at
+    /// most.
+    func movingTheSecondsMixesAside(_ source: URL, to destination: URL) throws {
+        try FileManager.default.moveItem(at: source, to: destination)
+        guard source.standardizedFileURL == SongFolder.mixes(in: song).standardizedFileURL
+        else { return }
+        secondsMixesAside.signal()
+        _ = firstEnded.wait(timeout: .now() + .seconds(5))
+    }
+
+    /// The first window's import ended.
+    func firstHasEnded() {
+        firstEnded.signal()
+    }
+}
+
+/// Separates as ``FakeSeparator`` does, once `event` comes.
+private struct SeparatesAfter: StemSeparating {
+    let event: AsyncStream<Void>
+
+    init(_ event: AsyncStream<Void>) {
+        self.event = event
+    }
+
+    func separate(
+        _ audio: AudioSamples, progress: @escaping @Sendable (Double) -> Void
+    ) async throws -> [Stem: AudioSamples] {
+        for await _ in event { break }
+        return try await FakeSeparator().separate(audio, progress: progress)
     }
 }

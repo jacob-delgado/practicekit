@@ -281,10 +281,12 @@ public struct SongImporter: Sendable {
 
     /// Saves the song at `place`, its tracks `stems` and what was found of
     /// its `recording`, unless the library, or the song the import began
-    /// on (`held`), went as it was imported. A new song is assembled whole
-    /// out of sight, begun in the journal, moved in last, and finished.
-    /// The working folder is cleared however it went: a new song begun
-    /// whose folder never moved in is forgotten then.
+    /// on (`held`), went as it was imported. The working folder is
+    /// cleared however it went: a new song begun whose folder never moved
+    /// in is forgotten then. A song's tracks are replaced in its turn
+    /// (``SongReplacements``), the working folder cleared in it too, as it
+    /// may note the song's mixes put aside, which the next replacement
+    /// puts aside again.
     private func save(
         _ stems: [Stem: AudioSamples], of recording: Recording, at place: SongPlace,
         held: HeldPlaces, stemSaved: (Stem) -> Void
@@ -292,59 +294,90 @@ public struct SongImporter: Sendable {
         try held.checkStillThere(trashHolds: trashHolds)
         let staging = ImportStaging(
             in: library, songs: songs, launch: launch, move: moveItem, trash: trashItem)
-        return try await staging.cleared {
-            let id = place.song ?? SongID()
-            let staged = try staging.song(id)
-            let stemsID = UUID()
-            let gain = try StemWriter.write(
-                stems, to: SongFolder.stems(stemsID, in: staged), written: stemSaved)
-            guard case .new(let title) = place else {
-                let found = recording.found(id, titled: held.title, stemsID: stemsID)
-                return try await save(
-                    StemFiles(in: SongFolder.stems(stemsID, in: staged), storedGain: gain),
-                    found: found, beside: recording, held: held, staging: staging)
+        switch place {
+        case .new(let title):
+            return try await staging.cleared {
+                let written = try write(stems, of: SongID(), in: staging, stemSaved: stemSaved)
+                return try await saveNew(
+                    written, titled: title, of: recording, held: held, staging: staging)
             }
-            if let artwork = recording.artwork {
-                try CoverArt.save(artwork, in: staged)
+        case .imported(let song), .withoutTracks(let song):
+            return try await SongReplacements.shared.oneAtATime(replacing: song) {
+                try await staging.cleared {
+                    let written = try write(stems, of: song, in: staging, stemSaved: stemSaved)
+                    return try await replace(
+                        recording.found(song, titled: held.title, stemsID: written.stemsID),
+                        with: written.files, beside: recording, held: held, staging: staging)
+                }
             }
-            try held.checkStillThere(trashHolds: trashHolds)
-            try await songs.begin(recording.found(id, titled: title, stemsID: stemsID))
-            let folder = try staging.moveIn(staged)
-            let placed = SavedSong(
-                folder: folder, title: title,
-                stems: StemFiles(in: SongFolder.stems(stemsID, in: folder), storedGain: gain))
-            do {
-                try await songs.finish(id)
-            } catch {
-                // In the library, unlisted until a scan finds its folder.
-                throw Failure.tracksInWithout(.details, song: placed)
-            }
-            return placed
         }
+    }
+
+    /// Tracks written in an import's working folder, in the song's folder
+    /// there, as a folder of their own.
+    private struct WrittenStems {
+        /// The song's ID.
+        let song: SongID
+        /// The song's folder in the working folder.
+        let folder: URL
+        /// The tracks' folder's ID.
+        let stemsID: UUID
+        /// The tracks.
+        let files: StemFiles
+    }
+
+    /// Writes `stems` into `staging`'s folder for the song `id`, as new
+    /// tracks, telling `stemSaved` of each.
+    private func write(
+        _ stems: [Stem: AudioSamples], of id: SongID, in staging: ImportStaging,
+        stemSaved: (Stem) -> Void
+    ) throws -> WrittenStems {
+        let song = try staging.song(id)
+        let stemsID = UUID()
+        let stemsFolder = SongFolder.stems(stemsID, in: song)
+        let gain = try StemWriter.write(stems, to: stemsFolder, written: stemSaved)
+        return WrittenStems(
+            song: id, folder: song, stemsID: stemsID,
+            files: StemFiles(in: stemsFolder, storedGain: gain))
+    }
+
+    /// Saves a new song, `title`, its tracks `written`, assembled whole out
+    /// of sight with its `recording`'s cover, begun in the journal, moved
+    /// in last, and finished.
+    private func saveNew(
+        _ written: WrittenStems, titled title: String, of recording: Recording,
+        held: HeldPlaces, staging: ImportStaging
+    ) async throws -> SavedSong {
+        if let artwork = recording.artwork {
+            try CoverArt.save(artwork, in: written.folder)
+        }
+        try held.checkStillThere(trashHolds: trashHolds)
+        try await songs.begin(
+            recording.found(written.song, titled: title, stemsID: written.stemsID))
+        let folder = try staging.moveIn(written.folder)
+        let placed = SavedSong(
+            folder: folder, title: title,
+            stems: StemFiles(
+                in: SongFolder.stems(written.stemsID, in: folder),
+                storedGain: written.files.storedGain))
+        do {
+            try await songs.finish(written.song)
+        } catch {
+            // In the library, unlisted until a scan finds its folder.
+            throw Failure.tracksInWithout(.details, song: placed)
+        }
+        return placed
     }
 
     /// Moves the tracks `newStems` into the song `found` names, beside its
     /// own, and names them in the journal with what else was `found`, then
-    /// saves what goes `beside` them, unless the library, or
-    /// the song (`held`), went as they were written. The old tracks are
-    /// deleted once the journal names the new; should it not, the new go.
-    /// Once they are in, the artwork is tried, and said apart should it
-    /// not be saved (``Failure/tracksInWithout(_:song:)``), as the song
-    /// has changed. Another window replacing the song's tracks finishes
-    /// first (``SongReplacements``).
-    private func save(
-        _ newStems: StemFiles, found: FoundSong, beside recording: Recording, held: HeldPlaces,
-        staging: ImportStaging
-    ) async throws -> SavedSong {
-        try await SongReplacements.shared.oneAtATime(replacing: found.id) {
-            try await replace(
-                found, with: newStems, beside: recording, held: held, staging: staging)
-        }
-    }
-
-    /// Replaces the tracks of the song `found` names with `newStems`, as
-    /// ``save(_:found:beside:held:staging:)`` does, no other import
-    /// replacing them meanwhile.
+    /// saves what goes `beside` them, unless the library, or the song
+    /// (`held`), went as they were written. The old tracks are deleted
+    /// once the journal names the new; should it not, the new go. Once
+    /// they are in, the artwork is tried, and said apart should it not be
+    /// saved (``Failure/tracksInWithout(_:song:)``), as the song has
+    /// changed. Run in the song's turn, no other import replacing its
+    /// tracks meanwhile.
     private func replace(
         _ found: FoundSong, with newStems: StemFiles, beside recording: Recording,
         held: HeldPlaces, staging: ImportStaging
