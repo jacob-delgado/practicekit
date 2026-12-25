@@ -66,9 +66,9 @@ struct KeptStepWordsTests {
         var testDescription: String { "\(kind) of \(Int(planned)) s, \(time): \(words)" }
     }
 
-    /// A step whose coach counts runs, left with none marked within a
-    /// minute, or within half its plan where that is less, paced or not,
-    /// wasn't played, as Session Saved says of a cold run not played:
+    /// A step whose coach counts runs that took little with none marked,
+    /// under a minute or under half its plan where that is less, paced or
+    /// not, wasn't played, as Session Saved says of a cold run not played:
     /// skipped, as for a song that couldn't play.
     @Test(arguments: [
         NothingMarked(kind: .warmUp, time: .atMost(0), words: "not played"),
@@ -126,11 +126,11 @@ struct KeptStepWordsTests {
         #expect(line == step.words)
     }
 
-    /// A listen or a break left within a minute, or within half its plan
-    /// where that is less, paced or not, was skipped, as Hear it first is
-    /// when its song can't play; one left later, or whose time isn't
-    /// known, was done by being there. A one-minute Hear it first heard
-    /// for 45 seconds was heard.
+    /// A listen or a break that took little, under a minute or under half
+    /// its plan where that is less, paced or not, was skipped, as Hear it
+    /// first is when its song can't play; one that took longer, or whose
+    /// time isn't known, was done by being there. A one-minute Hear it
+    /// first heard for 45 seconds was heard.
     @Test(arguments: [
         NothingMarked(kind: .hearIt, time: .atMost(3), words: "skipped"),
         NothingMarked(kind: .rest, time: .atMost(59), words: "skipped"),
