@@ -21,7 +21,10 @@ the rules are about never leaving it half-written.
   keeps its old tracks or its new, never neither. Each window imports
   apart, so two windows replacing one song's tracks take turns, app-wide
   (`SongReplacements`): one beside the other would delete, as the old,
-  the tracks the other moved in, the journal naming them. An import
+  the tracks the other moved in, the journal naming them. The turn
+  holds the replacement's working folder too, from its tracks written
+  to the folder cleared: the folder may note the song's mixes it put
+  aside, which the next replacement puts aside again. An import
   stopped while it waits leaves the line at once, as nothing of the song
   has changed yet. An import's working
   folder is settled as it ends, however it ended, and a crash's by the
