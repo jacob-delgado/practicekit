@@ -87,18 +87,23 @@ private struct ExFATDisk {
     let folder: URL
     private let work: URL
 
-    /// A new 40 MB disk, attached.
+    /// A new 40 MB disk, attached; nothing left behind if it can't be.
     init() throws {
         work = FileManager.default.temporaryDirectory
             .appending(path: "MixesCopyExFATTests-\(UUID().uuidString)")
         folder = work.appending(path: "Disk")
         let image = work.appending(path: "Disk.dmg").path(percentEncoded: false)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        try Self.hdiutil(
-            "create", "-quiet", "-size", "40m", "-fs", "ExFAT", "-volname", "PKSTICK", image)
-        try Self.hdiutil(
-            "attach", "-quiet", "-nobrowse", "-mountpoint", folder.path(percentEncoded: false),
-            image)
+        do {
+            try Self.hdiutil(
+                "create", "-quiet", "-size", "40m", "-fs", "ExFAT", "-volname", "PKSTICK", image)
+            try Self.hdiutil(
+                "attach", "-quiet", "-nobrowse", "-mountpoint", folder.path(percentEncoded: false),
+                image)
+        } catch {
+            try FileManager.default.removeItem(at: work)
+            throw error
+        }
     }
 
     /// Whether the disk refuses, in the move itself, a name already taken
