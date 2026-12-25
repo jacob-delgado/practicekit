@@ -19,14 +19,20 @@ the rules are about never leaving it half-written.
   takes the new back out; a crash before leaves them in
   the song's folder unplayed, as the journal names the old. The song
   keeps its old tracks or its new, never neither. Each window imports
-  apart, so two windows replacing one song's tracks take turns, app-wide
-  (`SongReplacements`): one beside the other would delete, as the old,
-  the tracks the other moved in, the journal naming them. The turn
-  holds the replacement's working folder too, from its tracks written
-  to the folder cleared: the folder may note the song's mixes it put
-  aside, which the next replacement puts aside again. An import
-  stopped while it waits leaves the line at once, as nothing of the song
-  has changed yet. An import's working
+  apart, so two windows saving one song take turns, app-wide, in
+  process (`SongSaves`): two replacing its tracks
+  (`Turn.tracks(of:)`), as one beside the other would delete, as the
+  old, the tracks the other moved in while the journal names them; two
+  importing one new song (`Turn.newSong(titled:in:)`, its title as the
+  import began, in its library), as each would find no song of the
+  file and make one, where the second now finds the first's. The turn
+  holds a replacement's working folder too, from its tracks written to
+  the folder cleared: the folder may note the song's mixes it put
+  aside, which the next replacement puts aside again. An import stopped
+  while it waits leaves the line at once, as nothing of the song has
+  changed yet. These turns aren't the separation's (`Turns`, below):
+  that one passes as `separate` returns, before the save, so saves
+  take turns of their own. An import's working
   folder is settled as it ends, however it ended, and a crash's by the
   next sweep: a new song whose folder is still in it, begun but never
   moved in, is forgotten first (`ImportedSongs.abandon`, which leaves a

@@ -262,10 +262,18 @@ public struct SongImporter: Sendable {
         let recording = Recording(
             seconds: Double(audio.frameCount) / audio.sampleRate, findings: findings,
             artist: tags.artist, album: tags.album, artwork: tags.artwork)
-        let atSave = place.atSave(
-            of: file, seconds: seconds,
-            among: try await LibrarySong.songs(of: library, known: songs))
-        return try await save(stems, of: recording, at: atSave, held: held, stemSaved: stemSaved)
+        let placeAndSave = {
+            let atSave = place.atSave(
+                of: file, seconds: seconds,
+                among: try await LibrarySong.songs(of: self.library, known: self.songs))
+            return try await self.save(
+                stems, of: recording, at: atSave, held: held, stemSaved: stemSaved)
+        }
+        // Another window's import of the same new song saves first, for
+        // this one to find it (SongSaves).
+        guard case .new(let title) = place else { return try await placeAndSave() }
+        return try await SongSaves.shared.oneAtATime(
+            .newSong(titled: title, in: library), placeAndSave)
     }
 
     private func read(_ file: URL) throws -> AudioSamples {
@@ -284,7 +292,7 @@ public struct SongImporter: Sendable {
     /// on (`held`), went as it was imported. The working folder is
     /// cleared however it went: a new song begun whose folder never moved
     /// in is forgotten then. A song's tracks are replaced in its turn
-    /// (``SongReplacements``), the working folder cleared in it too, as it
+    /// (``SongSaves``), the working folder cleared in it too, as it
     /// may note the song's mixes put aside, which the next replacement
     /// puts aside again.
     private func save(
@@ -302,7 +310,7 @@ public struct SongImporter: Sendable {
                     written, titled: title, of: recording, held: held, staging: staging)
             }
         case .imported(let song), .withoutTracks(let song):
-            return try await SongReplacements.shared.oneAtATime(replacing: song) {
+            return try await SongSaves.shared.oneAtATime(.tracks(of: song)) {
                 try await staging.cleared {
                     let written = try write(stems, of: song, in: staging, stemSaved: stemSaved)
                     return try await replace(
