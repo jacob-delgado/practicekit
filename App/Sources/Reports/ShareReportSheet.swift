@@ -410,6 +410,31 @@ private struct NotesToShare: View {
             sheet._writing = State(initialValue: writing)
             return sheet
         }
+
+        /// The sheet with `range` chosen, for a preview.
+        func previewing(days range: Range) -> Self {
+            var sheet = self
+            sheet._range = State(initialValue: range)
+            return sheet
+        }
+    }
+
+    #Preview("Days the person chooses, typed in fields") {
+        let library = previewWithNote()
+        return Group {
+            let journal = library.journal
+            if let person = library.person {
+                ShareReportSheet(
+                    journal: journal, person: person,
+                    sharing: ReportSharing(for: person, problems: library.problems.owned(by: nil)),
+                    practiceHistory: PracticeHistoryUpdate(journal: journal),
+                    songs: PreviewLibrary.songs, findTakes: previewTakes(of:recordedBy:in:)
+                )
+                .previewing(days: .chosen)
+            } else {
+                LibraryProblemBanner(problems: library.problems)
+            }
+        }
     }
 
     #Preview("Preparing the report to share, its choices dimmed") {
