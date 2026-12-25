@@ -143,17 +143,20 @@ journal-timings:
     JOURNAL_TIMINGS="$PWD/tmp/journal-timings" swift test -c release --package-path {{ package }} --filter JournalTimingsTests
 
 # Tests on a real disk image, each made, used and removed in a temporary
-# folder, so they run only here and in `check`. A save that fails on a
-# really full disk closes the journal, and nothing of it is kept
+# folder, so they run only here, in `check` and in CI's test job, never in
+# `test-cover`'s whole run. A save that fails on a really full disk
+# closes the journal, and nothing of it is kept
 # (Sources/Journal/CLAUDE.md). Copy Mixes To… onto an exFAT disk, which
 # can't refuse a taken name as it moves, still copies every mix and
 # replaces nothing (Sources/Pipeline/CLAUDE.md). Each suite runs on its
-# own, as hdiutil fails some images made at once.
+# own, as hdiutil fails some images made at once, and with coverage on,
+# as `test-cover` builds, so it reuses that build rather than build the
+# package again.
 #
 # The tests on disk images
 test-disk-images:
-    DISK_IMAGE_TESTS=1 swift test --package-path {{ package }} --quiet --filter FullDiskTests
-    DISK_IMAGE_TESTS=1 swift test --package-path {{ package }} --quiet --filter MixesCopyExFATTests
+    DISK_IMAGE_TESTS=1 swift test --package-path {{ package }} --quiet --enable-code-coverage --filter FullDiskTests
+    DISK_IMAGE_TESTS=1 swift test --package-path {{ package }} --quiet --enable-code-coverage --filter MixesCopyExFATTests
 
 # Package unit tests with the coverage floors
 test-cover:

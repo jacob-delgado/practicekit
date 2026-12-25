@@ -128,6 +128,7 @@ jobs:
             || 'origin/main' }}
       - run: just test-cover
       - run: just test-lame
+      - run: just test-disk-images
       - run: swift test --package-path Tools/TestShape --quiet
       - run: just test-scripts
       - run: just build-release
