@@ -233,7 +233,7 @@ down.
   project for "multiple project definition files", an older branch's
   `just gen` left `project.pbxproj` beside it:
   `scripts/remove-generated-project.sh` removes that, as every `just`
-  recipe that builds or opens the project does first.
+  recipe that builds, opens or reads the project does first.
 - **Change the project with Xcode's tools.** `PracticeKit.xcodeproj` is
   committed in Xcode's JSON format, and Xcode writes it. Create and
   move files with ordinary edits: `App/Sources`, `App/Resources` and

@@ -29,9 +29,10 @@ paths:
   and workspace data; `xcuserdata/` stays out. Xcode writes it: change it
   in Xcode or with `xcrun xcodeproj`. An older branch's `just gen`
   writes `project.pbxproj` and `swift-files.xcfilelist` into the same
-  folder, which git no longer ignores, and Xcode refuses a project
-  holding both formats: `just build`, `just build-release` and `just
-  xcode` remove them first (`scripts/remove-generated-project.sh`).
+  folder. Git ignores them, but Xcode and `xcrun xcodeproj` refuse a
+  project holding both formats, so `just build`, `just build-release`,
+  `just xcode`, `just lint-targets` and the pre-commit hook on the
+  project remove them first (`scripts/remove-generated-project.sh`).
   Info.plist keys are `INFOPLIST_KEY_*` build settings; a key with no
   such setting (Sparkle's) goes in `App/Resources/Info.plist`, which the
   build merges in. `App/Sources`, `App/Resources` and `App/UITests` are
