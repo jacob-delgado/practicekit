@@ -25,7 +25,6 @@
       "kind": "group",
       "path": "App",
       "children": [
-        { "path": "Sources/Testing/UITestQuitSignal.swift", "target-membership": [ "PracticeKitUITests/compile-sources" ] },
         {
           "kind": "folder",
           "path": "Resources",
@@ -40,8 +39,21 @@
               ],
             },
           ],
+        }, {
+          "kind": "folder",
+          "path": "Sources",
+          "target-membership": [
+            "PracticeKit",
+          ],
+          "membership-exceptions": [
+            {
+              "target": "PracticeKitUITests",
+              "inclusions": [
+                "Testing/UITestQuitSignal.swift",
+              ],
+            },
+          ],
         },
-        { "kind": "folder", "path": "Sources", "target-membership": [ "PracticeKit" ] },
         { "kind": "folder", "path": "UITests", "target-membership": [ "PracticeKitUITests" ] },
       ],
     }, {
