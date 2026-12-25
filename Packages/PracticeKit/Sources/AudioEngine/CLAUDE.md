@@ -246,6 +246,38 @@ main actor, in one place:
   has one owner at a time. What doesn't fit is dropped and counted, never
   written over.
 
+## Wiring an engine
+
+Every engine is wired on the main actor with the calls macOS 27 keeps:
+`connectNode`, `installAudioTap`, `AVAudioPlayerNode.playAudio()`, and
+`withAudioUnit` and `withAUAudioUnit`, whose closure runs before they
+return, on the caller's thread. Never the ones it deprecates
+(`connect`, `installTap`, `play()`, `audioUnit`, `auAudioUnit`): those
+raised an Objective-C exception, which stops the app, where the new
+ones throw.
+
+Each failure is said where the person can act on it, in words the app
+already has, never dropped:
+
+| Who | What can fail | Said as |
+| --- | --- | --- |
+| `PracticePlayer` | connecting the song, starting | its initializer throws: the song can't reach the speakers (`.soundUnavailable`) |
+| `MetronomePlayer` | connecting the click, starting | its initializer throws: the metronome can't reach the speakers |
+| `BackingPlayer` | connecting, starting, playing | `loop` throws `noOutput`, playing nothing: Play Along and the scale step say so |
+| `TakeRecorder` | connecting the input, starting again | `RecordingFailure.noInput`, the song playing on: Record says no input is connected |
+| `LiveInput` | tapping the input, starting | `start` throws: the tuner says no input is connected |
+| `RigPlayer` | any connection or tap, starting | throws and stops, connected anew at its next start: Play says why |
+| `ReferenceTone` | connecting, starting, playing | not said: the tone is unheard, as with no sound device; nothing depends on it |
+
+An initializer that can't throw connects nothing: its first start
+does (`BackingPlayer`, `ReferenceTone`). A rig whose engine refused a
+change is stopped and rewired whole as it next starts, the looper in
+it too (`RigPlayer.rewire`), so it never says it plays while something
+isn't heard. `RigChainTests` and `RigPlayerRefusalTests` provoke a
+refusal offline (a node outside the engine, a bus already tapped); the
+other paths need a device, or a format the engine refuses, which none
+of these use.
+
 ## Takes on disk
 
 A take is the person's own: kept for whoever practiced as it was
