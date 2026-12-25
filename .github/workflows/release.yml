@@ -64,7 +64,7 @@ jobs:
       # No cache: a restored cache is outside state feeding a release build.
       - uses: ./.github/actions/setup-macos
         with:
-          install_args: just xcodegen
+          install_args: just
           cache: "false"
 
       # Without the key the app would have updates turned off for good.
@@ -79,7 +79,7 @@ jobs:
             exit 1
           fi
           version="${TAG#v}"
-          just gen
+          just swift-file-list
           # Coverage off as just build-release turns it off: the scheme's
           # tests gather coverage, which would instrument the app.
           xcodebuild -project PracticeKit.xcodeproj -scheme PracticeKit -configuration Release \
