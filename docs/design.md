@@ -3263,11 +3263,15 @@ suggestion the user takes is recorded.
   time.", with *Open Storage Settings* beside it, which opens System
   Settings › General › Storage, where the Mac shows what takes its
   space and frees it, named as the app's other buttons into System
-  Settings are. That shows the startup disk alone, and macOS has no
-  public way to open it on another, so a library on another disk is
-  offered that disk in Finder instead, its button naming it (*Open
-  “Music Drive” in Finder*), never Storage settings, which would show
-  a disk that isn't short (`LibraryLocation.disk()`). Need and free
+  Settings are. Storage settings opens on the startup disk, and its
+  recommendations and categories free space there alone; another disk
+  shows only as a bar under *All Volumes…*, and macOS has no public way
+  to open it on one. So a library on another disk is offered that disk
+  in Finder instead, its button naming it (*Open “Music Drive” in
+  Finder*), not Storage settings, which would open on a disk that isn't
+  short (`LibraryLocation.disk()`); a disk that won't say which it is
+  gets *Open Storage Settings*, as most libraries are on the Mac
+  itself. Need and free
   aren't listed side by side otherwise, which left the sum to the
   person. The space free is measured as the
   screen shows and after each song, with what was still to come of the

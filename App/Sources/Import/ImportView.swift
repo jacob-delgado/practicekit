@@ -135,9 +135,12 @@ struct ImportView: View {
     }
 
     /// Where the space is freed on the library's disk: Storage settings,
-    /// where the Mac shows what takes its startup disk's space and frees
-    /// it, or, for another disk, which Storage settings doesn't show and
-    /// macOS has no way to open there, the disk in Finder, named.
+    /// which opens on the startup disk and frees space there alone, or,
+    /// for another disk, which it shows only as a bar under All Volumes…
+    /// and macOS has no public way to open it on, the disk in Finder,
+    /// named, where its files can be put in the Trash. A disk that won't
+    /// say which it is gets Storage settings, as most libraries are on
+    /// the Mac itself.
     @ViewBuilder
     private var freeUpSpace: some View {
         switch model.libraryDisk {

@@ -116,9 +116,9 @@ struct LibraryLocationTests {
         #expect(disk == .startup)
     }
 
-    /// A library on another disk is on a disk Storage settings doesn't
-    /// show: its name, as Finder gives it, and its top folder, which
-    /// Finder opens.
+    /// A library on another disk is on a disk whose space Storage
+    /// settings frees none of: its name, as Finder gives it, and its top
+    /// folder, which Finder opens.
     @Test func aLibraryOnAnotherDiskIsOnThatDisk() async {
         // Arrange: on the devices' disk, which isn't the startup disk
         let library = LibraryLocation(

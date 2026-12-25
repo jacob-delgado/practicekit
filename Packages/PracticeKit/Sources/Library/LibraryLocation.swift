@@ -88,13 +88,14 @@ public struct LibraryLocation: Equatable, Sendable {
         return library.standardizedFileURL == other.standardizedFileURL
     }
 
-    /// The disk a library is on, as the Mac shows its space.
+    /// The disk a library is on, as the Mac frees its space.
     public enum Disk: Equatable, Sendable {
-        /// The Mac's startup disk, whose space Storage settings shows
-        /// and frees.
+        /// The Mac's startup disk, which Storage settings opens on, and
+        /// whose space its recommendations and categories free.
         case startup
-        /// Another disk, which Storage settings doesn't show: `name`, as
-        /// Finder names it, and its top folder, which Finder opens.
+        /// Another disk, whose space Storage settings frees none of, and
+        /// shows only as a bar under All Volumes…: `name`, as Finder names
+        /// it, and its top folder, which Finder opens.
         case other(named: String, at: URL)
     }
 
