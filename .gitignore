@@ -5,6 +5,10 @@ tmp/
 
 # Xcode: a person's own state (open files, breakpoints, scheme choices)
 xcuserdata/
+# What an older branch's `just gen` writes beside the committed project
+# (scripts/remove-generated-project.sh removes it before a build)
+PracticeKit.xcodeproj/project.pbxproj
+PracticeKit.xcodeproj/swift-files.xcfilelist
 DerivedData/
 
 # Claude Code: local settings and memory stay local; path-scoped rules are shared.
