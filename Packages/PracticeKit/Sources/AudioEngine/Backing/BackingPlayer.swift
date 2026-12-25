@@ -20,14 +20,12 @@ public final class BackingPlayer {
         case noOutput
     }
 
-    /// A player; `silent` plays nothing, for tests.
+    /// A player; `silent` plays nothing, for tests. Nothing is connected
+    /// until the first loop, which says if the engine refuses.
     public init(sampleRate: Double = 48_000, silent: Bool = false) {
         self.sampleRate = sampleRate
         isSilent = silent
         engine.attach(node)
-        if let format = Self.format(sampleRate) {
-            engine.connect(node, to: engine.mainMixerNode, format: format)
-        }
     }
 
     /// The rate to render loops at.
@@ -57,7 +55,8 @@ public final class BackingPlayer {
     }
 
     /// Replaces whatever was playing with `samples` (rendered at ``rate``),
-    /// looped.
+    /// looped. Throws, playing nothing, when the engine refuses the player
+    /// or can't start, or the player can't play.
     public func loop(_ samples: [Float]) throws {
         loopFrames = samples.count
         guard !isSilent else {
@@ -75,13 +74,27 @@ public final class BackingPlayer {
             guard let base = source.baseAddress else { return }
             channel.update(from: base, count: samples.count)
         }
-        if !engine.isRunning {
-            do { try engine.start() } catch { throw Failure.noOutput }
+        do {
+            try start(at: format)
+            node.stop()
+            node.scheduleBuffer(buffer, at: nil, options: .loops)
+            try node.playAudio()
+        } catch {
+            isPlaying = false
+            halt()
+            throw Failure.noOutput
         }
-        node.stop()
-        node.scheduleBuffer(buffer, at: nil, options: .loops)
-        node.play()
         isPlaying = true
+    }
+
+    /// Starts the engine if it isn't running, connecting the player to it
+    /// the first time.
+    private func start(at format: AVAudioFormat) throws {
+        guard !engine.isRunning else { return }
+        if engine.outputConnectionPoints(for: node, outputBus: 0).isEmpty {
+            try engine.connectNode(node, to: engine.mainMixerNode, format: format)
+        }
+        try engine.start()
     }
 
     /// Stops the loop.
@@ -90,6 +103,10 @@ public final class BackingPlayer {
         isPlaying = false
         silentStart = nil
         guard !isSilent else { return }
+        halt()
+    }
+
+    private func halt() {
         node.stop()
         engine.stop()
     }
