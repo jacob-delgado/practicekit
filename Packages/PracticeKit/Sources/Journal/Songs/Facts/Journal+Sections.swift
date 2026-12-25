@@ -137,11 +137,17 @@ extension Journal {
     }
 
     /// Retires `section` at `date` while history names it, and deletes it
-    /// otherwise: each history link to a section is counted, as
-    /// `oneWayLinks` lists them.
-    private func retireOrDelete(_ section: SectionRecord, at date: Date) throws {
-        let named = try Self.oneWayLinks.filter { $0.parent == "SectionRecord" }
-            .contains { try $0.rowsNaming(context, [section.persistentModelID]) > 0 }
+    /// otherwise, deleting first every choice about it, everyone's rig
+    /// for it: each `history` link to a section is counted, and each
+    /// `choice` link's rows deleted, as `oneWayLinks` lists them.
+    func retireOrDelete(_ section: SectionRecord, at date: Date) throws {
+        let links = Self.oneWayLinks.filter { $0.parent == "SectionRecord" }
+        let id = section.persistentModelID
+        for link in links where link.role == .choice {
+            try link.deleteRowsNaming?(context, [id])
+        }
+        let named = try links.filter { $0.role == .history }
+            .contains { try $0.rowsNaming(context, [id]) > 0 }
         if named {
             section.retiredAt = date
         } else {

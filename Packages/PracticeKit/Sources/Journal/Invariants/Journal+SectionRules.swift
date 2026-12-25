@@ -25,6 +25,10 @@ extension Journal {
                 "RunThroughRecord.slippedPart", RunThroughRecord.self,
                 #Predicate { $0.slippedPart != nil }
             ) { run in run.rep.step.playedSong.map { (run.slippedPart, $0) } },
+            ofItsSong("SectionRig.section", SectionRig.self, #Predicate { _ in true }) {
+                ($0.section, $0.setup.song)
+            },
+            .face("section", of: SectionRig.self, [#Predicate { $0.section.retiredAt != nil }]),
         ]
     }
 

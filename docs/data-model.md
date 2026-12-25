@@ -458,7 +458,12 @@ a level kept while off (`isClickOn`, `clickLevel`), with each stem's
 fader strip as a `StemStrip`, read and kept as one `SongSettings`
 (`songSettings(of:for:)`, `setSongSettings(_:of:for:at:)`); and the
 shape they play each chord in, a `ChordShapeChoice` each
-(`chordShapes(of:for:)`, `setChordShapes(_:of:for:)`). Two people
+(`chordShapes(of:for:)`, `setChordShapes(_:of:for:)`); the rig each
+section plays with, a `SectionRig` each, and how their rig changes
+during the song, by section or with their pedal
+(`rigSwitchingValue`, nil by section), read as one `SectionRigs`
+(`sectionRigs(of:for:)`, `setRig(_:of:ofSong:for:)`,
+`setRigSwitching(_:of:for:)`). Two people
 practicing one song on one Mac each keep their own: the guitarist's "no
 guitar, 75%" isn't the singer's. The first write of any part of it makes
 the row, the one way one is made; each part is written alone, so the
@@ -487,6 +492,21 @@ leaves out loses its shape, so a chord gone from the song loses its
 shape at their next choice, and no one's shapes change by another
 person's write. Until then it is read past: `chordShapes(of:for:)`
 gives only the chords the song's progression has.
+
+### `SectionRig`
+
+The rig, A to D (`slotValue`, a `RigSlot`'s raw value), a person chose
+for one of a song's sections, in their setup of it. It links to its
+section one way, as history does, but it is someone's current choice,
+not a record of what happened: the one `choice` link to a section in
+`Journal.oneWayLinks`. So the write that retires or deletes a section
+first deletes every rig chosen for it, everyone's, by fetch and delete,
+and only then counts the history that names it: a section only rigs
+name is deleted, and a retired section keeps none. A rig is only ever
+chosen for a section of the setup's song that isn't retired
+(`Failure.sectionUnknown` otherwise). Its link to the section has no
+inverse: with one, the removal's statement on a person's setups failed
+on the section's side.
 
 ### `Setlist`
 
@@ -800,8 +820,9 @@ insert, and no model declares `#Unique`. The shape listing notes each.
 - `key SongProgress (person, song)`: one status for a person's song.
 - `key SongSetup (person, song)`: one setup for a person's song,
   `key StemStrip (setup, stemValue)`: one strip for each of its stems,
-  and `key ChordShapeChoice (setup, chordSymbol)`: one shape for each of
-  its chords.
+  `key ChordShapeChoice (setup, chordSymbol)`: one shape for each of
+  its chords, and `key SectionRig (setup, section)`: one rig for each
+  of its sections.
 - `key CardReview (person, cardID)`: one standing for a person's card.
 - `key ScaleProgress (person, scaleID)`: one progress for a person's
   scale.
@@ -857,6 +878,8 @@ once the person is gone.
   `link ReportSuggestion.itemSection`, `link RunThroughRecord.part`,
   `link RunThroughRecord.slippedPart` and `link SessionStep.itemSection`.
   They are history, so a section one names is retired, never deleted.
+  `link SectionRig.section` is a choice, deleted before its section is
+  retired or deleted.
 
 **Faces.** The columns that mean one thing together hold one of the
 combinations their face reads.
@@ -932,8 +955,8 @@ combinations their face reads.
 - `state SongRecord importing`: no row names a song still importing, so
   its import can be abandoned without touching history.
 
-**Songs.** A part a row of a session names is a section of the song it
-plays.
+**Songs.** A part a row names is a section of the song it is about: a
+session's row, the song it plays; a rig, its setup's song.
 
 - `song SessionStep.itemSection`: a step's part is of its session's song.
 - `song RepRecord.coveredSection`: a rep's section is of the song its step
@@ -947,6 +970,9 @@ plays.
 - `song SectionDaySummary.sectionID`: a section's summary names a
   section of its song, retired or not, and leaves out a person being
   removed.
+- `song SectionRig.section`: a rig is chosen for a section of its
+  setup's song, and `face SectionRig.section`: never for a retired one,
+  as retiring a section deletes its rigs.
 
 **Days.** A session's day is where it began: the day it keeps lies
 within the days its start falls on somewhere, from UTC−12 to UTC+14.

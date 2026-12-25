@@ -4,8 +4,8 @@ import SwiftData
 import Theory
 
 /// How one person set one song up in the player: its mix, speed, key,
-/// tuning correction and click, and the shape they play each chord in,
-/// theirs alone. Made by the first write of any part of it; a part never
+/// tuning correction and click, the shape they play each chord in, and
+/// the rig each section plays with, theirs alone. Made by the first write of any part of it; a part never
 /// written holds the defaults.
 @Model
 final class SongSetup {
@@ -35,6 +35,13 @@ final class SongSetup {
     /// The shape chosen for each of the song's chords.
     @Relationship(deleteRule: .cascade, inverse: \ChordShapeChoice.setup)
     var shapes: [ChordShapeChoice]? = []
+    /// How the rig changes during the song, as a
+    /// ``SectionRigs/RigSwitching`` raw value; nil by section, as set by
+    /// no one.
+    var rigSwitchingValue: String?
+    /// The rig chosen for each of the song's sections with one.
+    @Relationship(deleteRule: .cascade, inverse: \SectionRig.setup)
+    var sectionRigs: [SectionRig]? = []
 
     /// `person`'s setup of `song`, as recorded.
     init(person: Person, song: SongRecord) {
@@ -56,6 +63,13 @@ final class SongSetup {
         if isClickOn { click.turnOn() }
         settings.click = click
         return settings
+    }
+
+    /// How the rig changes during the song: by section unless the person
+    /// chose their pedal, or a way this build doesn't know.
+    var rigSwitching: SectionRigs.RigSwitching {
+        get { rigSwitchingValue.flatMap(SectionRigs.RigSwitching.init(rawValue:)) ?? .bySection }
+        set { rigSwitchingValue = newValue.rawValue }
     }
 
     /// Keeps `settings` but for its strips, which ``StemStrip`` rows
