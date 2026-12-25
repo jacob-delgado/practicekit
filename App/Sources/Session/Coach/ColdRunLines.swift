@@ -150,6 +150,16 @@ struct FirstRunLine: View {
         }
     }
 
+    #Preview("After a cold run slower than where the song was left off, then its song gone") {
+        coachPreview(on: .song) { session in
+            session.previewShows(HowPlayed(tempoBPM: 72, fullSpeedBPM: 92))
+            session.record(.clean)
+            session.libraryChanged(playable: [])
+        } prepared: { library in
+            held(at: 80, in: library)
+        }
+    }
+
     /// `library`'s person holding its typical song at `bpm` yesterday.
     @MainActor
     private func held(at bpm: Int, in library: PreviewLibrary) {

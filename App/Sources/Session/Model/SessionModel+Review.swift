@@ -344,9 +344,11 @@ extension SessionModel {
 
     /// What comes after a missed run: the part it slipped in, looped to
     /// clean, then the song through once more. Nil before it is rated,
-    /// and for a clean run.
+    /// for a clean run, and while the step asks for no runs
+    /// (``asksForRuns``).
     var runThroughNext: String? {
-        guard case .loopingTheSlip(let part, after: .runThrough) = coachStage else { return nil }
+        guard case .loopingTheSlip(let part, after: .runThrough) = coachStage, asksForRuns
+        else { return nil }
         let then =
             "to \(coach.target) clean in a row; then play \(playedOnceMore) once more. Finish "
             + "it even past the step's time."
@@ -393,12 +395,14 @@ extension SessionModel {
         reviewPart.map { "the \($0.name)" } ?? "\(reviewSongName) through"
     }
 
-    /// How the last run once more went: missed, back to the loop; clean,
-    /// on to the next step. Nil before one.
+    /// How the last run once more went: missed, back to the loop, unless
+    /// the step asks for no runs (``asksForRuns``); clean, on to the next
+    /// step. Nil before one.
     var onceMoreSaid: String? {
         switch coachStage {
         case .done(.reviewed(.cleanOnceMore)): return "Once more: clean. Go on with Next Step (⌘→)."
         case .loopingTheSlip(let slippedIn, after: .onceMoreMissed):
+            guard asksForRuns else { return "Once more: miss." }
             let place = slippedIn.map { "the \($0.name)" } ?? "where it slipped"
             return "Once more: miss. Loop \(place) again to \(coach.target) clean in a row, then "
                 + "play \(playedOnceMore) once more."

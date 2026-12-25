@@ -113,7 +113,9 @@ struct RunThroughOutcome: View {
             if let onceMore = model.onceMoreSaid {
                 Text(onceMore).fixedSize(horizontal: false, vertical: true)
             }
-            if let player, case .loopingTheSlip(let slippedIn, _) = model.coachStage {
+            if let player, model.asksForRuns,
+                case .loopingTheSlip(let slippedIn, _) = model.coachStage
+            {
                 if let part = slippedIn {
                     LoopPart(player: player, part: part, bpm: model.slipLoopBPM) {
                         model.forgetPlayed(on: $0)
@@ -198,6 +200,17 @@ struct RunThroughOutcome: View {
             session.record(.miss)
             session.answer(.ended(.stopped))
             session.runThroughSlipped(in: previewParts.songParts[2])
+        }
+        .focusedSceneValue(\.player, PlayerModel.preview())
+    }
+
+    #Preview("Review stopped in the bridge, then its song gone") {
+        coachPreview(on: .review) { session in
+            session.previewShows(HowPlayed(tempoBPM: 92, fullSpeedBPM: 92), by: previewParts)
+            session.record(.miss)
+            session.answer(.ended(.stopped))
+            session.runThroughSlipped(in: previewParts.songParts[2])
+            session.libraryChanged(playable: [])
         }
         .focusedSceneValue(\.player, PlayerModel.preview())
     }
