@@ -281,10 +281,12 @@ final class ImportModel {
     private func ended(_ item: ImportQueue.Item, _ ending: ImportEnding) async {
         switch ending {
         case .imported(let song):
-            await arrived(item, as: song, said: "\(song.title) is in your library.")
+            await arrived(
+                item, as: song, said: "\(song.title) is in your library.", notifying: ending.notice)
         case .partlyImported(let song, let unsaved):
             let explanation = unsaved.explanation(naming: .separateAgain(song: song.title))
-            await arrived(item, as: song, said: "\(song.title): \(explanation)")
+            await arrived(
+                item, as: song, said: "\(song.title): \(explanation)", notifying: ending.notice)
         case .stopped: break
         case .failed(let failure): say(item.announcement(of: failure))
         }
@@ -292,10 +294,11 @@ final class ImportModel {
     }
 
     /// Shows `item`'s instruments, imported as `song`, says `sentence`,
-    /// and posts a notification naming the song, if the person asked for
-    /// one.
-    private func arrived(_ item: ImportQueue.Item, as song: SavedSong, said sentence: String) async
-    {
+    /// and posts `notice`, if the person asked to be told.
+    private func arrived(
+        _ item: ImportQueue.Item, as song: SavedSong, said sentence: String,
+        notifying notice: ImportNotice?
+    ) async {
         #if DEBUG
             if UITestLibrary.isActive { UITestImport.damageAStem(of: song.stems) }
         #endif
@@ -303,8 +306,8 @@ final class ImportModel {
         matchesTuner[item.id] = Self.matchesTuner(song.folder)
         onImported()
         say(sentence)
-        if AppSettings.store.bool(forKey: Setting.notify) {
-            await notifier.announce(song.title)
+        if let notice, AppSettings.store.bool(forKey: Setting.notify) {
+            await notifier.announce(notice)
         }
     }
 

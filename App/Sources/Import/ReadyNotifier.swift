@@ -1,3 +1,4 @@
+import Pipeline
 import UserNotifications
 
 /// Tells the person when a song is ready, if they asked to be told: the
@@ -7,8 +8,8 @@ protocol ReadyNotifying: Sendable {
     /// Asks to notify, the first time; whether notifications are allowed,
     /// then or as System Settings now says.
     func requestPermission() async -> Bool
-    /// Says `song` is in the library.
-    func announce(_ song: String) async
+    /// Says `notice`, how a song's import ended.
+    func announce(_ notice: ImportNotice) async
 }
 
 /// Notifies through the system's notification center.
@@ -25,10 +26,10 @@ struct ReadyNotifier: ReadyNotifying {
         }
     }
 
-    func announce(_ song: String) async {
+    func announce(_ notice: ImportNotice) async {
         let content = UNMutableNotificationContent()
-        content.title = "Ready to practice"
-        content.body = "\(song) is in your library."
+        content.title = notice.title
+        content.body = notice.body
         content.sound = .default
         let request = UNNotificationRequest(
             identifier: UUID().uuidString, content: content, trigger: nil)
@@ -48,5 +49,5 @@ struct PreviewNotifier: ReadyNotifying {
 
     func requestPermission() async -> Bool { isAllowed }
 
-    func announce(_ song: String) async {}
+    func announce(_ notice: ImportNotice) async {}
 }
