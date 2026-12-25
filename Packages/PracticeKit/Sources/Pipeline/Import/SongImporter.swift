@@ -305,8 +305,7 @@ public struct SongImporter: Sendable {
                     found: found, beside: recording, held: held, staging: staging)
             }
             if let artwork = recording.artwork {
-                try artwork.write(
-                    to: staged.appending(path: CoverArt.fileName(for: artwork)), options: .atomic)
+                try CoverArt.save(artwork, in: staged)
             }
             try held.checkStillThere(trashHolds: trashHolds)
             try await songs.begin(recording.found(id, titled: title, stemsID: stemsID))
@@ -366,8 +365,7 @@ public struct SongImporter: Sendable {
         staging.keep(replacement, naming: held.title)
         guard let artwork = recording.artwork else { return saved }
         do {
-            try artwork.write(
-                to: song.appending(path: CoverArt.fileName(for: artwork)), options: .atomic)
+            try CoverArt.save(artwork, in: song)
         } catch {
             throw Failure.tracksInWithout(.artwork, song: saved)
         }

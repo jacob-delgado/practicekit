@@ -189,9 +189,20 @@ extension CoverArt {
     /// How long a song with no artwork found waits before it is asked again.
     public static let retryAfter: TimeInterval = 30 * 24 * 60 * 60
 
-    /// Saves looked-up artwork beside the song, as cover.jpg or cover.png.
+    /// Saves artwork `data` as the song's cover, cover.jpg or cover.png
+    /// by its format, then removes a cover under the other name: the
+    /// library lists cover.jpg first, so one left there would hide the
+    /// new cover.
     public static func save(_ data: Data, in songFolder: URL) throws {
-        try data.write(to: songFolder.appending(path: fileName(for: data)), options: .atomic)
+        let name = fileName(for: data)
+        try data.write(to: songFolder.appending(path: name), options: .atomic)
+        for other in names where other != name {
+            do {
+                try FileManager.default.removeItem(at: songFolder.appending(path: other))
+            } catch CocoaError.fileNoSuchFile {
+                // None there, which is most songs.
+            }
+        }
     }
 
     /// Whether a song should be looked up at `date`, its last lookup that
