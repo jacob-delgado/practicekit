@@ -54,10 +54,32 @@ final class CantPlayUITests: UITestCase {
         XCTAssertFalse(app.buttons["Show Mixer"].exists)
 
         // Assert: the bar says it can't play, not to choose a song, in the
-        // page's words, heard whole at any width
+        // page's words
         XCTAssertTrue(
             Self.barDisplay(saying: "Can't play: try again, or import it again.", in: app).exists,
-            "the bar's line, in the page's words, heard whole")
+            "the bar's line, in the page's words")
+    }
+
+    /// Beside the rig's controls the bar's line is shorter, "Can't play:
+    /// try again.", and heard as the whole of it: what the page offers.
+    @MainActor
+    func testTheBarsShorterCantPlayLineIsHeardWhole() throws {
+        // Arrange: the rig on, its controls taking the bar's room
+        let app = FixtureLibrary(songs: ["Song Unreadable"]).launch()
+        XCTAssertTrue(app.outlines["Songs"].appears(within: 10))
+        app.outlines["Songs"].staticTexts["Play"].click()
+        app.buttons["Turn Amp On"].click()
+        XCTAssertTrue(
+            app.groups["PlayerBar"].buttons["Turn Amp Off"].appears(within: 5), "the rig on")
+
+        // Act
+        app.outlines["Songs"].staticTexts["Song Unreadable"].click()
+
+        // Assert
+        XCTAssertTrue(app.staticTexts["Can't Play “Song Unreadable”"].appears(within: 10))
+        XCTAssertTrue(
+            Self.barDisplay(saying: "Can't play: try again, or import it again.", in: app).exists,
+            "the bar's shorter line, heard whole")
     }
 
     @MainActor
@@ -96,10 +118,10 @@ final class CantPlayUITests: UITestCase {
         XCTAssertFalse(app.buttons["Import Again…"].exists)
 
         // Assert: the bar says it can't play, not to choose a song, and
-        // what to do, heard whole at any width
+        // what to do
         XCTAssertTrue(
             Self.barDisplay(saying: "Can't play: check Sound settings.", in: app).exists,
-            "the bar's line, heard whole")
+            "the bar's line, and what to do")
     }
 
     @MainActor
