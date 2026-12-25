@@ -121,7 +121,7 @@ public final class RigPlayer {
         guard looper != nil else { return }
         do {
             try disconnectCapture()
-            try connectCapture(wet: looperWet)
+            try connectCapture()
         } catch {
             connectedFormat = nil
             throw error
@@ -147,6 +147,9 @@ public final class RigPlayer {
     private var looperSource: AVAudioSourceNode?
     private var looperSink: AVAudioSinkNode?
     private var looperTapped = false
+    /// Whether the looper records the guitar after the rig: the person's
+    /// last choice, kept before anything can refuse it, so a rig wired
+    /// anew records as they chose.
     private var looperWet = true
 
     /// The rate the input runs at, as the devices there are now give it:
@@ -162,6 +165,7 @@ public final class RigPlayer {
     /// was playing and can't start again; the looper stays in, connected
     /// anew as the rig next starts.
     public func attach(_ looper: RigLooper, wet: Bool) throws {
+        looperWet = wet
         try detachLooper()
         try rewire {
             let source = looper.sourceNode()
@@ -169,7 +173,7 @@ public final class RigPlayer {
             looperSource = source
             self.looper = looper
             try engine.connectNode(source, to: engine.mainMixerNode, format: nil)
-            try connectCapture(wet: wet)
+            try connectCapture()
             looper.latencyFrames = latencyFrames()
         }
     }
@@ -178,10 +182,11 @@ public final class RigPlayer {
     /// Throws, and stops, when the engine refuses the change or the rig
     /// was playing and can't start again; connected anew as it next starts.
     public func captureLooper(wet: Bool) throws {
+        looperWet = wet
         guard looper != nil else { return }
         try rewire {
             try disconnectCapture()
-            try connectCapture(wet: wet)
+            try connectCapture()
         }
     }
 
@@ -222,8 +227,9 @@ public final class RigPlayer {
         }
     }
 
-    private func connectCapture(wet: Bool) throws {
-        looperWet = wet
+    /// Connects the looper's capture, after the rig or as the guitar comes
+    /// in, as ``looperWet`` says.
+    private func connectCapture() throws {
         // Before the first start the rig's units aren't in the engine yet;
         // start() connects the capture then.
         guard let looper, connectedFormat != nil else { return }
@@ -231,7 +237,7 @@ public final class RigPlayer {
         let input = engine.inputNode
         let format = input.outputFormat(forBus: 0)
         guard format.channelCount > 0, let first = chain.units.first else { return }
-        if wet, let last = chain.units.last {
+        if looperWet, let last = chain.units.last {
             try last.installAudioTap(
                 onBus: 0, bufferSize: 512, format: nil, tapProvider: looper.tapBlock())
             looperTapped = true

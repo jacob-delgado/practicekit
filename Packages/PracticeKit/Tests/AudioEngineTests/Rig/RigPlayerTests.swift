@@ -105,4 +105,32 @@ struct RigPlayerRefusalTests {
             try room.installAudioTap(onBus: 0, bufferSize: 4_800, format: nil) { _, _ in }
         }
     }
+
+    @Test func aLooperSwitchedAsTheEngineRefusesRecordsAsLastChosenOnceStarted() throws {
+        // Arrange: stopped, the looper recording the guitar as it comes in,
+        // and the rig's first unit, the gate, out of the engine, so the
+        // guitar can't go back to it alone
+        let engine = try Self.engineWithNoDevice()
+        let rig = RigPlayer(engine: engine)
+        try rig.start()
+        let looper = RigLooper(sampleRate: Self.rate)
+        try rig.attach(looper, wet: false)
+        rig.stop()
+        let gate = try #require(
+            engine.attachedNodes.first { type(of: $0) == AVAudioUnitEffect.self })
+        engine.detach(gate)
+
+        // Act & Assert: switched to record through the rig, refused
+        #expect(throws: (any Error).self) { try rig.captureLooper(wet: true) }
+
+        // Act: turned on again
+        try rig.start()
+
+        // Assert: recording through the rig, as last chosen, its tap on the
+        // room, which takes no second
+        let room = try #require(engine.attachedNodes.first { $0 is AVAudioUnitReverb })
+        #expect(throws: (any Error).self) {
+            try room.installAudioTap(onBus: 0, bufferSize: 4_800, format: nil) { _, _ in }
+        }
+    }
 }
