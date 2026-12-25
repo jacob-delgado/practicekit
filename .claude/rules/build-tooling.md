@@ -27,7 +27,9 @@ paths:
   (Sparkle's) goes in `App/Resources/Info.plist`, which `project.yml`
   merges in. The folders it names are Xcode's synchronized folders
   (`defaultSourceDirectoryType: syncedFolder`): name a folder, never its
-  files. Xcode keeps no patterns, so `just gen` turns an `excludes`
+  files, but for `App/Sources/Testing/UITestQuitSignal.swift`, which the
+  UI tests compile from the app's folder by a reference of its own.
+  Xcode keeps no patterns, so `just gen` turns an `excludes`
   pattern into the files it matches then, and a file added since is built
   until the next `just gen`. A file outside those folders, like a license
   NOTICE names, is listed by its path.

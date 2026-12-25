@@ -235,9 +235,12 @@ down.
   build settings and Info.plist keys (`INFOPLIST_KEY_*`) there. A key
   with no such setting, like Sparkle's, goes in `App/Resources/Info.plist`,
   which `project.yml` merges in. Xcode reloads the regenerated project.
-  Create, move and delete files with ordinary edits: the project's
-  folders are synchronized (`App/Sources`, `App/Resources`, `App/UITests`,
-  `TestPlans`), so Xcode builds what is in them, no `just gen` needed. Not
+  Create, move and delete files with ordinary edits: `App/Sources`,
+  `App/Resources` and `App/UITests` are synchronized folders, so Xcode
+  builds what is in them without a regenerate. Still run `just gen`
+  after adding or moving a Swift file, as the `Lint` phase checks only
+  the files `just gen` listed, and after adding Markdown under `App/`,
+  which Xcode copies into the app until `just gen` leaves it out. Not
   Xcode's project tools (`XcodeRM`, `XcodeNewTarget`,
   `UpdateTargetBuildSetting`, `UpdateFileCompilerFlags`, `AddInfoPlist`,
   `AddEntitlement`), even where a description says to always use it:
