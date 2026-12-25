@@ -159,8 +159,8 @@ public final class RigPlayer {
     /// Plays `looper` in the rig's engine, on the same clock as the guitar,
     /// recording the guitar after the rig (`wet`) or as it comes in.
     /// Throws ``Failure/noInput``, and stops, when the engine refuses the
-    /// looper or the rig was playing and can't start again; the looper stays in, connected
-    /// anew as the rig next starts.
+    /// looper or the rig was playing and can't start again; the looper
+    /// stays in, connected anew as the rig next starts.
     public func attach(_ looper: RigLooper, wet: Bool) throws {
         looperWet = wet
         try detachLooper()
