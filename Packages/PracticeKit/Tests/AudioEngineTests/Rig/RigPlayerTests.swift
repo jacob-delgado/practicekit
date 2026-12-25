@@ -98,8 +98,11 @@ struct RigPlayerRefusalTests {
         room.removeTap(onBus: 0)
         try rig.start()
 
-        // Assert: wired anew, the looper in it
+        // Assert: wired anew, the looper tapping the rig again, so the
+        // room takes no second tap
         #expect(rig.isRunning)
-        #expect(rig.looper === looper)
+        #expect(throws: (any Error).self) {
+            try room.installAudioTap(onBus: 0, bufferSize: 4_800, format: nil) { _, _ in }
+        }
     }
 }
