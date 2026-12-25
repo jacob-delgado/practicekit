@@ -244,16 +244,19 @@ The rules at the top are import's; export writes into each song's
   (`Packages/PracticeKit/CLAUDE.md`, NOTICE). MP3 is always offered: the
   app can't launch without the library.
 - **A mix's cover is JPEG or PNG** (`MixTags`), the pictures an MP3's
-  tag takes (LAME refuses all but those and GIF, and `MP3Encoder`
-  throws `artworkRefused` rather than leave one out unsaid) and an
-  M4A's names: a cover of another format, as HEIC or TIFF, is
-  converted, to PNG where it is partly clear, turned upright as it is
-  stored to show and no larger than 1400 pixels a side
-  (`MixTags.largestConvertedSide`, which says why). One that can't be read as
-  a picture is left out of the song's mixes, which play the same, and
-  the end says so (`SongExporter.Made.coverLeftOut`,
-  `ExportReport.notes`), as something to know, not a song that failed:
-  Export Again wouldn't bring it. Only an MP3's and an M4A's mixes
+  tag takes (`MP3Encoder` throws `artworkRefused` for one LAME refuses,
+  rather than leave it out unsaid) and an M4A's names. ImageIO reads a
+  cover whole first: a JPEG or PNG goes in as it is; another picture,
+  as HEIC or TIFF, is converted, to PNG where it is partly clear,
+  turned upright as it is stored to show and no larger than 1400 pixels
+  a side (`MixTags.largestConvertedSide`, which says why). LAME looks
+  only at a cover's first bytes, so a picture read whole never meets
+  its refusal. A cover that isn't a picture ImageIO reads, one that
+  only begins as a JPEG or PNG does among them, or whose file the disk
+  won't give, is left out of the song's mixes, which play the same,
+  and the end says which (`SongExporter.Made.coverLeftOut`,
+  `ExportReport.CoverLeftOut`, `ExportReport.notes`), as something to
+  know, not a song that failed: Export Again wouldn't bring it. Only an MP3's and an M4A's mixes
   carry a cover; FLAC and WAV carry no tags, so nothing is left out of
   them, or said (`MixTags.carriesCover`; `ExportCoverTests`,
   `ExportCoverLeftOutTests`).
@@ -268,8 +271,9 @@ The rules at the top are import's; export writes into each song's
 
 The machines:
 
-- **The export sheet and its run** (`Export/ExportRun.swift`): whether the
-  Export Practice Mixes sheet is open, and its mode: `choosing`,
+- **The export sheet and its run** (`Export/ExportRun.swift`): where the
+  Export Practice Mixes sheet is (`Sheet`: `open`, `closed`, or
+  `putAway` by Quit), and its mode: `choosing`,
   `exporting(progress)`, `stopping(progress)` until the mix in hand is
   made, or `finished(report, mixes:)`, kept as it was while closed, so
   the sheet doesn't change as it slides away. Each transition switches
@@ -299,9 +303,13 @@ The machines:
   on disk. SwiftUI closes it as Quit begins, before Quit asks anything,
   so the sheet is put away (`Sheet.putAway`), not closed: Quit
   cancelled, a question answered to stay, brings it back as it was, an
-  end's report and Export Again kept (`bringBack()`), and so does
-  opening it meanwhile; closed by its buttons, it opens on the choices
-  (`ExportRunQuitTests`). Stop is a command that Stop's button rules out with nothing
+  end's report and Export Again kept (`bringBack()`, which the app's
+  `QuitSaves.mayQuit` calls on each window's export as it answers to
+  stay), and so does opening it meanwhile; closed by its buttons, it
+  opens on the choices (`ExportRunQuitTests`). So the sheet's buttons
+  call `close()`, never SwiftUI's `dismiss`, which goes through the
+  sheet's binding and would put it away instead: only Quit closes it
+  there. Stop is a command that Stop's button rules out with nothing
   to stop, so it's refused then (`nothingToStop`), and the app reports
   it, as it does Export's. Tests: `ExportRunTests`,
   `ExportRunCopyTests`.
