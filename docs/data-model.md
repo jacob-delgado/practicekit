@@ -118,8 +118,9 @@ The journal is in third normal form, and each change keeps it there:
 Someone who practices or teaches on this Mac. Each person's practice is
 their own, and nothing of one person's points at another's; the library of
 songs is shared. Their sessions, songs' progress, play time, change
-drills, setlists, goals, card reviews, quiz days, scale progress, lesson
-days, Theory lessons done, reviewers' replies, and what is derived of
+drills, setlists, song setups, goals, card reviews, quiz days, scale
+progress, lesson days, Theory lessons done, reviewers' replies, and what
+is derived of
 them (day summaries, quiz questions' latest answers) link to them one
 way, with no relationship back, and are found by a predicate on that
 link.
@@ -312,6 +313,12 @@ no longer keeps:
   says otherwise; Import Again, which finds neither, leaves them. The
   player shifts the song by it, export makes copies in standard tuning,
   and a setlist says what to change between songs.
+- `bar` (`SongBar`): the beats in a bar its click counts
+  (`beatsPerBar`, 4 until someone says otherwise, 3 for a waltz) and
+  how many clicks after the first played the accent falls
+  (`accentOffset`), set in the player's click controls
+  (`setBar(_:ofSong:)`). A waltz is a waltz whoever plays it, so it is
+  the song's, not a person's setup.
 
 Its tab is `tabID`, `tabStartSeconds` and `tabBeatsPerQuarter`
 (`AdoptedTab`), all three or none (`setTab(_:ofSong:)`): which tab file
@@ -441,6 +448,32 @@ how those reviews went, derived (*Derived data*): when the whole song was
 last reviewed in an ended session since that date, and how many of the
 latest such reviews stopped before the end, in a row, which is what
 Today orders a person's reviews by.
+
+### `SongSetup`
+
+How one person set one song up in the player, theirs alone: the speed
+(`speed`), the key (`keyShiftSemitones`), whether the recording's tuning
+is corrected (`correctsTuning`), and the song's own click, on or off at
+a level kept while off (`isClickOn`, `clickLevel`), with each stem's
+fader strip as a `StemStrip`, read and kept as one `SongSettings`
+(`songSettings(of:for:)`, `setSongSettings(_:of:for:at:)`). Two people
+practicing one song on one Mac each keep their own: the guitarist's "no
+guitar, 75%" isn't the singer's. The first write of any part of it makes
+the row, the one way one is made; each part is written alone, so the
+player's half-second save never writes over a part chosen elsewhere. A
+read makes nothing: someone who never set a song up plays it as
+recorded (`SongSettings()`), and reads only their own.
+`settingsChangedAt` says when they last kept the player's settings, nil
+while they never have, when the columns hold the defaults. It goes with
+the person, its strips with it.
+
+### `StemStrip`
+
+One stem's fader strip in a person's setup of a song: its volume, mute,
+solo and placement (`stemValue`, `volume`, `isMuted`, `isSoloed`,
+`placementValue`, a `StemSettings`). A stem with no strip plays at its
+defaults, as recorded, centered; one the person's settings leave out is
+deleted as they are kept.
 
 ### `Setlist`
 
@@ -752,6 +785,8 @@ insert, and no model declares `#Unique`. The shape listing notes each.
 - `key TimelineChord (song, timeSeconds)`: one chord in time at each
   time of a song.
 - `key SongProgress (person, song)`: one status for a person's song.
+- `key SongSetup (person, song)`: one setup for a person's song, and
+  `key StemStrip (setup, stemValue)`: one strip for each of its stems.
 - `key CardReview (person, cardID)`: one standing for a person's card.
 - `key ScaleProgress (person, scaleID)`: one progress for a person's
   scale.
@@ -792,7 +827,8 @@ once the person is gone.
   `link QuizQuestionSummary.person`, `link ChangeDrill.person`,
   `link LessonDay.person`, `link CardReview.person`,
   `link ScaleProgress.person`, `link Setlist.person`,
-  `link SongProgress.person`, `link TheoryLessonDone.person`,
+  `link SongProgress.person`, `link SongSetup.person`,
+  `link TheoryLessonDone.person`,
   `link ReportComment.person`, `link ReportSuggestion.person`,
   `link TakenBackReplyItem.person`, `link SongDaySummary.person` and
   `link SectionDaySummary.person`.
@@ -800,7 +836,8 @@ once the person is gone.
   `link PlayTime.song`, `link PracticeSession.song`,
   `link ReportSuggestion.itemSong`, `link SessionStep.reviewedSong`,
   `link SetlistEntry.song`, `link SongProgress.song`,
-  `link SongDaySummary.song` and `link SectionDaySummary.song`.
+  `link SongSetup.song`, `link SongDaySummary.song` and
+  `link SectionDaySummary.song`.
 - To a section: `link Goal.itemSection`, `link RepRecord.coveredSection`,
   `link ReportSuggestion.itemSection`, `link RunThroughRecord.part`,
   `link RunThroughRecord.slippedPart` and `link SessionStep.itemSection`.

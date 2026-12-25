@@ -39,6 +39,9 @@ struct PersonRemovalTests {
         try journal.setStatus(.workingOn, of: song, for: person, at: date)
         try journal.markTheoryLessonDone("keys.notes", for: person, at: date)
         try receiveReplies(in: journal, for: person, at: date)
+        var setup = SongSettings()
+        setup.strips[.other] = StemSettings()
+        try journal.setSongSettings(setup, of: song, for: person, at: date)
     }
 
     /// A session of a step on the song's verse, a review step and a

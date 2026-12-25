@@ -15,10 +15,11 @@ song's own click (`SongClickSetting`), and in `Song/` a song's facts as
 the journal keeps them (`SongFacts`, `FoundSong`, `SongTempo`, `SongKey`,
 `SongTuning`, its sections `SongSections`, each named by its
 `SectionID`, its chords `SongChords` and
-`ChordTimeline`, its lyrics `SongLyrics`, its tab `AdoptedTab`), how a
-person set a song up in the player (`SongSettings`), with a
-run's and a goal's tempo (`RepTempo`, `TempoTarget`, and
-`TempoGoalUnit`, what a goal's tempo is typed in), and in `Words/` the
+`ChordTimeline`, its lyrics `SongLyrics`, its tab `AdoptedTab`, its
+bar `SongBar`), with a run's and a goal's tempo (`RepTempo`,
+`TempoTarget`, and `TempoGoalUnit`, what a goal's tempo is typed in),
+in `Setup/` how a person set a song up in the player, theirs alone
+(`SongSettings`), and in `Words/` the
 English the modules' sentences share (`Int.spelledOut`). It depends
 only on Theory, the music's own values, so the journal can name them
 without importing Practice, Quiz, Library or AudioEngine. The package's

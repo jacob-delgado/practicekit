@@ -73,6 +73,10 @@ final class SongRecord {
     var tabID: UUID?
     var tabStartSeconds: Double?
     var tabBeatsPerQuarter: Double?
+    /// The song's bar: beats in it, and how many clicks after the first
+    /// played the accent falls.
+    var beatsPerBar = 4
+    var accentOffset = 0
     /// Its sections, retired ones too.
     @Relationship(deleteRule: .cascade, inverse: \SectionRecord.song)
     var sections: [SectionRecord]? = []
@@ -236,12 +240,18 @@ final class SongRecord {
         (scale?.home.value, scale?.mode.rawValue)
     }
 
+    /// The song's bar, as its click counts it.
+    var bar: SongBar {
+        get { SongBar(beats: beatsPerBar, accentOffset: accentOffset) }
+        set { (beatsPerBar, accentOffset) = (newValue.beats, newValue.accentOffset) }
+    }
+
     /// The song's facts, as a value.
     var facts: SongFacts {
         SongFacts(
             title: title, artist: artist, album: album, recordingSeconds: recordingSeconds,
             recordingTuningSemitones: recordingTuningSemitones, stemsID: stemsID,
-            tempo: tempo, key: key, tuning: tuning, tab: tab)
+            tempo: tempo, key: key, tuning: tuning, tab: tab, bar: bar)
     }
 
     /// Where its chords in time came from, as its two dates say: found,

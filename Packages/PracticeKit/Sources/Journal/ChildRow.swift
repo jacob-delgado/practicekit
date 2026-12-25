@@ -3,15 +3,15 @@ import SwiftData
 
 /// A row its parent holds, linked back to it by a link that is never
 /// nil, the parent's list of such rows cascading: a step's rep, a
-/// session's help, a setlist's entry, a rep's rating. On macOS 27.0.x a
-/// rollback leaves such a row, inserted by the write it undoes, in its
-/// parent's list in hand, in no context (a rep's rating: another
-/// instance, in this one), where the next save that changes the parent
-/// stores it, or is refused for it; a fetch of the parent mends the
-/// list. So a write rolled back fetches the parent of each row it
-/// inserted or deleted, and each row it changed that holds such rows,
-/// and checks its rows of that kind after (the Journal guide, *Writes
-/// and reads*).
+/// session's help, a setlist's entry, a rep's rating, a setup's strip.
+/// On macOS 27.0.x a rollback leaves such a row, inserted by the write
+/// it undoes, in its parent's list in hand, in no context (a rep's
+/// rating: another instance, in this one), where the next save that
+/// changes the parent stores it, or is refused for it; a fetch of the
+/// parent mends the list. So a write rolled back fetches the parent of
+/// each row it inserted or deleted, and each row it changed that holds
+/// such rows, and checks its rows of that kind after (the Journal guide,
+/// *Writes and reads*).
 protocol ChildRow: PersistentModel {
     /// The model of the row that holds it.
     associatedtype Parent: PersistentModel
@@ -96,6 +96,11 @@ extension SetlistEntry: ChildRow {
 extension SongChord: ChildRow {
     static var parentLink: KeyPath<SongChord, SongRecord> { \.song }
     static func rows(heldBy song: SongRecord) -> [SongChord] { song.chords ?? [] }
+}
+
+extension StemStrip: ChildRow {
+    static var parentLink: KeyPath<StemStrip, SongSetup> { \.setup }
+    static func rows(heldBy setup: SongSetup) -> [StemStrip] { setup.strips ?? [] }
 }
 
 extension TimelineChord: ChildRow {
