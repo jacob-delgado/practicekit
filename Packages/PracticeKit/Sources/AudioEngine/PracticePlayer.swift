@@ -667,7 +667,7 @@ private final class RenderShared: @unchecked Sendable {
         _ = self.anchor.withLockIfAvailable { $0 = published }
     }
 
-    func renderBlock() -> AVAudioSourceNodeRenderBlock {
+    nonisolated func renderBlock() -> AVAudioSourceNodeRenderBlock {
         { [self] _, timestamp, frameCount, bufferList in
             let buffers = UnsafeMutableAudioBufferListPointer(bufferList)
             guard buffers.count >= 2,

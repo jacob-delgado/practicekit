@@ -252,6 +252,28 @@ custom_rules:
     excluded_match_kinds: *not_code
     message: "Fold it under a Disclosure, whose title opens it as well as its arrow, as a Mac disclosure's does; SwiftUI's DisclosureGroup opens only from its arrow (App/CLAUDE.md, A disclosure opens from its title too)."
     severity: error
+  # A block an audio thread calls (a source node's render block, a sink
+  # node's receiver) is made in a nonisolated function, never written
+  # where its node is made. Written there, in a method of a main-actor
+  # type, it takes the type's isolation, and Swift checks on every call
+  # that it runs on the main actor, which aborts the app on the audio
+  # thread; made in a main-actor method and handed back, it isn't
+  # checked, but runs as main-actor code off the main actor
+  # (AudioEngine/CLAUDE.md, Which code runs where).
+  audio_block_written_inline:
+    name: Audio-thread block written where its node is made
+    regex: '(?<!extension\s)(?<![:,]\s)(?<!->\s)\bAVAudio(Sink|Source)Node\s*(\((?:[^(){}]|\([^()]*\))*\))?\s*\{|[rR](eceiver|ender)Block:\s*\{'
+    included: '/(App/Sources|Packages/PracticeKit/Sources)/'
+    excluded_match_kinds: *not_code
+    message: "Make the block in a nonisolated function and pass it in: written here it takes the main actor's isolation, and an audio thread calling it aborts the app (AudioEngine/CLAUDE.md, Which code runs where)."
+    severity: error
+  audio_block_maker_isolated:
+    name: Audio-thread block made in a function that isn't nonisolated
+    regex: '^(?![^\n]*\bnonisolated\b)[^\n]*\bfunc\s+\w+[^{]*->\s*AVAudio(SinkNodeReceiver|SourceNodeRender)Block\b'
+    included: '/(App/Sources|Packages/PracticeKit/Sources)/'
+    excluded_match_kinds: *not_code
+    message: "Declare the function that makes an audio-thread block nonisolated, so the block is made outside any actor whatever type it is in (AudioEngine/CLAUDE.md, Which code runs where)."
+    severity: error
   no_testable_import:
     name: Black-box tests only
     regex: '@testable\s+import'

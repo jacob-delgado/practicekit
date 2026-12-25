@@ -32,6 +32,20 @@ applies.
   the capture feeds the render thread through a `SampleRing`.
 - **Everything else** is the main actor's, including starting, stopping
   and rewiring an engine.
+- **A block an audio thread calls is made outside any actor**, in a
+  `nonisolated` function (`TakeRecorder.receiver(_:)`, each `…Shared`
+  object's `renderBlock()` and `receiverBlock()`, `LiveInput.tap`), and
+  handed to its node, never written where the node is made. Written
+  there, in a main-actor method, the closure takes the main actor's
+  isolation, and Swift 6 checks on every call that it runs on the main
+  actor: on the audio thread that check aborts the app, as Record's first
+  input block did (#579). Made in a main-actor method and handed back, it
+  isn't checked, but runs as main-actor code off the main actor.
+  SwiftLint holds both (`audio_block_written_inline`,
+  `audio_block_maker_isolated`). A tap's closure is `@Sendable`, which
+  makes it nonisolated wherever it's written. No test catches a breach:
+  a sink doesn't run in manual rendering mode, and Swift compiles the
+  check only into a closure written as an imported API's argument.
 - **A device change is heard off the main actor and acted on there.**
   As the sound devices change under an engine (an audio interface
   plugged in or out), it stops itself and posts

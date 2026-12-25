@@ -172,7 +172,7 @@ private final class MetronomeShared: @unchecked Sendable {
         track = ClickTrack(settings: MetronomeSettings(), sounds: sounds, sampleRate: sampleRate)
     }
 
-    func renderBlock() -> AVAudioSourceNodeRenderBlock {
+    nonisolated func renderBlock() -> AVAudioSourceNodeRenderBlock {
         { [self] _, _, frameCount, bufferList in
             let buffers = UnsafeMutableAudioBufferListPointer(bufferList)
             guard buffers.count >= 2,
