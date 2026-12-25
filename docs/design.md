@@ -1355,8 +1355,8 @@ loop over where a review's run slipped or its set-up, no part missed
 most to work on, nor its loop or Choose Part, no dots, and no advice
 that asks for runs at the end of a line (where to start the reps, how
 to play them, the rest of a passed step), the song's page saying what
-to do instead. Clean and Miss, dimmed, say why: "No runs count until
-Harbor Road can play." A run through's question, whose answers are no
+to do instead. Clean and Miss, dimmed, say why: "No runs count while
+Harbor Road can't play." A run through's question, whose answers are no
 run, still answers, and says nothing of runs. The bar shows the same,
 by the same rule. What was played before it stays: how each run went
 and what it was played at, a pass and where it leaves the tempo, and
