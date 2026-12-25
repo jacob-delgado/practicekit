@@ -7,7 +7,7 @@ import Tuner
 @MainActor
 struct TunerInputTests {
     /// An input that taps once a start, as `LiveInput` does, counting a
-    /// start over a tap still on: the second tap, which crashes the app.
+    /// start over a tap still on: the second tap, which the input refuses.
     private final class TappedInput: SampleSource {
         /// The engine refused to start once the input was tapped.
         struct EngineWontStart: Error {}

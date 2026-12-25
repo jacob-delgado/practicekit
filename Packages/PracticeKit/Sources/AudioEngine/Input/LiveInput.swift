@@ -111,10 +111,10 @@ public final class LiveInput: SampleSource {
         }
     }
 
-    /// The tap, made outside the main actor: the input calls it on its own
-    /// thread, and a closure formed in a main-actor method would be
-    /// isolated to the main actor and trap there. That thread is not the
-    /// render thread, so copying the first channel out is allowed.
+    /// The tap, made outside the main actor, as every block an audio or tap
+    /// thread calls is: the input calls it on a thread of its own. That
+    /// thread is not the render thread, so copying the first channel out
+    /// is allowed.
     private nonisolated static func tap(
         rate: Double, receive: @escaping @Sendable ([Float], Double) -> Void
     ) -> AudioTap {
@@ -191,9 +191,10 @@ public final class ReferenceTone {
         } catch {
             // Carrying on unheard: the engine refuses the player, or can't
             // start or play, only with no sound device, or with the device
-            // gone between the start and the play. The tone is simply not
-            // heard, and nothing else depends on it; the next sound starts
-            // the engine again.
+            // gone between the start and the play. No state depends on the
+            // tone, but the tuner's reference, a lesson's note, a Quiz ear
+            // question or the chord step goes silent, and nothing says so
+            // yet (#580); the next sound starts the engine again.
             player.stop()
         }
     }
