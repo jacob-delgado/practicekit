@@ -29,7 +29,7 @@ struct ExportCoverTests {
         // Assert
         let cover = try #require(try await Fixture.cover(in: made.files))
         #expect(Fixture.read(cover) == (UTType.jpeg.identifier, Fixture.side))
-        #expect(!made.coverLeftOut)
+        #expect(made.coverLeftOut == nil)
     }
 
     /// JPEG can't keep transparency, so a cover with it goes in as PNG.

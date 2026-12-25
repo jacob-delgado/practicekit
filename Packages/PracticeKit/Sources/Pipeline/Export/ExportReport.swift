@@ -39,13 +39,32 @@ public struct ExportReport: Equatable, Sendable {
         problems.append(sentence)
     }
 
-    /// Notes that `song`'s mixes were made without its cover art, which
-    /// can't be read as a picture.
-    public mutating func add(coverLeftOutOf song: String) {
-        notes.append(
-            "\(song)'s mixes have no cover art, as its cover can't be read as a picture. "
-                + "To add one, import a file of the song with cover art and choose Separate "
-                + "Again; its next export puts the cover in its mixes.")
+    /// Why a song's mixes were made without its cover.
+    public enum CoverLeftOut: Equatable, Sendable {
+        /// The cover isn't a picture PracticeKit can read.
+        case notAPicture
+        /// Its file couldn't be read from the disk.
+        case fileUnreadable
+    }
+
+    /// Notes that `song`'s mixes were made without its cover art, and
+    /// `why`: for a cover that isn't a picture, what brings one and what
+    /// that costs; for one its disk wouldn't give, only that, as it may
+    /// be a picture Separate Again wouldn't change.
+    public mutating func add(coverLeftOutOf song: String, because why: CoverLeftOut) {
+        switch why {
+        case .notAPicture:
+            notes.append(
+                "\(song)'s mixes have no cover art, as its saved cover isn't a picture "
+                    + "PracticeKit can read. To add one, import a copy of the same recording that "
+                    + "has cover art and choose Separate Again. That takes a few minutes and sets "
+                    + "the song's mixes aside, as they were made from the old tracks; its next "
+                    + "export makes them again, with the cover.")
+        case .fileUnreadable:
+            notes.append(
+                "\(song)'s mixes have no cover art, as its cover couldn't be read from your "
+                    + "library's disk.")
+        }
     }
 
     /// Notes that the person stopped it.

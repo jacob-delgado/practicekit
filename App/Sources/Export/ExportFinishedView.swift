@@ -82,7 +82,7 @@ struct ExportFinishedView: View {
 
 #Preview("One song exported, its cover left out") {
     var report = ExportReport.made(8)
-    report.add(coverLeftOutOf: PreviewLibrary.typicalSong.name)
+    report.add(coverLeftOutOf: PreviewLibrary.typicalSong.name, because: .notAPicture)
     return ExportFinishedView(
         report: report, mixes: .inFolder(URL(filePath: "/Users/someone/Music/PracticeKit"))
     )

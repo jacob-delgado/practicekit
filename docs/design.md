@@ -3395,12 +3395,17 @@ suggestion the user takes is recorded.
   no tags), as JPEG or PNG, which every player shows and an MP3's tag
   takes (a cover saved as HEIC or TIFF goes in converted), and a cover
   that can't be read as a picture is left out of them, the end saying
-  so behind an information sign, as
-  the mixes are made and Export Again wouldn't change it ("Harbor
-  Road's mixes have no cover art, as its cover can't be read as a
-  picture. To add one, import a file of the song with cover art and
-  choose Separate Again; its next export puts the cover in its
-  mixes.");
+  so behind an information sign, as the mixes are made and Export Again
+  wouldn't change it. It says what brings a cover, and what that costs
+  ("Harbor Road's mixes have no cover art, as its saved cover isn't a
+  picture PracticeKit can read. To add one, import a copy of the same
+  recording that has cover art and choose Separate Again. That takes a
+  few minutes and sets the song's mixes aside, as they were made from
+  the old tracks; its next export makes them again, with the cover."),
+  Separate Again's cover replacing the song's whatever its format; a
+  cover whose file the disk wouldn't give, which may be a picture, is
+  said apart, with no advice ("Harbor Road's mixes have no cover art,
+  as its cover couldn't be read from your library's disk.");
   Show in Finder is offered only where there are mixes to show: one
   song's, its mixes folder. Many songs' mixes are each in their own
   song's folder in the library, which Finder can't show together, so
