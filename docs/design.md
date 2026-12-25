@@ -269,7 +269,12 @@ Two strips stay visible on every screen, and the bar holds the click:
    step's, or the step's alone, in the order below; with a song open, its
    position and length, "0:00 of 3:24", or the position alone where both
    don't fit, never a length cut mid-number, VoiceOver hearing both either
-   way, in digits that don't shift as they tick), a progress strip, BPM
+   way, in digits that don't shift as they tick), a progress strip (the
+   steps done filled, the one on in the accent color and those to come
+   outlined, or a song's played part filled in its outline, each part
+   3:1 or more against the display, as a graphic that carries meaning
+   is: what is behind in the label color, what is to come outlined in
+   it, and the accent only on what is current, as on a selection), BPM
    (the song's tempo as it plays, but in a step with a tempo of its own
    the step's click's until the song plays on its beats, as that tempo
    is the step's exercise and a narrow bar leaves the click only its
