@@ -122,13 +122,8 @@
         { "path": "<PRODUCTS>/PracticeKit.app", "id": "8C8E7A218D1CDE9FE5C347CA", "type": "wrapper.application", "index": false },
         { "path": "<PRODUCTS>/PracticeKitUITests.xctest", "id": "1F8719648703E0D9794CE006", "type": "wrapper.cfbundle", "index": false },
       ],
-    }, {
-      "kind": "group",
-      "name": "Recovered References",
-      "children": [
-        { "path": "LICENSE", "target-membership": [ "id:249318566EAA59AB686E5B4E" ] },
-      ],
     },
+    { "path": "LICENSE", "target-membership": [ "id:249318566EAA59AB686E5B4E" ] },
   ],
   "targets": [
     {
