@@ -120,6 +120,11 @@ final class ScaleReviewUITests: UITestCase {
         XCTAssertFalse(start.isEnabled)
     }
 
+    /// Also the only check that the review's minute after its run from
+    /// memory is free play (`SessionModel.coachStage` reading
+    /// `ScaleModel.coachAwaits`), whose rule
+    /// `CoachStageTests.aScalePlayedFreelyAfterItsRunFromMemoryTakesNoRuns`
+    /// pins: no marks, no count in the bar, and Return takes no run.
     @MainActor
     func testWithEveryScalePassedTheStepOffersOneToReview() throws {
         // Arrange: every scale on the path passed, and a minute of ten
@@ -171,6 +176,19 @@ final class ScaleReviewUITests: UITestCase {
                 "Clean from memory: A minor pentatonic (box 1) stays passed."))
         XCTAssertTrue(clean.firstMatch.appears(within: 5))
         XCTAssertTrue(Self.fretboard(in: app).exists)
+        // Assert: played freely, nothing counted
+        let freePlay = Self.text(containing: "Free play: nothing is counted.", in: app)
+        let barCount = ColdRunUITests.barStep(saying: "in a row", in: app)
+        XCTAssertTrue(freePlay.appears(within: 5), "the coach's free play")
+        XCTAssertFalse(app.buttons["Clean"].exists, "no marks")
+        XCTAssertFalse(barCount.exists, "no count in the bar")
+
+        // Act: Return in the free play
+        app.typeKey(.return, modifierFlags: [])
+
+        // Assert: no run taken, the count still not shown
+        XCTAssertTrue(freePlay.stays(for: 1), "still free play")
+        XCTAssertFalse(barCount.exists, "no count after Return")
 
         // Act: the minute, counted in, then stopped
         app.buttons["Start the Minute"].click()

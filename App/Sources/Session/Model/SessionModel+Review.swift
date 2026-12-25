@@ -375,7 +375,7 @@ extension SessionModel {
     var stepMayRunOver: Bool {
         switch coachStage {
         case .loopingTheSlip, .awaitingOnceMore: true
-        case .scaleFromMemory, .runThrough, .firstRun, .counting, .done: false
+        case .scaleFromMemory, .freePlay, .runThrough, .firstRun, .counting, .done: false
         }
     }
 

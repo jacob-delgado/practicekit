@@ -21,6 +21,10 @@ struct CoachView: View {
                 // The step above says what Clean is from memory: the
                 // shape kept, not a song's every note.
                 Text("From memory: one run, judged on its own. It isn't one of the clean in a row.")
+            case .freePlay:
+                // The scale's page says how to play it; nothing is counted
+                // in the minute, so no dots and no marks.
+                Text(Self.freePlayLine).fixedSize(horizontal: false, vertical: true)
             case .runThrough(let wait):
                 // A review's run, and how a missed one went: answers, not
                 // reps.
@@ -246,6 +250,11 @@ struct CoachView: View {
         }
     }
 
+    /// What the coach says of a scale played freely after its run from
+    /// memory: the review's relaxed minute, or a recall's phrases.
+    static let freePlayLine =
+        "Free play: nothing is counted. When the minute is up, go on with Next Step (⌘→)."
+
     /// What Play does once a run for the teacher is armed.
     static let armedLine =
         "Press Play: two bars count in, then the song plays from the top as you're recorded."
@@ -357,17 +366,32 @@ private struct HelpCard: View {
 
 #Preview("A passed scale, from memory first") {
     coachPreview(on: .scale, drills: [.scale]) { _ in
-    } prepared: { library in
-        let journal = library.journal
-        guard let person = library.person else { return }
-        let step = ScalePath.beginner[0]
-        let parts = Set(step.gate.map(\.rawValue))
-        library.problems.attempt(.notSaved("the preview's passed scale")) {
-            for part in parts {
-                try journal.pass(
-                    part, of: step.id, allParts: parts, for: person,
-                    at: .now.addingTimeInterval(-86_400))
-            }
+    } prepared: {
+        passFirstScale(in: $0)
+    }
+}
+
+#Preview("A scale reviewed, then played freely") {
+    coachPreview(on: .scale, drills: [.scale]) { session in
+        session.stepScales?.choose(.chosen(ScalePath.beginner[0]))
+        session.record(.clean)
+    } prepared: {
+        passFirstScale(in: $0)
+    }
+}
+
+/// Passes every part of the path's first scale in `library`, yesterday.
+@MainActor
+private func passFirstScale(in library: PreviewLibrary) {
+    let journal = library.journal
+    guard let person = library.person else { return }
+    let step = ScalePath.beginner[0]
+    let parts = Set(step.gate.map(\.rawValue))
+    library.problems.attempt(.notSaved("the preview's passed scale")) {
+        for part in parts {
+            try journal.pass(
+                part, of: step.id, allParts: parts, for: person,
+                at: .now.addingTimeInterval(-86_400))
         }
     }
 }
