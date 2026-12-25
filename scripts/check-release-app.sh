@@ -26,7 +26,8 @@
 # - the About window's credits (Contents/Resources/Credits.html) name every
 #   component the NOTICE lists, one to a bulleted line, "- <name> <version>",
 #   "- <name> (<note>)" or both, and the NOTICE has no bulleted line of another
-#   shape; and they give LAME's copyright notice.
+#   shape; and they give LAME's copyright notice;
+# - the app holds no Markdown (*.md) file.
 # Given source-packages, the folder of the build's package checkouts
 # (DerivedData's SourcePackages), a license text copied from a package must
 # also match that package's own, so a version whose license changed can't
@@ -268,9 +269,22 @@ check_credits() {
   fi
 }
 
+# check_markdown refuses Markdown anywhere in the app. A synchronized folder
+# copies every file it holds that isn't code, so a CLAUDE.md beside the
+# app's code would ship; the project's EXCLUDED_SOURCE_FILE_NAMES keeps
+# *.md out of every target's build phases, and needs-ui-tests.sh lets a
+# change to Markdown alone skip the UI suite because the app bundles none.
+check_markdown() {
+  local file
+  while IFS= read -r -d '' file; do
+    refuse "${file#"${app}"/} is Markdown, which the app mustn't bundle: the project's EXCLUDED_SOURCE_FILE_NAMES (*.md) keeps it out"
+  done < <(find "${app}" -type f -name '*.md' -print0)
+}
+
 check_lame_is_its_own_library
 check_lame_ffts
 check_binaries
+check_markdown
 check_licenses
 check_credits
 
@@ -278,4 +292,4 @@ if ((problems > 0)); then
   echo "check-release-app: ${problems} problem(s) in ${app}" >&2
   exit 1
 fi
-echo "check-release-app: ${app} ships LAME as its own library, without coverage, with its licenses and credits"
+echo "check-release-app: ${app} ships LAME as its own library, without coverage or Markdown, with its licenses and credits"
