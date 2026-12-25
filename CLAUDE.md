@@ -229,7 +229,11 @@ down.
   `xcrun mcp-server status` lists it. Pass the `workspaceIdentifier` it returns (`XcodeListWorkspaces`
   lists it again) to each tool that takes one. Without the headless server
   the tools work on Xcode's windows instead (`XcodeListWindows`, a
-  `tabIdentifier`). Keep only this project open.
+  `tabIdentifier`). Keep only this project open. If it refuses the
+  project for "multiple project definition files", an older branch's
+  `just gen` left `project.pbxproj` beside it:
+  `scripts/remove-generated-project.sh` removes that, as every `just`
+  recipe that builds or opens the project does first.
 - **Change the project with Xcode's tools.** `PracticeKit.xcodeproj` is
   committed in Xcode's JSON format, and Xcode writes it. Use the
   server's project tools: `UpdateTargetBuildSetting` for a target's
