@@ -86,9 +86,9 @@ struct RigPlayerRefusalTests {
         try rig.start()
         let room = try #require(engine.attachedNodes.first { $0 is AVAudioUnitReverb })
         try room.installAudioTap(onBus: 0, bufferSize: 4_800, format: nil) { _, _ in }
-
-        // Act: the looper put in, recording through the rig
         let looper = RigLooper(sampleRate: Self.rate)
+
+        // Act & Assert: the looper put in, recording through the rig, refused
         #expect(throws: (any Error).self) { try rig.attach(looper, wet: true) }
 
         // Assert: stopped, never playing while the looper isn't heard
