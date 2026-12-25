@@ -143,7 +143,7 @@ public final class SessionStep {
     public internal(set) var plannedMinutes = 0
     /// When it was first started, if it was.
     public internal(set) var startedAt: Date?
-    /// When it was last left.
+    /// When it was last left; nil while it's on, come back to or not.
     public internal(set) var endedAt: Date?
     /// The seconds it took with the pauses left out, kept as its session
     /// ends: what Progress counts as early, on time or over. Nil while

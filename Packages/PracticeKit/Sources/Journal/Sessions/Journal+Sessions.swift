@@ -17,10 +17,12 @@ extension Journal {
     }
 
     /// Records that `step` is being practiced from `date` (its first start is
-    /// kept when the person comes back to it).
+    /// kept when the person comes back to it, and its last leaving
+    /// forgotten until it is left again, as it is on once more).
     public func enter(_ step: SessionStep, at date: Date) throws {
         try write {
             if step.startedAt == nil { step.startedAt = date }
+            step.endedAt = nil
         }
     }
 

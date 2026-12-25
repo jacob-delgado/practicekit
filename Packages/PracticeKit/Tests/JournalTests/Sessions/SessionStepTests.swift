@@ -195,6 +195,24 @@ struct SessionStepTimeTests {
         #expect(steps.map(\.timeTaken) == [.atMost(364), .paced(360)])
     }
 
+    @Test func aStepComeBackToAndOnAsTheAppCrashedTookTimeUnknown() throws {
+        // Arrange: the warm-up passed through, 2 minutes of the song, then
+        // back to the warm-up, played unmarked until the app crashed
+        let (journal, session) = try Self.session([(.warmUp, 2), (.song, 6)])
+        let steps = session.orderedSteps
+        try journal.enter(steps[0], at: Self.noon)
+        try journal.leave(steps[0], at: Self.noon + 3)
+        try journal.enter(steps[1], at: Self.noon + 3)
+        try journal.leave(steps[1], at: Self.noon + 123)
+        try journal.enter(steps[0], at: Self.noon + 123)
+
+        // Act: ended at the next launch, at the warm-up's return
+        try journal.endUnfinishedSessions(startedBefore: Self.noon + 3_600)
+
+        // Assert: the warm-up's first leaving bounds none of it
+        #expect(steps.map(\.timeTaken) == [.unknown, .atMost(120)])
+    }
+
     @Test func aPacedStepTookItsPacedSecondsWithoutItsPauses() throws {
         // Arrange: Hear it first left 130 seconds in, 30 of them paused
         let (journal, session) = try Self.session()
