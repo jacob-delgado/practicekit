@@ -144,7 +144,9 @@ struct ImportFailureTests {
     }
 
     /// A song imported, wholly or but for its artwork, is in the library's
-    /// songs, ready, and the notification a person asked for says so.
+    /// songs, ready, and the notification a person asked for says so: a
+    /// fixed title, in title case as the HIG asks, the song named in its
+    /// sentence, where a long title can't push the words out of sight.
     @Test(arguments: [
         ImportEnding.imported(Self.harborRoad),
         .partlyImported(Self.harborRoad, without: .artwork),
@@ -156,7 +158,7 @@ struct ImportFailureTests {
         // Assert
         #expect(
             notice
-                == ImportNotice(title: "Ready to practice", body: "Harbor Road is in your library.")
+                == ImportNotice(title: "Ready to Practice", body: "Harbor Road is in your library.")
         )
     }
 
@@ -169,12 +171,11 @@ struct ImportFailureTests {
             ImportEnding.partlyImported(Self.harborRoad, without: .details).notice)
 
         // Assert
-        #expect(notice.title == "Harbor Road isn't in your songs yet")
+        #expect(notice.title == "Not Added to Your Songs Yet")
         #expect(
             notice.body
-                == "Its tracks are in, but it can't be added while your practice history can't "
-                + "be saved. Once Try Again in PracticeKit opens your practice history, the "
-                + "song is added.")
+                == "Harbor Road was separated, but it can't be added to your songs until your "
+                + "practice history can be saved. Open PracticeKit and click Try Again.")
         #expect(!notice.body.contains("in your library"))
     }
 
