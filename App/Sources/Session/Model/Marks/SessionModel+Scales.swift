@@ -14,12 +14,13 @@ extension SessionModel {
     /// Judges `rep` as the run from memory the scale step awaits, if it
     /// awaits one, kept apart from the reps of the scale it works on: a
     /// passed scale's, for the scale; a long day's recall, as the step's
-    /// one rep. Whether it was one.
+    /// one rep. Said to VoiceOver as it is marked. Whether it was one.
     func markFromMemory(_ rep: Rep) -> Bool {
         guard coachStage == .scaleFromMemory else { return false }
         guard run.canRecordRep(countIn: stepCountIn) else { return true }
         stepScales?.recordColdRun(rep)
         if case .scaleFromMemory = run.step.step { keepRecall(rep) }
+        Self.announce(CoachStage.scaleFromMemory.markSaid(rep, leaving: 0, of: coach.target))
         return true
     }
 
