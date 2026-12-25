@@ -54,6 +54,8 @@ public final class PracticePlayer {
     }
 
     /// A player for the four stems, which must match in length and rate.
+    /// Throws when they don't, or the engine refuses the song or can't
+    /// start.
     public init(stems: [Stem: AudioSamples], output: Output = .speakers) throws {
         self.output = output
         let renderer = try PracticeRenderer(stems: stems)
@@ -65,7 +67,7 @@ public final class PracticePlayer {
         else { throw PracticeRenderer.Failure.stemsDoNotMatch }
         let source = AVAudioSourceNode(format: format, renderBlock: shared.renderBlock())
         engine.attach(source)
-        engine.connect(source, to: engine.mainMixerNode, format: format)
+        try engine.connectNode(source, to: engine.mainMixerNode, format: format)
         if output == .offline {
             try engine.enableManualRenderingMode(
                 .offline, format: format,
