@@ -182,6 +182,7 @@ public final class ExportRunner {
             let mixes = try await export(song, options, number: number)
             report.add(filesMade: mixes.files.count)
             report.add(filesRenamed: mixes.renamed.count)
+            if mixes.coverLeftOut { report.add(coverLeftOutOf: song.name) }
             note(mixes.files, of: song)
             return SongMade(count: mixes.files.count, ending: mixes.isWhole ? .whole : .stopped)
         } catch is CancellationError {

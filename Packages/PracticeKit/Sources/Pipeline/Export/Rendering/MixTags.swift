@@ -1,0 +1,130 @@
+import AVFoundation
+import CoreGraphics
+import Foundation
+import ImageIO
+import Library
+import UniformTypeIdentifiers
+
+/// What a song's mixes are tagged with: its title as each mix names it,
+/// its artist and album, and its cover, read once a song.
+struct MixTags {
+    /// The song's cover, as its mixes' tags carry it.
+    enum Cover: Equatable {
+        /// The song has none.
+        case none
+        /// The picture, as JPEG or PNG.
+        case picture(Data)
+        /// The song has one, but it can't be read as a picture, so its
+        /// mixes are made without it: they play the same.
+        case leftOut
+    }
+
+    /// The song tagged.
+    let song: Song
+    /// Its cover.
+    let cover: Cover
+
+    /// The tags of `song`'s mixes, its cover read from its folder.
+    init(_ song: Song) {
+        self.song = song
+        cover = Self.cover(of: song)
+    }
+
+    /// The tags of the mix `variant`, for an MP3's ID3v2 tag.
+    func mp3(for variant: ExportVariant) -> MP3Encoder.Tags {
+        MP3Encoder.Tags(
+            title: variant.title(song: song.name, tempo: song.tempo.bpm),
+            artist: song.facts.artist,
+            album: ExportVariant.albumTag(of: song.facts.album),
+            artwork: picture)
+    }
+
+    /// The same tags as ``mp3(for:)``'s, for an M4A.
+    func metadata(for variant: ExportVariant) -> [AVMetadataItem] {
+        var items = [
+            Self.item(
+                .commonIdentifierTitle,
+                variant.title(song: song.name, tempo: song.tempo.bpm) as NSString),
+            Self.item(
+                .commonIdentifierAlbumName,
+                ExportVariant.albumTag(of: song.facts.album) as NSString),
+        ]
+        if let artist = song.facts.artist {
+            items.append(Self.item(.commonIdentifierArtist, artist as NSString))
+        }
+        if let picture {
+            items.append(Self.item(.commonIdentifierArtwork, picture as NSData))
+        }
+        return items
+    }
+
+    /// Whether `mixes`, made or retagged with these tags, have no cover
+    /// though the song has one.
+    func leavesCoverOut(of mixes: Int) -> Bool {
+        cover == .leftOut && mixes > 0
+    }
+
+    private var picture: Data? {
+        guard case .picture(let picture) = cover else { return nil }
+        return picture
+    }
+
+    /// The cover of `song` for its mixes' tags. A cover that can't be
+    /// read, gone or not a picture, is left out, to be said.
+    private static func cover(of song: Song) -> Cover {
+        guard let url = song.coverArt else { return .none }
+        do {
+            return .picture(try picture(of: try Data(contentsOf: url)))
+        } catch {
+            // The mixes play the same without it; the export says so.
+            return .leftOut
+        }
+    }
+
+    /// `cover` as JPEG or PNG, the pictures both an MP3's tag takes (LAME
+    /// refuses all but those and GIF) and an M4A's names: one already so
+    /// as it is, any other ImageIO reads, as HEIC or TIFF, converted, to
+    /// PNG where it is partly clear, which JPEG can't keep, else to JPEG.
+    private static func picture(of cover: Data) throws -> Data {
+        let jpeg: [UInt8] = [0xFF, 0xD8]
+        let png: [UInt8] = [0x89, 0x50, 0x4E, 0x47]
+        guard !cover.starts(with: jpeg), !cover.starts(with: png) else { return cover }
+        guard let source = CGImageSourceCreateWithData(cover as CFData, nil),
+            let image = CGImageSourceCreateImageAtIndex(source, 0, nil)
+        else { throw NotAPicture() }
+        let format: UTType = image.isPartlyClear ? .png : .jpeg
+        let converted = NSMutableData()
+        guard
+            let destination = CGImageDestinationCreateWithData(
+                converted, format.identifier as CFString, 1, nil)
+        else { throw NotAPicture() }
+        CGImageDestinationAddImage(
+            destination, image,
+            [kCGImageDestinationLossyCompressionQuality: 0.9] as CFDictionary)
+        guard CGImageDestinationFinalize(destination) else { throw NotAPicture() }
+        return converted as Data
+    }
+
+    /// A cover ImageIO can't read, or can't write again as JPEG or PNG.
+    private struct NotAPicture: Error {}
+
+    private static func item(
+        _ identifier: AVMetadataIdentifier, _ value: any NSCopying & NSObjectProtocol
+    ) -> AVMetadataItem {
+        let item = AVMutableMetadataItem()
+        item.identifier = identifier
+        item.value = value
+        return item
+    }
+}
+
+extension CGImage {
+    /// Whether the picture has transparency to keep.
+    fileprivate var isPartlyClear: Bool {
+        switch alphaInfo {
+        case .first, .last, .premultipliedFirst, .premultipliedLast, .alphaOnly: true
+        case .none, .noneSkipFirst, .noneSkipLast: false
+        @unknown default: true
+        }
+    }
+}

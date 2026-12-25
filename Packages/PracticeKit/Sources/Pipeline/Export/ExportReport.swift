@@ -13,6 +13,10 @@ public struct ExportReport: Equatable, Sendable {
     public private(set) var filesRenamed = 0
     /// A sentence for each song that couldn't be exported, saying what to do.
     public private(set) var problems: [String] = []
+    /// A sentence for each song whose mixes were made without something it
+    /// has, saying what to do about it: something to know, as its mixes
+    /// are made.
+    public private(set) var notes: [String] = []
     /// Whether the person stopped it before it reached the last song.
     public private(set) var wasStopped = false
 
@@ -33,6 +37,15 @@ public struct ExportReport: Equatable, Sendable {
     /// do about it.
     public mutating func add(problem sentence: String) {
         problems.append(sentence)
+    }
+
+    /// Notes that `song`'s mixes were made without its cover art, which
+    /// can't be read as a picture.
+    public mutating func add(coverLeftOutOf song: String) {
+        notes.append(
+            "\(song)'s mixes have no cover art, as its cover can't be read as a picture. "
+                + "To add one, import a file of the song with cover art and choose Separate "
+                + "Again; its next export puts the cover in its mixes.")
     }
 
     /// Notes that the person stopped it.
