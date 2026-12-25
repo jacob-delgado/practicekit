@@ -2507,7 +2507,10 @@ suggestion the user takes is recorded.
   Quit and a logout beep, unasked, and the work goes on, so a logout
   stops there. Once it has stopped, or on the export's choices or what
   an export came to, Quit closes the sheet and quits, losing nothing,
-  as the mixes are on disk. Log Out and Restart are tried only as
+  as the mixes are on disk; Quit closes it before it asks anything, so
+  a question answered to stay (*Keep Importing*, *Cancel*) brings the
+  sheet back as it was, what the export came to and *Export Again*
+  kept. Log Out and Restart are tried only as
   their quit event, sent by the app to itself under UI test, never for
   real; before a release, the maintainer checks by hand a real Log Out
   and Restart with nothing running and with an export running. The

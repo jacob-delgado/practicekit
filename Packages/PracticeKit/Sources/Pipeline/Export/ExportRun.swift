@@ -105,10 +105,26 @@ public struct ExportRun: Equatable, Sendable {
         case nothingToStop
     }
 
+    /// Where the sheet is.
+    public enum Sheet: Equatable, Sendable {
+        /// Open, showing ``ExportRun/mode``.
+        case open
+        /// Closed by its buttons: opened again, it shows the choices, or
+        /// the work going on.
+        case closed
+        /// Closed by Quit, which SwiftUI does before Quit asks anything,
+        /// and may yet be cancelled: brought back, or opened again, it
+        /// shows ``ExportRun/mode`` as it was, an end's report and Export
+        /// Again among it.
+        case putAway
+    }
+
     /// What the sheet shows, or showed last.
     public private(set) var mode = Mode.choosing
+    /// Where the sheet is.
+    public private(set) var sheet = Sheet.closed
     /// Whether the sheet is open.
-    public private(set) var isOpen = false
+    public var isOpen: Bool { sheet == .open }
 
     /// The export making mixes, as leaving would cut it short: running,
     /// or stopping once the mix in hand is made; nil while none is.
@@ -148,12 +164,14 @@ public struct ExportRun: Equatable, Sendable {
     /// The sheet open on `mode`, as a preview shows it.
     public init(openOn mode: Mode) {
         self.mode = mode
-        isOpen = true
+        sheet = .open
     }
 
     /// Opens the sheet on its choices, for a new export; an export, or a
-    /// copy of its mixes, running or stopping goes on, shown.
+    /// copy of its mixes, running or stopping goes on, shown. One Quit
+    /// put away opens as it was (``bringBack()``).
     public mutating func open() {
+        guard sheet != .putAway else { return bringBack() }
         switch mode {
         case .exporting, .stopping, .finished(_, .ofSongs(.copying)),
             .finished(_, .ofSongs(.stopping)):
@@ -161,7 +179,7 @@ public struct ExportRun: Equatable, Sendable {
         case .choosing, .finished:
             mode = .choosing
         }
-        isOpen = true
+        sheet = .open
     }
 
     /// Begins the export of `songs`, in order, from the choices: `mixes`
@@ -325,13 +343,33 @@ public struct ExportRun: Equatable, Sendable {
     /// Closes the sheet, by Cancel or Done; refused while an export, or a
     /// copy of its mixes, runs or stops: the sheet says how it ends.
     public mutating func close() throws(Refusal) {
+        try refuseClosingWhileWorking()
+        sheet = .closed
+    }
+
+    /// Quit closed the open sheet, on its choices or an end, keeping what
+    /// it shows for Quit cancelled to bring back (``bringBack()``).
+    /// Refused as ``close()`` is while the work goes on: the sheet
+    /// refuses Quit then.
+    public mutating func putAway() throws(Refusal) {
+        try refuseClosingWhileWorking()
+        if sheet == .open { sheet = .putAway }
+    }
+
+    /// Quit was cancelled: the sheet it put away opens as it was. One
+    /// its buttons closed stays closed.
+    public mutating func bringBack() {
+        if sheet == .putAway { sheet = .open }
+    }
+
+    private func refuseClosingWhileWorking() throws(Refusal) {
         switch mode {
         case .exporting, .stopping:
             throw .exporting
         case .finished(_, .ofSongs(.copying)), .finished(_, .ofSongs(.stopping)):
             throw .copying
         case .choosing, .finished:
-            isOpen = false
+            break
         }
     }
 }

@@ -132,6 +132,19 @@ public final class ExportRunner {
         try run.close()
     }
 
+    /// Quit closed the sheet, which Quit cancelled brings back as it was
+    /// (``ExportRun/putAway()``); refused while an export or a copy runs
+    /// or stops.
+    public func putAway() throws(ExportRun.Refusal) {
+        try run.putAway()
+    }
+
+    /// Quit was cancelled: the sheet it put away opens as it was
+    /// (``ExportRun/bringBack()``).
+    public func bringBack() {
+        run.bringBack()
+    }
+
     private func export(_ songs: [Song], counted: [Song.ID: Int], gone: [Song]) async {
         let options = exported.options
         var report = ExportReport()
