@@ -5,12 +5,18 @@ import SwiftUI
 
 /// What a long day's step on the part missed most works on, with the
 /// part's loop, from a bar before it so the person comes in on time, and
-/// Choose Part to work on another.
+/// Choose Part to work on another. Nothing while the step's song can't
+/// play: a part is worked on in runs, and Clean and Miss take none
+/// (`SessionModel.asksForRuns`).
 struct PartMissedMostLine: View {
     @FocusedValue(\.player) private var player
     let model: SessionModel
 
     var body: some View {
+        if model.asksForRuns { partAndWaysOn }
+    }
+
+    @ViewBuilder private var partAndWaysOn: some View {
         if let line = model.partFoundLine {
             Text(line).fontWeight(.semibold).fixedSize(horizontal: false, vertical: true)
                 // Found as the journal is read, after the step showed: said
@@ -134,18 +140,28 @@ struct ChoosePartSheet: View {
         }
     }
 
+    /// The bridge found missed most, as a day of misses in it finds it,
+    /// and worked on.
+    @MainActor
+    private func findTheBridgeMissedMost(in session: SessionModel) {
+        let misses: [SectionID: Int] = [.bridge: 3, .verse: 1]
+        session.missesFound[session.index] = misses
+        if let most = SongFocus.Part.missedMost(of: previewSongParts.songParts, misses: misses) {
+            session.partsFound[session.index] = .missedMost(most)
+        }
+        if let song = session.songID {
+            session.workOn(.part(song, previewSongParts.songParts[3]))
+        }
+    }
+
     #Preview("The part missed most, found") {
+        partMissedMostPreview { findTheBridgeMissedMost(in: $0) }
+    }
+
+    #Preview("The part missed most, then its song gone") {
         partMissedMostPreview { session in
-            // As a day of misses in the bridge finds it.
-            let misses: [SectionID: Int] = [.bridge: 3, .verse: 1]
-            session.missesFound[session.index] = misses
-            if let most = SongFocus.Part.missedMost(of: previewSongParts.songParts, misses: misses)
-            {
-                session.partsFound[session.index] = .missedMost(most)
-            }
-            if let song = session.songID {
-                session.workOn(.part(song, previewSongParts.songParts[3]))
-            }
+            findTheBridgeMissedMost(in: session)
+            session.libraryChanged(playable: [])
         }
     }
 

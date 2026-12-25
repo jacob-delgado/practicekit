@@ -309,8 +309,9 @@ extension SessionModel {
     /// page says what to do instead. Whatever asks for a run shows only
     /// while it does: the prompts to play one (the cold or first run, a
     /// run through, a run once more), the count, the coach's and the
-    /// bar's, a review's loop over where it slipped and its set-up, and
-    /// the advice that ends a run's line (where to start the reps, how to
+    /// bar's, a review's loop over where it slipped and its set-up, the
+    /// part missed most to work on with its loop and Choose Part, and the
+    /// advice that ends a run's line (where to start the reps, how to
     /// play them, the rest of a passed step). What was played stays: how
     /// each run went, a pass made, and the days a missed cold run starts
     /// over.
