@@ -1546,7 +1546,10 @@ play over the song, and the take keeps from the entry, as from the
 top it keeps from the song's first frame. A take stopped before the
 song comes in keeps nothing (as one stopped in the count-in by
 Record). Paused in the count-in, the take isn't made and stays armed,
-and the next Play counts in again. A move in the run's count-in
+and the next Play counts in again. Clean or Miss in the count-in, a
+pedal pressed early, marks nothing, as while paused, since none of the
+run has been played: the count-in goes on, the take recording, and the
+run is marked once the song has come in. A move in the run's count-in
 counts it in again, and the run is still recorded; so does a change
 of the loop there (set, cleared, nudged, ], a part's Loop), to the new
 loop's start where it was counting in to the old one's, else from
@@ -1724,7 +1727,10 @@ Delete: Stopped."), and the run's line and what it means once rated.
 Runs in a row are back to back over the same stretch: the song playing
 over another stretch than the step's last run starts the count again,
 without a miss, and only once a run is taken (a Clean refused while
-paused changes nothing). A section is the same stretch however it's
+paused changes nothing). Clean and Miss take no run while what the step
+plays to counts in, as while paused: Play's or Record's bars before
+the song comes in, or the click's first bar as a drill's step starts
+it, before any of the run can have been played. A section is the same stretch however it's
 renamed; a loop that isn't one is the same while each edge has moved
 less than a bar, so a loop nudged by a beat goes on counting and one
 moved to another passage starts again. The heading says what the count

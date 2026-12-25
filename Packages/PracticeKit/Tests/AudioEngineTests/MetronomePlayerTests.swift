@@ -46,6 +46,26 @@ struct MetronomePlayerTests {
         #expect(metronome.beat == 3)
     }
 
+    @Test func itCountsInUntilTheFirstBeatAfterItsCountInBar() throws {
+        // Arrange: a bar of four counted in at 120 BPM, two seconds, played
+        // to a tenth of a second before the next bar's first beat
+        let metronome = try MetronomePlayer(output: .offline)
+        var settings = MetronomeSettings()
+        settings.tempoBPM = 120
+        settings.countInBars = 1
+        metronome.settings = settings
+        metronome.start()
+        _ = try metronome.renderOffline(frames: 48_000 * 2 - 4_800)
+        let inTheCountIn = metronome.isCountingIn
+
+        // Act: on past that beat
+        _ = try metronome.renderOffline(frames: 9_600)
+
+        // Assert
+        #expect(inTheCountIn)
+        #expect(!metronome.isCountingIn)
+    }
+
     @Test func latencyIsOnlyReportedForADevice() throws {
         // Arrange
         let metronome = try MetronomePlayer(output: .offline)

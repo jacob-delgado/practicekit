@@ -17,7 +17,7 @@ extension SessionModel {
     /// one rep. Whether it was one.
     func markFromMemory(_ rep: Rep) -> Bool {
         guard coachStage == .scaleFromMemory else { return false }
-        guard run.canRecordRep else { return true }
+        guard run.canRecordRep(countIn: stepCountIn) else { return true }
         stepScales?.recordColdRun(rep)
         if case .scaleFromMemory = run.step.step { keepRecall(rep) }
         return true

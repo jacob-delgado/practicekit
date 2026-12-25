@@ -3,7 +3,8 @@ import XCTest
 /// A run for the teacher and its input: one whose input can't start, as
 /// when the guitar is unplugged, stays paused, saying why, and what
 /// played over it before Play plays on; one moved, or its loop changed,
-/// in its count-in is counted in again, recorded on.
+/// in its count-in is counted in again, recorded on; and a Clean in its
+/// count-in marks nothing.
 final class RunInputUITests: UITestCase {
     /// The text that says `said` in `app`.
     @MainActor
@@ -89,6 +90,42 @@ final class RunInputUITests: UITestCase {
 
         // Assert
         XCTAssertTrue(wontCount.disappears(within: 5), "the whole song again")
+    }
+
+    /// The only check that a Clean pressed in the run's count-in reaches
+    /// no mark (`SessionModel.stepCountIn`, reading the player's
+    /// `isCountingIn`), whose rule
+    /// `MarkedInACountInTests.aMarkInTheCountInRecordsNothingAndTheRunIsMarkedAfter`
+    /// pins: the cold run still awaited and its take recording on, then
+    /// marked once the song has come in.
+    @MainActor
+    func testReturnInTheRunsCountInMarksNothingAndTheTakeRecordsOn() throws {
+        // Arrange: the run for the teacher armed, Play counting it in
+        let app = ColdRunUITests.setUpForAColdRunThatCanCount()
+        app.checkBoxes["Record this run for your teacher"].click()
+        XCTAssertTrue(
+            ColdRunUITests.text(ColdRunUITests.armedLine, in: app).appears(within: 5), "armed")
+        app.typeKey(" ", modifierFlags: [])
+        let stopRecording = app.buttons["Stop Recording"]
+        XCTAssertTrue(stopRecording.appears(within: 5), "counted in, recording")
+
+        // Act: Return in the two bars counted in
+        app.typeKey(.return, modifierFlags: [])
+
+        // Assert: the take records on, the cold run still to play
+        XCTAssertTrue(stopRecording.stays(for: 1), "the run's take not ended by the press")
+        XCTAssertTrue(
+            ColdRunUITests.barStep(saying: "Cold run", in: app).exists, "the cold run unmarked")
+
+        // Act: Return once the song has come in
+        XCTAssertTrue(
+            ColdRunUITests.playheadIntoTheSong(in: app).appears(within: 15), "into the song")
+        app.typeKey(.return, modifierFlags: [])
+
+        // Assert: the cold run marked
+        let said = "Cold run: clean at full speed (about 120 BPM), with the song's guitar off"
+        XCTAssertTrue(
+            ColdRunUITests.text(said, in: app).appears(within: 5), "marked once the song came in")
     }
 
     /// The only check that the player counts a run in again when it is

@@ -1,8 +1,12 @@
 /// The click as a session's steps tell it: the metronome, seen through
-/// these three events alone, so the session can't reach the rest of its
-/// controls.
+/// these three events and whether it counts in, so the session can't
+/// reach the rest of its controls.
 @MainActor
 protocol StepClick {
+    /// Whether it is counting in: the bar or bars it begins with, before
+    /// what it counts in is played, so no run is marked
+    /// (``SessionRun/CountIn``).
+    var isCountingIn: Bool { get }
     /// A step began, with a tempo of its own, or none: one with a tempo
     /// starts its click, even at the last one's tempo, as the person may
     /// have stopped the last one's.

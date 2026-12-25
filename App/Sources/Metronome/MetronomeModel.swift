@@ -356,6 +356,8 @@ extension MetronomeModel: ClickOwners {
 
 /// The session tells the metronome of its steps (``StepClick``).
 extension MetronomeModel: StepClick {
+    var isCountingIn: Bool { player?.isCountingIn == true }
+
     func sessionStepBegan(tempo: Int?) {
         follow(stepTempo: tempo)
     }

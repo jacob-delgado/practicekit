@@ -175,7 +175,7 @@ final class SessionModel {
     static func nothingToDo(_ error: SessionRun.Failure) {
         switch error {
         case .notRunning, .notPaused, .notUnderway, .notAskingToStop, .ended, .noSuchStep,
-            .notLastStep, .noReps, .asking, .noRunThrough, .notAsked, .takesNoPart:
+            .notLastStep, .noReps, .asking, .noRunThrough, .notAsked, .takesNoPart, .countingIn:
             break
         case .runThroughUnsaid:
             assertionFailure("A run through was marked without what it played")
