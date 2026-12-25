@@ -42,6 +42,7 @@ extension Journal {
             .key(SectionRig.self, "(setup, section)") {
                 [$0.setup.persistentModelID, $0.section.persistentModelID]
             },
+            .key(TakeRecord.self, "(id)") { [$0.id] },
             .key(CardReview.self, "(person, cardID)") { [$0.person.persistentModelID, $0.cardID] },
             .key(ScaleProgress.self, "(person, scaleID)") {
                 [$0.person.persistentModelID, $0.scaleID]

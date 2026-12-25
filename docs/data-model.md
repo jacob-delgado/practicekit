@@ -118,8 +118,8 @@ The journal is in third normal form, and each change keeps it there:
 Someone who practices or teaches on this Mac. Each person's practice is
 their own, and nothing of one person's points at another's; the library of
 songs is shared. Their sessions, songs' progress, play time, change
-drills, setlists, song setups, goals, card reviews, quiz days, scale
-progress, lesson days, Theory lessons done, reviewers' replies, and what
+drills, setlists, song setups, takes, goals, card reviews, quiz days,
+scale progress, lesson days, Theory lessons done, reviewers' replies, and what
 is derived of
 them (day summaries, quiz questions' latest answers) link to them one
 way, with no relationship back, and are found by a predicate on that
@@ -512,6 +512,24 @@ chosen for a section of the setup's song that isn't retired
 inverse: with one, the removal's statement on a person's setups failed
 on the section's side.
 
+### `TakeRecord`
+
+A take a person recorded of a song, by its identity (`id`), which
+names its sound, a file beside the song in their takes folder: where
+it starts in the song's tracks (`sourceStartStemFrame`), the speed the
+song played at (`speed`), when (`recordedAt`), and whether it plays
+along (`isHeard`), read as `TakeFacts`. A take is only ever its own
+person's: only they list, hear, change or delete it
+(`takes(of:recordedBy:)`, `addTake(_:of:recordedBy:)`,
+`setHeard(_:ofTake:recordedBy:)`, `deleteTake(_:recordedBy:)`);
+everyone's are only counted, as all go with the song's folder
+(`takeCounts(of:practicing:)`, `othersHaveTakes(of:besides:)`,
+`takeCount(recordedBy:)`). A take kept again, as Try Again after a
+failed save writes it, is kept once, by its identity. It links to its
+person and its song one way, and goes first as its person is removed;
+`removedPeople()` names who is removed, for their takes' files to be
+swept from the songs' folders.
+
 ### `Setlist`
 
 A person's ordered list of songs to play through, one after another.
@@ -828,6 +846,7 @@ insert, and no model declares `#Unique`. The shape listing notes each.
   `key ChordShapeChoice (setup, chordSymbol)`: one shape for each of
   its chords, and `key SectionRig (setup, section)`: one rig for each
   of its sections.
+- `key TakeRecord (id)`: one row for each take, which names its sound.
 - `key CardReview (person, cardID)`: one standing for a person's card.
 - `key ScaleProgress (person, scaleID)`: one progress for a person's
   scale.
@@ -863,7 +882,8 @@ entry of `Journal.oneWayLinks`, which `InvariantTests` checks against the
 listing's one-way lines. A row left for a person removed is caught here
 once the person is gone.
 
-- To a person: `link PracticeSession.person`, `link Goal.person`,
+- To a person: `link TakeRecord.person`, `link PracticeSession.person`,
+  `link Goal.person`,
   `link PlayTime.person`, `link QuizDay.person`,
   `link QuizQuestionSummary.person`, `link ChangeDrill.person`,
   `link LessonDay.person`, `link CardReview.person`,
@@ -877,7 +897,8 @@ once the person is gone.
   `link PlayTime.song`, `link PracticeSession.song`,
   `link ReportSuggestion.itemSong`, `link SessionStep.reviewedSong`,
   `link SetlistEntry.song`, `link SongProgress.song`,
-  `link SongSetup.song`, `link SongDaySummary.song` and
+  `link SongSetup.song`, `link TakeRecord.song`,
+  `link SongDaySummary.song` and
   `link SectionDaySummary.song`.
 - To a section: `link Goal.itemSection`, `link RepRecord.coveredSection`,
   `link ReportSuggestion.itemSection`, `link RunThroughRecord.part`,
@@ -919,6 +940,8 @@ combinations their face reads.
   came from, by one of its two dates.
 - `face SongSetup.tab`: a person's tab part with the tab it was chosen
   from, both or neither, a part from 0.
+- `face TakeRecord.place`: a take starts at or after the song's first
+  frame, and was recorded at a speed.
 - `face SongRecord.tab`: the tab's ID, where bar 1 starts and the beats to
   each quarter note, all three or none; bar 1 at or after the
   recording's start, and some beats to a quarter.
@@ -1061,9 +1084,11 @@ person being removed.
 - **SwiftData's change history** is trimmed to its last week as the
   journal opens (`HistoryTrimTests`): nothing reads it, and kept whole it
   would outgrow the journal.
-- **Takes** are not in the journal. Each is a file in its song's folder,
-  under `takes/<person's ID>/`, listed in that folder's `takes.json`
-  (ARCHITECTURE.md, *The library on disk*); they go with their person.
+- **Takes**: each take's sound is a file in its song's folder, under
+  `takes/<person's ID>/`, named for its `TakeRecord`'s `id`. Until the
+  player keeps its takes in the journal, it lists them in that folder's
+  `takes.json` (ARCHITECTURE.md, *The library on disk*); they go with
+  their person.
 - **Songs** are folders of the library, `Songs/<SongID>/`, named in the
   journal by their `SongRecord`, whose `id` is the folder's name: renaming
   a song changes neither. The folder holds the song's tracks and what is

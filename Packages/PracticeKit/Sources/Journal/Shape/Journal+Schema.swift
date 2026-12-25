@@ -18,7 +18,7 @@ extension Journal {
         QuizQuestionSummary.self, RemovedPerson.self,
         ReportComment.self, ReportSuggestion.self, RepRecord.self, RunThroughRecord.self,
         ScaleColdRun.self, ScaleProgress.self, SectionDaySummary.self, SectionRecord.self,
-        SectionRig.self,
+        SectionRig.self, TakeRecord.self,
         SessionStep.self, Setlist.self, SetlistEntry.self, SongChord.self, SongDaySummary.self,
         SongProgress.self, SongRecord.self, SongSetup.self, StemStrip.self,
         TakenBackReplyItem.self, TheoryLessonDone.self, TimelineChord.self,

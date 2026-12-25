@@ -13,6 +13,7 @@ extension Journal {
             .face("cameIntoCanPlayAt", of: SongProgress.self, canPlayDateBroken),
             .face("reviews", of: SongProgress.self, reviewFactsBroken),
             .face("tab", of: SongSetup.self, tabPartBroken),
+            .face("place", of: TakeRecord.self, takePlaceBroken),
             lyricsRemovedRule,
             chordsRule,
         ]
@@ -119,6 +120,15 @@ extension Journal {
         [
             #Predicate { ($0.tabID == nil) != ($0.tabPart == nil) },
             #Predicate { ($0.tabPart ?? 0) < 0 },
+        ]
+    }
+
+    /// A take starts within the song's tracks, and was recorded with the
+    /// song playing.
+    private static var takePlaceBroken: [Predicate<TakeRecord>] {
+        [
+            #Predicate { $0.sourceStartStemFrame < 0 },
+            #Predicate { $0.speed <= 0 },
         ]
     }
 
