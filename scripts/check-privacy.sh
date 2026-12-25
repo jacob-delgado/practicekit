@@ -98,9 +98,10 @@ fi
 
 # The setting, also for one configuration or SDK, and the team a target's
 # signing names: legacy-team-id in Xcode's JSON project, DevelopmentTeam in
-# a property-list project's target attributes.
+# a property-list project's target attributes. A team ID is ten capitals
+# and digits, so prose naming the keys is no value.
 report "a development team: DEVELOPMENT_TEAM stays empty" \
-  -E '(DEVELOPMENT_TEAM(\[[^]]*\])*|legacy-team-id|DevelopmentTeam)"?[[:space:]]*[:=][[:space:]]*"?[A-Za-z0-9]'
+  -E '(DEVELOPMENT_TEAM(\[[^]]*\])*|legacy-team-id|DevelopmentTeam)"?[[:space:]]*[:=][[:space:]]*"?[A-Z0-9]{10}([^A-Za-z0-9]|$)'
 # In the project's own files only: prose naming the setting is no value.
 # The JSON project's key is "organization", the property list's
 # ORGANIZATIONNAME.
@@ -113,9 +114,10 @@ report "an organization's name: the project names none" \
 report "a file header naming who created it: leave the header out" \
   -E -e '^[[:space:]]*//[[:space:]]*Created by ' \
   -e '^[[:space:]]*(#|;)?[[:space:]]*Created by .+ on [^[:space:]]+\.$'
-# "Apple Development: <name> (<team>)"; the kind alone, or -, names no one.
+# "Apple Development: <name> (<team>)"; the kind alone, or -, names no one,
+# whatever follows it.
 report "a signing certificate's full name: give its kind alone, or -" \
-  -E 'CODE_SIGN_IDENTITY(\[[^]]*\])*"?[[:space:]]*[:=][[:space:]]*"?[^"]*: '
+  -E 'CODE_SIGN_IDENTITY(\[[^]]*\])*"?[[:space:]]*[:=][[:space:]]*"?[^"]*: [^"]*\([A-Z0-9]{10}\)'
 
 # check_property_list reports a team, an organization or a home folder in a
 # property list as plutil prints it: "key" => "value". A home in one git
@@ -129,7 +131,7 @@ check_property_list() {
     found=$((found + 1))
     return 0
   fi
-  if grep -q -E '"(DEVELOPMENT_TEAM|DevelopmentTeam|teamID)" => "[A-Za-z0-9]' <<<"${printed}"; then
+  if grep -q -E '"(DEVELOPMENT_TEAM|DevelopmentTeam|teamID)" => "[A-Z0-9]{10}"' <<<"${printed}"; then
     echo "${path}: a development team: DEVELOPMENT_TEAM stays empty" >&2
     found=$((found + 1))
   fi

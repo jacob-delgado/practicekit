@@ -65,10 +65,13 @@ plutil -insert teamID -string "" "${allowed}/Settings.plist"
 printf '%s = "";\n%s = "";\n' DEVELOPMENT_TEAM ORGANIZATIONNAME >"${allowed}/App.pbxproj"
 printf 'Set %s: to nothing, and keep out the header saying who created a file.\n%s by a script on each build, the list is new.\n' \
   organizationName Created >"${allowed}/Notes.md"
+printf 'Signing: %s: Xcode writes the team here.\n%s = the attribute a target keeps.\n' \
+  legacy-team-id DevelopmentTeam >>"${allowed}/Notes.md"
+printf '%s = - // ad hoc: no certificate, so no team\n' CODE_SIGN_IDENTITY >"${allowed}/Base.xcconfig"
 printf '{"library": "%s\\/me\\/Music"}\n' "${escaped_users}" >"${allowed}/Tests/Library.json"
 git -C "${allowed}" add .
-expect pass "made-up homes, also in a binary property list, an empty team and organization, a certificate's kind, prose" \
-  "check-privacy: no personal details in 6 tracked files" "${allowed}"
+expect pass "made-up homes, also in a binary property list, an empty team and organization, a certificate's kind, ad-hoc signing, prose" \
+  "check-privacy: no personal details in 7 tracked files" "${allowed}"
 
 # A home folder of someone real, from a log or a setting.
 expect fail "a home folder's path" \
