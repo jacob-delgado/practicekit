@@ -58,8 +58,9 @@ cloc:
 setup:
     lefthook install
 
-# Xcode refuses the project while what an older branch's `just gen` wrote
-# sits beside it, so the recipes that build or open it remove that first.
+# Xcode and xcrun xcodeproj refuse the project while what an older branch's
+# `just gen` wrote sits beside it, so the recipes that build, open or read
+# it remove that first.
 [private]
 project:
     @scripts/remove-generated-project.sh
@@ -201,7 +202,7 @@ lint-testplan:
     scripts/check-test-plan.sh
 
 # No target of the project sets the version, deployment target or Swift version
-lint-targets:
+lint-targets: project
     scripts/check-target-settings.sh
 
 # No personal detail in a tracked file: a home folder's path, a team, a name

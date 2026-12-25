@@ -27,9 +27,11 @@ pre-commit:
       run: scripts/check-test-plan.sh
     - name: target-settings
       # A target added in Xcode writes its own version, deployment target
-      # and Swift version.
+      # and Swift version. xcrun xcodeproj can't read the project while an
+      # older branch's project.pbxproj sits beside it, as just's recipes
+      # know too.
       glob: "PracticeKit.xcodeproj/project.xcproj"
-      run: scripts/check-target-settings.sh
+      run: scripts/remove-generated-project.sh && scripts/check-target-settings.sh
     - name: journal-versions
       glob: "Packages/PracticeKit/Tests/JournalTests/Shape/journal.versions.txt"
       run: scripts/check-journal-versions.sh
