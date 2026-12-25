@@ -298,7 +298,11 @@ The machines:
   file, then moved in), never over anything there: the same mix there
   is left, any other file of its name kept and the mix moved in beside
   it, numbered, and a song's folder it made and couldn't use removed
-  only if empty (`rmdir`). On the choices, every mix made, the plan names
+  only if empty (`rmdir`). A mix moves in only where nothing is, in the
+  move itself (`RENAME_EXCL`), or, on a disk that can't refuse there,
+  as a USB stick's exFAT can't, checked just before
+  (`MixesCopyExFATTests`, on a real exFAT disk image: `just
+  test-disk-images`). On the choices, every mix made, the plan names
   them alike (`ExportPlan.madeMixes`), and Copy Mixes To… runs the
   export first (`copyMixes(of:options:counted:into:)`), so one button
   and one copy serve both. The app's `ExportModel` keeps only the window's side: the

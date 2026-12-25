@@ -145,12 +145,15 @@ journal-timings:
 # Tests on a real disk image, each made, used and removed in a temporary
 # folder, so they run only here and in `check`. A save that fails on a
 # really full disk closes the journal, and nothing of it is kept
-# (Sources/Journal/CLAUDE.md). Each suite runs on its own, as hdiutil
-# fails some images made at once.
+# (Sources/Journal/CLAUDE.md). Copy Mixes To… onto an exFAT disk, which
+# can't refuse a taken name as it moves, still copies every mix and
+# replaces nothing (Sources/Pipeline/CLAUDE.md). Each suite runs on its
+# own, as hdiutil fails some images made at once.
 #
 # The tests on disk images
 test-disk-images:
     DISK_IMAGE_TESTS=1 swift test --package-path {{ package }} --quiet --filter FullDiskTests
+    DISK_IMAGE_TESTS=1 swift test --package-path {{ package }} --quiet --filter MixesCopyExFATTests
 
 # Package unit tests with the coverage floors
 test-cover:
