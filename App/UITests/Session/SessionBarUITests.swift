@@ -59,8 +59,8 @@ final class SessionBarUITests: UITestCase {
 
     /// While the step's song can't play, Return takes no runs, so neither
     /// the bar nor the coach beside the song's page shows a count of clean
-    /// in a row; played with the click instead, runs count again, and both
-    /// counts come back. Paused, they stay, as the runs go on from them
+    /// in a row, and the marks say why they take none; played with the
+    /// click instead, runs count again, and both counts come back. Paused, they stay, as the runs go on from them
     /// once the session resumes.
     ///
     /// With the next test, the only check that the bar and the coach read
@@ -82,11 +82,13 @@ final class SessionBarUITests: UITestCase {
         // Act: the song's tracks deleted
         app.deleteTracksInSettings(of: "Song 120")
 
-        // Assert: no runs, so no count in either
+        // Assert: no runs, so no count in either, and the marks say why
         let withTheClick = app.buttons["Play It with the Click"]
         XCTAssertTrue(withTheClick.appears(within: 10), "the song can't play")
         XCTAssertFalse(count.exists, "no count on the bar while the song can't play")
         XCTAssertFalse(dots.exists, "no count in the coach while the song can't play")
+        let why = app.staticTexts["No runs count until Song 120 can play."]
+        XCTAssertTrue(why.exists, "why Clean and Miss take no runs")
 
         // Act: played with the click instead
         withTheClick.click()
@@ -94,6 +96,7 @@ final class SessionBarUITests: UITestCase {
         // Assert: runs count again
         XCTAssertTrue(count.appears(within: 5), "the bar's count back with the click")
         XCTAssertTrue(dots.exists, "the coach's count back with the click")
+        XCTAssertFalse(why.exists, "no word of runs not counting with the click")
 
         // Act: paused
         app.groups["PlayerBar"].buttons["Pause Session"].click()
