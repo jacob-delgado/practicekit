@@ -304,10 +304,12 @@ Two strips stay visible on every screen, and the bar holds the click:
    "Choose a song in the sidebar." or "Choose a song.", never cut
    mid-sentence. A song open with nothing to play yet says so in that
    place, as its page does: "Loading the song…" or "Loading…" while it
-   loads, and where it can't play, "Can't play:" and what to do, true
-   with the song's page away too ("open the song to try again", or
-   shorter "open it"; or "check Sound settings"), or "Can't play."
-   where that doesn't fit.
+   loads, and where it can't play, "Can't play:" and what its page
+   offers ("try again, or import it again", "try again", or "check
+   Sound settings"), or "Can't play." where that doesn't fit; VoiceOver
+   hears the whole sentence at any width. The bar says a song's state
+   only while its page is open: outside a session the bar's song is the
+   page's, and in a session the line is the step's clock.
    During a session it adds *Pause/Resume* for the session timer,
    *Stop*, *‹ Previous*, *Next ›* and *Focus*.
    Where the bar is narrow, its parts give way in turn. The click goes
