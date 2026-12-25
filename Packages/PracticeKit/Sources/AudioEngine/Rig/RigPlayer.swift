@@ -6,9 +6,10 @@ import Synchronization
 /// for low latency. The input's level is measured for the meter.
 @MainActor
 public final class RigPlayer {
-    /// Why the rig could not start.
+    /// Why the rig could not start or be changed.
     public enum Failure: Error, Equatable {
-        /// No input is connected or allowed.
+        /// The guitar can't be heard: no input is connected or allowed, or
+        /// the engine refused a connection or couldn't start.
         case noInput
     }
 
@@ -75,15 +76,16 @@ public final class RigPlayer {
             == Int32(kAudioDeviceTransportTypeBuiltIn)
     }
 
-    /// Starts playing the input through the rig. Throws when there is no
-    /// input, the engine refuses a connection or it can't start.
+    /// Starts playing the input through the rig. Throws ``Failure/noInput``
+    /// when there is no input, the engine refuses a connection or it can't
+    /// start.
     public func start() throws {
         guard !isRunning else { return }
         let input = engine.inputNode
         let format = input.outputFormat(forBus: 0)
         guard format.channelCount > 0, format.sampleRate > 0 else { throw Failure.noInput }
         if format != connectedFormat {
-            try connect(input, at: format)
+            do { try connect(input, at: format) } catch { throw Failure.noInput }
         } else {
             // Started again with a looper paused in it, as the amp comes back
             // on: the input and the output start apart, so the guitar is
@@ -97,7 +99,7 @@ public final class RigPlayer {
         // the output can change, to AirPods or a display, while the
         // input's format doesn't.
         looper?.latencyFrames = latencyFrames()
-        try engine.start()
+        do { try engine.start() } catch { throw Failure.noInput }
         isRunning = true
     }
 
@@ -156,8 +158,8 @@ public final class RigPlayer {
 
     /// Plays `looper` in the rig's engine, on the same clock as the guitar,
     /// recording the guitar after the rig (`wet`) or as it comes in.
-    /// Throws, and stops, when the engine refuses the looper or the rig
-    /// was playing and can't start again; the looper stays in, connected
+    /// Throws ``Failure/noInput``, and stops, when the engine refuses the
+    /// looper or the rig was playing and can't start again; the looper stays in, connected
     /// anew as the rig next starts.
     public func attach(_ looper: RigLooper, wet: Bool) throws {
         looperWet = wet
@@ -174,8 +176,9 @@ public final class RigPlayer {
     }
 
     /// Records the guitar after the rig (`wet`) or as it comes in.
-    /// Throws, and stops, when the engine refuses the change or the rig
-    /// was playing and can't start again; connected anew as it next starts.
+    /// Throws ``Failure/noInput``, and stops, when the engine refuses the
+    /// change or the rig was playing and can't start again; connected anew
+    /// as it next starts.
     public func captureLooper(wet: Bool) throws {
         looperWet = wet
         guard looper != nil else { return }
@@ -189,8 +192,9 @@ public final class RigPlayer {
     /// clock stopped: put in again, it keeps an overdub it was recording
     /// as the rig played, as a hardware looper's Stop does, and leaves out
     /// one armed, or one the rig's stop cut. Out, whatever fails after:
-    /// throws, and stops, when the engine refuses the guitar back into the
-    /// rig or the rig was playing and can't start again.
+    /// throws ``Failure/noInput``, and stops, when the engine refuses the
+    /// guitar back into the rig or the rig was playing and can't start
+    /// again.
     public func detachLooper() throws {
         guard let source = looperSource else { return }
         let wasRunning = isRunning
@@ -208,7 +212,8 @@ public final class RigPlayer {
     /// then starts it again if the rig was playing. A change the engine
     /// refuses, or a start that fails (its sound device gone), leaves the
     /// rig stopped, so it never says it plays while nothing is heard, and
-    /// connected anew as it next starts, whatever the change left.
+    /// connected anew as it next starts, whatever the change left: it
+    /// throws ``Failure/noInput`` then.
     private func rewire(_ change: () throws -> Void) throws {
         let wasRunning = isRunning
         engine.stop()
@@ -218,7 +223,7 @@ public final class RigPlayer {
         } catch {
             connectedFormat = nil
             stop()
-            throw error
+            throw Failure.noInput
         }
     }
 

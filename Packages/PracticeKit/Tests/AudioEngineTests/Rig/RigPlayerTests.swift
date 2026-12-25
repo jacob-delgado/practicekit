@@ -89,7 +89,7 @@ struct RigPlayerRefusalTests {
         let looper = RigLooper(sampleRate: Self.rate)
 
         // Act & Assert: the looper put in, recording through the rig, refused
-        #expect(throws: (any Error).self) { try rig.attach(looper, wet: true) }
+        #expect(throws: RigPlayer.Failure.noInput) { try rig.attach(looper, wet: true) }
 
         // Assert: stopped, never playing while the looper isn't heard
         #expect(!rig.isRunning)
@@ -121,7 +121,7 @@ struct RigPlayerRefusalTests {
         engine.detach(gate)
 
         // Act & Assert: switched to record through the rig, refused
-        #expect(throws: (any Error).self) { try rig.captureLooper(wet: true) }
+        #expect(throws: RigPlayer.Failure.noInput) { try rig.captureLooper(wet: true) }
 
         // Act: turned on again
         try rig.start()
