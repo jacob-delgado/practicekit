@@ -21,7 +21,7 @@ extension StepKind {
     /// runs marked". A listen or a break left within a minute,
     /// "skipped"; else "done", which being there does. Tune, never
     /// paced, "done".
-    public func lineWithNothingMarked(in time: StepTime) -> String {
+    public func lineWithNothingMarked(in time: KeptStepTime) -> String {
         guard self != .tune else { return "done" }
         let minute: Double = 60
         let leftWithinAMinute =

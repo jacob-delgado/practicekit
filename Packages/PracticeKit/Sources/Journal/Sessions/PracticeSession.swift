@@ -197,7 +197,7 @@ extension SessionStep {
     /// ended, for a step passed through in under 5 seconds or cut short
     /// by a stop; unknown for the step a session the app quit or crashed
     /// in was on, whose span ends at the last thing it kept.
-    public var timeTaken: StepTime {
+    public var timeTaken: KeptStepTime {
         if let actualSeconds { return .paced(actualSeconds) }
         if endedAt == nil, startedAt != nil, session.ending == .interrupted { return .unknown }
         return .atMost(secondsSpent)

@@ -58,7 +58,7 @@ struct KeptStepWordsTests {
     /// is known to be `time`, and what the journal says of it.
     struct NothingMarked: Sendable, CustomTestStringConvertible {
         let kind: StepKind
-        let time: StepTime
+        let time: KeptStepTime
         let words: String
 
         var testDescription: String { "\(kind), \(time): \(words)" }
@@ -137,8 +137,8 @@ struct KeptStepWordsTests {
     }
 
     /// Tune, never paced, is done whatever its time.
-    @Test(arguments: [.paced(300), .atMost(0), .unknown] as [StepTime])
-    func tuneIsDoneWhateverItsTime(_ time: StepTime) {
+    @Test(arguments: [.paced(300), .atMost(0), .unknown] as [KeptStepTime])
+    func tuneIsDoneWhateverItsTime(_ time: KeptStepTime) {
         // Act
         let line = StepKind.tune.lineWithNothingMarked(in: time)
 
