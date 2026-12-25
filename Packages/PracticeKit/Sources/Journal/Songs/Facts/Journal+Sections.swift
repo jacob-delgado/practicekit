@@ -140,7 +140,7 @@ extension Journal {
     /// otherwise, deleting first every choice about it, everyone's rig
     /// for it: each `history` link to a section is counted, and each
     /// `choice` link's rows deleted, as `oneWayLinks` lists them.
-    func retireOrDelete(_ section: SectionRecord, at date: Date) throws {
+    private func retireOrDelete(_ section: SectionRecord, at date: Date) throws {
         let links = Self.oneWayLinks.filter { $0.parent == "SectionRecord" }
         let id = section.persistentModelID
         for link in links where link.role == .choice {
