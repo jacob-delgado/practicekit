@@ -114,8 +114,8 @@ public final class RigPlayer {
         try input.installAudioTap(
             onBus: 0, bufferSize: 512, format: format, tapProvider: meter.tap())
         // A looper put in as the engine refused it plays from here on.
-        if let looperSource, !plays(looperSource) {
-            try engine.connectNode(looperSource, to: engine.mainMixerNode, format: nil)
+        if let looperSource {
+            try engine.connectToMainMixerIfUnconnected(looperSource, format: nil)
         }
         connectedFormat = format
         guard looper != nil else { return }
@@ -126,11 +126,6 @@ public final class RigPlayer {
             connectedFormat = nil
             throw error
         }
-    }
-
-    /// Whether `node` is connected to play into another.
-    private func plays(_ node: AVAudioNode) -> Bool {
-        !engine.outputConnectionPoints(for: node, outputBus: 0).isEmpty
     }
 
     /// The input's and the output's latency together, in the input's
@@ -315,15 +310,14 @@ private final class LevelMeter: Sendable {
     func reset() { level.store(0, ordering: .relaxed) }
 
     /// The tap: each block's peak, of the first channel.
-    func tap() -> @Sendable (AVReadOnlyAudioPCMBuffer, AVAudioTime) -> Void {
+    func tap() -> AudioTap {
         { [self] buffer, _ in
-            guard case .float(let samples) = buffer.channelData(0) else { return }
-            // Interleaved, the first channel's span holds every channel.
-            let stride = max(buffer.stride, 1)
-            var peak: Float = 0
-            for frame in 0..<min(buffer.frameLength, samples.count / stride) {
-                peak = max(peak, abs(samples[frame * stride]))
+            let peak = buffer.withFirstChannel { samples, stride, frames in
+                var peak: Float = 0
+                for frame in 0..<frames { peak = max(peak, abs(samples[frame * stride])) }
+                return peak
             }
+            guard let peak else { return }
             level.store(min(peak, 1).bitPattern, ordering: .relaxed)
         }
     }

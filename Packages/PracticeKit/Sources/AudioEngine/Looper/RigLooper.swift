@@ -61,7 +61,7 @@ public final class RigLooper {
     }
 
     /// The tap that captures the guitar after the rig.
-    nonisolated func tapBlock() -> @Sendable (AVReadOnlyAudioPCMBuffer, AVAudioTime) -> Void {
+    nonisolated func tapBlock() -> AudioTap {
         shared.tapBlock()
     }
 
@@ -267,15 +267,13 @@ final class LooperShared: @unchecked Sendable {
         }
     }
 
-    func tapBlock() -> @Sendable (AVReadOnlyAudioPCMBuffer, AVAudioTime) -> Void {
+    func tapBlock() -> AudioTap {
         { [self] buffer, time in
-            guard case .float(let samples) = buffer.channelData(0) else { return }
-            // Interleaved, the first channel's span holds every channel.
-            let stride = max(buffer.stride, 1)
-            let count = min(buffer.frameLength, samples.count / stride)
-            samples.withUnsafeBufferPointer { pointer in
-                guard let data = pointer.baseAddress else { return }
-                receive(data, count: count, stride: stride, host: time.hostTime)
+            buffer.withFirstChannel { samples, stride, frames in
+                samples.withUnsafeBufferPointer { pointer in
+                    guard let data = pointer.baseAddress else { return }
+                    receive(data, count: frames, stride: stride, host: time.hostTime)
+                }
             }
         }
     }
