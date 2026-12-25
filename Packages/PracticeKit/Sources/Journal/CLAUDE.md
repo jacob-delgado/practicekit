@@ -202,7 +202,7 @@ maps the rest.
   `Failure.closed` for that write and every write after, and calls
   `onClose` on the main actor's next turn, for its holder to open the
   journal afresh. Nothing is reloaded in place. `FullDiskTests` proves
-  it on a real disk image (`just test-journal-disk`, which `just check`
+  it on a real disk image (`just test-disk-images`, which `just check`
   runs).
 - **A write rolled back fetches the parents of its child rows**
   (`rollBack()`, `ChildRow.swift`). On macOS 27.0.x, SwiftData's

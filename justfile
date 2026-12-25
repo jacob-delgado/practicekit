@@ -142,13 +142,15 @@ journal-timings:
     mkdir -p tmp/journal-timings
     JOURNAL_TIMINGS="$PWD/tmp/journal-timings" swift test -c release --package-path {{ package }} --filter JournalTimingsTests
 
-# A save that fails on a really full disk closes the journal, and nothing
-# of it is kept (Sources/Journal/CLAUDE.md). The test makes, fills and
-# removes a 2 MB disk image, so it runs only here and in `check`.
+# Tests on a real disk image, each made, used and removed in a temporary
+# folder, so they run only here and in `check`. A save that fails on a
+# really full disk closes the journal, and nothing of it is kept
+# (Sources/Journal/CLAUDE.md). Each suite runs on its own, as hdiutil
+# fails some images made at once.
 #
-# The journal's full-disk test, on a disk image
-test-journal-disk:
-    JOURNAL_DISK_IMAGE_TESTS=1 swift test --package-path {{ package }} --quiet --filter FullDiskTests
+# The tests on disk images
+test-disk-images:
+    DISK_IMAGE_TESTS=1 swift test --package-path {{ package }} --quiet --filter FullDiskTests
 
 # Package unit tests with the coverage floors
 test-cover:
@@ -283,7 +285,7 @@ secrets-history:
     gitleaks git --redact --no-banner
 
 # The full gate CI runs (CI runs the UI tests apart, in parts: test-ui-shard)
-check: lint test-cover test-lame test-journal-disk test-scripts secrets build-release
+check: lint test-cover test-lame test-disk-images test-scripts secrets build-release
     swift test --package-path Tools/TestShape --quiet
 
 # Remove build output
