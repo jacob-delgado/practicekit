@@ -143,20 +143,7 @@ final class ReviewUITests: UITestCase {
     func testAStoppedRunAsksWhereThenLoopsThePartThenTheSongOnceMore() throws {
         // Arrange: the play-through of a song with a verse and a chorus
         // marked, with the time to play it whole
-        let app = FixtureLibrary(songs: ["Song Long Parts"]).launch()
-        app.chooseSong("Song Long Parts")
-        app.chooseDrill("Warm-up")
-        app.chooseDrill("Scale")
-        app.chooseDrill("Chord changes")
-        app.descendants(matching: .any)["15 min"].firstMatch.click()
-        app.toolbars.buttons["Start Session"].click()
-        XCTAssertTrue(app.groups["PlayerBar"].buttons["Stop Session"].appears(within: 10))
-        let prompt = app.staticTexts.matching(
-            NSPredicate.text(beginning: "Play Song Long Parts once"))
-        for _ in 0..<12 where !prompt.firstMatch.appears(within: 1) {
-            app.typeKey(.rightArrow, modifierFlags: .command)
-        }
-        XCTAssertTrue(prompt.firstMatch.exists)
+        let app = launchToThePlayThroughOfSongLongParts()
 
         // Act: Miss, and it stopped
         app.typeKey(.delete, modifierFlags: [])
@@ -219,20 +206,7 @@ final class ReviewUITests: UITestCase {
     func testAStoppedRunsLoopIsAskedForNoMoreWhileTheSongCantPlay() throws {
         // Arrange: the play-through of Song Long Parts missed, stopped and
         // slipped in the Chorus, its loop offered
-        let app = FixtureLibrary(songs: ["Song Long Parts"]).launch()
-        app.chooseSong("Song Long Parts")
-        app.chooseDrill("Warm-up")
-        app.chooseDrill("Scale")
-        app.chooseDrill("Chord changes")
-        app.descendants(matching: .any)["15 min"].firstMatch.click()
-        app.toolbars.buttons["Start Session"].click()
-        XCTAssertTrue(app.groups["PlayerBar"].buttons["Stop Session"].appears(within: 10))
-        let prompt = app.staticTexts.matching(
-            NSPredicate.text(beginning: "Play Song Long Parts once"))
-        for _ in 0..<12 where !prompt.firstMatch.appears(within: 1) {
-            app.typeKey(.rightArrow, modifierFlags: .command)
-        }
-        XCTAssertTrue(prompt.firstMatch.exists, "on the play-through")
+        let app = launchToThePlayThroughOfSongLongParts()
         app.typeKey(.delete, modifierFlags: [])
         waitToAnswer(app.buttons["Stopped"])
         app.typeKey(.delete, modifierFlags: [])
