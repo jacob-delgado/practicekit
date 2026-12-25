@@ -81,15 +81,15 @@ public final class LiveInput: SampleSource {
         return Int(format.pointee.mChannelsPerFrame)
     }
 
-    /// Starts hearing the input; blocks arrive on the input's own thread,
-    /// and `deviceChanged` hears, on the main actor, of each change of the
-    /// device under it until the next start, the engine stopped by then,
-    /// the tap at the format from before: stop and start it again to hear
-    /// the device there is now. Call it once until ``stop()``: a second start
-    /// would tap the input over its tap, which the input refuses. Throws
-    /// ``Failure/noInput`` when nothing can be heard; one that throws as
-    /// its engine won't start has tapped the input: stop it, which takes
-    /// the tap off.
+    /// Starts hearing the input; blocks arrive on the tap's thread, off
+    /// the real-time threads, and `deviceChanged` hears, on the main
+    /// actor, of each change of the device under it until the next start,
+    /// the engine stopped by then, the tap at the format from before: stop
+    /// and start it again to hear the device there is now. Call it once
+    /// until ``stop()``: a second start would tap the input over its tap,
+    /// which the input refuses. Throws ``Failure/noInput`` when nothing
+    /// can be heard; one that throws as its engine won't start has tapped
+    /// the input: stop it, which takes the tap off.
     public func start(
         receive: @escaping @Sendable ([Float], Double) -> Void,
         deviceChanged: @escaping @MainActor @Sendable () -> Void
@@ -111,10 +111,10 @@ public final class LiveInput: SampleSource {
         }
     }
 
-    /// The tap, made outside the main actor, as every block an audio or tap
-    /// thread calls is: the input calls it on a thread of its own. That
-    /// thread is not the render thread, so copying the first channel out
-    /// is allowed.
+    /// The tap, made outside the main actor, as every block the system
+    /// calls on a thread of its own is. AVFoundation calls it on the tap's
+    /// thread, off the real-time threads (AudioEngine/CLAUDE.md, *Which
+    /// code runs where*), so copying the first channel out is allowed.
     private nonisolated static func tap(
         rate: Double, receive: @escaping @Sendable ([Float], Double) -> Void
     ) -> AudioTap {
