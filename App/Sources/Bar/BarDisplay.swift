@@ -234,6 +234,15 @@ private struct Figure: View {
 }
 
 /// A row of segments: done, current and later steps, or one bar filling.
+/// What is behind, the steps done and a song's played part, filled in
+/// the label color; what is to come outlined in it, so the part played
+/// stands out against the display itself; the step on in the accent
+/// color, as the Mac marks a selection. Each part meets the 3:1 a
+/// graphic that carries meaning needs against the display, measured in
+/// renders (light, dark): the fill 7.9:1 and 10.9:1, the outline 3.9:1
+/// and 5.8:1, the step on 5.3:1 and 3.9:1. The quaternary gray the empty
+/// track was drawn in measured 1.8:1, the secondary gray 2.4:1 in the
+/// light, and the step on, at half the accent, about 2:1.
 private struct Strip: View {
     enum Segment: Equatable {
         case done, current, later
@@ -247,19 +256,23 @@ private struct Strip: View {
             HStack(spacing: 2) {
                 ForEach(Array(segments.enumerated()), id: \.offset) { _, segment in
                     switch segment {
-                    case .done: Capsule().fill(.tint)
-                    case .current: Capsule().fill(.tint.opacity(0.5))
-                    case .later: Capsule().fill(.quaternary)
+                    case .done: Capsule().fill(.primary)
+                    case .current: Capsule().fill(.tint)
+                    case .later: toCome
                     case .fraction(let value):
                         ZStack(alignment: .leading) {
-                            Capsule().fill(.quaternary)
-                            Capsule().fill(.tint)
+                            toCome
+                            Capsule().fill(.primary)
                                 .frame(width: geometry.size.width * min(max(value, 0), 1))
                         }
                     }
                 }
             }
         }
+    }
+
+    private var toCome: some View {
+        Capsule().strokeBorder(.primary, lineWidth: 1)
     }
 }
 

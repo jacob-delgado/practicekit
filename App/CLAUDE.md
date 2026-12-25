@@ -455,6 +455,20 @@ The root's binding references apply; these are the decisions already made:
   `PersonMenu` and the Settings… link do. Red or green text is
   fainter still: a problem or a success is `TintedIconLabel`, primary
   words behind a red or green symbol.
+- **A graphic that carries meaning meets 3:1 against what is behind
+  it**, in light and dark, as WCAG asks of non-text contrast (1.4.11):
+  a progress strip, a mark, the outline of what is still to come.
+  Measure it in light and dark renders of its preview and write the
+  ratios beside its colors, as `BarDisplay`'s `Strip` does. A progress
+  track draws what is done in the label color (`.primary`) and what is
+  to come outlined in it; the accent (`.tint`) marks only what is
+  current, as the Mac marks a selection: steps done in the accent too
+  would leave the step on indistinguishable from them. The system's
+  grays fall short of 3:1 there: the bar's empty track in the
+  quaternary gray measured 1.8:1, the secondary gray 2.4:1 in the
+  light. Apple's audit enforces it on a Retina run, in an element whose
+  contrast it measures; no lint can, as a color's contrast depends on
+  what is drawn behind it.
 - **A number stepped up and down is `PlusMinus`**: − and + buttons either
   side of the value, named for what they do ("Lower Key", "More Minutes").
   Never a `Stepper`: its small gray arrows fail the contrast audit, and one
