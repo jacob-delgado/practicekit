@@ -118,6 +118,10 @@ cp "${parts}/LAME" "${second_lame}/Contents/Frameworks/Other.framework/Versions/
 nested="$(app nested linked LAME)"
 mkdir -p "${nested}/Contents/Resources/Helpers"
 cp "${parts}/covered" "${nested}/Contents/Resources/Helpers/tool"
+markdown="$(app markdown linked LAME)"
+echo "# Notes" >"${markdown}/Contents/Resources/CLAUDE.md"
+nested_markdown="$(app nested-markdown linked LAME)"
+echo "# Read me" >"${nested_markdown}/Contents/Resources/Licenses/Kit/README.md"
 for mark in mapping counters runtime; do
   app "${mark}" "${mark}" LAME >/dev/null
 done
@@ -176,6 +180,11 @@ echo "MIT License" >"${workdir}/unlicensed/checkouts/Kit/LICENSE.md"
 echo "MIT License" >"${workdir}/elsewhere/checkouts/Elsewhere/LICENSE"
 
 expect_exit 2 "no app given" "${script}"
+expect_output fail "a Markdown file in the app" \
+  "Contents/Resources/CLAUDE.md is Markdown, which the app mustn't bundle" \
+  "${script}" "${markdown}"
+expect_output fail "a Markdown file deep in the app" \
+  "Contents/Resources/Licenses/Kit/README.md is Markdown" "${script}" "${nested_markdown}"
 expect_exit 2 "an app that isn't there" "${script}" "${workdir}/none/Test.app"
 expect_output 2 "an app whose Info.plist names no executable" "names no executable" \
   "${script}" "${no_executable}"

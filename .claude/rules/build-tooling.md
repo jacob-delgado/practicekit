@@ -74,6 +74,11 @@ The reasons behind the project's settings, which its JSON can't hold.
 - **The app icon** is rendered from `App/Artwork/AppIcon.svg` by
   `scripts/make-app-icon.sh`. `SPARKLE_PUBLIC_KEY` is set by the release
   workflow from the maintainer's EdDSA key; empty leaves updates off.
+- **No target bundles Markdown** (`EXCLUDED_SOURCE_FILE_NAMES = *.md`,
+  set for the whole project): a synchronized folder copies each file in
+  it that isn't code into the bundle, so a `CLAUDE.md` beside the app's
+  code would ship. `scripts/check-release-app.sh` refuses an app that
+  holds one; `scripts/needs-ui-tests.sh` counts on it.
 - **`UITestQuitSignal.swift`**, the notification a UI test has the app
   quit by, is compiled into both the app and the UI tests, so its name
   lives in one place (`App/UITests/UITestCase.swift`).
