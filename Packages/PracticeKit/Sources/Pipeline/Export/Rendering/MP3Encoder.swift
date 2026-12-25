@@ -11,6 +11,8 @@ public enum MP3Encoder {
     public enum Failure: Error, Equatable {
         /// LAME refused the audio or its settings.
         case encodingFailed
+        /// LAME refused the cover art: it takes only JPEG, PNG and GIF.
+        case artworkRefused
     }
 
     /// The ID3 tags to write.
@@ -21,7 +23,7 @@ public enum MP3Encoder {
         public var artist: String?
         /// The album.
         public var album: String?
-        /// Cover art, as JPEG or PNG.
+        /// Cover art, as JPEG, PNG or GIF, the pictures LAME takes.
         public var artwork: Data?
 
         /// Tags with whatever is known.
@@ -37,9 +39,9 @@ public enum MP3Encoder {
     }
 
     /// Writes `audio` (mono or stereo) to `url` as MP3 with `tags`.
-    /// Throws ``Failure`` when LAME refuses the audio, and the file
-    /// system's own error, such as a full disk, when the file can't be
-    /// written.
+    /// Throws ``Failure`` when LAME refuses the audio or the artwork, and
+    /// the file system's own error, such as a full disk, when the file
+    /// can't be written.
     public static func write(_ audio: AudioSamples, to url: URL, tags: Tags) throws {
         try LAME.encode(audio, tags: tags).write(to: url, options: .atomic)
     }
@@ -81,7 +83,7 @@ extension MP3Encoder {
                 lame_set_num_channels(encoder, Int32(audio.channels.count)) == 0,
                 lame_set_VBR(encoder, vbr_default) == 0, lame_set_VBR_quality(encoder, 0) == 0
             else { throw .encodingFailed }
-            applyTags(tags, to: encoder)
+            try applyTags(tags, to: encoder)
             guard lame_init_params(encoder) >= 0 else { throw .encodingFailed }
             var output = Data(tag(of: encoder))
             let infoOffset = output.count
@@ -138,12 +140,15 @@ extension MP3Encoder {
         static func tag(_ tags: Tags) throws(Failure) -> [UInt8] {
             guard let encoder = lame_init() else { throw .encodingFailed }
             defer { lame_close(encoder) }
-            applyTags(tags, to: encoder)
+            try applyTags(tags, to: encoder)
             guard lame_init_params(encoder) >= 0 else { throw .encodingFailed }
             return tag(of: encoder)
         }
 
-        private static func applyTags(_ tags: Tags, to encoder: lame_t) {
+        /// Sets `tags` for the ID3v2 tag `encoder` writes, throwing
+        /// ``Failure/artworkRefused`` for artwork LAME won't take, which it
+        /// would otherwise leave out unsaid.
+        private static func applyTags(_ tags: Tags, to encoder: lame_t) throws(Failure) {
             lame_set_write_id3tag_automatic(encoder, 0)
             id3tag_init(encoder)
             id3tag_v2_only(encoder)
@@ -151,9 +156,10 @@ extension MP3Encoder {
             if let artist = tags.artist { id3tag_set_artist(encoder, artist) }
             if let album = tags.album { id3tag_set_album(encoder, album) }
             if let artwork = tags.artwork {
-                _ = artwork.withUnsafeBytes { bytes in
+                let answer = artwork.withUnsafeBytes { bytes in
                     id3tag_set_albumart(encoder, bytes.baseAddress, bytes.count)
                 }
+                guard answer == 0 else { throw .artworkRefused }
             }
         }
 

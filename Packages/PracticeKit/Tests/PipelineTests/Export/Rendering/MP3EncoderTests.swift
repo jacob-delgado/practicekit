@@ -62,6 +62,21 @@ struct MP3EncoderTests {
         #expect(metadata.contains { $0.commonKey == .commonKeyArtwork })
     }
 
+    /// LAME takes cover art only as JPEG, PNG or GIF; refused, the MP3
+    /// isn't written without it unsaid.
+    @Test func artworkLAMERefusesThrowsAndWritesNothing() {
+        // Arrange: the first bytes of a TIFF
+        let url = Self.file()
+        defer { try? FileManager.default.removeItem(at: url) }
+        let tiff = Data([0x4D, 0x4D, 0x00, 0x2A, 0, 0, 0, 8])
+
+        // Act & Assert
+        #expect(throws: MP3Encoder.Failure.artworkRefused) {
+            try MP3Encoder.write(Self.tone, to: url, tags: MP3Encoder.Tags(artwork: tiff))
+        }
+        #expect(!FileManager.default.fileExists(atPath: url.path))
+    }
+
     @Test(arguments: [0, 0.5, -44_100, 1e12])
     func aSampleRateLAMECantTakeThrowsAndWritesNothing(sampleRate: Double) {
         // Arrange

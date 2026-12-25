@@ -3375,6 +3375,15 @@ suggestion the user takes is recorded.
   is offered too, the song stopped in hand and those never reached, in
   order; with "Replace mixes already made" on, it keeps the mixes this
   export made, by name, and replaces only those made before;
+  a song's mixes carry its cover art, as JPEG or PNG, which every
+  player shows and an MP3's tag takes (a cover saved as HEIC or TIFF
+  goes in converted), and a cover that can't be read as a picture is
+  left out of them, the end saying so behind an information sign, as
+  the mixes are made and Export Again wouldn't change it ("Harbor
+  Road's mixes have no cover art, as its cover can't be read as a
+  picture. To add one, import a file of the song with cover art and
+  choose Separate Again; its next export puts the cover in its
+  mixes.");
   Show in Finder is offered only where there are mixes to show: one
   song's, its mixes folder. Many songs' mixes are each in their own
   song's folder in the library, which Finder can't show together, so

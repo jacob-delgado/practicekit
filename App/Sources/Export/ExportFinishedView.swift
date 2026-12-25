@@ -3,7 +3,8 @@ import Pipeline
 import SwiftUI
 
 /// What an export came to, on its sheet: what it made, each song that
-/// failed, and for many songs, the copy of their mixes into one folder.
+/// failed, each made without something it has, and for many songs, the
+/// copy of their mixes into one folder.
 struct ExportFinishedView: View {
     let report: ExportReport
     let mixes: ExportRun.Mixes
@@ -13,6 +14,10 @@ struct ExportFinishedView: View {
             VStack(alignment: .leading, spacing: 8) {
                 Text(report.summary)
                 problems(report.problems)
+                ForEach(report.notes, id: \.self) { note in
+                    TintedIconLabel.notice(note)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
                 if case .ofSongs(let copy) = mixes {
                     copied(copy).padding(.top, 8)
                 }
@@ -73,6 +78,16 @@ struct ExportFinishedView: View {
     ExportFinishedView(report: .made(112), mixes: .ofSongs(.notCopied))
         .frame(width: 400, height: 300)
         .padding()
+}
+
+#Preview("One song exported, its cover left out") {
+    var report = ExportReport.made(8)
+    report.add(coverLeftOutOf: PreviewLibrary.typicalSong.name)
+    return ExportFinishedView(
+        report: report, mixes: .inFolder(URL(filePath: "/Users/someone/Music/PracticeKit"))
+    )
+    .frame(width: 400, height: 300)
+    .padding()
 }
 
 #Preview("Copying many songs' mixes") {

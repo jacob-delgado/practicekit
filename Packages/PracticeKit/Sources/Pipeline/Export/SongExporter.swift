@@ -57,12 +57,17 @@ public struct SongExporter: Sendable {
         /// The mixes made for a tempo the song no longer has, renamed and
         /// retagged for the one it has, where they now are.
         public let renamed: [URL]
+        /// Whether the mixes made or renamed have no cover art, though the
+        /// song has a cover: one that can't be read as a picture.
+        public let coverLeftOut: Bool
 
-        /// `files` made of `total`, and `renamed`.
-        public init(files: [URL], total: Int, renamed: [URL] = []) {
+        /// `files` made of `total`, and `renamed`, with no cover art where
+        /// `coverLeftOut`.
+        public init(files: [URL], total: Int, renamed: [URL] = [], coverLeftOut: Bool = false) {
             self.files = files
             self.total = total
             self.renamed = renamed
+            self.coverLeftOut = coverLeftOut
         }
 
         /// Whether every mix the song had to make was made.
@@ -122,9 +127,14 @@ public struct SongExporter: Sendable {
     ) async throws -> Made {
         guard FileManager.default.fileExists(atPath: song.folder.path(percentEncoded: false))
         else { throw Failure.songGone }
-        let renamed = try await retag(song)
+        let tags = MixTags(song)
+        let renamed = try await retag(tags)
         let variants = try options.pending(for: song)
-        guard !variants.isEmpty else { return Made(files: [], total: 0, renamed: renamed) }
+        guard !variants.isEmpty else {
+            return Made(
+                files: [], total: 0, renamed: renamed,
+                coverLeftOut: tags.leavesCoverOut(of: renamed.count))
+        }
         guard let stemFiles = song.stems else { throw Failure.noStems }
         let tracks = Tracks(stemFiles)
         let stems = try Dictionary(
@@ -142,7 +152,7 @@ public struct SongExporter: Sendable {
                 guard !tracks.changed else { throw Failure.songChanged }
                 made.append(
                     try await make(
-                        variant, of: song, from: stems, storedGain: stemFiles.gainToUndo,
+                        variant, tagged: tags, from: stems, storedGain: stemFiles.gainToUndo,
                         in: mixes))
             }
             guard !tracks.changed else { throw Failure.songChanged }
@@ -150,15 +160,18 @@ public struct SongExporter: Sendable {
             throw interrupted(song, made: made, of: variants.count, from: tracks, by: error)
         }
         progress(made.count, variants.count)
-        return Made(files: made, total: variants.count, renamed: renamed)
+        return Made(
+            files: made, total: variants.count, renamed: renamed,
+            coverLeftOut: tags.leavesCoverOut(of: made.count + renamed.count))
     }
 
-    /// Renames and retags each mix of `song` made for a tempo it no longer
-    /// has (``Options/retagged(for:)``) for the one it has, its audio left
-    /// as it is: written to a hidden working file, moved in as the mix,
-    /// then the earlier name removed. Returns where they went; stopped, it
-    /// returns those renamed so far.
-    private func retag(_ song: Song) async throws -> [URL] {
+    /// Renames and retags each mix of the song `tags` tags made for a
+    /// tempo it no longer has (``Options/retagged(for:)``) for the one it
+    /// has, its audio left as it is: written to a hidden working file,
+    /// moved in as the mix, then the earlier name removed. Returns where
+    /// they went; stopped, it returns those renamed so far.
+    private func retag(_ tags: MixTags) async throws -> [URL] {
+        let song = tags.song
         let mixes = SongFolder.mixes(in: song.folder)
         let format = options.format
         var renamed: [URL] = []
@@ -172,11 +185,11 @@ public struct SongExporter: Sendable {
             defer { FileManager.default.removeWorkingItem(at: part) }
             switch format {
             case .mp3:
-                try MP3Encoder.retag(earlier, as: part, tags: mp3Tags(for: variant, of: song))
+                try MP3Encoder.retag(earlier, as: part, tags: tags.mp3(for: variant))
             case _ where format.carriesTags:
-                let metadata = metadata(for: variant, of: song)
+                let metadata = tags.metadata(for: variant)
                 // Runs to the end even when the export is stopped, as in
-                // ``make(_:of:from:storedGain:in:)``.
+                // ``make(_:tagged:from:storedGain:in:)``.
                 try await Task { try await tag(earlier, as: part, metadata: metadata) }.value
             default:
                 try FileManager.default.copyItem(at: earlier, to: part)
@@ -189,9 +202,10 @@ public struct SongExporter: Sendable {
     }
 
     private func make(
-        _ variant: ExportVariant, of song: Song, from stems: [Stem: AudioSamples],
+        _ variant: ExportVariant, tagged tags: MixTags, from stems: [Stem: AudioSamples],
         storedGain: Decibels, in mixes: URL
     ) async throws -> URL {
+        let song = tags.song
         let mix = try MixRenderer.render(
             stems, storedGain: storedGain, variant: variant, tuningOffset: song.tuningOffset,
             loudness: options.loudness)
@@ -204,7 +218,7 @@ public struct SongExporter: Sendable {
         switch format {
         case .mp3:
             // LAME writes the ID3 tags as it encodes.
-            try MP3Encoder.write(mix, to: part, tags: mp3Tags(for: variant, of: song))
+            try MP3Encoder.write(mix, to: part, tags: tags.mp3(for: variant))
             try replace(final, with: part)
         case _ where format.carriesTags:
             try AudioFile.write(mix, to: part, as: format)
@@ -213,7 +227,7 @@ public struct SongExporter: Sendable {
             // Tagging copies the file as it is, quickly, and runs to the end
             // even when the export is stopped: AVFoundation stopped midway
             // can write its file after the cleanup here has run.
-            let metadata = metadata(for: variant, of: song)
+            let metadata = tags.metadata(for: variant)
             try await Task { try await tag(part, as: tagged, metadata: metadata) }.value
             try replace(final, with: tagged)
         default:
@@ -222,46 +236,6 @@ public struct SongExporter: Sendable {
         }
         try removeEarlierFiles(of: variant, song: song, keeping: final)
         return final
-    }
-
-    /// The same tags as an M4A's, for an MP3's ID3v2 tag.
-    private func mp3Tags(for variant: ExportVariant, of song: Song) -> MP3Encoder.Tags {
-        MP3Encoder.Tags(
-            title: variant.title(song: song.name, tempo: song.tempo.bpm),
-            artist: song.facts.artist,
-            album: ExportVariant.albumTag(of: song.facts.album),
-            artwork: Self.artwork(of: song))
-    }
-
-    /// The song's cover art, for a mix's tags. A cover that can't be read is
-    /// left out: the mix plays the same without its picture, and the cover
-    /// shows missing in the library, where it can be found again.
-    private static func artwork(of song: Song) -> Data? {
-        guard let cover = song.coverArt else { return nil }
-        do {
-            return try Data(contentsOf: cover)
-        } catch {
-            return nil
-        }
-    }
-
-    private func metadata(for variant: ExportVariant, of song: Song) -> [AVMetadataItem] {
-        var items = [
-            Self.item(
-                .commonIdentifierTitle,
-                variant.title(song: song.name, tempo: song.tempo.bpm)
-                    as NSString),
-            Self.item(
-                .commonIdentifierAlbumName,
-                ExportVariant.albumTag(of: song.facts.album) as NSString),
-        ]
-        if let artist = song.facts.artist {
-            items.append(Self.item(.commonIdentifierArtist, artist as NSString))
-        }
-        if let artwork = Self.artwork(of: song) {
-            items.append(Self.item(.commonIdentifierArtwork, artwork as NSData))
-        }
-        return items
     }
 
     private func tag(_ source: URL, as destination: URL, metadata: [AVMetadataItem]) async throws {
@@ -319,15 +293,6 @@ public struct SongExporter: Sendable {
             try FileManager.default.removeItem(
                 at: final.deletingLastPathComponent().appending(path: name))
         }
-    }
-
-    private static func item(
-        _ identifier: AVMetadataIdentifier, _ value: any NSCopying & NSObjectProtocol
-    ) -> AVMetadataItem {
-        let item = AVMutableMetadataItem()
-        item.identifier = identifier
-        item.value = value
-        return item
     }
 }
 

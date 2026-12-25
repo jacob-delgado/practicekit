@@ -232,6 +232,15 @@ The rules at the top are import's; export writes into each song's
   its own library, embedded in the app, never in a static target
   (`Packages/PracticeKit/CLAUDE.md`, NOTICE). MP3 is always offered: the
   app can't launch without the library.
+- **A mix's cover is JPEG or PNG** (`MixTags`), the pictures an MP3's
+  tag takes (LAME refuses all but those and GIF, and `MP3Encoder`
+  throws `artworkRefused` rather than leave one out unsaid) and an
+  M4A's names: a cover of another format, as HEIC or TIFF, is
+  converted, to PNG where it is partly clear. One that can't be read as
+  a picture is left out of the song's mixes, which play the same, and
+  the end says so (`SongExporter.Made.coverLeftOut`,
+  `ExportReport.notes`), as something to know, not a song that failed:
+  Export Again wouldn't bring it (`ExportCoverTests`).
 - **A failure names its cause.** `ExportFailure` says a full disk, a
   folder that can't be written in, a song gone or a mixes folder that
   can't be read apart, each with what to do, from whatever Core Audio or
