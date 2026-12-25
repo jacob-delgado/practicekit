@@ -167,6 +167,30 @@ public enum CoachStage: Equatable, Sendable {
     }
 }
 
+extension CoachStage {
+    /// What VoiceOver hears as `rep` is marked here, said with the stage
+    /// the mark leaves: the mark, by the run it was where that run is
+    /// judged on its own ("Cold run: clean."), and where it goes toward
+    /// the clean in a row, the count it leaves, `cleanInARow` of
+    /// `target`, as the dots read it ("Clean: 3 clean in a row, 2 to
+    /// go."). Nil where no run is marked: under a question, and once the
+    /// step takes no more.
+    public func markSaid(_ rep: Rep, leaving cleanInARow: Int, of target: Int) -> String? {
+        // The button's word: a run not clean is a miss.
+        let mark = rep == .clean ? "clean" : "miss"
+        let count = GateCoach.count(clean: cleanInARow, of: target)
+        return switch self {
+        case .scaleFromMemory: "From memory: \(mark)."
+        case .firstRun(.cold): "Cold run: \(mark)."
+        case .firstRun(.warm): "First run: \(mark). \(count)."
+        case .runThrough(.run): "Run through: \(mark)."
+        case .awaitingOnceMore: "Once more: \(mark)."
+        case .counting, .loopingTheSlip: "\(rep == .clean ? "Clean" : "Miss"): \(count)."
+        case .runThrough(.ifItKeptGoing), .runThrough(.whereItSlipped), .done: nil
+        }
+    }
+}
+
 /// What Clean and Miss, on Return and Delete, do in a coach's stage: all
 /// a page-turner pedal sends, so a question about a run is answered on
 /// the same two keys.

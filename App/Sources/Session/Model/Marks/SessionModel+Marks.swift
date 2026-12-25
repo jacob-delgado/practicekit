@@ -64,6 +64,7 @@ extension SessionModel {
         // to cover.
         let countIn = stepCountIn
         guard run.canRecordRep(countIn: countIn) else { return }
+        let marked = coachStage
         let step = record.orderedSteps[run.index]
         let played = takePlayed(forRun: rep)
         let recorded: RepCoach.Recorded
@@ -94,10 +95,12 @@ extension SessionModel {
         if run.step.kind == .scale { stepScales?.record(rep, tempoBPM: tempo, at: date) }
         // Only a step that plays the song has a first run.
         if recorded.wasFirstRun { noteFirstRun(played: played, at: tempo, on: date) }
-        // One announcement, as two in a row cut each other off: a run
-        // through says Key's return with what it asks next.
+        // One announcement, as two in a row cut each other off: the mark
+        // and the count it leaves, then what it brings; a run through
+        // says Key's return with what it asks next.
         Self.announce(
             [
+                marked.markSaid(rep, leaving: streak, of: coach.target),
                 recorded.wasColdRun ? coldRunMilestoneSaid : nil,
                 recorded.run == .runThrough ? runThroughSaid(keyBack: keyBack) : keyBack,
             ].compactMap(\.self).joined(separator: " "))
