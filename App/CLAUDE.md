@@ -459,6 +459,15 @@ The root's binding references apply; these are the decisions already made:
   side of the value, named for what they do ("Lower Key", "More Minutes").
   Never a `Stepper`: its small gray arrows fail the contrast audit, and one
   control everywhere looks and works alike.
+- **A date is typed in a field**: a `DatePicker` takes
+  `.datePickerStyle(.field)`, its month, day and year typed or stepped
+  with the arrow keys, as every date the app asks for is a day near
+  today. The Mac's default style draws stepper arrows beside it, whose
+  role Apple's audit can't name on macOS 27.2.1 and later ("Unknown
+  role", the Share Practice Report sheet's From and To and a suggested
+  goal's By), while CI's 27.0.x passes them. SwiftLint's
+  `date_picker_field` refuses a picker without the style on its closing
+  line or the modifier lines after it.
 - **A disclosure opens from its title too**, as a Mac disclosure's does
   (Finder's Get Info): `Disclosure`, never SwiftUI's `DisclosureGroup`,
   which opens only from its arrow, so a click on the title that looks

@@ -63,6 +63,7 @@ struct SuggestedGoalEntry: View {
                     "By", selection: $day, in: Calendar.current.startOfDay(for: .now)...,
                     displayedComponents: .date
                 )
+                .datePickerStyle(.field)
                 // The Mac shows the title beside the picker without naming
                 // it; VoiceOver needs the name on it.
                 .accessibilityLabel("Due by")
