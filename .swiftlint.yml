@@ -257,27 +257,60 @@ custom_rules:
   # where its node is made. Both block types are NS_SWIFT_NONSENDABLE, so
   # a closure of either takes the isolation of where it's written. In a
   # main-actor method, written as an imported API's argument, Swift checks
-  # on every call that it runs on the main actor, which aborts the app on
-  # the audio thread; made there and handed back, it isn't checked, but
-  # runs as main-actor code off the main actor (AudioEngine/CLAUDE.md,
+  # on every call that it runs on the main actor, which aborts the app
+  # off the main thread; made there and handed back, it isn't checked,
+  # but runs as main-actor code off the main actor (AudioEngine/CLAUDE.md,
   # Which code runs where).
-  # The first rule matches the closure's own signature (a capture list
-  # and three or four parameters, named, typed or in parentheses, or a
-  # $0), so a node's name in a type position (as?, is, where, an
-  # extension or subclass, a return type) isn't flagged; it also refuses
-  # .init, a labeled renderBlock: or receiverBlock:, and a block written
-  # into a typed local or property. The second refuses a function or
-  # computed property of a block type that isn't nonisolated. Neither
-  # sees a block put in an untyped local, or in a property declared
-  # elsewhere, then handed over; a node whose arguments nest parentheses
-  # two deep; nonisolated written on the line above a maker (flagged) or
-  # in a trailing comment on its line (missed); or any other closure the
-  # system calls on a thread of its own, a completion handler or a
-  # device observer's handler, which review holds. Both skip comments
-  # only, so a block made with a string in its arguments is still seen.
+  # The first rule matches a closure's own signature after a node (three
+  # or four parameters, or a $N), so a node's name in a type position
+  # (as?, is, where, an extension or subclass, a return type) isn't
+  # flagged; it also refuses a labeled renderBlock: or receiverBlock:, a
+  # block written into a typed local or property, and a closure cast to
+  # a block type. The second refuses a function or computed property of
+  # a block type that isn't nonisolated. Each match holds only its key
+  # token and looks ahead for the rest, as SwiftLint drops a match that
+  # holds a comment. Neither sees a block put in an untyped local, or in
+  # a property declared elsewhere, then handed over; one wrapped in
+  # another call first (Optional.some) or given as a default argument; a
+  # node whose arguments nest parentheses two deep, or a $N past braces
+  # nested twice; nonisolated written on the line above a maker (flagged)
+  # or in a trailing comment on its line (missed); or any other closure
+  # the system calls on a thread of its own, such as a completion
+  # handler, a device observer's handler or a speech synthesizer's
+  # callback. Review holds those. A string quoting a block's shape, a $N
+  # in a comment just past a node's name, and a protocol's property
+  # requirement of a block type are flagged wrongly.
   audio_block_written_inline:
     name: Audio-thread block written where its node is made
-    regex: '\bAVAudio(Sink|Source)Node(\s*=\s*\.init|\.init)?\s*(\((?:[^(){}]|\([^()]*\))*\))?\s*\{(?=\s*(\[[^\]]*\]\s*)?(\(\s*)?\w+(\s*:\s*[^,(){}]+)?(\s*,\s*\w+(\s*:\s*[^,(){}]+)?){2,3}\s*\)?(\s*->\s*\w+)?\s+in\b|[^{}]*\$\d)|[rR](eceiver|ender)Block:\s*\{|:\s*AVAudio(SinkNodeReceiver|SourceNodeRender)Block\s*=\s*\{'
+    regex: |-
+      (?x)
+      # Each alternative matches only its key token and looks ahead for
+      # the rest, so a comment after the token can't hide the match.
+      # 1. A source or sink node made with a closure:
+      \bAVAudio(Sink|Source)Node
+      (?=
+        (\s*=\s*\.init|\.init)?               # through .init, or by name
+        \s*(\((?:[^(){}]|\([^()]*\))*\))?     # its arguments, nested once
+        \s*\{                                 # the closure's brace
+        (?=
+          (\s|//[^\n]*|/\*(?:[^*]|\*(?!/))*\*/)*  # space or comments
+          (\[(?:[^\[\]]|\[[^\]]*\])*\]\s*)?   # a capture list
+          (\(\s*)?\w+(\s*:\s*[^,(){}]+)?      # the first parameter
+          (\s*,\s*\w+(\s*:\s*[^,(){}]+)?){2,3}  # two or three more
+          \s*\)?(\s*->\s*\w+)?\s+in\b         # a result type, then in
+        |
+          (?:[^{}]|\{[^{}]*\})*\$\d           # or a $N, past braces nested once
+        )
+      )
+      |
+      # 2. A block passed by its label:
+      [rR](eceiver|ender)Block(?=:\s*\{)
+      |
+      # 3. A block written into a typed local or property, optional or not:
+      :(?=\s*AVAudio(SinkNodeReceiver|SourceNodeRender)Block\??\s*=\s*\{)
+      |
+      # 4. A closure cast to a block type:
+      (?<=\})\s*as(?=\s+AVAudio(SinkNodeReceiver|SourceNodeRender)Block\b)
     included: '/(App/Sources|Packages/PracticeKit/Sources)/'
     excluded_match_kinds: &comments_only
       [comment, comment.mark, comment.url, doccomment, doccomment.field]
@@ -285,7 +318,17 @@ custom_rules:
     severity: error
   audio_block_maker_isolated:
     name: Audio-thread block made by a function or property that isn't nonisolated
-    regex: '^(?![^\n]*\bnonisolated\b)[^\n]*\b(func\s+\w+[^{]*->|var\s+\w+\s*:)\s*AVAudio(SinkNodeReceiver|SourceNodeRender)Block\s*\{'
+    regex: |-
+      (?x)
+      ^(?![^\n]*\bnonisolated\b)    # a line that doesn't say nonisolated,
+      [^\n]*\b(func|var)\b          # up to func or var, where the match ends
+      (?=
+        ( (?<=func)\s+\w+[^{]*->    # a function's signature, to its arrow,
+        | (?<=var)\s+\w+\s*:        # or a property's name, to its type
+        )
+        \s*AVAudio(SinkNodeReceiver|SourceNodeRender)Block\??  # a block, optional or not
+        \s*\{                       # with a body: not a protocol's func
+      )
     included: '/(App/Sources|Packages/PracticeKit/Sources)/'
     excluded_match_kinds: *comments_only
     message: "Declare the function or computed property that makes an audio-thread block nonisolated, so the block is made outside any actor whatever type it is in (AudioEngine/CLAUDE.md, Which code runs where)."
