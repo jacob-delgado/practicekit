@@ -118,6 +118,9 @@ struct FixtureLibrary {
     /// How many days before the test hold a session with a note, if any:
     /// a day's notes are offered in the report sheet one switch a day.
     var notedDays: Int?
+    /// Whether a line of text too faint to read shows under the columns,
+    /// for the test that the audit fails it (`UITestFaintText`).
+    var showsFaintText = false
 
     /// What of an export is held, as the app's UI-test hook reads it.
     enum HeldExport: String {
@@ -234,6 +237,7 @@ struct FixtureLibrary {
             "PRACTICEKIT_UI_TEST_IMPORT": imports.isEmpty ? nil : imports.joined(separator: ";"),
             "PRACTICEKIT_UI_TEST_IMPORT_HOLDS": importHolds?.rawValue,
             "PRACTICEKIT_UI_TEST_EXPORT": heldExport?.rawValue,
+            "PRACTICEKIT_UI_TEST_FAINT_TEXT": showsFaintText ? "YES" : nil,
             UITestQuitSignal.variable: UITestQuitSignal.runToken,
         ]
         return asked.compactMapValues { $0 }

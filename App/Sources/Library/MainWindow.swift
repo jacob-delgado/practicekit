@@ -155,6 +155,9 @@ struct MainWindow: View {
             // A line between two notices, so they never read as one.
             if library.withoutDetails.isShown, problems.message != nil { Divider() }
             LibraryProblemBanner(problems: problems)
+            #if DEBUG
+                if UITestFaintText.isAsked { UITestFaintText() }
+            #endif
             PlayerBar(
                 player: player, session: session, rig: play,
                 startSession: planSession,
