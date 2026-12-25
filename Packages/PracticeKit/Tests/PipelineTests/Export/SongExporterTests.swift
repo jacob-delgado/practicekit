@@ -6,12 +6,16 @@ import Testing
 
 @MainActor
 struct SongExporterTests {
-    private static let artwork = Data([0xFF, 0xD8, 0xFF, 0xE0, 9, 9, 9, 9])
+    /// The cover of the song imported, a JPEG.
+    private static var artwork: Data {
+        get throws { try CoverFixture.picture(as: .jpeg) }
+    }
 
     /// A song imported from a tagged file, as the library holds it.
     static func importedSong(in workspace: Workspace) async throws -> Song {
         let file = try await workspace.writeTaggedSong(
-            named: "Morning.m4a", title: "Morning Tone", artist: "The Sines", artwork: artwork)
+            named: "Morning.m4a", title: "Morning Tone", artist: "The Sines",
+            artwork: try artwork)
         _ = try await SongImporter(
             library: workspace.library, songs: workspace.songs, separator: FakeSeparator()
         )
@@ -93,7 +97,7 @@ struct SongExporterTests {
         #expect(tags.title?.hasPrefix("Morning Tone [guitar only]") == true)
         #expect(tags.album == "Practice (Practice Tracks)")
         #expect(tags.artist == "The Sines")
-        #expect(tags.artwork == Self.artwork)
+        #expect(try tags.artwork == Self.artwork)
     }
 
     @Test func mixesAsMP3CarryTheSameTagsAsAnM4A() async throws {
@@ -116,7 +120,7 @@ struct SongExporterTests {
         #expect(tags.title?.hasPrefix("Morning Tone [guitar only]") == true)
         #expect(tags.album == "Practice (Practice Tracks)")
         #expect(tags.artist == "The Sines")
-        #expect(tags.artwork == Self.artwork)
+        #expect(try tags.artwork == Self.artwork)
     }
 
     @Test func exportingAgainMakesNothingNew() async throws {

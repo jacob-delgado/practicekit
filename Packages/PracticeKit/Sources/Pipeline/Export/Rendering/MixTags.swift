@@ -89,17 +89,23 @@ struct MixTags {
         }
     }
 
-    /// `cover` as JPEG or PNG, the pictures both an MP3's tag takes (LAME
-    /// refuses all but those and GIF) and an M4A's names: one already so
-    /// as it is, any other ImageIO reads, as HEIC or TIFF, converted, to
-    /// PNG where it is partly clear, which JPEG can't keep, else to JPEG.
+    /// `cover` as JPEG or PNG, the pictures both an MP3's tag takes and an
+    /// M4A's names, once ImageIO has read it whole: a JPEG or PNG as it
+    /// is, any other picture, as HEIC or TIFF, converted, to PNG where it
+    /// is partly clear, which JPEG can't keep, else to JPEG. A cover that
+    /// only begins as a picture does, cut short or damaged, isn't one, so
+    /// LAME, which looks only at those first bytes, is never handed it.
     private static func picture(of cover: Data) throws -> Data {
-        let jpeg: [UInt8] = [0xFF, 0xD8]
-        let png: [UInt8] = [0x89, 0x50, 0x4E, 0x47]
-        guard !cover.starts(with: jpeg), !cover.starts(with: png) else { return cover }
         guard let source = CGImageSourceCreateWithData(cover as CFData, nil),
-            let image = CGImageSourceCreateImageAtIndex(source, 0, nil)
+            CGImageSourceGetStatus(source) == .statusComplete,
+            let image = CGImageSourceCreateImageAtIndex(
+                source, 0, [kCGImageSourceShouldCacheImmediately: true] as CFDictionary)
         else { throw NotAPicture() }
+        if let type = CGImageSourceGetType(source).flatMap({ UTType($0 as String) }),
+            type.conforms(to: .jpeg) || type.conforms(to: .png)
+        {
+            return cover
+        }
         let format: UTType = image.isPartlyClear ? .png : .jpeg
         let converted = NSMutableData()
         guard

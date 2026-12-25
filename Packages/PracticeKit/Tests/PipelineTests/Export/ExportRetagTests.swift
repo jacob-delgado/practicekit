@@ -15,7 +15,7 @@ struct ExportRetagTests {
     private static func importedSong(in workspace: Workspace) async throws -> Song {
         let file = try await workspace.writeTaggedSong(
             named: "Morning.m4a", title: "Morning Tone", artist: "The Sines",
-            artwork: Data([0xFF, 0xD8, 0xFF, 0xE0, 9, 9, 9, 9]))
+            artwork: try CoverFixture.picture(as: .jpeg))
         _ = try await SongImporter(
             library: workspace.library, songs: workspace.songs, separator: FakeSeparator()
         )
