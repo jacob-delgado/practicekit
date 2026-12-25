@@ -195,9 +195,10 @@ extension SessionStep {
     /// its session kept its time (``actualSeconds``); else at most its
     /// span from its first start to when it was last left or its session
     /// ended, for a step passed through in under 5 seconds, cut short by a
-    /// stop, or left in a session the app crashed or was forced to quit
-    /// in; unknown for the step such a session was on, whose span ends at
-    /// the last thing it kept, as the session ends at the next launch.
+    /// stop, a Quit or its window closing, or left in a session the app
+    /// crashed or was forced to quit in; unknown for the step such a
+    /// session was on, whose span ends at the last thing it kept, as the
+    /// session ends at the next launch.
     public var timeTaken: KeptStepTime {
         if let actualSeconds { return .paced(actualSeconds) }
         if endedAt == nil, startedAt != nil, session.ending == .interrupted { return .unknown }

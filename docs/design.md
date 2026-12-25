@@ -2318,19 +2318,19 @@ suggestion the user takes is recorded.
   major, position 3") and say when a session was stopped early or cut
   short. The journal says how each step went; a step with no run marked
   says no more than its time shows. Minutes come only from its paced
-  time, the pauses left out. A step not paced (passed through in under
-  5 seconds, cut short by a stop, or in a session the app crashed or
-  was forced to quit in, ended at the next launch) has only its span
-  from first start to last leaving, which holds its pauses (a closed
-  lid too) and any steps played between its visits: enough to say it
-  took little, never how many minutes it took. The step such a session
-  was on has no time known: the session ends at the last thing it
-  kept. Little is under a minute, or under half the step's planned
-  time where that is less, so a one-minute Hear it first heard for 45
-  seconds was heard. Where it takes runs: "not played" if it took
-  little, as Session Saved says of a cold run (skipped, as for a song
-  that couldn't play); "4 min, no runs marked" if paced longer, as a
-  warm-up or a scale is often played without a mark; else "no runs
+  time, the pauses left out. A step not paced (passed through in under 5
+  seconds, cut short by a stop, a Quit or its window closing, or in a
+  session the app crashed or was forced to quit in, ended at the next
+  launch) has only its span from first start to last leaving, which
+  holds its pauses (a closed lid too) and any steps played between its
+  visits: enough to say it took little, never how many minutes it took.
+  The step such a session was on has no time known: the session ends at
+  the last thing it kept. Little is under a minute, or under half the
+  step's planned time where that is less, so a one-minute Hear it first
+  heard for 45 seconds was heard. Where it takes runs: "not played" if
+  it took little, as Session Saved says of a cold run (skipped, as for a
+  song that couldn't play); "4 min, no runs marked" if paced longer, as
+  a warm-up or a scale is often played without a mark; else "no runs
   marked". Hear it first or a break that took little says "skipped",
   else "done"; Tune says "done".
 
