@@ -32,22 +32,23 @@ public struct ImportNotice: Equatable, Sendable {
 }
 
 extension ImportEnding {
-    /// The notification that the import ended so: a song in the library's
-    /// songs is ready to practice; one whose tracks are in, but which the
-    /// journal couldn't mark ready, isn't listed until Try Again opens
-    /// the practice history, so it is said not added yet. None for an
-    /// import stopped, which the person did, or failed, which its row
-    /// says.
+    /// The notification that the import ended so, its title fixed and in
+    /// title case, as the HIG asks of one, the song named in its sentence,
+    /// where a long title can't push the words out of sight: a song in
+    /// the library's songs is ready to practice; one whose tracks are in,
+    /// but which the journal couldn't mark ready, isn't listed until Try
+    /// Again opens the practice history, so it is said not added yet.
+    /// None for an import stopped, which the person did, or failed, which
+    /// its row says.
     public var notice: ImportNotice? {
         switch self {
         case .imported(let song), .partlyImported(let song, without: .artwork):
-            ImportNotice(title: "Ready to practice", body: "\(song.title) is in your library.")
+            ImportNotice(title: "Ready to Practice", body: "\(song.title) is in your library.")
         case .partlyImported(let song, without: .details):
             ImportNotice(
-                title: "\(song.title) isn't in your songs yet",
-                body: "Its tracks are in, but it can't be added while your practice history "
-                    + "can't be saved. Once Try Again in PracticeKit opens your practice "
-                    + "history, the song is added.")
+                title: "Not Added to Your Songs Yet",
+                body: "\(song.title) was separated, but it can't be added to your songs until "
+                    + "your practice history can be saved. Open PracticeKit and click Try Again.")
         case .stopped, .failed: nil
         }
     }
