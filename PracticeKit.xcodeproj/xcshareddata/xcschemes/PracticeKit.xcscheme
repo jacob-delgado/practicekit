@@ -7,6 +7,24 @@
       buildImplicitDependencies = "YES"
       buildArchitectures = "Automatic"
       runPostActionsOnFailure = "NO">
+      <PreActions>
+         <ExecutionAction
+            ActionType = "Xcode.IDEStandardExecutionActionsCore.ExecutionActionType.ShellScriptAction">
+            <ActionContent
+               title = "List the Swift files Lint reads"
+               scriptText = "&quot;${SRCROOT}/scripts/write-lint-file-list.sh&quot; &quot;${OBJROOT}/lint-swift-files.xcfilelist&quot;&#10;">
+               <EnvironmentBuildable>
+                  <BuildableReference
+                     BuildableIdentifier = "primary"
+                     BlueprintIdentifier = "4E36BF3D38A6B70E1425B7FF"
+                     BuildableName = "Lint"
+                     BlueprintName = "Lint"
+                     ReferencedContainer = "container:PracticeKit.xcodeproj">
+                  </BuildableReference>
+               </EnvironmentBuildable>
+            </ActionContent>
+         </ExecutionAction>
+      </PreActions>
       <BuildActionEntries>
          <BuildActionEntry
             buildForTesting = "NO"

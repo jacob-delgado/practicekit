@@ -35,8 +35,12 @@ paths:
 - **Script phases stay in Xcode's script sandbox**
   (`ENABLE_USER_SCRIPT_SANDBOXING`), which lets a phase read only what it
   declares: the `Lint` target's phase lists its configurations and the
-  Swift files `just swift-file-list` writes to `swift-files.xcfilelist`.
-  A file it newly reads goes in its inputs, never a sandbox exception.
+  Swift files in `lint-swift-files.xcfilelist`, which the scheme's build
+  pre-action writes in the build folder before Xcode plans each build
+  (`scripts/write-lint-file-list.sh`), so a Swift file is linted from the
+  first build after it is added. A file a phase newly reads goes in its
+  inputs, never a sandbox exception. A folder named as an input grants
+  nothing inside it (tried 2026-12-25), so the list names each file.
 - **`just` is the command runner.** Recipe names mirror the other repos'
   go-task names with `-` for `:` (`setup`, `test`, `test-cover`, `lint-*`,
   `fmt`, `check`), since `just` cannot use colons. A new gate becomes a

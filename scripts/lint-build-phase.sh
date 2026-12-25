@@ -5,7 +5,7 @@
 # compiler's.
 #
 # Usage:
-#   scripts/lint-build-phase.sh (Xcode runs it: the Lint target, project.yml)
+#   scripts/lint-build-phase.sh (Xcode runs it: the Lint target)
 #
 # It lints what `just lint-swiftlint` and `just lint-format` lint, every
 # finding a warning at its file, line and column, a rule set as an error
@@ -20,7 +20,8 @@
 # lints the files changed since the last clean lint (the phase's stamp).
 #
 # Xcode runs the phase in its script sandbox, which reads only what the
-# phase declares: the Swift files `just gen` lists, the two tools'
+# phase declares: the Swift files the scheme's build pre-action lists
+# before each build (scripts/write-lint-file-list.sh), the two tools'
 # configurations and mise.toml. Xcode sets CONFIGURATION, SRCROOT,
 # SCRIPT_INPUT_FILE_LIST_0 (the Swift files, as $(SRCROOT)/path lines),
 # SCRIPT_OUTPUT_FILE_0 (the stamp) and TMPDIR.
@@ -64,11 +65,11 @@ find_mise() {
 failed=0
 found=0
 
-# A Swift file new since `just gen` is missing from the list, so the sandbox
-# keeps SwiftLint from reading it, and SwiftLint says so and goes on: a
-# warning on the file says why and what to do.
+# A Swift file the list leaves out, one git ignores or one new since the
+# build began, is out of the sandbox's reach: SwiftLint says so and goes
+# on, and a warning on the file says why.
 # shellcheck disable=SC2016 # SwiftLint's backticks, matched as they are
-readonly unread_to_warning='s/^Could not read contents of `(.+)`$/\1:1:1: warning: SwiftLint couldn'"'"'t read this file, new since just gen: run just gen/'
+readonly unread_to_warning='s/^Could not read contents of `(.+)`$/\1:1:1: warning: SwiftLint couldn'"'"'t read this file, which the Lint phase'"'"'s list leaves out: git ignores it, or it'"'"'s new since the build began/'
 # Under --strict every SwiftLint finding is an error at its line.
 readonly error_to_warning='s/^(.+:[0-9]+(:[0-9]+)?): error: /\1: warning: /'
 

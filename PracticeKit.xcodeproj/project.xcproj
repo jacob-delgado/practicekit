@@ -313,7 +313,7 @@
             "$(SRCROOT)/mise.toml",
           ],
           "input-file-list-paths": [
-            "$(PROJECT_FILE_PATH)/swift-files.xcfilelist",
+            "$(OBJROOT)/lint-swift-files.xcfilelist",
           ],
           "output-paths": [
             "$(DERIVED_FILE_DIR)/lint.stamp",
