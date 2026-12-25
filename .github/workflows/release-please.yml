@@ -25,7 +25,9 @@ name: release-please
 #
 # EVERY RELEASE PULL REQUEST is opened with GITHUB_TOKEN, so GitHub holds its
 # workflow runs until someone with write access chooses "Approve workflows to
-# run" on it.
+# run" on it. Its CI runs the whole UI suite, unlabeled, as the app's last
+# check before a release (ci.yml's scope, scripts/ci-scope.sh): approve it
+# once release-please has opened or updated it, and merge on that run.
 
 on:
   push:
