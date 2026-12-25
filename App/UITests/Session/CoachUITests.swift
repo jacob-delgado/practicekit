@@ -206,6 +206,39 @@ final class CoachUITests: UITestCase {
             ).firstMatch.exists)
     }
 
+    /// A step passed before its song stopped playing still says so, and
+    /// where that leaves the tempo, as what was played stays; what it asks
+    /// for the rest of the step, more runs, goes while Clean takes none.
+    @MainActor
+    func testAPassMadeBeforeTheSongCantPlayStaysSaid() throws {
+        // Arrange: Song 120's cold run, then five clean at 95% (114 BPM),
+        // which pass the step
+        let app = FixtureLibrary(songs: ["Song 120"]).launch()
+        app.startSession(song: "Song 120")
+        XCTAssertTrue(app.staticTexts["100%"].appears(within: 10), "the song at full speed")
+        app.typeKey("-", modifierFlags: [])
+        XCTAssertTrue(app.staticTexts["95%"].appears(within: 5), "the song at 95%")
+        app.buttons["Clean"].click()
+        for _ in 0..<5 { app.typeKey(.return, modifierFlags: []) }
+        let passed = app.staticTexts["Passed: 5 clean in a row."]
+        let nextTime = app.staticTexts["Next time: 114\u{A0}BPM again."]
+        let restOfStep = app.staticTexts.matching(NSPredicate.text(beginning: "Try a few at "))
+            .firstMatch
+        XCTAssertTrue(passed.appears(within: 5), "the step passed")
+        XCTAssertTrue(nextTime.exists, "next time's tempo")
+        XCTAssertTrue(restOfStep.exists, "the rest of the step asked for")
+
+        // Act: the song's separated tracks deleted
+        app.deleteTracksInSettings(of: "Song 120")
+
+        // Assert: the pass and next time's tempo still said, no more runs
+        // asked for
+        XCTAssertTrue(app.buttons["Play It with the Click"].appears(within: 10), "can't play")
+        XCTAssertTrue(passed.exists, "the pass kept while the song can't play")
+        XCTAssertTrue(nextTime.exists, "next time's tempo kept while the song can't play")
+        XCTAssertFalse(restOfStep.exists, "no runs asked for while the song can't play")
+    }
+
     @MainActor
     func testASongWhoseTracksCantBeReadTakesNoRuns() throws {
         // Arrange

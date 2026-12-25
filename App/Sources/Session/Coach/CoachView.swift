@@ -94,7 +94,8 @@ struct CoachView: View {
     /// review, after how its run through went, looping where it slipped,
     /// then playing it once more, which the count, as the bar's, leaves
     /// off; and while the step's song can't play, neither the count nor
-    /// the run once more (``SessionModel/showsCleanInARow``).
+    /// the run once more (``SessionModel/showsCleanInARow``), though a
+    /// pass made stays said.
     @ViewBuilder
     private func counting(_ stage: CoachStage) -> some View {
         if case .counting = stage {
@@ -122,6 +123,10 @@ struct CoachView: View {
                 Text(countHeading)
             }
             countDots
+        } else if model.coachStage.countsCleanInARow, model.coach.hasPassed {
+            // The song can't play: the pass, as played, stays; the runs
+            // the rest of the step asks for go.
+            passSaid
         } else if model.asksForRuns, let onceMore = model.onceMoreAsked {
             // A review's part held: no more to count, the song once more
             // to play.
@@ -140,21 +145,15 @@ struct CoachView: View {
         }
     }
 
-    /// What the runs counted so far come to: a pass and where it leaves
-    /// the tempo, clean in a row over a loop or another section, or whole
-    /// runs too long for the step.
+    /// What the runs counted so far come to: a pass, where it leaves the
+    /// tempo and the rest of the step, clean in a row over a loop or
+    /// another section, or whole runs too long for the step.
     @ViewBuilder
     private var countSoFar: some View {
         if model.coach.hasPassed {
-            Text("Passed: \(model.coach.target) clean in a row.")
+            passSaid
             if let ladder = model.ladder {
-                // Wrapped, never cut short: each is a sentence.
-                Text(ladder.meaning).fixedSize(horizontal: false, vertical: true)
-                Text(ladder.nextTime).fontWeight(.semibold)
-                    .fixedSize(horizontal: false, vertical: true)
                 Text(ladder.restOfStep).fixedSize(horizontal: false, vertical: true)
-            } else {
-                Text(Rep.passedMeans)
             }
         } else if let held = model.heldPassageLine {
             // A loop or another section doesn't pass a song step: its runs
@@ -162,6 +161,20 @@ struct CoachView: View {
             Text(held).fontWeight(.semibold)
         } else if let wholeRuns = model.wholeRunsLine {
             Text(wholeRuns)
+        }
+    }
+
+    /// The step's pass and where it leaves the tempo.
+    @ViewBuilder
+    private var passSaid: some View {
+        Text("Passed: \(model.coach.target) clean in a row.")
+        if let ladder = model.ladder {
+            // Wrapped, never cut short: each is a sentence.
+            Text(ladder.meaning).fixedSize(horizontal: false, vertical: true)
+            Text(ladder.nextTime).fontWeight(.semibold)
+                .fixedSize(horizontal: false, vertical: true)
+        } else {
+            Text(Rep.passedMeans)
         }
     }
 
@@ -314,6 +327,14 @@ private struct HelpCard: View {
     coachPreview(on: .song) { session in
         session.previewShows(HowPlayed(tempoBPM: 80, fullSpeedBPM: 92))
         for _ in 0...session.coach.target { session.record(.clean) }
+    }
+}
+
+#Preview("Passed at 80 of 92 BPM, then its song gone") {
+    coachPreview(on: .song) { session in
+        session.previewShows(HowPlayed(tempoBPM: 80, fullSpeedBPM: 92))
+        for _ in 0...session.coach.target { session.record(.clean) }
+        session.libraryChanged(playable: [])
     }
 }
 

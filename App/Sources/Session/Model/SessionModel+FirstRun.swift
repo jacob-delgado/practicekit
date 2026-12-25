@@ -311,8 +311,9 @@ extension SessionModel {
     /// run through, a run once more), the count, the coach's and the
     /// bar's, a review's loop over where it slipped and its set-up, and
     /// the advice that ends a run's line (where to start the reps, how to
-    /// play them). What was played stays: how each run went, and the days
-    /// a missed cold run starts over.
+    /// play them, the rest of a passed step). What was played stays: how
+    /// each run went, a pass made, and the days a missed cold run starts
+    /// over.
     var asksForRuns: Bool { !stepSongBlocksRuns }
 
     /// Whether the step's count of clean in a row shows, in the coach and
