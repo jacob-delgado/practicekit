@@ -23,11 +23,13 @@ applies.
 - **The input thread**, real time too, runs each `AVAudioSinkNode`
   receiver: `TakeRecorder`'s (`Capture.take`) and the looper's dry capture
   (`LooperShared.receiverBlock()`).
-- **Tap blocks** (`installTap`) are delivered off the real-time threads:
-  `LiveInput`'s copies each block into an `Array` for the tuner, as its
-  comment says. The rig's meter (`LevelMeter.tap()`) and the looper's wet
-  capture (`LooperShared.tapBlock()`) allocate and lock nothing all the
-  same: the capture feeds the render thread through a `SampleRing`.
+- **Tap blocks** (`installAudioTap`) are delivered off the real-time
+  threads, as `@Sendable` closures handed a read-only buffer, read
+  through its first channel's `Span`: `LiveInput`'s copies each block
+  into an `Array` for the tuner, as its comment says. The rig's meter
+  (`LevelMeter.tap()`) and the looper's wet capture
+  (`LooperShared.tapBlock()`) allocate and lock nothing all the same:
+  the capture feeds the render thread through a `SampleRing`.
 - **Everything else** is the main actor's, including starting, stopping
   and rewiring an engine.
 - **A device change is heard off the main actor and acted on there.**

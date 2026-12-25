@@ -143,7 +143,9 @@ final class PlayModel {
     }
 
     /// Rewires the rig's engine with `change`. A rig that was playing and
-    /// can't start again has stopped by itself.
+    /// can't start again, or whose engine refused the change, has stopped
+    /// by itself. One refused while stopped is wired anew as Turn Amp On
+    /// starts it, which says so if the engine still refuses.
     private func rewire(_ change: (RigPlayer) throws -> Void) {
         guard !offline else { return }
         do {
