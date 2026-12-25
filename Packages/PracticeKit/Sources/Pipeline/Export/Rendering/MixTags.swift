@@ -1,4 +1,5 @@
 import AVFoundation
+import Audio
 import CoreGraphics
 import Foundation
 import ImageIO
@@ -58,10 +59,17 @@ struct MixTags {
         return items
     }
 
-    /// Whether `mixes`, made or retagged with these tags, have no cover
-    /// though the song has one.
-    func leavesCoverOut(of mixes: Int) -> Bool {
-        cover == .leftOut && mixes > 0
+    /// Whether `mixes` of `format`, made or retagged with these tags,
+    /// have no cover though the song has one, and their format carries
+    /// one (``carriesCover(_:)``).
+    func leavesCoverOut(of mixes: Int, as format: AudioFileFormat) -> Bool {
+        cover == .leftOut && mixes > 0 && Self.carriesCover(format)
+    }
+
+    /// Whether a mix of `format` carries a cover: an MP3's ID3 tag does,
+    /// and an M4A's, but FLAC and WAV mixes carry no tags at all.
+    static func carriesCover(_ format: AudioFileFormat) -> Bool {
+        format == .mp3 || format.carriesTags
     }
 
     private var picture: Data? {

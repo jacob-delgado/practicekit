@@ -3391,10 +3391,11 @@ suggestion the user takes is recorded.
   is offered too, the song stopped in hand and those never reached, in
   order; with "Replace mixes already made" on, it keeps the mixes this
   export made, by name, and replaces only those made before;
-  a song's mixes carry its cover art, as JPEG or PNG, which every
-  player shows and an MP3's tag takes (a cover saved as HEIC or TIFF
-  goes in converted), and a cover that can't be read as a picture is
-  left out of them, the end saying so behind an information sign, as
+  a song's MP3 and M4A mixes carry its cover art (FLAC and WAV carry
+  no tags), as JPEG or PNG, which every player shows and an MP3's tag
+  takes (a cover saved as HEIC or TIFF goes in converted), and a cover
+  that can't be read as a picture is left out of them, the end saying
+  so behind an information sign, as
   the mixes are made and Export Again wouldn't change it ("Harbor
   Road's mixes have no cover art, as its cover can't be read as a
   picture. To add one, import a file of the song with cover art and

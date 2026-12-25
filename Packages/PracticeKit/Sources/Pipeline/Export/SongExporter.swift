@@ -58,7 +58,8 @@ public struct SongExporter: Sendable {
         /// retagged for the one it has, where they now are.
         public let renamed: [URL]
         /// Whether the mixes made or renamed have no cover art, though the
-        /// song has a cover: one that can't be read as a picture.
+        /// song has a cover and their format carries one: a cover that
+        /// can't be read as a picture.
         public let coverLeftOut: Bool
 
         /// `files` made of `total`, and `renamed`, with no cover art where
@@ -133,7 +134,7 @@ public struct SongExporter: Sendable {
         guard !variants.isEmpty else {
             return Made(
                 files: [], total: 0, renamed: renamed,
-                coverLeftOut: tags.leavesCoverOut(of: renamed.count))
+                coverLeftOut: tags.leavesCoverOut(of: renamed.count, as: options.format))
         }
         guard let stemFiles = song.stems else { throw Failure.noStems }
         let tracks = Tracks(stemFiles)
@@ -162,7 +163,8 @@ public struct SongExporter: Sendable {
         progress(made.count, variants.count)
         return Made(
             files: made, total: variants.count, renamed: renamed,
-            coverLeftOut: tags.leavesCoverOut(of: made.count + renamed.count))
+            coverLeftOut: tags.leavesCoverOut(
+                of: made.count + renamed.count, as: options.format))
     }
 
     /// Renames and retags each mix of the song `tags` tags made for a
