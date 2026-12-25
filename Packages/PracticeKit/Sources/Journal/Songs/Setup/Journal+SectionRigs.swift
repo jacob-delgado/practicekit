@@ -6,7 +6,7 @@ import SwiftData
 /// ``SectionRig`` rows in their setup of it, and how their rig changes
 /// during the song: one write for a section's rig, one for how rigs
 /// switch, each leaving the rest of the setup. A rig goes as its section
-/// is retired or deleted, for everyone (``retireOrDelete(_:at:)``).
+/// is retired or deleted, for everyone (``setSections(_:of:leeway:at:)``).
 extension Journal {
     /// The rigs `person` chose for `song`'s sections, and how their rig
     /// changes: none, switching by section, where they chose nothing.
