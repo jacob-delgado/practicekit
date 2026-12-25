@@ -207,9 +207,15 @@ final class PlayUITests: UITestCase {
         XCTAssertTrue(app.buttons["Turn Amp On"].appears(within: 5))
     }
 
+    /// The section's rig is chosen with the song stopped in it: while a
+    /// song plays, CI's runner spent its main thread drawing the window
+    /// and never opened the menu's Rig submenu (2026-12-23). Stop the
+    /// Song, not Space: the four-second song had ended before a late ],
+    /// and Space played it again.
     @MainActor
     func testASectionWithARigSwitchesTheLiveRig() throws {
-        // Arrange: the rig on, and Song A's opening saved as a section
+        // Arrange: the rig on, and Song A's opening saved as a section,
+        // stopped at its start
         let app = FixtureLibrary(songs: ["Song A"]).launch()
         XCTAssertTrue(app.outlines["Songs"].appears(within: 10))
         app.outlines["Songs"].staticTexts["Play"].click()
@@ -227,7 +233,9 @@ final class PlayUITests: UITestCase {
         app.sheets.textFields.firstMatch.click()
         app.typeText("Chorus")
         app.sheets.buttons["Save"].click()
-        app.typeKey(" ", modifierFlags: [])
+        XCTAssertTrue(app.sheets.firstMatch.disappears(within: 5))
+        app.buttons["Stop the Song"].click()
+        XCTAssertTrue(app.buttons["Play"].appears(within: 10), "stopped in the section")
         let chorus = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Chorus, '"))
             .firstMatch
         XCTAssertTrue(chorus.appears(within: 5))
