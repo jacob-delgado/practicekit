@@ -81,7 +81,7 @@ final class QuitUITests: UITestCase {
     /// An export's end, which Stop ended, offering Export Again: Quit
     /// closes its sheet and asks about a song still importing, and Keep
     /// Importing, staying, brings the sheet back as it was, its end and
-    /// Export Again kept. The run's rule is `ExportRunTests`'
+    /// Export Again kept. The run's rule is `ExportRunQuitTests`'
     /// (`quitPuttingAnEndAwayKeepsItToBringBack`); `ExportModel`'s
     /// binding, which Quit closes the sheet by, and Quit bringing it back
     /// (`QuitSaves`) are the glue only this test checks.
