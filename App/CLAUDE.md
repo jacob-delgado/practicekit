@@ -560,9 +560,10 @@ The root's binding references apply; these are the decisions already made:
     or covered by a popover, a menu or a window in front, decided by
     the element's frame alone), on the system's translucent materials
     where it depends on the window behind (the sidebar, a popover's own
-    window, an alert's sheet and the inspector column, whose text the
-    audit failed at 7.2:1, 7.8:1 and 12.5:1 as drawn), or anywhere on a
-    1x screen like CI's, where small text antialiases to gray.
+    window, an alert's sheet, the inspector column and the bottom bar,
+    whose text the audit failed at 7.2:1, 7.8:1, 12.5:1 and 10.1:1 as
+    drawn), or anywhere on a 1x screen like CI's, where small text
+    antialiases to gray.
 
   **Contrast is checked on a Retina screen only**, so by the touched
   screens' suites run on a Mac before a push, and never on CI's 1x
