@@ -46,35 +46,39 @@ applies.
 - **Everything else** is the main actor's, including starting, stopping
   and rewiring an engine.
 - **A block the system calls on a thread of its own is made outside any
-  actor**: a render or receiver block, a tap, a device change's handler
-  (`DeviceChangeObserver`'s and `DefaultInputObserver`'s `handler`), a
-  player node's completion handler. It is made in a `nonisolated`
-  function (`TakeRecorder.receiver(_:)`, each `…Shared` object's
-  `renderBlock()` and `receiverBlock()`, the observers' `handler`) and
-  handed over, never written where it's handed over. The render and
-  receiver block types are `NS_SWIFT_NONSENDABLE`, and Core Audio's
-  listener block carries no Sendable mark, so a closure of one takes
-  the isolation of where it's written. One written in a main-actor
-  method as an imported API's argument is checked on every call to run
-  on the main actor, and on the audio thread that check aborts the app,
-  as Record's first input block would have (#579). One made in a
-  main-actor method and handed back isn't checked, but runs as
-  main-actor code off the main actor. A tap's closure and
-  `DeviceChangeObserver`'s notification handler are `@Sendable`, so
-  nonisolated wherever they're written, and need no `nonisolated` maker,
-  though `LiveInput.tap` and the observer's `handler` have one. The SDK
-  marks a player node's completion handlers
+  actor**: a render or receiver block, Core Audio's listener
+  (`DefaultInputObserver`'s `handler`), a player node's completion
+  handler. It is made in a `nonisolated` function
+  (`TakeRecorder.receiver(_:)`, each `…Shared` object's `renderBlock()`
+  and `receiverBlock()`, `DefaultInputObserver.handler`) and handed over,
+  never written where it's handed over. The render and receiver block
+  types are `NS_SWIFT_NONSENDABLE`, and Core Audio's listener block
+  carries no Sendable mark, so a closure of one takes the isolation of
+  where it's written. One written in a main-actor method as an imported
+  API's argument is checked on every call to run on the main actor, and
+  off the main thread that check aborts the app, as Record's first input
+  block would have (#579). One made in a main-actor method and handed
+  back isn't checked, but runs as main-actor code off the main actor.
+  The SDK marks a player node's completion handlers
   (`AVAudioNodeCompletionHandler`, `AVAudioPlayerNodeCompletionHandler`)
   `NS_SWIFT_SENDING`, not Sendable, and says they arrive, in general, on
-  a thread other than the main one; no player uses one yet.
+  a thread other than the main one; no player uses one yet. A tap's
+  closure and a `NotificationCenter` block (`DeviceChangeObserver`'s) are
+  `@Sendable`, so nonisolated wherever they're written, and need no
+  maker, though `LiveInput.tap` and the observer's `handler` have one.
+  One known case breaks the rule: `SpokenCount` writes the speech
+  synthesizer's buffer callback, which carries no Sendable mark, inline
+  in a main-actor method, and the compiled check is in it (#584). Asked
+  from the main thread, it has been seen to arrive there, so it doesn't
+  abort today, but Apple doesn't say which thread calls it.
 - **SwiftLint holds part of that rule, review the rest.**
   `audio_block_written_inline` refuses a render or receiver block
-  written as its node's argument or into a typed local or property, and
-  `audio_block_maker_isolated` a function or computed property returning
-  one that isn't `nonisolated`. Neither sees a block put in an untyped
-  local or a property declared elsewhere first, a completion handler, an
-  observer's handler, or the shapes the rules' comment in
-  `.swiftlint.yml` names. No test can reach the block a sink holds: a
+  written as its node's argument, into a typed local or property, or
+  cast to a block type, and `audio_block_maker_isolated` a function or
+  computed property returning one that isn't `nonisolated`. Neither sees
+  a block put in an untyped local or a property declared elsewhere
+  first, a completion handler, an observer's or the synthesizer's
+  callback, or the shapes the rules' comment in `.swiftlint.yml` names. No test can reach the block a sink holds: a
   sink doesn't run in manual rendering mode. A source's block runs on
   the thread that calls `renderOffline`, and the players are main-actor
   types, so in every test that is the main actor, where the check passes.
@@ -98,7 +102,8 @@ applies.
   the same way, but only these two listen: the song's, the metronome's,
   the backing loop's and the reference tone's hear no change, so one
   that plays on says it plays while nothing is heard (#532). A new
-  player that plays on listens as these two do.
+  player that plays on listens, and stops and says so, as `RigPlayer`
+  does, never starting again by itself (#532).
 
 ## On the render and input threads, never
 
