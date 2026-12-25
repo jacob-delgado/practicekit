@@ -105,7 +105,8 @@ struct MixTags {
 
     /// `cover` as JPEG or PNG, the pictures both an MP3's tag takes and an
     /// M4A's names, once ImageIO has read it whole: a JPEG or PNG as it
-    /// is, any other picture, as HEIC or TIFF, converted (``converted(_:)``).
+    /// is, any other picture, as HEIC or TIFF, converted
+    /// (``converted(_:clear:)``).
     /// A cover that only begins as a picture does, cut short or damaged,
     /// isn't one, so LAME, which looks only at those first bytes, is
     /// never handed it.
