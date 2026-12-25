@@ -1,4 +1,5 @@
 import Foundation
+import Library
 
 /// Whether the songs waiting to import fit in the space free on the
 /// library's disk, with what is still to come of the instrument
@@ -16,20 +17,23 @@ public struct ImportSpace: Equatable, Sendable {
     public var measured: Measured?
 
     /// The bytes free on the library's disk when they were measured,
-    /// and how many of the separator's download were still to come onto
-    /// it then, measured together: what has come since is out of the
-    /// space free.
+    /// how many of the separator's download were still to come onto it
+    /// then, and which disk it is, measured together: what has come since
+    /// is out of the space free, and a shortage names the disk it is on.
     public struct Measured: Equatable, Sendable {
         /// The bytes free.
         public var free: Int64
         /// The bytes of the separator's download still to come onto the
         /// library's disk then.
         public var separatorToCome: Int64
+        /// The library's disk; nil when it won't say which it is.
+        public var disk: LibraryLocation.Disk?
 
-        /// `free` bytes, with `separatorToCome` still to come.
-        public init(free: Int64, separatorToCome: Int64) {
+        /// `free` bytes on `disk`, with `separatorToCome` still to come.
+        public init(free: Int64, separatorToCome: Int64, on disk: LibraryLocation.Disk?) {
             self.free = free
             self.separatorToCome = separatorToCome
+            self.disk = disk
         }
     }
 
@@ -49,8 +53,8 @@ public struct ImportSpace: Equatable, Sendable {
         self.measured = measured
     }
 
-    /// What is short, and what to do; nil when they fit, when nothing
-    /// waits, or when the free space is unknown.
+    /// What is short, and where, and what to do; nil when they fit, when
+    /// nothing waits, or when the free space is unknown.
     public var shortage: String? {
         guard songs > 0, let free, songs + separator > free else { return nil }
         let separatorToo =
@@ -58,7 +62,22 @@ public struct ImportSpace: Equatable, Sendable {
             ? ", and the instrument separator's download \(separator.formatted(.fileSize)) more"
             : ""
         return "These songs need about \(songs.formatted(.fileSize))\(separatorToo), but only "
-            + "\(free.formatted(.fileSize)) is free on your library's disk. Free up some space on "
-            + "it, or import fewer songs at a time."
+            + "\(free.formatted(.fileSize)) is free \(whereFreed), or import fewer songs at a "
+            + "time."
+    }
+
+    /// The disk short of space, and what frees space on it: a file put in
+    /// the Trash frees none until the Trash is emptied.
+    private var whereFreed: String {
+        switch measured?.disk {
+        case .startup:
+            "on this Mac. Move files you don't need to the Trash and empty the Trash"
+        case .other(let name, _):
+            "on “\(name)”, where your library is. Move files you don't need from it to the "
+                + "Trash and empty the Trash"
+        case nil:
+            "on your library's disk. Move files you don't need from it to the Trash and empty "
+                + "the Trash"
+        }
     }
 }
