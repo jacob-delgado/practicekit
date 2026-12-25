@@ -29,7 +29,8 @@ public final class MetronomePlayer {
         didSet { shared.control.withLock { $0 = control } }
     }
 
-    /// A metronome playing to `output`.
+    /// A metronome playing to `output`. Throws when the sample rate can't
+    /// be played, or the engine refuses the click or can't start.
     public init(output: PracticePlayer.Output = .speakers, sampleRate: Double = 48_000) throws {
         guard let format = AVAudioFormat(standardFormatWithSampleRate: sampleRate, channels: 2)
         else {
@@ -40,7 +41,7 @@ public final class MetronomePlayer {
             sounds: ClickSounds(sampleRate: sampleRate), sampleRate: sampleRate)
         let source = AVAudioSourceNode(format: format, renderBlock: shared.renderBlock())
         engine.attach(source)
-        engine.connect(source, to: engine.mainMixerNode, format: format)
+        try engine.connectNode(source, to: engine.mainMixerNode, format: format)
         self.output = output
         if output == .offline {
             try engine.enableManualRenderingMode(.offline, format: format, maximumFrameCount: 4_096)
@@ -64,20 +65,25 @@ public final class MetronomePlayer {
     /// device that refuses keeps its own size; the clicks stay on time
     /// either way, only later.
     private func requestLowLatency() {
-        guard let unit = engine.outputNode.audioUnit else { return }
-        var frames = Self.lowLatencyFrames
-        _ = AudioUnitSetProperty(
-            unit, kAudioDevicePropertyBufferFrameSize, kAudioUnitScope_Global, 0, &frames,
-            UInt32(MemoryLayout<UInt32>.size))
+        engine.outputNode.withAudioUnit { unit in
+            guard let unit = copy unit else { return }
+            var frames = Self.lowLatencyFrames
+            _ = AudioUnitSetProperty(
+                unit, kAudioDevicePropertyBufferFrameSize, kAudioUnitScope_Global, 0, &frames,
+                UInt32(MemoryLayout<UInt32>.size))
+        }
     }
 
     private func ioBufferFrames() -> UInt32 {
-        guard let unit = engine.outputNode.audioUnit else { return 0 }
-        var frames: UInt32 = 0
-        var size = UInt32(MemoryLayout<UInt32>.size)
-        let status = AudioUnitGetProperty(
-            unit, kAudioDevicePropertyBufferFrameSize, kAudioUnitScope_Global, 0, &frames, &size)
-        return status == noErr ? frames : 0
+        engine.outputNode.withAudioUnit { unit in
+            guard let unit = copy unit else { return 0 }
+            var frames: UInt32 = 0
+            var size = UInt32(MemoryLayout<UInt32>.size)
+            let status = AudioUnitGetProperty(
+                unit, kAudioDevicePropertyBufferFrameSize, kAudioUnitScope_Global, 0, &frames,
+                &size)
+            return status == noErr ? frames : 0
+        }
     }
 
     /// What it plays by; a change takes effect from the next click.
