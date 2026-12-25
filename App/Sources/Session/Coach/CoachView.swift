@@ -26,7 +26,11 @@ struct CoachView: View {
                 // reps.
                 RunThroughCoach(model: model, wait: wait)
             case .firstRun(let first):
-                firstRun(first)
+                // Nothing asked of a song that can't play: its page says
+                // what to do instead, as the bar shows no cold run.
+                if model.asksForRuns {
+                    firstRun(first)
+                }
             case .done(.coldRunAlone):
                 ColdRunDone(model: model)
             case .done(.reviewed):
@@ -89,7 +93,8 @@ struct CoachView: View {
     /// Counting clean runs in a row, after how the first run went: on a
     /// review, after how its run through went, looping where it slipped,
     /// then playing it once more, which the count, as the bar's, leaves
-    /// off (``CoachStage/countsCleanInARow``).
+    /// off; and while the step's song can't play, neither the count nor
+    /// the run once more (``SessionModel/showsCleanInARow``).
     @ViewBuilder
     private func counting(_ stage: CoachStage) -> some View {
         if case .counting = stage {
@@ -111,13 +116,13 @@ struct CoachView: View {
         if let missed = model.coldRunMissedLine {
             Text(missed).fixedSize(horizontal: false, vertical: true)
         }
-        if stage.countsCleanInARow {
+        if model.showsCleanInARow {
             countSoFar
             if let countHeading = model.countHeading {
                 Text(countHeading)
             }
             countDots
-        } else if let onceMore = model.onceMoreAsked {
+        } else if model.asksForRuns, let onceMore = model.onceMoreAsked {
             // A review's part held: no more to count, the song once more
             // to play.
             Text(onceMore).fontWeight(.semibold).fixedSize(horizontal: false, vertical: true)

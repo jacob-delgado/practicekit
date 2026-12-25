@@ -296,3 +296,19 @@ struct FirstRun {
     let played: HowPlayed
     let at: Date
 }
+
+/// Whether the step asks for runs and shows its count: one rule the
+/// coach and the bar both read, so the two never disagree.
+extension SessionModel {
+    /// Whether the step asks for runs now: not while its song can't play
+    /// (``stepSongBlocksRuns``), when Return takes none and the song's
+    /// page says what to do instead. The coach's prompts to play a run
+    /// (the cold or first run, a run through, a run once more) and the
+    /// count, the coach's and the bar's, show only while it does.
+    var asksForRuns: Bool { !stepSongBlocksRuns }
+
+    /// Whether the step's count of clean in a row shows, in the coach and
+    /// on the bar alike: where a run marked goes toward it
+    /// (``CoachStage/countsCleanInARow``), while the step asks for runs.
+    var showsCleanInARow: Bool { asksForRuns && coachStage.countsCleanInARow }
+}

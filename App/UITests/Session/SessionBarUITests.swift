@@ -57,45 +57,83 @@ final class SessionBarUITests: UITestCase {
             "the session's time since practice began, tuning, not timed")
     }
 
-    /// While the step's song can't play, Return takes no runs, so the bar
-    /// shows no count of clean in a row; played with the click instead,
-    /// runs count again, and the bar's count comes back. Paused, it stays,
-    /// as the runs go on from it once the session resumes.
+    /// While the step's song can't play, Return takes no runs, so neither
+    /// the bar nor the coach beside the song's page shows a count of clean
+    /// in a row; played with the click instead, runs count again, and both
+    /// counts come back. Paused, they stay, as the runs go on from them
+    /// once the session resumes.
     ///
-    /// The only check that the bar reads whether the step's song can play
-    /// (`SessionModel.stepSongBlocksRuns` in `BarDisplay`); that such a
-    /// song takes no runs is pinned by
+    /// With the next test, the only check that the bar and the coach read
+    /// whether the step's song can play (`SessionModel.asksForRuns`); that
+    /// such a song takes no runs is pinned by
     /// `SongsPlayableTests.aSongWhoseTracksWentCantPlay`.
     @MainActor
-    func testTheBarCountsNoRunsWhileTheStepsSongCantPlay() throws {
+    func testTheBarAndTheCoachCountNoRunsWhileTheStepsSongCantPlay() throws {
         // Arrange: Song 120's cold run, then the count
         let app = FixtureLibrary(songs: ["Song 120"]).launch()
         app.startSession(song: "Song 120")
         XCTAssertTrue(app.buttons["Clean"].appears(within: 10), "the song's step")
         app.buttons["Clean"].click()
         let count = barSays("clean in a row", in: app)
-        XCTAssertTrue(count.appears(within: 5), "the count after the cold run")
+        let dots = coachSays("clean in a row", in: app)
+        XCTAssertTrue(count.appears(within: 5), "the bar's count after the cold run")
+        XCTAssertTrue(dots.exists, "the coach's count after the cold run")
 
         // Act: the song's tracks deleted
         app.deleteTracksInSettings(of: "Song 120")
 
-        // Assert: no runs, so no count
+        // Assert: no runs, so no count in either
         let withTheClick = app.buttons["Play It with the Click"]
         XCTAssertTrue(withTheClick.appears(within: 10), "the song can't play")
-        XCTAssertFalse(count.exists, "no count while the song can't play")
+        XCTAssertFalse(count.exists, "no count on the bar while the song can't play")
+        XCTAssertFalse(dots.exists, "no count in the coach while the song can't play")
 
         // Act: played with the click instead
         withTheClick.click()
 
         // Assert: runs count again
-        XCTAssertTrue(count.appears(within: 5), "the count back with the click")
+        XCTAssertTrue(count.appears(within: 5), "the bar's count back with the click")
+        XCTAssertTrue(dots.exists, "the coach's count back with the click")
 
         // Act: paused
         app.groups["PlayerBar"].buttons["Pause Session"].click()
 
-        // Assert: the count stays
+        // Assert: the counts stay
         XCTAssertTrue(app.buttons["Resume Session"].appears(within: 5), "paused")
-        XCTAssertTrue(count.exists, "the count kept while paused")
+        XCTAssertTrue(count.exists, "the bar's count kept while paused")
+        XCTAssertTrue(dots.exists, "the coach's count kept while paused")
+    }
+
+    /// Before the day's cold run, while the step's song can't play,
+    /// neither the bar nor the coach asks for the cold run: the bar leaves
+    /// the count's place empty, not "Cold run", and the coach says nothing
+    /// of playing it, as the song's page says what to do instead. Played
+    /// with the click, both ask for it again.
+    @MainActor
+    func testTheBarAndTheCoachAskForNoColdRunWhileTheStepsSongCantPlay() throws {
+        // Arrange: Song 120's cold run asked for
+        let app = FixtureLibrary(songs: ["Song 120"]).launch()
+        app.startSession(song: "Song 120")
+        let onTheBar = barSays("Cold run", in: app)
+        let asked = coachStarts("Cold run first:", in: app)
+        XCTAssertTrue(onTheBar.appears(within: 10), "the bar asking for the cold run")
+        XCTAssertTrue(asked.exists, "the coach asking for the cold run")
+
+        // Act: the song's tracks deleted
+        app.deleteTracksInSettings(of: "Song 120")
+
+        // Assert: neither asks for it
+        let withTheClick = app.buttons["Play It with the Click"]
+        XCTAssertTrue(withTheClick.appears(within: 10), "the song can't play")
+        XCTAssertFalse(onTheBar.exists, "no cold run on the bar while the song can't play")
+        XCTAssertFalse(asked.exists, "no cold run asked in the coach while the song can't play")
+
+        // Act: played with the click instead
+        withTheClick.click()
+
+        // Assert: both ask for it again
+        XCTAssertTrue(onTheBar.appears(within: 5), "the bar's cold run back with the click")
+        XCTAssertTrue(asked.exists, "the coach's cold run back with the click")
     }
 
     @MainActor
@@ -144,6 +182,23 @@ private extension SessionBarUITests {
         let anywhere = "(?s).*\(pattern).*"
         return app.groups["PlayerBar"].descendants(matching: .any).matching(
             NSPredicate(format: "label MATCHES %@ OR value MATCHES %@", anywhere, anywhere)
+        ).firstMatch
+    }
+
+    /// The steps' panel's text holding `words`: the coach beside the
+    /// step's page.
+    @MainActor
+    func coachSays(_ words: String, in app: XCUIApplication) -> XCUIElement {
+        app.groups["Steps"].staticTexts.matching(
+            NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", words, words)
+        ).firstMatch
+    }
+
+    /// The steps' panel's text starting with `words`.
+    @MainActor
+    func coachStarts(_ words: String, in app: XCUIApplication) -> XCUIElement {
+        app.groups["Steps"].staticTexts.matching(
+            NSPredicate(format: "label BEGINSWITH %@ OR value BEGINSWITH %@", words, words)
         ).firstMatch
     }
 

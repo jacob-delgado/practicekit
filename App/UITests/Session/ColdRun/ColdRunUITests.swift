@@ -9,7 +9,8 @@ final class ColdRunUITests: UITestCase {
     /// another cold run. The order the plan makes them in is pinned by
     /// `ColdRunPlanTests.theSongsColdRunComesBeforeItsOwnChangesAndItsRepsAfter`.
     /// Along the way, the only check of the bar's read of the coach's
-    /// stage (`CoachStage.countsCleanInARow`, in `BarDisplay`), whose rule
+    /// stage (`CoachStage.countsCleanInARow`, which `BarDisplay` reads
+    /// through `SessionModel.showsCleanInARow`), whose rule
     /// `CoachStageTests.aRunMarkedHereIsNoneOfTheCleanInARow` pins: the
     /// cold run's own step, its run played, shows and says no count of
     /// clean runs, and the song's step its own.
