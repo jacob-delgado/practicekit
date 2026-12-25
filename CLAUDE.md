@@ -367,7 +367,7 @@ Simple-UX principles that hold everywhere:
 | `Packages/PracticeKit/Sources/Audio/CLAUDE.md` | a sound file playing, or sounds played in turn |
 | `Packages/PracticeKit/Sources/Journal/CLAUDE.md` | a journal model (one schema, `just journal-shape`), how the journal opens (its folder, `journal.version`, the read-only open), a journal write or read (one context, `write { }`, closing on a failed save), Progress's tempo chart, or the switch of who's practicing |
 | `Packages/PracticeKit/Sources/Pipeline/CLAUDE.md` | import or export: writing into the library, the import queue, its run and the separation model, the export sheet and its run |
-| `Packages/PracticeKit/Sources/AudioEngine/CLAUDE.md` | playback, the click (its hand-off in `Sources/Metronome` too), takes or the rig: what the audio threads may do, how state reaches them, the playback machines |
+| `Packages/PracticeKit/Sources/AudioEngine/CLAUDE.md` | playback, the click (its hand-off in `Sources/Metronome` too), takes, the rig, what plays along, the tuner's input and tone, or wiring any engine: what the audio threads may do, how state reaches them, the playback machines |
 | `Packages/PracticeKit/Sources/PracticeVocabulary/CLAUDE.md` | a value the journal stores and every module shares: a step's kind, what a step works on, the stems |
 | `Packages/PracticeKit/Sources/Practice/CLAUDE.md` | the flash cards' state machines (the deal, the standings), and Today's and the session's the app holds |
 | `Packages/PracticeKit/Sources/Quiz/CLAUDE.md` | the Daily Quiz's run and results |

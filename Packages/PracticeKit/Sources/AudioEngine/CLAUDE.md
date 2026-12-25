@@ -1,12 +1,20 @@
 # AudioEngine (`Sources/AudioEngine/`)
 
-Plays the song, the metronome, the takes and the guitar through
-`AVAudioEngine`. Each player is a `@MainActor` class that owns an engine
-(`PracticePlayer`, `MetronomePlayer`, `RigPlayer`) and a private `…Shared`
-object its audio threads hold. `RigLooper` owns none: it plays inside the
-rig's, through its `LooperShared`. `TakeRecorder` borrows
-`PracticePlayer`'s engine and hands its capture to the input thread
-through `Handoff<Capture>`.
+Plays the song, the metronome, the takes, the guitar and what plays
+along through `AVAudioEngine`, and hears the tuner's input. Each player
+is a `@MainActor` class that owns an engine: `PracticePlayer` (the
+song), `MetronomePlayer` (the click), `RigPlayer` (the guitar through
+the rig), `BackingPlayer` (a loop to play along with: a drone, a groove
+or the scale step's chords), `ReferenceTone` (a plucked note or chord:
+the tuner's reference, Learn, the Quiz's ear questions, the chord step)
+and `LiveInput` (the tuner's input). `PracticePlayer` and
+`MetronomePlayer` render on the render thread, through a private
+`…Shared` object it holds; `RigPlayer` plays the input through Apple's
+effect units, its meter's level kept in a `LevelMeter` its tap holds;
+the other three play a buffer on an `AVAudioPlayerNode` or tap the
+input. `RigLooper` owns no engine: it plays inside the rig's, through
+its `LooperShared`. `TakeRecorder` borrows `PracticePlayer`'s engine and
+hands its capture to the input thread through `Handoff<Capture>`.
 These rules are the ones the code follows; breaking one is a glitch or a
 dropout under someone's hands, or a crash. The package's `CLAUDE.md` still
 applies.
@@ -24,12 +32,17 @@ applies.
   receiver: `TakeRecorder`'s (`Capture.take`) and the looper's dry capture
   (`LooperShared.receiverBlock()`).
 - **Tap blocks** (`installAudioTap`) are delivered off the real-time
-  threads, as `@Sendable` closures handed a read-only buffer, read
-  through its first channel's `Span`: `LiveInput`'s copies each block
-  into an `Array` for the tuner, as its comment says. The rig's meter
-  (`LevelMeter.tap()`) and the looper's wet capture
-  (`LooperShared.tapBlock()`) allocate and lock nothing all the same:
-  the capture feeds the render thread through a `SampleRing`.
+  threads, as `@Sendable` closures (`AudioTap`) handed a read-only
+  buffer, read through `withFirstChannel`. macOS 27 hands each block
+  over as a copy it allocates (`AVReadOnlyAudioPCMBuffer(copying:)`),
+  so a tap is never free, though nothing drops out for it. `LiveInput`'s
+  copies each block into an `Array` for the tuner, as its comment says.
+  The rig's meter (`LevelMeter.tap()`) and the looper's wet capture
+  (`LooperShared.tapBlock()`) add no allocation or lock of their own:
+  the capture feeds the render thread through a `SampleRing`. A bus
+  takes one tap: a second reader of a bus already tapped (the rig's
+  input has the meter, its last unit the looper's wet capture) reads
+  what that tap publishes, or taps another node.
 - **Everything else** is the main actor's, including starting, stopping
   and rewiring an engine.
 - **A block an audio thread calls is made outside any actor**, in a
@@ -101,7 +114,15 @@ applies.
   - a reference the audio side copies or takes is retained, and
     released when its copy goes, but never freed there, as the main actor
     still holds it (above): copying `HandedTakes` out of its `Mutex`, and
-    `Handoff.take()`, both retain.
+    `Handoff.take()`, both retain;
+  - the metronome's `ClickTrack` is made anew on the render thread at
+    each start (`MetronomeShared.take`), and neither allocates nor frees
+    there only because its `voice` starts as the empty array's shared
+    storage and every reference it holds (its `ClickSounds`, its
+    `SpokenWords`, the samples of the voice it plays) is kept for the
+    player's life by `MetronomeShared`, whose `spoken` is never replaced.
+    A field added to it starts with nothing on the heap, and holds only
+    what something else keeps.
 - **Touch the main actor's objects.** No `@Observable` model and nothing
   `@MainActor`: what the audio side needs crosses as *How state crosses*
   says, and it publishes only through atomics or `withLockIfAvailable`.
@@ -225,8 +246,8 @@ main actor, in one place:
   stop a turn late, after the engine had run again. `attach` and
   `captureLooper` stop and restart the engine to rewire it without
   telling the looper, by design: the rig doesn't stop for the person, so
-  nothing recorded is cut; one whose restart fails stops, and that stop
-  tells it. `detachLooper` tells the looper it takes out, whose clock
+  nothing recorded is cut; one the engine refuses, or whose restart
+  fails, stops, and that stop tells it. `detachLooper` tells the looper it takes out, whose clock
   stops there: Stop Looper keeps its layers, and put in again it leaves
   out the one Stop cut. Taking a stop up also takes the clock, which
   the loop and the drums both read, back to the loop's top, and closes
@@ -262,26 +283,32 @@ main actor, in one place:
 
 ## Wiring an engine
 
-Every engine is wired on the main actor with the calls macOS 27 keeps:
-`connectNode`, `installAudioTap`, `AVAudioPlayerNode.playAudio()`, and
-`withAudioUnit` and `withAUAudioUnit`, whose closure runs before they
-return, on the caller's thread. Never the ones it deprecates
-(`connect`, `installTap`, `play()`, `audioUnit`, `auAudioUnit`): those
-raised an Objective-C exception, which stops the app, where the new
-ones throw.
+Every engine is wired on the main actor with the calls macOS 27 keeps.
+`connect`, `installTap`, `play()` and `play(at:)` raised an Objective-C
+exception, which stops the app; `connectNode`, `installAudioTap`,
+`playAudio()` and `playAudio(at:)` throw instead. `audioUnit` and
+`auAudioUnit` never raised; `withAudioUnit` and `withAUAudioUnit`, which
+replace them, run their closure before they return, on the caller's
+thread, and throw only what it throws. Never the deprecated ones.
 
-Each failure is said where the person can act on it, in words the app
-already has, never dropped:
+Each failure but the reference tone's is said where it happens, in
+words the app already has, with what to do; the metronome's can't be
+tried again until the app opens again (#578). Where a player has an
+error of its own it throws that, mapping the engine's (the package's
+rule); `PracticePlayer` and `MetronomePlayer` have no case for an
+output the engine refuses, and their callers say one sentence whatever
+the error, so the engine's passes through. `RigChain.connect` passes it
+to `RigPlayer`, which maps it.
 
-| Who | What can fail | Said as |
-| --- | --- | --- |
-| `PracticePlayer` | connecting the song, starting | its initializer throws: the song can't reach the speakers (`.soundUnavailable`) |
-| `MetronomePlayer` | connecting the click, starting | its initializer throws: the metronome can't reach the speakers |
-| `BackingPlayer` | connecting, starting, playing | `loop` throws `noOutput`, playing nothing: Play Along and the scale step say so |
-| `TakeRecorder` | connecting the input, starting again | `RecordingFailure.noInput`, the song playing on: Record says no input is connected |
-| `LiveInput` | tapping the input, starting | `start` throws: the tuner says no input is connected |
-| `RigPlayer` | any connection or tap, starting | throws and stops, connected anew at its next start: Play says why |
-| `ReferenceTone` | connecting, starting, playing | not said: the tone is unheard, as with no sound device; nothing depends on it |
+| Who | What can fail | Throws | Said by, as |
+| --- | --- | --- | --- |
+| `PracticePlayer` | connecting the song, starting | the engine's error, from its initializer | `PlayerModel.LoadFailure.soundUnavailable`: the song can't reach the speakers, with Try Again and Open Sound Settings |
+| `MetronomePlayer` | connecting the click, starting | the engine's error, from its initializer | `MetronomeModel.problem`: the metronome can't reach the speakers. Made once for the app, it has no Try Again (#578) |
+| `BackingPlayer` | connecting, starting, playing | `Failure.noOutput`, from `loop`, playing nothing | `PlayAlongModel.problem` (`PlayAlongState.couldNotStart`) and `ScaleListener.problem`: can't reach the speakers |
+| `TakeRecorder` | connecting the input, starting again | `RecordingFailure.noInput`, from `PracticePlayer.startRecording` | `PlayerModel.recordingProblem`: no input is connected. A refused connection is taken out and the song plays on; an engine that won't start again leaves the song unheard |
+| `LiveInput` | tapping the input, starting | `Failure.noInput`, from `start` | `TunerInput`, as `TunerListening.couldNotListen(.noInput)`: no input is connected |
+| `RigPlayer` | any connection or tap, starting | `Failure.noInput`; stops, connected anew at its next start | `PlayModel`: if it was playing, the guitar's sound stopped (`.stoppedByItself(.inputStopped)`); at Turn Amp On, no input is connected (`.unavailable(.noInput)`); while stopped, nothing until then |
+| `ReferenceTone` | connecting, starting, playing | nothing: its `catch` says why it carries on | not said (#580): the tone is unheard, as with no sound device. No state depends on it, but the tuner's reference, Learn's notes, the Quiz's ear questions and the chord step go silent |
 
 An initializer that can't throw connects nothing: its first start
 does (`BackingPlayer`, `ReferenceTone`). A rig whose engine refused a
@@ -289,8 +316,16 @@ change is stopped and rewired whole as it next starts, the looper in
 it too (`RigPlayer.rewire`), so it never says it plays while something
 isn't heard. `RigChainTests` and `RigPlayerRefusalTests` provoke a
 refusal offline (a node outside the engine, a bus already tapped); the
-other paths need a device, or a format the engine refuses, which none
-of these use.
+other paths need a device, or a format the engine refuses, and no
+player is given one. A new player that connects takes a
+`package init(engine:)` seam, as `RigPlayer` and `TakeRecorder` do, so a
+test can run it on an engine in manual rendering mode and make it
+refuse. The app's sentence is checked under UI test through a hook that
+makes the player fail: `UITestLibrary.soundUnavailable`
+(`PRACTICEKIT_UI_TEST_SOUND`, in `CantPlayUITests`: the song and Play
+Along) and `UITestLibrary.inputFailsToStart` (in `RunInputUITests`:
+Record in a run). A path only a device reaches is checked by ear, and
+named unverified in the pull request until it is.
 
 ## Takes on disk
 
@@ -363,6 +398,8 @@ recorded, never listed, played, changed or sent for anyone else.
   (`RigLooperTests`). A rig plays on an engine in manual rendering mode
   (`RigPlayer(engine:)`, a `package` seam), which opens no device: it
   connects, starts and stops as on the Mac's devices (`RigPlayerTests`).
+  A take's receiver is handed a block on a thread of the test's own, as
+  the input thread would (`TakeRecorder(engine:)`, `TakeInputThreadTests`).
 - **The looper's UI tests drive a stand-in.** Under UI test there is no
   engine, so `LooperModel` renders a `LoopTrack` itself and takes up the
   rig's stops as `LooperShared`'s render block does; `RigLooper`'s own

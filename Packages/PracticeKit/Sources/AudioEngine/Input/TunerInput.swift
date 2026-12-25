@@ -5,8 +5,8 @@ import Tuner
 /// them: started once, for the first screen to open, once the microphone
 /// may be heard, and stopped as the last closes, or as its start fails;
 /// started again as its device changes under it. Started twice without a
-/// stop, ``LiveInput`` would put a second tap on its input, which crashes
-/// the app.
+/// stop, ``LiveInput`` would tap its input over its tap, which the input
+/// refuses: the tuner would say no input is connected.
 @MainActor
 @Observable
 public final class TunerInput {
