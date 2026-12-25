@@ -179,7 +179,7 @@ final class LooperShared: @unchecked Sendable {
 
     var sampleRate: Double { track.sampleRate }
 
-    func renderBlock() -> AVAudioSourceNodeRenderBlock {
+    nonisolated func renderBlock() -> AVAudioSourceNodeRenderBlock {
         { [self] _, timestamp, frameCount, bufferList in
             let buffers = UnsafeMutableAudioBufferListPointer(bufferList)
             guard let data = buffers.first?.mData?.assumingMemoryBound(to: Float.self) else {
@@ -253,7 +253,7 @@ final class LooperShared: @unchecked Sendable {
         ring.write(from: samples, count: count, stride: stride)
     }
 
-    func receiverBlock() -> AVAudioSinkNodeReceiverBlock {
+    nonisolated func receiverBlock() -> AVAudioSinkNodeReceiverBlock {
         { [self] timestamp, frameCount, bufferList in
             let buffers = UnsafeMutableAudioBufferListPointer(
                 UnsafeMutablePointer(mutating: bufferList))

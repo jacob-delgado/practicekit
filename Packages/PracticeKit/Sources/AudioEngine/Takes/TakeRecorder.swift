@@ -58,7 +58,7 @@ package final class TakeRecorder {
     /// What the input's sink is given, which the input thread calls with
     /// each block: for tests, which call it on a thread of their own, as
     /// the input does.
-    package func inputReceiver() -> AVAudioSinkNodeReceiverBlock {
+    package nonisolated func inputReceiver() -> AVAudioSinkNodeReceiverBlock {
         Self.receiver(slot)
     }
 
