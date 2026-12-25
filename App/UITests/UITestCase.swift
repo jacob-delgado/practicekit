@@ -7,7 +7,7 @@ import notify
 /// failure, and as it ends, a picture of each of the app's windows if it
 /// failed, then the app quits.
 ///
-/// XCTest's automatic screenshots are off (project.yml): one before and
+/// XCTest's automatic screenshots are off (the UI test plan): one before and
 /// after every click and key cost three quarters of a second a test. A
 /// failed test's result bundle holds a picture of each window instead,
 /// named "The window as the test failed: " and the window's title. The

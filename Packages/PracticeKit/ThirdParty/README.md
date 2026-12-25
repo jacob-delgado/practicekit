@@ -17,7 +17,7 @@ LAME, under the LGPL, is a package of its own: `Packages/LAME`.
 `licenses/` holds the license texts of the package dependencies the app
 ships, Sparkle and swift-vocal-isolation, copied verbatim at the versions
 `Package.resolved` pins, each in a folder named as SwiftPM names its
-checkout. The app's build copies them into its bundle (`project.yml`), beside
+checkout. The app's build copies them into its bundle (`PracticeKit.xcodeproj`), beside
 the vendored components' own, and `just build-release` fails when one is no
 longer the license of the version it built: after a version change, copy
 that version's `LICENSE` over the one here.

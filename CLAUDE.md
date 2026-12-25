@@ -34,7 +34,7 @@ cloning: `mise trust && mise install && just setup`.
 | --- | --- |
 | `just` | every recipe, with descriptions |
 | `just run` | build and open the app |
-| `just xcode` | regenerate the project and open it in Xcode |
+| `just xcode` | open the project in Xcode |
 | `just test` | unit tests (the packages and TestShape) and the gate scripts' tests |
 | `just test-cover` | PracticeKit's unit tests with the coverage floors |
 | `just test-ui` | UI tests and Apple's accessibility audit |
@@ -42,7 +42,6 @@ cloning: `mise trust && mise install && just setup`.
 | `just lint` | every `lint-*` recipe |
 | `just fmt` | format everything in place |
 | `just check` | **the full gate** CI runs (UI tests separately) |
-| `just gen` | regenerate `PracticeKit.xcodeproj` from `project.yml` |
 
 ## Working agreement
 
@@ -221,9 +220,9 @@ ones for attended mode come from Xcode's own files, unseen here. Check a
 name against the server's tool list before relying on it or writing it
 down.
 
-- **Open the project first**: `just gen`, then `XcodeOpenWorkspace` with the
-  absolute path of `PracticeKit.xcodeproj`. With Xcode's headless server
-  running (`xcrun mcp-server status`), as on the maintainer's Mac, the
+- **Open the project first**: `XcodeOpenWorkspace` with the absolute path
+  of `PracticeKit.xcodeproj`. With Xcode's headless server running
+  (`xcrun mcp-server status`), as on the maintainer's Mac, the
   first such call asks the person to approve the agent and the project's
   folder; until then the other tools refuse, saying so, and `just xcode`
   opens the project without approving anything. The approval is kept:
@@ -231,35 +230,39 @@ down.
   lists it again) to each tool that takes one. Without the headless server
   the tools work on Xcode's windows instead (`XcodeListWindows`, a
   `tabIdentifier`). Keep only this project open.
-- **Change the project in `project.yml`, then `just gen`**: set targets,
-  build settings and Info.plist keys (`INFOPLIST_KEY_*`) there. A key
-  with no such setting, like Sparkle's, goes in `App/Resources/Info.plist`,
-  which `project.yml` merges in. Xcode reloads the regenerated project.
-  Create, move and delete files with ordinary edits: `App/Sources`,
-  `App/Resources` and `App/UITests` are synchronized folders, so Xcode
-  builds what is in them without a regenerate. Still run `just gen`
-  after adding or moving a Swift file, as the `Lint` phase checks only
-  the files `just gen` listed, and after adding Markdown to `App/Sources`
-  or `App/Resources`, which Xcode copies into the app until `just gen`
-  leaves it out. Not
-  Xcode's project tools (`XcodeRM`, `XcodeNewTarget`,
-  `UpdateTargetBuildSetting`, `UpdateFileCompilerFlags`, `AddInfoPlist`,
-  `AddEntitlement`), even where a description says to always use it:
-  `project.yml` is the project, so `just gen` drops what they change in
-  it and leaves the rest half done, such as a file `XcodeRM` sent to the
-  Trash or an entitlements file nothing uses. The server has no tools to
-  read or edit a source file; use the ordinary file tools.
+- **Change the project with Xcode's tools.** `PracticeKit.xcodeproj` is
+  committed in Xcode's JSON format, and Xcode writes it. Use the
+  server's project tools: `UpdateTargetBuildSetting` for a target's
+  build setting, `AddInfoPlist` for an Info.plist key, `AddEntitlement`,
+  `UpdateFileCompilerFlags`, `XcodeNewTarget`, and `XcodeRM`, which
+  moves what it removes to the Trash. What they don't reach (a setting
+  for the whole project, a build phase, a file outside the synchronized
+  folders, a file in two targets) takes `xcrun xcodeproj`, Apple's
+  command-line tool for the project, or Xcode's own editor. Create and
+  move files with ordinary edits: `App/Sources`, `App/Resources` and
+  `App/UITests` are synchronized folders, so Xcode builds what is in
+  them with no change to the project. The server has no tools to read
+  or edit a source file; use the ordinary file tools.
+- **Read the project's diff after each change** (`git diff
+  PracticeKit.xcodeproj`): it holds the change and nothing else. A tool
+  called while Xcode reloads the file, after `xcrun xcodeproj` or an
+  edit by hand, can answer `{}` and change nothing; the diff shows it.
+  Xcode drops comments from `project.xcproj` when it saves, so a
+  setting's reason goes in `.claude/rules/build-tooling.md` (*The
+  project, and why it is so*). The repository is public: leave
+  Signing's Team and the project's Organization empty, and take the
+  "Created by" header out of a file a template wrote; `just
+  lint-privacy` refuses all three.
 - **After each change**: `BuildProject`, which lists the errors, then
   `GetBuildLog` with `severity: warning`; fix every error and new warning
   before the next change. A Debug build runs SwiftLint and swift-format
   too (the `Lint` target, `scripts/lint-build-phase.sh`), so their
   findings come back with the compiler's, as warnings at their lines:
   they never stop a build or a run, and `just lint` stays the strict
-  gate. A Swift file new since `just gen` gets a warning saying so: run
-  `just gen`. A `BuildProject` straight after `just gen` can come back
-  cancelled while Xcode reloads the project; run it again.
-  `XcodeRefreshCodeIssuesInFile` reads one file's diagnostics without a
-  build.
+  gate. The scheme's build pre-action lists the Swift files the phase
+  reads as each build begins, so a new file is linted from its first
+  build. `XcodeRefreshCodeIssuesInFile` reads one file's diagnostics
+  without a build.
 - **A view change is looked at, not assumed**: `RenderPreview` the view's
   previews (`App/CLAUDE.md`, *Previews*), open the image, and check it
   against the HIG before calling the change done.
@@ -378,7 +381,7 @@ Simple-UX principles that hold everywhere:
 | `docs/data-model.md` | a journal model: why each exists, its faces, kept facts and the files beside the store |
 | `scripts/CLAUDE.md` | a gate script, its test, or a data file a gate reads |
 | `.claude/rules/ci-cd.md` | loads for `.github/**`: workflows, pins, required checks |
-| `.claude/rules/build-tooling.md` | loads for `justfile`, `mise.toml`, `lefthook.yml`, `project.yml`, `scripts/**` |
+| `.claude/rules/build-tooling.md` | loads for `justfile`, `mise.toml`, `lefthook.yml`, `PracticeKit.xcodeproj/**`, `TestPlans/**`, `scripts/**`: the project's settings and why |
 
 A module that needs rules of its own (the audio engine's real-time
 constraints, the pipeline's file atomicity) gets a `CLAUDE.md` beside it in
