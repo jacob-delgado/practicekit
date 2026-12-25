@@ -152,16 +152,14 @@ final class CoachUITests: UITestCase {
         app.menuItems["Pedal: Clean"].click()
         app.outlines["Songs"].staticTexts["Today"].click()
 
-        // Assert: a way forward; the cold run still to come, so the pedal
-        // marked no run; and no run of a song that can't play
+        // Assert: a way forward; no word of how the cold run went, so the
+        // pedal marked no run; and no run of a song that can't play
         XCTAssertTrue(app.buttons["Import Again…"].appears(within: 10))
-        let coldRunFirst =
-            "Cold run first: play Song A once, before practicing it. A miss is normal: it shows "
-            + "what to work on today."
+        let said = NSPredicate(
+            format: "label BEGINSWITH %@ OR value BEGINSWITH %@", "Cold run: ", "Cold run: ")
         XCTAssertTrue(
-            app.staticTexts.matching(
-                NSPredicate(format: "label == %@ OR value == %@", coldRunFirst, coldRunFirst)
-            ).firstMatch.exists, "the pedal on the Play screen marked no run")
+            app.staticTexts.matching(said).firstMatch.staysAway(for: 1),
+            "the pedal on the Play screen marked no run")
         XCTAssertFalse(app.buttons["Clean"].isEnabled)
         XCTAssertFalse(app.buttons["I'm Stuck"].isEnabled)
     }
