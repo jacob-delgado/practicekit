@@ -57,6 +57,10 @@ struct OneWayLink {
     /// How the rows go with a person removed: nil for a link to a song or
     /// a section.
     let removal: Removal?
+    /// Deletes the rows that link to one of the parents given, in the
+    /// context given, one by one: a `choice` link's, as its parent is
+    /// retired or deleted; nil for a `history` link's.
+    var deleteRowsNaming: (@MainActor (ModelContext, [PersistentIdentifier]) throws -> Void)?
 
     /// The link `link` from a row to the person whose it is.
     static func person<Row: PersistentModel>(
@@ -121,6 +125,28 @@ struct OneWayLink {
             removal: nil)
     }
 
+    /// The link `link`, called `name`, from someone's current choice
+    /// about a section to the section: deleted in the write that retires
+    /// or deletes it.
+    static func sectionChoice<Row: PersistentModel>(
+        _ link: KeyPath<Row, SectionRecord> & Sendable, named name: String
+    ) -> OneWayLink {
+        OneWayLink(
+            model: String(describing: Row.self), link: name, parent: "SectionRecord",
+            role: .choice,
+            danglingRows: { try dangling(link, among: SectionRecord.self, in: $0) },
+            rowsNaming: {
+                try $0.fetchCount(
+                    FetchDescriptor(predicate: LinkPredicate.rows(whose: link, isAmong: $1)))
+            },
+            removal: nil,
+            deleteRowsNaming: { context, parents in
+                let rows = try context.fetch(
+                    FetchDescriptor(predicate: LinkPredicate.rows(whose: link, isAmong: parents)))
+                for row in rows { context.delete(row) }
+            })
+    }
+
     private static func dangling<Row: PersistentModel, Parent: PersistentModel>(
         _ link: KeyPath<Row, Parent> & Sendable, among _: Parent.Type, in context: ModelContext
     ) throws -> Int {
@@ -180,6 +206,7 @@ extension Journal {
         .section(\RunThroughRecord.part, named: "part"),
         .section(\RunThroughRecord.slippedPart, named: "slippedPart"),
         .section(\SessionStep.itemSection, named: "itemSection"),
+        .sectionChoice(\SectionRig.section, named: "section"),
     ]
 }
 

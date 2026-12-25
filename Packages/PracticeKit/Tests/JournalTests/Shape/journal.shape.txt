@@ -350,6 +350,16 @@ model SectionRecord
   retiredAt: Date?
   startSeconds: Double
 
+model SectionRig
+  -- owner: person's own
+  -- natural key: (setup, section)
+  section -> SectionRecord, to-one, one way, required
+  -- delete rule: nullify
+  setup -> SongSetup, to-one, inverse sectionRigs, required
+  -- delete rule: nullify
+  id: UUID
+  slotValue: Int
+
 model SessionStep
   -- owner: person's own
   -- natural key: (session, order)
@@ -482,6 +492,8 @@ model SongSetup
   -- natural key: (person, song)
   person -> Person, to-one, one way, required
   -- delete rule: nullify
+  sectionRigs -> SectionRig, to-many, inverse setup
+  -- delete rule: cascade
   shapes -> ChordShapeChoice, to-many, inverse setup
   -- delete rule: cascade
   song -> SongRecord, to-one, one way, required
@@ -493,6 +505,7 @@ model SongSetup
   id: UUID
   isClickOn: Bool
   keyShiftSemitones: Int
+  rigSwitchingValue: String?
   settingsChangedAt: Date?
   speed: Double
 
@@ -559,11 +572,13 @@ enum ReportSuggestion.kindValue: goal, status
 enum ReportSuggestion.statusValue: wantToLearn, workingOn, ableToPlay, fullyLearned
 enum RunThroughRecord.kindValue: review, playThrough
 enum RunThroughRecord.missValue: clean, missed, keptGoing, stopped
+enum SectionRig.slotValue: 0=rigA, 1=rigB, 2=rigC, 3=rigD
 enum SessionStep.stepValue: tune, hearIt, coldRun, song, putBackTogether, partMissedMost, review, eyesClosed, warmUp, scale, scaleFromMemory, chordChanges, rest
 enum SongProgress.statusValue: wantToLearn, workingOn, ableToPlay, fullyLearned
 enum SongRecord.chosenKeyModeValue: lydian, ionian, mixolydian, dorian, aeolian, phrygian, locrian
 enum SongRecord.guitarTuningValue: standard, halfStepDown, wholeStepDown, cSharpStandard, bStandard, dropD, dropCSharp, dropC, openG, openD, openE, openA, openC, dadgad
 enum SongRecord.heardKeyModeValue: lydian, ionian, mixolydian, dorian, aeolian, phrygian, locrian
 enum SongRecord.stateValue: importing, ready, inTrash
+enum SongSetup.rigSwitchingValue: bySection, withPedal
 enum StemStrip.placementValue: center, left, right
 enum StemStrip.stemValue: drums, bass, other, vocals

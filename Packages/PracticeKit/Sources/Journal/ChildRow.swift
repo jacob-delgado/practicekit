@@ -3,8 +3,8 @@ import SwiftData
 
 /// A row its parent holds, linked back to it by a link that is never
 /// nil, the parent's list of such rows cascading: a step's rep, a
-/// session's help, a setlist's entry, a rep's rating, a setup's strip
-/// or chord shape.
+/// session's help, a setlist's entry, a rep's rating, a setup's strip,
+/// chord shape or section rig.
 /// On macOS 27.0.x a rollback leaves such a row, inserted by the write
 /// it undoes, in its parent's list in hand, in no context (a rep's
 /// rating: another instance, in this one), where the next save that
@@ -87,6 +87,11 @@ extension ScaleColdRun: ChildRow {
 extension SectionRecord: ChildRow {
     static var parentLink: KeyPath<SectionRecord, SongRecord> { \.song }
     static func rows(heldBy song: SongRecord) -> [SectionRecord] { song.sections ?? [] }
+}
+
+extension SectionRig: ChildRow {
+    static var parentLink: KeyPath<SectionRig, SongSetup> { \.setup }
+    static func rows(heldBy setup: SongSetup) -> [SectionRig] { setup.sectionRigs ?? [] }
 }
 
 extension SessionStep: ChildRow {
