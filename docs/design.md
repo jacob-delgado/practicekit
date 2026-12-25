@@ -3255,8 +3255,13 @@ suggestion the user takes is recorded.
   time.", with *Open Storage Settings* beside it, which opens System
   Settings › General › Storage, where the Mac shows what takes its
   space and frees it, named as the app's other buttons into System
-  Settings are. Need and free aren't listed side by side otherwise,
-  which left the sum to the person. The space free is measured as the
+  Settings are. That shows the startup disk alone, and macOS has no
+  public way to open it on another, so a library on another disk is
+  offered that disk in Finder instead, its button naming it (*Open
+  “Music Drive” in Finder*), never Storage settings, which would show
+  a disk that isn't short (`LibraryLocation.disk()`). Need and free
+  aren't listed side by side otherwise, which left the sum to the
+  person. The space free is measured as the
   screen shows and after each song, with what was still to come of the
   download then, and what the download brings since comes out of it, so
   the warning stays while the disk is short (`ImportSpace.Measured`).

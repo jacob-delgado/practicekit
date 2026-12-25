@@ -128,10 +128,23 @@ struct ImportView: View {
             if let shortage = model.spaceShortage {
                 HStack {
                     TintedIconLabel.problem(shortage).acrossTheRow()
-                    // Where the Mac shows what takes its space, and frees it.
-                    Button("Open Storage Settings", action: openStorageSettings)
+                    freeUpSpace
                 }
             }
+        }
+    }
+
+    /// Where the space is freed on the library's disk: Storage settings,
+    /// where the Mac shows what takes its startup disk's space and frees
+    /// it, or, for another disk, which Storage settings doesn't show and
+    /// macOS has no way to open there, the disk in Finder, named.
+    @ViewBuilder
+    private var freeUpSpace: some View {
+        switch model.libraryDisk {
+        case .other(let name, let top):
+            Button("Open “\(name)” in Finder") { NSWorkspace.shared.open(top) }
+        case .startup, nil:
+            Button("Open Storage Settings", action: openStorageSettings)
         }
     }
 
@@ -201,6 +214,15 @@ private let previewSeparating = ImportModel.PreviewSong(
 
 #Preview("Songs waiting, too little space for them and the model") {
     importPreview(.preview(previewWaiting, separation: .missing, free: 800_000_000))
+}
+
+#Preview("Songs waiting, too little space on another disk") {
+    importPreview(
+        .preview(
+            previewWaiting, free: 200_000_000,
+            disk: .other(
+                named: "Music Drive",
+                at: URL(filePath: "/Volumes/Music Drive", directoryHint: .isDirectory))))
 }
 
 #Preview("Downloading the model") {
