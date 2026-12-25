@@ -78,11 +78,13 @@ final class ExportModel {
         if run.mode == .choosing { scope = .song }
     }
 
-    /// Whether the sheet is open, for it to show by; closing it is Cancel
-    /// or Done, which an export running rules out.
+    /// Whether the sheet is open, for it to show by. Its buttons close it
+    /// (``close()``); SwiftUI closes it only as Quit begins, before Quit
+    /// asks anything, so it is put away, for Quit cancelled to bring back
+    /// (``bringBack()``).
     var isPresented: Bool {
         get { run.isOpen }
-        set { if !newValue { close() } }
+        set { if !newValue { putAway() } }
     }
 
     /// The songs to export: the chosen one, or every song that can play,
@@ -171,6 +173,21 @@ final class ExportModel {
         } catch {
             Mistake.report("The sheet was closed while its export ran: \(error)")
         }
+    }
+
+    /// Quit closed the sheet: kept as it was, for Quit cancelled to bring
+    /// back. While the work goes on, the sheet refuses Quit.
+    private func putAway() {
+        do {
+            try runner.putAway()
+        } catch {
+            Mistake.report("Quit closed the sheet while its export ran: \(error)")
+        }
+    }
+
+    /// Quit was cancelled: the sheet it closed comes back as it was.
+    func bringBack() {
+        runner.bringBack()
     }
 
     private func options() -> SongExporter.Options {

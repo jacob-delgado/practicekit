@@ -64,8 +64,14 @@ final class QuitSaves {
 
     /// Saves everything, asking before quitting loses anything, failed
     /// saves in `library`'s problems among it; returns whether to quit.
+    /// Quit cancelled brings back the export sheets SwiftUI closed as it
+    /// began, as they were.
     func mayQuit(library: OpenLibrary) async -> Bool {
-        await mayLeave(.quitting, library: library)
+        let mayQuit = await mayLeave(.quitting, library: library)
+        if !mayQuit {
+            for export in exports.compactMap(\.part) { export.bringBack() }
+        }
+        return mayQuit
     }
 
     /// Saves everything, asking before `leaving` loses anything, failed

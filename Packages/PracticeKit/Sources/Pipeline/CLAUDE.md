@@ -280,7 +280,12 @@ The machines:
   refuses Quit, as a sheet does on a Mac: ⌘Q, the Dock's Quit and a
   logout beep, unasked, and the work goes on. On the choices or an end,
   Quit closes the sheet and goes on, losing nothing, as the mixes are
-  on disk. Stop is a command that Stop's button rules out with nothing
+  on disk. SwiftUI closes it as Quit begins, before Quit asks anything,
+  so the sheet is put away (`Sheet.putAway`), not closed: Quit
+  cancelled, a question answered to stay, brings it back as it was, an
+  end's report and Export Again kept (`bringBack()`), and so does
+  opening it meanwhile; closed by its buttons, it opens on the choices
+  (`ExportRunQuitTests`). Stop is a command that Stop's button rules out with nothing
   to stop, so it's refused then (`nothingToStop`), and the app reports
   it, as it does Export's. Tests: `ExportRunTests`,
   `ExportRunCopyTests`.

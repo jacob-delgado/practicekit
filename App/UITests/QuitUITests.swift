@@ -78,6 +78,50 @@ final class QuitUITests: UITestCase {
         XCTAssertTrue(app.wait(for: .notRunning, timeout: 15), "quit once the export stopped")
     }
 
+    /// An export's end, which Stop ended, offering Export Again: Quit
+    /// closes its sheet and asks about a song still importing, and Keep
+    /// Importing, staying, brings the sheet back as it was, its end and
+    /// Export Again kept. The run's rule is `ExportRunTests`'
+    /// (`quitPuttingAnEndAwayKeepsItToBringBack`); `ExportModel`'s
+    /// binding, which Quit closes the sheet by, and Quit bringing it back
+    /// (`QuitSaves`) are the glue only this test checks.
+    @MainActor
+    func testQuitAnsweredToStayBringsBackTheExportsEnd() throws {
+        // Arrange: Song One importing, held, and Song A's export stopped
+        let app = FixtureLibrary(
+            songs: ["Song A"], imports: ["Song One"], importHolds: .separation,
+            heldExport: .export
+        ).launch()
+        XCTAssertTrue(app.importQueue.buttons["Stop"].appears(within: 15), "Song One importing")
+        app.outlines["Songs"].staticTexts["Song A"].click()
+        XCTAssertTrue(app.buttons["Play"].appears(within: 10), "Song A open")
+        app.typeKey("e", modifierFlags: .command)
+        XCTAssertTrue(app.sheets.buttons["Export"].appears(within: 10), "the export's sheet open")
+        app.sheets.buttons["Export"].click()
+        let stop = app.sheets.buttons["Stop"]
+        XCTAssertTrue(stop.satisfies(within: 10) { $0.isEnabled }, "the export running")
+        stop.click()
+        let exportAgain = app.sheets.buttons["Export Again"]
+        XCTAssertTrue(exportAgain.appears(within: 20), "the export's end, offering Export Again")
+        let alert = app.dialogs.firstMatch
+
+        // Act: ⌘Q
+        app.typeKey("q", modifierFlags: .command)
+
+        // Assert: asked about Song One
+        XCTAssertTrue(alert.buttons["Keep Importing"].appears(within: 10), "asked at Quit")
+
+        // Act: Keep Importing
+        alert.buttons["Keep Importing"].click()
+
+        // Assert: the sheet back on the end, as it was
+        XCTAssertTrue(alert.disappears(within: 5), "the question gone")
+        XCTAssertTrue(exportAgain.appears(within: 5), "Export Again kept")
+        XCTAssertTrue(
+            app.sheets.staticTexts["Stopped before any mixes were made."].exists,
+            "the export's end kept")
+    }
+
     /// The sheet on its choices, nothing running: Quit closes it and
     /// quits, as it would with no sheet.
     @MainActor
