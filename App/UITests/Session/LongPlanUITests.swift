@@ -125,6 +125,36 @@ final class LongPlanUITests: UITestCase {
             "the section row on the chorus")
     }
 
+    /// While the song can't play, the step on the part missed most asks
+    /// for nothing: no part to work on, no loop and no Choose Part, as
+    /// Clean and Miss take no run. The only check that the part missed
+    /// most reads `SessionModel.asksForRuns`.
+    @MainActor
+    func testThePartMissedMostAsksForNothingWhileTheSongCantPlay() throws {
+        // Arrange: on the middle stretch's song step, its cold run still
+        // due, then a part to choose
+        let app = launchToALongPlanWithAMiddleStretch()
+        app.toolbars.buttons["Start Session"].click()
+        XCTAssertTrue(
+            app.groups["PlayerBar"].buttons["Stop Session"].appears(within: 10),
+            "the session started")
+        goOn(4, in: app)
+        let noneMissed = app.staticTexts[
+            "After the cold run, choose the part that gave you trouble, or play the whole song."
+        ]
+        XCTAssertTrue(noneMissed.appears(within: 10), "the cold run first, then a part")
+        XCTAssertTrue(app.buttons["Choose Part…"].exists, "a part to choose")
+
+        // Act: the song's separated tracks deleted
+        app.deleteTracksInSettings(of: "Song Parts 120")
+
+        // Assert
+        XCTAssertTrue(app.buttons["Import Again…"].appears(within: 10), "the song can't play")
+        XCTAssertFalse(noneMissed.exists, "no part asked for while the song can't play")
+        XCTAssertFalse(app.buttons["Choose Part…"].exists, "no part to choose")
+        try app.auditAccessibility()
+    }
+
     /// The player's section row's name, where it names `section`.
     @MainActor
     private func sectionRow(naming section: String, in app: XCUIApplication) -> XCUIElement {
