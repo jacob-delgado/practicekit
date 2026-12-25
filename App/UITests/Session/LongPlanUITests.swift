@@ -126,9 +126,10 @@ final class LongPlanUITests: UITestCase {
     }
 
     /// While the song can't play, the step on the part missed most asks
-    /// for nothing: no part to work on, no loop and no Choose Part, as
-    /// Clean and Miss take no run. The only check that the part missed
-    /// most reads `SessionModel.asksForRuns`.
+    /// for no part to work on, as Clean and Miss take no run. The only
+    /// check that the part missed most reads `SessionModel.asksForRuns`.
+    /// Its loop and Choose Part go too, but here for want of a player, as
+    /// a song whose tracks are gone shows none, so neither is checked.
     @MainActor
     func testThePartMissedMostAsksForNothingWhileTheSongCantPlay() throws {
         // Arrange: on the middle stretch's song step, its cold run still
@@ -143,7 +144,6 @@ final class LongPlanUITests: UITestCase {
             "After the cold run, choose the part that gave you trouble, or play the whole song."
         ]
         XCTAssertTrue(noneMissed.appears(within: 10), "the cold run first, then a part")
-        XCTAssertTrue(app.buttons["Choose Part…"].exists, "a part to choose")
 
         // Act: the song's separated tracks deleted
         app.deleteTracksInSettings(of: "Song Parts 120")
@@ -151,7 +151,6 @@ final class LongPlanUITests: UITestCase {
         // Assert
         XCTAssertTrue(app.buttons["Import Again…"].appears(within: 10), "the song can't play")
         XCTAssertFalse(noneMissed.exists, "no part asked for while the song can't play")
-        XCTAssertFalse(app.buttons["Choose Part…"].exists, "no part to choose")
         try app.auditAccessibility()
     }
 
