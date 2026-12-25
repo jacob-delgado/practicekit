@@ -19,7 +19,9 @@ the journal keeps them (`SongFacts`, `FoundSong`, `SongTempo`, `SongKey`,
 bar `SongBar`), with a run's and a goal's tempo (`RepTempo`,
 `TempoTarget`, and `TempoGoalUnit`, what a goal's tempo is typed in),
 in `Setup/` how a person set a song up in the player, theirs alone
-(`SongSettings`), and in `Words/` the
+(`SongSettings`, `SectionRigs`, `RigSlot`), in `Takes/` a take as the
+journal keeps it and everyone's takes of a song counted (`TakeFacts`,
+`TakeCount`), and in `Words/` the
 English the modules' sentences share (`Int.spelledOut`). It depends
 only on Theory, the music's own values, so the journal can name them
 without importing Practice, Quiz, Library or AudioEngine. The package's

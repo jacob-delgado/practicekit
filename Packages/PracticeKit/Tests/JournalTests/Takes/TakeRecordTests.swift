@@ -1,0 +1,215 @@
+import Foundation
+@_spi(JournalInvariants) import Journal
+import PracticeVocabulary
+import Testing
+
+/// The song "Song A" names in these tests.
+private let songA = SongID()
+/// The song "Song B" names in these tests.
+private let songB = SongID()
+
+/// Each person's takes of a song, kept in the journal: theirs alone to
+/// list, hear, change and delete; everyone's only counted.
+@MainActor
+struct TakeRecordTests {
+    private static let monday = Date(timeIntervalSince1970: 1_796_040_000)
+
+    /// A take recorded `minutes` after Monday's start.
+    private static func take(atMinute minutes: Double) -> TakeFacts {
+        TakeFacts(sourceStartStemFrame: 44_100, speed: 0.75, recordedAt: monday + minutes * 60)
+    }
+
+    @Test func someoneWhoRecordedNothingHasNoTakes() throws {
+        // Arrange
+        let journal = try Journal.inMemory(knowing: songA)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+
+        // Act
+        let takes = try journal.takes(of: songA, recordedBy: sam)
+
+        // Assert
+        #expect(takes.isEmpty)
+        #expect(try journal.takeCounts(of: songA, practicing: sam) == TakeCount())
+    }
+
+    @Test func takesReadBackOldestFirst() throws {
+        // Arrange
+        let journal = try Journal.inMemory(knowing: songA)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let later = Self.take(atMinute: 5)
+        let earlier = Self.take(atMinute: 1)
+
+        // Act
+        try journal.addTake(later, of: songA, recordedBy: sam)
+        try journal.addTake(earlier, of: songA, recordedBy: sam)
+
+        // Assert
+        #expect(try journal.takes(of: songA, recordedBy: sam) == [earlier, later])
+    }
+
+    @Test func eachPersonListsOnlyTheirOwnTakesOfTheSong() throws {
+        // Arrange
+        let journal = try Journal.inMemory(knowing: songA, songB)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let alex = try journal.addPerson(named: "Alex", role: .student)
+        let samsTake = Self.take(atMinute: 1)
+
+        // Act
+        try journal.addTake(samsTake, of: songA, recordedBy: sam)
+        try journal.addTake(Self.take(atMinute: 2), of: songA, recordedBy: alex)
+        try journal.addTake(Self.take(atMinute: 3), of: songB, recordedBy: sam)
+
+        // Assert
+        #expect(try journal.takes(of: songA, recordedBy: sam) == [samsTake])
+    }
+
+    /// Try Again after a take's row wasn't saved writes the same take:
+    /// it is kept once, never twice.
+    @Test func aTakeAddedAgainIsKeptOnce() throws {
+        // Arrange
+        let journal = try Journal.inMemory(knowing: songA)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let take = Self.take(atMinute: 1)
+        try journal.addTake(take, of: songA, recordedBy: sam)
+
+        // Act
+        try journal.addTake(take, of: songA, recordedBy: sam)
+
+        // Assert
+        #expect(try journal.takes(of: songA, recordedBy: sam) == [take])
+        #expect(try journal.invariantViolations() == [])
+    }
+
+    @Test func aTakeIsHeardOrNotAsItsPersonSays() throws {
+        // Arrange
+        let journal = try Journal.inMemory(knowing: songA)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let alex = try journal.addPerson(named: "Alex", role: .student)
+        let take = Self.take(atMinute: 1)
+        try journal.addTake(take, of: songA, recordedBy: sam)
+
+        // Act
+        try journal.setHeard(false, ofTake: take.id, recordedBy: sam)
+        try journal.setHeard(true, ofTake: take.id, recordedBy: alex)
+
+        // Assert: Sam's word holds, and Alex's changes nothing of Sam's
+        #expect(try journal.takes(of: songA, recordedBy: sam).map(\.isHeard) == [false])
+    }
+
+    @Test func aDeletedTakeIsGoneOnlyForItsPerson() throws {
+        // Arrange
+        let journal = try Journal.inMemory(knowing: songA)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let alex = try journal.addPerson(named: "Alex", role: .student)
+        let first = Self.take(atMinute: 1)
+        let second = Self.take(atMinute: 2)
+        try journal.addTake(first, of: songA, recordedBy: sam)
+        try journal.addTake(second, of: songA, recordedBy: sam)
+
+        // Act
+        try journal.deleteTake(first.id, recordedBy: sam)
+        try journal.deleteTake(second.id, recordedBy: alex)
+
+        // Assert
+        #expect(try journal.takes(of: songA, recordedBy: sam) == [second])
+    }
+
+    @Test func takesAreCountedByWhoRecordedThem() throws {
+        // Arrange: Sam 2, Alex 1, Kim 2, and Sam 1 of another song
+        let journal = try Journal.inMemory(knowing: songA, songB)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let alex = try journal.addPerson(named: "Alex", role: .student)
+        let kim = try journal.addPerson(named: "Kim", role: .student)
+        for (person, minute) in [(sam, 1.0), (sam, 2), (alex, 3), (kim, 4), (kim, 5)] {
+            try journal.addTake(Self.take(atMinute: minute), of: songA, recordedBy: person)
+        }
+        try journal.addTake(Self.take(atMinute: 6), of: songB, recordedBy: sam)
+
+        // Act
+        let counts = try journal.takeCounts(of: songA, practicing: sam)
+        let nobodys = try journal.takeCounts(of: songA, practicing: nil)
+
+        // Assert
+        #expect(counts == TakeCount(all: 5, yours: 2, others: 3, otherPeople: 2))
+        #expect(nobodys == TakeCount(all: 5))
+        #expect(try journal.takeCount(recordedBy: sam) == 3)
+    }
+
+    /// The takes of someone being removed go with their folder until
+    /// the removal deletes them, but are no one else's to be told of.
+    @Test func theTakesOfSomeoneBeingRemovedAreNobodys() throws {
+        // Arrange
+        let journal = try Journal.inMemory(knowing: songA)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let alex = try journal.addPerson(named: "Alex", role: .student)
+        try journal.addTake(Self.take(atMinute: 1), of: songA, recordedBy: sam)
+        try journal.addTake(Self.take(atMinute: 2), of: songA, recordedBy: alex)
+
+        // Act
+        try journal.beginRemoving(alex)
+
+        // Assert
+        #expect(try journal.takeCounts(of: songA, practicing: sam) == TakeCount(all: 2, yours: 1))
+        #expect(try !journal.othersHaveTakes(of: songA, besides: sam))
+    }
+
+    @Test func othersHaveTakesOnlyOnceSomeoneElseRecords() throws {
+        // Arrange
+        let journal = try Journal.inMemory(knowing: songA)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let alex = try journal.addPerson(named: "Alex", role: .student)
+        try journal.addTake(Self.take(atMinute: 1), of: songA, recordedBy: sam)
+        let before = try journal.othersHaveTakes(of: songA, besides: sam)
+
+        // Act
+        try journal.addTake(Self.take(atMinute: 2), of: songA, recordedBy: alex)
+
+        // Assert
+        #expect(!before)
+        #expect(try journal.othersHaveTakes(of: songA, besides: sam))
+    }
+
+    @Test func aTakeForSomeoneBeingRemovedIsRefused() throws {
+        // Arrange
+        let journal = try Journal.inMemory(knowing: songA)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        try journal.addPerson(named: "Alex", role: .student)
+        try journal.beginRemoving(sam)
+
+        // Act & Assert
+        #expect(throws: Journal.Failure.personBeingRemoved) {
+            try journal.addTake(Self.take(atMinute: 1), of: songA, recordedBy: sam)
+        }
+        #expect(try journal.rowCounts()["TakeRecord"] == 0)
+    }
+
+    @Test func aTakeOfASongNotKnownIsRefused() throws {
+        // Arrange
+        let journal = try Journal.inMemory(knowing: songA)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+
+        // Act & Assert
+        #expect(throws: Journal.Failure.songUnknown) {
+            try journal.addTake(Self.take(atMinute: 1), of: SongID(), recordedBy: sam)
+        }
+        #expect(try journal.rowCounts()["TakeRecord"] == 0)
+    }
+
+    /// Someone removed stays on record once their rows are gone, so their
+    /// takes' files can be swept from every song's folder.
+    @Test func someoneRemovedStaysOnRecord() async throws {
+        // Arrange
+        let journal = try Journal.inMemory(knowing: songA)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        try journal.addPerson(named: "Alex", role: .student)
+        try journal.addTake(Self.take(atMinute: 1), of: songA, recordedBy: sam)
+        try journal.beginRemoving(sam)
+
+        // Act
+        try await journal.continueRemoval()
+
+        // Assert
+        #expect(try journal.removedPeople() == [sam.id])
+        #expect(try journal.rowCounts()["TakeRecord"] == 0)
+    }
+}

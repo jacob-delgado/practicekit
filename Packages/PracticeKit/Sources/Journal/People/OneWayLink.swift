@@ -171,6 +171,7 @@ extension Journal {
     /// though any order is right, as no row of theirs points at another of
     /// theirs.
     static let oneWayLinks: [OneWayLink] = [
+        .person(\TakeRecord.person),
         .person(\PracticeSession.person, split: .quarters(\.startedAt)),
         .person(\Goal.person, split: .yearsOfDays(\.dayValue)),
         .person(\PlayTime.person, split: .years(\.startedAt)),
@@ -198,6 +199,7 @@ extension Journal {
         .song(\SetlistEntry.song, named: "song"),
         .song(\SongProgress.song, named: "song"),
         .song(\SongSetup.song, named: "song"),
+        .song(\TakeRecord.song, named: "song"),
         .song(\SongDaySummary.song, named: "song"),
         .song(\SectionDaySummary.song, named: "song"),
         .section(\Goal.itemSection, named: "itemSection"),

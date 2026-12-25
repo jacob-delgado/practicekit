@@ -523,6 +523,19 @@ model StemStrip
   stemValue: String
   volume: Double
 
+model TakeRecord
+  -- owner: person's own
+  -- natural key: (id)
+  person -> Person, to-one, one way, required
+  -- delete rule: nullify
+  song -> SongRecord, to-one, one way, required
+  -- delete rule: nullify
+  id: UUID
+  isHeard: Bool
+  recordedAt: Date
+  sourceStartStemFrame: Int
+  speed: Double
+
 model TakenBackReplyItem
   -- owner: person's own
   -- natural key: (person, replyItemID), across the three

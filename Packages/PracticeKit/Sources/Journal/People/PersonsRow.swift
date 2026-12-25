@@ -28,5 +28,6 @@ extension Setlist: PersonsRow {}
 extension SongDaySummary: PersonsRow {}
 extension SongProgress: PersonsRow {}
 extension SongSetup: PersonsRow {}
+extension TakeRecord: PersonsRow {}
 extension TakenBackReplyItem: PersonsRow {}
 extension TheoryLessonDone: PersonsRow {}

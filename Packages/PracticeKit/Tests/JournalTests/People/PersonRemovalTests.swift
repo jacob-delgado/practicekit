@@ -45,6 +45,9 @@ struct PersonRemovalTests {
         try journal.setChordShapes(["G": "G-open"], of: song, for: person)
         try journal.setRig(.rigB, of: verse.id, ofSong: song, for: person)
         try journal.setTabPart(1, ofTab: UUID(), of: song, for: person)
+        try journal.addTake(
+            TakeFacts(sourceStartStemFrame: 0, speed: 1, recordedAt: date), of: song,
+            recordedBy: person)
     }
 
     /// A session of a step on the song's verse, a review step and a
