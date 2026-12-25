@@ -44,23 +44,34 @@ final class TakeRecorder {
             ring: SampleRing(capacity: Int(format.sampleRate * 10)),
             channel: min(max(channel, 0), Int(format.channelCount) - 1),
             sampleRate: format.sampleRate)
-        if sink == nil {
-            let sink = AVAudioSinkNode { [slot] time, frames, list in
-                slot.take()?.take(time, frames, list)
-                return noErr
-            }
-            engine.stop()
-            engine.attach(sink)
-            engine.connect(input, to: sink, fromBus: 0, toBus: 0, format: format)
-            do { try engine.start() } catch { throw .noInput }
-            self.sink = sink
-        }
+        if sink == nil { try connect(input, at: format) }
         samples = []
         startAnchor = nil
         self.countedIn = countedIn
         self.capture = capture
         slot.hand(capture)
         capture.isOn.store(true, ordering: .relaxed)
+    }
+
+    /// Connects `input` to a sink that hands each block to the capture
+    /// recording then, stopping the song's engine for it. One the engine
+    /// refuses is taken out again, and the engine started either way, so
+    /// the song plays on as before; it throws then, as when the engine
+    /// can't start again, its device gone.
+    private func connect(_ input: AVAudioInputNode, at format: AVAudioFormat) throws(Failure) {
+        let sink = AVAudioSinkNode { [slot] time, frames, list in
+            slot.take()?.take(time, frames, list)
+            return noErr
+        }
+        engine.stop()
+        engine.attach(sink)
+        let connected = Result {
+            try engine.connectNode(input, to: sink, fromBus: 0, toBus: 0, format: format)
+        }
+        if case .failure = connected { engine.detach(sink) }
+        do { try engine.start() } catch { throw .noInput }
+        guard case .success = connected else { throw .noInput }
+        self.sink = sink
     }
 
     /// Moves what was captured to the main actor; the first anchor after the
