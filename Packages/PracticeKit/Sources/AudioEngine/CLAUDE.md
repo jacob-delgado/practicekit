@@ -94,7 +94,11 @@ applies.
   `DefaultInputObserver` listens to Core Audio for the Mac's default
   input changing (`kAudioHardwarePropertyDefaultInputDevice`), on a
   thread of Core Audio's, and sends it on the same way, for `LiveInput`
-  to tell while its engine isn't running.
+  to tell while its engine isn't running. An output-only engine stops
+  the same way, but only these two listen: the song's, the metronome's,
+  the backing loop's and the reference tone's hear no change, so one
+  that plays on says it plays while nothing is heard (#532). A new
+  player that plays on listens as these two do.
 
 ## On the render and input threads, never
 
@@ -266,13 +270,13 @@ main actor, in one place:
   `captureLooper` stop and restart the engine to rewire it without
   telling the looper, by design: the rig doesn't stop for the person, so
   nothing recorded is cut; one the engine refuses, or whose restart
-  fails, stops, and that stop tells it. `detachLooper` tells the looper it takes out, whose clock
-  stops there: Stop Looper keeps its layers, and put in again it leaves
-  out the one Stop cut. Taking a stop up also takes the clock, which
-  the loop and the drums both read, back to the loop's top, and closes
-  every layer to guitar until the next is armed: the frames the late
-  capture of a finished layer was open until lie ahead of the clock
-  again.
+  fails, stops, and that stop tells it. `detachLooper` tells the looper
+  it takes out, whose clock stops there: Stop Looper keeps its layers,
+  and put in again it leaves out the one Stop cut. Taking a stop up also
+  takes the clock, which the loop and the drums both read, back to the
+  loop's top, and closes every layer to guitar until the next is armed:
+  the frames the late capture of a finished layer was open until lie
+  ahead of the clock again.
 - **Audio threads to the main actor: atomics.** A reading drawn on its own
   is `.relaxed`: the metronome's and looper's `beat`, the looper's `phase`
   and `layers`, the input meter's level, `outputLatency` and
@@ -310,14 +314,14 @@ exception, which stops the app; `connectNode`, `installAudioTap`,
 replace them, run their closure before they return, on the caller's
 thread, and throw only what it throws. Never the deprecated ones.
 
-Each failure but the reference tone's is said where it happens, in
-words the app already has, with what to do; the metronome's can't be
-tried again until the app opens again (#578). Where a player has an
-error of its own it throws that, mapping the engine's (the package's
-rule); `PracticePlayer` and `MetronomePlayer` have no case for an
-output the engine refuses, and their callers say one sentence whatever
-the error, so the engine's passes through. `RigChain.connect` passes it
-to `RigPlayer`, which maps it.
+Each failure but the reference tone's is said where the person next
+meets it, in words the app already has, with what to do; the
+metronome's can't be tried again until the app opens again (#578). A
+new player declares a `Failure` with the case its caller acts on
+(`noOutput`, `noInput`) and maps every engine error to it, as
+`BackingPlayer` does, the package's rule. `PracticePlayer` and
+`MetronomePlayer` pass the engine's error through today, which breaks
+it (#583). `RigChain.connect` passes it to `RigPlayer`, which maps it.
 
 | Who | What can fail | Throws | Said by, as |
 | --- | --- | --- | --- |
@@ -330,21 +334,30 @@ to `RigPlayer`, which maps it.
 | `ReferenceTone` | connecting, starting, playing | nothing: its `catch` says why it carries on | not said (#580): the tone is unheard, as with no sound device. No state depends on it, but the tuner's reference, Learn's notes, the Quiz's ear questions and the chord step go silent |
 
 An initializer that can't throw connects nothing: its first start
-does (`BackingPlayer`, `ReferenceTone`). A rig whose engine refused a
+does (`BackingPlayer`, `ReferenceTone`), through
+`connectToMainMixerIfUnconnected` (`EngineWiring.swift`), which leaves
+a node already connected alone. A rig whose engine refused a
 change is stopped and rewired whole as it next starts, the looper in
 it too (`RigPlayer.rewire`), so it never says it plays while something
 isn't heard. `RigChainTests` and `RigPlayerRefusalTests` provoke a
 refusal offline (a node outside the engine, a bus already tapped); the
 other paths need a device, or a format the engine refuses, and no
-player is given one. A new player that connects takes a
-`package init(engine:)` seam, as `RigPlayer` and `TakeRecorder` do, so a
-test can run it on an engine in manual rendering mode and make it
-refuse. The app's sentence is checked under UI test through a hook that
-makes the player fail: `UITestLibrary.soundUnavailable`
-(`PRACTICEKIT_UI_TEST_SOUND`, in `CantPlayUITests`: the song and Play
-Along) and `UITestLibrary.inputFailsToStart` (in `RunInputUITests`:
-Record in a run). A path only a device reaches is checked by ear, and
-named unverified in the pull request until it is.
+player is given one. A new player takes two seams. One is a
+`package init(engine:)`, as `RigPlayer` has, so a unit test runs it on
+an engine in manual rendering mode and makes it refuse: a node of its
+taken out of the engine, found through `engine.attachedNodes`, or its
+bus tapped first, as `RigPlayerRefusalTests` does. The other, if the
+app makes the player, is a form that plays nothing (`silent:`,
+`output: .offline`), which its model picks under UI test and in
+previews (App/CLAUDE.md, *Previews*). `TakeRecorder(engine:)` is a seam
+of another kind: a sink can't run offline, so a test hands its receiver
+a block itself and reads back what it recorded. The app's sentence is
+checked under UI test through a hook that makes the player fail:
+`UITestLibrary.soundUnavailable` (`PRACTICEKIT_UI_TEST_SOUND`, in
+`CantPlayUITests`: the song and Play Along) and
+`UITestLibrary.inputFailsToStart` (in `RunInputUITests`: Record in a
+run). A path only a device reaches is checked by ear, and named
+unverified in the pull request until it is.
 
 ## Takes on disk
 
@@ -418,7 +431,9 @@ recorded, never listed, played, changed or sent for anyone else.
   (`RigPlayer(engine:)`, a `package` seam), which opens no device: it
   connects, starts and stops as on the Mac's devices (`RigPlayerTests`).
   A take's receiver is handed a block on a thread of the test's own, as
-  the input thread would (`TakeRecorder(engine:)`, `TakeInputThreadTests`).
+  the input thread would, and what it recorded is read back
+  (`TakeRecorder(engine:)`, `TakeInputThreadTests`); the receiver's
+  isolation is lint's to hold, not the test's (*Which code runs where*).
 - **The looper's UI tests drive a stand-in.** Under UI test there is no
   engine, so `LooperModel` renders a `LoopTrack` itself and takes up the
   rig's stops as `LooperShared`'s render block does; `RigLooper`'s own
