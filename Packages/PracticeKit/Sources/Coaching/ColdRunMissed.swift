@@ -28,8 +28,15 @@ public struct ColdRunMissed: Equatable, Sendable {
     /// not again, as the run's line just said it.
     public var said: String {
         let reps = "Play your reps at full speed with the song's guitar still off."
-        guard startedTheDaysOver else { return reps }
-        return "That \(Self.startsOver(needed: needed)): next time can be day 1. " + reps
+        return daysSaid.map { "\($0) \(reps)" } ?? reps
+    }
+
+    /// "That starts the 2 days over: next time can be day 1.", where days
+    /// had counted; nil otherwise. What the miss did, said alone where
+    /// the step asks for no reps, as while its song can't play.
+    public var daysSaid: String? {
+        guard startedTheDaysOver else { return nil }
+        return "That \(Self.startsOver(needed: needed)): next time can be day 1."
     }
 
     /// What a miss does to the `needed` days, as both the coach and

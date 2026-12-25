@@ -179,9 +179,13 @@ public struct FirstRunSaid: Equatable, Sendable {
     /// The line under the step: "Cold run: clean at 64 of 92 BPM; you
     /// left off at 70 BPM. Work back up from 64."
     public var line: String {
-        let line = "\(run.label): \(said)"
-        return slower.map { "\(line). \($0.reps(after: rep))" } ?? line
+        slower.map { "\(lineAsPlayed). \($0.reps(after: rep))" } ?? lineAsPlayed
     }
+
+    /// The line as played, without where the reps go from there: "Cold
+    /// run: clean at 64 of 92 BPM; you left off at 70 BPM", for a step
+    /// that asks for no reps, as while its song can't play.
+    public var lineAsPlayed: String { "\(run.label): \(said)" }
 }
 
 /// What the day's cold run did toward playing the song alone.

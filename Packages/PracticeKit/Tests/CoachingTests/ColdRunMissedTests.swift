@@ -21,6 +21,28 @@ struct ColdRunMissedTests {
         #expect(missed.said == "That starts the 2 days over: next time can be day 1. " + Self.reps)
     }
 
+    @Test func whatTheMissDidToTheDaysIsSaidAlone() throws {
+        // Act
+        let missed = try #require(
+            ColdRunMissed(
+                missedColdRun: Self.alone, at: .atFullSpeed(since: Self.since, coldRunDays: 1),
+                needed: 2))
+
+        // Assert: for a step that asks for no reps
+        #expect(missed.daysSaid == "That starts the 2 days over: next time can be day 1.")
+    }
+
+    @Test func aMissWithNoDayCountedDidNothingToTheDays() throws {
+        // Act
+        let missed = try #require(
+            ColdRunMissed(
+                missedColdRun: Self.alone, at: .atFullSpeed(since: Self.since, coldRunDays: 0),
+                needed: 2))
+
+        // Assert
+        #expect(missed.daysSaid == nil)
+    }
+
     @Test func aMissWithNoDayCountedSaysOnlyHowToPlayTheReps() throws {
         // Act
         let missed = try #require(
