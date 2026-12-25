@@ -182,7 +182,7 @@ test-ui-coverage folder:
     scripts/check-app-coverage.sh {{ app_coverage_min_lines }} "{{ folder }}"/*.json
 
 # Every linter (each lint-* recipe)
-lint: lint-format lint-swiftlint lint-testshape lint-testplan lint-privacy lint-filelength lint-packagesize lint-journal-versions lint-previews lint-shell lint-yaml lint-actions lint-markdown lint-toml lint-typos lint-xcode lint-just
+lint: lint-format lint-swiftlint lint-testshape lint-testplan lint-targets lint-privacy lint-filelength lint-packagesize lint-journal-versions lint-previews lint-shell lint-yaml lint-actions lint-markdown lint-toml lint-typos lint-xcode lint-just
 
 # swift-format, as a check
 lint-format:
@@ -199,6 +199,10 @@ lint-testshape:
 # The Unit test plan runs every test target of both packages, and nothing else
 lint-testplan:
     scripts/check-test-plan.sh
+
+# No target of the project sets the version, deployment target or Swift version
+lint-targets:
+    scripts/check-target-settings.sh
 
 # No personal detail in a tracked file: a home folder's path, a team, a name
 lint-privacy:
