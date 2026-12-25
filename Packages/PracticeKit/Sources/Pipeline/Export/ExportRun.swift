@@ -124,7 +124,12 @@ public struct ExportRun: Equatable, Sendable {
     /// Where the sheet is.
     public private(set) var sheet = Sheet.closed
     /// Whether the sheet is open.
-    public var isOpen: Bool { sheet == .open }
+    public var isOpen: Bool {
+        switch sheet {
+        case .open: true
+        case .closed, .putAway: false
+        }
+    }
 
     /// The export making mixes, as leaving would cut it short: running,
     /// or stopping once the mix in hand is made; nil while none is.
@@ -171,7 +176,10 @@ public struct ExportRun: Equatable, Sendable {
     /// copy of its mixes, running or stopping goes on, shown. One Quit
     /// put away opens as it was (``bringBack()``).
     public mutating func open() {
-        guard sheet != .putAway else { return bringBack() }
+        switch sheet {
+        case .putAway: return bringBack()
+        case .open, .closed: break
+        }
         switch mode {
         case .exporting, .stopping, .finished(_, .ofSongs(.copying)),
             .finished(_, .ofSongs(.stopping)):
@@ -353,13 +361,19 @@ public struct ExportRun: Equatable, Sendable {
     /// refuses Quit then.
     public mutating func putAway() throws(Refusal) {
         try refuseClosingWhileWorking()
-        if sheet == .open { sheet = .putAway }
+        switch sheet {
+        case .open: sheet = .putAway
+        case .closed, .putAway: break
+        }
     }
 
     /// Quit was cancelled: the sheet it put away opens as it was. One
     /// its buttons closed stays closed.
     public mutating func bringBack() {
-        if sheet == .putAway { sheet = .open }
+        switch sheet {
+        case .putAway: sheet = .open
+        case .open, .closed: break
+        }
     }
 
     private func refuseClosingWhileWorking() throws(Refusal) {
