@@ -59,12 +59,10 @@ struct KeptStepWordsTests {
     /// what the journal says of it.
     struct NothingMarked: Sendable, CustomTestStringConvertible {
         let kind: StepKind
-        let seconds: Double?
+        let seconds: Double
         let words: String
 
-        var testDescription: String {
-            "\(kind), \(seconds.map { "\($0) s" } ?? "time not kept"): \(words)"
-        }
+        var testDescription: String { "\(kind), \(seconds) s: \(words)" }
     }
 
     /// A step whose coach counts runs, left within a minute with none
@@ -101,26 +99,14 @@ struct KeptStepWordsTests {
         #expect(line == step.words)
     }
 
-    /// A step whose coach counts runs, its time not kept (cut short by a
-    /// stop, or passed through), says only that no run was marked.
-    @Test(arguments: [StepKind.warmUp, .scale, .song, .chordChanges, .review, .eyesClosed])
-    func aStepThatCountsRunsWithItsTimeNotKeptSaysNoRunsMarked(_ kind: StepKind) {
-        // Act
-        let line = kind.lineWithNothingMarked(inSeconds: nil)
-
-        // Assert
-        #expect(line == "no runs marked")
-    }
-
     /// A listen or a break left within a minute was skipped, as Hear it
-    /// first is when its song can't play; one of a minute or more, or
-    /// whose time isn't kept, was done by being there.
+    /// first is when its song can't play; one of a minute or more was
+    /// done by being there.
     @Test(arguments: [
         NothingMarked(kind: .hearIt, seconds: 3, words: "skipped"),
         NothingMarked(kind: .rest, seconds: 59, words: "skipped"),
         NothingMarked(kind: .hearIt, seconds: 200, words: "done"),
         NothingMarked(kind: .rest, seconds: 60, words: "done"),
-        NothingMarked(kind: .hearIt, seconds: nil, words: "done"),
     ])
     func aListenOrABreakIsSkippedWithinAMinuteElseDone(_ step: NothingMarked) {
         // Act
@@ -131,8 +117,8 @@ struct KeptStepWordsTests {
     }
 
     /// Tune, never paced, is done whatever its time.
-    @Test(arguments: [nil, 0, 300] as [Double?])
-    func tuneIsDoneWhateverItsTime(_ seconds: Double?) {
+    @Test(arguments: [0, 300] as [Double])
+    func tuneIsDoneWhateverItsTime(_ seconds: Double) {
         // Act
         let line = StepKind.tune.lineWithNothingMarked(inSeconds: seconds)
 

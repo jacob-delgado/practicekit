@@ -2310,13 +2310,14 @@ suggestion the user takes is recorded.
 - **The journal and reports** name what each step worked on ("Scale, F
   major, position 3") and say when a session was stopped early or cut
   short. The journal says how each step went; a step with no run marked
-  and nothing timed says no more than its time shows. Where it takes
-  runs: "not played" if left within a minute, as Session Saved says of a
-  cold run (skipped, as for a song that couldn't play); "4 min, no runs
-  marked" if kept longer, as a warm-up or a scale is often played
-  without a mark; "no runs marked" where its time isn't kept, cut short
-  by a stop. Hear it first or a break left within a minute says
-  "skipped", else "done"; Tune says "done".
+  and nothing timed says no more than its time shows: its paced time,
+  or for a step passed through in under 5 seconds or cut short by a
+  stop, its time from start to leaving. Where it takes runs: "not
+  played" if left within a minute, as Session Saved says of a cold run
+  (skipped, as for a song that couldn't play); "4 min, no runs marked"
+  if kept longer, as a warm-up or a scale is often played without a
+  mark. Hear it first or a break left within a minute says "skipped",
+  else "done"; Tune says "done".
 
 ### Songs
 

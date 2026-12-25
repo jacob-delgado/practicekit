@@ -425,7 +425,7 @@ private struct SessionSummary: View {
                     Text(
                         "\(title(of: step)): "
                             + (details?.tallies[step.order]?.line
-                                ?? step.kind.lineWithNothingMarked(inSeconds: step.actualSeconds))
+                                ?? step.kind.lineWithNothingMarked(inSeconds: step.secondsTaken))
                     )
                 }
             }
