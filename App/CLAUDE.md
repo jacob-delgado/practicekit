@@ -23,8 +23,9 @@ anything that can be tested without a window belongs in
   Xcode and `xcodebuild` build a file added to one, and leave out one
   deleted, with no regenerate. Still run `just gen` after adding or
   moving a Swift file, as the `Lint` phase checks only the files `just
-  gen` listed, and after adding Markdown here (a `CLAUDE.md` too),
-  which Xcode copies into the app until `just gen` leaves it out.
+  gen` listed, and after adding Markdown to `Sources` or `Resources`
+  (a `CLAUDE.md` too), which Xcode copies into the app until `just gen`
+  leaves it out.
 
 ## SwiftUI
 
