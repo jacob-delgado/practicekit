@@ -267,7 +267,9 @@ final class CoachUITests: UITestCase {
         // is watched for a second
         let said = NSPredicate(
             format: "label BEGINSWITH %@ OR value BEGINSWITH %@", "Cold run: ", "Cold run: ")
-        XCTAssertTrue(app.staticTexts.matching(said).firstMatch.staysAway(for: 1))
+        XCTAssertTrue(
+            app.staticTexts.matching(said).firstMatch.staysAway(for: 1),
+            "no cold run recorded by Return or the pedal")
     }
 
     /// The coach and Session Saved say a cold run was played with the
