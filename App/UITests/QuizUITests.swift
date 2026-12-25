@@ -140,6 +140,11 @@ final class QuizUITests: UITestCase {
         XCTAssertTrue(badge.firstMatch.appears(within: 5))
     }
 
+    /// A chord box is a picture VoiceOver reads by its frets, which the
+    /// audit passes. Along the way, a miss marks two choices, the right
+    /// one and the one chosen, each said with its mark; short as a
+    /// chord's name is, each passes the audit, which measures an
+    /// element's whole frame.
     @MainActor
     func testAChordBoxIsAPictureNamedByItsFrets() throws {
         // Arrange: a quiz of chord boxes, which a day's quiz shows now and then
@@ -147,13 +152,26 @@ final class QuizUITests: UITestCase {
         library.quizShowsChordBoxes = true
         let app = openQuiz(library)
 
-        // Act
+        // Act: start
         app.buttons["Start Today's Quiz"].click()
 
         // Assert: an image VoiceOver reads by its frets, which the audit passes
         let box = app.images.matching(NSPredicate(format: "label BEGINSWITH 'Chord box: '"))
             .firstMatch
         XCTAssertTrue(box.appears(within: 5))
+        try app.auditAccessibility()
+
+        // Act: miss it
+        wrongChoice(app).click()
+
+        // Assert: the right answer and the one chosen, a chord's name
+        // each, said with their marks, which the audit passes
+        XCTAssertTrue(app.buttons["Next Question"].appears(within: 5), "the miss answered")
+        for mark in ["Right answer", "Your answer"].map({ ", \($0)" }) {
+            let marked = app.staticTexts.matching(
+                NSPredicate(format: "label ENDSWITH %@ OR value ENDSWITH %@", mark, mark))
+            XCTAssertTrue(marked.firstMatch.exists, "a choice said ending \"\(mark)\"")
+        }
         try app.auditAccessibility()
     }
 

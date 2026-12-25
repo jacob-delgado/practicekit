@@ -208,23 +208,28 @@ private struct QuestionList: View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Today's questions").font(.title3.weight(.semibold))
             ForEach(asked) { question in
-                VStack(alignment: .leading, spacing: 4) {
-                    HStack(alignment: .firstTextBaseline) {
-                        Image(
-                            systemName: question.outcome == .right
-                                ? "checkmark.circle.fill" : "xmark.circle"
-                        )
-                        .foregroundStyle(question.outcome == .right ? .green : .red)
-                        .accessibilityHidden(true)
-                        Text(question.item.question.prompt).fontWeight(.semibold)
-                        Spacer()
-                        RankBadge(rank: question.item.question.rank, holder: .question)
+                // The badge beside the question's element, not in it: the
+                // audit measures an element's whole frame, and the badge's
+                // fill there outweighed a short answer's text.
+                HStack(alignment: .firstTextBaseline) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        HStack(alignment: .firstTextBaseline) {
+                            Image(
+                                systemName: question.outcome == .right
+                                    ? "checkmark.circle.fill" : "xmark.circle"
+                            )
+                            .foregroundStyle(question.outcome == .right ? .green : .red)
+                            .accessibilityHidden(true)
+                            Text(question.item.question.prompt).fontWeight(.semibold)
+                        }
+                        Text(answerLine(question))
+                        Text(question.item.question.explanation).font(.callout)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
-                    Text(answerLine(question))
-                    Text(question.item.question.explanation).font(.callout)
-                        .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityElement(children: .combine)
+                    RankBadge(rank: question.item.question.rank, holder: .question)
                 }
-                .accessibilityElement(children: .combine)
             }
         }
     }

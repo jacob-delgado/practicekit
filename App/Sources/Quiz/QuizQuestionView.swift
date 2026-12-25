@@ -52,7 +52,7 @@ private struct Choices: View {
                     Button {
                         model.answer(index)
                     } label: {
-                        row(key, choice, index)
+                        row(key, choice)
                     }
                     .buttonStyle(.bordered)
                     .accessibilityLabel(choice)
@@ -62,10 +62,9 @@ private struct Choices: View {
                     // Answered, the choices stay as readable as before: a
                     // disabled button would dim them below the contrast
                     // text needs. The model takes one answer only.
-                    row(key, choice, index)
+                    answered(key, choice, ChoiceMark(of: index, in: asked))
                         .padding(.horizontal, 8)
                         .background(.quaternary.opacity(0.6), in: .rect(cornerRadius: 6))
-                        .accessibilityElement(children: .combine)
                 }
             }
         }
@@ -88,27 +87,36 @@ private struct Choices: View {
             })
     }
 
-    private func row(_ key: String, _ choice: String, _ index: Int) -> some View {
+    private func row(_ key: String, _ choice: String) -> some View {
         HStack(spacing: 10) {
-            Text(key).font(.callout.monospaced().weight(.semibold))
-                .frame(width: 18)
-                .accessibilityHidden(true)
+            keyText(key)
             Text(choice).frame(maxWidth: .infinity, alignment: .leading)
-            mark(index)
         }
         .padding(.vertical, 4)
     }
 
-    @ViewBuilder private func mark(_ index: Int) -> some View {
-        if asked.outcome != nil {
-            if index == asked.item.answerIndex {
-                Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
-                    .accessibilityLabel("Right answer")
-            } else if index == asked.choice {
-                Image(systemName: "xmark.circle.fill").foregroundStyle(.red)
-                    .accessibilityLabel("Your answer")
+    /// An answered choice, its mark at the row's end. Its words alone are
+    /// its element, said with the mark: the audit measures an element's
+    /// whole frame, and a short answer's across the row's width ("D",
+    /// 11:1 alone) failed as the fill around it.
+    private func answered(_ key: String, _ choice: String, _ mark: ChoiceMark?) -> some View {
+        HStack(spacing: 10) {
+            keyText(key)
+            Text(choice)
+                .accessibilityLabel(mark.map { "\(choice), \($0.words)" } ?? choice)
+            Spacer(minLength: 0)
+            if let mark {
+                Image(systemName: mark.symbol).foregroundStyle(mark.tint)
+                    .accessibilityHidden(true)
             }
         }
+        .padding(.vertical, 4)
+    }
+
+    private func keyText(_ key: String) -> some View {
+        Text(key).font(.callout.monospaced().weight(.semibold))
+            .frame(width: 18)
+            .accessibilityHidden(true)
     }
 
     /// Under UI test, the right choice is findable so tests can answer it.
@@ -119,6 +127,47 @@ private struct Choices: View {
             }
         #endif
         return "quiz-choice-\(index + 1)"
+    }
+}
+
+/// What an answered choice is marked with: the right answer, or the one
+/// chosen in its place.
+private enum ChoiceMark {
+    case right
+    case chosen
+
+    /// The mark of choice `index` once `asked` is answered, if it has one.
+    init?(of index: Int, in asked: QuizRun.Asked) {
+        guard asked.outcome != nil else { return nil }
+        if index == asked.item.answerIndex {
+            self = .right
+        } else if index == asked.choice {
+            self = .chosen
+        } else {
+            return nil
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .right: "checkmark.circle.fill"
+        case .chosen: "xmark.circle.fill"
+        }
+    }
+
+    var tint: Color {
+        switch self {
+        case .right: .green
+        case .chosen: .red
+        }
+    }
+
+    /// What VoiceOver says after the choice's words.
+    var words: String {
+        switch self {
+        case .right: "Right answer"
+        case .chosen: "Your answer"
+        }
     }
 }
 
