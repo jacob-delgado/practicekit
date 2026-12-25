@@ -113,10 +113,9 @@ final class JournalUITests: UITestCase {
     /// practice, and clicking a day with practice opens it. Which day is
     /// today, gone or to come, and what its mark says, is JournalDayTests';
     /// the cells showing it is the calendar's glue. Along the way, the
-    /// session's song step, finished within a minute with no run, reads
-    /// "not played", not "done": the only check of the day's step lines
-    /// reading `StepKind.lineWithNothingMarked(inSeconds:)` with the
-    /// step's time, which `KeptStepWordsTests` pins.
+    /// session's song step, its last, finished within a minute with no
+    /// run, reads "not played", not "done", however few seconds it took
+    /// (`SessionStep.secondsTaken`).
     @MainActor
     func testClickingADayWithPracticeOpensIt() throws {
         // Arrange: one finished session today
@@ -151,6 +150,37 @@ final class JournalUITests: UITestCase {
         XCTAssertTrue(opened.appears(within: 5))
         XCTAssertFalse(cell.label.hasSuffix("lesson day"))
         XCTAssertTrue(app.staticTexts["Song, Song A: not played"].exists, "no run, not played")
+    }
+
+    /// Steps skipped at once, in under 5 seconds, keep no paced time; the
+    /// day's lines word them by the time they took all the same
+    /// (`SessionStep.secondsTaken`, which `SessionStepSecondsTests`
+    /// pins, the words `KeptStepWordsTests`): Hear it first "skipped",
+    /// the song's step "not played", never "done" or "no runs marked".
+    @MainActor
+    func testStepsSkippedAtOnceSayTheyWereSkipped() throws {
+        // Arrange: ten minutes on Song A, every step but the last skipped
+        // at once, then saved
+        let app = FixtureLibrary(songs: ["Song A"]).launch()
+        app.startSession("10 min", song: "Song A")
+        app.finishSession()
+        app.sheets.buttons["Done"].click()
+
+        // Act: the journal, every day open
+        app.outlines["Songs"].staticTexts["Journal"].click()
+        XCTAssertTrue(app.buttons["Expand All"].appears(within: 10), "the journal open")
+        app.buttons["Expand All"].click()
+
+        // Assert
+        let heard = app.staticTexts.matching(
+            NSPredicate(
+                format:
+                    "(label BEGINSWITH %@ AND label ENDSWITH %@) OR (value BEGINSWITH %@ AND value ENDSWITH %@)",
+                "Hear it first", ": skipped", "Hear it first", ": skipped")
+        ).firstMatch
+        XCTAssertTrue(heard.appears(within: 5), "Hear it first, skipped at once")
+        XCTAssertTrue(
+            app.staticTexts["Song, Song A: not played"].exists, "the song's step, skipped at once")
     }
 
     /// Previous Month clicked twice in a row goes back two months: the

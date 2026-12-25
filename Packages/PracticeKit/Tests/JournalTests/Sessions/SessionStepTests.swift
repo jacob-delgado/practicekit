@@ -118,3 +118,67 @@ struct SessionStepTests {
         }
     }
 }
+
+/// The seconds a step took, as the journal words a step with nothing
+/// marked in it: paced where its session kept its time, else as it ran.
+@MainActor
+struct SessionStepSecondsTests {
+    private static let noon = Date(timeIntervalSince1970: 1_796_040_000)
+
+    /// A session of Hear it first, then the song, with its journal.
+    private static func session() throws -> (Journal, PracticeSession) {
+        let journal = try Journal.inMemory(knowing: songA)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let session = try journal.startSession(
+            for: sam, song: songA, steps: [(.hearIt, 2), (.song, 3)], at: noon)
+        return (journal, session)
+    }
+
+    @Test func aStepPassedThroughTookTheSecondsFromItsStartToItsLeaving() throws {
+        // Arrange: Hear it first left 3 seconds in, the song 4 seconds
+        // after, each too short to pace
+        let (journal, session) = try Self.session()
+        let steps = session.orderedSteps
+        try journal.enter(steps[0], at: Self.noon)
+        try journal.leave(steps[0], at: Self.noon + 3)
+        try journal.enter(steps[1], at: Self.noon + 3)
+        try journal.leave(steps[1], at: Self.noon + 7)
+
+        // Act
+        try journal.end(
+            session, as: .finished, at: Self.noon + 7,
+            measured: .init(pausedSeconds: 0, tuningSeconds: 0, stepSeconds: [nil, nil]))
+
+        // Assert
+        #expect(steps.map(\.secondsTaken) == [3, 4])
+    }
+
+    @Test func aPacedStepTookItsPacedSecondsWithoutItsPauses() throws {
+        // Arrange: Hear it first left 130 seconds in, 30 of them paused
+        let (journal, session) = try Self.session()
+        let hearIt = session.orderedSteps[0]
+        try journal.enter(hearIt, at: Self.noon)
+        try journal.leave(hearIt, at: Self.noon + 130)
+
+        // Act
+        try journal.end(
+            session, as: .finished, at: Self.noon + 130,
+            measured: .init(pausedSeconds: 30, tuningSeconds: 0, stepSeconds: [100, nil]))
+
+        // Assert
+        #expect(hearIt.secondsTaken == 100)
+    }
+
+    @Test func aStepNeverEnteredTookNone() throws {
+        // Arrange
+        let (journal, session) = try Self.session()
+
+        // Act
+        try journal.end(
+            session, as: .finished, at: Self.noon + 10,
+            measured: .init(pausedSeconds: 0, tuningSeconds: 0, stepSeconds: [nil, nil]))
+
+        // Assert
+        #expect(session.orderedSteps.map(\.secondsTaken) == [0, 0])
+    }
+}

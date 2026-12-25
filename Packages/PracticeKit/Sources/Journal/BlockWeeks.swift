@@ -155,7 +155,7 @@ extension Journal {
                 else { return nil }
                 return HeldSection(name: name, bpm: bpm)
             }
-            let seconds = step.actualSeconds ?? step.secondsSpent
+            let seconds = step.secondsTaken
             let before = weeks[song]
             weeks[song] = SongWeek(
                 seconds: (before?.seconds ?? 0) + seconds,
