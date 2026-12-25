@@ -16,9 +16,16 @@ extension XCUIApplication {
     ///   (a list's rows scrolled out of view, a page's text running on
     ///   under the bottom bar), or covered by what is drawn over it (the
     ///   bottom bar, a popover, a menu, a window in front).
-    /// - Contrast inside the sidebar: its rows use the system's label colors on
-    ///   the system's translucent sidebar material, so the measured contrast
-    ///   depends on whichever window happens to be behind this one.
+    /// - Contrast on the system's translucent materials, where it depends on
+    ///   whatever is behind the window: inside the sidebar, whose rows use the
+    ///   system's label colors; and in a popover's own window, an alert's
+    ///   sheet (which AppKit describes as "alert") and the inspector column
+    ///   (its content identified "Inspector"), where the audit failed text
+    ///   that reads well in the window's picture: the chords popover's
+    ///   heading at 7.2:1, an alert's message at 7.8:1 and the mixer's
+    ///   footer at 12.5:1 (2026-12-24). An opaque background behind the
+    ///   heading and the footer, tried for the check, made the audit pass
+    ///   them. Decided by where the element sits, never by its words.
     /// - Anything behind a sheet: while a sheet is up, macOS dims the window
     ///   behind it and VoiceOver cannot reach it until the sheet closes, so
     ///   only the sheet is audited.
@@ -116,6 +123,9 @@ extension XCUIApplication {
         private let sidebar: CGRect
         /// The elements not drawn whole, whose contrast can't be measured.
         private let undrawn: Set<Identity>
+        /// The elements on a translucent material of the system's other than
+        /// the sidebar's.
+        private let onMaterial: Set<Identity>
         /// The sheet's elements, when one is up.
         private let sheet: Set<Identity>?
         private let lowResolution: Bool
@@ -137,6 +147,7 @@ extension XCUIApplication {
             window = windows.first?.frame ?? .null
             sidebar = elements.first { $0.element.elementType == .outline }?.element.frame ?? .null
             undrawn = Placement.undrawn(in: windows)
+            onMaterial = Self.onSystemMaterial(in: windows)
             let onSheet = elements.filter(\.isOnSheet)
             sheet = onSheet.isEmpty ? nil : Set(onSheet.map { Identity($0.element) })
             self.lowResolution = lowResolution
@@ -201,6 +212,36 @@ extension XCUIApplication {
             return isExpected(issue, on: read)
         }
 
+        /// The inspector column's content, as the app identifies it.
+        private static let inspector = "Inspector"
+
+        /// Whether `element` is a place the system draws on a translucent
+        /// material: a popover's own window, an alert's sheet, the inspector.
+        @MainActor
+        private static func isOnMaterial(_ element: any XCUIElementSnapshot) -> Bool {
+            switch element.elementType {
+            case .popover: true
+            case .sheet: element.label == "alert"
+            default: element.identifier == inspector
+            }
+        }
+
+        /// The elements of `windows` inside a place the system draws on a
+        /// translucent material, the place's own among them.
+        @MainActor
+        private static func onSystemMaterial(
+            in windows: [any XCUIElementSnapshot]
+        ) -> Set<Identity> {
+            var found: Set<Identity> = []
+            func visit(_ element: any XCUIElementSnapshot, onMaterial: Bool) {
+                let onMaterial = onMaterial || isOnMaterial(element)
+                if onMaterial { found.insert(Identity(element)) }
+                element.children.forEach { visit($0, onMaterial: onMaterial) }
+            }
+            windows.forEach { visit($0, onMaterial: false) }
+            return found
+        }
+
         /// Names the element of an issue that fails the test, as text in the
         /// results: the audit's own report shows it only in a screenshot.
         @MainActor
@@ -228,8 +269,9 @@ extension XCUIApplication {
                 default: return false
                 }
             case .contrast:
-                return undrawn.contains(Identity(element)) || !window.contains(element.frame)
-                    || sidebar.contains(element.frame)
+                let identity = Identity(element)
+                return undrawn.contains(identity) || onMaterial.contains(identity)
+                    || !window.contains(element.frame) || sidebar.contains(element.frame)
             default:
                 return false
             }
