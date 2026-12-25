@@ -39,9 +39,9 @@ struct CoachStageTests {
         return run
     }
 
-    /// The stage of `run`'s step, its scale awaiting no run from memory.
+    /// The stage of `run`'s step, its scale counting runs in a row.
     private static func stage(_ run: SessionRun) -> CoachStage {
-        CoachStage(of: run, scaleAwaitsRunFromMemory: false)
+        CoachStage(of: run, scale: .runsInARow)
     }
 
     /// A review on its run through, missed over the whole song with the
@@ -124,7 +124,7 @@ struct CoachStageTests {
         let run = try Self.run(on: .scale)
 
         // Act
-        let stage = CoachStage(of: run, scaleAwaitsRunFromMemory: true)
+        let stage = CoachStage(of: run, scale: .runFromMemory)
 
         // Assert
         #expect(stage == .scaleFromMemory)
@@ -132,16 +132,37 @@ struct CoachStageTests {
         #expect(Self.stage(run) == .counting)
     }
 
-    @Test(arguments: [Step.warmUp, .song, .review])
-    func onlyTheScaleStepAwaitsARunFromMemory(_ step: Step) throws {
+    /// The review's relaxed minute and a recall's phrases are free play:
+    /// no count, no dots, and Return takes no run, though help stays.
+    @Test func aScalePlayedFreelyAfterItsRunFromMemoryTakesNoRuns() throws {
+        // Arrange: runs counted on the step before its run from memory
+        var run = try Self.run(on: .scale)
+        try run.record(.clean)
+
+        // Act
+        let stage = CoachStage(of: run, scale: .freePlay)
+
+        // Assert
+        #expect(stage == .freePlay)
+        #expect(stage.keys == .nothingLeft && stage.offersHelp)
+        #expect(!stage.countsCleanInARow && stage.cleanMeans(of: run.step.step) == nil)
+    }
+
+    @Test(
+        arguments: [Step.warmUp, .song, .review], [CoachStage.ScaleAwaits.runFromMemory, .freePlay])
+    func onlyTheScaleStepReadsWhatItsScaleAwaits(
+        _ step: Step, scale: CoachStage.ScaleAwaits
+    )
+        throws
+    {
         // Arrange
         let run = try Self.run(on: step)
 
         // Act
-        let stage = CoachStage(of: run, scaleAwaitsRunFromMemory: true)
+        let stage = CoachStage(of: run, scale: scale)
 
-        // Assert
-        #expect(stage != .scaleFromMemory)
+        // Assert: as though it counted runs in a row
+        #expect(stage == Self.stage(run))
     }
 
     @Test func aReviewMissedIsAskedHowItWentThenLoopsTheSlipAndPlaysOnceMore() throws {
@@ -259,7 +280,7 @@ struct CoachStageTests {
 
     @Test(arguments: [
         CoachStage.runThrough(.ifItKeptGoing), .runThrough(.whereItSlipped(among: [])),
-        .done(.coldRunAlone), .done(.reviewed(.cleanThrough)), .scaleFromMemory,
+        .done(.coldRunAlone), .done(.reviewed(.cleanThrough)), .scaleFromMemory, .freePlay,
     ])
     func noCleanIsSaidWhereNoRunIsMarked(_ stage: CoachStage) {
         // Act
@@ -283,7 +304,7 @@ struct CoachStageTests {
     }
 
     @Test(arguments: [
-        CoachStage.firstRun(.cold), .scaleFromMemory, .runThrough(.run),
+        CoachStage.firstRun(.cold), .scaleFromMemory, .freePlay, .runThrough(.run),
         .runThrough(.ifItKeptGoing), .runThrough(.whereItSlipped(among: [])),
         .awaitingOnceMore(slippedIn: nil), .done(.coldRunAlone),
         .done(.reviewed(.cleanThrough)), .done(.reviewed(.cleanOnceMore)),

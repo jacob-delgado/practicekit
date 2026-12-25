@@ -611,7 +611,7 @@ extension SessionModel {
     /// Where the step's coach is, as its panel shows it, and what Return
     /// and Delete do there (``CoachStage``).
     var coachStage: CoachStage {
-        CoachStage(of: run, scaleAwaitsRunFromMemory: stepScales?.awaitsColdRun == true)
+        CoachStage(of: run, scale: stepScales?.coachAwaits ?? .runsInARow)
     }
     var canGoBack: Bool { run.canGoBack }
     var canGoForward: Bool { run.canGoForward }

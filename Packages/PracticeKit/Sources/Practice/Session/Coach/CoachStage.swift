@@ -1,10 +1,23 @@
 /// Where the coach of the session's step on now is, as a person sees it:
 /// what its panel shows, and what Return and Delete do there
 /// (``keys``). Worked out afresh from the run, never stored: the step's
-/// ``RepCoach``, a review's ``RunThrough``, and whether the scale step
-/// awaits a run from memory, which the app's scale model knows. Their
+/// ``RepCoach``, a review's ``RunThrough``, and what the scale step
+/// awaits (``ScaleAwaits``), which the app's scale model knows. Their
 /// transitions stay theirs, in ``SessionRun``.
 public enum CoachStage: Equatable, Sendable {
+    /// What the session's scale awaits, as the app's scale model knows
+    /// it; only the scale step reads it.
+    public enum ScaleAwaits: Equatable, Sendable {
+        /// Its run from memory: a passed scale's check, or the first run
+        /// of its review's minute or of a long day's recall.
+        case runFromMemory
+        /// No run, played freely after its run from memory: the rest of
+        /// the review's minute, or a recall's phrases.
+        case freePlay
+        /// Runs, counted in a row: its gate's, or any other work on it.
+        case runsInARow
+    }
+
     /// What a review's run through waits for.
     public enum RunThroughWait: Equatable, Sendable {
         /// The run itself, still to be played.
@@ -52,6 +65,10 @@ public enum CoachStage: Equatable, Sendable {
     /// The scale step's run from memory: one run, judged on its own,
     /// apart from the clean in a row.
     case scaleFromMemory
+    /// The scale step played freely after its run from memory: the rest
+    /// of its review's minute, or a long day's phrases. Nothing counted,
+    /// so no run is marked.
+    case freePlay
     /// A review's run through, waiting for its run or an answer about
     /// how it went.
     case runThrough(RunThroughWait)
@@ -69,17 +86,16 @@ public enum CoachStage: Equatable, Sendable {
     /// Taking no more runs.
     case done(Done)
 
-    /// The stage of `run`'s step on now. `scaleAwaitsRunFromMemory` says
-    /// whether the session's scale waits for a run from memory (a passed
-    /// scale's check, or its review's first run), which only the scale
-    /// step reads.
-    public init(of run: SessionRun, scaleAwaitsRunFromMemory: Bool) {
-        if run.step.kind == .scale, scaleAwaitsRunFromMemory {
-            self = .scaleFromMemory
-        } else if let runThrough = run.runThrough {
-            self = Self.review(runThrough, coach: run.coach)
-        } else {
-            self = Self.coach(at: run.coach.phase)
+    /// The stage of `run`'s step on now, the session's scale awaiting
+    /// what `scale` says, which only the scale step reads.
+    public init(of run: SessionRun, scale: ScaleAwaits) {
+        switch (run.step.kind, scale) {
+        case (.scale, .runFromMemory): self = .scaleFromMemory
+        case (.scale, .freePlay): self = .freePlay
+        default:
+            self =
+                run.runThrough.map { Self.review($0, coach: run.coach) }
+                ?? Self.coach(at: run.coach.phase)
         }
     }
 
@@ -120,7 +136,7 @@ public enum CoachStage: Equatable, Sendable {
         switch self {
         case .runThrough(.ifItKeptGoing): .answerKeptGoing
         case .runThrough(.whereItSlipped): .skipSayingWhere
-        case .done: .nothingLeft
+        case .done, .freePlay: .nothingLeft
         case .scaleFromMemory, .runThrough(.run), .firstRun, .counting, .loopingTheSlip,
             .awaitingOnceMore:
             .markARun
@@ -128,13 +144,15 @@ public enum CoachStage: Equatable, Sendable {
     }
 
     /// Whether the coach offers its help: not once the step takes no
-    /// more runs, as there is nothing left to help with, nor under a
-    /// question, where help would read as its answers.
+    /// more runs and nothing is left to play, as there is nothing to help
+    /// with, nor under a question, where help would read as its answers.
+    /// Played freely, the person still plays, and a tense hand or pain
+    /// still has its help.
     public var offersHelp: Bool {
         switch self {
         case .done, .runThrough(.ifItKeptGoing), .runThrough(.whereItSlipped): false
-        case .scaleFromMemory, .runThrough(.run), .firstRun, .counting, .loopingTheSlip,
-            .awaitingOnceMore:
+        case .scaleFromMemory, .freePlay, .runThrough(.run), .firstRun, .counting,
+            .loopingTheSlip, .awaitingOnceMore:
             true
         }
     }
@@ -143,11 +161,13 @@ public enum CoachStage: Equatable, Sendable {
     /// so the count is shown: from a warm first run on, and over a
     /// review's loop. Not the day's cold run, a scale's run from memory,
     /// a review's run through or its run once more, each judged on its
-    /// own, nor a step that takes no more.
+    /// own, nor a scale played freely or a step that takes no more.
     public var countsCleanInARow: Bool {
         switch self {
         case .firstRun(.warm), .counting, .loopingTheSlip: true
-        case .firstRun(.cold), .scaleFromMemory, .runThrough, .awaitingOnceMore, .done: false
+        case .firstRun(.cold), .scaleFromMemory, .freePlay, .runThrough, .awaitingOnceMore,
+            .done:
+            false
         }
     }
 
@@ -155,13 +175,14 @@ public enum CoachStage: Equatable, Sendable {
     /// marks it decides: the step's own while its runs are marked, any
     /// run's in a review's loop over where it slipped, as a listener
     /// hears it once more. Nil where no run is marked: under a question,
-    /// once the step takes no more, and on a scale's run from memory,
-    /// whose own the scale's page says.
+    /// played freely, once the step takes no more, and on a scale's run
+    /// from memory, whose own the scale's page says.
     public func cleanMeans(of step: PracticeStep) -> String? {
         switch self {
         case .firstRun, .counting, .runThrough(.run), .awaitingOnceMore: step.cleanMeans
         case .loopingTheSlip: PracticeStep.cleanMeansOfAnyRun
-        case .scaleFromMemory, .runThrough(.ifItKeptGoing), .runThrough(.whereItSlipped), .done:
+        case .scaleFromMemory, .freePlay, .runThrough(.ifItKeptGoing),
+            .runThrough(.whereItSlipped), .done:
             nil
         }
     }
@@ -173,8 +194,8 @@ extension CoachStage {
     /// judged on its own ("Cold run: clean."), and where it goes toward
     /// the clean in a row, the count it leaves, `cleanInARow` of
     /// `target`, as the dots read it ("Clean: 3 clean in a row, 2 to
-    /// go."). Nil where no run is marked: under a question, and once the
-    /// step takes no more.
+    /// go."). Nil where no run is marked: under a question, played
+    /// freely, and once the step takes no more.
     public func markSaid(_ rep: Rep, leaving cleanInARow: Int, of target: Int) -> String? {
         // The button's word: a run not clean is a miss.
         let mark = rep == .clean ? "clean" : "miss"
@@ -186,7 +207,7 @@ extension CoachStage {
         case .runThrough(.run): "Run through: \(mark)."
         case .awaitingOnceMore: "Once more: \(mark)."
         case .counting, .loopingTheSlip: "\(rep == .clean ? "Clean" : "Miss"): \(count)."
-        case .runThrough(.ifItKeptGoing), .runThrough(.whereItSlipped), .done: nil
+        case .freePlay, .runThrough(.ifItKeptGoing), .runThrough(.whereItSlipped), .done: nil
         }
     }
 }
@@ -203,7 +224,9 @@ public enum MarkKeys: Equatable, Sendable {
     /// Delete skips saying where a missed run slipped; Return does
     /// nothing, as a part is chosen by its name.
     case skipSayingWhere
-    /// Neither does anything: the step takes no more runs.
+    /// Neither does anything: the step takes no more runs, as once its
+    /// one run is played, or a scale played freely after its run from
+    /// memory.
     case nothingLeft
 
     /// Whether they answer a question about a run, rather than mark one.

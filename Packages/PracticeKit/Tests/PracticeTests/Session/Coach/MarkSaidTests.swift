@@ -44,7 +44,7 @@ struct MarkSaidTests {
 
     @Test(arguments: [
         CoachStage.runThrough(.ifItKeptGoing), .runThrough(.whereItSlipped(among: [bridge])),
-        .done(.coldRunAlone), .done(.reviewed(.cleanThrough)),
+        .done(.coldRunAlone), .done(.reviewed(.cleanThrough)), .freePlay,
     ])
     func noRunMarkedSaysNothing(stage: CoachStage) {
         // Act

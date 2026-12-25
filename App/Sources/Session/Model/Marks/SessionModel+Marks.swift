@@ -54,17 +54,19 @@ extension SessionModel {
     }
 
     /// Records a rep in the current step; nothing while paused or ended,
-    /// in a count-in, on a step that counts none, or on a song that can't
-    /// play.
+    /// in a count-in, on a step that counts none or takes no more, as a
+    /// scale played freely, or on a song that can't play.
     private func mark(_ rep: Rep) {
         guard !stepSongBlocksRuns else { return }
         if markFromMemory(rep) { return }
+        // A scale played freely, after its run from memory, takes none.
+        let marked = coachStage
+        guard marked.keys == .markARun else { return }
         // Refused (paused, or in the count-in, and pressed by a pedal,
         // say), a run leaves what was played since the last for the next
         // to cover.
         let countIn = stepCountIn
         guard run.canRecordRep(countIn: countIn) else { return }
-        let marked = coachStage
         let step = record.orderedSteps[run.index]
         let played = takePlayed(forRun: rep)
         let recorded: RepCoach.Recorded

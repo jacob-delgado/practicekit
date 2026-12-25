@@ -127,15 +127,18 @@ model holds and replaces (`QuestionGate`).
   `SidebarGivesWay` keeps one. Tests: `SidebarHoldTests`.
 - **The coach panel's stage** (`Session/Coach/CoachStage.swift`): where
   the step's coach is, derived from the session run (its step's run
-  through and rep coach) and whether the step's scale awaits a run from
-  memory: `scaleFromMemory`, `runThrough(...)` waiting on the run or an
+  through and rep coach) and what the step's scale awaits
+  (`ScaleAwaits`: its run from memory, free play after it, or runs in a
+  row): `scaleFromMemory`, `freePlay` (a review's minute or a recall's
+  phrases, nothing counted), `runThrough(...)` waiting on the run or an
   answer, `firstRun(cold | warm)`, `counting`, `loopingTheSlip` (after
   the run through, or after a missed run once more), `awaitingOnceMore`
   and `done` (the cold run alone, or a review clean through or once
   more), so a reader switches over the stage alone. It says what Return and Delete do there
   (`MarkKeys`: mark a run, answer Kept Going or Stopped, skip saying
-  where, or nothing left), whether help is offered, and what counts as
-  clean above the marks (`cleanMeans(of:)`). The app's
+  where, or nothing left), whether help is offered, what counts as
+  clean above the marks (`cleanMeans(of:)`), and what VoiceOver hears
+  as a run is marked (`markSaid`). The app's
   `SessionModel.coachStage` builds it; `CoachView` switches over it,
   `CoachMarkRow` says its clean, and `record`, `canMark` and
   `markTitle` read its keys. Tests: `CoachStageTests`.

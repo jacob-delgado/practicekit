@@ -393,6 +393,17 @@ final class ScaleModel {
 /// Runs from memory: the check before the step's work, and the review's
 /// first run, then its minute.
 extension ScaleModel {
+    /// What the next Clean or Miss does, for the session's coach: judge
+    /// the run from memory awaited; nothing, in the review's minute or a
+    /// recall's phrases after it, played freely; else count the run.
+    var coachAwaits: CoachStage.ScaleAwaits {
+        switch mode {
+        case .checking, .review(_, _, nil): .runFromMemory
+        case .review: .freePlay
+        case .learning, .passed, .pathDone, .failed: .runsInARow
+        }
+    }
+
     /// Judges the run from memory awaited: the check's, which then gives
     /// way to the step's work, or the review's first.
     func recordColdRun(_ rep: Rep, at date: Date = .now) {
