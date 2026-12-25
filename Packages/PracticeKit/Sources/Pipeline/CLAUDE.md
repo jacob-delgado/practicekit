@@ -240,7 +240,10 @@ The rules at the top are import's; export writes into each song's
   a picture is left out of the song's mixes, which play the same, and
   the end says so (`SongExporter.Made.coverLeftOut`,
   `ExportReport.notes`), as something to know, not a song that failed:
-  Export Again wouldn't bring it (`ExportCoverTests`).
+  Export Again wouldn't bring it. Only an MP3's and an M4A's mixes
+  carry a cover; FLAC and WAV carry no tags, so nothing is left out of
+  them, or said (`MixTags.carriesCover`; `ExportCoverTests`,
+  `ExportCoverLeftOutTests`).
 - **A failure names its cause.** `ExportFailure` says a full disk, a
   folder that can't be written in, a song gone or a mixes folder that
   can't be read apart, each with what to do, from whatever Core Audio or
