@@ -112,29 +112,28 @@ struct BarDisplay: View {
         }
     }
 
-    /// The step's count of clean in a row, where a run marked goes
-    /// toward it (``CoachStage/countsCleanInARow``), as the coach shows
-    /// it: "0 clean" after a clean cold run read as the Clean not taken,
-    /// so it says "0 of 5" over "in a row", which VoiceOver hears as the
-    /// dots say it. Before the day's cold run is marked, the cold run in
-    /// its place, as "0 of 5" read as the cold run one of the five; where
-    /// a run goes toward no count, or while the step's song can't play and
-    /// Return takes none, nothing, and nothing said. Paused, the count
-    /// stays, as the runs go on from it. Its place stays as wide either
-    /// way, so the bar holds still as the step's stage changes.
+    /// The step's count of clean in a row, wherever the coach shows it
+    /// (``SessionModel/showsCleanInARow``): "0 clean" after a clean cold
+    /// run read as the Clean not taken, so it says "0 of 5" over "in a
+    /// row", which VoiceOver hears as the dots say it. Before the day's
+    /// cold run is marked, the cold run in its place, as "0 of 5" read as
+    /// the cold run one of the five, while the coach asks for it; where a
+    /// run goes toward no count, or the step asks for no runs as its song
+    /// can't play (``SessionModel/asksForRuns``), nothing, and nothing
+    /// said. Paused, the count stays, as the runs go on from it. Its place
+    /// stays as wide either way, so the bar holds still as the step's
+    /// stage changes.
     @ViewBuilder
     private func count(_ session: SessionModel) -> some View {
-        let stage = session.coachStage
-        let takesRuns = !session.stepSongBlocksRuns
         let inARow = Figure(
             value: "\(session.streak) of \(session.coach.target)", unit: "in a row",
             spoken: GateCoach.count(clean: session.streak, of: session.coach.target))
-        if stage.countsCleanInARow, takesRuns {
+        if session.showsCleanInARow {
             inARow
         } else {
             ZStack {
                 inARow.hidden().accessibilityHidden(true)
-                if stage == .firstRun(.cold), takesRuns {
+                if session.asksForRuns, session.coachStage == .firstRun(.cold) {
                     Figure(value: "Cold", unit: "run", spoken: "Cold run")
                 }
             }

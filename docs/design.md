@@ -288,9 +288,11 @@ Two strips stay visible on every screen, and the bar holds the click:
    step once its run is marked, a scale's run from memory, a review's run
    through, its run once more, and a review that takes no more), the
    count's place shows nothing and VoiceOver hears none, as the coach
-   shows no dots there; and so while the step's song can't play, when
-   Return takes no runs, nor the cold run's place, until it can or plays
-   with the click. Paused, the count stays, as the runs go on from it.
+   shows no dots there. While the step's song can't play, Return takes
+   no runs, so neither the bar nor the coach asks for one: the count's
+   place shows nothing, not "Cold run" either, as the coach shows no
+   dots and no prompt to play, until the song can play or plays with
+   the click. Paused, the count stays, as the runs go on from it.
    The place keeps its width, so the bar holds still as the step's stage
    changes. The key reads as the Key control says it:
    the key heard, or with the recording's key unknown "Original", "Up 2"
@@ -1229,9 +1231,10 @@ shift every later layer; tempo and length lock once a loop exists.
   shows the count only where the coach does, where a run marked goes
   toward the clean in a row, and nothing where it goes toward none: a Cold
   run step once its run is marked, a scale's run from memory, a review's
-  run through and its run once more, and a review that takes no more;
-  nor while the step's song can't play, which takes no runs (*Player
-  and session bar*, above). A chime marks the end of a timed step;
+  run through and its run once more, and a review that takes no more.
+  While the step's song can't play, which takes no runs, neither shows
+  a count or asks for a run (*Player and session bar*, above, and
+  *Coach per step*). A chime marks the end of a timed step;
   nothing advances without the user.
   Tune is never paced, so never over its time, in Progress or the coach.
 - **The session belongs to the window**, not its screen: while it runs, its
@@ -1342,6 +1345,13 @@ shift every later layer; tempo and length lock once a loop exists.
 | Chord changes | Clean changes in a row |
 | Tune | The six strings and their state |
 | Break | Off the guitar; cards are ready |
+
+While the step's song can't play (the song or its tracks gone, or the
+player couldn't open it), Return takes no runs, so the coach asks for
+none: no cold run or first run, no run through or run once more, and
+no dots, the song's page saying what to do instead. The bar shows the
+same, by the same rule. What was played before it stays: how the cold
+run went, what it was played at.
 
 The cold run is the day's first play of a song: what stuck from the last
 day, which is what a teacher reads it for. The coach asks for it by the

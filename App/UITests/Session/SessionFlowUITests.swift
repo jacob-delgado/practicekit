@@ -263,11 +263,12 @@ final class SessionFlowUITests: UITestCase {
         app.menuItems["Pedal: Clean"].click()
         app.outlines["Songs"].staticTexts["Today"].click()
 
-        // Assert: the cold run is still to come, so nothing was recorded
-        XCTAssertTrue(
-            app.staticTexts[
-                "Cold run first: play Song Unreadable once, before practicing it. A miss is normal: it shows what to work on today."
-            ].appears(within: 10))
+        // Assert: back on the step, nothing was recorded, which would
+        // say how the cold run went
+        XCTAssertTrue(app.groups["Steps"].appears(within: 10))
+        let said = NSPredicate(
+            format: "label BEGINSWITH %@ OR value BEGINSWITH %@", "Cold run: ", "Cold run: ")
+        XCTAssertTrue(app.staticTexts.matching(said).firstMatch.staysAway(for: 1))
     }
 
     /// A double-click on Skip This Step, on the step before the last,

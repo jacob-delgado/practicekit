@@ -17,26 +17,10 @@ struct RunThroughCoach: View {
     var body: some View {
         switch wait {
         case .run:
-            Text(model.runThroughPrompt).fixedSize(horizontal: false, vertical: true)
-            // One button sets the run up: a part is looped as it sets the
-            // tempo, not by a second button beside it.
-            if let player {
-                if model.review?.kind == .review {
-                    FullSpeedGuitarOff(player: player, part: model.reviewPart) {
-                        model.setUpForTheTest(on: $0, looping: $1)
-                    }
-                } else if let part = model.reviewPart {
-                    LoopPart(player: player, part: part, bpm: model.runThroughLeftOff?.bpm) {
-                        model.forgetPlayed(on: $0)
-                    }
-                } else if let leftOff = model.runThroughLeftOff {
-                    LeftOffTempo(player: player, bpm: leftOff.bpm, why: leftOff.why) {
-                        model.forgetPlayed(on: $0)
-                    }
-                }
-            }
-            if let warning = model.wholeRunLoopWarning {
-                ClearTheLoop(warning: warning, player: player)
+            // Nothing asked of a song that can't play: its page says what
+            // to do instead.
+            if model.asksForRuns {
+                runAsked
             }
         case .ifItKeptGoing:
             if let line = model.stepFirstRunLine { Text(line) }
@@ -73,6 +57,32 @@ struct RunThroughCoach: View {
                 KeyCap(symbol: "⌫", key: "Delete")
             }
             .disabled(!model.canMark(.miss))
+        }
+    }
+
+    /// The run through asked for, and the one button that sets it up.
+    @ViewBuilder
+    private var runAsked: some View {
+        Text(model.runThroughPrompt).fixedSize(horizontal: false, vertical: true)
+        // One button sets the run up: a part is looped as it sets the
+        // tempo, not by a second button beside it.
+        if let player {
+            if model.review?.kind == .review {
+                FullSpeedGuitarOff(player: player, part: model.reviewPart) {
+                    model.setUpForTheTest(on: $0, looping: $1)
+                }
+            } else if let part = model.reviewPart {
+                LoopPart(player: player, part: part, bpm: model.runThroughLeftOff?.bpm) {
+                    model.forgetPlayed(on: $0)
+                }
+            } else if let leftOff = model.runThroughLeftOff {
+                LeftOffTempo(player: player, bpm: leftOff.bpm, why: leftOff.why) {
+                    model.forgetPlayed(on: $0)
+                }
+            }
+        }
+        if let warning = model.wholeRunLoopWarning {
+            ClearTheLoop(warning: warning, player: player)
         }
     }
 }
