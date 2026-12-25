@@ -1,4 +1,5 @@
 import Foundation
+import Library
 import Pipeline
 import Testing
 
@@ -35,7 +36,8 @@ struct ImportSpaceTests {
         let space = ImportSpace(
             songs: given.songs * Self.megabyte, separator: separator,
             measured: given.free.map {
-                ImportSpace.Measured(free: $0 * Self.megabyte, separatorToCome: separator)
+                ImportSpace.Measured(
+                    free: $0 * Self.megabyte, separatorToCome: separator, on: .startup)
             })
 
         // Act
@@ -50,10 +52,11 @@ struct ImportSpaceTests {
         let size = { (megabytes: Int64) in (megabytes * Self.megabyte).formatted(.fileSize) }
         let withTheSeparator = ImportSpace(
             songs: 300 * Self.megabyte, separator: 673 * Self.megabyte,
-            measured: .init(free: 800 * Self.megabyte, separatorToCome: 673 * Self.megabyte))
+            measured: .init(
+                free: 800 * Self.megabyte, separatorToCome: 673 * Self.megabyte, on: .startup))
         let songsAlone = ImportSpace(
             songs: 1_200 * Self.megabyte, separator: 0,
-            measured: .init(free: 800 * Self.megabyte, separatorToCome: 0))
+            measured: .init(free: 800 * Self.megabyte, separatorToCome: 0, on: .startup))
 
         // Act
         let said = (withTheSeparator.shortage, songsAlone.shortage)
@@ -61,11 +64,45 @@ struct ImportSpaceTests {
         // Assert
         #expect(
             said.0
-                == "These songs need about \(size(300)), and the instrument separator's download \(size(673)) more, but only \(size(800)) is free on your library's disk. Free up some space on it, or import fewer songs at a time."
+                == "These songs need about \(size(300)), and the instrument separator's download \(size(673)) more, but only \(size(800)) is free on this Mac. Move files you don't need to the Trash and empty the Trash, or import fewer songs at a time."
         )
         #expect(
             said.1
-                == "These songs need about \(size(1_200)), but only \(size(800)) is free on your library's disk. Free up some space on it, or import fewer songs at a time."
+                == "These songs need about \(size(1_200)), but only \(size(800)) is free on this Mac. Move files you don't need to the Trash and empty the Trash, or import fewer songs at a time."
+        )
+    }
+
+    /// A shortage names the disk it is on, as the button beside it opens
+    /// it, and says what frees space there: files put in the Trash free
+    /// none until it is emptied. A disk that won't say which it is is
+    /// the library's.
+    @Test(
+        arguments: [
+            (
+                LibraryLocation.Disk.other(
+                    named: "Music Drive", at: URL(filePath: "/Volumes/Music Drive")),
+                "on “Music Drive”, where your library is. Move files you don't need from it to the Trash and empty the Trash"
+            ),
+            (.startup, "on this Mac. Move files you don't need to the Trash and empty the Trash"),
+            (
+                nil,
+                "on your library's disk. Move files you don't need from it to the Trash and empty the Trash"
+            ),
+        ] as [(LibraryLocation.Disk?, String)])
+    func aShortageNamesItsDiskAndSaysToEmptyTheTrash(disk: LibraryLocation.Disk?, said: String) {
+        // Arrange
+        let space = ImportSpace(
+            songs: 1_200 * Self.megabyte, separator: 0,
+            measured: .init(free: 800 * Self.megabyte, separatorToCome: 0, on: disk))
+
+        // Act
+        let shortage = space.shortage
+
+        // Assert
+        let free = (800 * Self.megabyte).formatted(.fileSize)
+        #expect(
+            shortage
+                == "These songs need about \((1_200 * Self.megabyte).formatted(.fileSize)), but only \(free) is free \(said), or import fewer songs at a time."
         )
     }
 
@@ -77,7 +114,8 @@ struct ImportSpaceTests {
         // Arrange: 1.5 GB free with all 673 MB to come, 1.2 GB of songs
         let space = ImportSpace(
             songs: 1_200 * Self.megabyte, separator: stillToCome * Self.megabyte,
-            measured: .init(free: 1_500 * Self.megabyte, separatorToCome: 673 * Self.megabyte))
+            measured: .init(
+                free: 1_500 * Self.megabyte, separatorToCome: 673 * Self.megabyte, on: .startup))
 
         // Act
         let shortage = try #require(space.shortage)

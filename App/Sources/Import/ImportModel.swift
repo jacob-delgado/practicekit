@@ -207,8 +207,10 @@ final class ImportModel {
 
     /// The space free on the library's disk, as last measured: when the
     /// Import screen shows and after each song, not on every redraw of a
-    /// progress bar, with the separator's download still to come then.
-    /// Nil until measured, or when the disk won't say.
+    /// progress bar, with the separator's download still to come then,
+    /// and the disk, read with it as one, so a shortage and its button
+    /// never name different disks. Nil until measured, or when the disk
+    /// won't say.
     private(set) var freeSpace: ImportSpace.Measured?
     /// Whether the separator's download comes onto the library's disk, so
     /// its space counts there: most libraries are on the Mac itself, as
@@ -217,7 +219,7 @@ final class ImportModel {
     /// The disk the library is on, as last measured with the space free:
     /// where a shortage's button frees space. Nil until measured, or when
     /// the disk won't say.
-    private(set) var libraryDisk: LibraryLocation.Disk?
+    var libraryDisk: LibraryLocation.Disk? { freeSpace?.disk }
 
     /// Finds whether the library's disk has a Trash, off the main actor,
     /// once for the window: SwiftUI makes and drops models as views are
@@ -233,10 +235,11 @@ final class ImportModel {
         if let folder = separation.folder {
             separatorDownloadsOntoTheLibraryDisk = await library.isOnTheDisk(of: folder)
         }
-        freeSpace = await library.freeBytes().map {
-            ImportSpace.Measured(free: $0, separatorToCome: separatorToCome)
+        let free = await library.freeBytes()
+        let disk = await library.disk()
+        freeSpace = free.map {
+            ImportSpace.Measured(free: $0, separatorToCome: separatorToCome, on: disk)
         }
-        libraryDisk = await library.disk()
     }
 
     /// The bytes of the separator's download still to come onto the
@@ -356,9 +359,8 @@ extension ImportModel {
             library: library, notifier: PreviewNotifier(isAllowed: notificationsAllowed))
         model.notificationsBlocked = !notificationsAllowed
         model.freeSpace = free.map {
-            ImportSpace.Measured(free: $0, separatorToCome: model.separatorToCome)
+            ImportSpace.Measured(free: $0, separatorToCome: model.separatorToCome, on: disk)
         }
-        model.libraryDisk = disk
         for item in queue.items where item.status.isImported {
             model.previews[item.id] = .preview(
                 peaks: Dictionary(
