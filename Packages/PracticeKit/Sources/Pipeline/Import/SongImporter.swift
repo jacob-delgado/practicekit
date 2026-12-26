@@ -301,12 +301,11 @@ public struct SongImporter: Sendable {
     /// on (`held`), went as it was imported. The working folder is
     /// cleared however it went: a new song begun whose folder never moved
     /// in is forgotten then. A song's tracks are replaced in its turn
-    /// (``SongSaves``), the working folder cleared in it too, as it
-    /// may note the song's mixes put aside, which the next replacement
-    /// puts aside again.
-    /// Saves `stems` at `place`, in the song's turn (`SongSaves`), if it
-    /// has one, and tells `reports` so only then: until its turn comes,
-    /// nothing of the song has changed, and Stop stops it.
+    /// (``SongSaves``), the working folder made and cleared in it too, as
+    /// it may note the song's mixes put aside, which the next replacement
+    /// puts aside again. `reports` is told the import is saving only once
+    /// its turn comes: until then nothing of the song has changed, and
+    /// Stop stops it.
     private func save(
         _ stems: [Stem: AudioSamples], of recording: Recording, at place: SongPlace,
         held: HeldPlaces, telling reports: SaveReports
@@ -462,9 +461,6 @@ extension SongImporter {
     }
 }
 
-/// What an import found of a song's recording, which goes with its
-/// tracks: its length, its tempo and tuning, its tags and its cover art,
-/// if it has any.
 /// What an import tells as it saves: its stage, once its turn comes, and
 /// each track as it is written.
 private struct SaveReports {
@@ -472,6 +468,9 @@ private struct SaveReports {
     let stemSaved: @Sendable (Stem) -> Void
 }
 
+/// What an import found of a song's recording, which goes with its
+/// tracks: its length, its tempo and tuning, its tags and its cover art,
+/// if it has any.
 private struct Recording {
     let seconds: Double
     let findings: ImportFindings
