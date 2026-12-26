@@ -2102,7 +2102,13 @@ suggestion the user takes is recorded.
   count by what is left ("3 clean in a row, 2 to go"; "5 clean in a row
   to go" at none yet), since "3 of 5 clean" reads as three good runs out
   of five; VoiceOver reads the same. A passed part says the day it
-  passed ("Passed today", "Passed Dec 1").
+  passed ("Passed today", "Passed Dec 1"). As Clean or Miss is marked
+  on the gate, VoiceOver hears the gate's count, as the page shows it,
+  never the session coach's, which counts a slower run the gate holds:
+  "Clean: 3 clean in a row, 2 to go.", "Miss: 5 clean in a row to go.",
+  why a slower run held it, as the step says it, or "Clean. Passed: 5
+  clean in a row." with the part now played ("Now: Up and down, two
+  notes per click at 60 BPM.") or the scale passed.
   The click moves to the part's tempo. *I Know This One* marks the whole
   scale passed for a player who can play it already, and *Undo* (or
   Edit › Undo) puts it back as it was, while the step shows (its help

@@ -135,4 +135,31 @@ struct GateCoachTests {
         // Assert
         #expect(line == said)
     }
+
+    /// What VoiceOver hears as a run is marked on a scale's gate: the
+    /// count as the scale's page shows it after the run, never the
+    /// session coach's, which counts a slower run the gate holds.
+    @Test(arguments: [
+        ([Rep](), Rep.clean, 80, "Clean: 1 clean in a row, 4 to go."),
+        ([.clean, .clean], .miss, 80, "Miss: 5 clean in a row to go."),
+        (
+            [.clean, .clean], .clean, 70,
+            "Clean at 70 BPM: under 80, so it doesn't count. Your 2 in a row stand."
+        ),
+        ([.clean, .clean, .clean, .clean], .clean, 80, "Clean. Passed: 5 clean in a row."),
+    ])
+    func aMarkOnTheGateSaysTheCountItsPageShows(
+        before: [Rep], rep: Rep, bpm: Int, said: String
+    ) {
+        // Arrange
+        var coach = GateCoach(gate: Self.scale, passed: [])
+        for earlier in before { coach.record(earlier, tempoBPM: 80) }
+
+        // Act
+        let counted = coach.record(rep, tempoBPM: bpm)
+        let words = counted.map { coach.markSaid($0, atBPM: bpm) }
+
+        // Assert
+        #expect(words == said)
+    }
 }

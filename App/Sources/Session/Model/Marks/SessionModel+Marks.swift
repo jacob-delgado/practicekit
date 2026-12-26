@@ -97,13 +97,14 @@ extension SessionModel {
                 covering: played.coverage,
                 over: played.covering.loop, in: step, at: date)
         }
-        if run.step.kind == .scale { stepScales?.record(rep, tempoBPM: tempo, at: date) }
+        let gateSaid =
+            run.step.kind == .scale ? stepScales?.record(rep, tempoBPM: tempo, at: date) : nil
         // Only a step that plays the song has a first run.
         if recorded.wasFirstRun { noteFirstRun(played: played, at: tempo, on: date) }
         // Before it's said: a pass says where it leaves the tempo.
         if rep == .clean, run.coach.hasPassed { noteLadder() }
         Self.announce(
-            markSaid(rep, in: marked, recorded: recorded, keyBack: keyBack))
+            markSaid(rep, in: marked, recorded: recorded, gateSaid: gateSaid, keyBack: keyBack))
         keepReviewRun(recorded.run)
         if recorded.broughtHelp { noteHelpShown() }
     }

@@ -89,6 +89,22 @@ extension GateCoach {
     }
 }
 
+extension GateCoach {
+    /// What VoiceOver hears as a run played at `bpm` (nil with the click
+    /// off) is marked, by what it did to the count (`counted`), as the
+    /// scale's page shows the count after it: "Clean: 3 clean in a row, 2
+    /// to go.", "Miss: 5 clean in a row to go.", the part passed, or why
+    /// a slower clean run held the count (``held(atBPM:underBPM:standing:)``).
+    public func markSaid(_ counted: Counted, atBPM bpm: Int?) -> String {
+        switch counted {
+        case .counted: "Clean: \(Self.count(clean: streak, of: target))."
+        case .passed: "Clean. Passed: \(target) clean in a row."
+        case .held(let slowestBPM): Self.held(atBPM: bpm, underBPM: slowestBPM, standing: streak)
+        case .startedAgain: "Miss: \(Self.count(clean: 0, of: target))."
+        }
+    }
+}
+
 extension GatePart {
     /// The slowest click a clean run of this part counts at; nil when any
     /// tempo does. A mode's shape is played at 80 and at 60, so 60.
