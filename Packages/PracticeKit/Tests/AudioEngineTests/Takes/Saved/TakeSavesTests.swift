@@ -52,6 +52,7 @@ struct TakeSavesTests {
     @Test func aSaveHeldPastTheLimitIsNotWaitedForBeyondIt() async throws {
         // Arrange: a save that ends only once let go
         let (goAhead, letGo) = AsyncStream<Void>.makeStream()
+        defer { letGo.finish() }
         let saving = TakeSaves.save(recordedBy: UUID()) { () async -> String? in
             for await _ in goAhead { break }
             return nil
@@ -76,6 +77,7 @@ struct TakeSavesTests {
         // Arrange: one save held until let go, another done
         let (held, done) = (UUID(), UUID())
         let (goAhead, letGo) = AsyncStream<Void>.makeStream()
+        defer { letGo.finish() }
         let holding = TakeSaves.save(as: held, recordedBy: UUID()) { () async -> String? in
             for await _ in goAhead { break }
             return nil
@@ -143,6 +145,7 @@ struct TakeSavesTests {
         let sam = RemovedPeoplesTakes.Removed(id: UUID(), name: "Sam", removedAt: .now)
         _ = try removed.add(sam)
         let (goAhead, letGo) = AsyncStream<Void>.makeStream()
+        defer { letGo.finish() }
         let holding = TakeSaves.save(recordedBy: sam.id) {
             for await _ in goAhead { break }
             return try TakeFiles.save(
@@ -175,6 +178,7 @@ struct TakeSavesTests {
         let sam = RemovedPeoplesTakes.Removed(id: UUID(), name: "Sam", removedAt: .now)
         _ = try removed.add(sam)
         let (goAhead, letGo) = AsyncStream<Void>.makeStream()
+        defer { letGo.finish() }
         let alexs = TakeSaves.save(recordedBy: UUID()) { () async -> String? in
             for await _ in goAhead { break }
             return nil
