@@ -20,7 +20,7 @@ extension SessionModel {
         guard run.canRecordRep(countIn: stepCountIn) else { return true }
         stepScales?.recordColdRun(rep)
         if case .scaleFromMemory = run.step.step { keepRecall(rep) }
-        Self.announce(CoachStage.scaleFromMemory.markSaid(rep, leaving: 0, of: coach.target))
+        Self.announce(CoachStage.scaleFromMemory.markSaid(rep, count: .notCounted))
         return true
     }
 

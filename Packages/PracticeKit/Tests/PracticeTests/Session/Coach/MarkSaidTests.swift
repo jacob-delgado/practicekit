@@ -1,3 +1,4 @@
+import Foundation
 import Practice
 import PracticeVocabulary
 import Testing
@@ -16,7 +17,7 @@ struct MarkSaidTests {
     ])
     func aRunJudgedOnItsOwnIsSaidByWhatItWas(stage: CoachStage, rep: Rep, said: String) {
         // Act
-        let words = stage.markSaid(rep, leaving: 0, of: 5)
+        let words = stage.markSaid(rep, count: .notCounted)
 
         // Assert: no count, which the run isn't one of
         #expect(words == said)
@@ -36,7 +37,7 @@ struct MarkSaidTests {
         stage: CoachStage, rep: Rep, cleanInARow: Int, said: String
     ) {
         // Act
-        let words = stage.markSaid(rep, leaving: cleanInARow, of: 5)
+        let words = stage.markSaid(rep, count: .inARow(cleanInARow, of: 5))
 
         // Assert
         #expect(words == said)
@@ -48,9 +49,54 @@ struct MarkSaidTests {
     ])
     func noRunMarkedSaysNothing(stage: CoachStage) {
         // Act
-        let words = stage.markSaid(.clean, leaving: 0, of: 5)
+        let words = stage.markSaid(.clean, count: .notCounted)
 
         // Assert
         #expect(words == nil)
+    }
+
+    /// A review stopped in the bridge, its run through rated, looped
+    /// clean `clean` times.
+    private static func reviewLooped(clean: Int) throws -> SessionRun {
+        var run = SessionRun(
+            plan: try PlanDraft(suggested: [PlannedStep(.review, minutes: 5)]).approve(),
+            at: Date(timeIntervalSinceReferenceDate: 1_000))
+        let played = RunThrough.Played(.song(parts: [bridge]), atFullSpeed: 92)
+        try run.record(.miss, runningThrough: played, countIn: .notUnderWay)
+        try run.answerRunThrough(.stopped)
+        try run.runThroughSlipped(in: bridge)
+        for _ in 0..<clean { try run.record(.clean, countIn: .notUnderWay) }
+        return run
+    }
+
+    @Test func aCleanOnAReviewsLoopSaysTheCountItMade() throws {
+        // Arrange: looped clean once, of the 3 that hold it
+        var run = try Self.reviewLooped(clean: 1)
+        let marked = CoachStage(of: run, scale: .runsInARow)
+
+        // Act
+        let recorded = try run.record(.clean, countIn: .notUnderWay)
+        let words = marked.markSaid(.clean, count: run.coach.count(after: recorded))
+
+        // Assert
+        #expect(words == "Clean: 2 clean in a row, 1 to go.")
+    }
+
+    /// The clean that holds the loop moves the coach on to the run once
+    /// more, whose line says the count and what comes next: the mark is
+    /// said alone, never the count the next stage starts from.
+    @Test func theCleanThatHoldsAReviewsLoopLeavesTheCountToTheRunOnceMoresLine() throws {
+        // Arrange: looped clean twice
+        var run = try Self.reviewLooped(clean: 2)
+        let marked = CoachStage(of: run, scale: .runsInARow)
+
+        // Act: the third, which holds it
+        let recorded = try run.record(.clean, countIn: .notUnderWay)
+        let words = marked.markSaid(.clean, count: run.coach.count(after: recorded))
+
+        // Assert: not "Clean: 3 clean in a row to go."
+        #expect(run.coach.awaitsOnceMore)
+        #expect(recorded.cleanInARow == 3)
+        #expect(words == "Clean.")
     }
 }
