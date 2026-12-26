@@ -20,7 +20,7 @@ public final class MetronomePlayer {
     /// Core Audio's default of 512.
     public static let lowLatencyFrames: UInt32 = 128
 
-    private let engine = AVAudioEngine()
+    private let engine: AVAudioEngine
     private let shared: MetronomeShared
     /// The rate it renders at, for sounds made to play in it.
     public let sampleRate: Double
@@ -31,7 +31,20 @@ public final class MetronomePlayer {
 
     /// A metronome playing to `output`. Throws when the sample rate can't
     /// be played, or the engine refuses the click or can't start.
-    public init(output: PracticePlayer.Output = .speakers, sampleRate: Double = 48_000) throws {
+    public convenience init(
+        output: PracticePlayer.Output = .speakers, sampleRate: Double = 48_000
+    ) throws {
+        try self.init(engine: AVAudioEngine(), output: output, sampleRate: sampleRate)
+    }
+
+    /// A metronome on `engine`, rendering offline: for tests, which can
+    /// stop the engine as a change of sound device does.
+    package convenience init(engine: AVAudioEngine, sampleRate: Double = 48_000) throws {
+        try self.init(engine: engine, output: .offline, sampleRate: sampleRate)
+    }
+
+    private init(engine: AVAudioEngine, output: PracticePlayer.Output, sampleRate: Double) throws {
+        self.engine = engine
         guard let format = AVAudioFormat(standardFormatWithSampleRate: sampleRate, channels: 2)
         else {
             throw Failure.unsupportedFormat
@@ -120,16 +133,25 @@ public final class MetronomePlayer {
         control.isRunning = false
     }
 
-    /// The beat in the bar (from 0) of the last click, or nil when stopped.
+    /// The beat in the bar (from 0) of the last click, or nil when stopped,
+    /// or when the engine is.
     public var beat: Int? {
         let value = shared.beat.load(ordering: .relaxed)
-        return isRunning && value >= 0 ? value : nil
+        return isRendering && value >= 0 ? value : nil
     }
 
     /// Whether it is counting in, as the latest block left it: in the
     /// count-in bars it started with, up to the first beat after them
-    /// (``ClickTrack/isCountingIn``); never while stopped.
-    public var isCountingIn: Bool { isRunning && shared.countingIn.load(ordering: .relaxed) }
+    /// (``ClickTrack/isCountingIn``); never while stopped, or while the
+    /// engine is.
+    public var isCountingIn: Bool {
+        isRendering && shared.countingIn.load(ordering: .relaxed)
+    }
+
+    /// Whether blocks are rendered: clicking, its engine running. A change
+    /// of sound device stops the engine, which nothing here starts again
+    /// (#532), so what the last block published goes stale for good.
+    private var isRendering: Bool { isRunning && engine.isRunning }
 
     /// Renders `frames` of the left channel without a sound device, for tests.
     public func renderOffline(frames: Int) throws -> [Float] {
