@@ -1,3 +1,5 @@
+import PracticeVocabulary
+
 /// Where the coach of the session's step on now is, as a person sees it:
 /// what its panel shows, and what Return and Delete do there
 /// (``keys``). Worked out afresh from the run, never stored: the step's
@@ -147,7 +149,7 @@ public enum CoachStage: Equatable, Sendable {
     /// more runs and nothing is left to play, as there is nothing to help
     /// with, nor under a question, where help would read as its answers.
     /// Played freely, the person still plays, and a tense hand or pain
-    /// still has its help.
+    /// still has its help (``offersHelp(for:)``).
     public var offersHelp: Bool {
         switch self {
         case .done, .runThrough(.ifItKeptGoing), .runThrough(.whereItSlipped): false
@@ -155,6 +157,13 @@ public enum CoachStage: Equatable, Sendable {
             .loopingTheSlip, .awaitingOnceMore:
             true
         }
+    }
+
+    /// Whether the coach offers its help for `reason` here: where it
+    /// offers help at all (``offersHelp``), and played freely, only for
+    /// feeling tense, as there is no run to fix there for being stuck.
+    public func offersHelp(for reason: HelpReason) -> Bool {
+        offersHelp && (self != .freePlay || reason == .tense)
     }
 
     /// Whether a run marked here goes toward the step's clean in a row,

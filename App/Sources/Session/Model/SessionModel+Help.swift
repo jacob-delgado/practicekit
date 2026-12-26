@@ -13,8 +13,10 @@ extension SessionModel {
         return Help(reason: reason, suggestions: suggestions, taken: taken)
     }
 
-    /// The person asked for help.
+    /// The person asked for help; nothing where the coach offers none for
+    /// `reason` (``CoachStage/offersHelp(for:)``).
     func askForHelp(_ reason: HelpReason) {
+        guard coachStage.offersHelp(for: reason) else { return }
         do { try run.askForHelp(reason) } catch { return Self.nothingToDo(error) }
         noteHelpShown()
     }
