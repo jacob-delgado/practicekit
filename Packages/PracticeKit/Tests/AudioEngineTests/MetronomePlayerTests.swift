@@ -1,3 +1,4 @@
+import AVFoundation
 import AudioEngine
 import Metronome
 import Testing
@@ -64,6 +65,28 @@ struct MetronomePlayerTests {
         // Assert
         #expect(inTheCountIn)
         #expect(!metronome.isCountingIn)
+    }
+
+    /// A change of sound device stops the engine, which renders no more:
+    /// what it last published is no longer so.
+    @Test func anEngineStoppedInTheCountInCountsNothingInAndLightsNoBeat() throws {
+        // Arrange: a bar counted in at 120 BPM, its first half second played
+        let engine = AVAudioEngine()
+        let metronome = try MetronomePlayer(engine: engine)
+        var settings = MetronomeSettings()
+        settings.tempoBPM = 120
+        settings.countInBars = 1
+        metronome.settings = settings
+        metronome.start()
+        _ = try metronome.renderOffline(frames: 24_000)
+
+        // Act: the engine stops itself, as a change of sound device stops it
+        engine.stop()
+
+        // Assert
+        #expect(metronome.isRunning)
+        #expect(!metronome.isCountingIn)
+        #expect(metronome.beat == nil)
     }
 
     @Test func latencyIsOnlyReportedForADevice() throws {
