@@ -3565,7 +3565,8 @@ suggestion the user takes is recorded.
 
 - **Left:** a month calendar (dot size is minutes; today's number in a
   filled circle, as a calendar marks it; days still to come without a
-  practice mark, where an empty ring read as a day missed; lesson days marked;
+  practice mark, where an empty ring read as a day missed; lesson days marked,
+  every row as tall whatever its days' marks, so marking one moves nothing;
   *Add a lesson…*), then the **12-week block** (full and short days, a
   lesson day counting as full, a day without practice a low gray mark,
   so each differs by shape as well as color, in the system's secondary

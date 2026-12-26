@@ -198,6 +198,12 @@ private struct DayCell: View {
     /// Where the day falls against today, and what its mark says.
     private let onTheCalendar: CalendarDay
 
+    /// How tall a day's marks are, whichever it shows: as tall as the
+    /// tallest, a lesson's cap (14 points, where a day's circle alone is
+    /// 12.5), so marking a day moves no row under it, nor the caption
+    /// below them.
+    private static let marksHeight: CGFloat = 14
+
     init(
         date: Date, day: JournalDay?, isLesson: Bool, quizTaken: Bool,
         open: @escaping () -> Void, toggleLesson: @escaping () -> Void
@@ -232,6 +238,7 @@ private struct DayCell: View {
                     }
                 }
                 .font(.caption2)
+                .frame(height: Self.marksHeight)
             }
             .frame(maxWidth: .infinity, minHeight: 36)
             .contentShape(Rectangle())
