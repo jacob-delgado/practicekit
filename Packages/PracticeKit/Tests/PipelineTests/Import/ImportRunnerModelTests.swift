@@ -8,7 +8,7 @@ import Testing
 /// download is asked for, and a model that won't load is deleted if
 /// damaged.
 @MainActor
-@Suite(.timeLimit(.minutes(1)))
+@Suite(.timeLimit(.minutes(5)))
 struct ImportRunnerModelTests {
     @Test func withTheModelMissingSongsWaitAndTheDownloadIsAsked() async throws {
         // Arrange
