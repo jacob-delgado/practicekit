@@ -7,8 +7,9 @@ extension SessionModel {
     /// row cut each other off: the mark and the count it leaves, by the
     /// stage it was `marked` in, or the scale step's `gateSaid` in their
     /// place, as its page shows the count; then what the coach shows
-    /// after it, and what the mark brings: a cold run's day, Key's return
-    /// (`keyBack`), a run through's next question.
+    /// after it, and what the mark brings: a cold run's day or what its
+    /// miss is for, Key's return (`keyBack`), a run through's next
+    /// question, and help that misses brought.
     func markSaid(
         _ rep: Rep, in marked: CoachStage, recorded: RepCoach.Recorded, gateSaid: String?,
         keyBack: String?
@@ -18,8 +19,9 @@ extension SessionModel {
             gateSaid.map { [$0] } ?? [marked.markSaid(rep, count: count), lineSaid(after: count)]
         return
             (said + [
-                recorded.wasColdRun ? coldRunMilestoneSaid : nil,
+                recorded.wasColdRun ? coldRunSaid(rep) : nil,
                 recorded.run == .runThrough ? runThroughSaid(keyBack: keyBack) : keyBack,
+                recorded.broughtHelp ? help.map { "\($0.title): things to try are below." } : nil,
             ]).compactMap(\.self).joined(separator: " ")
     }
 
@@ -33,5 +35,20 @@ extension SessionModel {
         case .inTheLineShown: onceMoreAsked ?? heldPassageLine
         case .notCounted, .inARow: nil
         }
+    }
+
+    /// What the day's cold run, just marked `rep`, brings, as the coach
+    /// shows it under the run: a clean one's day toward playing the song
+    /// alone; a missed one's what a miss is for, and, where the reps
+    /// follow, what it does to those days; on a step for it alone, on to
+    /// the next.
+    private func coldRunSaid(_ rep: Rep) -> String? {
+        let alone = coachStage == .done(.coldRunAlone)
+        let brought =
+            rep == .clean
+            ? [coldRunMilestoneSaid]
+            : [FirstRunLine.missedColdRunMeans, alone ? nil : coldRunMissedLine]
+        let said = (brought + [alone ? ColdRunDone.played : nil]).compactMap(\.self)
+        return said.isEmpty ? nil : said.joined(separator: " ")
     }
 }
