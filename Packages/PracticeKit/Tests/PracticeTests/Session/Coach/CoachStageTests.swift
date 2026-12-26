@@ -50,7 +50,8 @@ struct CoachStageTests {
         var run = try run(on: .review)
         try run.record(
             .miss,
-            runningThrough: RunThrough.Played(.song(parts: [verse, bridge]), atFullSpeed: 92))
+            runningThrough: RunThrough.Played(.song(parts: [verse, bridge]), atFullSpeed: 92),
+            countIn: .notUnderWay)
         return run
     }
 
@@ -73,7 +74,7 @@ struct CoachStageTests {
         let before = Self.stage(run)
 
         // Act
-        try run.record(.miss)
+        try run.record(.miss, countIn: .notUnderWay)
 
         // Assert
         #expect(before == .firstRun(.cold))
@@ -98,7 +99,7 @@ struct CoachStageTests {
         let before = Self.stage(run)
 
         // Act
-        try run.record(.clean)
+        try run.record(.clean, countIn: .notUnderWay)
 
         // Assert
         let after = Self.stage(run)
@@ -137,7 +138,7 @@ struct CoachStageTests {
     @Test func aScalePlayedFreelyAfterItsRunFromMemoryTakesNoRuns() throws {
         // Arrange: runs counted on the step before its run from memory
         var run = try Self.run(on: .scale)
-        try run.record(.clean)
+        try run.record(.clean, countIn: .notUnderWay)
 
         // Act
         let stage = CoachStage(of: run, scale: .freePlay)
@@ -201,13 +202,13 @@ struct CoachStageTests {
         #expect(looping.keys == .markARun && looping.offersHelp)
 
         // Act: it holds
-        for _ in 1...3 { try run.record(.clean) }
+        for _ in 1...3 { try run.record(.clean, countIn: .notUnderWay) }
 
         // Assert: once more
         #expect(Self.stage(run) == .awaitingOnceMore(slippedIn: Self.bridge))
 
         // Act: once more, clean
-        try run.record(.clean)
+        try run.record(.clean, countIn: .notUnderWay)
 
         // Assert: reviewed
         let done = Self.stage(run)
@@ -220,10 +221,10 @@ struct CoachStageTests {
         var run = try Self.reviewMissed()
         try run.answerRunThrough(.stopped)
         try run.runThroughSlipped(in: Self.bridge)
-        for _ in 1...3 { try run.record(.clean) }
+        for _ in 1...3 { try run.record(.clean, countIn: .notUnderWay) }
 
         // Act
-        try run.record(.miss)
+        try run.record(.miss, countIn: .notUnderWay)
 
         // Assert: looped again, after the run once more
         #expect(Self.stage(run) == .loopingTheSlip(slippedIn: Self.bridge, after: .onceMoreMissed))
@@ -235,7 +236,8 @@ struct CoachStageTests {
 
         // Act
         try run.record(
-            .clean, runningThrough: RunThrough.Played(.song(parts: []), atFullSpeed: 92))
+            .clean, runningThrough: RunThrough.Played(.song(parts: []), atFullSpeed: 92),
+            countIn: .notUnderWay)
 
         // Assert
         #expect(Self.stage(run) == .done(.reviewed(.cleanThrough)))
@@ -244,7 +246,9 @@ struct CoachStageTests {
     @Test func aMissOverASongWithNoPartsMarkedLoopsWithNoPlaceSaid() throws {
         // Arrange
         var run = try Self.run(on: .review)
-        try run.record(.miss, runningThrough: RunThrough.Played(.song(parts: []), atFullSpeed: 92))
+        try run.record(
+            .miss, runningThrough: RunThrough.Played(.song(parts: []), atFullSpeed: 92),
+            countIn: .notUnderWay)
 
         // Act
         try run.answerRunThrough(.keptGoing)

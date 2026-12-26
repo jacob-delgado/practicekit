@@ -276,12 +276,13 @@ public struct SessionRun: Equatable, Sendable {
     /// Counts a rep in the step on now, played over `played` of the song
     /// when it says. A review's run through, marked so, played
     /// `runningThrough`, which it must say. Refused while what the run is
-    /// played to counts in (`countIn`), as none of it can have been
+    /// played to counts in (`countIn`, which every caller says, so no
+    /// way of marking a run passes over it), as none of it can have been
     /// played: a pedal pressed early marks nothing.
     @discardableResult
     public mutating func record(
         _ rep: Rep, over played: PlayedStretch? = nil, runningThrough: RunThrough.Played? = nil,
-        countIn: CountIn = .notUnderWay
+        countIn: CountIn
     ) throws(Failure) -> RepCoach.Recorded {
         guard isRunning else { throw isEnded ? .ended : .notRunning }
         guard countIn == .notUnderWay else { throw .countingIn }

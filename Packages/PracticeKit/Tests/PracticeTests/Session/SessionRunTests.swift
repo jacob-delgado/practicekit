@@ -94,7 +94,9 @@ struct SessionRunTests {
 
         // Act & Assert
         #expect(!run.canRecordRep)
-        #expect(throws: SessionRun.Failure.notRunning) { try run.record(.clean) }
+        #expect(throws: SessionRun.Failure.notRunning) {
+            try run.record(.clean, countIn: .notUnderWay)
+        }
     }
 
     @Test func anEndedSessionRefusesStepsRepsAndHelp() throws {
@@ -106,7 +108,7 @@ struct SessionRunTests {
         // Act & Assert
         #expect(!run.canGoBack && !run.canGoForward)
         #expect(throws: SessionRun.Failure.ended) { try run.go(to: 0, at: Self.start + 130) }
-        #expect(throws: SessionRun.Failure.ended) { try run.record(.clean) }
+        #expect(throws: SessionRun.Failure.ended) { try run.record(.clean, countIn: .notUnderWay) }
         #expect(throws: SessionRun.Failure.ended) { try run.askForHelp(.stuck) }
         #expect(throws: SessionRun.Failure.ended) { try run.interrupt(at: Self.start + 140) }
         #expect(run.elapsed(at: Self.start + 900) == 120)
@@ -128,7 +130,7 @@ struct SessionRunTests {
             at: Self.start)
 
         // Act & Assert
-        #expect(throws: SessionRun.Failure.noReps) { try run.record(.clean) }
+        #expect(throws: SessionRun.Failure.noReps) { try run.record(.clean, countIn: .notUnderWay) }
     }
 
     // MARK: Stopping
@@ -229,8 +231,8 @@ struct SessionRunTests {
         // Arrange: three misses on the song bring help
         var run = try Self.run()
         try run.go(to: 1, at: Self.start + 10)
-        try run.record(.clean)  // the cold run
-        for _ in 0..<3 { try run.record(.miss) }
+        try run.record(.clean, countIn: .notUnderWay)  // the cold run
+        for _ in 0..<3 { try run.record(.miss, countIn: .notUnderWay) }
         #expect(run.coach.help != .hidden)
 
         // Act: on to eyes closed and back
@@ -410,8 +412,8 @@ struct SessionRunTests {
     @Test func cleanInARowCantSpanSteps() throws {
         // Arrange: two clean on the warm-up
         var run = try Self.run()
-        try run.record(.clean)
-        try run.record(.clean)
+        try run.record(.clean, countIn: .notUnderWay)
+        try run.record(.clean, countIn: .notUnderWay)
 
         // Act: away and back
         try run.go(to: 1, at: Self.start + 10)
@@ -442,12 +444,14 @@ struct SessionRunCountTests {
         // Arrange: on the song, its cold run and three clean of it, paused
         var run = try Self.run()
         try run.go(to: 1, at: Self.start + 10)
-        for _ in 0...3 { try run.record(.clean, over: .wholeSong) }
+        for _ in 0...3 { try run.record(.clean, over: .wholeSong, countIn: .notUnderWay) }
         try run.pause(at: Self.start + 20)
 
         // Act: Clean over the chorus, by a pedal, refused; then resumed
         #expect(throws: SessionRun.Failure.notRunning) {
-            try run.record(.clean, over: .section(id: .chorus, name: "Chorus", loop: 2...4))
+            try run.record(
+                .clean, over: .section(id: .chorus, name: "Chorus", loop: 2...4),
+                countIn: .notUnderWay)
         }
         try run.resume(at: Self.start + 30)
 
@@ -459,9 +463,9 @@ struct SessionRunCountTests {
         // Arrange: on the song, its cold run, then two clean over a loop
         var run = try Self.run()
         try run.go(to: 1, at: Self.start + 10)
-        try run.record(.clean, over: .wholeSong)
+        try run.record(.clean, over: .wholeSong, countIn: .notUnderWay)
         let loop = PlayedStretch.loop(LoopedPassage(seconds: 4...8, leeway: 2))
-        for _ in 1...2 { try run.record(.clean, over: loop) }
+        for _ in 1...2 { try run.record(.clean, over: loop, countIn: .notUnderWay) }
 
         // Act
         let riff = PlayedStretch.section(id: .riff, name: "Riff", loop: 4...8)

@@ -33,7 +33,7 @@ struct SessionRunSittingTests {
             at: Self.start)
 
         // Act: the cold run in the first, then on to the second
-        let coldRun = try run.record(.miss)
+        let coldRun = try run.record(.miss, countIn: .notUnderWay)
         try run.go(to: 1, at: Self.start + 300)
 
         // Assert
@@ -54,11 +54,11 @@ struct SessionRunSittingTests {
             ]).approve(),
             at: Self.start)
         try run.go(to: 1, at: Self.start + 10)
-        let coldRun = try run.record(.miss)
+        let coldRun = try run.record(.miss, countIn: .notUnderWay)
 
         // Act: back to the first step, its first run warm
         try run.go(to: 0, at: Self.start + 300)
-        let warm = try run.record(.clean)
+        let warm = try run.record(.clean, countIn: .notUnderWay)
 
         // Assert
         #expect(coldRun.wasColdRun && !warm.wasColdRun && warm.wasFirstRun)
@@ -93,7 +93,7 @@ struct SessionRunSittingTests {
         var run = try Self.splitRun()
 
         // Act: the cold run, the changes, then the song
-        let coldRun = try run.record(.clean)
+        let coldRun = try run.record(.clean, countIn: .notUnderWay)
         try run.go(to: 2, at: Self.start + 180)
 
         // Assert
@@ -107,12 +107,12 @@ struct SessionRunSittingTests {
         let before = run.canRecordRep
 
         // Act
-        try run.record(.miss)
+        try run.record(.miss, countIn: .notUnderWay)
 
         // Assert: its one run played, Clean and Miss wait for the next step
         #expect(before)
         #expect(!run.canRecordRep)
-        #expect(throws: SessionRun.Failure.noReps) { try run.record(.clean) }
+        #expect(throws: SessionRun.Failure.noReps) { try run.record(.clean, countIn: .notUnderWay) }
     }
 
     @Test func aSongStepMovedAheadOfItsColdRunTakesTheColdRun() throws {
@@ -125,7 +125,7 @@ struct SessionRunSittingTests {
             at: Self.start)
 
         // Act
-        let coldRun = try run.record(.miss)
+        let coldRun = try run.record(.miss, countIn: .notUnderWay)
         try run.go(to: 1, at: Self.start + 240)
 
         // Assert: the cold run step has nothing left to take

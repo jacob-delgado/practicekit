@@ -46,10 +46,11 @@ struct MarkedInACountInTests {
             case .onceMore:
                 // Stopped in the bridge, which then held.
                 var run = try Self.session(of: .review)
-                try run.record(.miss, runningThrough: MarkedInACountInTests.runThrough)
+                try run.record(
+                    .miss, runningThrough: MarkedInACountInTests.runThrough, countIn: .notUnderWay)
                 try run.answerRunThrough(.stopped)
                 try run.runThroughSlipped(in: MarkedInACountInTests.bridge)
-                for _ in 1...3 { try run.record(.clean) }
+                for _ in 1...3 { try run.record(.clean, countIn: .notUnderWay) }
                 return run
             }
         }

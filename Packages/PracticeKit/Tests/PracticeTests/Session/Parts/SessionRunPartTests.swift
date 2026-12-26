@@ -23,7 +23,7 @@ struct SessionRunPartTests {
                 PlannedStep(.partMissedMost(.whole(songA)), minutes: 5),
             ]).approve(),
             at: start)
-        try run.record(.clean, over: .wholeSong)
+        try run.record(.clean, over: .wholeSong, countIn: .notUnderWay)
         try run.go(to: 1, at: start + 60)
         return run
     }
@@ -47,7 +47,7 @@ struct SessionRunPartTests {
         try run.workOn(.part(songA, Self.verse))
 
         // Act: its first run, then five clean over it
-        for _ in 0...5 { try run.record(.clean, over: Self.overTheVerse) }
+        for _ in 0...5 { try run.record(.clean, over: Self.overTheVerse, countIn: .notUnderWay) }
 
         // Assert
         #expect(run.coach.hasPassed)
@@ -57,7 +57,7 @@ struct SessionRunPartTests {
         // Arrange: the step's first run, then five clean over the whole
         // song, passing it
         var run = try Self.runOnTheMiddleStep()
-        for _ in 0...5 { try run.record(.clean, over: .wholeSong) }
+        for _ in 0...5 { try run.record(.clean, over: .wholeSong, countIn: .notUnderWay) }
 
         // Act
         try run.workOn(.part(songA, Self.verse))
@@ -77,7 +77,7 @@ struct SessionRunPartTests {
                 PlannedStep(.partMissedMost(.whole(songA)), minutes: 5)
             ]).approve(),
             at: Self.start)
-        try run.record(.miss, over: .wholeSong)
+        try run.record(.miss, over: .wholeSong, countIn: .notUnderWay)
 
         // Act
         try run.workOn(.part(songA, Self.verse))

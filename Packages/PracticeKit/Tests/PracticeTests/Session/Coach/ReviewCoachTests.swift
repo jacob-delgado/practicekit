@@ -105,12 +105,12 @@ struct ReviewCoachTests {
                 PlannedStep(.song(.whole(songA)), minutes: 5),
             ]).approve(),
             at: Self.start)
-        try run.record(.clean, runningThrough: Self.wholeSong)
+        try run.record(.clean, runningThrough: Self.wholeSong, countIn: .notUnderWay)
         let afterTheReview = run.namedFirstRunStep
 
         // Act
         try run.go(to: 1, at: Self.start + 300)
-        try run.record(.miss)
+        try run.record(.miss, countIn: .notUnderWay)
 
         // Assert
         #expect(afterTheReview == nil)
@@ -122,7 +122,9 @@ struct ReviewCoachTests {
         var run = try Self.run()
 
         // Act & Assert
-        #expect(throws: SessionRun.Failure.runThroughUnsaid) { try run.record(.miss) }
+        #expect(throws: SessionRun.Failure.runThroughUnsaid) {
+            try run.record(.miss, countIn: .notUnderWay)
+        }
         #expect(run.runThrough?.phase == .awaitingRun)
         #expect(run.coach.firstRun == nil)
     }
@@ -132,12 +134,12 @@ struct ReviewCoachTests {
         var run = try Self.run()
 
         // Act
-        try run.record(.miss, runningThrough: Self.wholeSong)
+        try run.record(.miss, runningThrough: Self.wholeSong, countIn: .notUnderWay)
 
         // Assert: Clean and Miss answer the question, marking no run
         #expect(run.runThrough?.phase == .askingIfItKeptGoing)
         #expect(!run.canRecordRep)
-        #expect(throws: SessionRun.Failure.asking) { try run.record(.clean) }
+        #expect(throws: SessionRun.Failure.asking) { try run.record(.clean, countIn: .notUnderWay) }
     }
 
     @Test func answeringRatesTheRunAndTheRepsCountAgain() throws {
@@ -146,7 +148,7 @@ struct ReviewCoachTests {
         try run.record(
             .miss,
             runningThrough: RunThrough.Played(
-                .song(parts: [Self.verse, Self.bridge]), atFullSpeed: nil))
+                .song(parts: [Self.verse, Self.bridge]), atFullSpeed: nil), countIn: .notUnderWay)
 
         // Act
         try run.answerRunThrough(.stopped)
@@ -155,7 +157,7 @@ struct ReviewCoachTests {
         // Assert
         #expect(run.runThrough?.phase == .rated(.stopped, slippedIn: Self.bridge))
         #expect(run.canRecordRep)
-        #expect(try run.record(.clean).run == .rep)
+        #expect(try run.record(.clean, countIn: .notUnderWay).run == .rep)
     }
 
     @Test func onlyAReviewStepHasARunThrough() throws {
@@ -187,7 +189,7 @@ struct ReviewCoachTests {
     @Test func aPausedSessionTakesNoAnswer() throws {
         // Arrange
         var run = try Self.run()
-        try run.record(.miss, runningThrough: Self.wholeSong)
+        try run.record(.miss, runningThrough: Self.wholeSong, countIn: .notUnderWay)
         try run.pause(at: Self.start + 60)
 
         // Act & Assert: as a paused session marks no run
