@@ -274,9 +274,9 @@ public struct SongImporter: Sendable {
         }
         // Another window's import of the same new song saves first, for
         // this one to find it (SongSaves).
-        guard case .new(let title) = place else { return try await placeAndSave() }
+        guard case .new = place else { return try await placeAndSave() }
         return try await SongSaves.shared.oneAtATime(
-            .newSong(titled: title, in: library), placeAndSave)
+            .newSong(titled: SongPlace.title(of: file), in: library), placeAndSave)
     }
 
     /// The library, and the song `id` among `known`, if any, held from now.

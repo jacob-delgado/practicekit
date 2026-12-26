@@ -13,10 +13,12 @@ import PracticeVocabulary
 ///   naming them. One at a time, each replacement's old tracks are the
 ///   ones the journal names, and the song keeps its old tracks or its
 ///   new, never neither.
-/// - A new song is placed and saved in its title's turn in its library
-///   (``Turn/newSong(titled:in:)``): two windows importing one file would
-///   each find no song of it and make two; one at a time, the second
-///   finds the first's.
+/// - A new song is placed and saved in its file's title's turn in its
+///   library (``Turn/newSong(titled:in:)``): two windows importing one
+///   file would each find no song of it and make two; one at a time, the
+///   second finds the first's. The title is the file's own, never as
+///   numbered beside another song ("Name 2"), which the library's songs
+///   decide as each import begins and may change between the two.
 ///
 /// Apart from the separation's line, which is held only while a song
 /// separates: saves wait here once it has passed on.
@@ -28,12 +30,12 @@ actor SongSaves {
     enum Turn: Hashable, Sendable {
         /// Replacing the tracks of the song `id`.
         case tracks(of: SongID)
-        /// Placing and saving a new song, `title` as the import began, in
+        /// Placing and saving a new song from a file titled `title`, in
         /// the library whose folder is at `path`.
         case newSong(titled: String, atPath: String)
 
-        /// Placing and saving a new song, `title`, in `library`: its
-        /// folder known by its path, standardized as a folder's, so one
+        /// Placing and saving a new song from a file titled `title`, in
+        /// `library`: its folder known by its path, standardized as a folder's, so one
         /// folder is one turn however its URL was made, with a slash at
         /// its end or without.
         static func newSong(titled title: String, in library: LibraryLocation) -> Turn {

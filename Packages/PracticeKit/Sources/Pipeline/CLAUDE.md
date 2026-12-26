@@ -23,9 +23,11 @@ the rules are about never leaving it half-written.
   process (`SongSaves`): two replacing its tracks
   (`Turn.tracks(of:)`), as one beside the other would delete, as the
   old, the tracks the other moved in while the journal names them; two
-  importing one new song (`Turn.newSong(titled:in:)`, its title as the
-  import began, in its library), as each would find no song of the
-  file and make one, where the second now finds the first's. The turn
+  importing one new song (`Turn.newSong(titled:in:)`, by the file's own
+  title, never as numbered beside another song, which the library may
+  change between the two starts, in its library), as each would find
+  no song of the file and make one, where the second now finds the
+  first's. The turn
   holds a replacement's working folder too, from its tracks written to
   the folder cleared: the folder may note the song's mixes it put
   aside, which the next replacement puts aside again. An import says
