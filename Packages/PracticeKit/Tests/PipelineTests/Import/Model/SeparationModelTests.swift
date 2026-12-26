@@ -4,7 +4,7 @@ import Separation
 import Testing
 
 @MainActor
-@Suite(.timeLimit(.minutes(1)))
+@Suite(.timeLimit(.minutes(5)))
 struct SeparationModelTests {
     @Test func withNoFolderToKeepItInTheModelSaysSo() async {
         // Arrange

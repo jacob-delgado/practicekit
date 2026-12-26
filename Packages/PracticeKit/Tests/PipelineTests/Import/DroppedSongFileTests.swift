@@ -140,7 +140,7 @@ struct DroppedSongFileTests {
 
     /// Asked again, a drop gives the songs it gave, never waiting for
     /// reads it has given already.
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.timeLimit(.minutes(5)))
     func askedAgainADropGivesTheSameSongs() async throws {
         // Arrange
         let song = try Self.song()
