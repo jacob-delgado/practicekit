@@ -28,4 +28,15 @@ public enum ClickStarter: Equatable, Sendable {
         case .person, .soundGivingItBack, .songLettingGo: false
         }
     }
+
+    /// Whether the speed trainer refuses a run in its count-in: outside a
+    /// session the person starts the click to play its runs to, so every
+    /// start counts one in but a sound giving the click back, which comes
+    /// after one, or the song letting it go.
+    public var countsInATrainersRun: Bool {
+        switch self {
+        case .step, .leadIn, .person: true
+        case .soundGivingItBack, .songLettingGo: false
+        }
+    }
 }
