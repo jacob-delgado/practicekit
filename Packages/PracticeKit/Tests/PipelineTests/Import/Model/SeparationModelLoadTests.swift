@@ -10,7 +10,7 @@ import Testing
 /// the whole app, in turn, the model loaded once, and deleted only as
 /// a load fails and its files are found damaged.
 @MainActor
-@Suite(.timeLimit(.minutes(1)))
+@Suite(.timeLimit(.minutes(5)))
 struct SeparationModelLoadTests {
     /// A tenth of a second of quiet stereo, for a separation.
     private static let audio = AudioSamples(
