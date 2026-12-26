@@ -2,10 +2,11 @@ import XCTest
 
 /// How the audit reads the element an issue names from XCTest's description
 /// of it, which settles most issues without looking the element up, and
-/// which display a window is measured on. The app isn't launched for
-/// those: the description and the displays' frames are all there is to
-/// read. And that the audit measures contrast at all, which takes one
-/// launch.
+/// which display a window is measured on, and how a text the audit
+/// misjudges is measured in the window's picture. The app isn't launched
+/// for those: the description, the displays' frames and the picture's
+/// pixels are all there is to read. And that the audit measures contrast
+/// at all, which takes one launch.
 final class AccessibilityAuditUITests: UITestCase {
     /// The audit fails a text too faint to read (`UITestFaintText`):
     /// contrast went unchecked on Retina screens while every audit passed,
@@ -89,6 +90,87 @@ final class AccessibilityAuditUITests: UITestCase {
 
         // Assert
         XCTAssertNil(display)
+    }
+
+    /// A window at (100, 100), 20 by 10 points drawn at 2x: every fifth
+    /// pixel `glyph`, the rest `ground`, its colors taken in turn, as a
+    /// material's dither takes them.
+    private func picture(ground: [UInt32], glyph: UInt32) -> WindowPicture {
+        let colors = (0..<800).map { index in
+            index % 5 == 0 ? glyph : ground[index % 5 % ground.count]
+        }
+        return WindowPicture(
+            colors: colors, width: 40, window: CGRect(x: 100, y: 100, width: 20, height: 10),
+            scale: 2)
+    }
+
+    /// A text's frame, its top off a whole point, as the step's countdown's
+    /// sat where the audit failed it.
+    private let offAWholePoint = CGRect(x: 105, y: 102.5, width: 10, height: 4)
+
+    /// The step's countdown as the audit failed it at a half point: its
+    /// glyphs #DFDFDF on its card's #2B2C2E, 10.5:1.
+    func testAReadableTextOffAWholePointIsLeftOut() {
+        // Arrange
+        let countdown = picture(ground: [0x2B2C2E], glyph: 0xDFDFDF)
+
+        // Act
+        let contrast = countdown.contrast(of: offAWholePoint)
+        let readsWell = countdown.readsWell(offAWholePoint)
+
+        // Assert
+        XCTAssertEqual(contrast ?? 0, 10.49, accuracy: 0.01, "the glyphs against their ground")
+        XCTAssertTrue(readsWell, "a readable text off a whole point is left out")
+    }
+
+    /// A gray too faint to read on a dark window, 1.2:1, as the canary's
+    /// (`UITestFaintText`): off a whole point, still a failure.
+    func testAFaintTextOffAWholePointIsKept() {
+        // Arrange
+        let faint = picture(ground: [0x1E1E1E], glyph: 0x2F2F2F)
+
+        // Act
+        let readsWell = faint.readsWell(offAWholePoint)
+
+        // Assert
+        XCTAssertFalse(readsWell, "a faint text off a whole point is kept")
+    }
+
+    func testATextOnAWholePointIsLeftToTheAudit() {
+        // Arrange
+        let countdown = picture(ground: [0x2B2C2E], glyph: 0xDFDFDF)
+
+        // Act
+        let readsWell = countdown.readsWell(offAWholePoint.offsetBy(dx: 0, dy: 0.5))
+
+        // Assert
+        XCTAssertFalse(readsWell, "on a whole point, the audit's verdict stands")
+    }
+
+    func testATextPastThePictureIsLeftToTheAudit() {
+        // Arrange
+        let countdown = picture(ground: [0x2B2C2E], glyph: 0xDFDFDF)
+
+        // Act
+        let readsWell = countdown.readsWell(offAWholePoint.offsetBy(dx: 10, dy: 0))
+
+        // Assert
+        XCTAssertFalse(readsWell, "a text the picture doesn't hold all of isn't measured")
+    }
+
+    /// A material dithers its ground over colors a level apart, each of
+    /// them showing more than the glyphs: the Settings window's title bar,
+    /// its title #A3A4A6, 5.9:1. The ground's colors aren't taken for the
+    /// text's.
+    func testADitheredGroundIsNotTakenForTheText() {
+        // Arrange
+        let titleBar = picture(ground: [0x28282A, 0x27282A], glyph: 0xA3A4A6)
+
+        // Act
+        let contrast = titleBar.contrast(of: offAWholePoint)
+
+        // Assert
+        XCTAssertEqual(contrast ?? 0, 5.9, accuracy: 0.05, "the glyphs against their ground")
     }
 
     func testAQuotedDescriptionNamesTheTypeAndTheText() throws {

@@ -564,9 +564,10 @@ The root's binding references apply; these are the decisions already made:
     where it depends on the window behind (the sidebar, a popover's own
     window, an alert's sheet, the inspector column and the bottom bar's
     display, whose text the audit failed at 7.2:1, 7.8:1, 12.5:1 and
-    10.1:1 as drawn, but not the rest of the bar, which passed), or
-    anywhere on a 1x screen like CI's, where small text antialiases to
-    gray.
+    10.1:1 as drawn, but not the rest of the bar, which passed), a text
+    off a whole point that the window's picture draws readably (below),
+    or anywhere on a 1x screen like CI's, where small text antialiases
+    to gray.
 
   **Contrast is checked on a Retina screen only**, so by the touched
   screens' suites run on a Mac before a push, and never on CI's 1x
@@ -585,6 +586,25 @@ The root's binding references apply; these are the decisions already made:
   the audit can't reach (hidden from VoiceOver, or not drawn whole) is
   measured in a light-mode Retina render of its preview, the text's
   color against what's behind it, 4.5:1 for body text.
+
+  **The audit misjudges a text off a whole point.** It fails a text
+  whose frame's top sits off a whole point down the screen and passes
+  it on one, its pixels the same: the Journal calendar's caption
+  (`.caption`, 10.8:1 as drawn) in some forty placings (2026-12-26),
+  shifted by a padding, moved by a row of the calendar, scrolled a
+  point at a time; and a step's countdown, at body size (10.5:1), in
+  eighteen audits (2026-12-27), failing at 332.5 and 333.5 and passing
+  at 333.0, wherever its frame stood across the screen. Other body text
+  at half points passed, so it isn't every text. No layout keeps a text
+  on whole points, as a scrolled page and the layout above place it.
+  So the filter judges a text off a whole point by the audited
+  window's picture instead (`WindowPicture`): the color most of its
+  frame shows, its ground, against the color most of its glyphs show,
+  kept as a failure under 4.5:1. A faint text there still fails; on a
+  whole point, the audit decides. A text that fails though its picture
+  reads well, on a whole point: find what the audit misjudges, and
+  leave it out only on the same evidence, its pixels alike where it
+  passes and where it fails.
 
   Each exception says why in that file. Never widen the filter to make a
   test pass; fix the view. A pop-up menu fails the audit's action check, so
