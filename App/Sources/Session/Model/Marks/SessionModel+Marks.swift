@@ -60,7 +60,9 @@ extension SessionModel {
     private func mark(_ rep: Rep) {
         guard !stepSongBlocksRuns else { return }
         if markFromMemory(rep) { return }
-        // A scale played freely, after its run from memory, takes none.
+        // Read before the mark moves the coach on: what is said names the
+        // run by the stage it was marked in. A scale played freely, after
+        // its run from memory, takes none.
         let marked = coachStage
         guard marked.keys == .markARun else { return }
         // Refused (paused, or in the count-in, and pressed by a pedal,
@@ -99,11 +101,14 @@ extension SessionModel {
         // Only a step that plays the song has a first run.
         if recorded.wasFirstRun { noteFirstRun(played: played, at: tempo, on: date) }
         // One announcement, as two in a row cut each other off: the mark
-        // and the count it leaves, then what it brings; a run through
-        // says Key's return with what it asks next.
+        // and the count it leaves, or the line shown in its place, then
+        // what it brings; a run through says Key's return with what it
+        // asks next.
+        let count = coach.count(after: recorded)
         Self.announce(
             [
-                marked.markSaid(rep, leaving: streak, of: coach.target),
+                marked.markSaid(rep, count: count),
+                count == .inTheLineShown ? onceMoreAsked : nil,
                 recorded.wasColdRun ? coldRunMilestoneSaid : nil,
                 recorded.run == .runThrough ? runThroughSaid(keyBack: keyBack) : keyBack,
             ].compactMap(\.self).joined(separator: " "))

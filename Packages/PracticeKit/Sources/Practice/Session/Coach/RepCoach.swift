@@ -106,6 +106,10 @@ public struct RepCoach: Equatable, Sendable {
         public let run: Run
         /// Whether it brought help.
         public let broughtHelp: Bool
+        /// The clean in a row it left, as the dots read them as it was
+        /// marked, before the coach moved on: none after a miss, or for a
+        /// run judged on its own, which isn't one of them.
+        public let cleanInARow: Int
 
         /// Whether it was the cold run.
         public var wasColdRun: Bool { run == .coldRun }
@@ -240,6 +244,16 @@ public struct RepCoach: Equatable, Sendable {
         guard let played, let stretch, !played.continues(stretch) else { return streak }
         return 0
     }
+    /// What says the clean in a row after `recorded`, the run just marked,
+    /// as the coach shows them now: none for a run judged on its own; the
+    /// line shown in the count's place once a review's slip holds, which
+    /// asks for its run once more; else the count it left.
+    public func count(after recorded: Recorded) -> CoachStage.CountSaid {
+        guard [.firstRun, .rep].contains(recorded.run) else { return .notCounted }
+        if awaitsOnceMore { return .inTheLineShown }
+        return .inARow(recorded.cleanInARow, of: target)
+    }
+
     /// Misses in a row now.
     public var missesInARow: Int {
         if case .counting(_, let misses) = phase { misses } else { 0 }
@@ -274,22 +288,23 @@ public struct RepCoach: Equatable, Sendable {
             coldRun = rep
             firstRun = rep
             phase = runs == .coldRunAlone ? .done : .counting(streak: 0, missesInARow: 0)
-            return Recorded(run: .coldRun, broughtHelp: false)
+            return Recorded(run: .coldRun, broughtHelp: false, cleanInARow: 0)
         case .awaitingFirstRun:
             firstRun = rep
             let counted = count(rep, afterStreak: 0, misses: 0)
-            return Recorded(run: .firstRun, broughtHelp: counted.broughtHelp)
+            return Recorded(
+                run: .firstRun, broughtHelp: counted.broughtHelp, cleanInARow: counted.cleanInARow)
         case .awaitingRunThrough:
             firstRun = rep
             phase = rep == .clean ? .done : .counting(streak: 0, missesInARow: 0)
-            return Recorded(run: .runThrough, broughtHelp: false)
+            return Recorded(run: .runThrough, broughtHelp: false, cleanInARow: 0)
         case .awaitingOnceMore:
             onceMore = rep
             reps.append(rep)
             // Missed, the part goes back to its loop, to hold again.
             if rep == .miss { bestOwnStreak = 0 }
             phase = rep == .clean ? .done : .counting(streak: 0, missesInARow: 1)
-            return Recorded(run: .onceMore, broughtHelp: false)
+            return Recorded(run: .onceMore, broughtHelp: false, cleanInARow: 0)
         case .counting(let streak, let misses):
             return count(rep, afterStreak: streak, misses: misses)
         case .done:
@@ -336,16 +351,16 @@ public struct RepCoach: Equatable, Sendable {
                 bestOwnStreak = max(bestOwnStreak, streak + 1)
             }
             if runs == .runThroughThenReps, hasPassed { phase = .awaitingOnceMore }
-            return Recorded(run: .rep, broughtHelp: false)
+            return Recorded(run: .rep, broughtHelp: false, cleanInARow: streak + 1)
         case .miss:
             phase = .counting(streak: 0, missesInARow: misses + 1)
             // Misses bring their help whatever else is showing, unless it is
             // already theirs.
             guard misses + 1 >= rules.missesBeforeHelp, help.reason != .missesInARow else {
-                return Recorded(run: .rep, broughtHelp: false)
+                return Recorded(run: .rep, broughtHelp: false, cleanInARow: 0)
             }
             ask(.missesInARow)
-            return Recorded(run: .rep, broughtHelp: true)
+            return Recorded(run: .rep, broughtHelp: true, cleanInARow: 0)
         }
     }
 
