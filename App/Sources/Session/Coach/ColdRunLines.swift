@@ -6,6 +6,9 @@ import SwiftUI
 /// A step for the cold run alone, once the day's cold run is played: how
 /// it went, when it was played here, and on to the next step.
 struct ColdRunDone: View {
+    /// What the step says once its cold run is played here.
+    static let played = "That's today's cold run. Go on with Next Step (⌘→)."
+
     let model: SessionModel
 
     var body: some View {
@@ -13,7 +16,7 @@ struct ColdRunDone: View {
             FirstRunLine(line: coldRun, coldRun: model.coach.coldRun)
             ColdRunCountedLine(model: model)
             KeyBackLine(model: model)
-            Text("That's today's cold run. Go on with Next Step (⌘→).")
+            Text(Self.played)
         } else {
             Text("Today's cold run came earlier. Go on with Next Step (⌘→).")
         }
@@ -57,6 +60,9 @@ struct KeyBackLine: View {
 
 /// How the step's first run went: behind a green check when clean.
 struct FirstRunLine: View {
+    /// What a missed cold run is for.
+    static let missedColdRunMeans = "That's normal for a cold run: it shows what to work on today."
+
     let line: String
     /// The day's cold run, when this was it; nil for a later sitting's
     /// first run.
@@ -72,7 +78,7 @@ struct FirstRunLine: View {
                 // stays where it is; what the miss is for keeps it from
                 // reading as a failure.
                 if coldRun == .miss {
-                    Text("That's normal for a cold run: it shows what to work on today.")
+                    Text(Self.missedColdRunMeans)
                 }
             }
             // Wrapped in the narrow panel beside the steps, never cut short.

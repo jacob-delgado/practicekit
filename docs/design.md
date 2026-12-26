@@ -1604,9 +1604,13 @@ count's place, the mark alone, then that line: a review's slip held,
 asking for the run once more, or five clean over a loop or another
 section, which don't pass a song step. A run judged on its own is said
 by what it was ("Cold run: clean.", "Run through: miss.", "Once more:
-clean.", "From memory: clean."). What the mark brings (a cold run's day
-counted, a run through's question) comes in the same announcement, as
-two in a row cut each other off. Once it's played, the coach says how it went above the dots,
+clean.", "From memory: clean."). What the mark brings comes in the same
+announcement, as two in a row cut each other off, as the coach shows
+it: a cold run's day counted, or a missed one's "That's normal for a
+cold run: it shows what to work on today." with what the miss does to
+the days; on a step for the cold run alone, "Go on with Next Step"; a
+run through's question; and help three misses brought ("Three misses
+in a row: things to try are below."). Once it's played, the coach says how it went above the dots,
 a success line behind a green check when clean, and under a cold run that
 wasn't, "That's normal for a cold run: it shows what to work on today.",
 since a novice rarely plays it clean and Clean's bar stays where it is; a cold run's set
