@@ -49,9 +49,14 @@ extension SessionModel {
         questionGate = questionGate.opened(at: .now)
     }
 
-    /// Whether `rep`'s key does anything now: marks a run, or answers the
-    /// run through's question, once it takes answers. Asked where it
-    /// slipped, only Miss does: it skips saying.
+    /// Whether Clean and Miss are offered now, lit in the menu and the
+    /// coach, `rep`'s key the session's: to mark a run, or answer the run
+    /// through's question once it takes answers; asked where it slipped,
+    /// only Miss, which skips saying. Lit in a count-in too, though the
+    /// run then refuses the mark (``stepCountIn``), unlike a pause:
+    /// dimmed, Return would fall through to a flash card behind, or beep;
+    /// the players aren't observed, so a dimmed Clean might not light
+    /// again as the count-in ends; and a count-in lasts seconds.
     func canMark(_ rep: Rep) -> Bool {
         let keys = coachStage.keys
         return switch keys {

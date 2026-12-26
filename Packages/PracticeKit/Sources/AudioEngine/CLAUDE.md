@@ -284,8 +284,10 @@ main actor, in one place:
   the frames the late capture of a finished layer was open until lie
   ahead of the clock again.
 - **Audio threads to the main actor: atomics.** A reading drawn on its own
-  is `.relaxed`: the metronome's and looper's `beat`, the looper's `phase`
-  and `layers`, the input meter's level, `outputLatency` and
+  is `.relaxed`: the metronome's and looper's `beat`, the metronome's
+  `countIn` (the start it played with and whether it counts in, one
+  value, for a run not to be marked before it is played), the looper's
+  `phase` and `layers`, the input meter's level, `outputLatency` and
   `latencyFrames` the other way. Where the reader goes on to read what was
   written before it, the store is `.releasing` and the load `.acquiring`:
   - `takenUp` holds the latest seek's generation and the latest loop
@@ -301,7 +303,9 @@ main actor, in one place:
     sample came, before the samples it places are read.
 - **States that exclude each other cross as one value in one atomic**,
   never as separate flags: the halt (`PublishedHalt`: playable, the song's
-  end, or the loop's passes done) and what is taken up (`TakenUp`).
+  end, or the loop's passes done), what is taken up (`TakenUp`), and the
+  metronome's count-in with the start it belongs to
+  (`MetronomeShared.countIn(of:countingIn:)`).
 - **Larger readings: try-locked the other way.** The playhead
   (`PlayheadStamp`) and the take anchor (`PublishedAnchor`) are published
   with `withLockIfAvailable` and read by the main actor with `withLock`.

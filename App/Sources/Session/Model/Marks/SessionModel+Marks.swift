@@ -10,15 +10,18 @@ import PracticeVocabulary
 /// of it. How the first run went, where a pass leaves the tempo and the
 /// scale's runs from memory are this folder's other files.
 extension SessionModel {
-    /// Whether a rep can be counted now: running, on a step that counts
-    /// them, whose song can play.
+    /// Whether the step takes a rep now: running, on a step that counts
+    /// them, whose song can play. True in a count-in, where Clean and
+    /// Miss stay lit (``canMark(_:)``) and the run refuses the mark.
     var canRecordRep: Bool { run.canRecordRep && !stepSongBlocksRuns }
 
     /// Whether what the step's run is played to counts in: the player
     /// showing its song, as Play or Record count the song in, or the
     /// click, in the count-in its step's own start or a lead-in began
     /// (``StepClick/isCountingIn``). No run is marked then
-    /// (``SessionRun/CountIn``).
+    /// (``SessionRun/CountIn``): the press is dropped, and silent, as
+    /// words would cover the clicks a player comes in on; Clean and Miss
+    /// stay lit meanwhile (``canMark(_:)``).
     var stepCountIn: SessionRun.CountIn {
         stepPlayer?.isCountingIn == true || stepClick.isCountingIn ? .underWay : .notUnderWay
     }

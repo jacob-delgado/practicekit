@@ -8,8 +8,9 @@ private let songA = SongID()
 
 /// A Clean or Miss pressed while what the step's run is played to counts
 /// in, before any of the run can have been played, records nothing: a
-/// pedal pressed early marks no run. The count-in goes on, and the run is
-/// marked once the song, or the click, has come in.
+/// pedal pressed early marks no run. The press is dropped, not kept; the
+/// count-in goes on, and one pressed once the song, or the click, has
+/// come in marks the run.
 struct MarkedInACountInTests {
     private static let start = Date(timeIntervalSinceReferenceDate: 1_000)
     private static let bridge = SongFocus.Part(id: .bridge, name: "Bridge", seconds: 40...60)

@@ -130,7 +130,7 @@ model holds and replaces (`QuestionGate`).
   through and rep coach) and what the step's scale awaits
   (`ScaleAwaits`: its run from memory, free play after it, or runs in a
   row): `scaleFromMemory`, `freePlay` (a review's minute or a recall's
-  phrases, nothing counted), `runThrough(...)` waiting on the run or an
+  phrases, no runs to mark), `runThrough(...)` waiting on the run or an
   answer, `firstRun(cold | warm)`, `counting`, `loopingTheSlip` (after
   the run through, or after a missed run once more), `awaitingOnceMore`
   and `done` (the cold run alone, or a review clean through or once
@@ -138,10 +138,16 @@ model holds and replaces (`QuestionGate`).
   (`MarkKeys`: mark a run, answer Kept Going or Stopped, skip saying
   where, or nothing left), whether help is offered, what counts as
   clean above the marks (`cleanMeans(of:)`), and what VoiceOver hears
-  as a run is marked (`markSaid`). The app's
+  as a run is marked (`markSaid`, asked of the stage the run was marked
+  in, before the mark moves it on, with the count the mark made,
+  `RepCoach.count(after:)`). The app's
   `SessionModel.coachStage` builds it; `CoachView` switches over it,
   `CoachMarkRow` says its clean, and `record`, `canMark` and
-  `markTitle` read its keys. Tests: `CoachStageTests`.
+  `markTitle` read its keys. A run marked while what it's played to
+  counts in is refused by the session run (`SessionRun.CountIn`, which
+  every `record` is passed), the app reading it in
+  `SessionModel.stepCountIn` from `StepPlayer` and `StepClick`. Tests:
+  `CoachStageTests`, `MarkSaidTests`, `MarkedInACountInTests`.
 - **The question gate** (`Session/Coach/QuestionGate.swift`):
   `noQuestion`, `opening(askedAt:)` or `open`. A run through's question
   takes answers only once it has shown for `QuestionGate.delay`, so a

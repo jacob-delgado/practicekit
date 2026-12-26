@@ -62,7 +62,10 @@ public struct SessionRun: Equatable, Sendable {
 
     /// Whether what the step's run is played to, its song or the click,
     /// counts in as Clean or Miss is pressed: Play's or Record's bars
-    /// before the song comes in, or the click's first bar.
+    /// before the song comes in, or the click's count-in (none, one or
+    /// two bars) as the step's own start or a lead-in begins it. The app
+    /// reads it (`SessionModel.stepCountIn`) from the step's player and
+    /// click.
     public enum CountIn: Equatable, Sendable {
         /// Counting in: none of the run can have been played yet.
         case underWay
@@ -122,8 +125,9 @@ public struct SessionRun: Equatable, Sendable {
     public var isEnded: Bool {
         if case .ended = state { true } else { false }
     }
-    /// Whether a rep can be counted now: running, on a step that counts
-    /// them, whose coach takes more.
+    /// Whether the step takes a rep now: running, on a step that counts
+    /// them, whose coach takes more. Says nothing of a count-in, where a
+    /// rep is still refused (``canRecordRep(countIn:)``).
     public var canRecordRep: Bool {
         isRunning && step.kind.countsReps && !coach.isDone && runThrough?.isAsking != true
     }
