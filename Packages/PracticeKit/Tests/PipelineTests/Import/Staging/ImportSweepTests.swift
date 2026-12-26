@@ -266,15 +266,10 @@ struct ImportSweepTests {
         let songs = workspace.songs
         let moves = FileMoves(failing: .from(Int.max)) { number in
             guard number == 1 else { return }
-            let swept = DispatchSemaphore(value: 0)
-            Task {
-                await SongImporter(library: library, songs: songs, separator: FakeSeparator())
-                    .sweepEarlierLaunches()
-                swept.signal()
-            }
-            // The move, off the main actor, waits: the sweep runs while
-            // the import's working folder is in use.
-            swept.wait()
+            // The move waits: the sweep runs while the import's working
+            // folder is in use.
+            await SongImporter(library: library, songs: songs, separator: FakeSeparator())
+                .sweepEarlierLaunches()
         }
         let importer = SongImporter(
             library: library, songs: songs, separator: FakeSeparator(), moveItem: moves.move)

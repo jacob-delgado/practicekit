@@ -32,6 +32,9 @@ final class KeptSongs: ImportedSongs {
     /// Called as a step is taken, before it is kept: to look at the
     /// library as the step finds it.
     var onStep: (Step) -> Void = { _ in }
+    /// Awaited as a song is forgotten, before it is: to hold an import as
+    /// it settles, the main actor free meanwhile.
+    var whileAbandoning: () async -> Void = {}
 
     nonisolated init() {}
 
@@ -55,8 +58,9 @@ final class KeptSongs: ImportedSongs {
         songs[song]?.isReady = true
     }
 
-    func abandon(_ song: SongID) throws {
+    func abandon(_ song: SongID) async throws {
         try take(.abandon)
+        await whileAbandoning()
         if songs[song]?.isReady == false { songs[song] = nil }
     }
 

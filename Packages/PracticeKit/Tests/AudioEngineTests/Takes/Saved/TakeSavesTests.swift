@@ -51,15 +51,15 @@ struct TakeSavesTests {
     /// Quit up only until the limit, then is said as not saved.
     @Test func aSaveHeldPastTheLimitIsNotWaitedForBeyondIt() async throws {
         // Arrange: a save that ends only once let go
-        let letGo = DispatchSemaphore(value: 0)
-        let saving = TakeSaves.save(recordedBy: UUID()) { () -> String? in
-            letGo.wait()
+        let (goAhead, letGo) = AsyncStream<Void>.makeStream()
+        let saving = TakeSaves.save(recordedBy: UUID()) { () async -> String? in
+            for await _ in goAhead { break }
             return nil
         }
 
         // Act
         let inTime = await TakeSaves.stillSaving(after: .milliseconds(100))
-        letGo.signal()
+        letGo.yield()
         let onceLetGo = await TakeSaves.stillSaving(after: .seconds(10))
 
         // Assert
@@ -75,16 +75,16 @@ struct TakeSavesTests {
     @Test func eachTakeStillBeingSavedIsKnownByItsSave() async throws {
         // Arrange: one save held until let go, another done
         let (held, done) = (UUID(), UUID())
-        let letGo = DispatchSemaphore(value: 0)
-        let holding = TakeSaves.save(as: held, recordedBy: UUID()) { () -> String? in
-            letGo.wait()
+        let (goAhead, letGo) = AsyncStream<Void>.makeStream()
+        let holding = TakeSaves.save(as: held, recordedBy: UUID()) { () async -> String? in
+            for await _ in goAhead { break }
             return nil
         }
         _ = try await TakeSaves.save(as: done, recordedBy: UUID()) { () -> String? in nil }.value
 
         // Act
         let stillSaving = await TakeSaves.stillSaving(after: .milliseconds(100))
-        letGo.signal()
+        letGo.yield()
         _ = try await holding.value
 
         // Assert
@@ -97,26 +97,26 @@ struct TakeSavesTests {
         // Arrange: Alex's save and one of Sam's, each held until let go
         let (alex, sam) = (UUID(), UUID())
         let (alexsSave, samsSave) = (UUID(), UUID())
-        let letAlexGo = DispatchSemaphore(value: 0)
-        let letSamGo = DispatchSemaphore(value: 0)
-        let alexs = TakeSaves.save(as: alexsSave, recordedBy: alex) { () -> String? in
-            letAlexGo.wait()
+        let (alexGoesAhead, letAlexGo) = AsyncStream<Void>.makeStream()
+        let (samGoesAhead, letSamGo) = AsyncStream<Void>.makeStream()
+        let alexs = TakeSaves.save(as: alexsSave, recordedBy: alex) { () async -> String? in
+            for await _ in alexGoesAhead { break }
             return nil
         }
-        let sams = TakeSaves.save(as: samsSave, recordedBy: sam) { () -> String? in
-            letSamGo.wait()
+        let sams = TakeSaves.save(as: samsSave, recordedBy: sam) { () async -> String? in
+            for await _ in samGoesAhead { break }
             return nil
         }
 
         // Act
         let samsInTime = await TakeSaves.stillSaving(recordedBy: sam, after: .milliseconds(100))
-        letSamGo.signal()
+        letSamGo.yield()
         _ = try await sams.value
         var waited = Set<UUID>()
         let wait = await ContinuousClock().measure {
             waited = await TakeSaves.stillSaving(recordedBy: sam, after: .seconds(30))
         }
-        letAlexGo.signal()
+        letAlexGo.yield()
         _ = try await alexs.value
 
         // Assert
@@ -142,16 +142,16 @@ struct TakeSavesTests {
         let removed = RemovedPeoplesTakes(in: LibraryLocation(folder: library))
         let sam = RemovedPeoplesTakes.Removed(id: UUID(), name: "Sam", removedAt: .now)
         _ = try removed.add(sam)
-        let letGo = DispatchSemaphore(value: 0)
+        let (goAhead, letGo) = AsyncStream<Void>.makeStream()
         let holding = TakeSaves.save(recordedBy: sam.id) {
-            letGo.wait()
+            for await _ in goAhead { break }
             return try TakeFiles.save(
                 take, recordedBy: sam.id, at: stopped, in: song, sampleRate: 44_100)
         }
 
         // Act: deleted past the wait, the take saved, the library opened again
         try await removed.delete(sam, titles: [:], waitingAtMost: .milliseconds(100))
-        letGo.signal()
+        letGo.yield()
         _ = try await holding.value
         let landedAfter = TakeFiles.list(recordedBy: sam.id, in: song).count
         for person in try removed.toDelete(sparing: [UUID()]) {
@@ -174,9 +174,9 @@ struct TakeSavesTests {
         let removed = RemovedPeoplesTakes(in: LibraryLocation(folder: library))
         let sam = RemovedPeoplesTakes.Removed(id: UUID(), name: "Sam", removedAt: .now)
         _ = try removed.add(sam)
-        let letGo = DispatchSemaphore(value: 0)
-        let alexs = TakeSaves.save(recordedBy: UUID()) { () -> String? in
-            letGo.wait()
+        let (goAhead, letGo) = AsyncStream<Void>.makeStream()
+        let alexs = TakeSaves.save(recordedBy: UUID()) { () async -> String? in
+            for await _ in goAhead { break }
             return nil
         }
 
@@ -188,7 +188,7 @@ struct TakeSavesTests {
             }
             .result
         }
-        letGo.signal()
+        letGo.yield()
         _ = try await alexs.value
 
         // Assert

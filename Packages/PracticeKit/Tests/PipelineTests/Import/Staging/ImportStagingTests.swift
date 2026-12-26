@@ -304,9 +304,7 @@ struct ImportStagingTests {
         try FileManager.default.createDirectory(at: mixes, withIntermediateDirectories: true)
         try Data().write(to: mixes.appending(path: "Song - no guitar.m4a"))
         let windows = AFailedMoveThenAnother(song: song)
-        workspace.songs.onStep = { step in
-            if step == .abandon { windows.forgetting() }
-        }
+        workspace.songs.whileAbandoning = { await windows.forgetting() }
         let trash = FakeTrash(in: workspace)
         let first = SongImporter(
             library: workspace.library, songs: workspace.songs, separator: FakeSeparator(),
@@ -338,39 +336,39 @@ struct ImportStagingTests {
 /// are in.
 private final class TwoWindows: Sendable {
     private let song: URL
-    private let longest: DispatchTimeInterval
+    private let longest: Duration
     private let firstsTracksIn = AsyncStream<Void>.makeStream()
-    private let named = DispatchSemaphore(value: 0)
+    private let named = Event()
     private let firstWentOn = Atomic<Bool>(false)
 
     /// The windows separating `song` again, the first's tracks held in
     /// it `longest` at most.
-    init(song: URL, holdingAtMost longest: DispatchTimeInterval = .seconds(2)) {
+    init(song: URL, holdingAtMost longest: Duration = .seconds(2)) {
         self.song = song
         self.longest = longest
     }
 
     /// Moves as the file system does; the first window's new tracks, once
     /// in the song, wait for tracks to be named, `longest` at most.
-    func movingTheFirstWindowsTracks(_ source: URL, to destination: URL) throws {
+    func movingTheFirstWindowsTracks(_ source: URL, to destination: URL) async throws {
         try FileManager.default.moveItem(at: source, to: destination)
         let folder = destination.deletingLastPathComponent().standardizedFileURL
         guard folder == song.standardizedFileURL else { return }
         firstsTracksIn.continuation.yield()
-        _ = named.wait(timeout: .now() + longest)
+        _ = await named.wait(atMost: longest)
         firstWentOn.store(true, ordering: .sequentiallyConsistent)
     }
 
     /// The journal named a song's new tracks.
     func tracksNamed() {
-        named.signal()
+        named.happen()
     }
 
     /// Lets the first window's held tracks go on, and returns whether
     /// they had already, as no longer held.
     func letTheFirstGoOn() -> Bool {
         let wentOn = firstWentOn.load(ordering: .sequentiallyConsistent)
-        named.signal()
+        named.happen()
         return wentOn
     }
 
@@ -389,10 +387,10 @@ private final class TwoWindows: Sendable {
 private final class AFailedMoveThenAnother: Sendable {
     private let song: URL
     private let firstsTurn = AsyncStream<Void>.makeStream()
-    private let secondsStemsWritten = DispatchSemaphore(value: 0)
+    private let secondsStemsWritten = Event()
     private let stemsWritten = Atomic<Int>(0)
-    private let secondsMixesAside = DispatchSemaphore(value: 0)
-    private let firstEnded = DispatchSemaphore(value: 0)
+    private let secondsMixesAside = Event()
+    private let firstEnded = Event()
     private let firstSettling = Atomic<Bool>(true)
 
     init(song: URL) {
@@ -401,14 +399,14 @@ private final class AFailedMoveThenAnother: Sendable {
 
     /// Moves as the file system does, but the first window's new tracks,
     /// once the second's are written, fail to move into the song.
-    func movingAllButTheFirstsTracks(_ source: URL, to destination: URL) throws {
+    func movingAllButTheFirstsTracks(_ source: URL, to destination: URL) async throws {
         guard
             destination.deletingLastPathComponent().standardizedFileURL
                 == song.standardizedFileURL,
             source.lastPathComponent.hasPrefix("stems-")
         else { return try FileManager.default.moveItem(at: source, to: destination) }
         firstsTurn.continuation.yield()
-        _ = secondsStemsWritten.wait(timeout: .now() + .seconds(5))
+        _ = await secondsStemsWritten.wait(atMost: .seconds(5))
         throw CocoaError(.fileWriteUnknown)
     }
 
@@ -421,31 +419,31 @@ private final class AFailedMoveThenAnother: Sendable {
     /// The second window wrote one of its tracks.
     func secondWrote(_ stem: Stem) {
         let written = stemsWritten.add(1, ordering: .sequentiallyConsistent).newValue
-        if written == Stem.allCases.count { secondsStemsWritten.signal() }
+        if written == Stem.allCases.count { secondsStemsWritten.happen() }
     }
 
     /// The first window settles its working folder, the journal first
     /// forgetting the song it began there, which it began as no new
     /// song: as the second puts the mixes aside, or two seconds on.
-    func forgetting() {
+    func forgetting() async {
         guard firstSettling.exchange(false, ordering: .sequentiallyConsistent) else { return }
-        _ = secondsMixesAside.wait(timeout: .now() + .seconds(2))
+        _ = await secondsMixesAside.wait(atMost: .seconds(2))
     }
 
     /// Moves as the file system does; once the second window's moved the
     /// song's mixes aside, it waits for the first to end, five seconds at
     /// most.
-    func movingTheSecondsMixesAside(_ source: URL, to destination: URL) throws {
+    func movingTheSecondsMixesAside(_ source: URL, to destination: URL) async throws {
         try FileManager.default.moveItem(at: source, to: destination)
         guard source.standardizedFileURL == SongFolder.mixes(in: song).standardizedFileURL
         else { return }
-        secondsMixesAside.signal()
-        _ = firstEnded.wait(timeout: .now() + .seconds(5))
+        secondsMixesAside.happen()
+        _ = await firstEnded.wait(atMost: .seconds(5))
     }
 
     /// The first window's import ended.
     func firstHasEnded() {
-        firstEnded.signal()
+        firstEnded.happen()
     }
 }
 
