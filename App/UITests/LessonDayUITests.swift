@@ -3,6 +3,10 @@ import XCTest
 /// Lesson days: marked from the calendar, an open day or the Session menu,
 /// and rated on their day in the journal.
 final class LessonDayUITests: UITestCase {
+    /// A lesson marked from the calendar is rated on its day in the
+    /// journal, never after practice; along the way, marking it moves no
+    /// row of the calendar, nor its caption under them, and the page
+    /// passes the audit.
     @MainActor
     func testALessonIsRatedOnItsDayNotAfterPractice() throws {
         // Arrange: mark today a lesson day in the journal
@@ -14,9 +18,16 @@ final class LessonDayUITests: UITestCase {
             NSPredicate(format: "label BEGINSWITH %@", "Today, \(today):")
         ).firstMatch
         XCTAssertTrue(cell.appears(within: 10))
+        let caption = app.staticTexts.matching(
+            NSPredicate(
+                format: "label BEGINSWITH %@ OR value BEGINSWITH %@", "Click a day with practice",
+                "Click a day with practice")
+        ).firstMatch
+        let captionBefore = caption.frame
         cell.rightClick()
         app.menuItems["Mark as Lesson Day"].click()
-        let marked = cell.label.hasSuffix("lesson day")
+        let marked = cell.satisfies(within: 5) { $0.label.hasSuffix("lesson day") }
+        let captionMarked = caption.frame
 
         // Act: practice Song A and finish, then open the day
         app.outlines["Songs"].staticTexts["Today"].click()
@@ -40,6 +51,8 @@ final class LessonDayUITests: UITestCase {
         // Assert: one question after practice, the song's; the lesson is
         // rated on its day, which says so
         XCTAssertTrue(marked, "the day is marked a lesson day")
+        XCTAssertEqual(
+            captionMarked, captionBefore, "marking a lesson day moves no row of the calendar")
         XCTAssertTrue(asksOnce)
         XCTAssertFalse(asksAboutTheLesson)
         let rated = app.descendants(matching: .any).matching(
