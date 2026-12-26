@@ -22,9 +22,10 @@ struct CoachView: View {
                 // shape kept, not a song's every note.
                 Text("From memory: one run, judged on its own. It isn't one of the clean in a row.")
             case .freePlay:
-                // The scale's page says how to play it; nothing is counted
+                // The scale's page says how to play it; no run is marked
                 // in the minute, so no dots and no marks.
-                Text(Self.freePlayLine).fixedSize(horizontal: false, vertical: true)
+                Text(Self.freePlayLine(onLastStep: model.isOnLastStep))
+                    .fixedSize(horizontal: false, vertical: true)
             case .runThrough(let wait):
                 // A review's run, and how a missed one went: answers, not
                 // reps.
@@ -254,9 +255,17 @@ struct CoachView: View {
     }
 
     /// What the coach says of a scale played freely after its run from
-    /// memory: the review's relaxed minute, or a recall's phrases.
-    static let freePlayLine =
-        "Free play: nothing is counted. When the minute is up, go on with Next Step (⌘→)."
+    /// memory, the review's relaxed minute or a recall's phrases: what the
+    /// minute is for, that it has no runs to mark (it still counts toward
+    /// the day), and on to the next step, or on the last, to finish. The
+    /// button's name and its key are kept together, never wrapped apart.
+    static func freePlayLine(onLastStep: Bool) -> String {
+        let onward =
+            onLastStep
+            ? "finish with Finish\u{A0}and\u{A0}Save." : "go on with Next\u{A0}Step\u{A0}(⌘→)."
+        return "Free play: short phrases of your own, each ending on home, over the drone. "
+            + "No runs to mark. When the minute is up, \(onward)"
+    }
 
     /// What Play does once a run for the teacher is armed.
     static let armedLine =
@@ -381,6 +390,13 @@ private struct HelpCard: View {
     } prepared: {
         passFirstScale(in: $0)
     }
+}
+
+#Preview("Played freely on the last step, at the coach's width") {
+    Text(CoachView.freePlayLine(onLastStep: true))
+        .fixedSize(horizontal: false, vertical: true)
+        .frame(width: 244, alignment: .leading)
+        .padding()
 }
 
 /// Passes every part of the path's first scale in `library`, yesterday.

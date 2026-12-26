@@ -1344,7 +1344,7 @@ shift every later layer; tempo and length lock once a loop exists.
 | Cold run | The **cold run** alone (*Clean* / *Miss*), then how it went and on to the next step ("That's today's cold run. Go on with Next Step (⌘→).") |
 | Review | **Once through** (*Clean* / *Miss*); a miss asks whether it kept going and where it slipped, then **Clean in a row** (3 dots) of the part looped there |
 | Warm-up, eyes-closed | Clean in a row |
-| Scale | Clean in a row; a passed scale's run from memory first, judged alone (*Clean* / *Miss*), and after it, in its review's minute or a long day's phrases, free play: nothing counted, no dots, no marks ("Free play: nothing is counted. When the minute is up, go on with Next Step (⌘→).") |
+| Scale | Clean in a row; a passed scale's run from memory first, judged alone (*Clean* / *Miss*), and after it, in its review's minute or a long day's phrases, free play: no runs to mark, no dots, no count in the bar, only *Feeling Tense* for help ("Free play: short phrases of your own, each ending on home, over the drone. No runs to mark. When the minute is up, go on with Next Step (⌘→).", on the last step "… finish with Finish and Save.") |
 | Chord changes | Clean changes in a row |
 | Tune | The six strings and their state |
 | Break | Off the guitar; cards are ready |
@@ -2162,11 +2162,15 @@ suggestion the user takes is recorded.
   the step is headed *From memory: …*, without the lines about the
   scale's notes, which would give the run away), and the
   rest of the minute is played relaxed (up and down, then short phrases
-  of the person's own, each ending on home, over the drone), with
-  nothing to count: the coach says so ("Free play: nothing is
-  counted. When the minute is up, go on with Next Step (⌘→)."), with
-  no dots and no Clean or Miss, the bar shows no count, and Return
-  takes no run. *How to play it* is folded away in a review, so the first time's
+  of the person's own, each ending on home, over the drone), with no
+  runs to mark, though the minute counts toward the day: the coach
+  says what the minute is for, and so ("Free play: short phrases of
+  your own, each ending on home, over the drone. No runs to mark. When
+  the minute is up, go on with Next Step (⌘→)."; on the session's last
+  step, "… finish with Finish and Save.", as Next Step is dimmed
+  there), with no dots and no Clean or Miss, the bar shows no count,
+  and Return takes no run. Its help is *Feeling Tense* alone: *I'm
+  Stuck*'s advice is for fixing a run, and there is none. *How to play it* is folded away in a review, so the first time's
   instructions don't read as the review's. Passing a scale says when it
   comes back, in plain words, naming it ("You'll play A minor
   pentatonic (box 1) from memory in 1, 3, 7 and 21 days, then in the

@@ -174,9 +174,9 @@ final class ScaleReviewUITests: UITestCase {
             containing: "Clean from memory: A minor pentatonic (box 1) stays passed.", in: app)
         XCTAssertTrue(clean.appears(within: 5))
         XCTAssertTrue(Self.fretboard(in: app).exists)
-        // Assert: played freely, nothing counted, and help only for a
+        // Assert: played freely, no run to mark, and help only for a
         // tense hand, as there's no run to be stuck on
-        let freePlay = Self.text(containing: "Free play: nothing is counted.", in: app)
+        let freePlay = Self.text(containing: "No runs to mark.", in: app)
         let barCount = ColdRunUITests.barStep(saying: "in a row", in: app)
         XCTAssertTrue(freePlay.appears(within: 5), "the coach's free play")
         XCTAssertFalse(app.buttons["Clean"].exists, "no marks")
