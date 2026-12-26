@@ -44,10 +44,10 @@ struct ExportCoverLeftOutTests {
         #expect(made.coverLeftOut == (said ? .notAPicture : nil))
     }
 
-    /// A cover that only begins as a JPEG or a PNG does, as one cut short
-    /// or damaged, isn't a picture either: it never goes in as it is, for
-    /// a player to show nothing, or for LAME to refuse and fail the song.
-    /// It is left out, the mixes made all the same, and said.
+    /// A cover that is only a JPEG's or a PNG's first bytes isn't a
+    /// picture either: it never goes in as it is, for a player to show
+    /// nothing, or for LAME to refuse and fail the song. It is left out,
+    /// the mixes made all the same, and said.
     @Test(
         arguments: [
             Data([0xFF, 0xD8]), Data([0x89, 0x50, 0x4E, 0x47]),
