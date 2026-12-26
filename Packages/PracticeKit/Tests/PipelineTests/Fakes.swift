@@ -361,7 +361,7 @@ final class ListingsAtSave: ImportedSongs {
 
     func begin(_ found: FoundSong) throws { try songs.begin(found) }
     func finish(_ song: SongID) throws { try songs.finish(song) }
-    func abandon(_ song: SongID) throws { try songs.abandon(song) }
+    func abandon(_ song: SongID) async throws { try await songs.abandon(song) }
     func updateFound(_ found: FoundSong) throws { try songs.updateFound(found) }
 }
 
