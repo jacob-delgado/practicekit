@@ -14,8 +14,10 @@ import Synchronization
 /// settled. Tracks an earlier build set aside are never deleted: they go
 /// to the Trash. A sweep (``ImportSweep``) settles what imports left.
 struct ImportStaging {
-    /// Moves the file or folder at the first URL to the second.
-    typealias Move = @Sendable (URL, URL) throws -> Void
+    /// Moves the file or folder at the first URL to the second. Async,
+    /// so a test holds a move partway at an `await`, never blocking a
+    /// thread of Swift's pool (`Packages/PracticeKit/CLAUDE.md`, *Tests*).
+    typealias Move = @Sendable (URL, URL) async throws -> Void
     /// Moves the file or folder at a URL to the Trash, and returns where
     /// it went.
     typealias Trash = @Sendable (URL) throws -> URL
@@ -77,11 +79,11 @@ struct ImportStaging {
 
     /// Moves the new song assembled at `song` into the library's songs,
     /// made if need be, and returns where it went.
-    func moveIn(_ song: URL) throws -> URL {
+    func moveIn(_ song: URL) async throws -> URL {
         let songs = SongFolder.songs(in: library)
         try Self.fileManager.createDirectory(at: songs, withIntermediateDirectories: true)
         let placed = songs.appending(path: song.lastPathComponent, directoryHint: .isDirectory)
-        try move(song, placed)
+        try await move(song, placed)
         return placed
     }
 
@@ -91,19 +93,19 @@ struct ImportStaging {
     /// back should the new tracks not move in. The working folder notes
     /// where they went until the replacement ends, for a sweep after a
     /// crash to settle them.
-    func moveIn(_ newStems: URL, beside song: URL) throws -> Replacement {
+    func moveIn(_ newStems: URL, beside song: URL) async throws -> Replacement {
         let placed = song.appending(path: newStems.lastPathComponent, directoryHint: .isDirectory)
         let old = SongFolder.stemsFolders(in: song)
         let mixes = SongFolder.mixes(in: song)
         let earlierMixes = Self.exists(mixes) ? SongFolder.earlierMixes(in: song) : nil
         if let earlierMixes {
             try MixesAside(in: earlierMixes, notMadeFrom: placed)?.write(in: folder)
-            try move(mixes, earlierMixes)
+            try await move(mixes, earlierMixes)
         }
         do {
-            try move(newStems, placed)
+            try await move(newStems, placed)
         } catch {
-            if let earlierMixes { putBack(earlierMixes, to: mixes) }
+            if let earlierMixes { await putBack(earlierMixes, to: mixes) }
             throw error
         }
         return Replacement(placed: placed, old: old, mixes: mixes, earlierMixes: earlierMixes)
@@ -124,24 +126,24 @@ struct ImportStaging {
     /// Undoes `replacement`, the journal still naming the old tracks: the
     /// new go back out of sight, deleted as the import's folder is, and
     /// the mixes come back. New tracks that can't be moved stay, unseen.
-    func undo(_ replacement: Replacement) {
+    func undo(_ replacement: Replacement) async {
         do {
-            try move(
+            try await move(
                 replacement.placed, folder.appending(path: replacement.placed.lastPathComponent))
         } catch {
             // Unseen beside the song's own: the journal names the old.
         }
         if let earlierMixes = replacement.earlierMixes {
-            putBack(earlierMixes, to: replacement.mixes)
+            await putBack(earlierMixes, to: replacement.mixes)
             MixesAside.forget(in: folder)
         }
     }
 
     /// Puts the mixes put aside at `earlier` back at `mixes`, as the old
     /// tracks they were made from go back.
-    private func putBack(_ earlier: URL, to mixes: URL) {
+    private func putBack(_ earlier: URL, to mixes: URL) async {
         do {
-            try move(earlier, mixes)
+            try await move(earlier, mixes)
         } catch {
             // Aside they stay: Export makes them again, and none is lost.
         }

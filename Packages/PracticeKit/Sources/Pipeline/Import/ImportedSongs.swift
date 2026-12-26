@@ -24,7 +24,9 @@ public protocol ImportedSongs: Sendable {
     /// Forgets `song` if its import never finished: as an import's
     /// working folder is settled with the song's folder still in it,
     /// never moved into the library. A song ready is left as it is.
-    func abandon(_ song: SongID) throws
+    /// Async, so a test holds a settling import at an `await`, never
+    /// blocking the main actor.
+    func abandon(_ song: SongID) async throws
 
     /// Keeps what an import of a song the library has found, `found`: its
     /// new tracks, which play from now on, and its recording's facts.

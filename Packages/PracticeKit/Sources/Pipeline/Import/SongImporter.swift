@@ -154,7 +154,7 @@ public struct SongImporter: Sendable {
     public init(
         library: LibraryLocation, songs: any ImportedSongs, separator: any StemSeparating,
         launch: ImportLaunch = .current,
-        moveItem: @escaping @Sendable (URL, URL) throws -> Void = {
+        moveItem: @escaping @Sendable (URL, URL) async throws -> Void = {
             try FileManager.default.moveItem(at: $0, to: $1)
         },
         trashItem: @escaping @Sendable (URL) throws -> URL,
@@ -385,7 +385,7 @@ public struct SongImporter: Sendable {
         try held.checkStillThere(trashHolds: trashHolds)
         try await songs.begin(
             recording.found(written.song, titled: title, stemsID: written.stemsID))
-        let folder = try staging.moveIn(written.folder)
+        let folder = try await staging.moveIn(written.folder)
         let placed = SavedSong(
             folder: folder, title: title,
             stems: StemFiles(
@@ -419,11 +419,11 @@ public struct SongImporter: Sendable {
             folder: song, title: held.title,
             stems: StemFiles(
                 in: SongFolder.stems(found.stemsID, in: song), storedGain: newStems.storedGain))
-        let replacement = try staging.moveIn(newStems.folder, beside: song)
+        let replacement = try await staging.moveIn(newStems.folder, beside: song)
         do {
             try await songs.updateFound(found)
         } catch {
-            staging.undo(replacement)
+            await staging.undo(replacement)
             throw error
         }
         staging.keep(replacement, naming: held.title)
