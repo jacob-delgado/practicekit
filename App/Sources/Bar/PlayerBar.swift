@@ -24,6 +24,11 @@ struct PlayerBar: View {
                 .frame(height: 0)
                 .onGeometryChange(for: CGFloat.self, of: \.size.width) { window = $0 }
             bar
+            #if DEBUG
+                if UITestFaintText.isAsked {
+                    UITestFaintText(words: UITestFaintText.wordsInTheBar)
+                }
+            #endif
         }
         .background(.bar)
         .overlay(alignment: .top) { Divider() }

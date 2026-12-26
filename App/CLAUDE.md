@@ -468,7 +468,9 @@ The root's binding references apply; these are the decisions already made:
   quaternary gray measured 1.8:1, the secondary gray 2.4:1 in the
   light. Apple's audit enforces it on a Retina run, in an element whose
   contrast it measures; no lint can, as a color's contrast depends on
-  what is drawn behind it.
+  what is drawn behind it. Where the audit can't (the bar's display,
+  left out on its material, *Accessibility is enforced*), the renders'
+  numbers beside the colors are the check.
 - **A number stepped up and down is `PlusMinus`**: − and + buttons either
   side of the value, named for what they do ("Lower Key", "More Minutes").
   Never a `Stepper`: its small gray arrows fail the contrast audit, and one
@@ -560,10 +562,11 @@ The root's binding references apply; these are the decisions already made:
     or covered by a popover, a menu or a window in front, decided by
     the element's frame alone), on the system's translucent materials
     where it depends on the window behind (the sidebar, a popover's own
-    window, an alert's sheet, the inspector column and the bottom bar,
-    whose text the audit failed at 7.2:1, 7.8:1, 12.5:1 and 10.1:1 as
-    drawn), or anywhere on a 1x screen like CI's, where small text
-    antialiases to gray.
+    window, an alert's sheet, the inspector column and the bottom bar's
+    display, whose text the audit failed at 7.2:1, 7.8:1, 12.5:1 and
+    10.1:1 as drawn, but not the rest of the bar, which passed), or
+    anywhere on a 1x screen like CI's, where small text antialiases to
+    gray.
 
   **Contrast is checked on a Retina screen only**, so by the touched
   screens' suites run on a Mac before a push, and never on CI's 1x
@@ -576,8 +579,9 @@ The root's binding references apply; these are the decisions already made:
   screen: a window on a 1x monitor beside a Retina laptop is read, and
   left unmeasured, at 1x. And
   `AccessibilityAuditUITests.testAFaintTextFailsTheAudit` shows a text
-  too faint to read (`PRACTICEKIT_UI_TEST_FAINT_TEXT`) and fails
-  unless the audit reports it, skipping itself on a 1x screen. A text
+  too faint to read (`PRACTICEKIT_UI_TEST_FAINT_TEXT`), under the
+  columns and in the bottom bar outside its display, and fails unless
+  the audit reports both, skipping itself on a 1x screen. A text
   the audit can't reach (hidden from VoiceOver, or not drawn whole) is
   measured in a light-mode Retina render of its preview, the text's
   color against what's behind it, 4.5:1 for body text.

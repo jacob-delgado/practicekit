@@ -9,13 +9,18 @@ import XCTest
 final class AccessibilityAuditUITests: UITestCase {
     /// The audit fails a text too faint to read (`UITestFaintText`):
     /// contrast went unchecked on Retina screens while every audit passed,
-    /// as the filter read their scale as 1 (found 2026-12-23).
+    /// as the filter read their scale as 1 (found 2026-12-23). And it
+    /// fails one in the bottom bar, outside the bar's display, the one
+    /// part of the bar left out of contrast.
     @MainActor
     func testAFaintTextFailsTheAudit() throws {
         // Arrange
         let app = FixtureLibrary(songs: [], showsFaintText: true).launch()
         let words = "Text too faint to read"
+        let inTheBar = "Text too faint to read, in the bar"
         XCTAssertTrue(app.staticTexts[words].appears(within: 10), "the faint text shown")
+        XCTAssertTrue(
+            app.groups["PlayerBar"].staticTexts[inTheBar].exists, "the faint text in the bar")
         let display = try app.displayOfFrontWindow()
         try XCTSkipIf(
             display.scale < 2,
@@ -26,13 +31,17 @@ final class AccessibilityAuditUITests: UITestCase {
 
         // Assert
         // A text's words are its label or its value, as macOS gives either.
-        let faint = kept.filter { issue in
-            guard let text = issue.element else { return false }
-            return text.label == words || text.value as? String == words
+        let failed = { (line: String) in
+            kept.contains { issue in
+                guard let text = issue.element else { return false }
+                return text.label == line || text.value as? String == line
+            }
         }
-        XCTAssertFalse(
-            faint.isEmpty,
-            "the audit fails the faint text; it kept \(kept.map(\.compactDescription))")
+        let issues = kept.map(\.compactDescription)
+        XCTAssertTrue(failed(words), "the audit fails the faint text; it kept \(issues)")
+        XCTAssertTrue(
+            failed(inTheBar),
+            "the audit fails the faint text in the bar, outside its display; it kept \(issues)")
     }
 
     /// A Retina laptop, the main display, with a 1x monitor to its right

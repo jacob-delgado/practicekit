@@ -33,10 +33,17 @@ struct BarDisplay: View {
             // points in all, so nothing gives way for it.
             DisplayFrame(minimum: 160, fixed: player == nil ? 160 : nil) { panel }
                 .accessibilityElement(children: .combine)
+                .accessibilityIdentifier(Self.identifier)
         } else {
             panel.accessibilityElement(children: .combine)
+                .accessibilityIdentifier(Self.identifier)
         }
     }
+
+    /// Named for the accessibility audit, which leaves the display's
+    /// contrast, on the bar's translucent material, measured against
+    /// whatever is behind the window (AccessibilityAudit.swift).
+    private static let identifier = "BarDisplay"
 
     /// How much of a song's name the click gives way to, down to its
     /// button: a name of about 20 characters whole, the click's tempo

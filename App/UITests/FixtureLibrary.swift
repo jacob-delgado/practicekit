@@ -119,7 +119,8 @@ struct FixtureLibrary {
     /// a day's notes are offered in the report sheet one switch a day.
     var notedDays: Int?
     /// Whether a line of text too faint to read shows under the columns,
-    /// for the test that the audit fails it (`UITestFaintText`).
+    /// and another in the bottom bar, for the test that the audit fails
+    /// both (`UITestFaintText`).
     var showsFaintText = false
     /// Whether another run of the UI tests launches as this one does,
     /// making a library of its own in the temporary folder they share,
