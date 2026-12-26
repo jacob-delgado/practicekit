@@ -99,4 +99,55 @@ struct MarkSaidTests {
         #expect(recorded.cleanInARow == 3)
         #expect(words == "Clean.")
     }
+
+    @Test func theCleanThatPassesAStepSaysThePass() {
+        // Arrange: a warm-up, four clean in a row
+        var coach = RepCoach(for: .warmUp)
+        for _ in 1...4 { coach.record(.clean) }
+
+        // Act
+        let recorded = coach.record(.clean)
+        let words = recorded.map {
+            CoachStage.counting.markSaid(.clean, count: coach.count(after: $0))
+        }
+
+        // Assert
+        #expect(recorded?.passed == true)
+        #expect(words == "Clean. Passed: 5 clean in a row.")
+    }
+
+    @Test func aCleanAfterThePassCountsOn() {
+        // Arrange: a warm-up passed
+        var coach = RepCoach(for: .warmUp)
+        for _ in 1...5 { coach.record(.clean) }
+
+        // Act
+        let recorded = coach.record(.clean)
+        let words = recorded.map {
+            CoachStage.counting.markSaid(.clean, count: coach.count(after: $0))
+        }
+
+        // Assert: passed before it, not by it; the count goes on, as
+        // the dots read it
+        #expect(recorded?.passed == false)
+        #expect(words == "Clean: 6 clean in a row.")
+    }
+
+    /// Five clean on a loop fill the dots but don't pass a song step: the
+    /// line in the count's place says what they're worth, not the count.
+    @Test func theCleanThatFillsTheDotsOnALoopLeavesTheCountToItsLine() {
+        // Arrange: a song step past its cold run, four clean on a loop
+        let loop = PlayedStretch.loop(LoopedPassage(seconds: 10...14, leeway: 2))
+        var coach = RepCoach(for: .song(.whole(SongID())))
+        coach.record(.miss)
+        for _ in 1...4 { coach.record(.clean, over: loop) }
+
+        // Act
+        let recorded = coach.record(.clean, over: loop)
+        let count = recorded.map { coach.count(after: $0) }
+
+        // Assert
+        #expect(count == .inTheLineShown)
+        #expect(count.map { CoachStage.counting.markSaid(.clean, count: $0) } == "Clean.")
+    }
 }
