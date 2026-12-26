@@ -3,9 +3,12 @@
 /// reach the rest of its controls.
 @MainActor
 protocol StepClick {
-    /// Whether it is counting in: the bar or bars it begins with, before
-    /// what it counts in is played, so no run is marked
-    /// (``SessionRun/CountIn``).
+    /// Whether it is counting in a step's run: the bars a step's own
+    /// start of it or a lead-in begins with (none, one or two, as its
+    /// Count-in is set), before what it counts in is played, so no run is
+    /// marked (``SessionRun/CountIn``). Never another start's, which may
+    /// come just after a run: the person's own, a sound giving the click
+    /// back, or a song letting it go as it pauses (``ClickStarter``).
     var isCountingIn: Bool { get }
     /// A step began, with a tempo of its own, or none: one with a tempo
     /// starts its click, even at the last one's tempo, as the person may

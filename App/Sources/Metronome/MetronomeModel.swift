@@ -57,7 +57,7 @@ final class MetronomeModel {
                 player.stop()
             } else if isRunning {
                 player.settings = settings
-                player.start()
+                latestStart = (player.start(), .songLettingGo)
             }
         }
     }
@@ -76,6 +76,10 @@ final class MetronomeModel {
     var canRecordRun: Bool { isRunning && settings.trainerStepBPM > 0 }
 
     private let player: MetronomePlayer?
+    /// The player's start playing now, and what started it, which says
+    /// whether a run marked in its count-in is refused (``ClickStarter``);
+    /// nil before the first.
+    @ObservationIgnored private var latestStart: (start: MetronomePlayer.Start, by: ClickStarter)?
     private var tapper = TapTempo()
     @ObservationIgnored private var isPreparingWords = false
 
@@ -116,7 +120,7 @@ final class MetronomeModel {
         switch click {
         case .running:
             player.settings = settings
-            if !isHeld { player.start() }
+            if !isHeld { latestStart = (player.start(), .person) }
         case .stopped: player.stop()
         case .leadingIn: player.settings = click.playing(settings)
         }
@@ -143,7 +147,17 @@ final class MetronomeModel {
     func giveBack() {
         guard owner.isLent else { return }
         owner = owner.takenBack()
-        Click(metronome: self).askForTheClick()
+        starting(by: .soundGivingItBack) { Click(metronome: self).askForTheClick() }
+    }
+
+    /// Does `change`, whose start of the click, if it makes one, is
+    /// `starter`'s, whoever it starts it through.
+    @discardableResult
+    private func starting<Result>(by starter: ClickStarter, _ change: () -> Result) -> Result {
+        let before = latestStart?.start
+        let result = change()
+        if let after = latestStart?.start, after != before { latestStart = (after, starter) }
+        return result
     }
     /// The clicks a beat the steps set aside, to give back.
     @ObservationIgnored private var stepTime = StepTime()
@@ -164,7 +178,7 @@ final class MetronomeModel {
             owner = owner.stepsEnded()
             return
         }
-        let started = stepBegan(atBPM: stepTempo)
+        let started = starting(by: .step) { stepBegan(atBPM: stepTempo) }
         owner = owner.stepBegan(started: started)
     }
 
@@ -278,7 +292,7 @@ final class MetronomeModel {
         holdTheClicks()
         player.settings = click.playing(settings)
         // A fresh bar to count in from, a running click's too.
-        player.start()
+        latestStart = (player.start(), .leadIn)
         let seconds = settings.leadInSeconds
         leadInEnd?.cancel()
         leadInEnd = Task { [weak self] in
@@ -356,7 +370,16 @@ extension MetronomeModel: ClickOwners {
 
 /// The session tells the metronome of its steps (``StepClick``).
 extension MetronomeModel: StepClick {
-    var isCountingIn: Bool { player?.isCountingIn == true }
+    /// Only the count-in of the step's own start or a lead-in: any other
+    /// start may come just after a run, whose mark it would take.
+    var isCountingIn: Bool { countsInARun(where: \.countsInAStepsRun) }
+
+    /// Whether the click's start playing now counts in, one whose
+    /// count-in a run is played after, as `countsIn` says of who started it.
+    private func countsInARun(where countsIn: (ClickStarter) -> Bool) -> Bool {
+        guard let player, let latestStart, countsIn(latestStart.by) else { return false }
+        return player.isCountingIn(since: latestStart.start)
+    }
 
     func sessionStepBegan(tempo: Int?) {
         follow(stepTempo: tempo)

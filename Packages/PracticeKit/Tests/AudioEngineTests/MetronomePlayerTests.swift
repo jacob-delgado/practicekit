@@ -55,16 +55,62 @@ struct MetronomePlayerTests {
         settings.tempoBPM = 120
         settings.countInBars = 1
         metronome.settings = settings
-        metronome.start()
+        let start = metronome.start()
         _ = try metronome.renderOffline(frames: 48_000 * 2 - 4_800)
-        let inTheCountIn = metronome.isCountingIn
+        let inTheCountIn = metronome.isCountingIn(since: start)
 
         // Act: on past that beat
         _ = try metronome.renderOffline(frames: 9_600)
 
         // Assert
         #expect(inTheCountIn)
-        #expect(!metronome.isCountingIn)
+        #expect(!metronome.isCountingIn(since: start))
+    }
+
+    /// A start in the count-in of the last counts in afresh: the count-in
+    /// under way is the new start's, never the one before it.
+    @Test func aStartInTheLastOnesCountInCountsInAsItsOwn() throws {
+        // Arrange: a bar counted in at 120 BPM, its first half second played
+        let metronome = try MetronomePlayer(output: .offline)
+        var settings = MetronomeSettings()
+        settings.tempoBPM = 120
+        settings.countInBars = 1
+        metronome.settings = settings
+        let first = metronome.start()
+        _ = try metronome.renderOffline(frames: 24_000)
+
+        // Act: started again, and a block played
+        let second = metronome.start()
+        _ = try metronome.renderOffline(frames: 4_800)
+
+        // Assert
+        #expect(!metronome.isCountingIn(since: first))
+        #expect(metronome.isCountingIn(since: second))
+    }
+
+    /// No block has played the new start yet: the count-in the last one
+    /// left isn't its own.
+    @Test func aStartNotYetPlayedReadsNoCountIn() throws {
+        // Arrange: no count-in, played a while
+        let metronome = try MetronomePlayer(output: .offline)
+        var settings = MetronomeSettings()
+        settings.countInBars = 0
+        metronome.settings = settings
+        metronome.start()
+        _ = try metronome.renderOffline(frames: 4_800)
+        settings.countInBars = 1
+        metronome.settings = settings
+        let counted = metronome.start()
+        _ = try metronome.renderOffline(frames: 4_800)
+
+        // Act: started again, with no count-in, unplayed
+        settings.countInBars = 0
+        metronome.settings = settings
+        let unplayed = metronome.start()
+
+        // Assert
+        #expect(!metronome.isCountingIn(since: counted))
+        #expect(!metronome.isCountingIn(since: unplayed))
     }
 
     /// A change of sound device stops the engine, which renders no more:
@@ -77,7 +123,7 @@ struct MetronomePlayerTests {
         settings.tempoBPM = 120
         settings.countInBars = 1
         metronome.settings = settings
-        metronome.start()
+        let start = metronome.start()
         _ = try metronome.renderOffline(frames: 24_000)
 
         // Act: the engine stops itself, as a change of sound device stops it
@@ -85,7 +131,7 @@ struct MetronomePlayerTests {
 
         // Assert
         #expect(metronome.isRunning)
-        #expect(!metronome.isCountingIn)
+        #expect(!metronome.isCountingIn(since: start))
         #expect(metronome.beat == nil)
     }
 

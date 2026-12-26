@@ -7,7 +7,9 @@ import Synchronization
 ///
 /// Like ``PracticePlayer``, the main actor changes the controls and the audio
 /// thread renders: they share a `Mutex`-guarded control the audio thread only
-/// try-locks, and an `Atomic` beat the audio thread publishes for the lights.
+/// try-locks, and atomics the audio thread publishes: the beat, for the
+/// lights, and the start it played with whether that counts in, for a run
+/// not to be marked before it is played.
 @MainActor
 public final class MetronomePlayer {
     /// Why the metronome could not start.
@@ -119,13 +121,22 @@ public final class MetronomePlayer {
         shared.spoken.withLock { if $0 == nil { $0 = words } }
     }
 
+    /// One start of the click, from a bar's first beat: each ``start()``
+    /// makes a new one, so one start's count-in is told from another's.
+    public struct Start: Equatable, Sendable {
+        fileprivate let generation: Int
+    }
+
     /// Starts from the first beat of a bar: one change of the controls, so
     /// the audio thread never takes it running on the last start's track.
-    public func start() {
+    /// Returns the start, whose count-in ``isCountingIn(since:)`` reads.
+    @discardableResult
+    public func start() -> Start {
         var started = control
         started.isRunning = true
         started.generation += 1
         control = started
+        return Start(generation: started.generation)
     }
 
     /// Stops clicking.
@@ -140,12 +151,14 @@ public final class MetronomePlayer {
         return isRendering && value >= 0 ? value : nil
     }
 
-    /// Whether it is counting in, as the latest block left it: in the
-    /// count-in bars it started with, up to the first beat after them
-    /// (``ClickTrack/isCountingIn``); never while stopped, or while the
-    /// engine is.
-    public var isCountingIn: Bool {
-        isRendering && shared.countingIn.load(ordering: .relaxed)
+    /// Whether `start` counts in, as the latest block left it: in the
+    /// count-in bars it began with, up to the first beat after them
+    /// (``ClickTrack/isCountingIn``). Never once a later start has come,
+    /// while stopped, or while the engine is.
+    public func isCountingIn(since start: Start) -> Bool {
+        guard isRendering, start.generation == control.generation else { return false }
+        return shared.countIn.load(ordering: .relaxed)
+            == MetronomeShared.countIn(of: start.generation, countingIn: true)
     }
 
     /// Whether blocks are rendered: clicking, its engine running. A change
@@ -183,13 +196,16 @@ struct MetronomeControl: Sendable {
 }
 
 /// What the main actor and the audio thread share. `control`, `beat` and
-/// `countingIn` are synchronized; `track`, `lastControl` and `sounds` are
+/// `countIn` are synchronized; `track`, `lastControl` and `sounds` are
 /// touched only by the audio thread after initialization, which is why the
 /// `@unchecked Sendable` is sound.
 private final class MetronomeShared: @unchecked Sendable {
     let control = Mutex(MetronomeControl())
     let beat = Atomic<Int>(-1)
-    let countingIn = Atomic<Bool>(false)
+    /// The start the latest block played, and whether it counted in, as
+    /// one value (``countIn(of:countingIn:)``), so a start is never read
+    /// with the count-in of the one before it.
+    let countIn = Atomic<Int>(0)
     /// Set once from the main actor; read by reference on the audio thread.
     let spoken = Mutex<SpokenWords?>(nil)
     private let sounds: ClickSounds
@@ -217,11 +233,18 @@ private final class MetronomeShared: @unchecked Sendable {
             if lastControl.isRunning {
                 track.render(into: output)
                 beat.store(track.lastBeat.beat, ordering: .relaxed)
-                countingIn.store(track.isCountingIn, ordering: .relaxed)
+                countIn.store(
+                    Self.countIn(of: lastControl.generation, countingIn: track.isCountingIn),
+                    ordering: .relaxed)
             }
             right.update(from: left, count: frames)
             return noErr
         }
+    }
+
+    /// Start `generation`, counting in or not, as ``countIn`` holds it.
+    static func countIn(of generation: Int, countingIn: Bool) -> Int {
+        generation << 1 | (countingIn ? 1 : 0)
     }
 
     private func take(_ latest: MetronomeControl) {

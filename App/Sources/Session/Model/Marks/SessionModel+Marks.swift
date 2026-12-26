@@ -16,7 +16,8 @@ extension SessionModel {
 
     /// Whether what the step's run is played to counts in: the player
     /// showing its song, as Play or Record count the song in, or the
-    /// click, in its first bar. No run is marked then
+    /// click, in the count-in its step's own start or a lead-in began
+    /// (``StepClick/isCountingIn``). No run is marked then
     /// (``SessionRun/CountIn``).
     var stepCountIn: SessionRun.CountIn {
         stepPlayer?.isCountingIn == true || stepClick.isCountingIn ? .underWay : .notUnderWay
