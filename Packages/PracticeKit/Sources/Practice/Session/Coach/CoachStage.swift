@@ -196,8 +196,11 @@ extension CoachStage {
         case notCounted
         /// `clean` in a row of the target, as the dots read them.
         case inARow(_ clean: Int, of: Int)
+        /// The mark passed the step, at `target` clean in a row.
+        case passed(_ target: Int)
         /// The line the coach shows in the count's place: a review's slip
-        /// held, its run once more asked.
+        /// held, its run once more asked, or the number reached over a
+        /// loop or another section, which doesn't pass the step.
         case inTheLineShown
     }
 
@@ -206,28 +209,40 @@ extension CoachStage {
     /// mark, by the run it was where that run is judged on its own ("Cold
     /// run: clean."), and where it goes toward the clean in a row, the
     /// mark alone or with its `count` ("Clean: 3 clean in a row, 2 to
-    /// go."), as the coach shows them after it. Nil where no run is
-    /// marked: under a question, played freely, and once the step takes
-    /// no more.
+    /// go.", "Clean. Passed: 5 clean in a row."), as the coach shows them
+    /// after it. Nil where no run is marked: under a question, played
+    /// freely, and once the step takes no more.
     public func markSaid(_ rep: Rep, count: CountSaid) -> String? {
         // The button's word: a run not clean is a miss.
         let mark = rep == .clean ? "clean" : "miss"
-        let counted: String? =
-            switch count {
-            case .inARow(let clean, let target): GateCoach.count(clean: clean, of: target)
-            case .notCounted, .inTheLineShown: nil
-            }
         return switch self {
         case .scaleFromMemory: "From memory: \(mark)."
         case .firstRun(.cold): "Cold run: \(mark)."
         case .firstRun(.warm):
-            ["First run: \(mark).", counted.map { "\($0)." }].compactMap(\.self)
+            ["First run: \(mark).", count.said.map { "\($0)." }].compactMap(\.self)
                 .joined(separator: " ")
         case .runThrough(.run): "Run through: \(mark)."
         case .awaitingOnceMore: "Once more: \(mark)."
         case .counting, .loopingTheSlip:
-            "\(rep == .clean ? "Clean" : "Miss")" + (counted.map { ": \($0)." } ?? ".")
+            // The pass is a sentence of its own, after the mark.
+            switch count {
+            case .passed: "Clean. \(count.said ?? "")."
+            case .notCounted, .inARow, .inTheLineShown:
+                "\(rep == .clean ? "Clean" : "Miss")" + (count.said.map { ": \($0)." } ?? ".")
+            }
         case .freePlay, .runThrough(.ifItKeptGoing), .runThrough(.whereItSlipped), .done: nil
+        }
+    }
+}
+
+extension CoachStage.CountSaid {
+    /// The count, said after the mark: "3 clean in a row, 2 to go",
+    /// "Passed: 5 clean in a row"; nil where no count is said.
+    fileprivate var said: String? {
+        switch self {
+        case .inARow(let clean, let target): GateCoach.count(clean: clean, of: target)
+        case .passed(let target): "Passed: \(target) clean in a row"
+        case .notCounted, .inTheLineShown: nil
         }
     }
 }

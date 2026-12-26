@@ -100,21 +100,12 @@ extension SessionModel {
         if run.step.kind == .scale { stepScales?.record(rep, tempoBPM: tempo, at: date) }
         // Only a step that plays the song has a first run.
         if recorded.wasFirstRun { noteFirstRun(played: played, at: tempo, on: date) }
-        // One announcement, as two in a row cut each other off: the mark
-        // and the count it leaves, or the line shown in its place, then
-        // what it brings; a run through says Key's return with what it
-        // asks next.
-        let count = coach.count(after: recorded)
+        // Before it's said: a pass says where it leaves the tempo.
+        if rep == .clean, run.coach.hasPassed { noteLadder() }
         Self.announce(
-            [
-                marked.markSaid(rep, count: count),
-                count == .inTheLineShown ? onceMoreAsked : nil,
-                recorded.wasColdRun ? coldRunMilestoneSaid : nil,
-                recorded.run == .runThrough ? runThroughSaid(keyBack: keyBack) : keyBack,
-            ].compactMap(\.self).joined(separator: " "))
+            markSaid(rep, in: marked, recorded: recorded, keyBack: keyBack))
         keepReviewRun(recorded.run)
         if recorded.broughtHelp { noteHelpShown() }
-        if rep == .clean, run.coach.hasPassed { noteLadder() }
     }
 
     /// Keeps how the step's first run was played, at `tempo` on `date`,
