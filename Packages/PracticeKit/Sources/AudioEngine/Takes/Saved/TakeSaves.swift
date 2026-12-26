@@ -87,10 +87,12 @@ public enum TakeSaves {
     }
 
     /// Runs `work`, saving a take the person `person` recorded, off the
-    /// main actor, counted from now until it ends, as `id`.
+    /// main actor, counted from now until it ends, as `id`. `work` is
+    /// async, so a test holds a save at an `await`, never blocking a
+    /// thread of Swift's pool.
     public static func save<Saved: Sendable>(
         as id: UUID = UUID(), recordedBy person: UUID,
-        by work: @escaping @Sendable () throws -> Saved
+        by work: @escaping @Sendable () async throws -> Saved
     ) -> Task<Saved, any Error> {
         let theirs = pending(of: person)
         underWay.withLock { $0[id] = person }
@@ -104,7 +106,7 @@ public enum TakeSaves {
                 theirs.leave()
                 pending.leave()
             }
-            return try work()
+            return try await work()
         }
     }
 }
