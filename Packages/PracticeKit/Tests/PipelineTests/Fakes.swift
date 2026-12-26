@@ -330,3 +330,52 @@ extension ImportRunner {
             trashHolds: trash.holds(item:), keepsMacAwake: keepsMacAwake)
     }
 }
+
+/// The journal's songs as `songs` keeps them, telling each time an import
+/// lists them once armed: as an import does as it saves, before it waits
+/// its turn (`SongSaves`), with no other sign of the wait.
+@MainActor
+final class ListingsAtSave: ImportedSongs {
+    private let songs: any ImportedSongs
+    private let listed = AsyncStream<Void>.makeStream()
+    private var isArmed = false
+
+    init(_ songs: any ImportedSongs) {
+        self.songs = songs
+    }
+
+    /// Each listing from now on is told.
+    func arm() {
+        isArmed = true
+    }
+
+    /// Returns once the songs are listed after ``arm()``.
+    func untilListed() async {
+        for await _ in listed.stream { return }
+    }
+
+    func facts(of ids: Set<SongID>) throws -> [SongID: SongFacts] {
+        if isArmed { listed.continuation.yield() }
+        return try songs.facts(of: ids)
+    }
+
+    func begin(_ found: FoundSong) throws { try songs.begin(found) }
+    func finish(_ song: SongID) throws { try songs.finish(song) }
+    func abandon(_ song: SongID) throws { try songs.abandon(song) }
+    func updateFound(_ found: FoundSong) throws { try songs.updateFound(found) }
+}
+
+/// Separates as `separator` does, then arms `listings`, as the import
+/// goes on to save.
+struct ArmingAsItEnds<Separator: StemSeparating>: StemSeparating {
+    let separator: Separator
+    let listings: ListingsAtSave
+
+    func separate(
+        _ audio: AudioSamples, progress: @escaping @Sendable (Double) -> Void
+    ) async throws -> [Stem: AudioSamples] {
+        let stems = try await separator.separate(audio, progress: progress)
+        await listings.arm()
+        return stems
+    }
+}

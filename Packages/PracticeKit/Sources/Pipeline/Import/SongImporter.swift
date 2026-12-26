@@ -27,7 +27,8 @@ public enum ImportStage: Equatable, Sendable {
     /// Separating the instruments; the fraction done, 0 to 1.
     case separating(Double)
     /// Writing the stems into the library, and what was found into the
-    /// journal.
+    /// journal: once the song's turn to be saved comes, as another window
+    /// may be saving it, so Stop reaches an import until then.
     case saving
 }
 
@@ -257,7 +258,6 @@ public struct SongImporter: Sendable {
         stage(.separating(0))
         let stems = try await separator.separate(audio) { stage(.separating($0)) }
         try Task.checkCancellation()
-        stage(.saving)
         let recording = Recording(
             seconds: Double(audio.frameCount) / audio.sampleRate, findings: findings,
             artist: tags.artist, album: tags.album, artwork: tags.artwork)
@@ -269,7 +269,8 @@ public struct SongImporter: Sendable {
             let heldAtSave =
                 atSave.song == place.song ? held : self.holding(atSave.song, among: knownAtSave)
             return try await self.save(
-                stems, of: recording, at: atSave, held: heldAtSave, stemSaved: stemSaved)
+                stems, of: recording, at: atSave, held: heldAtSave,
+                telling: SaveReports(stage: stage, stemSaved: stemSaved))
         }
         // Another window's import of the same new song saves first, for
         // this one to find it (SongSaves).
@@ -303,30 +304,45 @@ public struct SongImporter: Sendable {
     /// (``SongSaves``), the working folder cleared in it too, as it
     /// may note the song's mixes put aside, which the next replacement
     /// puts aside again.
+    /// Saves `stems` at `place`, in the song's turn (`SongSaves`), if it
+    /// has one, and tells `reports` so only then: until its turn comes,
+    /// nothing of the song has changed, and Stop stops it.
     private func save(
         _ stems: [Stem: AudioSamples], of recording: Recording, at place: SongPlace,
-        held: HeldPlaces, stemSaved: (Stem) -> Void
+        held: HeldPlaces, telling reports: SaveReports
     ) async throws -> SavedSong {
         try held.checkStillThere(trashHolds: trashHolds)
-        let staging = ImportStaging(
-            in: library, songs: songs, launch: launch, move: moveItem, trash: trashItem)
         switch place {
         case .new(let title):
+            let staging = try beginSaving(telling: reports)
             return try await staging.cleared {
-                let written = try write(stems, of: SongID(), in: staging, stemSaved: stemSaved)
+                let written = try write(
+                    stems, of: SongID(), in: staging, stemSaved: reports.stemSaved)
                 return try await saveNew(
                     written, titled: title, of: recording, held: held, staging: staging)
             }
         case .imported(let song), .withoutTracks(let song):
             return try await SongSaves.shared.oneAtATime(.tracks(of: song)) {
-                try await staging.cleared {
-                    let written = try write(stems, of: song, in: staging, stemSaved: stemSaved)
+                let staging = try beginSaving(telling: reports)
+                return try await staging.cleared {
+                    let written = try write(
+                        stems, of: song, in: staging, stemSaved: reports.stemSaved)
                     return try await replace(
                         recording.found(song, titled: held.title, stemsID: written.stemsID),
                         with: written.files, beside: recording, held: held, staging: staging)
                 }
             }
         }
+    }
+
+    /// Tells `reports` the import is saving, which Stop no longer stops,
+    /// unless it was stopped as it waited its turn, and returns where it
+    /// saves.
+    private func beginSaving(telling reports: SaveReports) throws -> ImportStaging {
+        try Task.checkCancellation()
+        reports.stage(.saving)
+        return ImportStaging(
+            in: library, songs: songs, launch: launch, move: moveItem, trash: trashItem)
     }
 
     /// Tracks written in an import's working folder, in the song's folder
@@ -449,6 +465,13 @@ extension SongImporter {
 /// What an import found of a song's recording, which goes with its
 /// tracks: its length, its tempo and tuning, its tags and its cover art,
 /// if it has any.
+/// What an import tells as it saves: its stage, once its turn comes, and
+/// each track as it is written.
+private struct SaveReports {
+    let stage: @Sendable (ImportStage) -> Void
+    let stemSaved: @Sendable (Stem) -> Void
+}
+
 private struct Recording {
     let seconds: Double
     let findings: ImportFindings

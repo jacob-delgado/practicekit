@@ -3145,7 +3145,9 @@ suggestion the user takes is recorded.
   squeezed the words to one or two a line.
 - **Queue:** order, song, file, status (importing, waiting, audio from video,
   already in library and skipped). *Stop* for the song importing until it
-  is being saved, which takes seconds and is never stopped partway; once
+  is being saved, which takes seconds and is never stopped partway (one
+  waiting for another window to finish saving the same song isn't yet,
+  and *Stop* stops it at once); once
   pressed, the row says "Stopping…" until it has, *Stop* kept in place,
   dimmed, so the row doesn't move under the pointer; then "Stopped. Your
   library is as it was." *Don't Import* for one
