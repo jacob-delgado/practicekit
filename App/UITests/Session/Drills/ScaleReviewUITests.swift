@@ -170,18 +170,20 @@ final class ScaleReviewUITests: UITestCase {
         app.typeKey(.return, modifierFlags: [])
 
         // Assert: said, and the neck back for the relaxed minute
-        let clean = app.staticTexts.matching(
-            NSPredicate(
-                format: "value == %@",
-                "Clean from memory: A minor pentatonic (box 1) stays passed."))
-        XCTAssertTrue(clean.firstMatch.appears(within: 5))
+        let clean = Self.text(
+            containing: "Clean from memory: A minor pentatonic (box 1) stays passed.", in: app)
+        XCTAssertTrue(clean.appears(within: 5))
         XCTAssertTrue(Self.fretboard(in: app).exists)
-        // Assert: played freely, nothing counted
+        // Assert: played freely, nothing counted, and help only for a
+        // tense hand, as there's no run to be stuck on
         let freePlay = Self.text(containing: "Free play: nothing is counted.", in: app)
         let barCount = ColdRunUITests.barStep(saying: "in a row", in: app)
         XCTAssertTrue(freePlay.appears(within: 5), "the coach's free play")
         XCTAssertFalse(app.buttons["Clean"].exists, "no marks")
         XCTAssertFalse(barCount.exists, "no count in the bar")
+        XCTAssertTrue(
+            app.buttons["Feeling Tense"].exists && !app.buttons["I'm Stuck"].exists,
+            "Feeling Tense alone: no run to be stuck on")
 
         // Act: Return in the free play
         app.typeKey(.return, modifierFlags: [])

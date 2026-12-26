@@ -149,6 +149,22 @@ struct CoachStageTests {
         #expect(!stage.countsCleanInARow && stage.cleanMeans(of: run.step.step) == nil)
     }
 
+    /// Played freely there's no run to fix, so Stuck's advice, which is
+    /// for one, has nothing to help with; a tense hand still has its help.
+    @Test(arguments: [
+        (CoachStage.freePlay, HelpReason.tense, true), (.freePlay, .stuck, false),
+        (.counting, .stuck, true), (.counting, .tense, true), (.done(.coldRunAlone), .tense, false),
+    ])
+    func helpIsOfferedForWhatThereIsToHelpWith(
+        stage: CoachStage, reason: HelpReason, offered: Bool
+    ) {
+        // Act
+        let offers = stage.offersHelp(for: reason)
+
+        // Assert
+        #expect(offers == offered)
+    }
+
     @Test(
         arguments: [Step.warmUp, .song, .review], [CoachStage.ScaleAwaits.runFromMemory, .freePlay])
     func onlyTheScaleStepReadsWhatItsScaleAwaits(

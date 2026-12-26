@@ -206,8 +206,11 @@ struct CoachView: View {
             }
             .id(Self.helpID)
         } else {
+            // Played freely, no run to fix: Stuck has nothing to help with.
             HStack {
-                Button("I'm Stuck") { model.askForHelp(.stuck) }
+                if model.coachStage.offersHelp(for: .stuck) {
+                    Button("I'm Stuck") { model.askForHelp(.stuck) }
+                }
                 Button("Feeling Tense") { model.askForHelp(.tense) }
             }
             // Help with a song that can't play would be help with nothing.
