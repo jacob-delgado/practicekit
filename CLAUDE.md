@@ -324,9 +324,12 @@ down.
   slices, counted every other main-actor test's turn too: the read takes
   half a second alone. It now stops a lost cursor by what it reads. A
   time limit guards only a wait that might never end, never work that
-  yields to other tests; one that fails in a full `RunAllTests` is that
-  kind: run its suite with `RunSomeTests`, and let `just test-cover`
-  decide.
+  yields to other tests, and it allows for the whole target's run, as
+  a target's tests start together (`Packages/PracticeKit/CLAUDE.md`,
+  *Tests*). One that fails in a full `RunAllTests`: read what it
+  guards. A limit on work comes out, as the read's did; one on a wait
+  gets room, as PipelineTests' did. Run its suite with `RunSomeTests`,
+  and let `just test-cover` decide.
 - **The `UI` plan runs only through `just test-ui-only`**, never through
   `RunAllTests` or `RunSomeTests`: the whole suite takes over an hour and
   a half and holds the screen (*Testing*), and the recipe first checks

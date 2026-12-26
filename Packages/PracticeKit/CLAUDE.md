@@ -103,11 +103,11 @@ established Swift practice, change the rule. Departures worth naming:
   thread of its own, never the pool's (`LibraryDriveTests`), says so
   after its `disable:next`.
 - **A time limit on a wait that might never end allows for the whole
-  target's run** (five minutes in PipelineTests): Swift Testing starts
-  every test of a target at once, and a limit counts from then, so it
-  spans the run on CI's three cores, not the test's own work. The
-  separation model's 41 tests take 4 seconds alone, yet, queued for the
-  pool behind other tests' renders and imports, they passed a
+  target's run**: Swift Testing by default starts every test of a
+  target at once, and a limit counts from then, so it spans the run on
+  CI's three cores, not the test's own work. The separation model's
+  and the import runner's 41 tests take 4 seconds alone, yet, queued
+  for the pool behind other tests' renders and imports, they passed a
   one-minute limit on CI once the target took about that long, nothing
   stuck. Which waits a limit may guard: the root `CLAUDE.md`, *Working
   through Xcode*.
