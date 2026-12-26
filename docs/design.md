@@ -285,8 +285,9 @@ Two strips stay visible on every screen, and the bar holds the click:
    for the day's cold run (a song step or a Cold run step), until that run
    is marked, "Cold" over "run" in its place, as wide, as the cold run is
    none of the count. Where a run marked goes toward no count (a Cold run
-   step once its run is marked, a scale's run from memory, a review's run
-   through, its run once more, and a review that takes no more), the
+   step once its run is marked, a scale's run from memory and its free
+   play after it, a review's run through, its run once more, and a review
+   that takes no more), the
    count's place shows nothing and VoiceOver hears none, as the coach
    shows no dots there. While the step's song can't play, Return takes
    no runs, so neither the bar nor the coach asks for one: the count's
@@ -881,7 +882,11 @@ stretch of it *Count this as practice* and *Start today's session*.
 - Gap click (2 bars on, 1 silent). Speed trainer: +N BPM after M clean runs
   in a row, up to a cap the user sets. It never steps up on its own: after
   each run the person presses Clean or Miss (Return or Delete, or a pedal,
-  as in a session), and a miss holds the tempo. Click volume.
+  as in a session), and a miss holds the tempo. As in a session, a press
+  in the count-in the person's start or a step's begins counts nothing,
+  dropped and silent, none of the run having been played; one in the
+  count-in of a click given back after a sound, or let go as a song
+  pauses, comes after a run, and counts. Click volume.
 - With a song it can follow the song's beat grid (issue #2).
 
 **Saved rigs and songs:** the person's rigs with contents and use counts; per
@@ -1548,9 +1553,17 @@ top it keeps from the song's first frame. A take stopped before the
 song comes in keeps nothing (as one stopped in the count-in by
 Record). Paused in the count-in, the take isn't made and stays armed,
 and the next Play counts in again. Clean or Miss in the count-in, a
-pedal pressed early, marks nothing, as while paused, since none of the
-run has been played: the count-in goes on, the take recording, and the
-run is marked once the song has come in. A move in the run's count-in
+pedal pressed early, marks nothing, since none of the run has been
+played: the press is dropped, never kept for later, the count-in goes
+on, the take recording, and a Clean or Miss pressed once the song has
+come in marks the run. Unlike a pause, Clean and Miss stay lit in the
+menu and the coach, and the session keeps Return and Delete: dimmed,
+Return would fall through to a flash card behind, or beep; the players
+aren't observed, so a dimmed Clean might not light again as the song
+comes in; and a count-in lasts two to six seconds. The dropped press
+is silent: words would cover the count-in's clicks a player comes in
+on, the cold run's most of all, and as every mark is said aloud, a
+press that brings no words is itself the sign. A move in the run's count-in
 counts it in again, and the run is still recorded; so does a change
 of the loop there (set, cleared, nudged, ], a part's Loop), to the new
 loop's start where it was counting in to the old one's, else from
@@ -1749,9 +1762,13 @@ Runs in a row are back to back over the same stretch: the song playing
 over another stretch than the step's last run starts the count again,
 without a miss, and only once a run is taken (a Clean refused while
 paused changes nothing). Clean and Miss take no run while what the step
-plays to counts in, as while paused: Play's or Record's bars before
-the song comes in, or the click's first bar as a drill's step starts
-it, before any of the run can have been played. A section is the same stretch however it's
+plays to counts in, the press dropped and silent, as with a run
+(above): Play's or Record's bars before the song comes in, or the
+click's count-in (none, one or two bars, as its Count-in is set) as
+the step's own start or a minute's lead-in begins it, before any of
+the run can have been played. A count-in the person's ⌘K begins, or a
+sound giving the click back, or a song on its beats letting it go as
+it pauses, comes after a run played, so a mark in it counts. A section is the same stretch however it's
 renamed; a loop that isn't one is the same while each edge has moved
 less than a bar, so a loop nudged by a beat goes on counting and one
 moved to another passage starts again. The heading says what the count
