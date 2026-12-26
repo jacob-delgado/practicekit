@@ -34,9 +34,6 @@ struct ImportStaging {
         let earlierMixes: URL?
     }
 
-    /// Moves as the file system does.
-    static let moveItem: Move = { try FileManager.default.moveItem(at: $0, to: $1) }
-
     /// The working folders this run's imports are using, by name: no
     /// sweep touches them.
     private static let inUse = Mutex<Set<String>>([])
