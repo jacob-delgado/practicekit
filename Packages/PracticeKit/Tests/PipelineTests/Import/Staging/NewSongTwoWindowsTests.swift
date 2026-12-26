@@ -31,10 +31,12 @@ struct NewSongTwoWindowsTests {
         async let secondSaved = second.importSong(from: source)
         let saved = try await (firstSaved, secondSaved)
 
-        // Assert: one song, the file's, which both saved
+        // Assert: one song, the file's, which both saved, by its name
         let songs = try workspace.listed()
         #expect(songs.map(\.name) == ["Song"])
         #expect(saved.0.folder.standardizedFileURL == saved.1.folder.standardizedFileURL)
+        #expect(saved.0.title == "Song")
+        #expect(saved.1.title == "Song")
     }
 }
 

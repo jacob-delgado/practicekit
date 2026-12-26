@@ -244,8 +244,7 @@ public struct SongImporter: Sendable {
         let seconds = SongPlace.seconds(of: file)
         let known = try await LibrarySong.songs(of: library, known: songs)
         let place = SongPlace(of: file, seconds: seconds, among: known)
-        let song = known.first { $0.id == place.song }
-        let held = HeldPlaces(library: library.folder, song: song?.folder, title: song?.title)
+        let held = holding(place.song, among: known)
         stage(.reading)
         let audio = try read(file)
         let tags = await SongTags.read(from: file)
@@ -263,17 +262,26 @@ public struct SongImporter: Sendable {
             seconds: Double(audio.frameCount) / audio.sampleRate, findings: findings,
             artist: tags.artist, album: tags.album, artwork: tags.artwork)
         let placeAndSave = {
-            let atSave = place.atSave(
-                of: file, seconds: seconds,
-                among: try await LibrarySong.songs(of: self.library, known: self.songs))
+            let knownAtSave = try await LibrarySong.songs(of: self.library, known: self.songs)
+            let atSave = place.atSave(of: file, seconds: seconds, among: knownAtSave)
+            // Another window's import saved the file's song meanwhile:
+            // held from now, and named as that import named it.
+            let heldAtSave =
+                atSave.song == place.song ? held : self.holding(atSave.song, among: knownAtSave)
             return try await self.save(
-                stems, of: recording, at: atSave, held: held, stemSaved: stemSaved)
+                stems, of: recording, at: atSave, held: heldAtSave, stemSaved: stemSaved)
         }
         // Another window's import of the same new song saves first, for
         // this one to find it (SongSaves).
         guard case .new(let title) = place else { return try await placeAndSave() }
         return try await SongSaves.shared.oneAtATime(
             .newSong(titled: title, in: library), placeAndSave)
+    }
+
+    /// The library, and the song `id` among `known`, if any, held from now.
+    private func holding(_ id: SongID?, among known: [LibrarySong]) -> HeldPlaces {
+        let song = known.first { $0.id == id }
+        return HeldPlaces(library: library.folder, song: song?.folder, title: song?.title)
     }
 
     private func read(_ file: URL) throws -> AudioSamples {
