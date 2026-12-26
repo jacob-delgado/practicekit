@@ -18,4 +18,23 @@ struct ClickStarterTests {
         // Assert
         #expect(countsIn == counts)
     }
+
+    /// The trainer's runs are played after the person starts the click;
+    /// a click given back or let go comes after a run instead.
+    @Test(arguments: [
+        (ClickStarter.step, true),
+        (.leadIn, true),
+        (.person, true),
+        (.soundGivingItBack, false),
+        (.songLettingGo, false),
+    ])
+    func everyStartButAClickGivenBackOrLetGoCountsInATrainersRun(
+        starter: ClickStarter, counts: Bool
+    ) {
+        // Act
+        let countsIn = starter.countsInATrainersRun
+
+        // Assert
+        #expect(countsIn == counts)
+    }
 }

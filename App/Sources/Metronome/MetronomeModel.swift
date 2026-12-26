@@ -98,15 +98,27 @@ final class MetronomeModel {
     var latency: Duration? { player?.outputLatency }
 
     /// A clean run: after enough in a row, the trainer steps the tempo up.
+    /// Nothing in the click's count-in, as none of the run can have been
+    /// played: a pedal pressed early marks nothing.
     func clean() {
-        guard canRecordRun else { return }
+        guard takesARun else { return }
         trainer.clean(&settings)
     }
 
     /// A run with a mistake: the tempo holds and the count starts again.
+    /// Nothing in the click's count-in, as with Clean.
     func miss() {
-        guard canRecordRun else { return }
+        guard takesARun else { return }
         trainer.miss()
+    }
+
+    /// Whether Clean or Miss counts a run now: as ``canRecordRun`` says,
+    /// and not in the count-in of a start a run is played after
+    /// (``ClickStarter/countsInATrainersRun``). The menu's Clean and Miss
+    /// stay lit meanwhile, as ``canRecordRun`` says, for the count-in's
+    /// few seconds: dimmed, Return would beep.
+    private var takesARun: Bool {
+        canRecordRun && !countsInARun(where: \.countsInATrainersRun)
     }
 
     /// Starts or stops the click; during a lead-in, whether it clicks on
