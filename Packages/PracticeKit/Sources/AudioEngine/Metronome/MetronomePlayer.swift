@@ -106,10 +106,13 @@ public final class MetronomePlayer {
         shared.spoken.withLock { if $0 == nil { $0 = words } }
     }
 
-    /// Starts from the first beat of a bar.
+    /// Starts from the first beat of a bar: one change of the controls, so
+    /// the audio thread never takes it running on the last start's track.
     public func start() {
-        control.isRunning = true
-        control.generation += 1
+        var started = control
+        started.isRunning = true
+        started.generation += 1
+        control = started
     }
 
     /// Stops clicking.
