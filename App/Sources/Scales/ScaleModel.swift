@@ -242,19 +242,26 @@ final class ScaleModel {
     var showsTheScale: Bool { !awaitsColdRun }
 
     /// Counts a run of the part being played, at `tempoBPM` (nil with the
-    /// click off); the coach's fifth clean in a row passes it.
-    func record(_ rep: Rep, tempoBPM: Int?, at date: Date = .now) {
-        guard case .learning(let step, var gate) = mode else { return }
+    /// click off); the coach's fifth clean in a row passes it. Says what
+    /// the run did, for VoiceOver, as the page shows it after
+    /// (``GateCoach/markSaid(_:atBPM:)``): the count, why a slower run
+    /// held it, or the part passed and what comes next; why a pass
+    /// couldn't be saved. Nil outside the gate, or with only the ear
+    /// check left, which grades itself.
+    @discardableResult
+    func record(_ rep: Rep, tempoBPM: Int?, at date: Date = .now) -> String? {
+        guard case .learning(let step, var gate) = mode else { return nil }
         let before = gate
         let counted = gate.record(rep, tempoBPM: tempoBPM)
+        let said = counted.map { gate.markSaid($0, atBPM: tempoBPM) }
         if case .passed(let part) = counted {
             save([part], of: step, gate: gate, otherwise: before, at: date)
-            return
+            return problem
+                ?? [said, afterAPartSaid(step)].compactMap(\.self).joined(separator: " ")
         }
         mode = .learning(step, gate: gate)
-        if case .held(let slowestBPM) = counted {
-            heldRun = GateCoach.held(atBPM: tempoBPM, underBPM: slowestBPM, standing: gate.streak)
-        }
+        if case .held = counted { heldRun = said }
+        return said
     }
 
     /// Records that `part` of the current scale's gate was passed: the ear
@@ -387,6 +394,19 @@ final class ScaleModel {
     private func learning(_ step: ScaleStep, partsPassed: Set<String>) -> Mode {
         let parts = partsPassed.compactMap(GatePart.init)
         return .learning(step, gate: GateCoach(gate: step.gate, passed: Set(parts)))
+    }
+}
+
+/// What a run on the gate says to VoiceOver as it passes a part.
+extension ScaleModel {
+    /// What comes after a part of `step` passed, said: the scale passed,
+    /// or the part now played, as its row reads.
+    fileprivate func afterAPartSaid(_ step: ScaleStep) -> String? {
+        switch mode {
+        case .passed: "You passed \(step.title)."
+        case .learning(_, let gate): gate.current.map { "Now: \(step.describe($0))." }
+        default: nil
+        }
     }
 }
 
