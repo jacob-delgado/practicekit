@@ -81,7 +81,7 @@ struct NewSongTwoWindowsTests {
 private final class TwoNewSongs: Sendable {
     private let songs: URL
     private let firstMovingIn = AsyncStream<Void>.makeStream()
-    private let secondMoved = DispatchSemaphore(value: 0)
+    private let secondMoved = Event()
 
     init(songs: URL) {
         self.songs = songs
@@ -90,12 +90,12 @@ private final class TwoNewSongs: Sendable {
     /// Moves as the file system does; the first window's new song, about
     /// to move into the library, waits for the second window to move
     /// anything, two seconds at most.
-    func movingTheFirstSongIn(_ source: URL, to destination: URL) throws {
+    func movingTheFirstSongIn(_ source: URL, to destination: URL) async throws {
         if destination.deletingLastPathComponent().standardizedFileURL
             == songs.standardizedFileURL
         {
             firstMovingIn.continuation.yield()
-            _ = secondMoved.wait(timeout: .now() + .seconds(2))
+            _ = await secondMoved.wait(atMost: .seconds(2))
         }
         try FileManager.default.moveItem(at: source, to: destination)
     }
@@ -103,7 +103,7 @@ private final class TwoNewSongs: Sendable {
     /// Moves as the file system does, letting the first window's song
     /// move in.
     func movingTheSeconds(_ source: URL, to destination: URL) throws {
-        secondMoved.signal()
+        secondMoved.happen()
         try FileManager.default.moveItem(at: source, to: destination)
     }
 

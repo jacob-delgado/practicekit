@@ -82,19 +82,19 @@ final class FileMoves: Sendable {
 
     private let failing: Failing
     private let count = Mutex(0)
-    private let before: @Sendable (Int) -> Void
+    private let before: @Sendable (Int) async -> Void
 
-    init(failing: Failing, before: @escaping @Sendable (Int) -> Void = { _ in }) {
+    init(failing: Failing, before: @escaping @Sendable (Int) async -> Void = { _ in }) {
         self.failing = failing
         self.before = before
     }
 
-    func move(_ source: URL, to destination: URL) throws {
+    func move(_ source: URL, to destination: URL) async throws {
         let number = count.withLock {
             $0 += 1
             return $0
         }
-        before(number)
+        await before(number)
         switch failing {
         case .only(let failed) where number == failed: throw CocoaError(.fileWriteUnknown)
         case .from(let first) where number >= first: throw CocoaError(.fileWriteUnknown)
@@ -306,7 +306,7 @@ extension SongImporter {
     init(
         library: LibraryLocation, songs: any ImportedSongs, separator: any StemSeparating,
         launch: ImportLaunch = .current,
-        moveItem: @escaping @Sendable (URL, URL) throws -> Void = {
+        moveItem: @escaping @Sendable (URL, URL) async throws -> Void = {
             try FileManager.default.moveItem(at: $0, to: $1)
         }
     ) {
@@ -377,5 +377,77 @@ struct ArmingAsItEnds<Separator: StemSeparating>: StemSeparating {
         let stems = try await separator.separate(audio, progress: progress)
         await listings.arm()
         return stems
+    }
+}
+
+/// Something that happens once, which a test double waits for at an
+/// `await`, never blocking a thread of Swift's pool: CI's runner has
+/// three, and a few held stall every test in the run (`CLAUDE.md`,
+/// *Tests*). Once it has happened, every wait for it ends at once.
+final class Event: Sendable {
+    private enum State {
+        case waiting([UUID: CheckedContinuation<Void, Never>])
+        case happened
+    }
+
+    private let state = Mutex(State.waiting([:]))
+
+    /// Ends every wait for it, and any begun from now.
+    func happen() {
+        let waiting = state.withLock { state -> [CheckedContinuation<Void, Never>] in
+            guard case .waiting(let waiting) = state else { return [] }
+            state = .happened
+            return Array(waiting.values)
+        }
+        for waiter in waiting { waiter.resume() }
+    }
+
+    /// Waits for it, `limit` at most, as a slow disk would at worst; says
+    /// whether it happened.
+    func wait(atMost limit: Duration) async -> Bool {
+        await withTaskGroup(of: Bool.self) { race in
+            race.addTask {
+                await self.wait()
+                return !Task.isCancelled
+            }
+            race.addTask {
+                do {
+                    try await Task.sleep(for: limit)
+                } catch {
+                    // It happened first, and this wait was called off.
+                }
+                return false
+            }
+            let first = await race.next() ?? false
+            race.cancelAll()
+            return first
+        }
+    }
+
+    /// Waits until it happens, or the wait is cancelled.
+    private func wait() async {
+        let id = UUID()
+        await withTaskCancellationHandler {
+            await withCheckedContinuation { waiter in
+                let isOver = state.withLock { state -> Bool in
+                    // Called off before it could be called off: over too.
+                    guard case .waiting(var waiting) = state, !Task.isCancelled else {
+                        return true
+                    }
+                    waiting[id] = waiter
+                    state = .waiting(waiting)
+                    return false
+                }
+                if isOver { waiter.resume() }
+            }
+        } onCancel: {
+            let waiter = state.withLock { state -> CheckedContinuation<Void, Never>? in
+                guard case .waiting(var waiting) = state else { return nil }
+                let waiter = waiting.removeValue(forKey: id)
+                state = .waiting(waiting)
+                return waiter
+            }
+            waiter?.resume()
+        }
     }
 }

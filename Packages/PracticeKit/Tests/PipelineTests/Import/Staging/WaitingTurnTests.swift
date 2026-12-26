@@ -74,7 +74,7 @@ struct WaitingTurnTests {
 private final class SlowTracksMoveIn: Sendable {
     private let song: URL
     private let held = AsyncStream<Void>.makeStream()
-    private let goOn = DispatchSemaphore(value: 0)
+    private let goOn = Event()
     private let wentOn = Atomic<Bool>(false)
 
     init(song: URL) {
@@ -83,11 +83,11 @@ private final class SlowTracksMoveIn: Sendable {
 
     /// Moves as the file system does, but tracks into the song once let
     /// go.
-    func moving(_ source: URL, to destination: URL) throws {
+    func moving(_ source: URL, to destination: URL) async throws {
         let folder = destination.deletingLastPathComponent().standardizedFileURL
         if folder == song.standardizedFileURL, source.lastPathComponent.hasPrefix("stems-") {
             held.continuation.yield()
-            _ = goOn.wait(timeout: .now() + .seconds(20))
+            _ = await goOn.wait(atMost: .seconds(20))
             wentOn.store(true, ordering: .sequentiallyConsistent)
         }
         try FileManager.default.moveItem(at: source, to: destination)
@@ -102,7 +102,7 @@ private final class SlowTracksMoveIn: Sendable {
     /// already, as no longer held.
     func letGo() -> Bool {
         let had = wentOn.load(ordering: .sequentiallyConsistent)
-        goOn.signal()
+        goOn.happen()
         return had
     }
 }
