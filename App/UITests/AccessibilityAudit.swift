@@ -36,6 +36,13 @@ extension XCUIApplication {
     ///   opaque ground. Not the rest of the bar, whose buttons and words
     ///   passed in every run on the same material. Decided by where the
     ///   element sits, never by its words.
+    /// - Contrast on a text whose frame's top is off a whole point down
+    ///   the screen, where the audit misjudges it, when the window's
+    ///   picture draws it at 4.5:1 or more (``WindowPicture``, which says
+    ///   what was found). A text drawn too faint there is still a failure;
+    ///   on a whole point, the audit's verdict stands. A scrolled page and
+    ///   the layout above it place a text, so no view keeps every text on
+    ///   whole points.
     /// - Anything behind a sheet: while a sheet is up, macOS dims the window
     ///   behind it and VoiceOver cannot reach it until the sheet closes, so
     ///   only the sheet is audited.
@@ -94,6 +101,8 @@ extension XCUIApplication {
         let pausedHere = pauseSession()
         defer { if pausedHere { toggleSessionPause(awaiting: "Pause Session") } }
         let picture = pictureOfStillWindow()
+        let scale = try scale(of: picture)
+        let front = windows.firstMatch.frame
         // The windows are read once, and each issue judged against the
         // read: looking up each issue's element took a query of its own,
         // about twenty an audit, and asking a sheet about each of its
@@ -101,7 +110,8 @@ extension XCUIApplication {
         // to read than the windows.
         let filter = AuditFilter(
             windows: try windows.allElementsBoundByIndex.map { try $0.snapshot() },
-            lowResolution: try scale(of: picture) < 2)
+            lowResolution: scale < 2,
+            picture: { WindowPicture(png: picture, window: front, scale: scale) })
         try audit(filter)
     }
 
@@ -139,13 +149,20 @@ extension XCUIApplication {
         /// The sheet's elements, when one is up.
         private let sheet: Set<Identity>?
         private let lowResolution: Bool
+        /// The front window as drawn, to measure a text the audit misjudges,
+        /// read only for one: reading it takes a quarter of a second.
+        private let picture: () -> WindowPicture?
         /// The charts' elements.
         private let charts: Set<Identity>
         private let elements: [Read]
 
-        /// The filter for `windows`, read front to back.
+        /// The filter for `windows`, read front to back, the first of them
+        /// drawn as `picture`.
         @MainActor
-        init(windows: [any XCUIElementSnapshot], lowResolution: Bool) {
+        init(
+            windows: [any XCUIElementSnapshot], lowResolution: Bool,
+            picture: @escaping () -> WindowPicture?
+        ) {
             var elements: [Read] = []
             func add(_ element: any XCUIElementSnapshot, isOnSheet: Bool, isInChart: Bool) {
                 let isOnSheet = isOnSheet || element.elementType == .sheet
@@ -161,6 +178,7 @@ extension XCUIApplication {
             let onSheet = elements.filter(\.isOnSheet)
             sheet = onSheet.isEmpty ? nil : Set(onSheet.map { Identity($0.element) })
             self.lowResolution = lowResolution
+            self.picture = picture
             charts = Set(elements.filter(\.isInChart).map { Identity($0.element) })
             self.elements = elements
         }
@@ -268,6 +286,16 @@ extension XCUIApplication {
             ) { _ in }
         }
 
+        /// Whether `element` is a text off a whole point, whose contrast the
+        /// audit misjudges, that the window's picture draws readably.
+        @MainActor
+        private func isMisjudgedText(_ element: any XCUIElementSnapshot) -> Bool {
+            guard element.elementType == .staticText, WindowPicture.misjudges(element.frame) else {
+                return false
+            }
+            return picture()?.readsWell(element.frame) == true
+        }
+
         /// The chart marks, unlabeled layout groups, slider thumbs and
         /// unmeasurable contrast the app cannot change.
         @MainActor
@@ -285,6 +313,7 @@ extension XCUIApplication {
                 let identity = Identity(element)
                 return undrawn.contains(identity) || onMaterial.contains(identity)
                     || !window.contains(element.frame) || sidebar.contains(element.frame)
+                    || isMisjudgedText(element)
             default:
                 return false
             }
