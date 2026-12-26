@@ -3413,8 +3413,9 @@ suggestion the user takes is recorded.
   ("Harbor Road's mixes have no cover art, as its saved cover isn't a
   picture PracticeKit can read. To add one, import a copy of the same
   recording that has cover art and choose Separate Again. That takes a
-  few minutes and sets the song's mixes aside, as they were made from
-  the old tracks; its next export makes them again, with the cover."),
+  few minutes, and the song's mixes, made from the old tracks, go to the
+  Trash (on a disk without one, into an “Earlier mixes” folder); its
+  next export makes them again, with the cover."),
   Separate Again's cover replacing the song's whatever its format; a
   cover whose file the disk wouldn't give, which may be a picture, is
   said apart, with no advice ("Harbor Road's mixes have no cover art,
