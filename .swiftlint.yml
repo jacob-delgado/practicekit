@@ -88,7 +88,7 @@ custom_rules:
   # `await` (an AsyncStream, a continuation, PipelineTests' `Event`).
   # Swift's cooperative pool is as wide as the Mac has cores, three on
   # CI's runner, so a few test doubles blocked in a semaphore stalled the
-  # whole run there, 29 Pipeline tests past their minute (2026-12-26),
+  # whole run there, 22 Pipeline tests past their minute (2026-12-26),
   # while ten cores here hid it. A seam that holds the work synchronously
   # is made async; a synchronous closure still passes for it
   # (Packages/PracticeKit/CLAUDE.md, Tests). A wait on a thread of its

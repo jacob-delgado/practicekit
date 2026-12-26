@@ -94,7 +94,7 @@ established Swift practice, change the rule. Departures worth naming:
   waits a limit at most without holding a thread. Swift's cooperative
   pool is as wide as the Mac has cores, three on CI's runner, so a few
   blocked doubles stall every test in the run until their waits time
-  out, as six did to 29 Pipeline tests there while ten cores here hid
+  out, as six did to 22 Pipeline tests there while ten cores here hid
   it. A seam that holds the work is made `async` where it isn't (the
   importer's move, a take's save): a synchronous closure still passes
   for it, so the app is unchanged. SwiftLint's
