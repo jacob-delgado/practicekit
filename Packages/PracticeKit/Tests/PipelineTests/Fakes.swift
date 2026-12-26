@@ -382,8 +382,9 @@ struct ArmingAsItEnds<Separator: StemSeparating>: StemSeparating {
 
 /// Something that happens once, which a test double waits for at an
 /// `await`, never blocking a thread of Swift's pool: CI's runner has
-/// three, and a few held stall every test in the run (`CLAUDE.md`,
-/// *Tests*). Once it has happened, every wait for it ends at once.
+/// three, so each one held takes a third of the pool from every other
+/// test until it lets go (`CLAUDE.md`, *Tests*). Once it has happened,
+/// every wait for it ends at once.
 final class Event: Sendable {
     private enum State {
         case waiting([UUID: CheckedContinuation<Void, Never>])
