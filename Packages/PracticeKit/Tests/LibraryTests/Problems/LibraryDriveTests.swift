@@ -30,7 +30,10 @@ struct LibraryDriveTests {
     }
 
     @Test func aCheckThatHangsIsSaidNotToAnswerInTime() async {
-        // Arrange: a check held until the test lets it go
+        // Arrange: a check held until the test lets it go, on the thread
+        // of its own the check runs on, never the pool's, as a drive's
+        // read that hangs blocks one
+        // swiftlint:disable:next no_blocking_wait_in_tests
         let held = DispatchSemaphore(value: 0)
         defer { held.signal() }
 

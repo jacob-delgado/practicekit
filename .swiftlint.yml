@@ -84,6 +84,23 @@ custom_rules:
     excluded_match_kinds: *not_code
     message: "Handle the error or surface it; if it truly can't matter, say why (CLAUDE.md, Errors)."
     severity: error
+  # A test never blocks a thread to wait for other work: it waits at an
+  # `await` (an AsyncStream, a continuation, PipelineTests' `Event`).
+  # Swift's cooperative pool is as wide as the Mac has cores, three on
+  # CI's runner, so a few test doubles blocked in a semaphore stalled the
+  # whole run there, 29 Pipeline tests past their minute (2026-12-26),
+  # while ten cores here hid it. A seam that holds the work synchronously
+  # is made async; a synchronous closure still passes for it
+  # (Packages/PracticeKit/CLAUDE.md, Tests). A wait on a thread of its
+  # own, never the pool's, says so after
+  # `// swiftlint:disable:next no_blocking_wait_in_tests`.
+  no_blocking_wait_in_tests:
+    name: Blocking wait in a test
+    regex: '\b(DispatchSemaphore|DispatchGroup|NSCondition|NSConditionLock)\b|\bThread\.sleep\b|(?<![\w.])u?sleep\('
+    included: '/Tests/'
+    excluded_match_kinds: *not_code
+    message: "Wait at an await (AsyncStream, a continuation, Event), never by blocking a thread: CI's pool has three (Packages/PracticeKit/CLAUDE.md, Tests)."
+    severity: error
   # A UI test waits with App/UITests/Waits.swift, which looks at once and
   # then ten times a second: XCTest's own waits first look a second in,
   # and that second was a third of the UI suite's time.
