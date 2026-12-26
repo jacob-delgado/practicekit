@@ -425,25 +425,28 @@ extension ScaleModel {
     }
 
     /// Judges the run from memory awaited: the check's, which then gives
-    /// way to the step's work, or the review's first.
-    func recordColdRun(_ rep: Rep, at date: Date = .now) {
+    /// way to the step's work, or the review's first. How it went; nil
+    /// when none was awaited, or it couldn't be saved (``problem``).
+    @discardableResult
+    func recordColdRun(_ rep: Rep, at date: Date = .now) -> ColdRunResult? {
         if case .checking(let check, let then) = mode {
-            guard let result = saveColdRun(rep, of: check, at: date) else { return }
+            guard let result = saveColdRun(rep, of: check, at: date) else { return nil }
             mode = then
             coldRunResult = result
             relearnIfSlipped(result)
-            return
+            return result
         }
-        guard case .review(let step, let minute, nil) = mode else { return }
+        guard case .review(let step, let minute, nil) = mode else { return nil }
         if job == .recall {
             mode = .review(step, minute: minute, coldRun: rep)
             coldRunResult = .recalled(step, rep)
-            return
+            return coldRunResult
         }
-        guard let result = saveColdRun(rep, of: step, at: date) else { return }
+        guard let result = saveColdRun(rep, of: step, at: date) else { return nil }
         mode = .review(step, minute: minute, coldRun: rep)
         coldRunResult = result
         relearnIfSlipped(result)
+        return result
     }
 
     /// A scale that slipped is learned again before anything else: the

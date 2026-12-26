@@ -177,32 +177,42 @@ struct ColdRunResultLine: View {
     let cleanToPass: Int
 
     var body: some View {
+        let said = result.said(cleanToPass: cleanToPass)
         Group {
             switch result {
-            case .clean(let step):
-                TintedIconLabel.success("Clean from memory: \(step.titleInASentence) stays passed.")
-            case .missed(let step, let again, let nextMissSlips):
+            case .clean, .recalled(_, .clean):
+                TintedIconLabel.success(said)
+            case .missed, .recalled(_, .miss):
                 TintedIconLabel(
-                    title:
-                        "Missed from memory: you'll play \(step.titleInASentence) from memory again on \(again.formatted(.dateTime.weekday(.wide)))."
-                        + (nextMissSlips
-                            ? " Miss it then too and it goes back on the path to learn again."
-                            : ""),
-                    systemImage: "arrow.counterclockwise.circle.fill", tint: .orange)
-            case .slipped(let step):
+                    title: said, systemImage: "arrow.counterclockwise.circle.fill", tint: .orange)
+            case .slipped:
                 TintedIconLabel(
-                    title:
-                        "Missed twice in a row: \(step.titleInASentence) comes back for a refresher. Play the part below \(cleanToPass) clean in a row and it's passed again.",
-                    systemImage: "arrow.uturn.backward.circle.fill", tint: .orange)
-            case .recalled(_, .clean):
-                TintedIconLabel.success("Clean from memory.")
-            case .recalled(_, .miss):
-                TintedIconLabel(
-                    title: "Missed from memory. Look over the shape below, then play the phrases.",
-                    systemImage: "arrow.counterclockwise.circle.fill", tint: .orange)
+                    title: said, systemImage: "arrow.uturn.backward.circle.fill", tint: .orange)
             }
         }
         .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+extension ScaleModel.ColdRunResult {
+    /// How the run from memory went, and what comes of it, in a sentence
+    /// or two: shown under the step, and said to VoiceOver as it's marked.
+    /// `cleanToPass` is the clean runs in a row that pass a part, for a
+    /// slipped scale's.
+    func said(cleanToPass: Int) -> String {
+        switch self {
+        case .clean(let step):
+            "Clean from memory: \(step.titleInASentence) stays passed."
+        case .missed(let step, let again, let nextMissSlips):
+            "Missed from memory: you'll play \(step.titleInASentence) from memory again on \(again.formatted(.dateTime.weekday(.wide)))."
+                + (nextMissSlips
+                    ? " Miss it then too and it goes back on the path to learn again." : "")
+        case .slipped(let step):
+            "Missed twice in a row: \(step.titleInASentence) comes back for a refresher. Play the part below \(cleanToPass) clean in a row and it's passed again."
+        case .recalled(_, .clean): "Clean from memory."
+        case .recalled(_, .miss):
+            "Missed from memory. Look over the shape below, then play the phrases."
+        }
     }
 }
 

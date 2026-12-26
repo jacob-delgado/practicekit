@@ -1604,7 +1604,10 @@ count's place, the mark alone, then that line: a review's slip held,
 asking for the run once more, or five clean over a loop or another
 section, which don't pass a song step. A run judged on its own is said
 by what it was ("Cold run: clean.", "Run through: miss.", "Once more:
-clean.", "From memory: clean."). What the mark brings comes in the same
+clean."); a scale's run from memory by how it went, as the step shows
+it ("Clean from memory: A minor pentatonic (box 1) stays passed.", or
+the day it comes back), or, when it couldn't be saved, "That could not
+be saved. Try again.", never a mark that wasn't kept. What the mark brings comes in the same
 announcement, as two in a row cut each other off, as the coach shows
 it: a cold run's day counted, or a missed one's "That's normal for a
 cold run: it shows what to work on today." with what the miss does to
