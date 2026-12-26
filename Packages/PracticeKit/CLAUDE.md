@@ -88,3 +88,16 @@ established Swift practice, change the rule. Departures worth naming:
   clicks at a known tempo), never read from copyrighted recordings.
 - File-system tests work in a fresh `FileManager.default.temporaryDirectory`
   subfolder and remove it with `defer`.
+- **A test double never blocks a thread to wait for other work** (a
+  semaphore, a group's wait, a sleep): it holds the work at an `await`,
+  on an `AsyncStream`, a continuation, or PipelineTests' `Event`, which
+  waits a limit at most without holding a thread. Swift's cooperative
+  pool is as wide as the Mac has cores, three on CI's runner, so a few
+  blocked doubles stall every test in the run until their waits time
+  out, as six did to 29 Pipeline tests there while ten cores here hid
+  it. A seam that holds the work is made `async` where it isn't (the
+  importer's move, a take's save): a synchronous closure still passes
+  for it, so the app is unchanged. SwiftLint's
+  `no_blocking_wait_in_tests` refuses them; a wait on a thread of its
+  own, never the pool's (`LibraryDriveTests`), says so after its
+  `disable:next`.
