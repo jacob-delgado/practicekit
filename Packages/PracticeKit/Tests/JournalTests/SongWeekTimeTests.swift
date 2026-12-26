@@ -8,8 +8,9 @@ private let songA = SongID()
 /// The song "Song B" names in these tests.
 private let songB = SongID()
 
-/// A song's time in a block's week: only what its steps were paced,
-/// pauses left out.
+/// A song's time in a block's week: what its steps were paced, pauses
+/// left out, and for the step a stopped session was cut short on, the
+/// session's practiced time the paced steps leave, at most its span.
 @MainActor
 struct SongWeekTimeTests {
     /// Friday, December 4, 2026, 00:00 UTC, which these tests call Monday.
@@ -64,10 +65,11 @@ struct SongWeekTimeTests {
         #expect(week.songs[songA]?.seconds == 300)
     }
 
-    /// A step's span is only an upper bound on its time: a Stop asked
-    /// while paused ends the session as of when it was asked, so the
-    /// whole pause falls inside it.
-    @Test func aSongStepStoppedAfterALongPauseAddsNoTimeToItsWeek() async throws {
+    /// A Stop asked while paused ends the session as of when it was
+    /// asked, so the whole pause falls inside the step's span, which
+    /// can't be its time: the session's practiced time, pauses left out,
+    /// is (#577).
+    @Test func aSongStepStoppedAfterALongPauseCountsTheTimePlayedInIt() async throws {
         // Arrange: Song A 40 seconds in, paused overnight, then stopped,
         // its step unpaced; then Song B, its ten minutes paced
         let journal = try Journal.inMemory(knowing: songA, songB)
@@ -81,9 +83,61 @@ struct SongWeekTimeTests {
         // Act
         let week = try await Self.week(in: journal, of: sam)
 
-        // Assert: the ten hours open aren't Song A's practice
-        #expect(week.songs[songA]?.seconds == 0)
+        // Assert: the 40 seconds played, not the ten hours open, nor none
+        #expect(week.songs[songA]?.seconds == 40)
         #expect(week.songWorkedOnLongest == songB)
+    }
+
+    /// The step a session was stopped on counts what the steps paced
+    /// before it leave of the session's practiced time, never more than
+    /// its own span, and a step passed through before it, unpaced, adds
+    /// nothing of its own.
+    @Test func aStoppedSessionsLastStepCountsItsShareAtMostItsSpan() async throws {
+        // Arrange: the song 5 minutes, unpaced as if passed through, then
+        // eyes closed a minute and stopped: 6 minutes practiced, none paced
+        let journal = try Journal.inMemory(knowing: songA)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let session = try journal.startSession(
+            for: sam, song: songA, steps: [(.song, 6), (.eyesClosed, 2)], at: Self.start,
+            calendar: Self.calendar)
+        let (song, eyesClosed) = (session.orderedSteps[0], session.orderedSteps[1])
+        try journal.enter(song, at: Self.start)
+        try journal.leave(song, at: Self.start + 300)
+        try journal.enter(eyesClosed, at: Self.start + 300)
+        try journal.leave(eyesClosed, at: Self.start + 360)
+        try journal.end(
+            session, as: .stopped, at: Self.start + 360,
+            measured: .init(pausedSeconds: 0, tuningSeconds: 0, stepSeconds: [nil, nil]))
+
+        // Act
+        let week = try await Self.week(in: journal, of: sam)
+
+        // Assert: eyes closed's minute, not the 6 the paced steps leave
+        #expect(week.songs[songA]?.seconds == 60)
+    }
+
+    @Test func aStoppedSessionsLastStepCountsWhatThePacedStepsLeave() async throws {
+        // Arrange: the song 6 minutes, paced, then eyes closed 2 minutes,
+        // 30 seconds of them paused, and stopped
+        let journal = try Journal.inMemory(knowing: songA)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let session = try journal.startSession(
+            for: sam, song: songA, steps: [(.song, 6), (.eyesClosed, 2)], at: Self.start,
+            calendar: Self.calendar)
+        let (song, eyesClosed) = (session.orderedSteps[0], session.orderedSteps[1])
+        try journal.enter(song, at: Self.start)
+        try journal.leave(song, at: Self.start + 360)
+        try journal.enter(eyesClosed, at: Self.start + 360)
+        try journal.leave(eyesClosed, at: Self.start + 480)
+        try journal.end(
+            session, as: .stopped, at: Self.start + 480,
+            measured: .init(pausedSeconds: 30, tuningSeconds: 0, stepSeconds: [360, nil]))
+
+        // Act
+        let week = try await Self.week(in: journal, of: sam)
+
+        // Assert: 6 minutes and the 90 seconds played in eyes closed
+        #expect(week.songs[songA]?.seconds == 450)
     }
 
     /// A step entered again forgets its last leaving, so the step a

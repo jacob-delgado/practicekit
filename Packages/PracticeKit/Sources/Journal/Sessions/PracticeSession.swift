@@ -205,6 +205,15 @@ extension SessionStep {
         return .atMost(secondsSpent)
     }
 
+    /// Whether its session was stopped on it, by Stop or a Quit, which
+    /// leave the step as the session ends, unpaced.
+    var wasCutShortByAStop: Bool {
+        guard session.ending == .stopped, actualSeconds == nil, startedAt != nil else {
+            return false
+        }
+        return (endedAt ?? session.endedAt) == session.endedAt
+    }
+
     /// The seconds from its first start to when it was last left, or its
     /// session ended; none for a step never entered.
     var secondsSpent: TimeInterval {

@@ -140,9 +140,9 @@ extension Journal {
         }
     }
 
-    /// The time in `steps`, as each was paced, and the best tempo they
-    /// held for `inARow` clean runs in a row over the whole song, as
-    /// their reps say, by the song each step's session works on.
+    /// The time in `steps` (``practicedSeconds(of:)``), and the best
+    /// tempo they held for `inARow` clean runs in a row over the whole
+    /// song, as their reps say, by the song each step's session works on.
     fileprivate static func songs(in steps: [SessionStep], inARow: Int) -> [SongID: SongWeek] {
         var weeks: [SongID: SongWeek] = [:]
         for step in steps {
@@ -156,7 +156,7 @@ extension Journal {
                 else { return nil }
                 return HeldSection(name: name, bpm: bpm)
             }
-            let seconds = Self.pacedSeconds(of: step)
+            let seconds = Self.practicedSeconds(of: step)
             let before = weeks[song]
             weeks[song] = SongWeek(
                 seconds: (before?.seconds ?? 0) + seconds,
@@ -168,14 +168,23 @@ extension Journal {
         return weeks
     }
 
-    /// The seconds `step` took, as its session paced it; none where it
-    /// wasn't, as a step's span is only an upper bound on its time: a
-    /// Stop asked while paused holds the whole pause, and a step come back
-    /// to as the app crashed the steps after its first visit.
-    private static func pacedSeconds(of step: SessionStep) -> TimeInterval {
+    /// The seconds `step` was practiced: as its session paced it; for the
+    /// step a session was stopped on, by Stop or a Quit, the session's
+    /// practiced time, pauses left out, that its paced steps leave, at
+    /// most the step's span, which a Stop asked while paused stretches
+    /// over the whole pause (#577). None for any other: a step passed
+    /// through, which holds a few seconds at most, and the step a crashed
+    /// session was on, whose span holds the steps after its first visit.
+    private static func practicedSeconds(of step: SessionStep) -> TimeInterval {
         switch step.timeTaken {
-        case .paced(let seconds): seconds
-        case .atMost, .unknown: 0
+        case .paced(let seconds): return seconds
+        case .unknown: return 0
+        case .atMost(let span):
+            guard step.wasCutShortByAStop, let practiced = step.session.practicedSeconds else {
+                return 0
+            }
+            let paced = step.session.orderedSteps.compactMap(\.actualSeconds).reduce(0, +)
+            return min(span, max(0, practiced - paced))
         }
     }
 }
@@ -238,7 +247,9 @@ private struct BlockReading {
 extension BlockWeek {
     /// The song worked on longest that week, whether or not it has a
     /// figure; by ID on a tie, so the same week always names the same
-    /// song.
+    /// song. Only songs whose every step counted no time tie in practice
+    /// (passed through, or on as the app crashed), and their time gives
+    /// no reason to prefer one, so a fixed order is as good as any.
     public var songWorkedOnLongest: SongID? {
         songs.max {
             ($0.value.seconds, $1.key.folderName) < ($1.value.seconds, $0.key.folderName)
