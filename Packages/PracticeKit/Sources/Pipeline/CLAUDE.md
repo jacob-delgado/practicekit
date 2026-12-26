@@ -254,9 +254,10 @@ The rules at the top are import's; export writes into each song's
   turned upright as it is stored to show and no larger than 1400 pixels
   a side (`MixTags.largestConvertedSide`, which says why). LAME looks
   only at a cover's first bytes, so a picture read whole never meets
-  its refusal. A cover that isn't a picture ImageIO reads, one that
-  only begins as a JPEG or PNG does among them, or whose file the disk
-  won't give, is left out of the song's mixes, which play the same,
+  its refusal. A cover that isn't a picture ImageIO reads (only a
+  JPEG's or a PNG's first bytes among them; one cut short further in
+  reads as whole, and goes in as it is), or whose file the disk won't
+  give, is left out of the song's mixes, which play the same,
   and the end says which (`SongExporter.Made.coverLeftOut`,
   `ExportReport.CoverLeftOut`, `ExportReport.notes`), as something to
   know, not a song that failed: Export Again wouldn't bring it. Only an MP3's and an M4A's mixes

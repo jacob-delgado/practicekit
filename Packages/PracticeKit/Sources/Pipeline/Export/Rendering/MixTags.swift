@@ -107,9 +107,9 @@ struct MixTags {
     /// M4A's names, once ImageIO has read it whole: a JPEG or PNG as it
     /// is, any other picture, as HEIC or TIFF, converted
     /// (``converted(_:clear:)``).
-    /// A cover that only begins as a picture does, cut short or damaged,
-    /// isn't one, so LAME, which looks only at those first bytes, is
-    /// never handed it.
+    /// A cover that is only a picture's first bytes isn't one, so LAME,
+    /// which looks only at those bytes, is never handed it. One cut short
+    /// further in reads as whole, and goes in as it is.
     private static func picture(of cover: Data) throws -> Data {
         guard let source = CGImageSourceCreateWithData(cover as CFData, nil),
             CGImageSourceGetStatus(source) == .statusComplete,
