@@ -87,12 +87,12 @@ custom_rules:
   # A test never blocks a thread to wait for other work: it waits at an
   # `await` (an AsyncStream, a continuation, PipelineTests' `Event`).
   # Swift's cooperative pool is as wide as the Mac has cores, three on
-  # CI's runner, so a few test doubles blocked in a semaphore stalled the
-  # whole run there, 22 Pipeline tests past their minute (2026-12-26),
-  # while ten cores here hid it. A seam that holds the work synchronously
-  # is made async; a synchronous closure still passes for it
-  # (Packages/PracticeKit/CLAUDE.md, Tests). A wait on a thread of its
-  # own, never the pool's, says so after
+  # CI's runner, so each test double blocked in a semaphore takes a third
+  # of it from every other test until its wait ends, and on a pool of one
+  # thread hangs the run for good, while ten cores here hide both. A seam
+  # that holds the work synchronously is made async; a synchronous
+  # closure still passes for it (Packages/PracticeKit/CLAUDE.md, Tests).
+  # A wait on a thread of its own, never the pool's, says so after
   # `// swiftlint:disable:next no_blocking_wait_in_tests`.
   no_blocking_wait_in_tests:
     name: Blocking wait in a test
