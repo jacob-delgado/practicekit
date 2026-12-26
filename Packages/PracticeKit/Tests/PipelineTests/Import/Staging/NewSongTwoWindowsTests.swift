@@ -38,6 +38,40 @@ struct NewSongTwoWindowsTests {
         #expect(saved.0.title == "Song")
         #expect(saved.1.title == "Song")
     }
+
+    /// A song of the title, of another length, deleted between the two
+    /// windows' starts, numbers the first's song "Song 2" and not the
+    /// second's: still one song, as the two wait on the file's title.
+    @Test func twoWindowsImportingOneNewSongAsTheLibraryChangesMakeOneSong() async throws {
+        // Arrange: a longer song of the title, the first window's new
+        // song beside it held as it moves in, then the longer one deleted
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let source = try workspace.writeSong(named: "Song.wav")
+        let longer = try workspace.writeSong(named: "Song.wav", in: "Desktop", seconds: 4)
+        let longerSong = try await SongImporter(
+            library: workspace.library, songs: workspace.songs, separator: FakeSeparator()
+        ).importSong(from: longer).folder
+        let windows = TwoNewSongs(songs: SongFolder.songs(in: workspace.library))
+        let first = SongImporter(
+            library: workspace.library, songs: workspace.songs, separator: FakeSeparator(),
+            moveItem: windows.movingTheFirstSongIn)
+        let second = SongImporter(
+            library: workspace.library, songs: workspace.songs, separator: FakeSeparator(),
+            moveItem: windows.movingTheSeconds)
+        async let firstSaved = first.importSong(from: source)
+        await windows.untilTheFirstMovesIn()
+        try FileManager.default.removeItem(at: longerSong)
+
+        // Act
+        let secondSaved = try await second.importSong(from: source)
+        let saved = try await (firstSaved, secondSaved)
+
+        // Assert: one song, the first's, which both saved
+        #expect(try workspace.listed().map(\.name) == ["Song 2"])
+        #expect(saved.0.folder.standardizedFileURL == saved.1.folder.standardizedFileURL)
+        #expect(saved.1.title == "Song 2")
+    }
 }
 
 /// Two windows importing one new song: the first's song, as it moves into
@@ -71,6 +105,13 @@ private final class TwoNewSongs: Sendable {
     func movingTheSeconds(_ source: URL, to destination: URL) throws {
         secondMoved.signal()
         try FileManager.default.moveItem(at: source, to: destination)
+    }
+
+    /// Returns once the first window's song is moving in, its import in
+    /// its turn. Not with ``separatingOnceTheFirstMovesIn``, which waits
+    /// for it too.
+    func untilTheFirstMovesIn() async {
+        for await _ in firstMovingIn.stream { return }
     }
 
     /// Separates as ``FakeSeparator`` does, once the first window's song
