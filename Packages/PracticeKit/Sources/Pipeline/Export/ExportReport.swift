@@ -57,9 +57,10 @@ public struct ExportReport: Equatable, Sendable {
             notes.append(
                 "\(song)'s mixes have no cover art, as its saved cover isn't a picture "
                     + "PracticeKit can read. To add one, import a copy of the same recording that "
-                    + "has cover art and choose Separate Again. That takes a few minutes and sets "
-                    + "the song's mixes aside, as they were made from the old tracks; its next "
-                    + "export makes them again, with the cover.")
+                    + "has cover art and choose Separate Again. That takes a few minutes, and the "
+                    + "song's mixes, made from the old tracks, go to the Trash (on a disk without "
+                    + "one, into an “Earlier mixes” folder); its next export makes them again, with "
+                    + "the cover.")
         case .fileUnreadable:
             notes.append(
                 "\(song)'s mixes have no cover art, as its cover couldn't be read from your "
