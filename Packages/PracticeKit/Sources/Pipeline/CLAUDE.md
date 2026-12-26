@@ -28,12 +28,13 @@ the rules are about never leaving it half-written.
   file and make one, where the second now finds the first's. The turn
   holds a replacement's working folder too, from its tracks written to
   the folder cleared: the folder may note the song's mixes it put
-  aside, which the next replacement puts aside again. An import stopped
-  while it waits leaves the line at once, as nothing of the song has
-  changed yet. These turns aren't the separation's (`Turns`, below):
-  that one passes as `separate` returns, before the save, so saves
-  take turns of their own. An import's working
-  folder is settled as it ends, however it ended, and a crash's by the
+  aside, which the next replacement puts aside again. An import says
+  it is saving only once its turn comes, so the row's Stop reaches it
+  while it waits, and, stopped then, it leaves the line at once, as
+  nothing of the song has changed yet (`WaitingTurnTests`). These
+  turns aren't the separation's (`Turns`, below): that one passes as
+  `separate` returns, before the save, so saves take turns of their
+  own. An import's working folder is settled as it ends, however it ended, and a crash's by the
   next sweep: a new song whose folder is still in it, begun but never
   moved in, is forgotten first (`ImportedSongs.abandon`, which leaves a
   ready song as it is), and if the journal can't, the folder stays for a

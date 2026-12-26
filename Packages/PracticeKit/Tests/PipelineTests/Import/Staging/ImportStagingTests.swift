@@ -243,10 +243,12 @@ struct ImportStagingTests {
     /// Stop pressed while an import waits for another window to finish
     /// replacing the same song's tracks stops it then, not once the
     /// other is done, which on a slow disk may be long: nothing of the
-    /// song has changed yet. The other's replacement goes on.
+    /// song has changed yet, and it hasn't said it is saving, which Stop
+    /// can't stop. The other's replacement goes on.
     @Test func stoppingAnImportWaitingItsTurnToReplaceASongStopsItThen() async throws {
         // Arrange: the first window's replacement held open once its
-        // tracks are in, and a second window to separate the song again
+        // tracks are in, and a second window's separation of the song
+        // again ended, its import about to wait its turn
         let workspace = try Workspace()
         defer { workspace.remove() }
         let source = try workspace.writeSong(named: "Song.wav")
@@ -257,25 +259,29 @@ struct ImportStagingTests {
         let first = SongImporter(
             library: workspace.library, songs: workspace.songs, separator: FakeSeparator(),
             moveItem: windows.movingTheFirstWindowsTracks)
+        let listings = ListingsAtSave(workspace.songs)
         let second = SongImporter(
-            library: workspace.library, songs: workspace.songs,
-            separator: windows.separatingOnceTheFirstsTracksAreIn)
-        let (saving, savingBegan) = AsyncStream<Void>.makeStream()
+            library: workspace.library, songs: listings,
+            separator: ArmingAsItEnds(
+                separator: windows.separatingOnceTheFirstsTracksAreIn, listings: listings))
+        let stages = Mutex<[ImportStage]>([])
         async let firstSaved = first.importSong(from: source)
         let waiting = Task {
             try await second.importSong(from: source) { stage in
-                if stage == .saving { savingBegan.yield() }
+                stages.withLock { $0.append(stage) }
             }
         }
-        for await _ in saving { break }
+        await listings.untilListed()
 
         // Act
         waiting.cancel()
         let stopped = await waiting.result
 
-        // Assert: stopped while the first's held, which then goes on
+        // Assert: stopped while the first's held, never said saving, and
+        // the first then goes on
         #expect(!windows.letTheFirstGoOn())
         #expect(throws: CancellationError.self) { try stopped.get() }
+        #expect(!stages.withLock { $0 }.contains(.saving))
         _ = try await firstSaved
         let named = try #require(workspace.songs.ready.first?.value.stemsID)
         #expect(SongFolder.stemsFolders(in: song).map(\.lastPathComponent) == ["stems-\(named)"])
