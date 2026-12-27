@@ -67,6 +67,12 @@ Prescriptive defaults. Override only when the user explicitly asks.
   emergencies; a failing hook is the hook working. Fix the cause.
 - **No backwards compatibility before 1.0.** No shims or deprecated paths.
   A breaking change is `type(scope)!:` with a `BREAKING CHANGE:` footer.
+- **Stored data decides what comes before 1.0.** A new feature that
+  changes stored data (the journal, a song's files, an exchange file)
+  goes in a release before 1.0, on the roadmap (#614), because after 1.0
+  the journal only grows (`docs/data-model.md`, *How the shape changes*).
+  Any other feature goes after 1.0 unless the maintainer says otherwise.
+  One feature per release; a release is numbered when it's next.
 - **Releases are the maintainer's to publish. Claude prepares, never ships.**
   Claude may write commits that feed a release, but must not, without an
   instruction naming that exact action in the moment, merge a release PR,
