@@ -48,6 +48,34 @@ the journal keeps in the product's words.
   back the entry main has, then run `just journal-shape`.
 - **An index reaches only a new store.** SwiftData never adds an index to a
   store that exists, nor drops one, so a new index is a change of layout.
+- **After 1.0 the journal only grows** (decided 2026-12-26). Every change
+  to stored data that is planned lands before 1.0. After it, a change
+  nobody foresaw may add a model, or a column that is optional or has a
+  default, through SwiftData's lightweight migration stage, tested from
+  every released version's journal. Nothing is renamed, split, moved or
+  removed before 2.0. So a design made now leaves room to grow that way:
+  a new feature's facts go in a model of their own rather than columns
+  on a busy one, a choice is a stored enum (a raw value added changes
+  nothing a store holds), and no column holds a `Codable` struct whose
+  fields may change.
+
+### Where a new fact goes
+
+The journal is in third normal form, and each change keeps it there:
+
+- **A column goes on the model whose whole natural key it depends on.**
+  A fact of a person and a song goes where those two are the key, never
+  on a model keyed by more or by less. When no model has its key, the
+  fact gets a model of its own, with its natural key in the invariant
+  check (*Rules a journal keeps*).
+- **A fact one link away is read through the link, never copied.** A
+  rep's person and day are its session's, reached through its step.
+- **A list is rows of a child model,** never one column holding several
+  values.
+- **The two exceptions are named:** a kept fact, a value as it was when
+  its row was written (*Kept facts*), and a derived copy, kept current by
+  its one fold (*Derived data*). A new one gets a row in that section's
+  table, saying why.
 
 ## Models
 
