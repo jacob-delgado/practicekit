@@ -114,7 +114,9 @@ maps the rest.
   SwiftData members (SwiftLint `swiftdata_in_journal`).
 - **docs/data-model.md changes with it**: a heading for each model, saying
   why it exists, and its faces, kept facts and files (a test checks the
-  headings).
+  headings). A new column or model follows its *Where a new fact goes*
+  (third normal form) and its rule for after 1.0, when the journal only
+  grows.
 - **Every rule the rows keep is in the invariant check**
   (`Invariants/`): a natural key, a list of positions, a one-way link (from
   `oneWayLinks`) or the columns of a face, each a fetch that counts the
