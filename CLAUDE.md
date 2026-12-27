@@ -111,10 +111,10 @@ Prescriptive defaults. Override only when the user explicitly asks.
 ## Design principles
 
 - **SOLID as a lens, not ceremony.** Single responsibility per type and
-  module; extend with a new case or conformance rather than editing a growing
-  `switch` (Swift's exhaustive `switch` over an enum is fine and checked by the
-  compiler); small protocols declared where they are used; depend on a seam,
-  not a concrete type, where a test needs to substitute it.
+  module; open to extension by a new enum case, whose every exhaustive
+  `switch` the compiler then points to, or by a new conformance where the
+  set is open; small protocols declared where they are used; depend on a
+  seam, not a concrete type, where a test needs to substitute it.
 - **Value types first.** Prefer `struct` and `enum`; reach for a class when
   identity or shared mutable state is the point (an audio engine, an
   `@Observable` model).
