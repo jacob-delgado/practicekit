@@ -8,8 +8,8 @@ import SwiftUI
 /// click again and starts it if it can (``Click/startTryingAgain(orShowWhy:)``);
 /// else the Metronome window says why, as Amp Stopped opens Play.
 struct ClickUnheard: View {
-    /// How much of the sign shows.
-    enum Form {
+    /// How much of the sign fits.
+    enum Fit {
         /// Its name beside its icon.
         case words
         /// Its icon alone, named to VoiceOver.
@@ -18,12 +18,12 @@ struct ClickUnheard: View {
         case wordsWhereRoom
     }
 
-    let form: Form
+    let fit: Fit
     /// Tries the click again, as ⌘K does.
     let tryAgain: () -> Void
 
     var body: some View {
-        switch form {
+        switch fit {
         case .words: sign.fixedSize()
         case .icon: sign.labelStyle(.iconOnly).fixedSize()
         case .wordsWhereRoom:
@@ -83,8 +83,8 @@ struct WarningSign: View {
     VStack(alignment: .leading, spacing: 0) {
         ForEach([ColorScheme.light, .dark], id: \.self) { scheme in
             HStack(spacing: 16) {
-                ClickUnheard(form: .words, tryAgain: {})
-                ClickUnheard(form: .icon, tryAgain: {})
+                ClickUnheard(fit: .words, tryAgain: {})
+                ClickUnheard(fit: .icon, tryAgain: {})
             }
             .padding()
             .background(.background)
