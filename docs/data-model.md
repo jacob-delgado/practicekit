@@ -152,10 +152,14 @@ derived until their rows are rebuilt.
 
 ### `RemovedPerson`
 
-Someone removed, by their ID, and when their removal began: the Mac's
-record, like `Person`. While a `Person` of that ID is still there, the
-removal hasn't finished, and the next open carries it on. It stays once
-the removal ends.
+Someone removed, by their ID, their name, and when their removal began:
+the Mac's record, like `Person`. While a `Person` of that ID is still
+there, the removal hasn't finished, and the next open carries it on. It
+stays once the removal ends, the one place the journal keeps who they
+were: `removedPeople()` reads each, in the order they went, for the
+sweep of their takes' files from the songs' folders, which deletes
+only what they recorded until then, and names them where a song's
+couldn't be deleted.
 
 ### `PracticeSession`
 
@@ -544,8 +548,8 @@ its identity added as another person's take, or of another song, is
 refused (`Failure.takeIdentityInUse`), as its sound is one file in one
 song's folder, in one person's takes. It links to its
 person and its song one way, and goes first as its person is removed;
-`removedPeople()` names who is removed, for their takes' files to be
-swept from the songs' folders.
+`removedPeople()` says who was removed, and when (`RemovedPerson`), for
+their takes' files to be swept from the songs' folders.
 
 ### `Setlist`
 

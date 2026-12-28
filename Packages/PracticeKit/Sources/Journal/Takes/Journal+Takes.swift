@@ -87,11 +87,15 @@ extension Journal {
                 predicate: #Predicate { $0.person.persistentModelID == personID }))
     }
 
-    /// The identities of everyone removed, or being removed, kept on
-    /// record once their rows are gone: whose takes' files are swept
-    /// from the songs' folders.
-    public func removedPeople() throws -> Set<UUID> {
-        Set(try idsOfPeopleRemoved())
+    /// Everyone removed, or being removed, kept on record once their rows
+    /// are gone, in the order they went: whose takes' files are swept
+    /// from the songs' folders, up to when they went.
+    public func removedPeople() throws -> [RemovedPersonFacts] {
+        try context.fetch(
+            FetchDescriptor<RemovedPerson>(sortBy: [
+                SortDescriptor(\.removedAt), SortDescriptor(\.id),
+            ])
+        ).map(\.facts)
     }
 
     /// The take `id`, whoever's it is; nil when none is so named.

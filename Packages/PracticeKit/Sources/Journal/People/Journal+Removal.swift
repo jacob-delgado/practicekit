@@ -14,7 +14,7 @@ extension Journal {
             guard !removed.contains(person.id) else { return }
             let left = FetchDescriptor<Person>(predicate: #Predicate { !removed.contains($0.id) })
             guard try context.fetchCount(left) > 1 else { throw Failure.lastPerson }
-            context.insert(RemovedPerson(id: person.id, removedAt: date))
+            context.insert(RemovedPerson(person, removedAt: date))
         }
         for read in longReads where read.person == person.id { read.cancel() }
     }
