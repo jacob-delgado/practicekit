@@ -20,6 +20,7 @@ extension Journal {
             .face("volume", of: StemStrip.self, stripVolumeBroken),
             .face("place", of: TakeRecord.self, takePlaceBroken),
             .face("key", of: TakeRecord.self, takeKeyBroken),
+            .face("tuning", of: TakeRecord.self, takeTuningBroken),
             lyricsRemovedRule,
             chordsRule,
         ]
@@ -171,6 +172,22 @@ extension Journal {
         let lowest = KeyShift.playable.lowerBound.semitones
         let highest = KeyShift.playable.upperBound.semitones
         return [#Predicate { $0.keyShiftSemitones < lowest || $0.keyShiftSemitones > highest }]
+    }
+
+    /// A take's pull toward the tuner is none, or one Match Your Tuner
+    /// makes: past what a tuner hears (``Theory/InTune/cents``), as one
+    /// within it isn't made, and under a semitone, as the tuner's A
+    /// moves at most 40 cents and a recording is measured within 50 of
+    /// A = 440 Hz. Cents written as semitones break it.
+    private static var takeTuningBroken: [Predicate<TakeRecord>] {
+        let least = InTune.cents / 100
+        return [
+            #Predicate { $0.tuningCorrectionSemitones <= -1 || $0.tuningCorrectionSemitones >= 1 },
+            #Predicate {
+                $0.tuningCorrectionSemitones != 0 && $0.tuningCorrectionSemitones > -least
+                    && $0.tuningCorrectionSemitones < least
+            },
+        ]
     }
 
     /// Each key, heard or chosen, is a home from 0 to 11 with a mode's
