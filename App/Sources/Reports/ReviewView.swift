@@ -165,7 +165,7 @@ struct ReviewView: View {
                         }
                         // What got in the way, and what was tried for it,
                         // as the journal says it.
-                        ForEach(Array((session.help ?? []).enumerated()), id: \.offset) {
+                        ForEach(Array(session.help.enumerated()), id: \.offset) {
                             Label($0.element.line, systemImage: "lifepreserver")
                         }
                         let takes = report.recordings(of: session)

@@ -289,6 +289,55 @@ struct ReportFileTests {
         }
     }
 
+    /// What every version 3 file holds, by where it is: the report's
+    /// own, a session's or a step's.
+    enum Required: String, CaseIterable, Sendable {
+        case timeZone, historyBeganOn, recordings, takenBack, cleanInARow
+        case practicedSeconds, help, ending
+        case changes, reps, passages
+
+        /// The keys of the JSON objects it's in: the report, each session
+        /// or each step.
+        func removed(from file: inout [String: Any]) {
+            switch self {
+            case .timeZone, .historyBeganOn, .recordings, .takenBack, .cleanInARow:
+                file[rawValue] = nil
+            case .practicedSeconds, .help, .ending:
+                file["sessions"] = Self.sessions(of: file).map { $0.filter { $0.key != rawValue } }
+            case .changes, .reps, .passages:
+                file["sessions"] = Self.sessions(of: file).map { session in
+                    var session = session
+                    let steps = session["steps"] as? [[String: Any]] ?? []
+                    session["steps"] = steps.map { $0.filter { $0.key != rawValue } }
+                    return session
+                }
+            }
+        }
+
+        private static func sessions(of file: [String: Any]) -> [[String: Any]] {
+            file["sessions"] as? [[String: Any]] ?? []
+        }
+    }
+
+    /// Version 3 is the first a person's practice history writes after
+    /// the fresh start, so nothing it holds is missing from a file made
+    /// before it was kept: a file without it was damaged, or made by
+    /// hand, and is refused rather than read as though it said nothing.
+    @Test(arguments: Required.allCases)
+    func aFileMissingWhatVersion3HoldsIsRefused(missing: Required) throws {
+        // Arrange: Sam's report with a session of a step, then without
+        let folder = try Self.folder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let package = try Self.reportFile(asVersion: PracticeReport.currentVersion, in: folder)
+        _ = try PracticeReport.read(from: package)
+        try Self.rewrite(package) { missing.removed(from: &$0) }
+
+        // Act & Assert
+        #expect(throws: DecodingError.self) {
+            try PracticeReport.read(from: package)
+        }
+    }
+
     /// Versions 1 and 2 named a goal's or a mark's song by title alone,
     /// which two songs can share.
     @Test(arguments: [1, 2])

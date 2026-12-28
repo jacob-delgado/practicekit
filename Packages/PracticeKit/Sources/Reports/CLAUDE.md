@@ -20,7 +20,13 @@ too; the review tells two of one title apart by artist, then length,
 `name(of:)`), and a reply's
 goal or mark is on that song only while the library has it
 (`takeIn(to:songs:at:)`). A version 3 report carries the day the
-person's history began (`historyBeganOn`), required. Each refusal says what to do next
+person's history began (`historyBeganOn`: the day they were added, or
+its first session's day if earlier) and their time zone, which names
+it. Version 3 is the first written after the fresh start, so no field
+of it is missing from a file made before it was kept: each field is
+required unless nil means something of its own (a step with no
+tempo, a session never rated), and a file without one is refused as
+damaged (`ReportFileTests`). Each refusal says what to do next
 (`OtherVersion.sentence`), in File › Open Report or Reply…'s alert
 and in the review window (`ReviewModel.Unreadable.otherVersion`).
 `ReplyDraft.currentVersion` is 2, its marks kept by song identity.

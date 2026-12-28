@@ -65,7 +65,10 @@ public struct DaysToShare: Equatable, Sendable {
             grouping: sessions.filter { !$0.note.isEmpty },
             by: { $0.day.start(in: calendar) })
         let began = PracticeReport.historyBegan(
-            on: calendar.startOfDay(for: person.createdAt), after: interval.start, in: calendar)
+            on: PracticeReport.historyBegan(
+                for: person, sessionDays: sessions.map { $0.day.start(in: calendar) },
+                in: calendar),
+            after: interval.start, in: calendar)
         return DaysToShare(
             lastLesson: lastLesson, hasSessions: !sessions.isEmpty,
             notes: byDay.keys.sorted().map { day in

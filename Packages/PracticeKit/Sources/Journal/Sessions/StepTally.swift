@@ -215,8 +215,8 @@ public struct StepTally: Codable, Equatable, Sendable {
     /// A song step's first run; nil for any other step, or a song step
     /// that had none.
     public let firstRun: FirstRun?
-    /// A review's run through; nil for any other step, one not played,
-    /// and in a report from before it was kept.
+    /// A review's run through; nil for any other step, and one not
+    /// played.
     public let runThrough: RunThrough?
     /// Reps over something besides the step's own stretch of the song, in
     /// the order first played; none in a step that isn't on the song.

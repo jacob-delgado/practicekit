@@ -56,8 +56,8 @@ extension PracticeReport {
     /// Mac can say any number, and a day whose sessions only tuned isn't
     /// one practiced.
     private var practiceLine: String {
-        let days = Set(sessions.filter { Self.practiced($0) > 0 }.map(\.day)).count
-        let seconds = sessions.map { Self.withinADay(Self.practiced($0)) }
+        let days = Set(sessions.filter { $0.practicedSeconds > 0 }.map(\.day)).count
+        let seconds = sessions.map { Self.withinADay($0.practicedSeconds) }
         let practiced = Int((seconds.reduce(0, +) / 60).rounded())
         let planned = sessions.map { Int(Self.withinADay(Double($0.plannedMinutes) * 60) / 60) }
             .reduce(0, +)
@@ -65,21 +65,14 @@ extension PracticeReport {
             "Practiced on \(days) \(days == 1 ? "day" : "days"): \(practiced) of \(Self.minutes(planned))"
     }
 
-    /// The seconds `session` practiced, from its minutes in a report that
-    /// keeps no seconds.
-    private static func practiced(_ session: Session) -> Double {
-        session.practicedSeconds ?? Double(session.practicedMinutes) * 60
-    }
-
     /// `seconds`, no fewer than none and no more than a day's.
     private static func withinADay(_ seconds: Double) -> Double {
         min(max(seconds, 0), 86_400)
     }
 
-    /// "Cold runs clean: 3 of 5"; nil with none, as in a report from
-    /// before reps were kept.
+    /// "Cold runs clean: 3 of 5"; nil with none.
     private var coldRunsLine: String? {
-        let coldRuns = sessions.flatMap(\.steps).flatMap { $0.reps ?? [] }.filter(\.isColdRun)
+        let coldRuns = sessions.flatMap(\.steps).flatMap(\.reps).filter(\.isColdRun)
         guard !coldRuns.isEmpty else { return nil }
         return "Cold runs clean: \(coldRuns.filter(\.isClean).count) of \(coldRuns.count)"
     }
@@ -92,7 +85,7 @@ extension PracticeReport {
         var order: [String] = []
         var counts: [String: [Int]] = [:]
         let minutes = sessions.sorted { $0.startedAt < $1.startedAt }
-            .flatMap(\.steps).flatMap { $0.changes ?? [] }
+            .flatMap(\.steps).flatMap(\.changes)
         for minute in minutes {
             if counts[minute.change] == nil { order.append(minute.change) }
             counts[minute.change, default: []].append(minute.count)
