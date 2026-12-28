@@ -116,6 +116,34 @@ struct MarkSaidTests {
         #expect(words == "Clean. Passed: 5 clean in a row.")
     }
 
+    /// After the pass the coach shows it standing above the dots: a mark
+    /// that leaves them short of the number says so, never "5 clean in a
+    /// row to go", which reads as the pass lost.
+    @Test(arguments: [
+        ([Rep.miss], "Miss. Passed: 5 clean in a row."),
+        ([.miss, .clean], "Clean. Passed: 5 clean in a row."),
+    ])
+    func aMarkAfterThePassThatLeavesTheCountShortSaysThePassStands(
+        reps: [Rep], said: String
+    ) throws {
+        // Arrange: a warm-up passed, five clean in a row
+        var run = SessionRun(
+            plan: try PlanDraft(suggested: [PlannedStep(.drill(.warmUp), minutes: 5)]).approve(),
+            at: Date(timeIntervalSinceReferenceDate: 1_000))
+        for _ in 1...5 { try run.record(.clean, countIn: .notUnderWay) }
+        for rep in reps.dropLast() { try run.record(rep, countIn: .notUnderWay) }
+        let marked = CoachStage(of: run, scale: .runsInARow)
+        let last = try #require(reps.last)
+
+        // Act
+        let recorded = try run.record(last, countIn: .notUnderWay)
+        let words = marked.markSaid(last, count: run.coach.count(after: recorded))
+
+        // Assert
+        #expect(run.coach.hasPassed)
+        #expect(words == said)
+    }
+
     @Test func aCleanAfterThePassCountsOn() {
         // Arrange: a warm-up passed
         var coach = RepCoach(for: .warmUp)

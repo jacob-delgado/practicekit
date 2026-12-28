@@ -35,7 +35,7 @@ extension SessionModel {
         case .passed:
             ladder.map { "\($0.meaning) \($0.nextTime) \($0.restOfStep)" } ?? Rep.passedMeans
         case .inTheLineShown: onceMoreAsked ?? heldPassageLine
-        case .notCounted, .inARow: nil
+        case .notCounted, .inARow, .passStands: nil
         }
     }
 
