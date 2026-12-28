@@ -185,8 +185,8 @@ shape: "This version keeps practice in a new way, so PracticeKit
 started a new practice history. Everything starts again: the people
 who practice here, with their streaks, goals, progress and takes; your
 setlists; each song's sections, chords, lyrics, key, tempo, tuning and
-capo; and each person's setup of it: mix, speed and Key, the click,
-Match Your Tuner, chord shapes, rigs and tab part. Your earlier history
+capo; and each person's setup of it: mix, speed, the Key you set, the
+click, Match Your Tuner, chord shapes, rigs and tab part. Your earlier history
 is kept, set aside on this Mac. Your earlier takes stay in your
 library's folder: click Show in Finder, open Songs, then a song's
 folder, named by a number rather than its title, then takes and the
@@ -198,8 +198,8 @@ holds a practice history from an earlier PracticeKit, which this
 version can't read: the people who practiced with it, their streaks,
 goals, progress and recorded takes, its setlists, its songs' sections,
 chords, lyrics, key, tempo, tuning and capo, and how each song was set
-up: mix, speed and Key, the click, Match Your Tuner, chord shapes, rigs
-and tab part. That history and its takes stay in this library's
+up: mix, speed, the Key you set, the click, Match Your Tuner, chord
+shapes, rigs and tab part. That history and its takes stay in this library's
 folder. To listen to a take, click Show in Finder, open a song's
 folder, then takes and the folder in it, select a take and press Space.
 To practice its songs, import their original song files: click Import
@@ -724,11 +724,17 @@ Two strips stay visible on every screen, and the bar holds the click:
   says "Takes others recorded show when they're practicing, or in a
   report they share with their recordings.", which is how a teacher
   hears a student's. Above it, while anyone else practices here, the
-  player says "The mix, speed and Key, chord shapes, rigs and tab part
-  you set here are yours: others who practice here keep their own." The
+  player says whose setup it plays, by name, as a parent chosen as
+  themselves may set a song up for a child: "This is Sam's own setup of
+  the song: mix, speed, the Key you set, the click, Match Your Tuner,
+  chord shapes, rigs and tab part. Everyone else who practices here
+  keeps their own." It goes, and so does the click's "Same for everyone
+  who plays this song" under its bar, as the only other person is
+  removed, and comes as someone is added, the song left open. The
   People pane's footer says "Everyone here keeps their own practice
   history and takes on this Mac, and their own setup of each song: mix,
-  speed and Key, chord shapes, rigs and tab part. A person's history
+  speed, the Key you set, the click, Match Your Tuner, chord shapes,
+  rigs and tab part. A person's history
   starts when they're added, so it may begin after PracticeKit started a
   new one.", as a person added after an update's fresh start finds a
   history shorter than the update. With nobody practicing, as when the
@@ -804,8 +810,8 @@ Two strips stay visible on every screen, and the bar holds the click:
   its song's folder: click Show in Finder to see it, then press Space
   to listen."; "Two takes…"). Removing
   someone asks first, with the caution badge, naming what goes and
-  counting their takes in every song ("Sam's practice sessions, goals,
-  journal and 12 recorded takes are deleted from this Mac, and can't be
+  counting their takes in every song ("Sam's practice history, goals,
+  setup of each song and 12 recorded takes are deleted from this Mac, and can't be
   brought back. To keep Sam's recordings, close Settings, then choose
   File › Who's Practicing › Sam and File › Share Practice Report.
   Select “Days I Choose”, set From to any day before Sam started, and
@@ -2586,7 +2592,8 @@ suggestion the user takes is recorded.
   Again lists them with their tracks. Their names come back only from
   mixes you exported. Their sections, chords, lyrics, key, tempo, tuning
   and capo need setting up again, and so does each person's setup: mix,
-  speed and Key, chord shapes, rigs and tab part.", once a read
+  speed, the Key you set, the click, Match Your Tuner, chord shapes, rigs
+  and tab part.", once a read
   opened every song folder, with *Add
   Again* and *Dismiss*, which puts it away until another such song is
   found

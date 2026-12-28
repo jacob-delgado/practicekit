@@ -193,10 +193,13 @@ struct PlayerControls: View {
                 }
             }
             // The bar is the song's, the click beside it the person's: a
-            // waltz made 4 is everyone's click.
-            GridRow {
-                Color.clear.gridCellUnsizedAxes([.horizontal, .vertical])
-                inValuesWidth(Self.barIsTheSongs)
+            // waltz made 4 is everyone's click. Said only where there is
+            // anyone else, as the setup's own line is.
+            if model.othersPractice {
+                GridRow {
+                    Color.clear.gridCellUnsizedAxes([.horizontal, .vertical])
+                    inValuesWidth(Self.barIsTheSongs)
+                }
             }
             if let countingCaption {
                 GridRow {

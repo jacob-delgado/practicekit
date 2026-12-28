@@ -89,11 +89,14 @@ extension PlayerModel {
         }
     }
 
-    /// What the person's own setup of a song holds, apart from everyone
-    /// else's, said in the player while others practice here.
-    static let setupIsTheirs =
-        "The mix, speed and Key, chord shapes, rigs and tab part you set here are yours: "
-        + "others who practice here keep their own."
+    /// Whose setup of the song this is, and what it holds, said while
+    /// others practice here: named, as a parent chosen as themselves may
+    /// set a song up for a child. Nil while no one else practices here.
+    var setupIsTheirs: String? {
+        guard othersPractice, let practicing else { return nil }
+        return "This is \(practicing.name)'s own setup of the song: "
+            + "\(SongSettings.eachPersonsSetup). Everyone else who practices here keeps their own."
+    }
 
     /// Makes `change` as what was kept, or what a step's set-up holds, is
     /// applied: never saved back, never the person's.

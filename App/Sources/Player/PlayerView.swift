@@ -188,6 +188,9 @@ struct PlayerView: View {
             .onReceive(NotificationCenter.default.publisher(for: SetupSaved.name)) { note in
                 (note.object as? SetupSaved).map(model.follow)
             }
+            .onReceive(NotificationCenter.default.publisher(for: PeopleModel.peopleChanged)) { _ in
+                model.readWhetherOthersPractice()
+            }
             .task(id: model.isPlaying) { await followPlayback() }
     }
 
@@ -267,7 +270,7 @@ struct PlayerView: View {
                 LyricsPanel(model: model)
             }
             PlayerControls(model: model)
-            if model.othersPractice { Text(PlayerModel.setupIsTheirs) }
+            if let setup = model.setupIsTheirs { Text(setup) }
             if model.guitarIsOff {
                 HStack {
                     Label(

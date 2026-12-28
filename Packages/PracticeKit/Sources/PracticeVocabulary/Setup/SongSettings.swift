@@ -30,6 +30,13 @@ public struct SongSettings: Equatable, Sendable {
     /// Road's mix, speed and key setting".
     public static let whatItKeeps = "mix, speed and key setting"
 
+    /// All a person sets up of a song, these settings and the chord
+    /// shapes, rigs and tab part kept beside them, in plain words, as
+    /// every list of a person's setup says it. "The Key you set", as the
+    /// song's own key may be listed beside it.
+    public static let eachPersonsSetup =
+        "mix, speed, the Key you set, the click, Match Your Tuner, chord shapes, rigs and tab part"
+
     /// These settings with what `changed` changed since `earlier`: a
     /// change made while these couldn't be read, kept over them once they
     /// are.

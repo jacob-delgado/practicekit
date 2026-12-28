@@ -1,4 +1,5 @@
 import Journal
+import PracticeVocabulary
 import SwiftUI
 
 /// The notice that says the journal started afresh, over a main window,
@@ -107,10 +108,8 @@ extension StartedFreshNotices.Notice {
         }
     }
 
-    /// A song's setup, as the player keeps it (`SongSettings`, the
-    /// person's chord shapes, rigs and tab part beside it).
-    private static let setup =
-        "mix, speed and Key, the click, Match Your Tuner, chord shapes, rigs and tab part"
+    /// A song's setup, as the player keeps it.
+    private static let setup = SongSettings.eachPersonsSetup
 }
 
 #if DEBUG
