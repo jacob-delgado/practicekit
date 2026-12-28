@@ -5,11 +5,14 @@ import Theory
 
 /// A take a person recorded of a song: where it starts in the song's
 /// separated tracks, the speed and pitch it was recorded at, when, and
-/// whether it plays along. Its sound is a file beside the song, named for `id`, in
-/// its person's takes folder; the row is what says the take is kept,
-/// and whose.
+/// whether it plays along. Its sound is a file beside the song, named
+/// for `id`, in its person's takes folder; the row is what says the take
+/// is kept, and whose. Read by its identity, by person and song for the
+/// player's list, and by person and date for a report.
 @Model
 final class TakeRecord {
+    #Index<TakeRecord>([\.id], [\.person, \.song], [\.person, \.recordedAt])
+
     /// The take's identity, which names its sound.
     var id = UUID()
     /// Who recorded it, one way.

@@ -316,20 +316,17 @@ struct ReportDraft {
         of songs: [Song], recordedBy person: Person, in interval: DateInterval,
         from journal: Journal
     ) throws -> [Take] {
-        try songs.flatMap { song in
-            try journal.takes(of: song.id, recordedBy: person).filter {
-                interval.contains($0.recordedAt)
-            }.map { row in
-                (
-                    recording: PracticeReport.Recording(
-                        id: row.id, song: .init(id: song.id, name: song.name),
-                        recordedAt: row.recordedAt, speed: row.speed,
-                        keyShift: row.pitch.keyShift),
-                    file: TakeFiles.sound(of: row.id, recordedBy: person.id, in: song.folder)
-                )
-            }.filter { FileManager.default.fileExists(atPath: $0.file.path(percentEncoded: false)) }
+        let byID = Dictionary(songs.map { ($0.id, $0) }) { first, _ in first }
+        return try journal.takes(recordedBy: person, in: interval).compactMap { song, row in
+            guard let song = byID[song] else { return nil }
+            return (
+                recording: PracticeReport.Recording(
+                    id: row.id, song: .init(id: song.id, name: song.name),
+                    recordedAt: row.recordedAt, speed: row.speed, keyShift: row.pitch.keyShift),
+                file: TakeFiles.sound(of: row.id, recordedBy: person.id, in: song.folder)
+            )
         }
-        .sorted { $0.recording.recordedAt < $1.recording.recordedAt }
+        .filter { FileManager.default.fileExists(atPath: $0.file.path(percentEncoded: false)) }
     }
 }
 

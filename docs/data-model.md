@@ -547,8 +547,11 @@ it was recorded at; the player holds out any other, and its list says
 the speed and Key. A take is only ever its own
 person's: only they list, hear, change or delete it
 (`takes(of:recordedBy:)`, `addTake(_:of:recordedBy:)`,
-`setHeard(_:ofTake:recordedBy:)`, `deleteTake(_:recordedBy:)`);
-everyone's are only counted, as all go with the song's folder
+`setHeard(_:ofTake:recordedBy:)`, `deleteTake(_:recordedBy:)`), and
+only their report offers to send it, read in one fetch over its days
+(`takes(recordedBy:in:)`). Its indexes serve those reads: by identity,
+by person and song, and by person and date.
+Everyone's are only counted, as all go with the song's folder
 (`takeCounts(of:practicing:)`, `othersHaveTakes(of:besides:)`,
 `takeCount(recordedBy:)`). A take kept again, as Try Again after a
 failed save writes it, is kept once, by its identity, as given last;

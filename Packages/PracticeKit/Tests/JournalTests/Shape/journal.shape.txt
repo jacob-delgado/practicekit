@@ -527,6 +527,9 @@ model StemStrip
 model TakeRecord
   -- owner: person's own
   -- natural key: (id)
+  index: (binary, id)
+  index: (binary, person, recordedAt)
+  index: (binary, person, song)
   person -> Person, to-one, one way, required
   -- delete rule: nullify
   song -> SongRecord, to-one, one way, required
