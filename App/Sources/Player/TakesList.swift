@@ -124,7 +124,8 @@ private struct TrashButton: View {
     let action: () -> Void
 
     /// A take's Delete as it moves the recording to the Trash.
-    static let movesToTheTrash = "Moves the take's recording to the Trash. Edit › Undo puts it back."
+    static let movesToTheTrash =
+        "Moves the take's recording to the Trash. Edit › Undo puts it back."
 
     init(_ title: String, help: String, action: @escaping () -> Void) {
         self.title = title

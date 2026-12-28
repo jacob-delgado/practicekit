@@ -33,7 +33,9 @@ public struct SongSettings: Equatable, Sendable {
     /// These settings with what `changed` changed since `earlier`: a
     /// change made while these couldn't be read, kept over them once they
     /// are.
-    public func applying(changesIn changed: SongSettings, since earlier: SongSettings)
+    public func applying(
+        changesIn changed: SongSettings, since earlier: SongSettings
+    )
         -> SongSettings
     {
         var kept = self
