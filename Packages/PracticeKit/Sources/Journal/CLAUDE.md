@@ -8,15 +8,17 @@ maps the rest.
 
 ## The schema
 
-- **One `Schema`, no migrations** (`Shape/Journal+Schema.swift`): every
-  model is listed in `Journal.schema`, and a journal of another shape is
-  never migrated. A new model goes in that list.
+- **One `Schema`, no migrations, before 1.0** (`Shape/Journal+Schema.swift`):
+  every model is listed in `Journal.schema`, and until 1.0 a journal of
+  another shape is never migrated, but set aside. At 1.0 a migration
+  replaces that (docs/data-model.md, *How the shape changes*). A new
+  model goes in that list.
 - **A change of shape is a diff.** Run `just journal-shape` after
   changing a model, and commit `Tests/JournalTests/Shape/journal.shape.txt`
   and `journal.versions.txt` with it; `JournalShapeTests` fails until
   they match. A version's entry follows the code until it reaches main;
   there it is frozen, and `just lint` (`scripts/check-journal-versions.sh`)
-  refuses a change to it but a raw value added. So raise
+  refuses a change to it but a raw value added. So, before 1.0, raise
   `Journal.schemaVersion` when the listing's fingerprint changes, or a
   stored enum loses or renames a raw value, at a version on main, put
   back main's entry, and run `just journal-shape` again. A column that
@@ -139,7 +141,7 @@ maps the rest.
   `journal.version` (`Store/VersionFile.swift`), so a newer journal is
   refused before anything else of it is touched, then the store's files
   checked, then a read-only open, which SwiftData refuses rather than
-  migrate, and only then the open that saves. Of this version, the
+  migrate before 1.0, and only then the open that saves. Of this version, the
   read-only open decides, not the fingerprint, which is SwiftData's
   description of the schema on this Mac: one it reads as it is opens,
   and its version file is put right. Each refusal is a
@@ -148,8 +150,9 @@ maps the rest.
   sorted (`Journal.whyUnavailable(in:)`). Shipped code reaches the store
   only through SwiftData and FileManager: no SQL, PRAGMA or Core Data.
 - **A journal is set aside, never deleted** (`Store/SetAside.swift`):
-  by Start Over (`Journal.startingNew(in:)`), or as an open finds an
-  earlier version, or another shape SwiftData can't read as it is. Two
+  by Start Over (`Journal.startingNew(in:)`), or, before 1.0, as an open
+  finds an earlier version, or another shape SwiftData can't read as it
+  is. Two
   renames, the folder's name the marker of how far it got, so every
   folder open first finishes a setting aside a launch cut short; what is removed is only
   what an open began in a folder without a version file. Tests:
