@@ -1614,7 +1614,10 @@ a row, 2 to go.", "Miss: 5 clean in a row to go.", "First run: clean.
 Passed: 5 clean in a row.", with what the pass means, the tempo for
 next time and what to do with the rest of the step ("Try a few at 85
 (misses are fine), loop the hardest bars, then end with one clean at
-80."), as the coach shows them; where the coach shows a line in the
+80."), as the coach shows them; a mark after the pass that leaves the
+count short of the number, the pass standing, as the coach shows it
+above the dots: "Miss. Passed: 5 clean in a row.", never "5 clean in a
+row to go", which reads as the pass lost; where the coach shows a line in the
 count's place, the mark alone, then that line: a review's slip held,
 asking for the run once more, or five clean over a loop or another
 section, which don't pass a song step. A run judged on its own is said
