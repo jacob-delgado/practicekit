@@ -21,7 +21,7 @@ struct OwnReferenceTests {
         let now = Self.ringsUntil + sinceItEnded
 
         // Act
-        let mayBeTheReference = reference.isHeard(at: now)
+        let mayBeTheReference = reference.mayBeHeard(at: now)
         let guitar = reference.guitar(in: Self.theReference, at: now)
 
         // Assert
@@ -45,7 +45,7 @@ struct OwnReferenceTests {
 
         // Assert
         #expect(heard == guitar)
-        #expect(!reference.isHeard(at: now))
+        #expect(!reference.mayBeHeard(at: now))
     }
 
     @Test func theTunerTheAppOpensOnDoesntCountTheReferenceAsTheGuitarTuned() {

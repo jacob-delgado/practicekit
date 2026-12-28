@@ -118,7 +118,7 @@ final class TunerModel {
         tone.pluck(string.midi, at: pitchOfA)
         reference = OwnReference(
             soundingUntil: tone.soundsUntil, inputHearsTheOutput: SoundPath.inputHearsTheOutput)
-        waitsOutItsReference = reference.isHeard(at: .now)
+        waitsOutItsReference = reference.mayBeHeard(at: .now)
         if waitsOutItsReference { clearReading() }
     }
 
@@ -157,7 +157,7 @@ final class TunerModel {
     /// none, too, while what it heard may be the tuner's own reference.
     private func show(_ hertz: Double?) {
         let now = ContinuousClock.now
-        let waits = reference.isHeard(at: now)
+        let waits = reference.mayBeHeard(at: now)
         if waits != waitsOutItsReference { waitsOutItsReference = waits }
         let reading = reference.guitar(
             in: hertz.map { target.reading(hertz: $0, pitchOfA: pitchOfA) }, at: now)
