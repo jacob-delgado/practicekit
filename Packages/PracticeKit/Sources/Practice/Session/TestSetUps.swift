@@ -345,17 +345,3 @@ extension String {
     /// The sentence with its first letter a capital.
     fileprivate var capitalizedFirst: String { prefix(1).uppercased() + dropFirst() }
 }
-
-extension KeyShift {
-    /// Whether it moves the song a whole octave, which keeps its key.
-    fileprivate var isAnOctave: Bool { semitones.magnitude == 12 }
-
-    /// The move in frets as the Key control counts, with the key heard
-    /// when the song's recorded key is known: "up 1 fret (B♭ minor)",
-    /// "down 2 frets", "an octave up".
-    public func saidAsMoved(recorded: ModalScale?) -> String {
-        guard !isAnOctave else { return said ?? "" }
-        let heard = HeardKey(recorded: recorded, shift: self)
-        return heard.move + (heard.heardName.map { " (\($0))" } ?? "")
-    }
-}
