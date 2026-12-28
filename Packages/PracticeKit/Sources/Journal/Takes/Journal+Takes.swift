@@ -7,13 +7,14 @@ import SwiftData
 /// A take's sound is a file the app writes before its row, and deletes
 /// after.
 extension Journal {
-    /// `person`'s takes of `song`, oldest first.
+    /// `person`'s takes of `song`, oldest first, those of one moment by
+    /// identity.
     public func takes(of song: SongID, recordedBy person: Person) throws -> [TakeFacts] {
         let personID = person.persistentModelID
         let id = song.uuid
         let descriptor = FetchDescriptor<TakeRecord>(
             predicate: #Predicate { $0.person.persistentModelID == personID && $0.song.id == id },
-            sortBy: [SortDescriptor(\.recordedAt)])
+            sortBy: [SortDescriptor(\.recordedAt), SortDescriptor(\.id)])
         return try context.fetch(descriptor).map(\.facts)
     }
 

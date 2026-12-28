@@ -47,6 +47,25 @@ struct TakeRecordTests {
         #expect(try journal.takes(of: songA, recordedBy: sam) == [earlier, later])
     }
 
+    /// Takes kept at one moment read back in one order, by identity,
+    /// however they were added.
+    @Test func takesOfOneMomentReadBackByIdentity() throws {
+        // Arrange
+        let journal = try Journal.inMemory(knowing: songA)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        var first = Self.take(atMinute: 1)
+        first.id = try #require(UUID(uuidString: "00000000-0000-0000-0000-000000000001"))
+        var second = first
+        second.id = try #require(UUID(uuidString: "00000000-0000-0000-0000-000000000002"))
+
+        // Act
+        try journal.addTake(second, of: songA, recordedBy: sam)
+        try journal.addTake(first, of: songA, recordedBy: sam)
+
+        // Assert
+        #expect(try journal.takes(of: songA, recordedBy: sam) == [first, second])
+    }
+
     @Test func eachPersonListsOnlyTheirOwnTakesOfTheSong() throws {
         // Arrange
         let journal = try Journal.inMemory(knowing: songA, songB)
