@@ -340,7 +340,7 @@ it.
 | --- | --- | --- | --- |
 | `PracticePlayer` | connecting the song, starting | `Failure.noOutput`, from its initializer | `PlayerModel.LoadFailure.soundUnavailable`: the song can't reach the speakers, with Try Again and Open Sound Settings |
 | `MetronomePlayer` | connecting the click, starting | `Failure.noOutput`, from its initializer | `MetronomeModel.problem`: the metronome can't reach the speakers, with Try Again, which makes the player anew |
-| `BackingPlayer` | connecting, starting, playing | `Failure.noOutput`, from `loop`, playing nothing | `PlayAlongModel.problem` (`PlayAlongState.couldNotStart`) and `ScaleListener.problem`: can't reach the speakers |
+| `BackingPlayer` | connecting, starting, playing | `Failure.noOutput`, from `loop`, playing nothing | `PlayAlongModel.problem` (`PlayAlongState.couldNotStart`) and `ScaleListener.problem`: can't reach the speakers; a scale's sound gives back the click it took |
 | `TakeRecorder` | connecting the input, starting again | `RecordingFailure.noInput`, from `PracticePlayer.startRecording` | `PlayerModel.recordingProblem`: no input is connected. A refused connection is taken out and the song plays on; an engine that won't start again leaves the song unheard |
 | `LiveInput` | tapping the input, starting | `Failure.noInput`, from `start` | `TunerInput`, as `TunerListening.couldNotListen(.noInput)`: no input is connected |
 | `RigPlayer` | any connection or tap, starting | `Failure.noInput`; stops, connected anew at its next start | `PlayModel`: if it was playing, the guitar's sound stopped (`.stoppedByItself(.inputStopped)`); at Turn Amp On, no input is connected (`.unavailable(.noInput)`); while stopped, nothing until then |
@@ -367,7 +367,8 @@ of another kind: a sink can't run offline, so a test hands its receiver
 a block itself and reads back what it recorded. The app's sentence is
 checked under UI test through a hook that makes the player fail:
 `UITestLibrary.soundUnavailable` (`PRACTICEKIT_UI_TEST_SOUND`, in
-`CantPlayUITests`: the song and Play Along),
+`CantPlayUITests`: the song and Play Along; in `DrillStepUITests`: a
+scale's sound, and the click it gives back),
 `UITestLibrary.metronomeUnavailableAtFirst` (the same variable, in
 `MetronomeUITests`: the click, and its Try Again) and
 `UITestLibrary.inputFailsToStart` (in `RunInputUITests`: Record in a

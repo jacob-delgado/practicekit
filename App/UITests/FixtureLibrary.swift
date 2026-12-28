@@ -86,8 +86,9 @@ struct FixtureLibrary {
     /// it starts again, after it played and stopped, as headphones or an
     /// audio interface plugged in do.
     var soundDevicesChangeAsPlayStartsAgain = false
-    /// Whether a song's player can't start its sound output, as when the
-    /// chosen output device is gone.
+    /// Whether the sound output can't start, as when the chosen output
+    /// device is gone: a song's player, what plays along on Play, and a
+    /// scale's sound.
     var soundUnavailable = false
     /// Whether the metronome's first player can't reach the sound output,
     /// as when none is connected as the app opens; one made again can.
