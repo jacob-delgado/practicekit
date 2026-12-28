@@ -9,9 +9,9 @@
 /// sound through, it plays the pedal's left and right as they come. Knob
 /// values 0 to 10 are mapped to each unit's own range here.
 @MainActor
-public final class RigChain {
+package final class RigChain {
     /// How the chain plays the input it hears.
-    public enum Route: Equatable, Sendable {
+    package enum Route: Equatable, Sendable {
         /// One input alone, centered, as a mono amp plays it: 0 for
         /// input 1.
         case alone(Int)
@@ -25,7 +25,7 @@ public final class RigChain {
         /// How `channel` is played among the `count` inputs there are,
         /// through the rig, or passed through as it comes in
         /// (`passingThrough`).
-        public init(_ channel: InputChannel, among count: Int, passingThrough: Bool) {
+        package init(_ channel: InputChannel, among count: Int, passingThrough: Bool) {
             let inputs = channel.inputs(among: count)
             if inputs.second == nil {
                 self = .alone(inputs.first)
@@ -71,7 +71,7 @@ public final class RigChain {
 
     /// A chain; nothing is connected until
     /// ``connect(from:playing:to:in:format:)``.
-    public init() {
+    package init() {
         gate = AVAudioUnitEffect(
             audioComponentDescription: AudioComponentDescription(
                 componentType: kAudioUnitType_Effect,
@@ -94,7 +94,7 @@ public final class RigChain {
     /// a stereo pedal's sound is passed through or not. Throws when the
     /// engine refuses a connection, as for a source or a destination it
     /// doesn't hold.
-    public func connect(
+    package func connect(
         from source: AVAudioNode, playing route: Route, to destination: AVAudioNode,
         in engine: AVAudioEngine, format: AVAudioFormat
     ) throws {
@@ -135,7 +135,7 @@ public final class RigChain {
     }
 
     /// Sets every unit from `rig`.
-    public func apply(_ rig: Rig) {
+    package func apply(_ rig: Rig) {
         applyGate(rig.gate)
         drive.bypass = !rig.drive.isOn
         drive.preGain = Float(-20 + rig.drive.drive * 4)
@@ -213,7 +213,7 @@ public final class RigChain {
 extension RigChain {
     /// Passes the sound straight through every unit, for a hardware modeler
     /// in front of the computer ("My pedal's sound"), or back to the rig.
-    public func passThrough(_ isOn: Bool, otherwise rig: Rig) {
+    package func passThrough(_ isOn: Bool, otherwise rig: Rig) {
         if isOn {
             units.compactMap { $0 as? AVAudioUnitEffect }.forEach { $0.bypass = true }
         } else {
