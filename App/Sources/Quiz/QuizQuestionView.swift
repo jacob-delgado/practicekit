@@ -157,7 +157,7 @@ private enum ChoiceMark {
 
     var tint: Color {
         switch self {
-        case .right: .green
+        case .right: .success
         case .chosen: .red
         }
     }

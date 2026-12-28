@@ -106,7 +106,7 @@ struct PracticeProgressView: View {
                             y: .value("Pace", Self.name(pace)), height: .fixed(10)
                         )
                         .foregroundStyle(
-                            pace == .over ? Color.red : pace == .onTime ? .green : .accentColor
+                            pace == .over ? Color.red : pace == .onTime ? .success : .accentColor
                         )
                         .annotation(position: .top, alignment: .leading, spacing: 2) {
                             Text(Self.name(pace)).font(.caption)

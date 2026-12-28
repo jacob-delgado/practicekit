@@ -411,7 +411,12 @@ The root's binding references apply; these are the decisions already made:
   in one appearance is replaced there, saying so above a
   `swiftlint:disable:next system_colors_only`, as the fretboard's Home
   orange is in the light appearance, where `.systemOrange` measured
-  2.1:1 on the board, under the 3:1 a mark needs.
+  2.1:1 on the board, under the 3:1 a mark needs, and so is the app's
+  one green (`.success`, beside `TintedIconLabel`), where the system's
+  measured 1.95 to 2.2:1. A mark of something done right, passed,
+  practiced or in tune is `.success`, never `.green`, which stays for
+  a person's chosen color, a chart's categories, a level meter and
+  the tuner's faint in-tune band.
 - **Type has three roles, one face each**, so a person tells at a glance
   whether they are on a page or in a dialog over it. Each role is one
   modifier on the title's `Text`, which sets its face and marks it a

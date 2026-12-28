@@ -46,7 +46,7 @@ struct WeekStrip: View {
             // Blank before the first practice, as tall as a mark, so the
             // days stay in line.
             Image(systemName: kind.symbol ?? "circle")
-                .foregroundStyle(kind.isPractice ? .green : .secondary)
+                .foregroundStyle(kind.isPractice ? .success : .secondary)
                 .opacity(kind.symbol == nil ? 0 : 1)
                 .accessibilityHidden(true)
             Image(systemName: PracticeWeek.Mark.lessonSymbol)
@@ -159,7 +159,7 @@ private struct WeekKey: View {
             if let symbol = kind.symbol, let meaning = kind.meaning {
                 entry(meaning) {
                     Image(systemName: symbol)
-                        .foregroundStyle(kind.isPractice ? .green : .secondary)
+                        .foregroundStyle(kind.isPractice ? .success : .secondary)
                 }
             }
         }

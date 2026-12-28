@@ -31,7 +31,7 @@ struct EarCheckRow: View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
                 Image(systemName: isPassed ? "checkmark.circle.fill" : "circle")
-                    .foregroundStyle(isPassed ? .green : .secondary)
+                    .foregroundStyle(isPassed ? .success : .secondary)
                     .accessibilityHidden(true)
                 Text(status).fixedSize(horizontal: false, vertical: true)
                 Spacer()
@@ -120,7 +120,7 @@ struct EarCheckRow: View {
         HStack(spacing: 6) {
             HStack(spacing: 6) {
                 Image(systemName: answered.wasRight ? "checkmark.circle.fill" : "xmark.circle.fill")
-                    .foregroundStyle(answered.wasRight ? .green : .red)
+                    .foregroundStyle(answered.wasRight ? .success : .red)
                     .accessibilityHidden(true)
                 Text(sentence(answered))
             }

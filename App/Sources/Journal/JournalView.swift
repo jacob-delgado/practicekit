@@ -227,7 +227,7 @@ private struct DayCell: View {
                     // Hidden, not left out, so every row keeps its height.
                     Image(systemName: symbol)
                         .foregroundStyle(
-                            day == nil ? AnyShapeStyle(.secondary) : AnyShapeStyle(.green)
+                            day == nil ? AnyShapeStyle(.secondary) : AnyShapeStyle(.success)
                         )
                         .opacity(isToCome ? 0 : 1)
                     if isLesson {
@@ -508,6 +508,16 @@ private struct QuizDayRow: View {
     JournalView(model: .preview(.practiced()), names: PreviewLibrary.names, startSession: {})
         .frame(width: 760, height: 900)
         .preferredColorScheme(.dark)
+}
+
+#Preview("A month of practice, a short day") {
+    let library = PreviewLibrary.practiced()
+    // Five minutes on the 13th day back, a day of no other practice.
+    let today = Calendar.current.startOfDay(for: .now)
+    let day = Calendar.current.date(byAdding: .day, value: -13, to: today) ?? today
+    library.practice(.warmUp, minutes: 5, at: day.addingTimeInterval(18 * 3600))
+    return JournalView(model: .preview(library), names: PreviewLibrary.names, startSession: {})
+        .frame(width: 760, height: 900)
 }
 
 #Preview("Before the month is read") {

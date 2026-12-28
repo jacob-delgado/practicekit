@@ -89,7 +89,7 @@ private struct TopicRatingChart: View {
             Text(said).fixedSize(horizontal: false, vertical: true)
         } icon: {
             Image(systemName: direction == .up ? "arrow.up" : "arrow.down")
-                .foregroundStyle(direction == .up ? Color.green : Color.secondary)
+                .foregroundStyle(direction == .up ? Color.success : Color.secondary)
         }
         .labelStyle(.titleAndIcon)
         .accessibilityLabel(said)
