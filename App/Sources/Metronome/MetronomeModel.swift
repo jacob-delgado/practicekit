@@ -71,10 +71,10 @@ final class MetronomeModel {
             ? "The metronome could not reach your speakers or headphones. Check Sound settings, then try again."
             : nil
     }
-    /// Each time ⌘K or the bar's No Click Sound asked why the click can't
-    /// play, after trying again: counted, as an event is, so each brings
-    /// VoiceOver's focus to the Metronome window's reason, open already
-    /// or not.
+    /// Each time ⌘K or the bar's No Click Sound still couldn't reach the
+    /// speakers: counted, as an event is, so VoiceOver hears each, its
+    /// focus brought to the Metronome window's reason, or the reason said
+    /// where it's on it already (``MetronomeProblem``).
     private(set) var whyAsked = 0
 
     /// Asks the Metronome window to show why the click can't play.
