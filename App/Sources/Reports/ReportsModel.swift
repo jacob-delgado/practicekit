@@ -66,13 +66,10 @@ enum ReportFiles {
     private static func takeIn(
         _ file: PracticeReport, to journal: OpenJournal, from location: LibraryLocation
     ) async {
-        let songs: [(id: SongID, title: String)]
+        let songs: Set<SongID>
         do {
             let ids = try await LibraryScanner.songIDs(in: location)
-            // In their folders' order, as a scan lists them: of two songs
-            // with one title, a reply names the first.
-            songs = try journal.journal.songs(withIDs: ids)
-                .sorted { $0.key.folderName < $1.key.folderName }.map { ($0.key, $0.value.title) }
+            songs = Set(try journal.journal.songs(withIDs: ids).keys)
         } catch {
             // Without the songs, suggestions would lose the song they
             // name: better not taken in than taken in wrong.

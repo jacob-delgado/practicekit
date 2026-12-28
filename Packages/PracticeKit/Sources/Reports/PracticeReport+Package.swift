@@ -102,9 +102,9 @@ extension PracticeReport {
     /// The report or reply in the package at `url`. Its version and kind
     /// are read before the rest, so a file another version of PracticeKit
     /// made is refused as such (``OtherVersion``), never read with its
-    /// meaning lost: one newer than ``currentVersion``, of any kind, and a
-    /// report older than this one reads. A file that isn't a report or
-    /// reply, or is damaged, throws the decoder's error.
+    /// meaning lost: one newer than ``currentVersion``, and one older than
+    /// this one reads, of any kind. A file that isn't a report or reply,
+    /// or is damaged, throws the decoder's error.
     public static func read(from url: URL) throws -> PracticeReport {
         let data = try Data(contentsOf: url.appending(path: "report.json"))
         try FileCoding.decoder.decode(FileHeader.self, from: data).refuseAnotherVersion()
@@ -143,19 +143,28 @@ extension PracticeReport {
         /// A report an earlier PracticeKit made of `personName`'s practice,
         /// in a form this one no longer reads.
         case older(personName: String)
+        /// A reply `reviewer` wrote with an earlier PracticeKit, in a form
+        /// this one no longer reads.
+        case olderReply(reviewer: String)
         /// A file a newer PracticeKit made: a report, a reply, or nil for a
         /// kind this version has no name for.
         case newer(Kind?)
 
         /// What the person opening it is told, with what to do next: an
         /// older report opens once its person updates and shares it again;
-        /// a newer file, once this PracticeKit is updated, by Check for
+        /// an older reply comes again once its reviewer updates and replies
+        /// to a new report, as theirs can't open the old one either; a
+        /// newer file, once this PracticeKit is updated, by Check for
         /// Updates where the app offers it, as the journal screen says.
         public func sentence(canCheckForUpdates: Bool) -> String {
             switch self {
             case .older(let personName):
                 "This report is from an older version of PracticeKit, which this one can't "
                     + "read. Ask \(personName) to update PracticeKit, then share the report again."
+            case .olderReply(let reviewer):
+                "This reply is from an older version of PracticeKit, which this one can't "
+                    + "read. Ask \(reviewer) to update PracticeKit, then share a new report for "
+                    + "them to reply to."
             case .newer(let kind):
                 "This \(Self.name(of: kind)) is from a newer version of PracticeKit. "
                     + (canCheckForUpdates
@@ -176,25 +185,29 @@ extension PracticeReport {
 }
 
 /// What a file says of itself, read before the rest: its format's version,
-/// its kind and whose report it is. Kind and name may be missing or named
-/// otherwise in a file a newer version made.
+/// its kind, whose report it is and who replied. Kind and names may be
+/// missing or named otherwise in a file a newer version made.
 private struct FileHeader: Decodable {
-    /// The oldest version of a report this one reads: an earlier one's
-    /// sessions lack what reading them now needs. A reply carries no
-    /// sessions, so one of any version up to the current reads.
-    private static let oldestReport = 2
+    /// The oldest version this one reads, of a report or a reply: an
+    /// earlier one names its songs by title alone, which two songs can
+    /// share.
+    private static let oldest = 3
 
     let version: Int
     let kind: String?
     let personName: String?
+    let reviewer: String?
 
     /// Refuses the file when another version made it: a newer one,
-    /// whatever its kind, or a report older than this one reads.
+    /// whatever its kind, or one older than this one reads.
     func refuseAnotherVersion() throws(PracticeReport.OtherVersion) {
         let kind = self.kind.flatMap(PracticeReport.Kind.init(rawValue:))
         if version > PracticeReport.currentVersion { throw .newer(kind) }
-        if kind == .report, version < Self.oldestReport, let personName {
-            throw .older(personName: personName)
+        guard version < Self.oldest else { return }
+        switch kind {
+        case .report: if let personName { throw .older(personName: personName) }
+        case .reply: if let reviewer { throw .olderReply(reviewer: reviewer) }
+        case nil: return
         }
     }
 }

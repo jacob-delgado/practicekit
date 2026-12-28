@@ -10,8 +10,10 @@ import Testing
 private let basketCase = SongID()
 /// Another song titled Basket Case: a cover of it.
 private let basketCaseCover = SongID()
+/// Basket Case as the report names it.
+private let basketCaseInReport = PracticeReport.Song(id: basketCase, name: "Basket Case")
 /// The library holding Basket Case.
-private let library = [(id: basketCase, title: "Basket Case")]
+private let library: Set<SongID> = [basketCase]
 /// Basket Case's verse.
 private let verse = SongSection(name: "Verse", start: 0, end: 10)
 /// Basket Case's chorus.
@@ -38,7 +40,7 @@ struct ReplyGoalTests {
     /// `goal`, suggested in a reply to Sam's week, taken in with the
     /// library's `songs` and accepted; the goals it leaves on its day.
     private static func accept(
-        _ goal: PracticeReport.SuggestedGoal, songs: [(id: SongID, title: String)]
+        _ goal: PracticeReport.SuggestedGoal, songs: Set<SongID>
     ) throws -> (Journal, [Goal]) {
         let (journal, sam) = try journal()
         var reply = try PracticeReport.make(from: journal, for: sam, in: week).reply(
@@ -53,10 +55,13 @@ struct ReplyGoalTests {
 
     @Test(arguments: [
         (
-            PracticeReport.SuggestedGoal.Target.tempo(song: "Basket Case", bpm: 90),
+            PracticeReport.SuggestedGoal.Target.tempo(song: basketCaseInReport, bpm: 90),
             Goal.Aim.tempo(.speed(0.9), on: .song(basketCase))
         ),
-        (.cleanStreak(song: "Basket Case", count: 10), .streak(count: 10, on: .song(basketCase))),
+        (
+            .cleanStreak(song: basketCaseInReport, count: 10),
+            .streak(count: 10, on: .song(basketCase))
+        ),
         (.minutes(20), .minutes(20)),
     ])
     func aGoalWithANumberBecomesTodaysGoalOfItsKind(
@@ -79,10 +84,10 @@ struct ReplyGoalTests {
     @Test func aGoalForASongThisLibraryLacksComesInWords() throws {
         // Arrange
         let goal = PracticeReport.SuggestedGoal(
-            day: Self.nextMonday, target: .tempo(song: "Basket Case", bpm: 90), cleanInARow: 5)
+            day: Self.nextMonday, target: .tempo(song: basketCaseInReport, bpm: 90), cleanInARow: 5)
 
-        // Act: taken in where no song is called Basket Case
-        let (_, goals) = try Self.accept(goal, songs: [(SongID(), "Song B")])
+        // Act: taken in where the library lacks Basket Case
+        let (_, goals) = try Self.accept(goal, songs: [SongID()])
 
         // Assert: its words, checked off by hand
         let accepted = try #require(goals.first)
@@ -94,7 +99,7 @@ struct ReplyGoalTests {
     @Test func aTempoGoalOnASongWithNoTempoComesInWords() throws {
         // Arrange: Basket Case with its tempo taken back
         let goal = PracticeReport.SuggestedGoal(
-            day: Self.nextMonday, target: .tempo(song: "Basket Case", bpm: 90), cleanInARow: 5)
+            day: Self.nextMonday, target: .tempo(song: basketCaseInReport, bpm: 90), cleanInARow: 5)
         let (journal, sam) = try Self.journal()
         try journal.updateFound(
             FoundSong(id: basketCase, title: "Basket Case", recordingSeconds: 180, stemsID: UUID()))
@@ -162,26 +167,29 @@ struct ReplyGoalTests {
         #expect(accepted.dueBy == nil)
     }
 
-    @Test func aGoalIsOnTheSongTheReportPracticedWhenTwoShareItsName() throws {
-        // Arrange: a cover of Basket Case beside the song practiced
+    @Test func aGoalIsOnTheSongChosenWhenTwoShareItsName() throws {
+        // Arrange: a goal on the cover, the song practiced beside it
         let goal = PracticeReport.SuggestedGoal(
-            day: Self.nextMonday, target: .tempo(song: "Basket Case", bpm: 90), cleanInARow: 5)
+            day: Self.nextMonday,
+            target: .cleanStreak(song: .init(id: basketCaseCover, name: "Basket Case"), count: 10),
+            cleanInARow: 5)
 
         // Act
-        let (_, goals) = try Self.accept(
-            goal, songs: [(basketCaseCover, "Basket Case")] + library)
+        let (_, goals) = try Self.accept(goal, songs: library.union([basketCaseCover]))
 
-        // Assert: on the song whose sessions the reviewer read
-        #expect(goals.map(\.aim.item) == [.song(basketCase)])
+        // Assert
+        #expect(goals.map(\.aim.item) == [.song(basketCaseCover)])
     }
 
-    @Test func aMarkIsOnTheSongTheReportPracticedWhenTwoShareItsName() throws {
-        // Arrange
+    @Test func aMarkIsOnTheSongChosenWhenTwoShareItsName() throws {
+        // Arrange: a mark on the cover, the song practiced beside it
         let (journal, sam) = try Self.journal()
         var reply = try PracticeReport.make(from: journal, for: sam, in: Self.week).reply(
             by: "Ms. Lee")
-        reply.marks = [.init(song: "Basket Case", status: "ableToPlay")]
-        try reply.takeIn(to: journal, songs: [(basketCaseCover, "Basket Case")] + library)
+        reply.marks = [
+            .init(song: .init(id: basketCaseCover, name: "Basket Case"), status: "ableToPlay")
+        ]
+        try reply.takeIn(to: journal, songs: library.union([basketCaseCover]))
 
         // Act
         for suggestion in try journal.pendingSuggestions(for: sam) {
@@ -189,7 +197,7 @@ struct ReplyGoalTests {
         }
 
         // Assert
-        #expect(try journal.statuses(for: sam) == [basketCase: .ableToPlay])
+        #expect(try journal.statuses(for: sam) == [basketCaseCover: .ableToPlay])
     }
 
     @Test func aReportCarriesTheSectionsOfTheSongsItPracticed() throws {
@@ -208,8 +216,8 @@ struct ReplyGoalTests {
         let read = try PracticeReport.read(from: package)
 
         // Assert
-        #expect(read.sections(of: "Basket Case") == parts)
-        #expect(read.sections(of: "Song B").isEmpty)
+        #expect(read.sections(of: basketCase) == parts)
+        #expect(read.sections(of: basketCaseCover).isEmpty)
     }
 
     @Test(arguments: [
@@ -230,23 +238,10 @@ struct ReplyGoalTests {
         report.sessions[0].fullSpeedBPM = fullSpeedBPM
 
         // Act
-        let said = report.tempoBasis(of: "Basket Case")
+        let said = report.tempoBasis(of: basketCase)
 
         // Assert
         #expect(said == basis)
-    }
-
-    @Test func aReplyFromBeforeSectionsReadsItsGoalOnTheWholeSong() throws {
-        // Arrange: a tempo goal as a reply from before sections kept it
-        let json = Data(#"{"tempo":{"song":"Basket Case","bpm":90}}"#.utf8)
-
-        // Act
-        let target = try JSONDecoder().decode(
-            PracticeReport.SuggestedGoal.Target.self, from: json)
-
-        // Assert
-        #expect(target == .tempo(song: "Basket Case", bpm: 90))
-        #expect(target.part == nil)
     }
 
     @Test func aReplyFromBeforeGoalKindsStillReadsItsGoalsInWords() throws {
@@ -281,17 +276,17 @@ struct ReplyGoalTests {
 
     @Test(arguments: [
         (
-            Goal.Kind.tempo, 90, String?.some("Basket Case"),
-            PracticeReport.SuggestedGoal.Target?.some(.tempo(song: "Basket Case", bpm: 90))
+            Goal.Kind.tempo, 90, PracticeReport.Song?.some(basketCaseInReport),
+            PracticeReport.SuggestedGoal.Target?.some(.tempo(song: basketCaseInReport, bpm: 90))
         ),
-        (.streak, 10, "Basket Case", .cleanStreak(song: "Basket Case", count: 10)),
+        (.streak, 10, basketCaseInReport, .cleanStreak(song: basketCaseInReport, count: 10)),
         (.time, 20, nil, .minutes(20)),
         (.tempo, 90, nil, nil),
         (.time, 0, nil, nil),
-        (.text, 20, "Basket Case", nil),
+        (.text, 20, basketCaseInReport, nil),
     ])
     func aTargetIsMadeOnceItHasAllItNeeds(
-        kind: Goal.Kind, number: Int, song: String?,
+        kind: Goal.Kind, number: Int, song: PracticeReport.Song?,
         target: PracticeReport.SuggestedGoal.Target?
     ) {
         // Act
@@ -318,6 +313,6 @@ struct ReplyGoalTests {
             from: journal, for: sam, in: Self.week)
 
         // Assert: each once, A to Z
-        #expect(report.songsPracticed == ["Basket Case", "Song B"])
+        #expect(report.songsPracticed == [basketCaseInReport, .init(id: songB, name: "Song B")])
     }
 }

@@ -12,7 +12,10 @@ struct ReplyTakeBackTests {
     private static let week = DateInterval(start: monday - 86_400, duration: 8 * 86_400)
     private static let basketCase = SongID()
     /// The library holding Basket Case.
-    private static let library = [(id: basketCase, title: "Basket Case")]
+    private static let library: Set<SongID> = [basketCase]
+    /// Basket Case as the report names it.
+    private static let basketCaseInReport = PracticeReport.Song(
+        id: basketCase, name: "Basket Case")
 
     /// What is taken out, and what it was in the person's journal.
     enum TakenOut: String, CaseIterable, Sendable {
@@ -45,7 +48,7 @@ struct ReplyTakeBackTests {
                 from: journal, for: sam, in: ReplyTakeBackTests.week)
             draft[day: monday] = "Lovely tone"
             draft.suggestedGoals = [.init(day: monday + 3 * 86_400, text: "Slow chorus")]
-            draft.mark("Basket Case", as: "ableToPlay")
+            draft.mark(ReplyTakeBackTests.basketCaseInReport, as: "ableToPlay")
             try send(on: 1)
         }
 
@@ -63,7 +66,7 @@ struct ReplyTakeBackTests {
             switch takenOut {
             case .comment: draft[day: ReplyTakeBackTests.monday] = ""
             case .goal: draft.suggestedGoals = []
-            case .mark: draft.mark("Basket Case", as: "workingOn")
+            case .mark: draft.mark(ReplyTakeBackTests.basketCaseInReport, as: "workingOn")
             }
         }
 
@@ -129,7 +132,7 @@ struct ReplyTakeBackTests {
         #expect(try sent.journal.statuses(for: sent.sam)[Self.basketCase] == .ableToPlay)
 
         // Act: the same mark put back, and sent
-        sent.draft.mark("Basket Case", as: "ableToPlay")
+        sent.draft.mark(ReplyTakeBackTests.basketCaseInReport, as: "ableToPlay")
         try sent.send(on: 3)
 
         // Assert: it was kept, answered, so it doesn't wait again

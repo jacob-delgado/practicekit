@@ -34,9 +34,11 @@ struct ReportTakesTests {
         var report = try PracticeReport.make(
             from: journal, for: sam, in: DateInterval(start: monday - 86_400, duration: 259_200),
             calendar: calendar)
+        let songAInReport = PracticeReport.Song(id: songA, name: "Song A")
+        let songBInReport = PracticeReport.Song(id: SongID(), name: "Song B")
         report.recordings = [
-            ("Song A", -10), ("Song A", 5), ("Song B", 7), ("Song A", 20), ("Song A", 245),
-            ("Song A", 1_440),
+            (songAInReport, -10), (songAInReport, 5), (songBInReport, 7), (songAInReport, 20),
+            (songAInReport, 245), (songAInReport, 1_440),
         ].map { song, minutes in
             PracticeReport.Recording(
                 song: song, recordedAt: monday + Double(minutes) * 60, speed: 1)

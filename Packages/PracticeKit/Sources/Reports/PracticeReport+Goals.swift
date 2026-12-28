@@ -3,6 +3,29 @@ import Journal
 import PracticeVocabulary
 
 extension PracticeReport {
+    /// A song as a report names it: by its identity in the person's
+    /// library, which tells two songs of one title apart, and its name.
+    public struct Song: Codable, Hashable, Sendable {
+        /// The song's identity in the person's library.
+        public let id: SongID
+        /// What it's called: "Basket Case".
+        public let name: String
+
+        /// The song `id`, called `name`.
+        public init(id: SongID, name: String) {
+            self.id = id
+            self.name = name
+        }
+
+        /// Whether it comes before `other` in a list: by name, A to Z, and
+        /// two of one name by their identities, so the order is the same
+        /// each time.
+        func precedes(_ other: Song) -> Bool {
+            guard name == other.name else { return name < other.name }
+            return id.uuid.uuidString < other.id.uuid.uuidString
+        }
+    }
+
     /// A part of a song: a section, by its identity in the person's
     /// library and its name.
     public struct Part: Codable, Hashable, Sendable {
@@ -19,17 +42,17 @@ extension PracticeReport {
     }
 
     /// The songs a reviewer's goal with a number can be for: those the
-    /// report's sessions practiced, by name, each once, A to Z.
-    public var songsPracticed: [String] {
-        Set(sessions.compactMap(\.song)).sorted()
+    /// report's sessions practiced, each once, A to Z.
+    public var songsPracticed: [Song] {
+        Set(sessions.compactMap(\.song)).sorted { $0.precedes($1) }
     }
 
     /// What a tempo goal on `song`, or a part of it, is measured against,
     /// from its sessions in the report: "Whole song: best held 84 BPM,
     /// full speed 92 BPM"; nil when neither is known. A number not above zero, from a damaged or made
     /// up report, is not known.
-    public func tempoBasis(of song: String) -> String? {
-        let played = sessions.filter { $0.song == song }
+    public func tempoBasis(of song: SongID) -> String? {
+        let played = sessions.filter { $0.song?.id == song }
         let held = played.compactMap(\.heldBPM).filter { $0 > 0 }.max()
         let fullSpeed = played.sorted { $0.startedAt < $1.startedAt }
             .compactMap(\.fullSpeedBPM).last { $0 > 0 }
@@ -42,10 +65,10 @@ extension PracticeReport {
         }
     }
 
-    /// The sections of `song`, by name, as its latest session in the
-    /// report kept them: what a goal on one part of it can be on.
-    public func sections(of song: String) -> [Part] {
-        sessions.filter { $0.song == song && $0.sections != nil }
+    /// The sections of `song`, as its latest session in the report kept
+    /// them: what a goal on one part of it can be on.
+    public func sections(of song: SongID) -> [Part] {
+        sessions.filter { $0.song?.id == song && $0.sections != nil }
             .max { $0.startedAt < $1.startedAt }?.sections ?? []
     }
 }
@@ -55,7 +78,8 @@ extension PracticeReport.SuggestedGoal.Target {
     /// its `part`, for a tempo or a clean streak; nil for a goal in words,
     /// a number not above zero, or a tempo or streak with no song.
     public init?(
-        kind: Goal.Kind, number: Int?, song: String?, part: PracticeReport.Part? = nil
+        kind: Goal.Kind, number: Int?, song: PracticeReport.Song?,
+        part: PracticeReport.Part? = nil
     ) {
         guard let number, number > 0 else { return nil }
         switch (kind, song) {
@@ -84,8 +108,8 @@ extension PracticeReport.SuggestedGoal.Target {
         }
     }
 
-    /// The song a tempo or streak is on, by name; nil for minutes.
-    public var song: String? {
+    /// The song a tempo or streak is on; nil for minutes.
+    public var song: PracticeReport.Song? {
         switch self {
         case .tempo(let song, _, _), .cleanStreak(let song, _, _): song
         case .minutes: nil

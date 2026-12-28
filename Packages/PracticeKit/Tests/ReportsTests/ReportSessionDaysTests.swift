@@ -77,7 +77,7 @@ struct ReportSessionDaysTests {
         var report = try Self.report()
         let late = try #require(report.sessions.last)
         let take = PracticeReport.Recording(
-            song: "Song A", recordedAt: late.startedAt + 600, speed: 1)
+            song: .init(id: songA, name: "Song A"), recordedAt: late.startedAt + 600, speed: 1)
         report.recordings = [take]
 
         // Act
@@ -106,7 +106,7 @@ struct ReportSessionDaysTests {
             cleanInARow: 5, calendar: Self.newYork)
         let sitting = try #require(report.sessions.first)
         let take = PracticeReport.Recording(
-            song: "Song A", recordedAt: sitting.startedAt + 600, speed: 1)
+            song: .init(id: songA, name: "Song A"), recordedAt: sitting.startedAt + 600, speed: 1)
         report.recordings = [take]
 
         // Act

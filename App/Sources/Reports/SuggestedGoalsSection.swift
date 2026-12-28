@@ -1,3 +1,4 @@
+import PracticeVocabulary
 import Reports
 import SwiftUI
 
@@ -57,7 +58,7 @@ struct SuggestedGoalsSection: View {
     @Previewable @State var goals: [PracticeReport.SuggestedGoal] = [
         .init(
             day: .now.addingTimeInterval(7 * 86_400),
-            target: .tempo(song: "Harbor Road", bpm: 90), cleanInARow: 5),
+            target: .tempo(song: harborRoad, bpm: 90), cleanInARow: 5),
         .init(day: .now.addingTimeInterval(14 * 86_400), text: "G to C: 30 in a minute"),
         .init(
             day: .now.addingTimeInterval(21 * 86_400),
@@ -69,13 +70,16 @@ struct SuggestedGoalsSection: View {
         SuggestedGoalsSection(
             goals: $goals,
             songs: [
-                GoalSong(name: "Harbor Road", parts: [], basis: "Whole song: best held 84 BPM")
+                GoalSong(song: harborRoad, parts: [], basis: "Whole song: best held 84 BPM")
             ],
             cleanInARow: 5)
     }
     .formStyle(.grouped)
     .frame(width: 600)
 }
+
+/// Harbor Road, as a report names it.
+private let harborRoad = PracticeReport.Song(id: SongID(), name: "Harbor Road")
 
 #Preview("None suggested yet") {
     @Previewable @State var goals: [PracticeReport.SuggestedGoal] = []

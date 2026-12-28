@@ -65,14 +65,15 @@ struct ReplyDraftsTests {
         )
     }
 
-    /// A reply kept as this version first wrote it, with Monday's
-    /// comment: every field, and no version.
-    nonisolated static let keptAtFirst = """
+    /// A reply kept as this version writes it, with Monday's comment:
+    /// every field.
+    nonisolated static let keptNow = """
         {
-          "marked" : {},
+          "marked" : [],
           "removedGoals" : [],
           "sessions" : [],
           "suggestedGoals" : [],
+          "version" : 2,
           "written" : [
             { "day" : { "_0" : "2026-11-30T12:00:00.000Z" } },
             { "id" : "6A1087AF-A329-42A5-A659-A3876B3A45E2", "text" : "Lovely tone" }
@@ -84,8 +85,8 @@ struct ReplyDraftsTests {
     /// field it doesn't know, one it doesn't write yet. Either way its
     /// comments read, or the next send would bring them twice.
     @Test(arguments: [
-        keptAtFirst,
-        keptAtFirst.replacing(#""removedGoals" : [],"#, with: #""laterField" : 3,"#),
+        keptNow,
+        keptNow.replacing(#""removedGoals" : [],"#, with: #""laterField" : 3,"#),
     ])
     func aReplyKeptByAnotherVersionStillReads(_ kept: String) throws {
         // Arrange
@@ -113,7 +114,7 @@ struct ReplyDraftsTests {
     {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let file = folder.appending(path: "\(report.id.uuidString).json")
-        try Self.keptAtFirst.replacing(#""marked" : {},"#, with: #""marked" : {}, "version" : 99,"#)
+        try Self.keptNow.replacing(#""version" : 2,"#, with: #""version" : 99,"#)
             .write(to: file, atomically: true, encoding: .utf8)
         return file
     }

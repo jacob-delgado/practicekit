@@ -4420,7 +4420,7 @@ A report is one `.practicekit` file sent by AirDrop, Messages, Mail or Files.
   journal and metrics, notes (any day can be left out, each listed with
   the start of what it says, not by date alone), recordings of the
   person playing, in a group of their own (*Recordings to share*), as
-  under the notes they read as part of them. Songs go by name and section only, never their audio;
+  under the notes they read as part of them. Songs go by identity, name and section only, never their audio;
   the sheet says so as "the songs' own audio is never sent", beside the
   person's recordings, which go along when they choose. Days with no
   session and no recording make no report: the sheet says there's
@@ -4587,12 +4587,12 @@ A report is one `.practicekit` file sent by AirDrop, Messages, Mail or Files.
   accepted or declined by the person, a goal said with its date ("Ms. Lee
   suggests a goal by Dec 18: …"). A goal accepted is Today's goal of
   its kind, from the teacher, until its date, tracked and checked off as
-  the person's own are; one on a song the person's library has by no such name, or
-  on a part its song no longer has, comes in words, checked off by hand.
-  A reply comes in whole or not at all. A goal or mark names its song as the
-  report did, by name; where two songs share it (`Green Day/Basket
-  Case`, `Covers/Basket Case`), it is the one the report's sessions
-  played. A reply taken in again adds nothing, and so does the same
+  the person's own are; one on a song no longer in the person's
+  library, or on a part its song no longer has, comes in words, checked
+  off by hand. A reply comes in whole or not at all. A goal or mark
+  names its song as the report did, by its identity, so of two songs
+  that share a title (`Basket Case` and the person's own cover of it)
+  it is the one the reviewer chose. A reply taken in again adds nothing, and so does the same
   reply sent twice (saved again with a word added, or after AirDrop
   failed): each comment and mark keeps the identity it had as it was
   first written, so the person never sees one twice. The latest send
@@ -4926,12 +4926,13 @@ A `.practicekit` file is a folder package: `report.json` (a version number,
 the person, the date range, the records above for that range, each with its
 UUID, the person's time zone, which names its days, each session's day,
 the day it began where it began, at its start in that time zone, each
-session's end, which holds the takes recorded while it ran, and each
-session song's confirmed sections, by identity and name) and
+session's end, which holds the takes recorded while it ran, each
+session's song, by identity and name, and that song's confirmed
+sections, by identity and name) and
 `recordings/`. A reply is the same format holding `Comment`
 (on a session, a day, or with neither, all the report's days), `Goal`
-(source teacher; in words, or a tempo or clean streak on a song by name
-or one of its sections, or minutes) and status suggestions that point at the original
+(source teacher; in words, or a tempo or clean streak on a song, by
+its identity and name, or one of its sections, or minutes) and status suggestions that point at the original
 UUIDs. Each comment, goal and mark keeps one UUID however often the
 reply is sent, as the reviewer's library keeps each report's reply once
 sent; a later send also lists by UUID what it took out since (a comment
@@ -4940,17 +4941,19 @@ record already present is skipped, though what an older version kept
 without, a comment's days or a goal's number, is added to it. The
 latest send wins: its edits replace an earlier send's, what it took out
 goes unless the person already answered it, and an earlier reply opened
-again changes nothing. The format's version is 2, raised when a field
+again changes nothing. The format's version is 3, raised when a field
 changes meaning or becomes required. Opening a file reads its version
 and kind before the rest. A file a newer version made, of any kind, is
 refused before the rest is read: "This report is from a newer version
 of PracticeKit. Check for updates, then open it again.", with *Check
-for Updates…* (Return) where the app has it. A report older than
-version 2, whose sessions lack what reading them needs, is refused
-naming its person: "This report is from an older version of
+for Updates…* (Return) where the app has it. A file older than
+version 3, which named songs by title alone, is refused: a report
+naming its person ("This report is from an older version of
 PracticeKit, which this one can't read. Ask Sam to update PracticeKit,
-then share the report again." A reply of any version up to this one
-opens, as it carries no sessions. Within a version, a field added since
+then share the report again."), a reply naming its reviewer ("This
+reply is from an older version of PracticeKit, which this one can't
+read. Ask Ms. Lee to update PracticeKit, then share a new report for
+them to reply to."). Within a version, a field added since
 a report was made reads as absent.
 
 ## Audio engine additions

@@ -11,7 +11,10 @@ struct ReplyDraftTests {
     private static let week = DateInterval(start: monday - 86_400, duration: 8 * 86_400)
     private static let basketCase = SongID()
     /// The library holding Basket Case.
-    private static let library = [(id: basketCase, title: "Basket Case")]
+    private static let library: Set<SongID> = [basketCase]
+    /// Basket Case as the report names it.
+    private static let basketCaseInReport = PracticeReport.Song(
+        id: basketCase, name: "Basket Case")
 
     /// A journal with Sam's session on Monday, on Basket Case, which they
     /// are working on, and the report on their week.
@@ -45,7 +48,7 @@ struct ReplyDraftTests {
         draft[session: session.id] = "Nice and even"
         draft[day: Self.monday] = "Lovely tone"
         draft.suggestedGoals = [.init(day: Self.monday + 3 * 86_400, text: "Slow chorus")]
-        draft.mark("Basket Case", as: "ableToPlay")
+        draft.mark(Self.basketCaseInReport, as: "ableToPlay")
         let journal = reported.journal
         try draft.reply(to: reported.report, by: "Ms. Lee").takeIn(
             to: journal, songs: Self.library)
@@ -64,11 +67,11 @@ struct ReplyDraftTests {
         // Arrange: a mark and a goal kept; another mark and goal written
         let report = try Reported().report
         var kept = ReplyDraft()
-        kept.mark("Basket Case", as: "ableToPlay")
+        kept.mark(Self.basketCaseInReport, as: "ableToPlay")
         kept.suggestedGoals = [.init(day: Self.monday + 86_400, text: "Slow chorus")]
         let keptMark = try #require(kept.reply(to: report, by: "Ms. Lee").marks.first)
         var written = ReplyDraft()
-        written.mark("Basket Case", as: "fullyLearned")
+        written.mark(Self.basketCaseInReport, as: "fullyLearned")
         written.suggestedGoals = [.init(day: Self.monday + 86_400, text: "20 minutes")]
 
         // Act
@@ -84,7 +87,7 @@ struct ReplyDraftTests {
         // Arrange
         var kept = ReplyDraft()
         kept[day: Self.monday] = "Lovely tone"
-        kept.mark("Basket Case", as: "ableToPlay")
+        kept.mark(Self.basketCaseInReport, as: "ableToPlay")
 
         // Act
         let going = ReplyDraft().goingOn(from: kept)
@@ -99,11 +102,11 @@ struct ReplyDraftTests {
         let journal = reported.journal
         var draft = ReplyDraft()
         draft[day: Self.monday] = "Lovely tone"
-        draft.mark("Basket Case", as: "ableToPlay")
+        draft.mark(Self.basketCaseInReport, as: "ableToPlay")
         try draft.reply(to: reported.report, by: "Ms. Lee", at: Self.monday + 86_400).takeIn(
             to: journal, songs: Self.library)
         draft[day: Self.monday] = "Lovely tone. Mind the bridge."
-        draft.mark("Basket Case", as: "fullyLearned")
+        draft.mark(Self.basketCaseInReport, as: "fullyLearned")
 
         // Act
         let changed = try draft.reply(
@@ -123,12 +126,12 @@ struct ReplyDraftTests {
         let reported = try Reported()
         let journal = reported.journal
         var draft = ReplyDraft()
-        draft.mark("Basket Case", as: "ableToPlay")
+        draft.mark(Self.basketCaseInReport, as: "ableToPlay")
         try draft.reply(to: reported.report, by: "Ms. Lee", at: Self.monday + 86_400).takeIn(
             to: journal, songs: Self.library)
         let declined = try #require(journal.pendingSuggestions(for: reported.sam).first)
         try journal.decline(declined)
-        draft.mark("Basket Case", as: "fullyLearned")
+        draft.mark(Self.basketCaseInReport, as: "fullyLearned")
 
         // Act
         try draft.reply(to: reported.report, by: "Ms. Lee", at: Self.monday + 2 * 86_400).takeIn(
@@ -143,7 +146,7 @@ struct ReplyDraftTests {
         let reported = try Reported()
         let journal = reported.journal
         var draft = ReplyDraft()
-        draft.mark("Basket Case", as: "ableToPlay")
+        draft.mark(Self.basketCaseInReport, as: "ableToPlay")
         let reply = draft.reply(to: reported.report, by: "Ms. Lee")
         try reply.takeIn(to: journal, songs: Self.library)
         let accepted = try #require(journal.pendingSuggestions(for: reported.sam).first)
@@ -164,11 +167,11 @@ struct ReplyDraftTests {
         let journal = reported.journal
         var draft = ReplyDraft()
         draft[day: Self.monday] = "Lovely tone"
-        draft.mark("Basket Case", as: "ableToPlay")
+        draft.mark(Self.basketCaseInReport, as: "ableToPlay")
         let older = draft.reply(to: reported.report, by: "Ms. Lee", at: Self.monday + 86_400)
         try older.takeIn(to: journal, songs: Self.library)
         draft[day: Self.monday] = "Lovely tone. Mind the bridge."
-        draft.mark("Basket Case", as: "fullyLearned")
+        draft.mark(Self.basketCaseInReport, as: "fullyLearned")
         try draft.reply(to: reported.report, by: "Ms. Lee", at: Self.monday + 2 * 86_400).takeIn(
             to: journal, songs: Self.library)
         let accepted = try #require(journal.pendingSuggestions(for: reported.sam).first)
@@ -194,7 +197,7 @@ struct ReplyDraftTests {
         let reported = try Reported()
         let journal = reported.journal
         var draft = ReplyDraft()
-        draft.mark("Basket Case", as: "ableToPlay")
+        draft.mark(Self.basketCaseInReport, as: "ableToPlay")
         let sent = Self.monday + 86_400
         try draft.reply(to: reported.report, by: "Ms. Lee", at: sent).takeIn(
             to: journal, songs: Self.library)
@@ -203,7 +206,7 @@ struct ReplyDraftTests {
 
         // Act: a cover of Basket Case added before it
         let changed = try draft.reply(to: reported.report, by: "Ms. Lee", at: sent + seconds)
-            .takeIn(to: journal, songs: [(SongID(), "Basket Case")] + Self.library)
+            .takeIn(to: journal, songs: Self.library.union([SongID()]))
 
         // Assert
         #expect(changed == .nothing)
@@ -232,7 +235,7 @@ struct ReplyDraftTests {
         var draft = ReplyDraft()
         draft[day: Self.monday] = "Lovely"
         draft[day: Self.monday] = "  "
-        draft.mark("Basket Case", as: "workingOn")
+        draft.mark(Self.basketCaseInReport, as: "workingOn")
 
         // Act
         let reply = draft.reply(to: report, by: "Ms. Lee")
