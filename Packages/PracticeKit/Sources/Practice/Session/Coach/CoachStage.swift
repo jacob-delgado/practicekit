@@ -148,8 +148,8 @@ public enum CoachStage: Equatable, Sendable {
     /// Whether the coach offers its help: not once the step takes no
     /// more runs and nothing is left to play, as there is nothing to help
     /// with, nor under a question, where help would read as its answers.
-    /// Played freely, the person still plays, and a tense hand or pain
-    /// still has its help (``offersHelp(for:)``).
+    /// From memory and played freely, the person still plays, and a
+    /// tense hand or pain still has its help (``offersHelp(for:)``).
     public var offersHelp: Bool {
         switch self {
         case .done, .runThrough(.ifItKeptGoing), .runThrough(.whereItSlipped): false
@@ -160,10 +160,18 @@ public enum CoachStage: Equatable, Sendable {
     }
 
     /// Whether the coach offers its help for `reason` here: where it
-    /// offers help at all (``offersHelp``), and played freely, only for
-    /// feeling tense, as there is no run to fix there for being stuck.
+    /// offers help at all (``offersHelp``), and in a scale's run from
+    /// memory and the free play after it, only for feeling tense: the
+    /// run from memory is one run, judged on its own, whose help for a
+    /// next try would give the shape away, and free play has no run to
+    /// fix.
     public func offersHelp(for reason: HelpReason) -> Bool {
-        offersHelp && (self != .freePlay || reason == .tense)
+        guard offersHelp else { return false }
+        switch self {
+        case .scaleFromMemory, .freePlay: return reason == .tense
+        case .runThrough, .firstRun, .counting, .loopingTheSlip, .awaitingOnceMore, .done:
+            return true
+        }
     }
 
     /// Whether a run marked here goes toward the step's clean in a row,

@@ -150,9 +150,12 @@ struct CoachStageTests {
     }
 
     /// Played freely there's no run to fix, so Stuck's advice, which is
-    /// for one, has nothing to help with; a tense hand still has its help.
+    /// for one, has nothing to help with; nor in a scale's run from
+    /// memory, one run judged on its own, whose advice for a next try
+    /// would give the shape away. A tense hand still has its help.
     @Test(arguments: [
         (CoachStage.freePlay, HelpReason.tense, true), (.freePlay, .stuck, false),
+        (.scaleFromMemory, .tense, true), (.scaleFromMemory, .stuck, false),
         (.counting, .stuck, true), (.counting, .tense, true), (.done(.coldRunAlone), .tense, false),
     ])
     func helpIsOfferedForWhatThereIsToHelpWith(
