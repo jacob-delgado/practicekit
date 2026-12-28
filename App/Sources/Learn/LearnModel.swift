@@ -373,8 +373,8 @@ final class LearnModel {
             }
             tone.play(
                 ChordLoop.samples(
-                    chords: loop, tempoBPM: 100, sampleRate: tone.rate, droneMIDI: home,
-                    pitchOfA: pitchOfA))
+                    chords: loop, tempoBPM: 100, sampleRate: tone.rate, pitchOfA: pitchOfA,
+                    droneMIDI: home))
         case nil: break
         }
     }

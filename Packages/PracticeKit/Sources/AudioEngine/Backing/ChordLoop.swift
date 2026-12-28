@@ -24,7 +24,7 @@ public enum ChordLoop {
     }
 
     /// Which of `chords` sounds `frame` frames into their loop at
-    /// `tempoBPM`, as ``samples(chords:tempoBPM:sampleRate:droneMIDI:pitchOfA:)``
+    /// `tempoBPM`, as ``samples(chords:tempoBPM:sampleRate:pitchOfA:droneMIDI:)``
     /// lays them out; nil for no chords.
     public static func index(
         atFrame frame: Int, in chords: [Chord], tempoBPM: Double, sampleRate: Double
@@ -42,11 +42,11 @@ public enum ChordLoop {
         return nil
     }
 
-    /// The loop of `chords` at `tempoBPM`, over a drone on `droneMIDI` when
-    /// given, with A4 at `pitchOfA`, the person's.
+    /// The loop of `chords` at `tempoBPM`, with A4 at `pitchOfA`, the
+    /// person's, over a drone on `droneMIDI` when given.
     public static func samples(
-        chords: [Chord], tempoBPM: Double, sampleRate: Double, droneMIDI: Int? = nil,
-        pitchOfA: PitchOfA
+        chords: [Chord], tempoBPM: Double, sampleRate: Double, pitchOfA: PitchOfA,
+        droneMIDI: Int? = nil
     ) -> [Float] {
         guard tempoBPM > 0, !chords.isEmpty else { return [] }
         let beat = Int((sampleRate * 60 / tempoBPM).rounded())

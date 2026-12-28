@@ -142,7 +142,7 @@ final class ScaleListener {
             }
             return ChordLoop.samples(
                 chords: chords, tempoBPM: tempoBPM, sampleRate: backing.rate,
-                droneMIDI: drone ? bass : nil, pitchOfA: pitchOfA)
+                pitchOfA: pitchOfA, droneMIDI: drone ? bass : nil)
         case .alone(let yardstick):
             guard let one = yardstick ? scale.yardstick : scale.line else { return nil }
             return ScaleDemo.samples(

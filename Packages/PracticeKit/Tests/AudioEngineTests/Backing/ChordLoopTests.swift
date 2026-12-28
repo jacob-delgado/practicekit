@@ -56,8 +56,8 @@ struct ChordLoopTests {
         let plain = ChordLoop.samples(
             chords: Self.mixolydian, tempoBPM: 80, sampleRate: Self.rate, pitchOfA: .standard)
         let droned = ChordLoop.samples(
-            chords: Self.mixolydian, tempoBPM: 80, sampleRate: Self.rate, droneMIDI: 43,
-            pitchOfA: .standard)
+            chords: Self.mixolydian, tempoBPM: 80, sampleRate: Self.rate, pitchOfA: .standard,
+            droneMIDI: 43)
 
         // Assert: the drone's fifth, D3, which no chord or bass plays
         let fifth = 50.0
@@ -69,8 +69,8 @@ struct ChordLoopTests {
     @Test func itStaysWithinFullScale() {
         // Act
         let samples = ChordLoop.samples(
-            chords: Self.mixolydian, tempoBPM: 120, sampleRate: Self.rate, droneMIDI: 43,
-            pitchOfA: .standard)
+            chords: Self.mixolydian, tempoBPM: 120, sampleRate: Self.rate, pitchOfA: .standard,
+            droneMIDI: 43)
 
         // Assert
         #expect((samples.map(abs).max() ?? 1) <= 0.9)
