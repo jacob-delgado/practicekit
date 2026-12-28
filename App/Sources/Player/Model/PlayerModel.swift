@@ -373,7 +373,9 @@ final class PlayerModel {
         chordLane = ChordLane(
             song: song.id, name: song.name, journal: journal, problems: problems)
         tabLane = TabLane(song: song, journal: journal, problems: problems, reads: reads)
-        sectionLane = SectionLane(song: song, journal: journal, problems: problems, reads: reads)
+        sectionLane = SectionLane(
+            song: song, journal: journal, problems: problems, person: person,
+            practicing: practicing)
         lyricsLane = LyricsLane(
             song: song.id, name: song.name, journal: journal, problems: problems)
         bar = ClickBar(beats: song.facts.bar.beats, accentOffset: song.facts.bar.accentOffset)
@@ -384,9 +386,6 @@ final class PlayerModel {
     /// read is said once the player shows.
     private func readFiles() {
         let (name, folder) = (song.name, song.folder)
-        reads.read("\(name)'s section rigs", file: SectionRigs.url(in: folder)) { [weak self] in
-            try self?.sectionLane.readRigs()
-        }
         reads.read("\(name)'s tab part", file: ChosenTabPart.url(in: folder)) { [weak self] in
             try self?.tabLane.read()
         }
@@ -420,6 +419,7 @@ extension PlayerModel {
         readSetup()
         reads.sayUnread()
         sectionLane.read()
+        sectionLane.readRigs()
         chordLane.read()
         lyricsLane.read()
         let stems = stems

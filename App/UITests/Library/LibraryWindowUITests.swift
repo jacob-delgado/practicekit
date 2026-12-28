@@ -40,20 +40,6 @@ final class LibraryWindowUITests: UITestCase {
         XCTAssertFalse(app.outlines["Songs"].staticTexts["Locked Song"].exists)
     }
 
-    @MainActor
-    func testADamagedFileSetAsideCanBeShownInFinder() throws {
-        // Arrange: a song whose section rigs file is damaged
-        let app = FixtureLibrary(songs: ["Song Damaged"]).launch()
-
-        // Act
-        app.outlines["Songs"].staticTexts["Song Damaged"].click()
-
-        // Assert: the file kept beside the song can be found
-        let banner = app.descendants(matching: .any)["Library problem"]
-        XCTAssertTrue(banner.appears(within: 10))
-        XCTAssertTrue(banner.buttons["Show in Finder"].exists)
-    }
-
     /// Songs still importing are asked about before Quit stops them, by
     /// name, and Keep Importing, Return's, keeps them going, as Escape does.
     @MainActor

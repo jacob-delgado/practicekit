@@ -228,15 +228,9 @@
             song.contains("Detuned") ? -0.22 : nil
         }
 
-        /// What is wrong with `song`, as its name asks: a file damaged,
-        /// unplayable, unreadable, out of line or unsavable.
+        /// What is wrong with `song`, as its name asks: its tracks
+        /// unreadable, out of line or silent, or its takes unsavable.
         private static func writeDamage(to song: String, in folder: URL) {
-            // A name ending in "Damaged" has a section rigs file that
-            // isn't what PracticeKit saves.
-            if song.hasSuffix("Damaged") {
-                try? Data("{".utf8).write(
-                    to: songFolder(song, in: folder).appending(path: "sections.json"))
-            }
             // A name ending in "Unreadable" has its drums damaged, so its
             // separated tracks are there but can't be read.
             if song.hasSuffix("Unreadable") {

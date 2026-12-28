@@ -65,7 +65,7 @@ extension PlayerModel {
     /// Plays `section` with the rig in `slot`, or with whatever rig is on
     /// when nil.
     func setRig(_ slot: RigSlot?, for section: SongSection) {
-        sectionLane.changeRigs { $0.setSlot(slot, of: section.id) }
+        sectionLane.setRig(slot, of: section.id)
     }
 
     /// The rig `section` plays with, nil for whatever rig is on.
@@ -79,7 +79,7 @@ extension PlayerModel {
     /// Whether the rig follows the song's sections or a footswitch.
     var rigSwitching: SectionRigs.RigSwitching {
         get { sectionLane.rigs.rigSwitching }
-        set { sectionLane.changeRigs { $0.rigSwitching = newValue } }
+        set { sectionLane.setRigSwitching(newValue) }
     }
 
     /// What of the song a run covers with the loop as it is: the whole
