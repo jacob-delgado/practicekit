@@ -28,6 +28,7 @@ extension Journal {
     public func addTake(_ take: TakeFacts, of song: SongID, recordedBy person: Person) throws {
         try write {
             let record = try record(of: song)
+            try refuseChanges(of: person)
             guard let row = try takeRecord(take.id) else {
                 context.insert(TakeRecord(take, of: record, recordedBy: person))
                 return

@@ -109,4 +109,21 @@ struct TabPartTests {
         }
         #expect(try journal.rowCounts()["SongSetup"] == 0)
     }
+
+    /// A part chosen before their removal began is theirs as it was: the
+    /// refusal holds for a setup there already.
+    @Test func aPartKeptForSomeoneBeingRemovedIsNotChanged() throws {
+        // Arrange
+        let journal = try Self.journal()
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        try journal.addPerson(named: "Alex", role: .student)
+        try journal.setTabPart(2, ofTab: Self.tab.id, of: songA, for: sam)
+        try journal.beginRemoving(sam)
+
+        // Act & Assert
+        #expect(throws: Journal.Failure.personBeingRemoved) {
+            try journal.setTabPart(3, ofTab: Self.tab.id, of: songA, for: sam)
+        }
+        #expect(try journal.tabPart(of: songA, for: sam) == 2)
+    }
 }

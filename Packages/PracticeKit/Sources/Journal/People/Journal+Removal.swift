@@ -55,6 +55,14 @@ extension Journal {
         throw Failure.personBeingRemoved
     }
 
+    /// Throws ``Failure/personBeingRemoved`` if `person` is being
+    /// removed: a write that changes a row of theirs is refused, as one
+    /// that adds a row is (``refuseRowsOfPeopleRemoved()``).
+    func refuseChanges(of person: Person) throws {
+        guard try idsOfPeopleRemoved().contains(person.id) else { return }
+        throw Failure.personBeingRemoved
+    }
+
     /// Someone being removed: a person whose ID is among those removed.
     private struct Removal {
         let id: UUID

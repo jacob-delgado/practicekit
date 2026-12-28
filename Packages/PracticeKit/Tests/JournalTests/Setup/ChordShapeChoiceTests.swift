@@ -164,4 +164,21 @@ struct ChordShapeChoiceTests {
         }
         #expect(try journal.rowCounts()["ChordShapeChoice"] == 0)
     }
+
+    /// Shapes chosen before their removal began are theirs as they were:
+    /// the refusal holds for a setup there already.
+    @Test func shapesKeptForSomeoneBeingRemovedAreNotChanged() throws {
+        // Arrange
+        let journal = try Self.journal()
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        try journal.addPerson(named: "Alex", role: .student)
+        try journal.setChordShapes(["G": "G-barre-3"], of: songA, for: sam)
+        try journal.beginRemoving(sam)
+
+        // Act & Assert
+        #expect(throws: Journal.Failure.personBeingRemoved) {
+            try journal.setChordShapes(["G": "G-open"], of: songA, for: sam)
+        }
+        #expect(try journal.chordShapes(of: songA, for: sam) == ["G": "G-barre-3"])
+    }
 }

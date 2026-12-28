@@ -251,6 +251,45 @@ struct TakeRecordTests {
         #expect(try journal.rowCounts()["TakeRecord"] == 0)
     }
 
+    /// A take kept before their removal began is theirs as it was: the
+    /// refusal holds for a take kept already, added again.
+    @Test func aTakeKeptForSomeoneBeingRemovedIsNotChanged() throws {
+        // Arrange
+        let journal = try Journal.inMemory(knowing: songA)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        try journal.addPerson(named: "Alex", role: .student)
+        let take = Self.take(atMinute: 1)
+        try journal.addTake(take, of: songA, recordedBy: sam)
+        try journal.beginRemoving(sam)
+        var again = take
+        again.isHeard = false
+
+        // Act & Assert
+        #expect(throws: Journal.Failure.personBeingRemoved) {
+            try journal.addTake(again, of: songA, recordedBy: sam)
+        }
+        #expect(try journal.takes(of: songA, recordedBy: sam) == [take])
+    }
+
+    /// A song in the Trash takes no take, though one of it was kept
+    /// before it went.
+    @Test func aTakeKeptOfASongInTheTrashIsNotChanged() throws {
+        // Arrange
+        let journal = try Journal.inMemory(knowing: songA)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let take = Self.take(atMinute: 1)
+        try journal.addTake(take, of: songA, recordedBy: sam)
+        try journal.moveToTrash(songA, to: URL(filePath: "/Trash/Song A"))
+        var again = take
+        again.isHeard = false
+
+        // Act & Assert
+        #expect(throws: Journal.Failure.songUnknown) {
+            try journal.addTake(again, of: songA, recordedBy: sam)
+        }
+        #expect(try journal.takes(of: songA, recordedBy: sam) == [take])
+    }
+
     /// Someone removed stays on record once their rows are gone, so their
     /// takes' files can be swept from every song's folder.
     @Test func someoneRemovedStaysOnRecord() async throws {

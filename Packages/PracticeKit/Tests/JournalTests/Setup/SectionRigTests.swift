@@ -120,6 +120,27 @@ struct SectionRigTests {
         #expect(try journal.rowCounts()["SectionRig"] == 0)
     }
 
+    /// Rigs chosen before their removal began are theirs as they were:
+    /// the refusal holds for a setup there already.
+    @Test func rigsKeptForSomeoneBeingRemovedAreNotChanged() throws {
+        // Arrange
+        let journal = try Journal.inMemory(knowing: songA)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        try journal.addPerson(named: "Alex", role: .student)
+        let chorus = try journal.section("Chorus", of: songA)
+        try journal.setRig(.rigB, of: chorus, ofSong: songA, for: sam)
+        try journal.beginRemoving(sam)
+
+        // Act & Assert
+        #expect(throws: Journal.Failure.personBeingRemoved) {
+            try journal.setRig(.rigC, of: chorus, ofSong: songA, for: sam)
+        }
+        #expect(throws: Journal.Failure.personBeingRemoved) {
+            try journal.setRigSwitching(.withPedal, of: songA, for: sam)
+        }
+        #expect(try journal.sectionRigs(of: songA, for: sam) == SectionRigs(slots: [chorus: .rigB]))
+    }
+
     /// A rig is someone's choice about a section, not history: a section
     /// only rigs name is deleted with them as it leaves the song.
     @Test func aSectionOnlyRigsNameIsDeletedWithThem() throws {

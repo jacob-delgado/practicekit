@@ -30,11 +30,13 @@ extension Journal {
     ) throws {
         try write {
             if slot == nil, try existingSetup(of: song, for: person) == nil { return }
-            let setup = try setup(of: song, for: person)
-            guard let record = try sectionRecord(section, of: setup.song),
+            // Every fetch before the setup's insert: on macOS 27.0.x a
+            // fetch in a write drops a row's links to the write's inserts
+            // (the Journal guide, *Writes and reads*).
+            guard let record = try sectionRecord(section, of: try record(of: song)),
                 record.retiredAt == nil
             else { throw Failure.sectionUnknown }
-            keep(slot, for: record, in: setup)
+            keep(slot, for: record, in: try setup(of: song, for: person))
         }
     }
 
