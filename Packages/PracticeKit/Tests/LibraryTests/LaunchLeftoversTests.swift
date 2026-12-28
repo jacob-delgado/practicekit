@@ -9,13 +9,14 @@ struct LaunchLeftoversTests {
     static let prefixes = ["Launch-", "Report-"]
 
     @Test func whatEndedLaunchesLeftGoesAndTheRestStays() throws {
-        // Arrange: an ended launch's library, with its lock let go, and
-        // its report; a folder no one may open; an item named otherwise;
-        // and one made since this launch began
+        // Arrange: an ended launch's library, with its lock let go over a
+        // minute ago, and its report; a folder no one may open; an item
+        // named otherwise; and one made since this launch began
         let shared = try TemporaryFolder()
         defer { shared.remove() }
         let ended = try Self.folder("Launch-ended", in: shared, madeAgo: 0)
         _ = try LaunchLeftovers.hold(in: ended)
+        try Self.date(ended.appending(path: LaunchLeftovers.lockFileName), madeAgo: 120)
         try Self.date(ended, madeAgo: 120)
         let report = try Self.file("Report-ended", in: shared, madeAgo: 120)
         let closed = try Self.folder("Launch-closed", in: shared, madeAgo: 0)
@@ -61,7 +62,8 @@ struct LaunchLeftoversTests {
             #expect(!Self.exists(ended))
         }
 
-        // Act: it ends, and another launch sweeps
+        // Act: it ended over a minute ago, and another launch sweeps
+        try Self.date(running.appending(path: LaunchLeftovers.lockFileName), madeAgo: 120)
         leftovers.sweep(launchedAt: .now.addingTimeInterval(60))
 
         // Assert: gone
@@ -90,6 +92,56 @@ struct LaunchLeftoversTests {
         // Assert
         #expect(Self.exists(library))
         #expect(Self.exists(model))
+    }
+
+    /// Between a launch's quit and its relaunch, nothing holds its
+    /// library's lock, as the test ends the app before opening it again.
+    /// A sweep then, by another run's launch, keeps the library: a hold
+    /// keeps its lock touched while held, and a lock touched within the
+    /// last moments counts as a launch's still.
+    @Test func aLibraryBetweenItsLaunchesIsKept() throws {
+        // Arrange: the launch before, from two minutes ago, quit; its
+        // lock last touched as it ran, five seconds ago; a model it made
+        let shared = try TemporaryFolder()
+        defer { shared.remove() }
+        let library = try Self.folder("Launch-library", in: shared, madeAgo: 0)
+        _ = try LaunchLeftovers.hold(in: library)
+        let lock = library.appending(path: LaunchLeftovers.lockFileName)
+        try Self.date(lock, madeAgo: 120)
+        try Self.touch(lock, ago: 5)
+        try Self.date(library, madeAgo: 120)
+        let model = try Self.folder("Launch-model", in: shared, madeAgo: 60)
+
+        // Act: another run's launch, begun now, sweeps
+        LaunchLeftovers(in: shared.url, prefixes: Self.prefixes).sweep(launchedAt: .now)
+
+        // Assert
+        #expect(Self.exists(library), "the library the relaunch goes on with")
+        #expect(Self.exists(model), "what the launch before made")
+    }
+
+    /// A hold touches its lock as it's held and every few seconds after,
+    /// so the lock says the launch ran until moments before it ended.
+    @Test func aHoldTouchesItsLockWhileHeld() async throws {
+        // Arrange: a library whose lock was made and last touched two
+        // minutes ago
+        let shared = try TemporaryFolder()
+        defer { shared.remove() }
+        let library = try Self.folder("Launch-library", in: shared, madeAgo: 0)
+        _ = try LaunchLeftovers.hold(in: library)
+        let lock = library.appending(path: LaunchLeftovers.lockFileName)
+        try Self.date(lock, madeAgo: 120)
+
+        // Act: held, then dated back, for the hold's next touch
+        let hold = try LaunchLeftovers.hold(in: library, touchingEvery: .milliseconds(20))
+        let held = try #require(try Self.modified(lock))
+        try Self.touch(lock, ago: 120)
+        let touchedAgain = await Self.touch(of: lock, after: .now.addingTimeInterval(-60))
+
+        // Assert
+        withExtendedLifetime(hold) {}
+        #expect(held > .now.addingTimeInterval(-60), "touched as it was held")
+        #expect(touchedAgain != nil, "touched again while held")
     }
 
     /// A sweep looks at each lock by taking it alone for a moment, so a
@@ -153,11 +205,40 @@ struct LaunchLeftoversTests {
         return file
     }
 
+    /// Dates `item` as made, and last changed, `seconds` ago.
     private static func date(_ item: URL, madeAgo seconds: Double) throws {
         guard seconds > 0 else { return }
+        let made = Date.now.addingTimeInterval(-seconds)
+        try FileManager.default.setAttributes(
+            [.creationDate: made, .modificationDate: made],
+            ofItemAtPath: item.path(percentEncoded: false))
+    }
+
+    /// Dates `item` as last changed `seconds` ago, when it was made as
+    /// it was.
+    private static func touch(_ item: URL, ago seconds: Double) throws {
         try FileManager.default.setAttributes(
             [.modificationDate: Date.now.addingTimeInterval(-seconds)],
             ofItemAtPath: item.path(percentEncoded: false))
+    }
+
+    /// When `item` was last changed.
+    private static func modified(_ item: URL) throws -> Date? {
+        try item.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate
+    }
+
+    /// When `lock` was touched after `since`, waiting at most ten seconds
+    /// for it; nil if it wasn't.
+    private static func touch(of lock: URL, after since: Date) async -> Date? {
+        for _ in 0..<500 {
+            do {
+                if let touched = try modified(lock), touched > since { return touched }
+                try await Task.sleep(for: .milliseconds(20))
+            } catch {
+                return nil
+            }
+        }
+        return nil
     }
 
     /// Locks `folder` and every folder in it against changes, as a test's
