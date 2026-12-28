@@ -484,8 +484,15 @@ The root's binding references apply; these are the decisions already made:
   role Apple's audit can't name on macOS 27.2.1 and later ("Unknown
   role", the Share Practice Report sheet's From and To and a suggested
   goal's By), while CI's 27.0.x passes them. SwiftLint's
-  `date_picker_field` refuses a picker without the style on its closing
-  line or the modifier lines after it.
+  `date_picker_field` refuses a picker without the style chained after
+  the call: on its closing line or the modifier lines after it, past
+  comment lines, never in a comment. It reads the call's arguments and
+  a modifier's nested two deep, and a trailing closure for the label;
+  it refuses what it can't read (a call or modifier nested deeper, a
+  string holding a lone parenthesis or brace, a modifier whose closure
+  runs on unclosed before the style, the type named otherwise,
+  `DatePicker.init`): put the style first, or build what's nested
+  apart.
 - **A disclosure opens from its title too**, as a Mac disclosure's does
   (Finder's Get Info): `Disclosure`, never SwiftUI's `DisclosureGroup`,
   which opens only from its arrow, so a click on the title that looks

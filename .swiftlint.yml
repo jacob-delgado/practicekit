@@ -261,19 +261,6 @@ custom_rules:
   # disclosure's title opens it too (Finder's Get Info): Disclosure adds
   # the title, so every disclosure in the app opens alike (App/CLAUDE.md,
   # A disclosure opens from its title too).
-  # A date is chosen in a field, its parts typed or stepped with the
-  # arrow keys: the Mac's default stepper arrows beside it have a role
-  # Apple's audit can't name on macOS 27.2.1 and later, which CI's 27.0.x
-  # never shows. The style is looked for on the call's closing line and
-  # the modifier and comment lines that follow it; only the name is
-  # matched, as the call's title is a string, which isn't code.
-  date_picker_field:
-    name: Date picker without the field style
-    regex: '\bDatePicker(?=\s*\((?:[^()]|\([^()]*\))*\)(?!(?:[^\n]*\n[ \t]*(?=\.|//))*?[^\n]*\.datePickerStyle\(\.field\)))'
-    included: '/App/Sources/'
-    excluded_match_kinds: *not_code
-    message: "Give a DatePicker `.datePickerStyle(.field)`: the stepper's arrows fail the accessibility audit on macOS 27.2.1 and later (App/CLAUDE.md, A date is typed in a field)."
-    severity: error
   title_opens_disclosure:
     name: DisclosureGroup outside Disclosure
     regex: '\bDisclosureGroup\s*[({]'
@@ -281,6 +268,27 @@ custom_rules:
     excluded: '/App/Sources/Disclosure\.swift$'
     excluded_match_kinds: *not_code
     message: "Fold it under a Disclosure, whose title opens it as well as its arrow, as a Mac disclosure's does; SwiftUI's DisclosureGroup opens only from its arrow (App/CLAUDE.md, A disclosure opens from its title too)."
+    severity: error
+  # A date is chosen in a field, its parts typed or stepped with the
+  # arrow keys: the Mac's default stepper arrows beside it have a role
+  # Apple's audit can't name on macOS 27.2.1 and later, which CI's 27.0.x
+  # never shows (App/CLAUDE.md, A date is typed in a field).
+  date_picker_field:
+    name: Date picker without the field style
+    # Looked for after the call: its arguments, nested two deep, and a
+    # trailing closure for its label, then the modifiers chained on its
+    # closing line and the lines after it, a modifier's own argument
+    # and closure nested two deep, past whole comment lines and a
+    # comment closing a line. The style in a comment isn't the style. A
+    # call or modifier nested deeper, a string holding a parenthesis or
+    # brace on its own, a modifier whose closure runs on unclosed, or
+    # a DatePicker named otherwise (its type, DatePicker.init) can't be
+    # read, and is refused: style the picker first, or build what's
+    # nested apart.
+    regex: '\bDatePicker\b(?!\s*\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)(?:\s*\{(?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*\})?(?:[ \t]*(?:(?://[^\n]*)?\n(?:[ \t]*//[^\n]*\n)*[ \t]*)?(?!\.datePickerStyle\()\.\w+(?:\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\))?(?:[ \t]*\{(?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*\})?)*[ \t]*(?:(?://[^\n]*)?\n(?:[ \t]*//[^\n]*\n)*[ \t]*)?\.datePickerStyle\([ \t]*\.field[ \t]*\))'
+    included: '/App/Sources/'
+    excluded_match_kinds: *not_code
+    message: "Give a DatePicker `.datePickerStyle(.field)` right after the call: the stepper's arrows fail the accessibility audit on macOS 27.2.1 and later (App/CLAUDE.md, A date is typed in a field)."
     severity: error
   # A block an audio thread calls (a source node's render block, a sink
   # node's receiver) is made in a nonisolated function, never written
