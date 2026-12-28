@@ -51,7 +51,7 @@ applies.
   (`DefaultInputObserver`'s `handler`), the speech synthesizer's buffer
   callback, a player node's completion handler. It is made in a
   `nonisolated` function (`TakeRecorder.receiver(_:)`, each `…Shared`
-  object's `renderBlock()` and `receiverBlock()`,
+  object's `renderBlock()` and `receiverBlock(of:)`,
   `DefaultInputObserver.handler`, `SpokenCount.collecting(into:at:)`) and
   handed over, never written where it's handed over. The render and receiver block
   types are `NS_SWIFT_NONSENDABLE`, and Core Audio's listener block
