@@ -23,11 +23,10 @@ public final class RigPlayer {
     private var connectedFormat: AVAudioFormat?
     private var devices: DeviceChangeObserver?
 
-    /// The input's channel the guitar comes in on, 0 for input 1, as
-    /// Settings chose: the meter and the looper hear it, the last channel
-    /// for one past it. A change takes effect as the rig next starts,
+    /// The input the guitar comes in on, as Settings chose: the meter and
+    /// the looper hear it. A change takes effect as the rig next starts,
     /// connected anew.
-    public var inputChannel = 0 {
+    public var inputChannel = InputChannel.first {
         didSet { if inputChannel != oldValue { connectedFormat = nil } }
     }
 
@@ -123,7 +122,7 @@ public final class RigPlayer {
         input.removeTap(onBus: 0)
         try input.installAudioTap(
             onBus: 0, bufferSize: 512, format: format,
-            tapProvider: meter.tap(of: InputChannel(inputChannel)))
+            tapProvider: meter.tap(of: inputChannel))
         // A looper put in as the engine refused it plays from here on.
         if let looperSource {
             try engine.connectToMainMixerIfUnconnected(looperSource, format: nil)
@@ -249,10 +248,10 @@ public final class RigPlayer {
         if looperWet, let last = chain.units.last {
             try last.installAudioTap(
                 onBus: 0, bufferSize: 512, format: nil,
-                tapProvider: looper.tapBlock(of: InputChannel(inputChannel)))
+                tapProvider: looper.tapBlock(of: inputChannel))
             looperTapped = true
         } else {
-            let sink = looper.sinkNode(of: InputChannel(inputChannel))
+            let sink = looper.sinkNode(of: inputChannel)
             engine.attach(sink)
             // Kept first, so a refused connection is taken out with it.
             looperSink = sink

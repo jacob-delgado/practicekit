@@ -382,9 +382,9 @@ extension PracticePlayer {
         output == .offline ? offlineTakeStart != nil : recorder.isRecording
     }
 
-    /// Starts recording input `channel` (0 for input 1) along with the song.
-    /// Offline (in tests) it records silence, as there is no input.
-    public func startRecording(channel: Int) throws(RecordingFailure) {
+    /// Starts recording input `channel` along with the song. Offline (in
+    /// tests) it records silence, as there is no input.
+    public func startRecording(channel: InputChannel) throws(RecordingFailure) {
         takeSince = PublishedAnchor.Moment(
             seek: seekGeneration, hostSeconds: RenderShared.hostNow())
         guard output == .speakers else {

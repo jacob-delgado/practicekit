@@ -28,7 +28,7 @@ struct LiveInputTests {
         // Arrange: a two-input interface, the guitar in one input, Settings
         // choosing it
         let interface = try TwoInputInterface(guitarIn: guitarIn)
-        let input = LiveInput(engine: interface.engine) { guitarIn }
+        let input = LiveInput(engine: interface.engine) { InputChannel(index: guitarIn) }
         let heard = Heard()
         try input.start(receive: { samples, _ in heard.add(samples) }, deviceChanged: {})
 

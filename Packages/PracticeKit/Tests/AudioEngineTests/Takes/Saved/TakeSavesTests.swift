@@ -20,7 +20,7 @@ struct TakeSavesTests {
         let player = try PracticePlayer(stems: stems, output: .offline)
         player.play()
         _ = try player.renderOffline(frames: 44_100)
-        try player.startRecording(channel: 0)
+        try player.startRecording(channel: .first)
         _ = try player.renderOffline(frames: 44_100)
         return try #require(player.stopRecording())
     }

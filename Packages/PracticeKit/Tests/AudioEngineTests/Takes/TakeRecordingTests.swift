@@ -141,7 +141,7 @@ struct TakeRecordingTests {
         _ = try player.renderOffline(frames: 44_100)
 
         // Act: record a second of playing
-        try player.startRecording(channel: 0)
+        try player.startRecording(channel: .first)
         let recording = player.isRecording
         _ = try player.renderOffline(frames: 44_100)
         let take = try #require(player.stopRecording()).take()
@@ -171,7 +171,7 @@ struct TakeRecordingTests {
         _ = try player.renderOffline(frames: 512)
 
         // Act: Record, which plays from the top, a second
-        try player.startRecording(channel: 0)
+        try player.startRecording(channel: .first)
         player.play(fromFrame: 0)
         _ = try player.renderOffline(frames: 44_100)
         let recording = player.stopRecording()
@@ -230,7 +230,7 @@ struct TakeRecordingTests {
         player.loop = 0..<44_100
         player.play()
         _ = try player.renderOffline(frames: 11_025)
-        try player.startRecording(channel: 0)
+        try player.startRecording(channel: .first)
         _ = try player.renderOffline(frames: 44_100)
         try #require(player.completedLoopPasses == 1)
 
