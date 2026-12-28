@@ -1,8 +1,11 @@
 @preconcurrency import AVFoundation
 import Tuner
 
-/// Plays a reference pitch for a string: a plucked-string sound made with
-/// the Karplus-Strong method, so no recorded audio is needed.
+/// Plays plucked notes and chords: the tuner's reference string, Learn's
+/// and the Quiz's notes and chords, the chord step's, and a scale or
+/// chords over a drone, rendered whole (``play(_:)``). Each is a string
+/// made with the Karplus-Strong method (`PluckedString`), so no recorded
+/// audio is needed, and each plays in place of the one before.
 @MainActor
 public final class ReferenceTone {
     private let engine: AVAudioEngine
