@@ -721,16 +721,21 @@ Two strips stay visible on every screen, and the bar holds the click:
   read. If it's still being copied or synced, click Try Again once
   that's done."), with Try Again and Show in Finder, which selects the
   recording. Each has Delete; a missing one's only removes it from the
-  list, as its help says, there being no recording to move. A take saved as the practice history closed, on a failed
-  save, waits to be listed until it opens again: Quit asks first ("A
-  take isn't in your practice history yet", "If you quit now, its
-  recording stays in its song's folder but isn't listed. Cancel, then
-  click Try Again where PracticeKit says it can't save, to list it.",
-  *Cancel* and *Quit Anyway*), and a practice history opened by Start
-  Over, which knows neither its song nor who recorded it, says so in
-  the banner, with *Show in Finder* ("A take recorded just before isn't
-  listed, as the practice history open now doesn't know its song or
-  who recorded it. Its recording is kept in its song's folder."). Removing
+  list, as its help says, there being no recording to move. A take
+  saved as the practice history closed, on a failed save, waits to be
+  listed until it opens again: Quit opens it and lists the take first,
+  and asks only if that fails ("A take isn't in your practice history
+  yet", "If you quit now, the take recorded along with Harbor Road
+  leaves PracticeKit for good: its recording stays in the song's
+  folder, but can't be listed again. Click Try Again to open your
+  practice history and list it.", *Try Again*, *Quit Anyway*, and
+  *Cancel* until Quit has ended what it ends; "Two takes…" for more).
+  A practice history opened by Start Over, or another library's,
+  knows neither its song nor who recorded it, and the banner says so,
+  with *Show in Finder* ("A take you recorded before starting over or
+  choosing another library won't be listed. Its recording is still in
+  its song's folder: click Show in Finder to see it, then press Space
+  to listen."; "Two takes…"). Removing
   someone asks first, with the caution badge, naming what goes and
   counting their takes in every song ("Sam's practice sessions, goals,
   journal and 12 recorded takes are deleted from this Mac, and can't be
@@ -753,18 +758,19 @@ Two strips stay visible on every screen, and the bar holds the click:
   of theirs that can't be read, which may be for a moment, keeps all of
   theirs in that song until the next opening. A
   deletion that couldn't finish says so after the removal, with Try
-  Again, and goes on the next time the library opens: "Sam is removed,
-  but PracticeKit couldn't reach your library to delete Sam's recorded
-  takes." (connect the drive), or "Sam is removed, but Sam's recorded
-  takes of “Harbor Road” couldn't be deleted. Those of every other song
-  are deleted." (*Show in Finder* selects Sam's folder of its takes, to
-  unlock it and give Read & Write); nothing is deleted while the
+  Again, and goes on the next time the library opens, said in two
+  lines at most, as a banner is read at a glance: "Sam is removed, but
+  PracticeKit couldn't reach your library to delete their recordings.
+  Connect its drive, or put its folder back, then click Try Again.", or
+  "Sam is removed, but their recordings of “Harbor Road” couldn't be
+  deleted. Click Show in Finder, unlock the folder with File › Get
+  Info, then Try Again." (*Show in Finder* selects Sam's folder of its
+  takes); nothing is deleted while the
   library's folder isn't there. Once every take of theirs is deleted,
   their name goes from the record: one found after that can't be
-  deleted is said as "The recorded takes of someone removed couldn't be
-  deleted from “Harbor Road”. Those of every other song are deleted."
-  (or "PracticeKit couldn't reach your library to delete the recorded
-  takes of someone removed.").
+  deleted is said as "A removed person's recordings of “Harbor Road”
+  couldn't be deleted." (or "PracticeKit couldn't reach your library to
+  delete a removed person's recordings.").
   Moving a song to the Trash takes every take of it, whoever recorded
   it, and says so (*Moving a song to the Trash*).
 - No profile lock for now. Open question: with no lock, anyone can open the

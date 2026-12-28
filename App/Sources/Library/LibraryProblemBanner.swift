@@ -132,7 +132,7 @@ private func takesNotDeleted(
     _ cause: LibraryProblems.TakesNotDeleted.Cause
 ) -> LibraryProblems {
     let problems = LibraryProblems()
-    problems.attempt(.notDeleted("Sam's recorded takes", of: "Sam's ID")) {
+    problems.attempt(.notDeleted("Sam's recordings", of: "Sam's ID")) {
         throw LibraryProblems.TakesNotDeleted(of: "Sam", cause)
     }
     return problems
@@ -150,9 +150,9 @@ private let samsTakesOfHarborRoad = LibraryProblems.TakesNotDeleted.Left(
     bannerPreview(takesNotDeleted(.foldersLeft([samsTakesOfHarborRoad])))
 }
 
-#Preview("Takes of someone removed, their name gone, of a song not deleted") {
+#Preview("Takes of a person removed, their name gone, of a song not deleted") {
     let problems = LibraryProblems()
-    problems.attempt(.notDeleted("the recorded takes of someone removed", of: "their ID")) {
+    problems.attempt(.notDeleted("a removed person's recordings", of: "their ID")) {
         throw LibraryProblems.TakesNotDeleted(of: nil, .foldersLeft([samsTakesOfHarborRoad]))
     }
     return bannerPreview(problems)
@@ -217,17 +217,17 @@ private func takesUnlisted() -> LibraryProblems {
     let problems = LibraryProblems()
     let takes = harborRoad("takes/Sam")
     problems.tell(
-        "2 takes recorded just before aren't listed, as the practice history open now doesn't "
-            + "know their songs or who recorded them. Their recordings are kept in their songs' "
-            + "folders.",
+        "Two takes you recorded before starting over or choosing another library won't be "
+            + "listed. Their recordings are still in their songs' folders: click Show in Finder "
+            + "to see them, then press Space to listen to one.",
         showing: [takes.appending(path: "1.flac"), takes.appending(path: "2.flac")])
     return problems
 }
 
-#Preview("Takes recorded just before, not listed") {
+#Preview("Takes recorded before starting over, not listed") {
     bannerPreview(takesUnlisted())
 }
 
-#Preview("Takes recorded just before, not listed, in a sheet's width") {
+#Preview("Takes recorded before starting over, not listed, in a sheet's width") {
     bannerPreview(takesUnlisted(), width: 480)
 }

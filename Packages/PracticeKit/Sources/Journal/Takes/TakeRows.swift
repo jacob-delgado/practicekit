@@ -8,17 +8,21 @@ public struct SavedTake: Equatable, Sendable {
     public let person: UUID
     /// The song it was recorded over.
     public let song: SongID
+    /// The song's title as it was recorded, for Quit to name while the
+    /// row waits, as the journal that knows the song is closed.
+    public let songName: String
     /// What its row keeps.
     public let facts: TakeFacts
     /// Its sound, by its full path: the library open may change while the
     /// row waits.
     public let sound: URL
 
-    /// The take `facts` that `person` recorded over `song`, its sound at
-    /// `sound`.
-    public init(person: UUID, song: SongID, facts: TakeFacts, sound: URL) {
+    /// The take `facts` that `person` recorded over `song`, titled
+    /// `songName`, its sound at `sound`.
+    public init(person: UUID, song: SongID, songName: String, facts: TakeFacts, sound: URL) {
         self.person = person
         self.song = song
+        self.songName = songName
         self.facts = facts
         self.sound = sound
     }
@@ -92,15 +96,19 @@ public final class TakeRows {
         /// Their sounds, oldest first.
         public let sounds: [URL]
 
-        /// What happened to them, to say.
+        /// What happened to them, to say, with what Show in Finder is
+        /// for: a practice history opened by Start Over, or another
+        /// library's, knows neither their songs nor who recorded them.
         public var sentence: String {
-            sounds.count == 1
-                ? "A take recorded just before isn't listed, as the practice history open now "
-                    + "doesn't know its song or who recorded it. Its recording is kept in its "
-                    + "song's folder."
-                : "\(sounds.count) takes recorded just before aren't listed, as the practice "
-                    + "history open now doesn't know their songs or who recorded them. Their "
-                    + "recordings are kept in their songs' folders."
+            let before = "before starting over or choosing another library won't be listed."
+            guard sounds.count > 1 else {
+                return "A take you recorded \(before) Its recording is still in its song's "
+                    + "folder: click Show in Finder to see it, then press Space to listen."
+            }
+            let count = sounds.count.spelledOut
+            return "\(count.prefix(1).uppercased() + count.dropFirst()) takes you recorded "
+                + "\(before) Their recordings are still in their songs' folders: click Show in "
+                + "Finder to see them, then press Space to listen to one."
         }
     }
 

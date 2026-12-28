@@ -354,7 +354,7 @@ extension PlayerModel {
     ) {
         let outcome = rows.save(
             SavedTake(
-                person: person, song: song.id, facts: row,
+                person: person, song: song.id, songName: song.name, facts: row,
                 sound: TakeFiles.sound(of: row.id, recordedBy: person, in: song.folder)))
         if let notKept = notKept(outcome) {
             sayTakeNotSaved(notKept, recordedWith: song.name)
@@ -388,7 +388,7 @@ extension PlayerModel {
             recording.take(), recordedBy: person, in: song.folder, sampleRate: player.sampleRate)
         let outcome = takeRows.save(
             SavedTake(
-                person: person, song: song.id, facts: row,
+                person: person, song: song.id, songName: song.name, facts: row,
                 sound: TakeFiles.sound(of: row.id, recordedBy: person, in: song.folder)))
         if let notKept = Self.notKept(outcome) { throw notKept }
     }

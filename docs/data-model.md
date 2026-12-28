@@ -162,7 +162,7 @@ only what they recorded until then, and names them where a song's
 couldn't be deleted. Their name goes once the sweep has deleted every
 take of theirs (`forgetName(ofRemoved:)`), as it is kept only to say
 whose takes couldn't be: one found after, in a song put back from the
-Trash, is said as someone removed's.
+Trash, is said as a person removed's, unnamed.
 
 ### `PracticeSession`
 

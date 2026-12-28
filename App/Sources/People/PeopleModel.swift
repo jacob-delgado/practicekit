@@ -293,8 +293,8 @@ final class PeopleModel {
     /// `removed`'s takes couldn't be deleted: their own problem, by their
     /// ID, apart from anyone else's of the same name.
     private static func takesNotDeleted(of removed: RemovedPersonFacts) -> LibraryProblems.Problem {
-        let takes = removed.name.map { "\($0)'s recorded takes" }
-        return .notDeleted(takes ?? "the recorded takes of someone removed", of: removed.id)
+        let takes = removed.name.map { "\($0)'s recordings" }
+        return .notDeleted(takes ?? "a removed person's recordings", of: removed.id)
     }
 
     /// The IDs of the people.
