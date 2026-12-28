@@ -23,6 +23,8 @@ struct PlaybackCommands: Commands {
     @FocusedValue(\.mixerShown) private var mixerShown
     @FocusedValue(\.theory) private var theory
     @FocusedValue(\.scaleListener) private var scaleListener
+    /// The metronome, when its own window is in front.
+    @FocusedValue(\.metronome) private var metronomeInFront
     @Environment(\.openWindow) private var openWindow
     @AppStorage(PlayerModel.LoopSetting.leadIn, store: AppSettings.store) private var leadIn = false
     @AppStorage(PlayerModel.LoopSetting.rest, store: AppSettings.store) private var rest = 0.0
@@ -42,32 +44,6 @@ struct PlaybackCommands: Commands {
     private var theorySound: (listener: ScaleListener, scale: Hearable)? {
         guard player == nil, let scaleListener, let scale = theory?.spaceScale else { return nil }
         return (scaleListener, scale)
-    }
-
-    private var spaceTitle: LocalizedStringKey {
-        if let player { return player.isPlaying ? "Pause" : "Play" }
-        if let theorySound { return Self.title(of: theorySound.listener.sound) }
-        return "Play"
-    }
-
-    /// What Space does on the Theory page while `sound` plays.
-    private static func title(of sound: StepSound) -> LocalizedStringKey {
-        switch sound {
-        case .silent: "Play Backing Chords"
-        case .chords: "Stop Backing Chords"
-        case .drone: "Stop the Drone"
-        case .comparison, .alone: "Stop the Scale"
-        }
-    }
-
-    /// Space: the song in front plays or pauses; with none, the Theory
-    /// page's sound, unless a sheet is in front of it.
-    private func space() {
-        if let player {
-            player.togglePlay()
-        } else if !SheetInFront.isShowingNow, let theorySound {
-            theorySound.listener.playOrStop(theorySound.scale, click: metronome)
-        }
     }
 
     /// The register heard on its own in the window in front.
@@ -149,12 +125,14 @@ struct PlaybackCommands: Commands {
                 .disabled(click.shownMetronome == nil)
             Divider()
             // One item for Space, named for what it does in the window in
-            // front: the song's Play or Pause, or the Theory page's sound.
-            // Disabled with neither, so Space reaches the metronome's Start
-            // in its own window. Two items sharing Space would show it twice.
+            // front: the song's Play or Pause, the Theory page's sound, or
+            // the Metronome window's Try Again, whose button takes Return
+            // (a button takes one key). Disabled with none, so Space
+            // reaches the metronome's Start in its own window. Two items
+            // sharing Space would show it twice.
             Button(spaceTitle, action: space)
                 .keyboardShortcut(.space, modifiers: [])
-                .disabled(player == nil && theorySound == nil)
+                .disabled(player == nil && theorySound == nil && metronomeUnheardInFront == nil)
             Button(player?.isRecording == true ? "Stop Recording" : "Record") {
                 playerWithoutASheet?.toggleRecording()
             }
@@ -321,6 +299,49 @@ struct PlaybackCommands: Commands {
                 .keyboardShortcut("0", modifiers: .command)
                 .disabled(playerWithoutASheet == nil)
             Divider()
+        }
+    }
+}
+
+/// What Space does, and its item's title.
+extension PlaybackCommands {
+    /// The metronome whose click can't reach the speakers, its window in
+    /// front, saying why in Start's place, where Space tries again, as
+    /// Start would have started it.
+    private var metronomeUnheardInFront: MetronomeModel? {
+        guard let metronomeInFront, Click(metronome: metronomeInFront).whyUnheard != nil
+        else { return nil }
+        return metronomeInFront
+    }
+
+    private var spaceTitle: LocalizedStringKey {
+        if let player { return player.isPlaying ? "Pause" : "Play" }
+        if let theorySound { return Self.title(of: theorySound.listener.sound) }
+        if metronomeUnheardInFront != nil { return "Try the Click Again" }
+        return "Play"
+    }
+
+    /// What Space does on the Theory page while `sound` plays.
+    private static func title(of sound: StepSound) -> LocalizedStringKey {
+        switch sound {
+        case .silent: "Play Backing Chords"
+        case .chords: "Stop Backing Chords"
+        case .drone: "Stop the Drone"
+        case .comparison, .alone: "Stop the Scale"
+        }
+    }
+
+    /// Space: the song in front plays or pauses; with none, the Theory
+    /// page's sound, unless a sheet is in front of it; or, in the
+    /// Metronome window, a click that can't play is tried again, as its
+    /// Try Again does.
+    private func space() {
+        if let player {
+            player.togglePlay()
+        } else if !SheetInFront.isShowingNow, let theorySound {
+            theorySound.listener.playOrStop(theorySound.scale, click: metronome)
+        } else if let metronomeUnheardInFront {
+            metronomeUnheardInFront.tryAgainAsked()
         }
     }
 }
