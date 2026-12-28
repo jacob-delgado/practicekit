@@ -16,7 +16,16 @@ import PracticeVocabulary
 final class PeopleModel {
     static let currentKey = "currentPersonID"
 
-    private(set) var people: [Person] = []
+    /// Everyone who practices here. A change of who is posted as
+    /// ``peopleChanged``: a player open for someone says whether anyone
+    /// else practices here, and one added in Settings, or removed, changes
+    /// that.
+    private(set) var people: [Person] = [] {
+        didSet {
+            guard people.map(\.id) != oldValue.map(\.id) else { return }
+            NotificationCenter.default.post(name: Self.peopleChanged, object: nil)
+        }
+    }
     /// The one writer of who's practicing.
     private let switcher = PersonSwitcher(practicing: nil)
     private let journal: Journal
@@ -347,11 +356,7 @@ final class PeopleModel {
 
     private func load(from journal: Journal) throws {
         let everyone = try journal.peopleAddingFirst(named: Self.firstName())
-        let changed = everyone.map(\.id) != people.map(\.id)
         people = everyone
-        // A player open for someone says whether anyone else practices
-        // here; one added in Settings, or removed, changes that.
-        if changed { NotificationCenter.default.post(name: Self.peopleChanged, object: nil) }
         problems.peopleRead(Set(everyone.map(\.id)))
         // Who's practicing stays while they're here; the one remembered
         // from the last launch only when nobody is yet.
