@@ -1,6 +1,6 @@
 /// Everyone's takes of a song, counted by who recorded them, for what
 /// goes with its folder and to say others' show only to them: never
-/// listed.
+/// listed. ``TakeFiles/count(in:practicing:among:)`` counts them.
 public struct TakeCount: Equatable, Sendable {
     /// Every take, whoever's.
     public var all: Int
