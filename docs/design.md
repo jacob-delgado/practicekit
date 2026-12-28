@@ -2678,7 +2678,11 @@ suggestion the user takes is recorded.
   would have erased it. Click Try Again to read it again and save your
   change."), and kept, even once the song is left. *Try Again* reads the
   setup again and keeps the change over it: what the person changed is
-  theirs, the rest as it was saved. A first change of a song never set
+  theirs, the rest as it was saved. Such a change is held as its
+  window's: a save in another window, which writes that window's own
+  setup, never stands in for it, nor does another window's change held
+  alike, so each is saved, by *Try Again*, Quit, or the song's setup
+  read again in any window. A first change of a song never set
   up names only itself ("speed"), never the mix it didn't touch.
   A failed save says what to do for why it failed (#451), read from
   what the save threw: out of space, "Your Mac is out of space. Free up

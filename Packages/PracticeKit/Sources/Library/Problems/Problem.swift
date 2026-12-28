@@ -39,11 +39,14 @@ extension LibraryProblems {
 
         /// How much of its subject a save sets: all of it, from what is
         /// shown, so a later save stands in for an earlier one whatever
-        /// each names (a person's setup of a song); or one value of it, so
+        /// each names (a person's setup of a song); one value of it, so
         /// only a later save of that value does (a session's rating, apart
-        /// from its song's, both kept by the session).
+        /// from its song's, both kept by the session); or the changes
+        /// one holder made over it unread, so only that holder's later
+        /// save does (a window's change to a setup it couldn't read).
         enum Extent: Hashable {
             case whole, part
+            case changes(heldBy: AnyHashable)
         }
 
         /// When work that failed is done again, unasked.
@@ -101,6 +104,24 @@ extension LibraryProblems {
             Problem(
                 kind: .notSaved, what: "\(song)'s \(part)", subject: AnyHashable(subject),
                 songPart: SongPart(song: song, part: part), extent: .whole)
+        }
+
+        /// `part` of the song named `song` couldn't be saved in `subject`
+        /// over what couldn't be read: "speed" of "Harbor Road", changed in
+        /// `holder`, a window whose read of the person's setup of it
+        /// failed. Its save writes only the changes `holder` made since
+        /// what it played, over what it reads first, so it stands in only
+        /// for `holder`'s earlier one, which it holds too, and no other
+        /// save of `subject` stands in for it: each writes its own changes.
+        /// Try Again, Quit and ``LibraryProblems/saveHeld(before:)``, as a
+        /// window reads `subject` again, save it.
+        public static func notSaved(
+            _ part: String, ofSong song: String, subject: some Hashable,
+            heldBy holder: some Hashable
+        ) -> Problem {
+            var problem = notSaved(part, ofSong: song, subject: subject)
+            problem.extent = .changes(heldBy: AnyHashable(holder))
+            return problem
         }
 
         /// `what`, put right as the library opens, couldn't be saved: "the
@@ -167,12 +188,26 @@ extension LibraryProblems {
 
         /// Whether this stands in for `earlier`, a failure said before: a
         /// read, a listing or a save of one value like it, or a save of the
-        /// whole of the same subject for the same owner, whatever either
-        /// names ("speed", then "mix and speed"), as each writes it anew.
+        /// whole of the same subject for the same owner, or of the same
+        /// holder's changes to it, whatever either names ("speed", then
+        /// "mix and speed"), as each writes it anew.
         func standsIn(for earlier: Problem) -> Bool {
             guard isReplacedByLater else { return false }
-            guard extent == .whole, earlier.extent == .whole else { return self == earlier }
-            return kind == earlier.kind && subject == earlier.subject && owner == earlier.owner
+            guard extent != .part, extent == earlier.extent else { return self == earlier }
+            return isOfTheSameSubject(as: earlier)
+        }
+
+        /// Whether `other` is a save of the same subject for the same
+        /// owner as this.
+        func isOfTheSameSubject(as other: Problem) -> Bool {
+            kind == other.kind && subject == other.subject && owner == other.owner
+        }
+
+        /// Whether this saves changes held over `save`'s subject unread,
+        /// by any holder, for the same owner.
+        func isChangeHeld(over save: Problem) -> Bool {
+            guard case .changes = extent else { return false }
+            return isOfTheSameSubject(as: save)
         }
 
         /// The sentence, beginning "Still" when it failed `again`, said as

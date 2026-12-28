@@ -90,22 +90,41 @@ struct SubjectSaveProblemsTests {
                 + "your change.")
     }
 
+    /// The change to Song A's `part` made in `window` while its setup
+    /// couldn't be read, and its save over the setup, which reads it
+    /// first: refused as `NotReadToChange` until `canRead`, then noted
+    /// by `saved`.
+    private static func change(
+        _ part: String, in window: String, once canRead: @escaping @MainActor () -> Bool,
+        saved: @escaping @MainActor () -> Void
+    ) -> (problem: LibraryProblems.Problem, work: @MainActor () throws -> Void) {
+        let problem = LibraryProblems.Problem.notSaved(
+            part, ofSong: "Song A", subject: setup, heldBy: window)
+        return (
+            problem,
+            {
+                guard canRead() else {
+                    throw LibraryProblems.NotReadToChange(
+                        changed: "Song A's \(part)", readError: DiskFull())
+                }
+                saved()
+            }
+        )
+    }
+
     /// Sam slows Song A while its setup can't be read, leaves it, opens it
     /// again once it can be, and moves a fader: the slower speed, held for
-    /// Try Again, is saved before the setup is read, so the fader's save
-    /// keeps it rather than standing in for it.
+    /// Try Again by the window left, is saved before the setup is read, so
+    /// the fader's save keeps it rather than standing in for it.
     @Test func aChangeHeldOverAnUnreadSetupIsSavedBeforeTheSetupIsReadAgain() {
         // Arrange: the speed's save, which reads first, fails to read
         let problems = LibraryProblems()
         let canRead = Mutex(false)
         var saved: [String] = []
-        problems.attempt(Self.speed) {
-            guard canRead.withLock({ $0 }) else {
-                throw LibraryProblems.NotReadToChange(
-                    changed: "Song A's speed", readError: DiskFull())
-            }
-            saved.append("speed")
-        }
+        let speed = Self.change(
+            "speed", in: "the window left", once: { canRead.withLock { $0 } },
+            saved: { saved.append("speed") })
+        problems.attempt(speed.problem, speed.work)
 
         // Act: the song opens again, the setup now reads, and the fader
         // moves
@@ -119,6 +138,94 @@ struct SubjectSaveProblemsTests {
         #expect(saved == ["speed", "read", "mix"])
         #expect(problems.message == nil)
         #expect(!problems.wouldLoseSaves)
+    }
+
+    /// Song A is open in two windows. Window 2's read of Sam's setup
+    /// failed, and so did its save of Slower, which reads first: held. Once
+    /// the journal answers, window 1, which read the setup, moves a fader.
+    /// Its save writes the whole setup as window 1 plays it, so it never
+    /// stands in for window 2's change, which writes only its own: still
+    /// said, and Try Again saves it.
+    @Test func aChangeHeldOverAnUnreadSetupStaysThroughAnotherWindowsSave() {
+        // Arrange: window 2's speed held
+        let problems = LibraryProblems()
+        let canRead = Mutex(false)
+        var saved: [String] = []
+        let speed = Self.change(
+            "speed", in: "window 2", once: { canRead.withLock { $0 } },
+            saved: { saved.append("speed") })
+        problems.attempt(speed.problem, speed.work)
+
+        // Act: the journal answers, and window 1 saves its mix
+        canRead.withLock { $0 = true }
+        problems.attempt(.notSaved("mix", ofSong: "Song A", subject: Self.setup)) {
+            saved.append("mix")
+        }
+
+        // Assert: window 2's speed still held, and said
+        #expect(problems.wouldLoseSaves)
+        #expect(problems.message?.hasPrefix("Couldn't save your change to Song A's speed") == true)
+
+        // Act: Try Again
+        problems.tryAgain()
+
+        // Assert: saved
+        #expect(saved == ["mix", "speed"])
+        #expect(problems.message == nil)
+    }
+
+    /// Song A opened again as its setup still can't be read: a fader moved
+    /// in the new window is held too, and never stands in for the slower
+    /// speed held by the window left. Try Again saves both, oldest first.
+    @Test func changesHeldOverAnUnreadSetupInTwoWindowsAreBothSaved() {
+        // Arrange: the speed held by the window left
+        let problems = LibraryProblems()
+        let canRead = Mutex(false)
+        var saved: [String] = []
+        let speed = Self.change(
+            "speed", in: "the window left", once: { canRead.withLock { $0 } },
+            saved: { saved.append("speed") })
+        problems.attempt(speed.problem, speed.work)
+
+        // Act: the mix changed in the window opened since, held too, then
+        // Try Again once the setup reads
+        let mix = Self.change(
+            "mix", in: "the new window", once: { canRead.withLock { $0 } },
+            saved: { saved.append("mix") })
+        problems.attempt(mix.problem, mix.work)
+        canRead.withLock { $0 = true }
+        problems.tryAgain()
+
+        // Assert
+        #expect(saved == ["speed", "mix"])
+        #expect(problems.message == nil)
+    }
+
+    /// One window's later change over the unread setup holds all its
+    /// changes since it read nothing, so it stands in for its earlier one,
+    /// said once.
+    @Test func aWindowsLaterChangeOverAnUnreadSetupStandsInForItsEarlierOne() {
+        // Arrange
+        let problems = LibraryProblems()
+        let canRead = Mutex(false)
+        var saved: [String] = []
+        let speed = Self.change(
+            "speed", in: "window 2", once: { canRead.withLock { $0 } },
+            saved: { saved.append("speed") })
+        problems.attempt(speed.problem, speed.work)
+
+        // Act: a fader moved in the same window, held too, then Try Again
+        let both = Self.change(
+            "mix and speed", in: "window 2", once: { canRead.withLock { $0 } },
+            saved: { saved.append("mix and speed") })
+        problems.attempt(both.problem, both.work)
+        let said = problems.message
+        canRead.withLock { $0 = true }
+        problems.tryAgain()
+
+        // Assert: said in the later words, and only the later saved
+        #expect(said?.hasPrefix("Couldn't save your change to Song A's mix and speed") == true)
+        #expect(saved == ["mix and speed"])
     }
 
     /// Another setup's held change, or another person's, isn't this

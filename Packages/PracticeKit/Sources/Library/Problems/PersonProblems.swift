@@ -75,7 +75,7 @@ public struct PersonProblems {
         await library.attempt(problem.owned(by: owner), beginAgain: beginAgain, work)
     }
 
-    /// Tries their failed saves `problem` would stand in for again, as
+    /// Tries their failed saves of what `problem` saves again, as
     /// ``LibraryProblems/saveHeld(before:)`` does.
     public func saveHeld(before problem: LibraryProblems.Problem) {
         library.saveHeld(before: problem.owned(by: owner))
