@@ -131,10 +131,10 @@ final class TunerUITests: UITestCase {
         XCTAssertTrue(app.windows.firstMatch.appears(within: 10))
         app.typeKey("t", modifierFlags: [.command, .shift])
         let tuner = app.windows["Tuner"]
-        let stereo = tuner.radioGroups["Guitar input"].radioButtons["Stereo Pedal"]
+        let stereo = tuner.radioButtons["Stereo Pedal"]
         XCTAssertTrue(stereo.appears(within: 10), "the Tuner offers the guitar's input")
         XCTAssertEqual(
-            tuner.radioGroups["Guitar input"].radioButtons["Input 1"].value as? Int, 1,
+            tuner.radioButtons["Input 1"].value as? Int, 1,
             "input 1 at first")
 
         // Act: the stereo pedal's two inputs chosen on the Tuner
@@ -150,7 +150,7 @@ final class TunerUITests: UITestCase {
         app.outlines["Songs"].staticTexts["Play"].click()
 
         // Assert: Play's amp hears the same input
-        let onPlay = app.radioGroups["Guitar input"].radioButtons["Stereo Pedal"]
+        let onPlay = app.radioButtons["Stereo Pedal"]
         XCTAssertTrue(onPlay.appears(within: 5), "Play shows the guitar's input")
         XCTAssertEqual(onPlay.value as? Int, 1, "the input chosen on the Tuner")
     }
