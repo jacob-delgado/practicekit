@@ -7,6 +7,7 @@ import Library
 import Practice
 import PracticeVocabulary
 import SwiftUI
+import Theory
 
 /// Recording the person playing along with the song, and the takes kept
 /// beside it (#5).
@@ -582,11 +583,14 @@ extension PlayerModel {
     /// it is off, and the band heard while a run that tests it is set up.
     var heardMix: MixSettings { runMix.heard(mix) }
 
-    /// "Take 2, from 0:12 at 75%".
+    /// "Take 2, from 0:12 at 75%, Key up 2 frets": the speed and Key it
+    /// plays along at.
     func describe(_ kept: TakeFiles.Kept, number: Int) -> String {
         let from = WaveformView.clock(
             Double(kept.take.sourceStart) / max(1, player?.sampleRate ?? 1))
         let speed = Int((kept.take.speed * 100).rounded())
+        let key = kept.take.pitch.keyShift
         return "Take \(number), from \(from)" + (speed == 100 ? "" : " at \(speed)%")
+            + (key == .none ? "" : ", Key " + HeardKey(recorded: nil, shift: key).move)
     }
 }

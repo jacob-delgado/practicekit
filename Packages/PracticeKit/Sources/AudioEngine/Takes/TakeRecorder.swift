@@ -1,4 +1,5 @@
 @preconcurrency import AVFoundation
+import PracticeVocabulary
 import Synchronization
 
 /// Records the person playing along: the guitar's input as Settings
@@ -114,11 +115,12 @@ package final class TakeRecorder {
         if startAnchor == nil, capture.firstHostSeconds != nil { startAnchor = anchor }
     }
 
-    /// Stops and returns what was recorded, placed against the song; nil
-    /// when nothing was heard, the song was not playing, or it was stopped
-    /// before the song came in (in a count-in).
+    /// Stops and returns what was recorded, placed against the song, which
+    /// played at `pitch`; nil when nothing was heard, the song was not
+    /// playing, or it was stopped before the song came in (in a count-in).
     package func stop(
-        anchor: TakeAnchor?, inputLatency: Double, outputLatency: Double, songRate: Double
+        anchor: TakeAnchor?, inputLatency: Double, outputLatency: Double, songRate: Double,
+        pitch: PlayedPitch
     ) -> Recording? {
         guard let capture else { return nil }
         capture.isOn.store(false, ordering: .relaxed)
@@ -130,7 +132,7 @@ package final class TakeRecorder {
             anchor: placing)
         return Recording(
             samples: samples, sampleRate: capture.sampleRate, songRate: songRate,
-            sourceStart: start, speed: placing.speed, countedIn: countedIn)
+            sourceStart: start, speed: placing.speed, pitch: pitch, countedIn: countedIn)
     }
 }
 

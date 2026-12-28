@@ -431,7 +431,8 @@ recorded, never listed, played, changed or sent for anyone else.
 - **`TakeFiles` is the only reader and writer of takes' sounds.** A
   song's takes' sounds are in `takes/<person ID>/` beside it, each
   `<take ID>.flac`; each take's row (`TakeRecord`: where in the song it
-  starts, its speed, when it was recorded, whether it plays along) is
+  starts, its speed and pitch, when it was recorded, whether it plays
+  along) is
   the journal's, which lists them (`Journal.takes(of:recordedBy:)`) and
   counts them (`takeCounts(of:practicing:)`, `othersHaveTakes(of:besides:)`,
   `takeCount(recordedBy:)`). Every read, change and delete names the

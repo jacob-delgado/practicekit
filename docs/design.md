@@ -671,7 +671,11 @@ Two strips stay visible on every screen, and the bar holds the click:
   and the choice of Keys or Modes.
 - **Takes are each person's own** (#406, decided 2026-12-15): a take
   recorded along with a song is kept for the person practicing, beside
-  the song in a folder of their own (`takes/<their ID>/`). Only they see
+  the song in a folder of their own (`takes/<their ID>/`). A take is in
+  real time, so it plays along only with the song as it was recorded:
+  at its speed and Key, and with Match Your Tuner as it was (#363). Its
+  line says the speed and Key ("Take 2, from 0:12 at 75%, Key up 2
+  frets"). Only they see
   it in the song's list, play it along, turn it off or delete it, and
   only their report offers to send it; a song others recorded takes of
   says "Takes others recorded show when they're practicing, or in a
@@ -4901,7 +4905,7 @@ verdicts and charts are derived from them, never stored as the truth.
 | `CardReview` | box after the last answer, and every answer: when, right or wrong | `Person`, `Card` |
 | `TheoryLessonDone` | lesson, when the person marked it done | `Person` |
 | `Comment` | author, target (day, song moment, session, or a report's days as a whole, kept with those days), text, from a report; it and a suggestion each keep when the reply they last came in was sent, and an item a later reply took out is kept as taken back (`TakenBackReplyItem`), so an earlier send changes neither | `Person` |
-| `TakeRecord` | a take: where in the song it starts, the speed it was recorded at, when it was recorded (as it stopped), and whether it plays along; its sound a file beside its song in the folder of the person who recorded it (`takes/<their ID>/`, ARCHITECTURE.md), written before the row and deleted before it; deleted with them | `Person`, `Song` |
+| `TakeRecord` | a take: where in the song it starts, the speed and pitch it was recorded at (Key, and Match Your Tuner's pull), when it was recorded (as it stopped), and whether it plays along; its sound a file beside its song in the folder of the person who recorded it (`takes/<their ID>/`, ARCHITECTURE.md), written before the row and deleted before it; deleted with them | `Person`, `Song` |
 
 Settings that are not per person (appearance, library folder, keep awake)
 live in `UserDefaults`, not the journal. So does where a page was left for

@@ -537,9 +537,14 @@ on the section's side.
 
 A take a person recorded of a song, by its identity (`id`), which
 names its sound, a file beside the song in their takes folder: where
-it starts in the song's tracks (`sourceStartStemFrame`), the speed the
-song played at (`speed`), when (`recordedAt`), and whether it plays
-along (`isHeard`), read as `TakeFacts`. A take is only ever its own
+it starts in the song's tracks (`sourceStartStemFrame`, a frame of the
+stems, at 44.1 kHz), the speed and pitch the song played at (`speed`;
+its Key, `keyShiftSemitones`, and how far Match Your Tuner moved the
+recording, `tuningCorrectionSemitones`), when (`recordedAt`), and
+whether it plays along (`isHeard`), read as `TakeFacts`. A take is in
+real time, so it plays along only with the song at the speed and pitch
+it was recorded at; the player holds out any other, and its list says
+the speed and Key. A take is only ever its own
 person's: only they list, hear, change or delete it
 (`takes(of:recordedBy:)`, `addTake(_:of:recordedBy:)`,
 `setHeard(_:ofTake:recordedBy:)`, `deleteTake(_:recordedBy:)`);
@@ -972,6 +977,8 @@ combinations their face reads.
 - `face StemStrip.volume`: a fader's gain, from silent, 0, up.
 - `face TakeRecord.place`: a take starts at or after the song's first
   frame, and was recorded at a speed.
+- `face TakeRecord.key`: a take was recorded in a Key the player
+  plays, an octave either way at most (`KeyShift.playable`).
 - `face SongRecord.tab`: the tab's ID, where bar 1 starts and the beats to
   each quarter note, all three or none; bar 1 at or after the
   recording's start, and some beats to a quarter.

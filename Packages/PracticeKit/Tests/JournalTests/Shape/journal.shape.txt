@@ -533,9 +533,11 @@ model TakeRecord
   -- delete rule: nullify
   id: UUID
   isHeard: Bool
+  keyShiftSemitones: Int
   recordedAt: Date
   sourceStartStemFrame: Int
   speed: Double
+  tuningCorrectionSemitones: Double
 
 model TakenBackReplyItem
   -- owner: person's own

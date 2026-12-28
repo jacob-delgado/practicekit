@@ -38,18 +38,25 @@ struct TakePlaybackTests {
         return output
     }
 
-    private static func control(speed: Double = 1, click: Float = 0) -> PlaybackControl {
+    private static func control(
+        speed: Double = 1, click: Float = 0, transpose: Semitones = Semitones(0)
+    ) -> PlaybackControl {
         var control = PlaybackControl()
         control.isPlaying = true
         control.speed = speed
         control.clickVolume = click
+        control.transpose = transpose
         return control
     }
 
     /// A take of `count` distinct samples (0.001, 0.002, …), recorded at
-    /// `speed` from source frame `start`.
-    private static func take(start: Int, count: Int, speed: Double = 1) -> Take {
-        Take(samples: (1...count).map { Float($0) / 1_000 }, sourceStart: start, speed: speed)
+    /// `speed` and `pitch` from source frame `start`.
+    private static func take(
+        start: Int, count: Int, speed: Double = 1, pitch: PlayedPitch = .asRecorded
+    ) -> Take {
+        Take(
+            samples: (1...count).map { Float($0) / 1_000 }, sourceStart: start, speed: speed,
+            pitch: pitch)
     }
 
     @Test func aTakeStartsOnTheSameFrameAsTheClickOnItsBeat() throws {
@@ -141,6 +148,54 @@ struct TakePlaybackTests {
 
         // Assert
         #expect(output.allSatisfy { $0 == 0 })
+    }
+
+    /// The song's pitch now, against a take's recorded at Key +2, 17
+    /// cents toward the tuner: in another Key, the correction off, or
+    /// the Key moved back by it.
+    private static let otherPitches = [
+        Semitones(0), Semitones(2), Semitones(2.17 - 0.05), Semitones(0.17),
+    ]
+
+    @Test(arguments: otherPitches)
+    func aTakeIsSilentAtAnotherPitch(now: Semitones) throws {
+        // Arrange
+        let renderer = try Self.renderer(seconds: 2)
+        let pitch = PlayedPitch(keyShift: .up(2), tuningCorrectionSemitones: 0.17)
+        renderer.use(TakeList([Self.take(start: 1_000, count: 2_000, pitch: pitch)]))
+
+        // Act
+        let output = Self.render(renderer, Self.control(transpose: now), blocks: 100)
+
+        // Assert
+        #expect(output.allSatisfy { $0 == 0 })
+    }
+
+    @Test func aTakePlaysAtThePitchItWasRecordedAt() throws {
+        // Arrange: recorded at Key +2, 17 cents toward the tuner
+        let renderer = try Self.renderer(seconds: 2)
+        let pitch = PlayedPitch(keyShift: .up(2), tuningCorrectionSemitones: 0.17)
+        renderer.use(TakeList([Self.take(start: 1_000, count: 2_000, pitch: pitch)]))
+
+        // Act
+        let output = Self.render(
+            renderer, Self.control(transpose: Semitones(pitch.semitones)), blocks: 100)
+
+        // Assert
+        #expect(output.contains { $0 != 0 })
+    }
+
+    @Test func aKeyChangedWhileATakePlaysSilencesIt() throws {
+        // Arrange: a take from the start, recorded as the song is
+        let renderer = try Self.renderer(seconds: 2)
+        renderer.use(TakeList([Self.take(start: 0, count: 40_000)]))
+        _ = Self.render(renderer, Self.control(), blocks: 10)
+
+        // Act: Key up 1
+        let output = Self.render(renderer, Self.control(transpose: Semitones(1)), blocks: 30)
+
+        // Assert: silent once the change lands, a stretcher's delay on
+        #expect(output.suffix(5_000).allSatisfy { $0 == 0 })
     }
 
     @Test func joiningPartWayThroughATakePicksUpWhereTheSongIs() throws {

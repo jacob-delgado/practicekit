@@ -476,7 +476,7 @@ extension PlayerModel {
             RecordingPitch(offset: $0).correction(toTunerAt: tuner).value
         }
         let correction = correctsTuning ? measured ?? 0 : 0
-        player?.transpose = Semitones(Double(keyShift.semitones) + correction)
+        player?.pitch = PlayedPitch(keyShift: keyShift, tuningCorrectionSemitones: correction)
     }
 }
 
