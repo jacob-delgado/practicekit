@@ -6,12 +6,16 @@ extension LibraryProblems {
     /// A failure work throws to be said in words of its own, in place of
     /// the problem the work was attempted as; Try Again redoes the work.
     protocol WordedFailure: Error {
-        /// The sentence, beginning "Still" when it failed `again`.
-        func sentence(again: Bool) -> String
+        /// The sentence, beginning "Still" when it failed `again`; nil to
+        /// say the problem's own.
+        func sentence(again: Bool) -> String?
         /// What to do about it, for the work attempted as `problem`.
         func advice(for problem: Problem) -> String
         /// What to show in Finder: none, to show what the problem names.
         var urls: [URL] { get }
+        /// The drive to free space on, as the advice asks; nil when it
+        /// doesn't.
+        var spaceToFree: LibraryLocation.Disk? { get }
     }
 
     /// Work that saved one thing but couldn't do what goes with it, nor
@@ -30,7 +34,7 @@ extension LibraryProblems {
             self.notDone = notDone
         }
 
-        func sentence(again: Bool) -> String {
+        func sentence(again: Bool) -> String? {
             "Saved \(saved), but \(again ? "still couldn't" : "couldn't") \(notDone)."
         }
 
@@ -54,7 +58,7 @@ extension LibraryProblems {
             self.library = library
         }
 
-        func sentence(again: Bool) -> String {
+        func sentence(again: Bool) -> String? {
             let couldnt = again ? "Still couldn't" : "Couldn't"
             let names = folders.map { "“\($0)”" }
             let kept = "They haven't been deleted, and your practice with them is kept."
@@ -70,8 +74,8 @@ extension LibraryProblems {
         func advice(for problem: Problem) -> String {
             let them = folders.count > 1 ? "them" : "it"
             return "Check that you can open \(them) in Finder. If Finder can't either, select "
-                + "\(them), choose File › Get Info and give yourself Read & Write, then click "
-                + "Try Again."
+                + "\(them), choose File › Get Info, click the lock and give yourself Read & "
+                + "Write, then click Try Again."
         }
 
         /// The folders, to show in Finder.
@@ -121,7 +125,7 @@ extension LibraryProblems {
             self.cause = cause
         }
 
-        func sentence(again: Bool) -> String {
+        func sentence(again: Bool) -> String? {
             let couldnt = again ? "still couldn't" : "couldn't"
             guard let person else { return sentenceOfSomeoneRemoved(couldnt: couldnt) }
             switch cause {
@@ -162,11 +166,9 @@ extension LibraryProblems {
             case .libraryNotReached:
                 return "\(LibraryLocation.checkTheFolder) Then click Try Again. "
                     + Problem.triedAsItOpens
-            case .foldersLeft(let left):
-                let selects = left.count > 1 ? "each folder it selects" : "the folder it selects"
-                return "Click Show in Finder, then for \(selects) and the “takes” folder it's "
-                    + "in, choose File › Get Info, turn Locked off and give yourself Read & "
-                    + "Write. Then click Try Again. \(Problem.triedAsItOpens)"
+            case .foldersLeft:
+                return "\(LibraryProblems.readAndWriteSteps) Then click Try Again. "
+                    + Problem.triedAsItOpens
             }
         }
 
@@ -178,4 +180,8 @@ extension LibraryProblems {
             }
         }
     }
+}
+
+extension LibraryProblems.WordedFailure {
+    var spaceToFree: LibraryLocation.Disk? { nil }
 }

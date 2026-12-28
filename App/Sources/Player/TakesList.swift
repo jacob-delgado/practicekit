@@ -1,8 +1,10 @@
+import AppKit
 import AudioEngine
+import Library
 import SwiftUI
 
 /// The takes recorded along with the song: each heard or not, or deleted.
-/// A take plays at the speed it was recorded at.
+/// A take plays at the speed and Key it was recorded at.
 struct TakesList: View {
     let model: PlayerModel
 
@@ -11,7 +13,14 @@ struct TakesList: View {
             InputProblemView(problem: problem)
         }
         if let problem = model.takeProblem {
-            TintedIconLabel.problem(problem)
+            VStack(alignment: .leading, spacing: 6) {
+                TintedIconLabel.problem(problem.said)
+                if let folder = problem.folder {
+                    Button("Show in Finder") {
+                        NSWorkspace.shared.activateFileViewerSelecting([folder])
+                    }
+                }
+            }
         }
         if model.practicing == nil {
             // Record's refusal, the only take problem then, says so too.
@@ -81,7 +90,7 @@ private struct UnplayableTakeRow: View {
 
 #Preview("Takes: nobody practicing, the people not read, Record pressed") {
     let model = PlayerModel.preview(practicing: nil)
-    model.takeProblem = PlayerModel.nobodyPracticing
+    model.takeProblem = TakeProblem(said: PlayerModel.nobodyPracticing)
     return TakesList(model: model)
         .frame(width: 720)
         .padding()
@@ -112,5 +121,18 @@ private struct UnplayableTakeRow: View {
     model.recordingProblem = .noInput
     return TakesList(model: model)
         .frame(width: 720)
+        .padding()
+}
+
+#Preview("Takes: one that can't be deleted, its folder locked, at the session's width") {
+    let model = PlayerModel.preview()
+    let failure = LibraryProblems.TakeFolderFailure.notAllowed(
+        folder: URL(filePath: "/Music/PracticeKit/Harbor Road/takes", directoryHint: .isDirectory))
+    model.takeProblem = TakeProblem(
+        said: "Couldn't delete the take. "
+            + failure.whatToDo(song: "Harbor Road", then: "try again"),
+        folder: failure.folderToShow)
+    return TakesList(model: model)
+        .frame(width: 260)
         .padding()
 }

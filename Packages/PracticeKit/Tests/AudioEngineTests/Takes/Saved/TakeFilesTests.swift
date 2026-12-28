@@ -1,5 +1,6 @@
 import AudioEngine
 import Foundation
+import Library
 import PracticeVocabulary
 import Testing
 
@@ -243,7 +244,7 @@ struct TakeFilesTests {
         let take = Take(samples: Self.tone, sourceStart: 0, speed: 1)
 
         // Act
-        #expect(throws: TakeFiles.SaveFailure.songFolderGone) {
+        #expect(throws: LibraryProblems.TakeFolderFailure.songFolderGone) {
             try TakeFiles.save(take, recordedBy: Self.sam, in: song, sampleRate: 44_100)
         }
 

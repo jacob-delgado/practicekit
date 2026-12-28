@@ -368,8 +368,8 @@ extension LibraryProblemsTests {
                 == "Couldn't open the folder “Old/Locked” in your library, so any songs in it "
                 + "aren't listed. They haven't been deleted, and your practice with them is "
                 + "kept. Check that you can open it in Finder. If Finder can't either, select "
-                + "it, choose File › Get Info and give yourself Read & Write, then click Try "
-                + "Again.")
+                + "it, choose File › Get Info, click the lock and give yourself Read & Write, "
+                + "then click Try Again.")
         #expect(problems.toShowInFinder == [Self.library.appending(path: "Old/Locked")])
         #expect(problems.canTryAgain)
     }
@@ -469,10 +469,11 @@ extension LibraryProblemsTests {
         #expect(
             problems.message
                 == "Sam is removed, but Sam's recorded takes of “Harbor Road” couldn't be "
-                + "deleted. Those of every other song are deleted. Click Show in Finder, then "
-                + "for the folder it selects and the “takes” folder it's in, choose File › Get "
-                + "Info, turn Locked off and give yourself Read & Write. Then click Try Again. "
-                + "Otherwise, PracticeKit tries again the next time it opens.")
+                + "deleted. Those of every other song are deleted. Click Show in Finder, choose "
+                + "File › Get Info and click the lock. Give yourself Read & Write under Sharing "
+                + "& Permissions, then choose Apply to enclosed items from the menu at the "
+                + "bottom. Then click Try Again. Otherwise, PracticeKit tries again the next "
+                + "time it opens.")
         #expect(problems.toShowInFinder == [theirs])
     }
 
@@ -496,8 +497,8 @@ extension LibraryProblemsTests {
             problems.message?.hasPrefix(
                 "Sam is removed, but Sam's recorded takes of 2 songs, “Old/Night Drive” and "
                     + "“Harbor Road”, still couldn't be deleted. Those of every other song are "
-                    + "deleted. Click Show in Finder, then for each folder it selects and the "
-                    + "“takes” folder it's in,") == true)
+                    + "deleted. Click Show in Finder, choose File › Get Info and click the "
+                    + "lock.") == true)
         #expect(problems.toShowInFinder == left.map(\.folder))
     }
 

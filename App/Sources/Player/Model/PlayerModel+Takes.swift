@@ -24,7 +24,7 @@ extension PlayerModel {
             if !isPlaying, let playInstead { return playInstead() }
             guard practicing != nil else {
                 let refusal = Self.nobodyPracticing
-                takeProblem = refusal
+                takeProblem = TakeProblem(said: refusal)
                 // Said, as the takes it shows with may be out of sight.
                 AccessibilityNotification.Announcement(refusal).post()
                 return
@@ -404,13 +404,27 @@ extension PlayerModel {
     }
 
     /// Says in an alert that the take recorded along with the song `name`
-    /// couldn't be saved, for `error`, its screen gone.
+    /// couldn't be saved, for `error`, its screen gone: with what to do,
+    /// and a button that does the first of it, when there is one.
     private static func sayTakeNotSaved(_ error: any Error, recordedWith name: String) {
+        let failure = error as? LibraryProblems.TakeFolderFailure ?? .other
         let alert = NSAlert()
         alert.messageText = "Couldn't Save the Take"
         alert.informativeText =
-            "The take recorded along with \(name) " + TakeFiles.SaveFailure(error).explanation
-        alert.runModal()
+            "The take recorded along with \(name) couldn't be saved. "
+            + failure.whatToDo(song: name, then: "record it again")
+        alert.addButton(withTitle: "OK")
+        if failure.folderToShow != nil {
+            alert.addButton(withTitle: "Show in Finder")
+        } else if let disk = failure.spaceToFree {
+            alert.addButton(withTitle: FreeUpSpaceButton.title(disk))
+        }
+        guard alert.runModal() == .alertSecondButtonReturn else { return }
+        if let folder = failure.folderToShow {
+            NSWorkspace.shared.activateFileViewerSelecting([folder])
+        } else {
+            FreeUpSpaceButton.open(failure.spaceToFree)
+        }
     }
 
     /// Stops recording at once, the take having ended where the song is,
@@ -438,7 +452,11 @@ extension PlayerModel {
                 if let notKept = Self.notKept(outcome) { throw notKept }
                 takeProblem = nil
             } catch {
-                takeProblem = "The take " + TakeFiles.SaveFailure(error).explanation
+                let failure = error as? LibraryProblems.TakeFolderFailure ?? .other
+                takeProblem = TakeProblem(
+                    said: "The take couldn't be saved. "
+                        + failure.whatToDo(song: song.name, then: "record it again"),
+                    folder: failure.folderToShow)
             }
             loadTakes()
         }
@@ -449,7 +467,9 @@ extension PlayerModel {
     /// song gone to the Trash as it was saved. Nil for a row kept, one
     /// waiting for the journal, which Quit names, and one of someone
     /// removed, whose recordings go with them.
-    private static func notKept(_ outcome: TakeRows.Outcome) -> TakeFiles.SaveFailure? {
+    private static func notKept(
+        _ outcome: TakeRows.Outcome
+    ) -> LibraryProblems.TakeFolderFailure? {
         switch outcome {
         case .kept, .waiting, .recorderRemoved: return nil
         case .songGone: return .songFolderGone

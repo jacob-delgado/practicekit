@@ -66,7 +66,7 @@ extension LibraryProblems {
         return LeavingQuestion.Lost(
             said.joined(separator: " ")
                 + " \(leaving.ifNow), \(Self.whatIsLost(of: unsaved)). "
-                + Problem.whatToDo(after: Failed.cause(sharedBy: unsaved)),
+                + Failed.whatToDo(sharedBy: unsaved),
             ids: Set(unsaved.map(\.id)))
     }
 

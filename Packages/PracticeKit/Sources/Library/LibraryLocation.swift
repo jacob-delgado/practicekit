@@ -103,8 +103,13 @@ public struct LibraryLocation: Equatable, Sendable {
     /// is made, the nearest folder above it; nil when the disk won't say.
     /// It reads the disk, so it runs off the caller's actor.
     @concurrent
-    public func disk() async -> Disk? {
-        var measured = nearestFolder()
+    public func disk() async -> Disk? { Self.disk(of: folder) }
+
+    /// The disk `folder` is on, judged at it or, where it isn't there,
+    /// the nearest folder above it; nil when the disk won't say. It reads
+    /// the disk, so a caller that mustn't wait calls it off its actor.
+    public static func disk(of folder: URL) -> Disk? {
+        var measured = nearestFolder(to: folder)
         measured.removeAllCachedResourceValues()
         let values: URLResourceValues
         do {

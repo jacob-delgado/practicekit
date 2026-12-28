@@ -134,22 +134,8 @@ struct ImportView: View {
         }
     }
 
-    /// Where the space is freed on the library's disk: Storage settings,
-    /// which opens on the startup disk and frees space there alone, or,
-    /// for another disk, which it shows only as a bar under All Volumes…
-    /// and macOS has no public way to open it on, the disk in Finder,
-    /// named, where its files can be put in the Trash. A disk that won't
-    /// say which it is gets Storage settings, as most libraries are on
-    /// the Mac itself.
-    @ViewBuilder
-    private var freeUpSpace: some View {
-        switch model.libraryDisk {
-        case .other(let name, let top):
-            Button("Open “\(name)” in Finder") { NSWorkspace.shared.open(top) }
-        case .startup, nil:
-            Button("Open Storage Settings", action: openStorageSettings)
-        }
-    }
+    /// Where the space is freed on the library's disk.
+    private var freeUpSpace: some View { FreeUpSpaceButton(disk: model.libraryDisk) }
 
     private func openNotificationSettings() {
         if let url = URL(
@@ -159,11 +145,6 @@ struct ImportView: View {
         }
     }
 
-    private func openStorageSettings() {
-        if let url = URL(string: "x-apple.systempreferences:com.apple.settings.Storage") {
-            NSWorkspace.shared.open(url)
-        }
-    }
 }
 
 /// Songs in a preview's queue, waiting their turn.

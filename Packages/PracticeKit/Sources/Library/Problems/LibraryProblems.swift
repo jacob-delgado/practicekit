@@ -76,13 +76,38 @@ public final class LibraryProblems {
             return worded?.advice(for: problem) ?? problem.advice(after: cause)
         }
 
-        /// Why each of `saves` failed, when they failed alike; else
-        /// unknown, for every check.
-        static func cause(sharedBy saves: [Failed]) -> FileWriteFailure {
-            guard let first = saves.first?.cause, saves.allSatisfy({ $0.cause == first }) else {
-                return .other
+        /// What to do, then Try Again, as leaving says it: a take's names
+        /// its folder or drive.
+        var whatToDo: String {
+            (worded as? TakeFolderFailure)?.whatToDo(for: problem)
+                ?? Problem.whatToDo(after: cause)
+        }
+
+        /// The drive to free space on: the one a take filled, or the Mac's
+        /// own, which holds the practice history and the app's settings.
+        var spaceToFree: LibraryLocation.Disk? {
+            guard let worded else { return cause == .diskFull ? .startup : nil }
+            return worded.spaceToFree
+        }
+
+        /// What `saves`, said together, advise: what each does, when they
+        /// advise alike; else every check, for `latest`, the one named.
+        static func advice(sharedBy saves: [Failed], latest: Failed) -> String {
+            let advised = Set(saves.map(\.advice))
+            guard advised.count == 1, let shared = advised.first else {
+                return latest.problem.advice(after: .other)
             }
-            return first
+            return shared
+        }
+
+        /// What to do for each of `saves`, when they ask alike; else every
+        /// check.
+        static func whatToDo(sharedBy saves: [Failed]) -> String {
+            let asked = Set(saves.map(\.whatToDo))
+            guard asked.count == 1, let shared = asked.first else {
+                return Problem.whatToDo(after: .other)
+            }
+            return shared
         }
 
         /// Whether its work went through the journal: a read of it, or work
@@ -103,9 +128,9 @@ public final class LibraryProblems {
         /// Whether it is a save that failed, which Try Again makes.
         var isFailedSave: Bool { problem.kind == .notSaved && !isRefused }
 
-        /// Whether it is a save that failed, and nothing more: none of it
-        /// saved, no folder named.
-        var isPlainSave: Bool { isFailedSave && worded == nil }
+        /// Whether it is a save that failed, said as what it saves: none of
+        /// it saved, and no folder named in place of it.
+        var isPlainSave: Bool { isFailedSave && worded?.sentence(again: isAgain) == nil }
 
         /// Whether it is work the library or a song does again, unasked,
         /// as it next opens: nothing the person did.
@@ -198,8 +223,7 @@ public final class LibraryProblems {
         }
         // Every save Try Again makes, as Quit names them.
         let saves = said.filter(\.isPlainSave)
-        return sentence(naming: saves) + " "
-            + latest.problem.advice(after: Failed.cause(sharedBy: saves))
+        return sentence(naming: saves) + " " + Failed.advice(sharedBy: saves, latest: latest)
     }
 
     /// Failed `saves` in a sentence, beginning "Still" when each failed
@@ -217,6 +241,19 @@ public final class LibraryProblems {
     public var toShowInFinder: [URL] {
         guard let latest = named else { return told.flatMap(\.urls) }
         return latest.worded?.urls ?? []
+    }
+
+    /// The drive to free space on, as what's said asks: one a take
+    /// couldn't be saved on, or the Mac, for work kept there that filled
+    /// it; nil otherwise.
+    public var spaceToFree: LibraryLocation.Disk? {
+        guard let latest = named, !latest.isRefused else { return nil }
+        // Saves said together free one drive only when each filled it.
+        let saves = latest.isPlainSave ? said.filter(\.isPlainSave) : [latest]
+        guard let disk = latest.spaceToFree, saves.allSatisfy({ $0.spaceToFree == disk }) else {
+            return nil
+        }
+        return disk
     }
 
     /// Whether the notice offers Try Again: what it names can be done

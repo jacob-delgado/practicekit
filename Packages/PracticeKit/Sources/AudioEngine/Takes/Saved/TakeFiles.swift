@@ -111,77 +111,57 @@ public enum TakeFiles {
                 id: row.id))
     }
 
-    /// Why a take wasn't saved: its song's folder, or the library, gone,
-    /// as its save throws, or the disk's reason, read from what it threw.
-    public enum SaveFailure: Error, Equatable {
-        /// The song's folder is gone: moved to the Trash, or elsewhere in
-        /// Finder. A take is never saved into a folder made again for it,
-        /// which would hold nothing else of the song.
-        case songFolderGone
-        /// The library's folder of songs is gone with it: its drive
-        /// disconnected, or the library moved in Finder.
-        case libraryGone
-        /// The disk is full.
-        case diskFull
-        /// A folder it's saved in can't be changed: locked, without
-        /// permission, or on a read-only drive.
-        case notAllowed
-        /// Anything else.
-        case unexpected
-
-        /// Why a take's save that threw `error` failed.
-        public init(_ error: any Error) {
-            if let failure = error as? SaveFailure {
-                self = failure
-                return
-            }
-            self =
-                switch FileWriteFailure(error) {
-                case .diskFull: .diskFull
-                case .notAllowed: .notAllowed
-                case .other: .unexpected
-                }
-        }
-
-        /// Why the take wasn't saved and what to do, ending a sentence
-        /// that names it: "couldn't be saved: the song's folder is gone…".
-        public var explanation: String {
-            switch self {
-            case .songFolderGone:
-                "couldn't be saved: the song's folder is gone, moved in Finder or to the Trash. "
-                    + "Put the folder back in your library to record along with it again."
-            case .libraryGone:
-                "couldn't be saved: your library's folder can't be found, as its drive is "
-                    + "disconnected or the folder was moved. Connect the drive, or put the "
-                    + "folder back, then record it again."
-            case .diskFull:
-                "couldn't be saved: your Mac is out of space. Free up some space, then record "
-                    + "it again."
-            case .notAllowed:
-                "couldn't be saved, as your library's folder, or a folder in it, can't be "
-                    + "changed: it's locked, you can't write to it, or its drive is read-only. "
-                    + "Check with File › Get Info in Finder, then record it again."
-            case .unexpected:
-                "couldn't be saved. Check that your Mac has free space and your library's "
-                    + "drive is connected, then record it again."
-            }
+    /// Why the take's files in the song's folder `songFolder` failed,
+    /// from what they threw: a full drive is the song's, and a folder
+    /// that can't be changed is its takes folder, which holds each
+    /// person's, or the song's own before it has one.
+    package static func failure(
+        of error: any Error, in songFolder: URL
+    )
+        -> LibraryProblems.TakeFolderFailure
+    {
+        if let failure = error as? LibraryProblems.TakeFolderFailure { return failure }
+        switch FileWriteFailure(error) {
+        case .diskFull:
+            // Unknown: taken to be the Mac's own, where most libraries are.
+            return .diskFull(LibraryLocation.disk(of: songFolder) ?? .startup)
+        case .notAllowed:
+            let takes = takesFolder(of: songFolder)
+            let made = FileManager.default.fileExists(atPath: takes.path(percentEncoded: false))
+            return .notAllowed(folder: made ? takes : songFolder)
+        case .other:
+            return .other
         }
     }
 
     /// Saves the sound of `take` (at `sampleRate`) as the person
     /// `person`'s, recorded at `recordedAt` (as it stopped, though saved
     /// after), and dated so; returns its row for the journal to keep,
-    /// heard. Saved again, it replaces itself. Throws
-    /// ``SaveFailure/songFolderGone`` when the song's folder is gone, and
-    /// ``SaveFailure/libraryGone`` when the library's songs went with it.
+    /// heard. Saved again, it replaces itself. Throws why it failed
+    /// (``LibraryProblems/TakeFolderFailure``): `songFolderGone` when the
+    /// song's folder is gone, and `libraryGone` when the library's songs
+    /// went with it.
     public static func save(
         _ take: Take, recordedBy person: UUID, at recordedAt: Date = .now, in songFolder: URL,
+        sampleRate: Double
+    ) throws -> TakeFacts {
+        do {
+            return try write(
+                take, recordedBy: person, at: recordedAt, in: songFolder, sampleRate: sampleRate)
+        } catch {
+            throw failure(of: error, in: songFolder)
+        }
+    }
+
+    /// Writes the sound of `take` and returns its row, as ``save(_:recordedBy:at:in:sampleRate:)``.
+    private static func write(
+        _ take: Take, recordedBy person: UUID, at recordedAt: Date, in songFolder: URL,
         sampleRate: Double
     ) throws -> TakeFacts {
         let folder = folder(recordedBy: person, in: songFolder)
         do {
             try makeFolder(takesFolder(of: songFolder))
-        } catch SaveFailure.songFolderGone {
+        } catch LibraryProblems.TakeFolderFailure.songFolderGone {
             throw whyGone(songFolder)
         }
         try makeFolder(folder)
@@ -200,9 +180,14 @@ public enum TakeFiles {
     /// Deletes the sound of the person `person`'s take `id`, before its row
     /// goes: one whose sound can't be removed stays listed, rather than its
     /// sound staying on the disk where no one can see it. A sound gone
-    /// already counts as deleted.
+    /// already counts as deleted. Throws why it failed
+    /// (``LibraryProblems/TakeFolderFailure``).
     public static func delete(_ id: UUID, recordedBy person: UUID, in songFolder: URL) throws {
-        try deleteSound(at: sound(of: id, in: folder(recordedBy: person, in: songFolder)))
+        do {
+            try deleteSound(at: sound(of: id, in: folder(recordedBy: person, in: songFolder)))
+        } catch {
+            throw failure(of: error, in: songFolder)
+        }
     }
 
     /// Deletes the take's sound at `file`; one gone already counts as
@@ -218,7 +203,7 @@ public enum TakeFiles {
     /// Why the song's folder `songFolder` is gone: alone, or with the
     /// library's folder of songs it was in, as a drive disconnected takes
     /// them.
-    private static func whyGone(_ songFolder: URL) -> SaveFailure {
+    private static func whyGone(_ songFolder: URL) -> LibraryProblems.TakeFolderFailure {
         let songs = songFolder.deletingLastPathComponent().path(percentEncoded: false)
         return FileManager.default.fileExists(atPath: songs) ? .songFolderGone : .libraryGone
     }
@@ -227,14 +212,14 @@ public enum TakeFiles {
     /// in: there's no moment between a look at the song's folder and the
     /// making of its takes folder in which it could go and be made again,
     /// to hold a take and nothing else of the song. Throws
-    /// ``SaveFailure/songFolderGone`` when the folder it is in is gone.
+    /// `songFolderGone` when the folder it is in is gone.
     private static func makeFolder(_ url: URL) throws {
         do {
             try FileManager.default.createDirectory(at: url, withIntermediateDirectories: false)
         } catch let error as CocoaError where error.code == .fileWriteFileExists {
             // There already: the song's takes were saved here before.
         } catch let error as CocoaError where error.code == .fileNoSuchFile {
-            throw SaveFailure.songFolderGone
+            throw LibraryProblems.TakeFolderFailure.songFolderGone
         }
     }
 
