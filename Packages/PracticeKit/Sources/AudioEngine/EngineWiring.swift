@@ -18,7 +18,8 @@ extension AVAudioEngine {
 
 /// The guitar's samples in one block, read as an ``InputChannel`` says:
 /// one input's, or a stereo pair's two folded to one, their average, as a
-/// mono amp hears them. It points into the block and copies nothing, so a
+/// mono amp hears them; their level is the louder side's (``peak()``). It
+/// points into the block and copies nothing, so a
 /// render or input thread may read through it, while the block lasts.
 struct HeardInput {
     private let first: UnsafePointer<Float>
@@ -42,6 +43,19 @@ struct HeardInput {
         let index = frame * stride
         guard let second else { return first[index] }
         return (first[index] + second[index]) / 2
+    }
+
+    /// The loudest sample of either side, not of the fold: a pair's side
+    /// near full scale clips the interface however quiet the other is,
+    /// which the fold would halve.
+    func peak() -> Float {
+        var peak: Float = 0
+        for frame in 0..<frames {
+            let index = frame * stride
+            peak = max(peak, abs(first[index]))
+            if let second { peak = max(peak, abs(second[index])) }
+        }
+        return peak
     }
 }
 

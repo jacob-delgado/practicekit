@@ -335,7 +335,10 @@ it, which connects the rig anew, at once while it plays). A reader of
 the first channel alone hears nothing from a guitar in an interface's
 input 2. Each reads a block through `HeardInput`, which folds a pair to
 one, their average, as a mono amp hears them, and copies nothing, so the
-input thread's readers use it too. The rig plays one input centered, as
+input thread's readers use it too. The rig's meter alone reads a pair's
+louder side (`HeardInput.peak()`), not the fold: one side near full
+scale clips the interface however quiet the other is, and the fold
+would halve it. The rig plays one input centered, as
 a guitar amp is mono (`RigChain.Route`): `RigChain`'s first node, an
 `AUConverter`, maps it to one channel, the units are mono up to the
 room, and the room plays it centered (the converter won't map one
