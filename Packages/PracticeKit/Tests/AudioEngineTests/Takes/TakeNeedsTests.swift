@@ -138,36 +138,41 @@ struct TakeNeedsTests {
         #expect(needs == .tuningAsMeasured)
     }
 
-    @Test(arguments: [
+    /// Each need, and what a held-out take's line says of it.
+    private static let saidOfEachNeed: [(TakeNeeds, String)] = [
         (
             TakeNeeds.speedAndKey(speed: 1, keyShift: .none),
-            "Plays along at full speed and the original Key, as it was recorded."
+            "Silent now: it plays along only at full speed and the original Key, as it was "
+                + "recorded."
         ),
         (
             TakeNeeds.speedAndKey(speed: 0.75, keyShift: .up(2)),
-            "Plays along at 75% and Key up 2 frets (B minor), as it was recorded."
+            "Silent now: it plays along only at 75% and Key up 2 frets (B minor), as it was "
+                + "recorded."
         ),
-        (TakeNeeds.matchYourTunerOff, "Plays along with Match Your Tuner off."),
+        (TakeNeeds.matchYourTunerOff, "Silent now: it plays along only with Match Your Tuner off."),
         (
             TakeNeeds.matchYourTunerOn(tuner: nil),
-            "Plays along with Match Your Tuner on, as it was recorded."
+            "Silent now: it plays along only with Match Your Tuner on, as it was recorded."
         ),
         (
             TakeNeeds.matchYourTunerOn(tuner: PitchOfA(hertz: 436)),
-            "Plays along with Match Your Tuner on and your tuner at A\u{00A0}=\u{00A0}436\u{00A0}Hz "
-                + "(Settings › Advanced), as it was recorded."
+            "Silent now: it plays along only with Match Your Tuner on and your tuner at "
+                + "A\u{00A0}=\u{00A0}436\u{00A0}Hz (Settings › Advanced), as it was recorded."
         ),
         (
             TakeNeeds.tuner(PitchOfA(hertz: 442)),
-            "Plays along with your tuner at A\u{00A0}=\u{00A0}442\u{00A0}Hz (Settings › Advanced), "
-                + "as it was recorded."
+            "Silent now: it plays along only with your tuner at A\u{00A0}=\u{00A0}442\u{00A0}Hz "
+                + "(Settings › Advanced), as it was recorded."
         ),
         (
             TakeNeeds.tuningAsMeasured,
             "Doesn't play along: the song was imported again since, and its recording is "
                 + "tuned apart from the one it was recorded with."
         ),
-    ])
+    ]
+
+    @Test(arguments: saidOfEachNeed)
     func eachNeedIsSaid(needs: TakeNeeds, words: String) {
         // Arrange: a song recorded in A minor
         let aMinor = ModalScale(home: PitchClass(9), mode: .aeolian)

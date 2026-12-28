@@ -711,14 +711,17 @@ Two strips stay visible on every screen, and the bar holds the click:
   3 cents a tuner calls in tune (#363). Its
   line says the speed and Key ("Take 2, from 0:12 at 75%, Key up 2
   frets (B minor)"), the key heard named as the Key control names it,
-  and a take the player holds out says under its line what the song
-  must play at for it, from the one rule the player plays takes by:
-  "Plays along at full speed and the original Key, as it was
-  recorded.", "Plays along with Match Your Tuner off.", "Plays along
-  with Match Your Tuner on, as it was recorded." or "Plays along with
-  your tuner at A = 442 Hz (Settings › Advanced), as it was recorded.",
-  the tuner's A worked out from the take's pull and the recording's
-  measure. Only they see
+  and a take the player holds out says under its line that it is
+  silent, then what the song must play at for it, from the one rule
+  the player plays takes by: "Silent now: it plays along only at full
+  speed and the original Key, as it was recorded.", "Silent now: it
+  plays along only with Match Your Tuner off.", "Silent now: it plays
+  along only with Match Your Tuner on, as it was recorded." or "Silent
+  now: it plays along only with your tuner at A = 442 Hz (Settings ›
+  Advanced), as it was recorded.", the tuner's A worked out from the
+  take's pull and the recording's measure. The state comes first, as
+  the take's box stays checked: a line that began "Plays along" read
+  as the take playing. Only they see
   it in the song's list, play it along, turn it off or delete it, and
   only their report offers to send it; a song others recorded takes of
   says "Takes others recorded show when they're practicing, or in a

@@ -66,9 +66,10 @@ public enum TakeNeeds: Equatable, Sendable {
     /// and measured too far apart for any tuner's A to make up.
     case tuningAsMeasured
 
-    /// What a take's line says it plays along at, the Key named in the
-    /// song's recorded key `key` where it's known: "Plays along at full
-    /// speed and the original Key, as it was recorded."
+    /// What a take's line says of it held out, silent, and what it plays
+    /// along at, the Key named in the song's recorded key `key` where
+    /// it's known: "Silent now: it plays along only at full speed and the
+    /// original Key, as it was recorded."
     public func said(recordedIn key: ModalScale?) -> String {
         switch self {
         case .speedAndKey(let speed, let keyShift):
@@ -77,21 +78,25 @@ public enum TakeNeeds: Equatable, Sendable {
             let keySaid =
                 keyShift == .none
                 ? "the original Key" : "Key \(keyShift.saidAsMoved(recorded: key))"
-            return "Plays along at \(paceSaid) and \(keySaid), as it was recorded."
+            return "\(Self.silentNow) at \(paceSaid) and \(keySaid), as it was recorded."
         case .matchYourTunerOff:
-            return "Plays along with Match Your Tuner off."
+            return "\(Self.silentNow) with Match Your Tuner off."
         case .matchYourTunerOn(nil):
-            return "Plays along with Match Your Tuner on, as it was recorded."
+            return "\(Self.silentNow) with Match Your Tuner on, as it was recorded."
         case .matchYourTunerOn(let tuner?):
-            return "Plays along with Match Your Tuner on and \(Self.yourTuner(at: tuner)), "
+            return "\(Self.silentNow) with Match Your Tuner on and \(Self.yourTuner(at: tuner)), "
                 + "as it was recorded."
         case .tuner(let tuner):
-            return "Plays along with \(Self.yourTuner(at: tuner)), as it was recorded."
+            return "\(Self.silentNow) with \(Self.yourTuner(at: tuner)), as it was recorded."
         case .tuningAsMeasured:
             return "Doesn't play along: the song was imported again since, and its recording "
                 + "is tuned apart from the one it was recorded with."
         }
     }
+
+    /// How a held-out take's line begins: the state first, so a take
+    /// checked to play along never reads as playing.
+    private static let silentNow = "Silent now: it plays along only"
 
     /// "your tuner at A = 442 Hz (Settings › Advanced)", the pitch held
     /// together on a line, as ``Library/RecordingPitch/a440`` is.
