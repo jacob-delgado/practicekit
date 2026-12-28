@@ -440,6 +440,11 @@ recorded, never listed, played, changed or sent for anyone else.
   (`RigLooperTests`). A rig plays on an engine in manual rendering mode
   (`RigPlayer(engine:)`, a `package` seam), which opens no device: it
   connects, starts and stops as on the Mac's devices (`RigPlayerTests`).
+  The song's player and the metronome take an engine the same way
+  (`PracticePlayer(stems:engine:)`, `MetronomePlayer(engine:)`), so a
+  test stops it as a change of sound device does, and checks that what
+  the last block published no longer counts in (`PracticePlayerTests`,
+  `MetronomePlayerTests`).
   A take's receiver is handed a block on a thread of the test's own, as
   the input thread would, and what it recorded is read back
   (`TakeRecorder(engine:)`, `TakeInputThreadTests`); the receiver's
