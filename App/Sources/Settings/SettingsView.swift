@@ -159,7 +159,7 @@ private func settingsPreview() -> some View {
         trash: .preview, problems: library.problems, pedals: PedalsModel.preview(ControllerMap()),
         updates: AppUpdates(enabled: false)
     )
-    .environment(MacInput(fixed: .init(name: "MacBook Pro Microphone", inputCount: 1)))
+    .environment(MacInput.theMacsMicrophone)
 }
 
 #Preview("General") {
