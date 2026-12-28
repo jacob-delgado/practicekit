@@ -8,17 +8,22 @@ import Foundation
 /// Two launches can run at once, as two runs of the UI tests did on
 /// 2026-12-24, when each launch's sweep deleted the other's journal while
 /// it was open. So a launch holds a lock in the first folder it makes
-/// there (``hold(in:)``) for as long as it runs, and a sweep keeps that
-/// folder and everything made since. A crash or Quit lets the lock go
-/// with the process.
+/// there (``hold(in:for:)``) for as long as it runs, and a sweep keeps
+/// that folder and everything made since. A crash or Quit lets the lock
+/// go with the process.
 ///
 /// A test's relaunch goes on with the folder the launch before it made,
 /// but the test ends that launch before opening the app again, so for the
 /// seconds the relaunch takes to start nothing holds the lock. So a hold
 /// touches its lock as it is held and every few seconds after, and a lock
-/// touched within the last twenty seconds counts as a running launch's:
-/// the folder is kept between a launch and its relaunch, and an ended
-/// launch's is swept twenty seconds after it ended.
+/// another run's launch touched within the last twenty seconds counts as
+/// a running launch's: the folder is kept between a launch and its
+/// relaunch, and an ended launch's is swept twenty seconds after it ended.
+/// A run's own launches go one at a time (``Run``), so as one sweeps, none
+/// of the others is between its quit and its relaunch: each lock says
+/// whose run it is, and one of the sweeping launch's own run, let go, is
+/// swept at once. So a run ends with its last launch's items alone, not
+/// those of every launch in its last twenty seconds.
 public struct LaunchLeftovers: Sendable {
     /// The folder the launches share.
     private let folder: URL
@@ -33,15 +38,27 @@ public struct LaunchLeftovers: Sendable {
     }
 
     /// The name of the file in a launch's folder it holds a lock on while
-    /// it runs (``hold(in:)``): hidden, as the folder may be a library.
+    /// it runs (``hold(in:for:)``): hidden, as the folder may be a library.
     public static let lockFileName = ".launch.lock"
 
-    /// How long after it was last touched a lock no one holds counts as
-    /// a running launch's: a launch between its quit and its relaunch.
-    /// It covers a touch's interval and a loaded runner's relaunch, which
-    /// holds the lock seconds after it is opened, and no more: the last
-    /// launches of a run, kept this long, are its leftovers as it ends,
-    /// a few at most (`scripts/check-ui-test-leftovers.sh`).
+    /// A run of launches, one after another and never two at once, as a
+    /// run of the UI tests launches the app for one test at a time, and
+    /// again within a test for its relaunch. As one of its launches
+    /// sweeps, the run's others have ended, each relaunch come and gone.
+    public struct Run: Sendable, Equatable {
+        /// The token every launch of the run is given.
+        public let token: String
+
+        /// The run whose launches are given `token`.
+        public init(token: String) {
+            self.token = token
+        }
+    }
+
+    /// How long after it was last touched a lock another run's launch let
+    /// go counts as a running launch's: a launch between its quit and its
+    /// relaunch. It covers a touch's interval and a loaded runner's
+    /// relaunch, which holds the lock seconds after it is opened.
     private static let freshFor: TimeInterval = 20
 
     /// How often a hold touches its lock while held.
@@ -84,8 +101,8 @@ public struct LaunchLeftovers: Sendable {
         _ = utimes(lock, nil)
     }
 
-    /// Why a lock couldn't be held: its file couldn't be made, or the
-    /// disk can't lock, by the system's error number.
+    /// Why a lock couldn't be held: its file couldn't be made or written,
+    /// or the disk can't lock, by the system's error number.
     public struct Failure: Error, CustomStringConvertible {
         /// The lock's file.
         public let lock: String
@@ -98,27 +115,30 @@ public struct LaunchLeftovers: Sendable {
         }
     }
 
-    /// Holds a lock in `item`, the first folder this launch made in the
-    /// shared folder, or one it goes on with from the launch before, and
-    /// keeps it touched while held. A sweep looks at the lock by taking it
-    /// alone for a moment (``sweep(launchedAt:)``), so the hold, which
-    /// shares it, waits for the look to end, never going on without it;
-    /// it throws only where the lock's file can't be made or the disk
-    /// can't lock.
-    public static func hold(in item: URL) throws -> Hold {
-        try hold(in: item, touchingEvery: touchEvery)
+    /// Holds a lock in `item`, the first folder this launch of `run` made
+    /// in the shared folder, or one it goes on with from the launch
+    /// before, writes `run` in it, and keeps it touched while held. A
+    /// sweep looks at the lock by taking it alone for a moment
+    /// (``sweep(launchedAt:in:)``), so the hold, which shares it, waits
+    /// for the look to end, never going on without it; it throws only
+    /// where the lock's file can't be made or written, or the disk can't
+    /// lock.
+    public static func hold(in item: URL, for run: Run) throws -> Hold {
+        try hold(in: item, for: run, touchingEvery: touchEvery)
     }
 
-    /// Holds a lock in `item` as ``hold(in:)`` does, touching it every
+    /// Holds a lock in `item` as ``hold(in:for:)`` does, touching it every
     /// `interval`: a test's seam, to see the touches in a moment.
-    package static func hold(in item: URL, touchingEvery interval: Duration) throws -> Hold {
+    package static func hold(
+        in item: URL, for run: Run, touchingEvery interval: Duration
+    ) throws -> Hold {
         let lock = item.appending(path: lockFileName).path(percentEncoded: false)
-        let descriptor = open(lock, O_RDONLY | O_CREAT | O_CLOEXEC | O_NOFOLLOW, 0o644)
+        let descriptor = open(lock, O_RDWR | O_CREAT | O_CLOEXEC | O_NOFOLLOW, 0o644)
         guard descriptor >= 0 else { throw Failure(lock: lock, errorNumber: errno) }
         var locked = flock(descriptor, LOCK_SH)
         // A signal can end the wait before the look does; wait again.
         while locked != 0, errno == EINTR { locked = flock(descriptor, LOCK_SH) }
-        guard locked == 0 else {
+        guard locked == 0, record(run, in: descriptor) else {
             let failure = Failure(lock: lock, errorNumber: errno)
             close(descriptor)
             throw failure
@@ -126,16 +146,29 @@ public struct LaunchLeftovers: Sendable {
         return Hold(descriptor: descriptor, lock: lock, touchingEvery: interval)
     }
 
+    /// Writes `run` in the lock open on `descriptor`, in place of what was
+    /// there, for a sweep that finds the lock let go (``run(of:)``);
+    /// whether it was written whole.
+    private static func record(_ run: Run, in descriptor: Int32) -> Bool {
+        let token = Array(run.token.utf8)
+        guard ftruncate(descriptor, 0) == 0 else { return false }
+        let written = token.withUnsafeBytes { bytes in
+            pwrite(descriptor, bytes.baseAddress, bytes.count, 0)
+        }
+        return written == token.count
+    }
+
     /// Removes what launches that ended left: every item made before
-    /// `launched`, when this launch began, and before every launch still
-    /// running began, which holds the lock in its folder or touched it
-    /// within the last twenty seconds. A folder locked against changes is
-    /// opened up first. An item that can't be read or removed stays, for
-    /// a later launch's sweep.
-    public func sweep(launchedAt launched: Date) {
+    /// `launched`, when this launch of `run` began, and before every
+    /// launch still running began: one that holds the lock in its folder,
+    /// or another run's that touched it within the last twenty seconds,
+    /// between its quit and its relaunch. A folder locked against changes
+    /// is opened up first. An item that can't be read or removed stays,
+    /// for a later launch's sweep.
+    public func sweep(launchedAt launched: Date, in run: Run) {
         let items = items()
         var running: [URL: Date] = [:]
-        for item in items { running[item] = Self.runningSince(item) }
+        for item in items { running[item] = Self.runningSince(item, sweptIn: run) }
         let keptSince = running.values.reduce(launched, min)
         for item in items where running[item] == nil {
             guard let modified = Self.modified(item), modified < keptSince else { continue }
@@ -144,18 +177,39 @@ public struct LaunchLeftovers: Sendable {
     }
 
     /// When the launch whose lock is in `item` began, if it still runs,
-    /// holding its lock or between its quit and its relaunch: as its lock
-    /// was made. Everything it wrote came after.
-    private static func runningSince(_ item: URL) -> Date? {
+    /// holding its lock or between its quit and its relaunch, as a sweep
+    /// by a launch of `run` sees it: as its lock was made. Everything it
+    /// wrote came after.
+    private static func runningSince(_ item: URL, sweptIn run: Run) -> Date? {
         let lock = item.appending(path: lockFileName)
         let descriptor = open(
             lock.path(percentEncoded: false), O_RDONLY | O_CLOEXEC | O_NOFOLLOW)
         guard descriptor >= 0 else { return nil }
         defer { close(descriptor) }
         let isHeld = flock(descriptor, LOCK_EX | LOCK_NB) != 0 && errno == EWOULDBLOCK
-        guard isHeld || isFresh(lock) else { return nil }
+        guard isHeld || mayBeRelaunched(lock, sweptIn: run) else { return nil }
         // Running, but undated: keep everything rather than guess.
         return made(lock) ?? .distantPast
+    }
+
+    /// Whether the launch whose lock, let go, is `lock` may be between its
+    /// quit and its relaunch: another run's, touched within the last
+    /// ``freshFor``. One of `run`'s own has ended, as `run`'s launches go
+    /// one at a time: its relaunch, if it had one, came before the launch
+    /// that sweeps. A lock that names no run, as one just made names none
+    /// until its hold writes it, counts as another run's.
+    private static func mayBeRelaunched(_ lock: URL, sweptIn run: Run) -> Bool {
+        isFresh(lock) && Self.run(of: lock) != run
+    }
+
+    /// The run whose launch holds or held `lock`, as the hold wrote it;
+    /// nil where it can't be read.
+    private static func run(of lock: URL) -> Run? {
+        do {
+            return Run(token: try String(contentsOf: lock, encoding: .utf8))
+        } catch {
+            return nil
+        }
     }
 
     /// Whether `lock` was touched within the last ``freshFor``.
