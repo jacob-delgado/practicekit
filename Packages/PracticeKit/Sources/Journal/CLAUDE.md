@@ -141,8 +141,8 @@ maps the rest.
   `journal.version` (`Store/VersionFile.swift`), so a newer journal is
   refused before anything else of it is touched, then the store's files
   checked, then a read-only open, which SwiftData refuses rather than
-  migrate before 1.0, and only then the open that saves. Of this version, the
-  read-only open decides, not the fingerprint, which is SwiftData's
+  migrate before 1.0, and only then the open that saves. Of this
+  version, the read-only open decides, not the fingerprint, which is SwiftData's
   description of the schema on this Mac: one it reads as it is opens,
   and its version file is put right. Each refusal is a
   `Journal.OpenFailure` the app says in a sentence; one that stands in
@@ -152,8 +152,7 @@ maps the rest.
 - **A journal is set aside, never deleted** (`Store/SetAside.swift`):
   by Start Over (`Journal.startingNew(in:)`), or, before 1.0, as an open
   finds an earlier version, or another shape SwiftData can't read as it
-  is. Two
-  renames, the folder's name the marker of how far it got, so every
+  is. Two renames, the folder's name the marker of how far it got, so every
   folder open first finishes a setting aside a launch cut short; what is removed is only
   what an open began in a folder without a version file. Tests:
   `SettingAsideTests`, and `FullDiskTests` for a new journal with no

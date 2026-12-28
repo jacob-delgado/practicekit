@@ -220,9 +220,9 @@ extension SessionStep {
         return .atMost(secondsSpent)
     }
 
-    /// Whether its session was stopped or quit on it (``PracticeSession/
-    /// wasStoppedOrQuit``), which leaves the step as the session ends,
-    /// unpaced.
+    /// Whether its session was stopped or quit on it
+    /// (``PracticeSession/wasStoppedOrQuit``), which leaves the step as
+    /// the session ends, unpaced.
     var wasCutShortByAStopOrQuit: Bool {
         guard session.wasStoppedOrQuit, actualSeconds == nil, startedAt != nil else {
             return false
