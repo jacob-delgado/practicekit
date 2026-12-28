@@ -117,7 +117,9 @@ final class JournalHost {
     func showInFinder(_ notice: StartedFreshNotices.Notice) {
         let shown =
             switch notice {
-            case .newShape(let setAside): setAside
+            // The library's folder, where the earlier takes are, to listen
+            // to, not the history set aside, which only PracticeKit reads.
+            case .newShape: OpenLibrary.current().location.folder
             case .keptInLibrary(let library): library
             }
         NSWorkspace.shared.activateFileViewerSelecting([shown])

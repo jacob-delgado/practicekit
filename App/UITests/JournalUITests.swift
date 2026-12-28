@@ -270,12 +270,12 @@ final class JournalUITests: UITestCase {
         XCTAssertTrue(notice.appears(within: 10), "the launch says a new journal started")
         XCTAssertTrue(
             Self.text(
-                "This version can't read your earlier practice history, "
-                    + Self.startsAgain + "The earlier history stays on this Mac and its takes "
-                    + "stay in the library folder they were recorded in, but PracticeKit can't "
-                    + "show them again. Click Add Again at the bottom of the window to list your "
-                    + "songs. "
-                    + Self.addPeople,
+                "This version keeps your practice in a new way, so PracticeKit started a new "
+                    + "practice history today. " + Self.startsAgain + "Your earlier history is "
+                    + "kept, set aside on this Mac, and your earlier takes stay in your library's "
+                    + "folder: click Show in Finder and open Songs, a song's folder, then takes and "
+                    + "the folder in it. Select a take and press Space to listen. Click Add Again "
+                    + "at the bottom of the window to list your songs. " + Self.addPeople,
                 in: app
             )
             .exists, "it says why, all that starts again, and what to do")
@@ -318,9 +318,9 @@ final class JournalUITests: UITestCase {
             Self.text(
                 "This library holds a practice history from an earlier version, which this "
                     + "version can't read: the people who practiced with it, their streaks, "
-                    + "goals, progress and recorded takes, its setlists, and its songs' "
-                    + "sections, chords and lyrics, and any key, tempo, tuning or capo set for "
-                    + "them. That history and its takes stay in this library's folder, but "
+                    + "goals, progress and recorded takes, its setlists, its songs' sections, "
+                    + "chords, lyrics, key, tempo, tuning and capo, and each person's setup of "
+                    + "each song. That history and its takes stay in this library's folder, but "
                     + "PracticeKit can't show them. To practice its songs, import their "
                     + "original song files: click Import Songs. Anyone who practiced with it "
                     + "can be added, if they aren't already: click the name at the top of the "
@@ -337,10 +337,10 @@ final class JournalUITests: UITestCase {
 
     /// What the change of shape's notice says starts again.
     private static let startsAgain =
-        "so PracticeKit started a new practice history today: the people who practice here, "
-        + "their streaks, goals, progress and recorded takes, your setlists, and your songs' "
-        + "sections, chords and lyrics, and any key, tempo, tuning or capo you set, all start "
-        + "again. "
+        "Everything starts again: the people who practice here, with their streaks, goals, "
+        + "progress and takes; your setlists; each song's sections, chords, lyrics, key, tempo, "
+        + "tuning and capo; and each person's setup of it: mix, speed and Key, chord shapes, "
+        + "rigs and tab part. "
 
     /// How the change of shape's notice says people come back.
     private static let addPeople =
