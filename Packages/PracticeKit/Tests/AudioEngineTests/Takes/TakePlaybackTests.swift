@@ -151,8 +151,9 @@ struct TakePlaybackTests {
     }
 
     /// The song's pitch now, against a take's recorded at Key +2, 17
-    /// cents toward the tuner: in another Key, the correction off, or
-    /// the Key moved back by it.
+    /// cents toward the tuner: in another Key, 5 cents apart (past what
+    /// a tuner calls in tune), the correction off, or the Key moved back
+    /// by it.
     private static let otherPitches = [
         Semitones(0), Semitones(2), Semitones(2.17 - 0.05), Semitones(0.17),
     ]
@@ -180,6 +181,22 @@ struct TakePlaybackTests {
         // Act
         let output = Self.render(
             renderer, Self.control(transpose: Semitones(pitch.semitones)), blocks: 100)
+
+        // Assert
+        #expect(output.contains { $0 != 0 })
+    }
+
+    @Test func aTakePlaysWithinWhatATunerCallsInTuneOfItsPitch() throws {
+        // Arrange: recorded at Key +2, 17 cents toward the tuner; the song
+        // measured again a cent apart, as Import Again of another copy
+        // of the same recording may measure it
+        let renderer = try Self.renderer(seconds: 2)
+        let pitch = PlayedPitch(keyShift: .up(2), tuningCorrectionSemitones: 0.17)
+        renderer.use(TakeList([Self.take(start: 1_000, count: 2_000, pitch: pitch)]))
+
+        // Act
+        let output = Self.render(
+            renderer, Self.control(transpose: Semitones(pitch.semitones + 0.01)), blocks: 100)
 
         // Assert
         #expect(output.contains { $0 != 0 })

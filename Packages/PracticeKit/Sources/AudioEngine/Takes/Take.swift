@@ -2,6 +2,7 @@
 import Audio
 import Foundation
 import PracticeVocabulary
+import Theory
 
 /// A recording of the person playing along: mono samples at the song's
 /// rate, placed by the song frame its first sample answers, and the speed
@@ -92,9 +93,13 @@ public final class Take: Sendable, Identifiable {
 
     /// Whether the take plays along with the song at `speed`, moved
     /// `transpose`: a take is in real time, so it fits the song only at
-    /// the speed and pitch it was recorded at.
+    /// the speed it was recorded at, and within what a tuner calls in
+    /// tune of the pitch (``Theory/InTune/cents``). The speed is set, so
+    /// it matches exactly; the pitch carries a measure, which Import
+    /// Again of another copy of the recording may find a cent apart.
     func fits(speed other: Double, transpose: Semitones) -> Bool {
-        abs(other - speed) < 0.0005 && abs(transpose.value - pitch.semitones) < 0.0005
+        abs(other - speed) < 0.0005
+            && abs(transpose.value - pitch.semitones) * 100 < InTune.cents
     }
 }
 

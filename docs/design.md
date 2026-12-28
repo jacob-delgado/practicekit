@@ -681,7 +681,8 @@ Two strips stay visible on every screen, and the bar holds the click:
   recorded along with a song is kept for the person practicing, beside
   the song in a folder of their own (`takes/<their ID>/`). A take is in
   real time, so it plays along only with the song as it was recorded:
-  at its speed and Key, and with Match Your Tuner as it was (#363). Its
+  at its speed and Key, and with Match Your Tuner as it was, within the
+  3 cents a tuner calls in tune (#363). Its
   line says the speed and Key ("Take 2, from 0:12 at 75%, Key up 2
   frets"). Only they see
   it in the song's list, play it along, turn it off or delete it, and
