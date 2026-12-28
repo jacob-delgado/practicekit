@@ -220,6 +220,7 @@ model RemovedPerson
   -- owner: the Mac's record
   -- natural key: (id)
   id: UUID
+  name: String
   removedAt: Date
 
 model RepRecord

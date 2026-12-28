@@ -290,21 +290,33 @@ struct TakeRecordTests {
         #expect(try journal.takes(of: songA, recordedBy: sam) == [take])
     }
 
-    /// Someone removed stays on record once their rows are gone, so their
-    /// takes' files can be swept from every song's folder.
-    @Test func someoneRemovedStaysOnRecord() async throws {
+    /// Someone removed stays on record once their rows are gone, with
+    /// their name and when they went, so their takes' files can be swept
+    /// from every song's folder up to then, and a song's that couldn't be
+    /// said as theirs. The people removed are in the order they went.
+    @Test func someoneRemovedStaysOnRecordWithTheirName() async throws {
         // Arrange
         let journal = try Journal.inMemory(knowing: songA)
         let sam = try journal.addPerson(named: "Sam", role: .student)
-        try journal.addPerson(named: "Alex", role: .student)
+        let alex = try journal.addPerson(named: "Alex", role: .student)
+        try journal.addPerson(named: "Kim", role: .student)
         try journal.addTake(Self.take(atMinute: 1), of: songA, recordedBy: sam)
-        try journal.beginRemoving(sam)
+        let samRemoved = RemovedPersonFacts(id: sam.id, name: "Sam", removedAt: Self.monday)
+        let alexRemoved = RemovedPersonFacts(
+            id: alex.id, name: "Alex", removedAt: Self.monday + 60)
 
-        // Act
+        // Act: begin
+        try journal.beginRemoving(alex, at: Self.monday + 60)
+        try journal.beginRemoving(sam, at: Self.monday)
+
+        // Assert: on record as they go
+        #expect(try journal.removedPeople() == [samRemoved, alexRemoved])
+
+        // Act: their rows deleted
         try await journal.continueRemoval()
 
-        // Assert
-        #expect(try journal.removedPeople() == [sam.id])
+        // Assert: still on record, their takes gone
+        #expect(try journal.removedPeople() == [samRemoved, alexRemoved])
         #expect(try journal.rowCounts()["TakeRecord"] == 0)
     }
 }
