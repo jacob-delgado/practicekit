@@ -121,4 +121,33 @@ struct RigLooperTests {
         #expect(looper.layerCount == 2)
         #expect(looper.phase == .looping)
     }
+
+    @Test func anOverdubRecordsTheInputSettingsChose() {
+        // Arrange: a two-input interface, the guitar in input 2, Settings
+        // choosing it; a one-bar loop of silence recorded from the clock's
+        // start
+        let looper = Self.looper()
+        let silence = [Float](repeating: 0, count: Self.block)
+        looper.control.record += 1
+        var heard: [Float] = []
+        for index in 0..<5 {
+            heard += Self.play(looper, silence, at: Double(index) / 2)
+        }
+
+        // Act: an overdub asked at 2,500, from the next loop start
+        // (4,000), the guitar played in input 2 from there on, input 1
+        // silent
+        looper.control.record += 1
+        for index in 5..<16 {
+            let seconds = Double(index) / 2
+            let inputs = [silence, Self.guitar(from: index * Self.block)]
+            looper.receiveOffline(inputs, heardOn: 1, atHostTime: Self.host(seconds))
+            heard += looper.renderOffline(frames: Self.block, atHostTime: Self.host(seconds))
+        }
+
+        // Assert: the overdub heard as the loop comes round (6,000 on)
+        // holds input 2's guitar from 4,000, sample for sample
+        #expect(looper.layerCount == 2)
+        #expect(heard[6_000..<8_000].elementsEqual((4_000..<6_000).map { Float($0) / 10_000 }))
+    }
 }

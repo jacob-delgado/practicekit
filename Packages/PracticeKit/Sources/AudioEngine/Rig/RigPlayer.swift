@@ -23,6 +23,14 @@ public final class RigPlayer {
     private var connectedFormat: AVAudioFormat?
     private var devices: DeviceChangeObserver?
 
+    /// The input's channel the guitar comes in on, 0 for input 1, as
+    /// Settings chose: the meter and the looper hear it, the last channel
+    /// for one past it. A change takes effect as the rig next starts,
+    /// connected anew.
+    public var inputChannel = 0 {
+        didSet { if inputChannel != oldValue { connectedFormat = nil } }
+    }
+
     /// Told on the main actor as the sound devices change under the rig
     /// while it plays (an audio interface plugged in or out): it has
     /// stopped, as ``stop()`` stops it, the looper in it told. Nothing
@@ -114,7 +122,7 @@ public final class RigPlayer {
         // The meter tapped at the format before, if any: one tap a bus.
         input.removeTap(onBus: 0)
         try input.installAudioTap(
-            onBus: 0, bufferSize: 512, format: format, tapProvider: meter.tap())
+            onBus: 0, bufferSize: 512, format: format, tapProvider: meter.tap(of: inputChannel))
         // A looper put in as the engine refused it plays from here on.
         if let looperSource {
             try engine.connectToMainMixerIfUnconnected(looperSource, format: nil)
@@ -239,10 +247,11 @@ public final class RigPlayer {
         guard format.channelCount > 0, let first = chain.units.first else { return }
         if looperWet, let last = chain.units.last {
             try last.installAudioTap(
-                onBus: 0, bufferSize: 512, format: nil, tapProvider: looper.tapBlock())
+                onBus: 0, bufferSize: 512, format: nil,
+                tapProvider: looper.tapBlock(of: inputChannel))
             looperTapped = true
         } else {
-            let sink = looper.sinkNode()
+            let sink = looper.sinkNode(of: inputChannel)
             engine.attach(sink)
             // Kept first, so a refused connection is taken out with it.
             looperSink = sink
@@ -314,10 +323,10 @@ private final class LevelMeter: Sendable {
 
     func reset() { level.store(0, ordering: .relaxed) }
 
-    /// The tap: each block's peak, of the first channel.
-    func tap() -> AudioTap {
+    /// The tap: each block's peak, of `channel`.
+    func tap(of channel: Int) -> AudioTap {
         { [self] buffer, _ in
-            let peak = buffer.withFirstChannel { samples, stride, frames in
+            let peak = buffer.withChannel(channel) { samples, stride, frames in
                 var peak: Float = 0
                 for frame in 0..<frames { peak = max(peak, abs(samples[frame * stride])) }
                 return peak

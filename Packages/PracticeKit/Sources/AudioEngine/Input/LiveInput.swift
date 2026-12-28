@@ -34,16 +34,28 @@ public final class LiveInput: SampleSource {
         case noInput
     }
 
-    private let engine = AVAudioEngine()
+    private let engine: AVAudioEngine
     private var devices: DeviceChangeObserver?
     /// The Mac's default input changing, heard while the engine isn't
     /// running: a start that found no input left it stopped.
     private var defaultInput: DefaultInputObserver?
     /// Told as the device changes, from a start until the next.
     private var deviceChanged: (@MainActor @Sendable () -> Void)?
+    /// The input's channel the guitar comes in on, 0 for input 1, read
+    /// at each start.
+    private let channel: @MainActor () -> Int
 
-    /// The system's selected input.
-    public init() {
+    /// The system's selected input, heard on the channel `channel` gives
+    /// as each start reads it (0 for input 1, as Settings chose).
+    public convenience init(channel: @escaping @MainActor () -> Int) {
+        self.init(engine: AVAudioEngine(), channel: channel)
+    }
+
+    /// The input of `engine`, heard on `channel`: for tests, an engine in
+    /// manual rendering mode, which opens no device.
+    package init(engine: AVAudioEngine, channel: @escaping @MainActor () -> Int) {
+        self.engine = engine
+        self.channel = channel
         devices = DeviceChangeObserver(engine: engine) { [weak self] in
             self?.deviceChanged?()
         }
@@ -104,7 +116,7 @@ public final class LiveInput: SampleSource {
         do {
             try input.installAudioTap(
                 onBus: 0, bufferSize: 2_048, format: format,
-                tapProvider: Self.tap(rate: rate, receive: receive))
+                tapProvider: Self.tap(rate: rate, channel: channel(), receive: receive))
             try engine.start()
         } catch {
             throw Failure.noInput
@@ -114,12 +126,12 @@ public final class LiveInput: SampleSource {
     /// The tap, made outside the main actor, as every block the system
     /// calls on a thread of its own is. AVFoundation calls it on the tap's
     /// thread, off the real-time threads (AudioEngine/CLAUDE.md, *Which
-    /// code runs where*), so copying the first channel out is allowed.
+    /// code runs where*), so copying `channel` out is allowed.
     private nonisolated static func tap(
-        rate: Double, receive: @escaping @Sendable ([Float], Double) -> Void
+        rate: Double, channel: Int, receive: @escaping @Sendable ([Float], Double) -> Void
     ) -> AudioTap {
         { buffer, _ in
-            let copied = buffer.withFirstChannel { samples, stride, frames in
+            let copied = buffer.withChannel(channel) { samples, stride, frames in
                 (0..<frames).map { samples[$0 * stride] }
             }
             guard let copied else { return }
