@@ -251,14 +251,16 @@ public struct RepCoach: Equatable, Sendable {
     /// What says the clean in a row after `recorded`, the run just marked,
     /// as the coach shows them now: none for a run judged on its own; the
     /// pass, where it passed the item; the line shown in the count's place
-    /// once a review's slip holds, which asks for its run once more, or
-    /// once they reach the number over a loop or another section, which
-    /// doesn't pass the item (``heldPassageLine(atBPM:)``); the pass
-    /// standing, where the item passed before and the count is short of
-    /// the number again; else the count it left.
+    /// after a review's run once more, which says how it went, once a
+    /// review's slip holds, which asks for its run once more, or once they
+    /// reach the number over a loop or another section, which doesn't
+    /// pass the item (``heldPassageLine(atBPM:)``); the pass standing,
+    /// where the item passed before and the count is short of the number
+    /// again; else the count it left.
     public func count(after recorded: Recorded) -> CoachStage.CountSaid {
         switch recorded.run {
-        case .coldRun, .runThrough, .onceMore: return .notCounted
+        case .coldRun, .runThrough: return .notCounted
+        case .onceMore: return .inTheLineShown
         case .firstRun, .rep: break
         }
         if awaitsOnceMore || (!hasPassed && heldPassage != nil) { return .inTheLineShown }

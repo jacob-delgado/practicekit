@@ -212,8 +212,9 @@ extension CoachStage {
         /// above the dots, never a count to go, which reads as the pass
         /// lost.
         case passStands(_ target: Int)
-        /// The line the coach shows in the count's place: a review's slip
-        /// held, its run once more asked, or the number reached over a
+        /// The line the coach shows in the count's place: how a review's
+        /// run once more went, back to the loop or on; a review's slip
+        /// held, its run once more asked; or the number reached over a
         /// loop or another section, which doesn't pass the step.
         case inTheLineShown
     }

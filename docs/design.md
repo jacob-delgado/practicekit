@@ -1621,8 +1621,11 @@ row to go", which reads as the pass lost; where the coach shows a line in the
 count's place, the mark alone, then that line: a review's slip held,
 asking for the run once more, or five clean over a loop or another
 section, which don't pass a song step. A run judged on its own is said
-by what it was ("Cold run: clean.", "Run through: miss.", "Once more:
-clean."); a scale's run from memory by how it went, as the step shows
+by what it was ("Cold run: clean.", "Run through: miss."); a review's
+run once more, with what it brings as the coach shows it ("Once more:
+miss. Loop the Bridge again to 3 clean in a row, then play Harbor Road
+through once more.", "Once more: clean. Go on with Next Step (⌘→).");
+a scale's run from memory by how it went, as the step shows
 it ("Clean from memory: A minor pentatonic (box 1) stays passed.", or
 the day it comes back), or, when it couldn't be saved, "That could not
 be saved. Try again.", never a mark that wasn't kept. What the mark brings comes in the same

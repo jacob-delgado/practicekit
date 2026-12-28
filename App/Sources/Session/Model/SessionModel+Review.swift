@@ -400,17 +400,30 @@ extension SessionModel {
         reviewPart.map { "the \($0.name)" } ?? "\(reviewSongName) through"
     }
 
-    /// How the last run once more went: missed, back to the loop, unless
-    /// the step asks for no runs (``asksForRuns``); clean, on to the next
-    /// step. Nil before one.
+    /// How the last run once more went: its mark, then what it brings
+    /// (``afterOnceMore``). Nil before one.
     var onceMoreSaid: String? {
+        let mark: String
         switch coachStage {
-        case .done(.reviewed(.cleanOnceMore)): return "Once more: clean. Go on with Next Step (⌘→)."
+        case .done(.reviewed(.cleanOnceMore)): mark = "Once more: clean."
+        case .loopingTheSlip(_, after: .onceMoreMissed): mark = "Once more: miss."
+        default: return nil
+        }
+        return [mark, afterOnceMore].compactMap(\.self).joined(separator: " ")
+    }
+
+    /// What the last run once more brings, which VoiceOver hears after
+    /// its mark: missed, back to the loop, unless the step asks for no
+    /// runs (``asksForRuns``); clean, on to the next step. Nil before
+    /// one.
+    var afterOnceMore: String? {
+        switch coachStage {
+        case .done(.reviewed(.cleanOnceMore)): return "Go on with Next Step (⌘→)."
         case .loopingTheSlip(let slippedIn, after: .onceMoreMissed):
-            guard asksForRuns else { return "Once more: miss." }
+            guard asksForRuns else { return nil }
             let place = slippedIn.map { "the \($0.name)" } ?? "where it slipped"
-            return "Once more: miss. Loop \(place) again to \(coach.target) clean in a row, then "
-                + "play \(playedOnceMore) once more."
+            return "Loop \(place) again to \(coach.target) clean in a row, then play "
+                + "\(playedOnceMore) once more."
         default: return nil
         }
     }
