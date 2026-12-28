@@ -40,6 +40,8 @@ struct MainWindow: View {
     @Environment(TunerModel.self) private var tuner: TunerModel?
     @Environment(\.openWindow) private var openWindow
     @Environment(MetronomeModel.self) private var metronome
+    @AppStorage(AppSettings.recordingInput, store: AppSettings.store) private var recordingInput =
+        0
     private let journal: Journal
     private let problems: LibraryProblems
     @FocusedValue(\.player) private var player
@@ -194,6 +196,8 @@ struct MainWindow: View {
         .onChange(of: player?.sectionRigSlot) { _, slot in
             if let slot, play.isPlaying { play.slot = slot.rawValue }
         }
+        // The amp, on, plays the input chosen in Settings at once.
+        .onChange(of: recordingInput) { play.inputChannelChanged() }
         // Tuned at launch in any window, this window's plan replans.
         .onChange(of: tuner?.launchTunedAt, initial: true) { models.launchTunedAt = $1 }
         .focusedSceneValue(\.library, library)

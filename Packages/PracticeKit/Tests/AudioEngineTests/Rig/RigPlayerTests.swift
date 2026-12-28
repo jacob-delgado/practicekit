@@ -48,7 +48,7 @@ struct RigPlayerTests {
         // choosing it
         let interface = try TwoInputInterface(guitarIn: guitarIn)
         let rig = RigPlayer(engine: interface.engine)
-        rig.inputChannel = InputChannel(index: guitarIn)
+        try rig.listen(on: InputChannel(index: guitarIn))
         try rig.start()
 
         // Act: played, then a minute at most for the meter's tap, which
@@ -71,7 +71,7 @@ struct RigPlayerTests {
         // choosing it; the rig passing the guitar through as it comes in
         let interface = try TwoInputInterface(guitarIn: guitarIn)
         let rig = RigPlayer(engine: interface.engine)
-        rig.inputChannel = InputChannel(index: guitarIn)
+        try rig.listen(on: InputChannel(index: guitarIn))
         rig.passesThrough = true
         try rig.start()
 
@@ -90,7 +90,7 @@ struct RigPlayerTests {
         // recording it as it comes in beside the rig
         let interface = try TwoInputInterface(guitarIn: 1)
         let rig = RigPlayer(engine: interface.engine)
-        rig.inputChannel = InputChannel(index: 1)
+        try rig.listen(on: InputChannel(index: 1))
         rig.passesThrough = true
         try rig.start()
         try rig.attach(RigLooper(sampleRate: Self.rate), wet: false)
@@ -102,6 +102,29 @@ struct RigPlayerTests {
         #expect(played.left > 0.4, "the guitar in the left ear")
         #expect(
             abs(played.left - played.right) < 0.01, "left \(played.left), right \(played.right)")
+        rig.stop()
+    }
+
+    @Test func anotherInputChosenWhileTheAmpIsOnIsHeardAtOnce() async throws {
+        // Arrange: the guitar in input 2, the amp on, hearing input 1
+        let interface = try TwoInputInterface(guitarIn: 1)
+        let rig = RigPlayer(engine: interface.engine)
+        rig.passesThrough = true
+        try rig.start()
+
+        // Act: Settings choosing input 2, then played
+        try rig.listen(on: InputChannel(index: 1))
+        let played = try interface.play()
+
+        // Assert: still on, the guitar played, its level read, within a
+        // minute for the meter's tap, which its own thread is handed
+        #expect(rig.isRunning, "the amp still on")
+        #expect(played.left > 0.4, "the guitar played, not input 1's silence")
+        let limit = ContinuousClock.now + .seconds(60)
+        while rig.inputLevel == 0, ContinuousClock.now < limit {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        #expect(rig.inputLevel > 0.4, "the meter reads the guitar")
         rig.stop()
     }
 
