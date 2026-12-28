@@ -136,7 +136,10 @@ final class StemStrip {
     var stem: Stem? { Stem(rawValue: stemValue) }
 
     /// The strip's settings; centered for a placement this build doesn't
-    /// know.
+    /// know, which a later build of the same journal version may keep (a
+    /// raw value added), and which stays until another is chosen, so this
+    /// build never writes over it with what it only reads it as. No test
+    /// writes one, as ``Placement`` is closed and the strip internal.
     var settings: StemSettings {
         get {
             var settings = StemSettings()
@@ -150,7 +153,9 @@ final class StemStrip {
             volume = Self.gain(newValue.volume)
             isMuted = newValue.isMuted
             isSoloed = newValue.isSoloed
-            placementValue = newValue.placement.rawValue
+            if Placement(rawValue: placementValue) != nil || newValue.placement != .center {
+                placementValue = newValue.placement.rawValue
+            }
         }
     }
 }

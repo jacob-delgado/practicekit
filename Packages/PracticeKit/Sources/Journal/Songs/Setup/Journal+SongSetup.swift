@@ -73,11 +73,19 @@ extension Journal {
     }
 
     /// Keeps `strips` as `setup`'s, each stem's row found or made, and a
-    /// stem with none deleted.
+    /// stem with none deleted. A row of a stem this build doesn't know is
+    /// kept as it is: a later build of the same journal version may add a
+    /// stem, a raw value added, and this build opening its journal must
+    /// not delete that stem's strip. No test writes one, as ``Stem`` is
+    /// closed and the strip internal.
     private func keepStrips(_ strips: [Stem: StemSettings], in setup: SongSetup) {
         var kept: [StemStrip] = []
         for row in setup.strips ?? [] {
-            if let stem = row.stem, let strip = strips[stem] {
+            guard let stem = row.stem else {
+                kept.append(row)
+                continue
+            }
+            if let strip = strips[stem] {
                 row.settings = strip
                 kept.append(row)
             } else {
