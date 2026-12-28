@@ -52,16 +52,29 @@ struct ClickUnheard: View {
 }
 
 /// The bar's metronome, with a warning sign at its corner: the click,
-/// and that it can't play.
+/// and that it can't play. The sign is 11 points, 23 by 21 pixels at 2×
+/// with its mark 3 wide, where 9 points' was 19 by 16 with a mark of 2,
+/// a stroke of one pixel on a 1× display. A ring of the button shows
+/// through around it, cut from the metronome as SF Symbols' own badges
+/// are, so the sign never runs into the glyph.
 private struct BadgedMetronome: View {
     var body: some View {
         Image(systemName: "metronome")
             .overlay(alignment: .bottomTrailing) {
-                WarningSign()
-                    .font(.system(size: 9, weight: .bold))
-                    .offset(x: 5, y: 3)
+                sign(scaled: 1.3).blendMode(.destinationOut)
             }
+            .compositingGroup()
+            .overlay(alignment: .bottomTrailing) { sign(scaled: 1) }
             .accessibilityHidden(true)
+    }
+
+    /// The sign at the metronome's corner, `scale` its size about its
+    /// center: larger, the ring cut around it.
+    private func sign(scaled scale: CGFloat) -> some View {
+        WarningSign()
+            .font(.system(size: 11, weight: .bold))
+            .scaleEffect(scale)
+            .offset(x: 6, y: 4)
     }
 }
 
