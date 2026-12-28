@@ -4971,11 +4971,13 @@ shape still changes, and a backup's format would change with it.
 ## Report file
 
 A `.practicekit` file is a folder package: `report.json` (a version number,
-the person, the date range, the records above for that range, each with its
+the person, the day their practice history began (their `createdAt`, at
+the start of its day where they live), the date range, the records above
+for that range, each with its
 UUID, the person's time zone, which names its days, each session's day,
 the day it began where it began, at its start in that time zone, each
 session's end, which holds the takes recorded while it ran, each
-session's song, by identity and name, and that song's confirmed
+session's song, by identity, name and artist, and that song's confirmed
 sections, by identity and name) and
 `recordings/`, each take with the speed and Key it was recorded at. A reply is the same format holding `Comment`
 (on a session, a day, or with neither, all the report's days), `Goal`
@@ -5007,6 +5009,17 @@ PracticeKit, then share a new report for them to reply to, and ask for
 anything from this reply you still need." A file naming no one says
 "the person who sent it" or "the person who wrote it". Within a version, a field added since
 a report was made reads as absent.
+
+The review names a song by its title, and by who it's by too where
+another song the report names shares that title ("Basket Case by Green
+Day", "Basket Case by Sam"): in the goal chooser, the progress marks,
+the takes, and a goal's words sent back, which Today shows. Where the
+days a report covers start before the person's history began, as for
+someone added after an update started a new one, the review's header
+says "Sam's practice history began on Dec 3, 2026, so the days before
+it show no practice.", and Share Practice Report says "Your practice
+history began on Dec 3, 2026, so the days before it have nothing to
+share.", so empty days don't read as days not practiced.
 
 ## Audio engine additions
 

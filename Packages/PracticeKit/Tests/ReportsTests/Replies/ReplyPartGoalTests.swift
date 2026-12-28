@@ -74,7 +74,7 @@ struct ReplyPartGoalTests {
     ) throws {
         // Arrange
         let goal = PracticeReport.SuggestedGoal(
-            day: Self.nextMonday, target: target, cleanInARow: 5)
+            day: Self.nextMonday, target: target, cleanInARow: 5, naming: \.name)
 
         // Act
         let goals = try Self.accept(goal, songs: library)
@@ -105,7 +105,9 @@ struct ReplyPartGoalTests {
         let (journal, sam) = try Self.journal()
         var reply = try PracticeReport.make(from: journal, for: sam, in: Self.week).reply(
             by: "Ms. Lee")
-        reply.suggestedGoals = [.init(day: Self.nextMonday, target: target, cleanInARow: 5)]
+        reply.suggestedGoals = [
+            .init(day: Self.nextMonday, target: target, cleanInARow: 5, naming: \.name)
+        ]
         reply.comments = [.init(sessionID: nil, day: nil, text: "Steady week")]
         try journal.setSections(SongSections([verse]), of: basketCase)
 
@@ -125,7 +127,7 @@ struct ReplyPartGoalTests {
             day: Self.nextMonday,
             target: .cleanStreak(
                 song: basketCaseInReport, count: 10, part: .init(id: chorus.id, name: "Chorus")),
-            cleanInARow: 5)
+            cleanInARow: 5, naming: \.name)
 
         // Act: taken in where Basket Case is the cover alone
         let goals = try Self.accept(goal, songs: [basketCaseCover])

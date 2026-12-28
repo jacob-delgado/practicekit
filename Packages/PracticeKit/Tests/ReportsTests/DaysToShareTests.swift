@@ -234,4 +234,27 @@ struct DaysToShareTests {
         #expect(shared == canShare)
         #expect(read.nothingToSend(includingRecordings: true) == nil)
     }
+
+    @Test func daysFromBeforeThePersonsHistoryBeganSayWhenItDid() throws {
+        // Arrange: Sam, added today
+        let journal = try Journal(storage: .inMemory)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let today = Self.calendar.startOfDay(for: sam.createdAt)
+        let said = today.formatted(
+            Date.FormatStyle(date: .abbreviated, time: .omitted, timeZone: Self.calendar.timeZone))
+
+        // Act
+        let month = try DaysToShare.read(
+            .last30Days, for: sam, from: journal, at: sam.createdAt, calendar: Self.calendar)
+        let day = try DaysToShare.read(
+            .chosen(first: today, last: today), for: sam, from: journal, at: sam.createdAt,
+            calendar: Self.calendar)
+
+        // Assert: said of the month, not of the day it began
+        #expect(
+            month.historyStartSaid
+                == "Your practice history began on \(said), so the days before it have nothing "
+                + "to share.")
+        #expect(day.historyStartSaid == nil)
+    }
 }

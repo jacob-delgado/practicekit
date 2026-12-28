@@ -14,9 +14,11 @@ file (`PracticeReport.OtherVersion`): one newer than this, of any kind,
 before the rest is decoded; and one older than version 3, of either
 kind, which names its songs by title alone, which two songs can share.
 Since version 3 a report and its reply name each song by its
-`SongID` and its name (`PracticeReport.Song`), and a reply's goal or
-mark is on that song only while the library has it
-(`takeIn(to:songs:at:)`). Each refusal says what to do next
+`SongID`, its name and its artist (`PracticeReport.Song`; the review
+tells two of one title apart by artist, `name(of:)`), and a reply's
+goal or mark is on that song only while the library has it
+(`takeIn(to:songs:at:)`). A version 3 report carries the day the
+person's history began (`historyBeganOn`), required. Each refusal says what to do next
 (`OtherVersion.sentence`), in File › Open Report or Reply…'s alert
 and in the review window (`ReviewModel.Unreadable.otherVersion`).
 `ReplyDraft.currentVersion` is 2, its marks kept by song identity.

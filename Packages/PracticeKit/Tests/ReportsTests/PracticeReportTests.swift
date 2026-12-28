@@ -339,3 +339,57 @@ struct PracticeReportTests {
         #expect(read.recordings.isEmpty)
     }
 }
+
+/// The day a person's practice history began, which a report carries
+/// and says where the days it covers start before it: a person added
+/// after a new practice history began has no practice before.
+@MainActor
+struct ReportHistoryStartTests {
+    private static var calendar: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC") ?? .gmt
+        return calendar
+    }
+
+    /// "Dec 28, 2026", as a report names the day a history began.
+    private static func said(_ day: Date) -> String {
+        day.formatted(
+            Date.FormatStyle(date: .abbreviated, time: .omitted, timeZone: calendar.timeZone))
+    }
+
+    @Test func aReportFromBeforeThePersonsHistoryBeganSaysWhenItDid() throws {
+        // Arrange: Sam, added today, and the days from three before
+        let journal = try Journal(storage: .inMemory)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let began = Self.calendar.startOfDay(for: sam.createdAt)
+        let days = DateInterval(start: began - 3 * 86_400, duration: 4 * 86_400)
+
+        // Act
+        let report = try PracticeReport.make(
+            from: journal, for: sam, in: days, calendar: Self.calendar)
+
+        // Assert: carried, in the reply too, and said
+        #expect(report.historyBeganOn == began)
+        #expect(report.reply(by: "Ms. Lee").historyBeganOn == began)
+        #expect(
+            report.historyStartSaid
+                == "Sam's practice history began on \(Self.said(began)), so the days before it "
+                + "show no practice.")
+    }
+
+    @Test func aReportFromTheDayThePersonsHistoryBeganSaysNothingOfIt() throws {
+        // Arrange
+        let journal = try Journal(storage: .inMemory)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let began = Self.calendar.startOfDay(for: sam.createdAt)
+
+        // Act
+        let report = try PracticeReport.make(
+            from: journal, for: sam, in: DateInterval(start: began, duration: 86_400),
+            calendar: Self.calendar)
+
+        // Assert
+        #expect(report.historyBeganOn == began)
+        #expect(report.historyStartSaid == nil)
+    }
+}

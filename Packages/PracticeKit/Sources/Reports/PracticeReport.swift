@@ -269,11 +269,16 @@ public struct PracticeReport: Codable, Equatable, Sendable {
         }
 
         /// A goal for `day` to reach `target`, said as Today says it, with
-        /// `cleanInARow` the clean runs a tempo is held for: "Basket Case:
-        /// 5 clean in a row at 90 BPM", "Basket Case: 10 clean in a row",
-        /// "20 minutes of practice".
-        public init(id: UUID = UUID(), day: Date, target: Target, cleanInARow: Int) {
-            let on = [target.song?.name, target.part?.name].compactMap { $0 }
+        /// `cleanInARow` the clean runs a tempo is held for, and its song
+        /// called as `name` calls it, as the review does
+        /// (``PracticeReport/name(of:)``): "Basket Case: 5 clean in a row at
+        /// 90 BPM", "Basket Case by Sam: 10 clean in a row", "20 minutes of
+        /// practice".
+        public init(
+            id: UUID = UUID(), day: Date, target: Target, cleanInARow: Int,
+            naming name: (Song) -> String
+        ) {
+            let on = [target.song.map(name), target.part?.name].compactMap { $0 }
                 .joined(separator: ", ")
             let text =
                 switch target {
@@ -306,6 +311,9 @@ public struct PracticeReport: Codable, Equatable, Sendable {
     public var from: Date, to: Date
     /// When it was made.
     public var createdAt: Date
+    /// The day the person's practice history began, at its start where
+    /// they live: no day before it holds their practice.
+    public var historyBeganOn: Date
     /// The person's time zone, by its identifier, which names the days
     /// they practiced on; nil in a report from before it was kept.
     public var timeZone: String?
@@ -350,7 +358,8 @@ public struct PracticeReport: Codable, Equatable, Sendable {
     private var savedRecordings: [Recording]?
 
     private enum CodingKeys: String, CodingKey {
-        case version, kind, id, personID, personName, from, to, createdAt, timeZone
+        case version, kind, id, personID, personName, from, to, createdAt, historyBeganOn
+        case timeZone
         case sessions, lessons, songs, reviewer, comments, suggestedGoals, marks
         case savedRecordings = "recordings"
         case savedCleanInARow = "cleanInARow"
@@ -373,10 +382,13 @@ public struct PracticeReport: Codable, Equatable, Sendable {
         var report = PracticeReport(
             kind: .report, id: UUID(), personID: person.id, personName: person.name,
             from: interval.start,
-            to: interval.end, createdAt: date)
+            to: interval.end, createdAt: date,
+            historyBeganOn: calendar.startOfDay(for: person.createdAt))
         report.timeZone = calendar.timeZone.identifier
         report.cleanInARow = cleanInARow
         let names = SongNames(try journal.songTitles())
+        let artists = try journal.songArtists()
+        let song = { (id: SongID) in Song(id: id, name: names[id], artist: artists[id]) }
         let sessions = try journal.sessions(for: person, onDaysIn: interval, calendar: calendar)
         let songs = Set(sessions.compactMap(\.songID))
         let tempos = try journal.songs(withIDs: songs).mapValues(\.tempo)
@@ -394,7 +406,7 @@ public struct PracticeReport: Codable, Equatable, Sendable {
                 plannedMinutes: session.plannedMinutes,
                 practicedMinutes: Int(((session.practicedSeconds ?? 0) / 60).rounded()),
                 practicedSeconds: session.practicedSeconds ?? 0,
-                song: session.songID.map { Song(id: $0, name: names[$0]) },
+                song: session.songID.map(song),
                 steps: try session.orderedSteps.map { step in
                     var shared = try Step(step, names: names, in: journal)
                     if step.playsTheSessionsSong { shared.lastHeldBPM = lastHeld[session.id] }
@@ -412,13 +424,15 @@ public struct PracticeReport: Codable, Equatable, Sendable {
                 sections: session.songID.flatMap { sections[$0] })
         }
         report.lessons = try lessons(of: person, in: interval, from: journal, calendar: calendar)
-        report.songs = try journal.statuses(for: person).map { song, status in
-            SongStatus(id: UUID(), song: Song(id: song, name: names[song]), status: status.rawValue)
+        report.songs = try journal.statuses(for: person).map { id, status in
+            SongStatus(id: UUID(), song: song(id), status: status.rawValue)
         }
         .sorted { $0.song.precedes($1.song) }
         return report
     }
+}
 
+extension PracticeReport {
     /// `person`'s lesson days in `interval`, oldest first, with how each
     /// felt.
     @MainActor
@@ -439,6 +453,29 @@ public struct PracticeReport: Codable, Equatable, Sendable {
         return calendar
     }
 
+    /// When the person's practice history began, said where the days it
+    /// covers start before it: "Sam's practice history began on Dec 3,
+    /// 2026, so the days before it show no practice."; nil otherwise.
+    public var historyStartSaid: String? {
+        Self.historyBegan(on: historyBeganOn, after: from, in: calendar).map {
+            "\(personName)'s practice history began on \($0), so the days before it show no "
+                + "practice."
+        }
+    }
+
+    /// The day `began`, "Dec 3, 2026", where it comes after the day
+    /// `first` begins in `calendar`: the day a practice history began,
+    /// said only where days before it are shown.
+    static func historyBegan(
+        on began: Date, after first: Date, in calendar: Calendar
+    )
+        -> String?
+    {
+        guard began > calendar.startOfDay(for: first) else { return nil }
+        return began.formatted(
+            Date.FormatStyle(date: .abbreviated, time: .omitted, timeZone: calendar.timeZone))
+    }
+
     /// A moment in the last day it covers, to name that day by: `to` can
     /// be the start of the day after.
     public var lastDay: Date { max(from, to.addingTimeInterval(-1)) }
@@ -447,7 +484,7 @@ public struct PracticeReport: Codable, Equatable, Sendable {
     public func reply(by reviewer: String, at date: Date = .now) -> PracticeReport {
         var reply = PracticeReport(
             kind: .reply, id: id, personID: personID, personName: personName, from: from, to: to,
-            createdAt: date)
+            createdAt: date, historyBeganOn: historyBeganOn)
         reply.reviewer = reviewer
         reply.timeZone = timeZone
         return reply

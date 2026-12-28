@@ -113,7 +113,7 @@ struct SuggestedGoalEntry: View {
                 .frame(maxWidth: 360, alignment: .leading)
         } else {
             Picker("Song:", selection: $song) {
-                ForEach(songs, id: \.song) { Text($0.song.name).tag(Optional($0.song)) }
+                ForEach(songs, id: \.song) { Text($0.name).tag(Optional($0.song)) }
             }
             .pickerStyle(.radioGroup)
         }
@@ -159,8 +159,13 @@ struct SuggestedGoalEntry: View {
         return PracticeReport.SuggestedGoal.Target(
             kind: kind, number: number, song: song, part: part
         ).map {
-            .init(day: day, target: $0, cleanInARow: cleanInARow)
+            .init(day: day, target: $0, cleanInARow: cleanInARow, naming: name(of:))
         }
+    }
+
+    /// What `song` is called here, told apart from a song of its title.
+    private func name(of song: PracticeReport.Song) -> String {
+        songs.first { $0.song == song }?.name ?? song.name
     }
 
     private func addGoal() {
@@ -169,10 +174,12 @@ struct SuggestedGoalEntry: View {
     }
 }
 
-/// A song a reviewer's goal can be on: the song, its parts, and what a
+/// A song a reviewer's goal can be on: the song, what it's called, told
+/// apart from another of its title by who it's by, its parts, and what a
 /// tempo on it is measured against.
 struct GoalSong: Hashable {
     let song: PracticeReport.Song
+    let name: String
     let parts: [PracticeReport.Part]
     let basis: String?
 
@@ -180,7 +187,8 @@ struct GoalSong: Hashable {
     static func all(in report: PracticeReport) -> [GoalSong] {
         report.songsPracticed.map {
             GoalSong(
-                song: $0, parts: report.sections(of: $0.id), basis: report.tempoBasis(of: $0.id))
+                song: $0, name: report.name(of: $0), parts: report.sections(of: $0.id),
+                basis: report.tempoBasis(of: $0.id))
         }
     }
 }
@@ -210,17 +218,26 @@ struct GoalSong: Hashable {
     SuggestedGoalEntry(songs: previewSongs, cleanInARow: 5, kind: .time) { _ in }
 }
 
+/// Harbor Road with its parts, two songs called Basket Case, told apart
+/// by who they're by, and a long title.
 private let previewSongs = [
     GoalSong(
-        song: .init(id: SongID(), name: "Harbor Road"),
+        song: .init(id: SongID(), name: "Harbor Road"), name: "Harbor Road",
         parts: ["Intro", "Verse", "Chorus", "Bridge"].map {
             PracticeReport.Part(id: SectionID(), name: $0)
         },
         basis: "Whole song: best held 84 BPM, full speed 92 BPM"),
-    GoalSong(song: .init(id: SongID(), name: "Morning Light"), parts: [], basis: nil),
     GoalSong(
-        song: .init(
-            id: SongID(),
-            name: "The Long Way Back Home Through the Valley (Live at the Village Hall, Acoustic)"),
+        song: .init(id: SongID(), name: "Basket Case", artist: "Green Day"),
+        name: "Basket Case by Green Day", parts: [], basis: nil),
+    GoalSong(
+        song: .init(id: SongID(), name: "Basket Case", artist: "Sam"),
+        name: "Basket Case by Sam", parts: [], basis: nil),
+    GoalSong(
+        song: .init(id: SongID(), name: longTitle), name: longTitle,
         parts: [], basis: "Whole song: full speed 120 BPM"),
 ]
+
+/// A song's title as long as a live recording's.
+private let longTitle =
+    "The Long Way Back Home Through the Valley (Live at the Village Hall, Acoustic)"

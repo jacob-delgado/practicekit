@@ -10,11 +10,16 @@ extension PracticeReport {
         public let id: SongID
         /// What it's called: "Basket Case".
         public let name: String
+        /// Who it's by, as its tags say: "Green Day"; nil when they say
+        /// no one.
+        public let artist: String?
 
-        /// The song `id`, called `name`.
-        public init(id: SongID, name: String) {
+        /// The song `id`, called `name`, by `artist`, or no one known.
+        public init(id: SongID, name: String, artist: String? = nil) {
             self.id = id
             self.name = name
+            let artist = artist?.trimmingCharacters(in: .whitespaces)
+            self.artist = artist?.isEmpty == false ? artist : nil
         }
 
         /// Whether it comes before `other` in a list: by name, A to Z, and
@@ -39,6 +44,23 @@ extension PracticeReport {
             self.id = id
             self.name = name
         }
+    }
+
+    /// What the review calls `song`: its title, and who it's by where
+    /// another song the report names shares that title, "Basket Case by
+    /// Green Day", so the two are told apart.
+    public func name(of song: Song) -> String {
+        guard let artist = song.artist,
+            songsNamed.contains(where: { $0.name == song.name && $0.id != song.id })
+        else { return song.name }
+        return "\(song.name) by \(artist)"
+    }
+
+    /// Every song the report or its reply names: practiced, at a status,
+    /// marked, recorded or a goal's.
+    private var songsNamed: [Song] {
+        sessions.compactMap(\.song) + songs.map(\.song) + marks.map(\.song)
+            + recordings.map(\.song) + suggestedGoals.compactMap { $0.target?.song }
     }
 
     /// The songs a reviewer's goal with a number can be for: those the

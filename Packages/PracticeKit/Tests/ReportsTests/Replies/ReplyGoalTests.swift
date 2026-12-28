@@ -69,7 +69,7 @@ struct ReplyGoalTests {
     ) throws {
         // Arrange
         let goal = PracticeReport.SuggestedGoal(
-            day: Self.nextMonday, target: target, cleanInARow: 5)
+            day: Self.nextMonday, target: target, cleanInARow: 5, naming: \.name)
 
         // Act
         let (_, goals) = try Self.accept(goal, songs: library)
@@ -84,7 +84,8 @@ struct ReplyGoalTests {
     @Test func aGoalForASongThisLibraryLacksComesInWords() throws {
         // Arrange
         let goal = PracticeReport.SuggestedGoal(
-            day: Self.nextMonday, target: .tempo(song: basketCaseInReport, bpm: 90), cleanInARow: 5)
+            day: Self.nextMonday, target: .tempo(song: basketCaseInReport, bpm: 90), cleanInARow: 5,
+            naming: \.name)
 
         // Act: taken in where the library lacks Basket Case
         let (_, goals) = try Self.accept(goal, songs: [SongID()])
@@ -99,7 +100,8 @@ struct ReplyGoalTests {
     @Test func aTempoGoalOnASongWithNoTempoComesInWords() throws {
         // Arrange: Basket Case with its tempo taken back
         let goal = PracticeReport.SuggestedGoal(
-            day: Self.nextMonday, target: .tempo(song: basketCaseInReport, bpm: 90), cleanInARow: 5)
+            day: Self.nextMonday, target: .tempo(song: basketCaseInReport, bpm: 90), cleanInARow: 5,
+            naming: \.name)
         let (journal, sam) = try Self.journal()
         try journal.updateFound(
             FoundSong(id: basketCase, title: "Basket Case", recordingSeconds: 180, stemsID: UUID()))
@@ -172,7 +174,7 @@ struct ReplyGoalTests {
         let goal = PracticeReport.SuggestedGoal(
             day: Self.nextMonday,
             target: .cleanStreak(song: .init(id: basketCaseCover, name: "Basket Case"), count: 10),
-            cleanInARow: 5)
+            cleanInARow: 5, naming: \.name)
 
         // Act
         let (_, goals) = try Self.accept(goal, songs: library.union([basketCaseCover]))
@@ -250,7 +252,7 @@ struct ReplyGoalTests {
         var reply = try PracticeReport.make(from: journal, for: sam, in: Self.week).reply(
             by: "Ms. Lee")
         reply.suggestedGoals = [
-            .init(day: Self.nextMonday, target: .minutes(20), cleanInARow: 5)
+            .init(day: Self.nextMonday, target: .minutes(20), cleanInARow: 5, naming: \.name)
         ]
         let package = FileManager.default.temporaryDirectory.appending(
             path: "OldReply-\(UUID().uuidString).practicekit")

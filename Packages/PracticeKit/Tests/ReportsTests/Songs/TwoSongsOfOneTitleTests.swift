@@ -9,9 +9,13 @@ private let basketCase = SongID()
 /// The person's own cover of it, under the same title.
 private let cover = SongID()
 
+/// Harbor Road, whose title no other song shares.
+private let harborRoad = SongID()
+
 /// Two songs of one title, told apart by their identities wherever a
 /// report or its reply names them: what a goal can be on, the takes heard
-/// under a session, and a progress mark.
+/// under a session, and a progress mark; and by their artists wherever
+/// the reviewer reads them, and in the goal sent back.
 @MainActor
 struct TwoSongsOfOneTitleTests {
     private static let monday = Date(timeIntervalSince1970: 1_796_040_000)
@@ -67,6 +71,54 @@ struct TwoSongsOfOneTitleTests {
         // Assert: on its own, as no session of the cover ran then
         #expect(underBasketCase.isEmpty)
         #expect(report.recordingsOutsideSessions() == [take])
+    }
+
+    /// Sam's week of Basket Case by Green Day, at 10:00, the cover by Sam,
+    /// at 11:00, and Harbor Road by The Tides, at 12:00, ten minutes each.
+    private static func reportWithArtists() throws -> PracticeReport {
+        let journal = try Journal(storage: .inMemory)
+        try journal.know(basketCase, titled: "Basket Case", by: "Green Day")
+        try journal.know(cover, titled: "Basket Case", by: "Sam")
+        try journal.know(harborRoad, titled: "Harbor Road", by: "The Tides")
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        for (offset, song) in [basketCase, cover, harborRoad].enumerated() {
+            let start = monday + Double(offset) * 3_600
+            let session = try journal.startSession(
+                for: sam, song: song, steps: [(.song, 10)], at: start)
+            try journal.finish(session, at: start + 600, pausedSeconds: 0)
+        }
+        return try PracticeReport.make(from: journal, for: sam, in: week)
+    }
+
+    @Test func eachIsNamedWithItsArtistWhereAnotherSharesItsTitle() throws {
+        // Arrange
+        let report = try Self.reportWithArtists()
+
+        // Act
+        let named = Dictionary(
+            uniqueKeysWithValues: report.songsPracticed.map { ($0.id, report.name(of: $0)) })
+
+        // Assert
+        #expect(
+            named == [
+                basketCase: "Basket Case by Green Day", cover: "Basket Case by Sam",
+                harborRoad: "Harbor Road",
+            ])
+        #expect(report.songsPracticed.first { $0.id == harborRoad }?.artist == "The Tides")
+    }
+
+    @Test func aGoalOnOneSaysWhoseItIs() throws {
+        // Arrange
+        let report = try Self.reportWithArtists()
+        let song = try #require(report.songsPracticed.first { $0.id == cover })
+
+        // Act
+        let goal = PracticeReport.SuggestedGoal(
+            day: Self.monday + 7 * 86_400, target: .tempo(song: song, bpm: 90), cleanInARow: 5,
+            naming: report.name(of:))
+
+        // Assert
+        #expect(goal.text == "Basket Case by Sam: 5 clean in a row at 90 BPM")
     }
 
     @Test func aMarkOnOneLeavesTheOtherAsTheReportHasIt() throws {

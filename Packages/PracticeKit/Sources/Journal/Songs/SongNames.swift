@@ -34,6 +34,18 @@ extension Journal {
             records.map { ($0.songID, $0.title) }, uniquingKeysWith: { first, _ in first })
     }
 
+    /// Who each song the journal holds ready or in the Trash is by, as its
+    /// tags say, by ID: none for a song whose tags name no one.
+    public func songArtists() throws -> [SongID: String] {
+        let importing = SongRecord.State.Kind.importing.rawValue
+        let records = try context.fetch(
+            FetchDescriptor<SongRecord>(predicate: #Predicate { $0.stateValue != importing }))
+        return Dictionary(
+            records.compactMap { record in
+                record.artist.flatMap { $0.isEmpty ? nil : (record.songID, $0) }
+            }, uniquingKeysWith: { first, _ in first })
+    }
+
     /// Gives `song` the title `title`: a rename, which leaves its folder,
     /// named for its ID, and everything named by it as they are.
     public func setTitle(_ title: String, ofSong song: SongID) throws {
