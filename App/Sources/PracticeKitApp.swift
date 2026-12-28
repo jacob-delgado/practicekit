@@ -18,7 +18,7 @@ struct PracticeKitApp: App {
     @State private var pedals: PedalsModel
     /// The sound input chosen in System Settings, read again as it
     /// changes: the Tuner, Play and Settings offer its inputs.
-    @State private var chosenInput = ChosenInput.forApp()
+    @State private var macInput = MacInput.forApp()
     /// The app's journal, open or not, for every window, Settings and the
     /// menu bar.
     @State private var host: JournalHost
@@ -68,7 +68,7 @@ struct PracticeKitApp: App {
             .environment(tuner)
             .environment(pedals)
             .environment(metronome)
-            .environment(chosenInput)
+            .environment(macInput)
             .onAppear {
                 Appearance.saved.apply()
                 // Mapped pedals work from launch; with none, MIDI waits
@@ -122,7 +122,7 @@ struct PracticeKitApp: App {
                     people: opened.people, trash: SongTrash(journal: opened.journal, host: host),
                     problems: open.problems, pedals: pedals, updates: updates)
             }
-            .environment(chosenInput)
+            .environment(macInput)
         }
         // In the Window menu, with Shift-Command-M; Space starts and stops it.
         Window("Metronome", id: "metronome") {
@@ -135,7 +135,7 @@ struct PracticeKitApp: App {
         // In the Window menu, with Shift-Command-T.
         Window("Tuner", id: "tuner") {
             TunerView(model: tuner)
-                .environment(chosenInput)
+                .environment(macInput)
         }
         .keyboardShortcut("t", modifiers: [.command, .shift])
         .defaultWindowPlacement { _, context in

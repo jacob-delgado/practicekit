@@ -338,7 +338,7 @@ private struct Needle: View {
 #Preview("A two-input interface, its input to choose, at 442 Hz") {
     TunerView(model: .preview(.aString(cents: 8), pitch: PitchOfA(hertz: 442)))
         .frame(width: 560, height: 480)
-        .environment(ChosenInput.aTwoInputInterface)
+        .environment(MacInput.aTwoInputInterface)
 }
 
 #Preview("C♯ standard, the low string chosen, still at E") {

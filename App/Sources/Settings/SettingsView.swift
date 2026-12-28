@@ -67,19 +67,19 @@ struct GeneralSettingsView: View {
         InputChannel.first
     /// The sound input chosen in System Settings, read again as it
     /// changes; a preview without one shows none.
-    @Environment(ChosenInput.self) private var chosenInput: ChosenInput?
+    @Environment(MacInput.self) private var macInput: MacInput?
 
     /// The input the guitar is plugged into, what uses it, and where
     /// another device is chosen, in three lines at most: Stereo Pedal said
     /// to be for a stereo pedal, not a guitar and a microphone.
     private var guitarInputLine: String {
-        guard let inputName = chosenInput?.reading.name else {
+        guard let inputName = macInput?.reading.name else {
             return "No sound input is chosen in System Settings › Sound."
         }
         let usedBy =
             "The tuner, the amp and your takes use it. Choose another device in "
             + "System Settings › Sound."
-        return chosenInput?.offersAChoice == true
+        return macInput?.offersAChoice == true
             ? "The input on \(inputName) your guitar is in, or Stereo Pedal for a stereo "
                 + "pedal or modeler in both, not a guitar and a mic. \(usedBy)"
             : "\(inputName). \(usedBy)"
@@ -105,7 +105,7 @@ struct GeneralSettingsView: View {
             // for recording: a tuner that hears nothing sends a person
             // looking for their guitar's input.
             LabeledContent {
-                if chosenInput?.offersAChoice == true {
+                if macInput?.offersAChoice == true {
                     Picker("Guitar input", selection: $guitarInput) { GuitarInputChoices() }
                         .pickerStyle(.segmented)
                         .labelsHidden()
@@ -159,7 +159,7 @@ private func settingsPreview() -> some View {
         trash: .preview, problems: library.problems, pedals: PedalsModel.preview(ControllerMap()),
         updates: AppUpdates(enabled: false)
     )
-    .environment(ChosenInput(fixed: .init(name: "MacBook Pro Microphone", inputCount: 1)))
+    .environment(MacInput(fixed: .init(name: "MacBook Pro Microphone", inputCount: 1)))
 }
 
 #Preview("General") {
@@ -182,5 +182,5 @@ private func settingsPreview() -> some View {
     )
     .formStyle(.grouped)
     .frame(width: 560, height: 560)
-    .environment(ChosenInput.aTwoInputInterface)
+    .environment(MacInput.aTwoInputInterface)
 }
