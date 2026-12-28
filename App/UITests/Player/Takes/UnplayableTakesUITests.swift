@@ -58,16 +58,16 @@ final class UnplayableTakesUITests: UITestCase {
         delete.firstMatch.click()
 
         // Assert: asked, saying it leaves every library's list
-        let asked = app.dialogs.firstMatch
-        XCTAssertTrue(asked.buttons["Delete"].appears(within: 5), "asked first")
-        let everyLibrary = asked.staticTexts.matching(
+        let confirm = Self.confirmingDelete(in: app)
+        XCTAssertTrue(confirm.appears(within: 5), "asked first")
+        let everyLibrary = app.staticTexts.matching(
             NSPredicate(
                 format: "label BEGINSWITH %@ OR value BEGINSWITH %@",
                 "It leaves your takes in every library", "It leaves your takes in every library"))
         XCTAssertTrue(everyLibrary.firstMatch.exists, "it says the take leaves every library")
 
         // Act: Delete
-        asked.buttons["Delete"].click()
+        confirm.click()
 
         // Assert: gone
         XCTAssertTrue(missing.disappears(within: 5), "the missing take deleted")
@@ -95,9 +95,9 @@ final class UnplayableTakesUITests: UITestCase {
         ).firstMatch.click()
 
         // Assert: asked as Finder asks
-        let asked = app.dialogs.firstMatch
-        XCTAssertTrue(asked.buttons["Delete"].appears(within: 5), "asked first")
-        let immediately = asked.staticTexts.matching(
+        let confirm = Self.confirmingDelete(in: app)
+        XCTAssertTrue(confirm.appears(within: 5), "asked first")
+        let immediately = app.staticTexts.matching(
             NSPredicate(
                 format: "label ENDSWITH %@ OR value ENDSWITH %@",
                 "will be deleted immediately. You can't undo this action.",
@@ -105,11 +105,19 @@ final class UnplayableTakesUITests: UITestCase {
         XCTAssertTrue(immediately.firstMatch.exists, "it says it can't be undone")
 
         // Act: Delete
-        asked.buttons["Delete"].click()
+        confirm.click()
 
         // Assert: gone, with nothing to undo
         XCTAssertTrue(unreadable.disappears(within: 5), "deleted for good")
         app.typeKey("z", modifierFlags: .command)
         XCTAssertTrue(unreadable.staysAway(for: 1), "Edit › Undo has nothing to put back")
+    }
+
+    /// The question's Delete: a SwiftUI alert's, which macOS doesn't give
+    /// as a dialog, so found in the app as LibraryWindowUITests finds its
+    /// alert's OK. A take's own Delete is named for its take.
+    @MainActor
+    private static func confirmingDelete(in app: XCUIApplication) -> XCUIElement {
+        app.buttons["Delete"].firstMatch
     }
 }
