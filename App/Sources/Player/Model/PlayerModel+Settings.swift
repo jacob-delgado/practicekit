@@ -11,10 +11,12 @@ import PracticeVocabulary
 /// everyone.
 extension PlayerModel {
     /// The person's setup as the journal last kept it, read or saved:
-    /// unread until the song loads, and while its read failed, when no
-    /// change is saved over what couldn't be read.
+    /// unread until the song loads; not read, while its read failed, when
+    /// the song plays as it is, `playing`, and a change is saved only once
+    /// what was saved can be read, over it.
     enum KeptSetup: Equatable {
         case unread
+        case notRead(playing: SongSettings)
         case kept(SongSettings)
     }
 
@@ -26,13 +28,13 @@ extension PlayerModel {
     }
 
     /// Reads the person practicing's setup of the song from the journal and
-    /// plays it, replacing a change still waiting to be saved. The stems'
-    /// stored gain is applied first: a song whose setup can't be read
-    /// plays at the level of one never set up. While a session's step
-    /// holds Key for a test, the Key kept is kept to come back to. A read
-    /// that fails is said, with Try Again, which reads it again; until
-    /// then the song plays as it is, and a change lasts until the person
-    /// leaves it. With nobody practicing, the song plays as recorded.
+    /// plays it. The stems' stored gain is applied first: a song whose
+    /// setup can't be read plays at the level of one never set up. While a
+    /// session's step holds Key for a test, the Key kept is kept to come
+    /// back to. A read that fails is said, with Try Again, which reads it
+    /// again; until then the song plays as it is, and a change made
+    /// meanwhile is kept over what is read, and saved. With nobody
+    /// practicing, the song plays as recorded.
     func readSetup() {
         let storedGain = stems.gainToUndo
         if mix.storedGain != storedGain { mix.storedGain = storedGain }
@@ -42,11 +44,27 @@ extension PlayerModel {
         let read = problems.owned(by: practicing).read(
             .notRead("\(song.name)'s \(SongSettings.whatItKeeps)"), readAgain: readAgain
         ) { try journal.songSettings(of: id, for: person) }
-        guard let read else { return }
+        guard let read else {
+            if keptSetup == .unread { keptSetup = .notRead(playing: currentSettings) }
+            return
+        }
         pendingSave?.cancel()
         pendingSave = nil
-        withoutSaving { apply(read) }
+        let changed = currentSettings
+        let notRead = keptSetup
         keptSetup = .kept(read)
+        if case .notRead(let playing) = notRead, changed != playing {
+            keep(read.applying(changesIn: changed, since: playing))
+        } else {
+            withoutSaving { apply(read) }
+        }
+    }
+
+    /// Plays `settings`, a change made while the setup couldn't be read
+    /// kept over what was, and saves it.
+    private func keep(_ settings: SongSettings) {
+        withoutSaving { apply(settings) }
+        save(settings)
     }
 
     /// Makes `change` as what was kept, or what a step's set-up holds, is
@@ -110,20 +128,61 @@ extension PlayerModel {
         save(currentSettings)
     }
 
-    /// Keeps `settings` as the person practicing's setup of the song,
-    /// unless their setup couldn't be read: then the change plays until
-    /// they leave the song, as saving it would erase what the journal
-    /// keeps. A save that fails names what changed since the last one
-    /// kept: "speed".
+    /// Keeps `settings` as the person practicing's setup of the song. A
+    /// save that fails names what changed since the last one kept:
+    /// "speed". While their setup couldn't be read, the change is saved
+    /// over it once it can be (``save(_:over:)``).
     private func save(_ settings: SongSettings) {
         pendingSave = nil
-        guard let person, case .kept(let kept) = keptSetup else { return }
+        guard let person else { return }
+        let kept: SongSettings
+        switch keptSetup {
+        case .unread: return
+        case .notRead(let playing): return save(settings, over: playing)
+        case .kept(let setup): kept = setup
+        }
         let changed = settings.changes(since: kept) ?? SongSettings.whatItKeeps
         let (journal, id) = (journal, song.id)
         let saved = problems.owned(by: practicing).attempt(
             .notSaved(changed, ofSong: song.name, subject: SetupOf(song: id))
         ) { try journal.setSongSettings(settings, of: id, for: person, at: .now) }
         if saved { keptSetup = .kept(settings) }
+    }
+
+    /// Saves `settings`, changed from `playing` while the person's setup
+    /// couldn't be read, over what was saved, read first, as saving over
+    /// what couldn't be read would erase it. One still unread is said at
+    /// once ("Couldn't save your change to Harbor Road's speed: what was
+    /// saved before couldn't be read…"), kept for Try Again, which reads
+    /// it again, even once the song is left, and asked about by Quit.
+    private func save(_ settings: SongSettings, over playing: SongSettings) {
+        guard let person else { return }
+        let changed = settings.changes(since: playing) ?? SongSettings.whatItKeeps
+        let (journal, id, name) = (journal, song.id, song.name)
+        problems.owned(by: practicing).attempt(
+            .notSaved(changed, ofSong: name, subject: SetupOf(song: id))
+        ) { [weak self] in
+            let saved: SongSettings
+            do {
+                saved = try journal.songSettings(of: id, for: person)
+            } catch {
+                throw LibraryProblems.NotReadToChange(
+                    changed: "\(name)'s \(changed)", readError: error)
+            }
+            let kept = saved.applying(changesIn: settings, since: playing)
+            try journal.setSongSettings(kept, of: id, for: person, at: .now)
+            self?.saved(kept, over: settings)
+        }
+    }
+
+    /// The setup is read and saved again, `kept`, with the change
+    /// `settings` over it: played, with any change made since kept over
+    /// it too, which a save on its way saves.
+    private func saved(_ kept: SongSettings, over settings: SongSettings) {
+        guard case .notRead = keptSetup else { return }
+        keptSetup = .kept(kept)
+        let playing = kept.applying(changesIn: currentSettings, since: settings)
+        withoutSaving { apply(playing) }
     }
 
     /// Keeps the click's bar as the song's, for everyone who plays it, at

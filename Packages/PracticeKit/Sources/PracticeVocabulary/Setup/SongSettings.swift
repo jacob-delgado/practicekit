@@ -30,6 +30,25 @@ public struct SongSettings: Equatable, Sendable {
     /// Road's mix, speed and key setting".
     public static let whatItKeeps = "mix, speed and key setting"
 
+    /// These settings with what `changed` changed since `earlier`: a
+    /// change made while these couldn't be read, kept over them once they
+    /// are.
+    public func applying(changesIn changed: SongSettings, since earlier: SongSettings)
+        -> SongSettings
+    {
+        var kept = self
+        for stem in Stem.allCases where changed.strip(stem) != earlier.strip(stem) {
+            kept.strips[stem] = changed.strip(stem)
+        }
+        if changed.speed != earlier.speed { kept.speed = changed.speed }
+        if changed.keyShift != earlier.keyShift { kept.keyShift = changed.keyShift }
+        if changed.correctsTuning != earlier.correctsTuning {
+            kept.correctsTuning = changed.correctsTuning
+        }
+        if changed.click != earlier.click { kept.click = changed.click }
+        return kept
+    }
+
     /// The strip `stem` plays with: its own, or the defaults.
     private func strip(_ stem: Stem) -> StemSettings { strips[stem] ?? StemSettings() }
 

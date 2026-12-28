@@ -2575,7 +2575,16 @@ suggestion the user takes is recorded.
   such save writes the person's whole setup of the song, so a later
   one, saved or failed, stands in for an earlier failure; saves of a
   journal record's different values (how a session felt, how its song
-  felt) each keep their own, so *Try Again* redoes both.
+  felt) each keep their own, so *Try Again* redoes both. While the
+  person's setup of a song can't be read, the song plays as it is, and
+  a change to it isn't saved over what couldn't be read, which would
+  erase it: it is said at the first change ("Couldn't save your change
+  to Song A's speed: what was saved before couldn't be read, and saving
+  would have erased it. Click Try Again to read it again and save your
+  change."), and kept, even once the song is left. *Try Again* reads the
+  setup again and keeps the change over it: what the person changed is
+  theirs, the rest as it was saved. A first change of a song never set
+  up names only itself ("speed"), never the mix it didn't touch.
   A failed save says what to do for why it failed (#451), read from
   what the save threw: out of space, "Your Mac is out of space. Free up
   some space, then click Try Again.", with Open Storage Settings; a
@@ -2605,12 +2614,12 @@ suggestion the user takes is recorded.
   Song A opens next time as it was before these changes."; "the change
   is lost" or "these changes are lost" for what isn't a song's), with
   *Try Again* (Return), which tries again and asks again if one still
-  fails, *Quit Anyway* and *Cancel*. A change kept only until its song
-  is left, as what was saved couldn't be read, is named there too
-  ("Your change to Song A's mix, speed and key setting couldn't be
-  saved, as what was saved before couldn't be read. If you quit now,
-  it's lost."), with *Cancel* (Return) and *Quit Anyway* when it is
-  alone, as trying again can't save it; leaving the song ends it. A
+  fails, *Quit Anyway* and *Cancel*. A change to a song's setup made
+  while what was saved couldn't be read is asked about the same way
+  ("Still couldn't save your change to Song A's speed: what was saved
+  before couldn't be read… If you quit now, Song A opens next time as
+  it was before this change. Click Try Again to read it again and save
+  your change."), its *Try Again* reading the setup again. A
   take still being saved past the wait is asked about under "A take is
   still being saved" ("If you quit now, it's lost.") with *Wait*
   (Return), which waits again and asks again, *Quit Anyway*, and

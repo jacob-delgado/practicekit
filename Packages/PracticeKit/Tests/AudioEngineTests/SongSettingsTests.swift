@@ -82,4 +82,28 @@ struct SongSettingsTests {
         // Assert
         #expect(changed == "speed")
     }
+
+    /// A change made while the setup couldn't be read is kept over what
+    /// is read later: what the person changed is theirs, and the rest is
+    /// as it was saved.
+    @Test func aChangeMadeWhileTheSetupWasntReadIsKeptOverWhatIsRead() {
+        // Arrange: played as recorded, then slowed and the guitar muted
+        let playing = SongSettings(
+            mix: MixSettings(), speed: 1, keyShift: .none, correctsTuning: true)
+        var mix = MixSettings()
+        mix[.other].isMuted = true
+        let changed = SongSettings(mix: mix, speed: 0.75, keyShift: .none, correctsTuning: true)
+        var savedMix = MixSettings()
+        savedMix[.drums].volume = 0.5
+        let saved = SongSettings(
+            mix: savedMix, speed: 0.9, keyShift: .down(2), correctsTuning: true)
+
+        // Act
+        let kept = saved.applying(changesIn: changed, since: playing)
+
+        // Assert
+        let restored = kept.apply(to: MixSettings())
+        #expect(kept.speed == 0.75 && kept.keyShift == .down(2))
+        #expect(restored[.other].isMuted && restored[.drums].volume == 0.5)
+    }
 }
