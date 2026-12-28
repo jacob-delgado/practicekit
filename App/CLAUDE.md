@@ -12,8 +12,10 @@ anything that can be tested without a window belongs in
   more than a couple of files.
 - `App/UITests/` holds the XCUITest suite and its shared helpers
   (`FixtureLibrary.swift`, `UITestCase.swift`, `Waits.swift`,
-  `AccessibilityAudit.swift`, `EditMenu.swift`, `MenuBar.swift`), with
-  the steps several suites of a feature share beside them (`SessionSteps.swift`,
+  `EditMenu.swift`, `MenuBar.swift`), the accessibility audit, its
+  filter and the filter's tests in `Audit/` (`AccessibilityAudit.swift`,
+  with the window's display, picture and placement beside it), and the
+  steps several suites of a feature share beside them (`SessionSteps.swift`,
   `Session/ReviewSteps.swift`, `People/PeopleUITestSupport.swift`,
   `Learn/LearnSteps.swift`, `Player/Tempo/SongTempoSteps.swift`,
   `Import/ImportSteps.swift`, `Library/TrashSteps.swift`,
@@ -546,8 +548,9 @@ The root's binding references apply; these are the decisions already made:
   doesn't name the window. SwiftLint's `named_popover` refuses a
   popover presented any other way.
 - Full keyboard access, VoiceOver and Reduce Motion work.
-- `app.auditAccessibility()` (in `App/UITests/AccessibilityAudit.swift`) runs
-  Apple's audit and ignores only what the app cannot change:
+- `app.auditAccessibility()` (in
+  `App/UITests/Audit/AccessibilityAudit.swift`) runs Apple's audit and
+  ignores only what the app cannot change:
   - the disabled layout groups SwiftUI creates, which have no label to
     give, and slider thumbs;
   - Swift Charts' own elements (its data points, and the spans of days

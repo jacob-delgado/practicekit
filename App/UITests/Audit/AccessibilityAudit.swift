@@ -340,62 +340,8 @@ extension XCUIApplication {
         }
     }
 
-    /// Where an element of a window is drawn: the part of the screen its
-    /// window and the scroll views around it show, and the overlay drawn
-    /// over the window (the bottom bar, a popover, a menu) it is part of.
-    private struct Placement {
-        /// Its window's place, front to back.
-        var window: Int
-        var shown = CGRect.infinite
-        var overlay: CGRect?
-
-        /// The bottom bar, which a page's scroll view runs on under.
-        private static let bar = "PlayerBar"
-
-        /// The placement of `element`, a child of an element placed here.
-        @MainActor
-        func placing(_ element: any XCUIElementSnapshot) -> Placement {
-            var placed = self
-            switch element.elementType {
-            case .window, .scrollView: placed.shown = shown.intersection(element.frame)
-            case .popover, .menu: placed.overlay = element.frame
-            default: if element.identifier == Self.bar { placed.overlay = element.frame }
-            }
-            return placed
-        }
-
-        /// The elements of `windows`, read front to back, that aren't
-        /// drawn whole: cut off by what shows them, or under an overlay
-        /// they aren't part of, or under a window in front of theirs.
-        @MainActor
-        static func undrawn(in windows: [any XCUIElementSnapshot]) -> Set<Identity> {
-            var placed: [(element: any XCUIElementSnapshot, placement: Placement)] = []
-            func place(_ element: any XCUIElementSnapshot, in parent: Placement) {
-                let placement = parent.placing(element)
-                placed.append((element, placement))
-                element.children.forEach { place($0, in: placement) }
-            }
-            for (index, window) in windows.enumerated() {
-                place(window, in: Placement(window: index))
-            }
-            let overlays = placed.compactMap(\.placement.overlay)
-            let fronts = windows.map(\.frame)
-            func covers(_ over: CGRect, _ frame: CGRect) -> Bool {
-                let overlap = over.intersection(frame)
-                return overlap.width > 0 && overlap.height > 0
-            }
-            let undrawn = placed.filter { element, placement in
-                let frame = element.frame
-                return !placement.shown.contains(frame)
-                    || overlays.contains { $0 != placement.overlay && covers($0, frame) }
-                    || fronts.prefix(placement.window).contains { covers($0, frame) }
-            }
-            return Set(undrawn.map { Identity($0.element) })
-        }
-    }
-
     /// Why an audit could not be judged.
-    private enum AuditFailure: Error, CustomStringConvertible {
+    enum AuditFailure: Error, CustomStringConvertible {
         /// The element an issue named changed or went before it could be read.
         case elementChanged(String)
         /// The scale read from the window's picture isn't its display's.
@@ -411,7 +357,7 @@ extension XCUIApplication {
             case .scaleMisread(let read, let display):
                 "The audit read the window at \(read)x, but it is on \(display), so contrast "
                     + "would be judged at the wrong scale or not at all: fix "
-                    + "pixelsPerPoint(in:) in AccessibilityAudit.swift."
+                    + "pixelsPerPoint(in:) in WindowDisplay.swift."
             case .noDisplay(let window, let displays):
                 "No display holds the window at \(window) (the displays: "
                     + "\(displays.map(\.description).joined(separator: "; "))), so the scale "
@@ -439,7 +385,7 @@ extension XCUIApplication {
 
     /// What tells an element of the windows read from another: its type,
     /// frame and label.
-    private struct Identity: Hashable {
+    struct Identity: Hashable {
         let type: XCUIElement.ElementType
         let frame: String
         let label: String
@@ -450,47 +396,6 @@ extension XCUIApplication {
             frame = "\(snapshot.frame)"
             label = snapshot.label
         }
-    }
-
-    /// The scale `picture` of the window was read at, checked against the
-    /// display the window is on: a wrong reading judges contrast at the
-    /// wrong scale, or not at all, as when a Retina screen read 1 and
-    /// every audit passed unmeasured. A window on a 1x display beside a
-    /// Retina one is read at 1x, and contrast isn't measured there.
-    @MainActor
-    private func scale(of picture: Data) throws -> Double {
-        let read = pixelsPerPoint(in: picture)
-        let display = try displayOfFrontWindow()
-        guard read == display.scale else {
-            throw AuditFailure.scaleMisread(read: read, display: display)
-        }
-        return read
-    }
-
-    /// The display the front window is on, as AppKit tells the test
-    /// runner of its screens.
-    @MainActor
-    func displayOfFrontWindow() throws -> WindowDisplay {
-        let window = windows.firstMatch.frame
-        let displays = NSScreen.screens.map(WindowDisplay.init)
-        guard let display = WindowDisplay.holding(window, among: displays) else {
-            throw AuditFailure.noDisplay(window: window, displays: displays)
-        }
-        return display
-    }
-
-    /// Pixels per point where the window is drawn, 1 on CI's runner and 2
-    /// on Retina: the pixels of `picture`, the window's, against the points
-    /// of its frame. Not the size of the picture's image, which macOS 27.3
-    /// gives in pixels too: that read 1 on Retina, and the filter dropped
-    /// every contrast issue everywhere (found 2026-12-23).
-    @MainActor
-    private func pixelsPerPoint(in picture: Data) -> Double {
-        let points = windows.firstMatch.frame.width
-        guard let pixels = NSBitmapImageRep(data: picture)?.pixelsWide, points > 0 else {
-            return 1
-        }
-        return (Double(pixels) / points).rounded()
     }
 
     /// Waits (up to five seconds) until two pictures of the window a
@@ -508,63 +413,6 @@ extension XCUIApplication {
             previous = current
         }
         return previous
-    }
-}
-
-/// A display, as AppKit tells the test runner of it: its name and the
-/// scale it draws at, 1 or 2.
-struct WindowDisplay: CustomStringConvertible, Equatable {
-    let name: String
-    /// Where it is, in AppKit's points, which start at the main display's
-    /// bottom left.
-    let frame: CGRect
-    let scale: Double
-
-    init(name: String, frame: CGRect, scale: Double) {
-        self.name = name
-        self.frame = frame
-        self.scale = scale
-    }
-
-    @MainActor
-    init(_ screen: NSScreen) {
-        self.init(
-            name: screen.localizedName, frame: screen.frame,
-            scale: Double(screen.backingScaleFactor))
-    }
-
-    var description: String { "\(name), which draws at \(scale)x" }
-
-    /// The one of `displays`, the main display first, that holds most of
-    /// `window`, a frame in XCTest's points, which start at the main
-    /// display's top left: AppKit gives a window the screen it's most on.
-    /// None when no display holds any of it.
-    static func holding(_ window: CGRect, among displays: [WindowDisplay]) -> WindowDisplay? {
-        let top = displays.first?.frame.maxY ?? 0
-        let flipped = CGRect(
-            x: window.minX, y: top - window.maxY, width: window.width, height: window.height)
-        let area = { (display: WindowDisplay) in
-            let overlap = display.frame.intersection(flipped)
-            return overlap.isNull ? 0 : overlap.width * overlap.height
-        }
-        guard let most = displays.max(by: { area($0) < area($1) }), area(most) > 0 else {
-            return nil
-        }
-        return most
-    }
-}
-
-/// A window's title as AppKit draws it: a text of the window's own, outside
-/// the app's views, in the title bar, level with the window's close,
-/// minimize and zoom buttons. The app draws none of its own there: its
-/// toolbar, below the title in Settings, is an element of its own.
-enum WindowTitle {
-    /// Whether a window's own element of `type`, framed `frame`, is its
-    /// title, the window's close button framed `close`.
-    static func isTitle(
-        _ type: XCUIElement.ElementType, framed frame: CGRect, besideClose close: CGRect
-    ) -> Bool {
-        type == .staticText && frame.minY < close.maxY && frame.maxY > close.minY
     }
 }
 
