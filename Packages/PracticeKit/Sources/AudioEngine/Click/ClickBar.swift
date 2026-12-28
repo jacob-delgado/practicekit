@@ -1,3 +1,5 @@
+import PracticeVocabulary
+
 /// The song's click bar: how many beats a bar has, so the click accents
 /// the first, and which click the accent falls on. A click split in three
 /// is a waltz heard once a bar, whose bars are 3 clicks (or 6), never 2
@@ -26,6 +28,22 @@ public struct ClickBar: Equatable, Sendable {
         let canPlay = beats >= 1
         self.beats = canPlay ? beats : 4
         self.accentOffset = canPlay ? max(accentOffset, 0) : 0
+    }
+
+    /// The bar as the song keeps it, for everyone who plays it.
+    public init(_ kept: SongBar) {
+        self.init(beats: kept.beats, accentOffset: kept.accentOffset)
+    }
+
+    /// The bar as the song keeps it: its beats and where the accent falls.
+    public var kept: SongBar { SongBar(beats: beats, accentOffset: accentOffset) }
+
+    /// Plays `kept`, the bar the song keeps, as read again. The bar this
+    /// one keeps stays as it is, with the bar a change onto a waltz
+    /// replaced, to put back; another, chosen elsewhere, replaces both.
+    public mutating func adopt(_ kept: SongBar) {
+        guard kept != self.kept else { return }
+        self = ClickBar(kept)
     }
 
     /// The click the accent falls on, counting from 1, as the click plays

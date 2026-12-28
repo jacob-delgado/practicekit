@@ -373,7 +373,7 @@ final class PlayerModel {
             practicing: practicing)
         lyricsLane = LyricsLane(
             song: song.id, name: song.name, journal: journal, problems: problems)
-        bar = ClickBar(beats: song.facts.bar.beats, accentOffset: song.facts.bar.accentOffset)
+        bar = ClickBar(song.facts.bar)
     }
 
     /// How many times the person asked to load the song again; the view
