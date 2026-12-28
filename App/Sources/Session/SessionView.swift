@@ -165,7 +165,7 @@ struct SessionView: View {
     @ViewBuilder
     private func songStep(_ focus: SongFocus) -> some View {
         if let song = song(focus), let stems = song.stems {
-            PlayerView(
+            SongPlayer(
                 song: song, stems: stems, journal: model.journal, problems: problems,
                 person: person, practicing: practicing,
                 people: people, recordsPlaying: false, part: focus.part,

@@ -560,7 +560,7 @@ extension MainWindow {
             .navigationTitle("Library")
         } else if let song = library.selectedSong {
             if let stems = song.stems {
-                PlayerView(
+                SongPlayer(
                     song: song, stems: stems, journal: journal, problems: problems,
                     person: models.personal.person, practicing: models.personal.practicing,
                     people: { [people] in people.everyone },

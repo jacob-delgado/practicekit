@@ -338,7 +338,7 @@ final class PlayerModel {
     var isNamingLoop = false
     @ObservationIgnored var pendingSave: Task<Void, Never>?
     /// Whether the setup kept in the journal is being applied: not a
-    /// change to save back, least of all by a model SwiftUI makes and drops.
+    /// change to save back.
     @ObservationIgnored var isApplyingSavedSettings = false
     /// The person's setup as the journal last kept it, read or saved: none
     /// is saved over one unread, and a save that fails names what changed
@@ -380,9 +380,8 @@ final class PlayerModel {
         readFiles()
     }
 
-    /// Reads the song's own files. The model is made in its view's init,
-    /// which SwiftUI reruns on every redraw, so what couldn't be read is
-    /// said only once the player shows.
+    /// Reads the song's own files, as the model is made; what couldn't be
+    /// read is said once the player shows.
     private func readFiles() {
         let (name, folder) = (song.name, song.folder)
         reads.read("\(name)'s section rigs", file: SectionRigs.url(in: folder)) { [weak self] in
