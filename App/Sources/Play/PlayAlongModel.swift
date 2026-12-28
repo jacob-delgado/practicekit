@@ -60,7 +60,8 @@ final class PlayAlongModel {
             "PracticeKit could not reach your speakers or headphones. Check Sound settings, then try again."
     }
 
-    /// The drone's root in the guitar's low octave (C2 to B2, 65 to 123 Hz).
+    /// The drone's root, in the octave from C2, around the guitar's lowest
+    /// notes (about 65 to 123 Hz at A = 440 Hz), at the person's pitch of A.
     var droneHertz: Double {
         AppSettings.tuningPitchOfA.hertz(ofMIDI: 36 + droneKey.value)
     }

@@ -9,10 +9,11 @@ import Foundation
 ///
 /// A period is rarely a whole number of samples, and the softening, an
 /// average of each sample and the one before, delays the loop by half a
-/// sample more. A loop rounded to whole samples sounds up to 10 cents
-/// off, so the loop is tuned to the fraction left over with a first-order
-/// allpass filter (Jaffe and Smith, 1983), whose delay at the note's
-/// frequency is set exactly.
+/// sample more. A loop rounded to whole samples is up to half a sample
+/// off, which sounds several cents off, more the higher the note: about
+/// 15 at the high E's 15th fret at 44.1 kHz. So the loop is tuned to the
+/// fraction left over with a first-order allpass filter (Jaffe and Smith,
+/// 1983), whose delay at the note's frequency is set exactly.
 ///
 /// A pluck ends damped, as a hand mutes a string: over its last 50 ms
 /// it dies away to silence. Cut while it rang, every reference, lesson
