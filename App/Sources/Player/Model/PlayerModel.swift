@@ -354,6 +354,10 @@ final class PlayerModel {
     /// change is saved over one unread only once it's read, and a save
     /// that fails names what changed since.
     @ObservationIgnored var keptSetup = KeptSetup.unread
+    /// This player, apart from any other of the song, as in another
+    /// window: a change it made over a setup it couldn't read is held as
+    /// its own until saved, never stood in for by another's save.
+    @ObservationIgnored let playerID = UUID()
     /// The saved speed while a setlist plays the song at full speed, saved
     /// in its place: a speed changed during the run is for the run.
     @ObservationIgnored var keptSpeed: Double?

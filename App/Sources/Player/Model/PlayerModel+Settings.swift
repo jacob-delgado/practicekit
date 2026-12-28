@@ -34,7 +34,7 @@ extension PlayerModel {
     /// back to. A read that fails is said, with Try Again, which reads it
     /// again; until then the song plays as it is, and a change made
     /// meanwhile is kept over what is read, and saved. A change held so
-    /// for Try Again, by this window or one before, is saved first, so
+    /// for Try Again, by this window or any other, is saved first, so
     /// the read holds it. With nobody practicing, the song plays as
     /// recorded.
     func readSetup() {
@@ -185,15 +185,18 @@ extension PlayerModel {
     /// what couldn't be read would erase it. One still unread is said at
     /// once ("Couldn't save your change to Harbor Road's speed: what was
     /// saved before couldn't be read…"), kept for Try Again, which reads
-    /// it again, even once the song is left, and asked about by Quit. Once
-    /// saved, the song open in any window for the person reads it
-    /// (``SetupSaved``).
+    /// it again, even once the song is left, and asked about by Quit. It
+    /// is held as this player's: only its own next change stands in for
+    /// it, as another window's save writes that window's changes alone,
+    /// and a read of the setup in any window saves it first
+    /// (``readSetup()``). Once saved, the song open in any window for the
+    /// person reads it (``SetupSaved``).
     private func save(_ settings: SongSettings, over playing: SongSettings) {
         guard let person else { return }
         let changed = settings.changes(since: playing) ?? SongSettings.whatItKeeps
         let (journal, id, name) = (journal, song.id, song.name)
         problems.owned(by: practicing).attempt(
-            .notSaved(changed, ofSong: name, subject: SetupOf(song: id))
+            .notSaved(changed, ofSong: name, subject: SetupOf(song: id), heldBy: playerID)
         ) { [weak self] in
             let saved: SongSettings
             do {
