@@ -159,7 +159,10 @@ stays once the removal ends, the one place the journal keeps who they
 were: `removedPeople()` reads each, in the order they went, for the
 sweep of their takes' files from the songs' folders, which deletes
 only what they recorded until then, and names them where a song's
-couldn't be deleted.
+couldn't be deleted. Their name goes once the sweep has deleted every
+take of theirs (`forgetName(ofRemoved:)`), as it is kept only to say
+whose takes couldn't be: one found after, in a song put back from the
+Trash, is said as someone removed's.
 
 ### `PracticeSession`
 

@@ -152,6 +152,14 @@ private let samsTakesOfHarborRoad = LibraryProblems.TakesNotDeleted.Left(
     bannerPreview(takesNotDeleted(.foldersLeft([samsTakesOfHarborRoad])))
 }
 
+#Preview("Takes of someone removed, their name gone, of a song not deleted") {
+    let problems = LibraryProblems()
+    problems.attempt(.notDeleted("the recorded takes of someone removed", of: "their ID")) {
+        throw LibraryProblems.TakesNotDeleted(of: nil, .foldersLeft([samsTakesOfHarborRoad]))
+    }
+    return bannerPreview(problems)
+}
+
 #Preview("A removed person's takes of two songs not deleted, in Settings' width") {
     let nightDrive = LibraryProblems.TakesNotDeleted.Left(
         song: "Night Drive",
@@ -171,14 +179,6 @@ private let samsTakesOfHarborRoad = LibraryProblems.TakesNotDeleted.Left(
         as: UUID(), failedWith: CocoaError(.fileWriteOutOfSpace)
     ) {}
     problems.personSwitched(to: LibraryProblems.Owner(id: UUID(), name: "Sam"))
-    return bannerPreview(problems)
-}
-
-#Preview("The list of people removed set aside as damaged") {
-    let problems = LibraryProblems()
-    problems.notePeopleRemovedDamaged(
-        keptAs: "removed-people.damaged.json",
-        in: URL(filePath: "/Music/PracticeKit/.practicekit", directoryHint: .isDirectory))
     return bannerPreview(problems)
 }
 

@@ -122,8 +122,8 @@ struct PreviewLibrary {
     /// The person a preview's player records and lists the takes of.
     static let practicing = LibraryProblems.Owner(id: UUID(), name: "Sam")
 
-    /// Where a preview lists the people removed whose takes are still to
-    /// delete: a folder of its own, made for it, never the person's library.
+    /// The library a preview's removal deletes takes from: a folder of its
+    /// own, made for it, never the person's library.
     static let removedTakes: RemovedPeoplesTakes = {
         let folder = FileManager.default.temporaryDirectory.appending(
             path: "PracticeKit Preview \(UUID().uuidString)", directoryHint: .isDirectory)

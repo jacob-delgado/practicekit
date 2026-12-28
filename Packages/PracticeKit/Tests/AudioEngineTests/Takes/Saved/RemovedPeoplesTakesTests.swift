@@ -4,17 +4,15 @@ import Library
 import PracticeVocabulary
 import Testing
 
-/// A removed person's takes, deleted from every song, and the person kept
-/// on record in the library for good, so takes of theirs found later are
-/// deleted as the library next opens; never anyone's among the people.
+/// A removed person's takes, deleted from every song, up to when they
+/// went, as the journal keeps them on record, so takes of theirs found
+/// later are deleted as the library next opens.
 struct RemovedPeoplesTakesTests {
     /// Removed an hour from now: after every take the tests save, and
     /// every file, whenever they run.
     private static let removal = Date.now.addingTimeInterval(3_600)
-    private static let sam = RemovedPeoplesTakes.Removed(
-        id: UUID(), name: "Sam", removedAt: removal)
+    private static let sam = RemovedPersonFacts(id: UUID(), name: "Sam", removedAt: removal)
     private static let alex = UUID()
-    private static let me = UUID()
 
     /// A library holding `songs`, each a folder with its info, and a take
     /// of Sam's and one of Alex's in each.
@@ -94,7 +92,6 @@ struct RemovedPeoplesTakesTests {
         let library = try Self.library(songs: ["Harbor Road", "Night Drive"])
         defer { try? FileManager.default.removeItem(at: library.folder) }
         let removed = RemovedPeoplesTakes(in: library)
-        _ = try removed.add(Self.sam)
 
         // Act
         try await removed.delete(Self.sam, titles: Self.titles)
@@ -114,7 +111,6 @@ struct RemovedPeoplesTakesTests {
         try Self.addSong("Night Drive", recordedBy: [Self.alex], to: library)
         try Self.addSong("Low Tide", recordedBy: [], to: library)
         let removed = RemovedPeoplesTakes(in: library)
-        _ = try removed.add(Self.sam)
 
         // Act
         try await removed.delete(Self.sam, titles: Self.titles)
@@ -124,20 +120,6 @@ struct RemovedPeoplesTakesTests {
         #expect(Self.hasTakes(Self.alex, of: "Night Drive", in: library))
     }
 
-    @Test func aRemovedPersonStaysOnRecordOnceTheirTakesAreDeleted() async throws {
-        // Arrange: noted twice, as Try Again notes them again
-        let library = try Self.library(songs: ["Harbor Road"])
-        defer { try? FileManager.default.removeItem(at: library.folder) }
-        _ = try RemovedPeoplesTakes(in: library).add(Self.sam)
-        _ = try RemovedPeoplesTakes(in: library).add(Self.sam)
-
-        // Act
-        try await RemovedPeoplesTakes(in: library).delete(Self.sam, titles: Self.titles)
-
-        // Assert: on record once, read again as the library next opens
-        #expect(try RemovedPeoplesTakes(in: library).toDelete(sparing: [Self.me]) == [Self.sam])
-    }
-
     /// A take of theirs can turn up after the deletion: in a song dragged
     /// back from the Trash, as Move to Trash says to bring one back.
     @Test func theirTakesFoundAfterTheDeletionGoTheNextTime() async throws {
@@ -145,35 +127,14 @@ struct RemovedPeoplesTakesTests {
         let library = try Self.library(songs: ["Harbor Road"])
         defer { try? FileManager.default.removeItem(at: library.folder) }
         let removed = RemovedPeoplesTakes(in: library)
-        _ = try removed.add(Self.sam)
         try await removed.delete(Self.sam, titles: Self.titles)
         try Self.addSong("Night Drive", recordedBy: [Self.sam.id], to: library)
 
         // Act: the library opens again
-        for person in try removed.toDelete(sparing: [Self.me]) {
-            try await removed.delete(person, titles: Self.titles)
-        }
+        try await removed.delete(Self.sam, titles: Self.titles)
 
         // Assert
         #expect(!Self.hasTakes(Self.sam.id, of: "Night Drive", in: library))
-    }
-
-    /// Someone removed, then restored and removed again, loses what they
-    /// recorded in between too.
-    @Test func someoneRemovedAgainIsOnRecordFromTheLaterRemoval() throws {
-        // Arrange
-        let library = try Self.library(songs: ["Harbor Road"])
-        defer { try? FileManager.default.removeItem(at: library.folder) }
-        let removed = RemovedPeoplesTakes(in: library)
-        let again = RemovedPeoplesTakes.Removed(
-            id: Self.sam.id, name: "Sam", removedAt: Self.removal.addingTimeInterval(600))
-        _ = try removed.add(Self.sam)
-
-        // Act
-        _ = try removed.add(again)
-
-        // Assert
-        #expect(try removed.toDelete(sparing: [Self.me]) == [again])
     }
 
     /// Someone restored on another Mac, under the ID they had, records
@@ -189,7 +150,6 @@ struct RemovedPeoplesTakesTests {
             since, recordedBy: Self.sam.id, at: Self.removal.addingTimeInterval(60),
             in: harborRoad, sampleRate: 44_100)
         let removed = RemovedPeoplesTakes(in: library)
-        _ = try removed.add(Self.sam)
 
         // Act
         try await removed.delete(Self.sam, titles: Self.titles)
@@ -213,87 +173,12 @@ struct RemovedPeoplesTakesTests {
             recordedBy: Self.sam.id, in: Self.folder(of: "Harbor Road", in: library))
         try Data("[".utf8).write(to: theirs.appending(path: "takes.damaged.json"))
         let removed = RemovedPeoplesTakes(in: library)
-        _ = try removed.add(Self.sam)
 
         // Act
         try await removed.delete(Self.sam, titles: Self.titles)
 
         // Assert
         #expect(!FileManager.default.fileExists(atPath: theirs.path(percentEncoded: false)))
-    }
-
-    /// Nobody among the people has their takes deleted: one restored from
-    /// a backup under the ID they had when removed, or one whose removal
-    /// failed once they were on record.
-    @Test func anyoneAmongThePeopleIsSpared() throws {
-        // Arrange: Sam and Alex removed, then Alex back
-        let library = try Self.library(songs: ["Harbor Road"])
-        defer { try? FileManager.default.removeItem(at: library.folder) }
-        let removed = RemovedPeoplesTakes(in: library)
-        _ = try removed.add(Self.sam)
-        _ = try removed.add(
-            RemovedPeoplesTakes.Removed(id: Self.alex, name: "Alex", removedAt: Self.removal))
-
-        // Act
-        let toDelete = try removed.toDelete(sparing: [Self.me, Self.alex])
-
-        // Assert
-        #expect(toDelete == [Self.sam])
-    }
-
-    /// A record that can't be read as one is set aside, never saved over,
-    /// and the removal goes on from a record begun anew.
-    @Test func aDamagedRecordNeverBlocksARemoval() throws {
-        // Arrange
-        let library = try Self.library(songs: ["Harbor Road"])
-        defer { try? FileManager.default.removeItem(at: library.folder) }
-        let removed = RemovedPeoplesTakes(in: library)
-        try FileManager.default.createDirectory(
-            at: removed.recordFile.deletingLastPathComponent(), withIntermediateDirectories: false)
-        try Data("{".utf8).write(to: removed.recordFile)
-
-        // Act
-        let setAside = try removed.add(Self.sam)
-
-        // Assert: said as set aside, kept, and Sam on the record begun anew
-        #expect(setAside == "removed-people.damaged.json")
-        let kept = removed.recordFile.deletingLastPathComponent().appending(
-            path: "removed-people.damaged.json")
-        #expect(try Data(contentsOf: kept) == Data("{".utf8))
-        #expect(try removed.toDelete(sparing: [Self.me]) == [Self.sam])
-    }
-
-    /// A damaged record found as the library opens is set aside, said once:
-    /// the next look finds no one on record.
-    @Test func aDamagedRecordFoundAsTheLibraryOpensIsSaidOnce() throws {
-        // Arrange
-        let library = try Self.library(songs: ["Harbor Road"])
-        defer { try? FileManager.default.removeItem(at: library.folder) }
-        let removed = RemovedPeoplesTakes(in: library)
-        try FileManager.default.createDirectory(
-            at: removed.recordFile.deletingLastPathComponent(), withIntermediateDirectories: false)
-        try Data("{".utf8).write(to: removed.recordFile)
-
-        // Act & Assert: set aside, then nobody on record
-        #expect(throws: SongFile.Failure.damaged(setAside: "removed-people.damaged.json")) {
-            try removed.toDelete(sparing: [Self.me])
-        }
-        #expect(try removed.toDelete(sparing: [Self.me]).isEmpty)
-    }
-
-    /// No people read means none known: anyone on record could be back.
-    @Test func nobodysTakesAreDeletedUntilThePeopleAreRead() throws {
-        // Arrange
-        let library = try Self.library(songs: ["Harbor Road"])
-        defer { try? FileManager.default.removeItem(at: library.folder) }
-        let removed = RemovedPeoplesTakes(in: library)
-        _ = try removed.add(Self.sam)
-
-        // Act
-        let toDelete = try removed.toDelete(sparing: [])
-
-        // Assert
-        #expect(toDelete.isEmpty)
     }
 }
 
@@ -319,7 +204,6 @@ extension RemovedPeoplesTakesTests {
             ofItemAtPath: theirs.appending(path: sinceSound).path(percentEncoded: false))
         try Data("{".utf8).write(to: theirs.appending(path: "takes.json"))
         let removed = RemovedPeoplesTakes(in: library)
-        _ = try removed.add(Self.sam)
 
         // Act
         try await removed.delete(Self.sam, titles: Self.titles)
@@ -349,7 +233,6 @@ extension RemovedPeoplesTakesTests {
             atPath: theirs.path(percentEncoded: false)
         ).sorted()
         let removed = RemovedPeoplesTakes(in: library)
-        _ = try removed.add(Self.sam)
 
         // Act
         let error = await #expect(throws: LibraryProblems.TakesNotDeleted.self) {
@@ -366,14 +249,12 @@ extension RemovedPeoplesTakesTests {
             try FileManager.default.contentsOfDirectory(atPath: theirs.path(percentEncoded: false))
                 .sorted() == before)
         #expect(!Self.hasTakes(Self.sam.id, of: "Night Drive", in: library))
-        #expect(try removed.toDelete(sparing: [Self.me]) == [Self.sam])
     }
 
     @Test func aLibraryThatIsntThereDeletesNothing() async throws {
-        // Arrange: noted, then the library's drive disconnected
+        // Arrange: the library's drive disconnected
         let library = try Self.library(songs: ["Harbor Road"])
         let removed = RemovedPeoplesTakes(in: library)
-        _ = try removed.add(Self.sam)
         try FileManager.default.removeItem(at: library.folder)
 
         // Act & Assert: never taken for a library with no songs
@@ -393,16 +274,13 @@ extension RemovedPeoplesTakesTests {
             try? FileManager.default.removeItem(at: library.folder)
         }
         let removed = RemovedPeoplesTakes(in: library)
-        _ = try removed.add(Self.sam)
         try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: old)
 
         // Act: deleted, then the folder opens, and the library opens again
         try await removed.delete(Self.sam, titles: Self.titles)
         let harborRoadsDeleted = !Self.hasTakes(Self.sam.id, of: "Harbor Road", in: library)
         try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: old)
-        for person in try removed.toDelete(sparing: [Self.me]) {
-            try await removed.delete(person, titles: Self.titles)
-        }
+        try await removed.delete(Self.sam, titles: Self.titles)
 
         // Assert
         #expect(harborRoadsDeleted)
@@ -423,7 +301,6 @@ extension RemovedPeoplesTakesTests {
             try? FileManager.default.removeItem(at: library.folder)
         }
         let removed = RemovedPeoplesTakes(in: library)
-        _ = try removed.add(Self.sam)
         try FileManager.default.setAttributes([.posixPermissions: 0o555], ofItemAtPath: locked)
 
         // Act
@@ -451,7 +328,7 @@ extension RemovedPeoplesTakesTests {
     @Test func everyoneOnRecordGoesTogetherEachFailingAlone() async throws {
         // Arrange: Jo's folder of Harbor Road's takes can't be changed
         let library = try Self.library(songs: ["Harbor Road", "Night Drive"])
-        let jo = RemovedPeoplesTakes.Removed(id: UUID(), name: "Jo", removedAt: Self.removal)
+        let jo = RemovedPersonFacts(id: UUID(), name: "Jo", removedAt: Self.removal)
         let harborRoad = Self.folder(of: "Harbor Road", in: library)
         try Self.addSong("Harbor Road", recordedBy: [jo.id], to: library)
         let locked = TakeFiles.folder(recordedBy: jo.id, in: harborRoad).path(percentEncoded: false)
@@ -479,21 +356,23 @@ extension RemovedPeoplesTakesTests {
         }
     }
 
+    /// Each is said by the name the journal keeps of them, and someone
+    /// whose name it forgot, once every take of theirs went, without one.
     @Test func everyoneOnRecordIsLeftWhileTheLibraryIsntThere() async throws {
         // Arrange
         let library = try Self.library(songs: ["Harbor Road"])
-        let jo = RemovedPeoplesTakes.Removed(id: UUID(), name: "Jo", removedAt: Self.removal)
+        let nameless = RemovedPersonFacts(id: UUID(), name: nil, removedAt: Self.removal)
         try FileManager.default.removeItem(at: library.folder)
 
         // Act
         let failures = await RemovedPeoplesTakes(in: library).delete(
-            [Self.sam, jo], titles: Self.titles)
+            [Self.sam, nameless], titles: Self.titles)
 
         // Assert
         #expect(
             failures == [
                 Self.sam.id: .init(of: "Sam", .libraryNotReached),
-                jo.id: .init(of: "Jo", .libraryNotReached),
+                nameless.id: .init(of: nil, .libraryNotReached),
             ])
     }
 }

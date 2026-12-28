@@ -706,30 +706,29 @@ Two strips stay visible on every screen, and the bar holds the click:
   and set the report's span, as the sheet opens on This Week, which
   would keep only that week's), and deletes their takes of
   every song outright, never to the Trash, once any still being saved
-  are (ten seconds at most). The library keeps the people removed, and
-  when, on record for good (`.practicekit/removed-people.json`), and
-  each time it opens deletes any takes of theirs found since (a song
-  dragged back from the Trash, a folder that couldn't be opened, a take
-  saved after they went), but only those recorded before their removal:
-  someone restored on another Mac under the same ID may record into a
-  library shared with this one. A list of theirs that isn't one, being
-  damaged, can't say when its takes were recorded, so everything of
-  theirs in that song goes by its file's date, the list too; one that
-  can't be read, which may be for a moment, keeps all of theirs in that
-  song until the next opening. Never anyone's among the people, so one
-  restored from a backup keeps theirs. A deletion that couldn't finish
-  says so after the removal, with Try Again, and goes on the next time
-  the library opens: "Sam is removed, but PracticeKit couldn't reach
-  your library to delete Sam's recorded takes." (connect the drive), or
-  "Sam is removed, but Sam's recorded takes of “Harbor Road” couldn't be
-  deleted. Those of every other song are deleted." (*Show in Finder*
-  selects Sam's folder of its takes, to unlock it and give Read &
-  Write); nothing is deleted while the library's folder isn't there. A
-  damaged record is set aside and begun anew, said once with what it
-  costs ("Couldn't read PracticeKit's record of the people removed
-  before, so any of their takes still in your songs won't be
-  deleted."; it says "before" because the person being removed when it
-  is found still has their takes deleted), and never stops a removal.
+  are (ten seconds at most). The journal keeps the people removed, and
+  when, on record for good, and each time the library opens deletes
+  any takes of theirs found since (a song dragged back from the Trash,
+  a folder that couldn't be opened, a take saved after they went), but
+  only those recorded before their removal: someone restored on another
+  Mac under the same ID may record into a library shared with this one.
+  A list of theirs that isn't one, being damaged, can't say when its
+  takes were recorded, so everything of theirs in that song goes by its
+  file's date, the list too; one that can't be read, which may be for a
+  moment, keeps all of theirs in that song until the next opening. A
+  deletion that couldn't finish says so after the removal, with Try
+  Again, and goes on the next time the library opens: "Sam is removed,
+  but PracticeKit couldn't reach your library to delete Sam's recorded
+  takes." (connect the drive), or "Sam is removed, but Sam's recorded
+  takes of “Harbor Road” couldn't be deleted. Those of every other song
+  are deleted." (*Show in Finder* selects Sam's folder of its takes, to
+  unlock it and give Read & Write); nothing is deleted while the
+  library's folder isn't there. Once every take of theirs is deleted,
+  their name goes from the record: one found after that can't be
+  deleted is said as "The recorded takes of someone removed couldn't be
+  deleted from “Harbor Road”. Those of every other song are deleted."
+  (or "PracticeKit couldn't reach your library to delete the recorded
+  takes of someone removed.").
   Moving a song to the Trash takes every take of it, whoever recorded
   it, and says so (*Moving a song to the Trash*).
 - No profile lock for now. Open question: with no lock, anyone can open the

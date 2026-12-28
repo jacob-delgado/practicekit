@@ -21,7 +21,7 @@ final class PeopleModel {
     private let switcher = PersonSwitcher(practicing: nil)
     private let journal: Journal
     /// The takes of the people removed, deleted from every song with them,
-    /// and those people, on record for good.
+    /// as the journal keeps them on record.
     private let removedTakes: RemovedPeoplesTakes
     private let problems: LibraryProblems
     /// Where the person practicing is remembered across launches.
@@ -193,23 +193,23 @@ final class PeopleModel {
         }
     }
 
-    /// Begins removing `person`, once nothing of theirs runs: on record
-    /// first, so no removal leaves takes no record names, as of now, once
-    /// a take of theirs being recorded has stopped; then in the journal,
-    /// and gone from the list; what is theirs is deleted in the
-    /// background.
+    /// Begins removing `person`, once nothing of theirs runs, as of now,
+    /// once a take of theirs being recorded has stopped: in the journal,
+    /// which keeps them on record from that write on, so no removal leaves
+    /// takes no record names, and gone from the list; what is theirs is
+    /// deleted in the background.
     private func beginRemoving(_ person: Person) throws {
         let id = person.id
-        let removed = RemovedPeoplesTakes.Removed(id: id, name: person.name, removedAt: .now)
-        if let setAside = try removedTakes.add(removed) { notePeopleRemovedDamaged(setAside) }
-        try journal.beginRemoving(person, at: removed.removedAt)
+        try journal.beginRemoving(person)
         problems.personRemoved(id)
         forgetSettings(of: id)
         // Gone from the list as soon as the removal is saved, so a read
         // of the people that fails next can't list or choose them.
         people.removeAll { $0.id == id }
         load()
-        deleteTakes(of: removed)
+        for removed in try journal.removedPeople() where removed.id == id {
+            deleteTakes(of: removed)
+        }
         continueRemovals()
     }
 
@@ -229,54 +229,33 @@ final class PeopleModel {
         }
     }
 
-    /// Deletes the takes of everyone removed, but anyone among the people
-    /// (``RemovedPeoplesTakes/toDelete(sparing:)``), as the people are
-    /// first read: each time the library opens, so any of theirs left (a
-    /// song dragged back from the Trash, a take saved after they went)
-    /// go too.
+    /// Deletes the takes of everyone removed, as the journal keeps them on
+    /// record, as the people are first read: each time the library opens,
+    /// so any of theirs left (a song dragged back from the Trash, a take
+    /// saved after they went) go too.
     private func deleteRemovedPeoplesTakes() {
         let problem = LibraryProblems.Problem.notDeleted(
             "the recorded takes of people who were removed")
         problems.attempt(problem) { [self] in
-            beginDeleting(try peopleRemoved())
+            beginDeleting(try journal.removedPeople())
         }
     }
 
-    /// Deletes the takes of `removed` as the record says whose to delete,
-    /// up to when it says they went, which may be later than `removed`
-    /// says (a record from a Mac whose clock ran ahead): never while
-    /// they're among the people. Try Again does the same.
-    private func deleteTakes(of removed: RemovedPeoplesTakes.Removed) {
+    /// Deletes the takes of `removed`, up to when the journal says they
+    /// went. Try Again does the same.
+    private func deleteTakes(of removed: RemovedPersonFacts) {
         problems.attempt(Self.takesNotDeleted(of: removed)) { [self] in
-            beginDeleting(try peopleRemoved().filter { $0.id == removed.id })
+            beginDeleting(try journal.removedPeople().filter { $0.id == removed.id })
         }
-    }
-
-    /// The people removed whose takes to delete, all but anyone among the
-    /// people. A record found damaged is set aside and said, and holds no
-    /// one: what was on it is lost.
-    private func peopleRemoved() throws -> [RemovedPeoplesTakes.Removed] {
-        do {
-            return try removedTakes.toDelete(sparing: everyone)
-        } catch .damaged(let setAside) {
-            notePeopleRemovedDamaged(setAside)
-            return []
-        }
-    }
-
-    /// Says that the record of the people removed was damaged and set
-    /// aside as `name`, beside where it was.
-    private func notePeopleRemovedDamaged(_ name: String) {
-        problems.notePeopleRemovedDamaged(
-            keptAs: name, in: removedTakes.recordFile.deletingLastPathComponent())
     }
 
     /// Begins deleting the takes of everyone `removed` from every song,
     /// away from the main actor, reading the songs once for them all. What
     /// couldn't be deleted is said, each person's on its own, Try Again
     /// deleting it again as ``deleteTakes(of:)`` does, as the library's
-    /// next opening does too.
-    private func beginDeleting(_ removed: [RemovedPeoplesTakes.Removed]) {
+    /// next opening does too; the name of each whose takes all went is
+    /// forgotten.
+    private func beginDeleting(_ removed: [RemovedPersonFacts]) {
         guard !removed.isEmpty else { return }
         let titles: [SongID: String]
         do {
@@ -296,15 +275,26 @@ final class PeopleModel {
                     if let failure = failures[person.id] { throw failure }
                 }
             }
+            self?.forgetNames(of: removed.filter { $0.name != nil && failures[$0.id] == nil })
+        }
+    }
+
+    /// Forgets the names of `removed`, every take of theirs deleted: the
+    /// journal keeps a name only to say whose takes couldn't be.
+    private func forgetNames(of removed: [RemovedPersonFacts]) {
+        guard !removed.isEmpty else { return }
+        let problem = LibraryProblems.Problem.notDeleted(
+            fromJournal: "the names of people who were removed")
+        problems.attempt(problem) { [journal] in
+            for person in removed { try journal.forgetName(ofRemoved: person.id) }
         }
     }
 
     /// `removed`'s takes couldn't be deleted: their own problem, by their
     /// ID, apart from anyone else's of the same name.
-    private static func takesNotDeleted(
-        of removed: RemovedPeoplesTakes.Removed
-    ) -> LibraryProblems.Problem {
-        .notDeleted("\(removed.name)'s recorded takes", of: removed.id)
+    private static func takesNotDeleted(of removed: RemovedPersonFacts) -> LibraryProblems.Problem {
+        let takes = removed.name.map { "\($0)'s recorded takes" }
+        return .notDeleted(takes ?? "the recorded takes of someone removed", of: removed.id)
     }
 
     /// The IDs of the people.

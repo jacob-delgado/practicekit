@@ -1,85 +1,21 @@
 import Foundation
 import Library
 import PracticeVocabulary
-import Synchronization
 
 /// The takes of the people removed from a library, deleted from every
-/// song with them, and those people, on record in the library for good
-/// (`.practicekit/removed-people.json`). Kept on record once their takes
-/// are deleted, as a take of theirs can turn up after: in a song dragged
-/// back from the Trash, a folder that couldn't be opened then, or a take
-/// still being saved as they went. Each is deleted as the library next
-/// opens. A record, not a look for every take of someone not among the
-/// people: a journal made anew, or not read, has none of them, and every
-/// take would go.
+/// song with them. The journal keeps who was removed, and when, for good
+/// (`Journal.removedPeople()`), as a take of theirs can turn up after: in
+/// a song dragged back from the Trash, a folder that couldn't be opened
+/// then, or a take still being saved as they went. Each is deleted as the
+/// library next opens. A record, not a look for every take of someone not
+/// among the people: a journal made anew has none of them, and every take
+/// would go.
 public struct RemovedPeoplesTakes: Sendable {
-    /// A person removed.
-    public struct Removed: Codable, Equatable, Sendable {
-        /// Their ID, which the folders of their takes are named for.
-        public let id: UUID
-        /// Their name, to say whose takes couldn't be deleted.
-        public let name: String
-        /// When they were removed: only what they recorded until then is
-        /// deleted, as someone restored on another Mac under the same ID
-        /// may record into this library since.
-        public let removedAt: Date
-
-        /// `name`, whose ID was `id`, removed at `removedAt`.
-        public init(id: UUID, name: String, removedAt: Date) {
-            self.id = id
-            self.name = name
-            self.removedAt = removedAt
-        }
-    }
-
     private let location: LibraryLocation
-    /// Held while the record is read, changed and written, so two
-    /// removals never write over each other's change.
-    private static let recordLock = Mutex(())
 
     /// The removed people's takes of the library at `location`.
     public init(in location: LibraryLocation) {
         self.location = location
-    }
-
-    /// Puts `person`, to be removed, on record: before they are removed,
-    /// so no removal ever leaves takes of theirs that no record names.
-    /// Someone on record already stays on it once, from the later removal,
-    /// as one restored and removed again loses what they recorded since.
-    /// A record that can't be read as one is set aside, never saved over,
-    /// and begun anew, so it never stops a removal: returns the name it
-    /// was kept as beside it, to say, nil when none was.
-    public func add(_ person: Removed) throws -> String? {
-        try Self.recordLock.withLock { _ in
-            var removed: [Removed]
-            var setAside: String?
-            do {
-                removed = try read()
-            } catch SongFile.Failure.damaged(let name) {
-                (removed, setAside) = ([], name)
-            }
-            if let earlier = removed.firstIndex(where: { $0.id == person.id }) {
-                guard person.removedAt > removed[earlier].removedAt else { return setAside }
-                removed[earlier] = person
-            } else {
-                removed.append(person)
-            }
-            try write(removed)
-            return setAside
-        }
-    }
-
-    /// The people on record whose takes to delete, in the order they were
-    /// removed: all but those among `present`, the people now, as one may
-    /// be back (restored from a backup, under the ID they had) or still
-    /// here (their removal failed once they were on record). None while
-    /// nobody is present: the people weren't read, and anyone on record
-    /// could be among them. Throws ``SongFile/Failure``: `damaged` for a
-    /// record set aside, said once, as the next look finds no one on it.
-    public func toDelete(sparing present: Set<UUID>) throws(SongFile.Failure) -> [Removed] {
-        guard !present.isEmpty else { return [] }
-        return try Self.recordLock.withLock { _ throws(SongFile.Failure) in try read() }
-            .filter { !present.contains($0.id) }
     }
 
     /// Deletes the takes `person` recorded until they were removed from
@@ -95,7 +31,7 @@ public struct RemovedPeoplesTakes: Sendable {
     /// the same, the song named by its title in `titles`.
     @concurrent
     public func delete(
-        _ person: Removed, titles: [SongID: String],
+        _ person: RemovedPersonFacts, titles: [SongID: String],
         waitingAtMost limit: DispatchTimeInterval = .seconds(10)
     ) async throws(LibraryProblems.TakesNotDeleted) {
         if let failure = await delete([person], titles: titles, waitingAtMost: limit)[person.id] {
@@ -110,13 +46,13 @@ public struct RemovedPeoplesTakes: Sendable {
     /// ID; none when everything went.
     @concurrent
     public func delete(
-        _ people: [Removed], titles: [SongID: String],
+        _ people: [RemovedPersonFacts], titles: [SongID: String],
         waitingAtMost limit: DispatchTimeInterval = .seconds(10)
     ) async -> [UUID: LibraryProblems.TakesNotDeleted] {
         for person in people {
             _ = await TakeSaves.stillSaving(recordedBy: person.id, after: limit)
         }
-        let notReached = { (person: Removed) in
+        let notReached = { (person: RemovedPersonFacts) in
             LibraryProblems.TakesNotDeleted(of: person.name, .libraryNotReached)
         }
         guard let songs = songFoldersIfThere() else {
@@ -150,7 +86,7 @@ public struct RemovedPeoplesTakes: Sendable {
     /// the failure by the song's title in `titles`, to delete again, the
     /// rest gone all the same.
     private func deleteTakes(
-        of person: Removed, from songs: [SongFolderFound], titles: [SongID: String]
+        of person: RemovedPersonFacts, from songs: [SongFolderFound], titles: [SongID: String]
     ) -> [LibraryProblems.TakesNotDeleted.Left] {
         songs.compactMap { song in
             do {
@@ -185,28 +121,5 @@ public struct RemovedPeoplesTakes: Sendable {
     /// Whether the library's folder is there: a drive disconnected takes it.
     private var isLibraryThere: Bool {
         FileManager.default.fileExists(atPath: location.folder.path(percentEncoded: false))
-    }
-
-    /// The file the record is kept in, in the library's own folder.
-    public var recordFile: URL {
-        location.folder.appending(path: ".practicekit/removed-people.json")
-    }
-
-    /// The people on record, none when nobody was removed.
-    private func read() throws(SongFile.Failure) -> [Removed] {
-        try SongFile.read([Removed].self, from: recordFile) ?? []
-    }
-
-    private func write(_ removed: [Removed]) throws {
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-        do {
-            // Never the library's own folder: one gone isn't made again.
-            try FileManager.default.createDirectory(
-                at: recordFile.deletingLastPathComponent(), withIntermediateDirectories: false)
-        } catch let error as CocoaError where error.code == .fileWriteFileExists {
-            // There already, with the journal.
-        }
-        try encoder.encode(removed).write(to: recordFile, options: .atomic)
     }
 }
