@@ -95,6 +95,28 @@ struct RigStereoPairTests {
         rig.stop()
     }
 
+    @Test func oneInputChosenWhileThePairPlaysIsHeardAloneAtOnce() throws {
+        // Arrange: the pedal's sides at 0.2 and 0.6, the pair chosen,
+        // playing through the flat rig, folded to 0.4
+        let interface = try TwoInputInterface(input1: 0.2, input2: 0.6)
+        let rig = RigPlayer(engine: interface.engine)
+        rig.rig = Self.flat
+        try rig.listen(on: .stereoPair)
+        try rig.start()
+        try interface.play()
+
+        // Act: input 2 chosen in Settings
+        try rig.listen(on: .single(1))
+        let played = try interface.play()
+
+        // Assert: still on, input 2 alone, centered
+        #expect(rig.isRunning, "still on")
+        #expect(abs(played.left - 0.6) < 0.02, "left \(played.left)")
+        #expect(
+            abs(played.left - played.right) < 0.01, "left \(played.left), right \(played.right)")
+        rig.stop()
+    }
+
     /// The meter warns of clipping before the interface clips: one side
     /// near full scale shows, never hidden by a quieter other, as their
     /// average would.
