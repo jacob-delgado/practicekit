@@ -234,6 +234,16 @@ extension SongPlayback {
         return .takeEnds
     }
 
+    /// The person changed the speed or pitch the song plays at (its Key,
+    /// Match Your Tuner or the tuner's A), past the count-in: a take ends
+    /// there and is kept, as it plays along only at the speed and pitch
+    /// it was recorded at, and the rest of it would be played against
+    /// another. In the count-in, none of the song heard yet, the song
+    /// counts in again as at a move (``movedCountingIn()``).
+    public mutating func playedOtherwise() -> TakeEnding {
+        movedElsewhere()
+    }
+
     /// The person moved the song elsewhere while it was counted in, none
     /// of it heard yet: it counts in again from there, as a move never
     /// changes whether the song is going. The run's take answers the same

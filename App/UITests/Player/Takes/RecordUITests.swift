@@ -5,7 +5,8 @@ import XCTest
 /// that jump, Play's own (`PlayerModel.play(fromFrame:countingIn:on:)`
 /// and `startPlaying`); only a move the person makes ends one
 /// (`PlayerModel.seek(toSeconds:)`), as
-/// `SongPlaybackTests.aTakeEndsWhereThePersonMovesTheSong` pins.
+/// `SongPlaybackTests.aTakeEndsWhereThePersonMovesTheSong` pins, or a
+/// change of the Key or the speed.
 final class RecordUITests: UITestCase {
     /// Take `number`, kept from `start`, a pattern of the time it began
     /// ("0:0[0-7]"): its label reads "Take 1, from 0:00".
@@ -116,5 +117,45 @@ final class RecordUITests: UITestCase {
         XCTAssertTrue(recordedOn, "recorded on through Play's jump")
         XCTAssertTrue(
             take(1, from: "0:0[0-7]", in: app).appears(within: 10), "kept from a bar early")
+    }
+
+    /// A change of the Key, then the speed, while recording ends each
+    /// take there, kept, as a move does: the app's glue
+    /// (`PlayerModel.playOtherwise(_:by:)`) into the rule
+    /// `SongPlaybackTests.aTakeEndsWhereTheSongPlaysAtAnotherSpeedOrPitch`
+    /// pins. Along the way, the first take, held out at the new Key, says
+    /// what it plays along at (`TakeNeedsTests`).
+    @MainActor
+    func testAKeyOrSpeedChangedWhileRecordingEndsTheTakeThere() throws {
+        // Arrange
+        let app = FixtureLibrary(songs: ["Song Long"]).launch()
+        app.outlines["Songs"].staticTexts["Song Long"].click()
+        XCTAssertTrue(app.buttons["Play"].appears(within: 30))
+        let stopRecording = app.buttons["Stop Recording"]
+        let needs = "Plays along at full speed and the original Key, as it was recorded."
+        let said = app.descendants(matching: .any).matching(
+            NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", needs, needs)
+        ).firstMatch
+
+        // Act: Record, a moment, then Key Up
+        app.typeKey("r", modifierFlags: [])
+        XCTAssertTrue(stopRecording.appears(within: 5), "recording")
+        XCTAssertTrue(stopRecording.stays(for: 2), "recorded a moment")
+        app.typeKey(.upArrow, modifierFlags: .option)
+
+        // Assert: kept, and held out at the new Key, saying why
+        XCTAssertTrue(stopRecording.disappears(within: 3), "the take ends at the Key change")
+        XCTAssertTrue(take(1, from: "0:0", in: app).appears(within: 10), "the first kept")
+        XCTAssertTrue(said.appears(within: 5), "it says what it plays along at")
+
+        // Act: Record again, a moment, then Slower
+        app.typeKey("r", modifierFlags: [])
+        XCTAssertTrue(stopRecording.appears(within: 5), "recording again")
+        XCTAssertTrue(stopRecording.stays(for: 2), "recorded a moment")
+        app.typeKey("-", modifierFlags: [])
+
+        // Assert: kept too
+        XCTAssertTrue(stopRecording.disappears(within: 3), "the take ends at the speed change")
+        XCTAssertTrue(take(2, from: "0:0", in: app).appears(within: 10), "the second kept")
     }
 }

@@ -276,7 +276,7 @@ final class PlayerModel {
     /// 1 is as recorded.
     var speed = 1.0 {
         didSet {
-            player?.speed = speed
+            playOtherwise(.speed) { player?.speed = speed }
             songClick.followSpeed(from: oldValue)
             onTempoHeardChanged?()
             applyLoopRest()  // the rest is in seconds of real time
@@ -290,7 +290,7 @@ final class PlayerModel {
     /// is theirs, and ends the hold.
     var keyShift = KeyShift.none {
         didSet {
-            applyPitch()
+            playOtherwise(.key) { applyPitch() }
             guard !isApplyingSavedSettings else { return }
             personMovedKey()
             saveSettings()
@@ -311,15 +311,15 @@ final class PlayerModel {
     /// person changes a control that ends part of it.
     @ObservationIgnored var testSetUpChanged: ((TestSetUp) -> Void)?
 
-    /// The A this Mac's tuner tunes to, as ``applyPitch()`` last read it
-    /// from Settings › Advanced.
+    /// The A this Mac's tuner tunes to, as ``followTunersA()`` last read
+    /// it from Settings › Advanced.
     private(set) var tunersA = AppSettings.tuningPitchOfA
 
     /// Whether a recording that is off the tuner's pitch of A is pulled to
     /// it.
     var correctsTuning = true {
         didSet {
-            applyPitch()
+            playOtherwise(.matchYourTuner) { applyPitch() }
             saveSettings()
         }
     }
@@ -468,12 +468,18 @@ extension PlayerModel {
     /// The Key shift, and with Match Your Tuner on, the recording pulled
     /// to the pitch of A this Mac's tuner tunes to (A = 440 Hz unless
     /// changed in Settings › Advanced), the person's own guitar's, where
-    /// export retunes mixes to A = 440 Hz for other players: again when
-    /// that changes. A recording not yet measured isn't moved, as the
-    /// mixer says.
+    /// export retunes mixes to A = 440 Hz for other players. A recording
+    /// not yet measured isn't moved, as the mixer says.
     func applyPitch() {
-        tunersA = AppSettings.tuningPitchOfA
         player?.pitch = songPlaying.pitch
+    }
+
+    /// Follows the tuner's A as Settings › Advanced changes it: Match
+    /// Your Tuner pulls the recording to the new one now, not at the
+    /// song's next visit, and a take being recorded ends there.
+    func followTunersA() {
+        tunersA = AppSettings.tuningPitchOfA
+        playOtherwise(.tunersA) { applyPitch() }
     }
 
     /// How the song plays now, which a take must match to play along,

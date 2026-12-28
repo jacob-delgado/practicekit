@@ -272,6 +272,28 @@ extension PlayerModel {
         }
     }
 
+    /// Plays the song at another speed or pitch, as `apply` sets the
+    /// player to, for `change`, which the person made: a take being
+    /// recorded ends first and is kept, as it plays along only at the
+    /// speed and pitch it was recorded at. In the count-in, none of the
+    /// song heard yet, the song counts in again from where it stands once
+    /// changed, as at a move, the run's take recorded anew at the change.
+    func playOtherwise(_ change: PlayedChange, by apply: () -> Void) {
+        guard let player, isRecording, player.speed != speed || player.pitch != songPlaying.pitch
+        else { return apply() }
+        if player.isCountingIn {
+            apply()
+            return countInAgain(
+                fromFrame: player.position, on: player,
+                after: changePlayback { $0.movedCountingIn() })
+        }
+        let kept = changePlayback({ $0.playedOtherwise() }) == .takeEnds && keepTake(from: player)
+        apply()
+        // A change by key or by a control: the Record button changes
+        // without a word.
+        if kept { AccessibilityNotification.Announcement(change.endedTheTake).post() }
+    }
+
     /// While recording, moves the input off its thread; a take ends as
     /// the loop moves on from the pass it answers, or counts its passes
     /// again.
@@ -523,4 +545,25 @@ extension PlayerModel {
     /// The mix the song plays with: its own, the guitar part muted while
     /// it is off, and the band heard while a run that tests it is set up.
     var heardMix: MixSettings { runMix.heard(mix) }
+}
+
+/// What the person changed of how the song plays, which ends a take
+/// being recorded (``PlayerModel/playOtherwise(_:by:)``).
+enum PlayedChange {
+    case speed
+    case key
+    case matchYourTuner
+    case tunersA
+
+    /// What VoiceOver hears as a take ends at it.
+    var endedTheTake: String {
+        let changed =
+            switch self {
+            case .speed: "the speed"
+            case .key: "the Key"
+            case .matchYourTuner: "Match Your Tuner"
+            case .tunersA: "your tuner's A"
+            }
+        return "Recording stopped as \(changed) changed. Your take is kept."
+    }
 }
