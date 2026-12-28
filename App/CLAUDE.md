@@ -210,18 +210,19 @@ Where a failure is said:
   note waits behind a failure the banner shows, said once that is put
   away (`LibraryProblems.dismiss()`), so it is never lost to one.
 - **The model's own sentence**, shown where it happened, for what can
-  be put right there: `PlayerModel.takeProblem` (a take's
-  `TakeFiles.SaveFailure.explanation`), `SessionFlow.problem`,
-  Play's `.unavailable`; an import's (`ImportFailure.explanation`, the
+  be put right there: `PlayerModel.takeProblem` (a take that couldn't
+  be muted or deleted, with Show in Finder for its folder),
+  `SessionFlow.problem`, Play's `.unavailable`; an import's (`ImportFailure.explanation`, the
   queue row's text and what VoiceOver says as the import ends), and an
   export's (`ExportFailure.explanation(for:)`, each song's line in
   `ExportReport.problems`, which the sheet shows as the export ends).
 - **An alert**, for what failed after its screen went:
   `PlayerModel.sayTakeNotSaved`, for a take whose song went to the
-  Trash as it was recorded (one whose song was only left is said in
-  the banner, Try Again saving it); and at Quit (`QuitSaves`, which
-  the app delegate asks however Quit came: ⌘Q, the Dock or a logout),
-  once every save waiting is made, for a save the banner still holds
+  Trash as it was recorded (one stopped, or whose song was only left,
+  is said in the banner, Try Again saving it); and at Quit
+  (`QuitSaves`, which the app delegate asks however Quit came: ⌘Q, the
+  Dock or a logout), once every save waiting is made, for a save the
+  banner still holds
   (`LibraryProblems.lost(by:)`), a take's row waiting for the journal
   (`TakeRows.waiting`), and a reply a review window would lose
   (`ReviewModel.lostAtQuit`). A sheet whose export or copy is

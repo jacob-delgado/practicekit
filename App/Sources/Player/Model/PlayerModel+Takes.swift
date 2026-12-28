@@ -300,11 +300,24 @@ extension PlayerModel {
         guard let player, endTakeAtOnce() else { return nil }
         pause()
         guard let recording = player.stopRecording(), let person = takeOwnerID() else { return nil }
+        return save(recording, recordedBy: person, sampleRate: player.sampleRate)
+    }
+
+    /// Saves `recording`, the person `person`'s, stopped now, as a take of
+    /// the song: its sound off the main actor (``TakeSaves``), then its
+    /// row (``TakeRows``). A sound that can't be saved is said in the
+    /// window's notice, Try Again saving the same take, then running
+    /// `retried`; its save's ID is the take's, as leaving knew it while
+    /// it was saved. Returns the save.
+    private func save(
+        _ recording: Recording, recordedBy person: UUID, sampleRate: Double,
+        retried: @escaping @MainActor () -> Void = {}
+    ) -> Task<Void, Never> {
         // When it stopped, kept through a save that ends after its
         // recorder's removal, and through Try Again.
         let stopped = Date.now
         // Neither the save nor its Try Again holds on to the player.
-        let (song, sampleRate, rows) = (song, player.sampleRate, takeRows)
+        let (song, rows) = (song, takeRows)
         // The recorder's, so it goes with them if they're removed, and
         // reads as theirs, never the next person's, once someone else is
         // chosen.
@@ -326,6 +339,7 @@ extension PlayerModel {
                         recording.take(id: take), recordedBy: person, at: stopped,
                         in: song.folder, sampleRate: sampleRate)
                     Self.keepRow(row, recordedBy: person, of: song, in: rows)
+                    retried()
                 }
             }
         }
@@ -434,30 +448,19 @@ extension PlayerModel {
         keep(player.stopRecording(), from: player)
     }
 
-    /// Converts `recording`, stopped on `player`, and saves its sound off
-    /// the main actor, then its row, then reads the takes again. Returns
+    /// Converts `recording`, stopped on `player`, and saves it as a take
+    /// (``save(_:recordedBy:sampleRate:retried:)``), then reads the takes
+    /// again, and again once Try Again saves one that failed. Returns
     /// whether there was one to keep.
     @discardableResult
     private func keep(_ recording: Recording?, from player: PracticePlayer) -> Bool {
         guard let recording, let person = takeOwnerID() else { return false }
-        let saving = TakeSaves.save(
-            recording, recordedBy: person, in: song.folder, sampleRate: player.sampleRate)
+        takeProblem = nil
+        let reload: @MainActor () -> Void = { [weak self] in self?.loadTakes() }
+        let saving = save(
+            recording, recordedBy: person, sampleRate: player.sampleRate, retried: reload)
         Task {
-            do {
-                let row = try await saving.value
-                let outcome = takeRows.save(
-                    SavedTake(
-                        person: person, song: song.id, facts: row,
-                        sound: TakeFiles.sound(of: row.id, recordedBy: person, in: song.folder)))
-                if let notKept = Self.notKept(outcome) { throw notKept }
-                takeProblem = nil
-            } catch {
-                let failure = error as? LibraryProblems.TakeFolderFailure ?? .other
-                takeProblem = TakeProblem(
-                    said: "The take couldn't be saved. "
-                        + failure.whatToDo(song: song.name, then: "record it again"),
-                    folder: failure.folderToShow)
-            }
+            await saving.value
             loadTakes()
         }
         return true
