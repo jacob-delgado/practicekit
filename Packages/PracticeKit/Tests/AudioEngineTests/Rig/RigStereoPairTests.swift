@@ -119,10 +119,13 @@ struct RigStereoPairTests {
 
     /// The meter warns of clipping before the interface clips: one side
     /// near full scale shows, never hidden by a quieter other, as their
-    /// average would.
-    @Test func theMeterReadsThePairsLouderSide() async throws {
-        // Arrange: the pedal's sides at 0.5 and 0.2, the pair chosen
-        let interface = try TwoInputInterface(input1: 0.5, input2: 0.2)
+    /// average would, and whichever side it is, as a hard-panned echo
+    /// may be loud on the right alone.
+    @Test(arguments: [(Float(0.2), Float(0.6)), (0.6, 0.2)])
+    func theMeterReadsThePairsLouderSide(input1: Float, input2: Float) async throws {
+        // Arrange: the pedal's sides, one at 0.6 and the other at 0.2,
+        // the pair chosen
+        let interface = try TwoInputInterface(input1: input1, input2: input2)
         let rig = RigPlayer(engine: interface.engine)
         try rig.listen(on: .stereoPair)
         try rig.start()
@@ -137,7 +140,7 @@ struct RigStereoPairTests {
         }
 
         // Assert: the louder side's level
-        #expect(abs(rig.inputLevel - 0.5) < 0.02, "level \(rig.inputLevel)")
+        #expect(abs(rig.inputLevel - 0.6) < 0.02, "level \(rig.inputLevel)")
         rig.stop()
     }
 
