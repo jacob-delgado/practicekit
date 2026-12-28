@@ -219,7 +219,7 @@ final class QuitSaves {
     private func listTakesWaiting(_ problems: LibraryProblems) {
         guard let takeRows, !takeRows.waiting.isEmpty else { return }
         openJournal?()
-        if let unlisted = takeRows.writeWaiting() {
+        if let unlisted = takeRows.writeWaiting(reportingRefusal: TakeRows.report) {
             problems.tell(unlisted.sentence, showing: unlisted.sounds)
         }
     }

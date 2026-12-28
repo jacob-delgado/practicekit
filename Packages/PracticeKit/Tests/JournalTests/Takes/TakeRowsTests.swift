@@ -33,6 +33,11 @@ struct TakeRowsTests {
         struct Full: Error {}
     }
 
+    /// A refusal no test here expects, recorded as an issue.
+    private static func unexpected(_ refusal: Journal.Failure) {
+        Issue.record("Refused: \(refusal)")
+    }
+
     /// `person`'s take of Song A, its sound in `sounds`.
     private static func take(of person: Person, in sounds: Sounds) -> SavedTake {
         let facts = TakeFacts(sourceStartStemFrame: 44_100, speed: 0.75, recordedAt: .now)
@@ -40,6 +45,31 @@ struct TakeRowsTests {
         sounds.present.insert(sound)
         return SavedTake(
             person: person.id, song: songA, songName: "Song A", facts: facts, sound: sound)
+    }
+
+    /// A take whose ID is another's already, which the app never makes,
+    /// is refused as a mistake, not said as let go by a journal that
+    /// doesn't know its recorder, which would be untrue; its sound stays.
+    @Test func aTakeRowTheAppRulesOutIsRefusedAsAMistake() throws {
+        // Arrange: Sam's take kept, then Alex's under its ID
+        let journal = try Journal.inMemory(knowing: songA)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let alex = try journal.addPerson(named: "Alex", role: .student)
+        let sounds = Sounds()
+        let rows = sounds.rows()
+        rows.opened(journal)
+        let sams = Self.take(of: sam, in: sounds)
+        #expect(rows.save(sams) == .kept)
+        let alexs = SavedTake(
+            person: alex.id, song: songA, songName: "Song A", facts: sams.facts,
+            sound: sams.sound)
+
+        // Act
+        let outcome = rows.save(alexs)
+
+        // Assert
+        #expect(outcome == .refused(.takeIdentityInUse))
+        #expect(sounds.present.contains(sams.sound))
     }
 
     @Test func aTakeSavedWithTheJournalOpenIsKept() throws {
@@ -88,7 +118,7 @@ struct TakeRowsTests {
         // Act: Try Again opens the journal afresh, room made
         let reopened = try Journal(storage: .folder(folder.journal))
         rows.opened(reopened)
-        rows.writeWaiting()
+        rows.writeWaiting(reportingRefusal: Self.unexpected)
 
         // Assert: kept there
         let samAgain = try #require(try reopened.people().first)
@@ -108,7 +138,7 @@ struct TakeRowsTests {
         // Act
         let outcome = rows.save(take)
         rows.opened(journal)
-        rows.writeWaiting()
+        rows.writeWaiting(reportingRefusal: Self.unexpected)
 
         // Assert
         #expect(outcome == .waiting)
@@ -150,7 +180,7 @@ struct TakeRowsTests {
 
         // Act
         rows.opened(journal)
-        rows.writeWaiting()
+        rows.writeWaiting(reportingRefusal: Self.unexpected)
 
         // Assert
         #expect(rows.waiting.isEmpty)
@@ -219,7 +249,7 @@ struct TakeRowsTests {
 
         // Act
         rows.opened(opened)
-        let unlisted = rows.writeWaiting()
+        let unlisted = rows.writeWaiting(reportingRefusal: Self.unexpected)
 
         // Assert
         #expect(rows.waiting.isEmpty)
@@ -244,7 +274,7 @@ struct TakeRowsTests {
 
         // Act
         rows.opened(journal)
-        let unlisted = rows.writeWaiting()
+        let unlisted = rows.writeWaiting(reportingRefusal: Self.unexpected)
 
         // Assert
         #expect(rows.waiting.isEmpty)
@@ -267,7 +297,7 @@ struct TakeRowsTests {
 
         // Act
         rows.opened(opened)
-        let unlisted = rows.writeWaiting()
+        let unlisted = rows.writeWaiting(reportingRefusal: Self.unexpected)
 
         // Assert
         #expect(rows.waiting.isEmpty)
@@ -302,7 +332,7 @@ struct TakeRowsTests {
 
         // Act
         rows.opened(try Journal(storage: .inMemory))
-        let unlisted = rows.writeWaiting()
+        let unlisted = rows.writeWaiting(reportingRefusal: Self.unexpected)
 
         // Assert
         #expect(unlisted?.sounds == takes.map(\.sound))

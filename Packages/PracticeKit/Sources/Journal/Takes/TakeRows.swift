@@ -46,10 +46,14 @@ public final class TakeRows {
         case songGone
         /// Refused, as its recorder was removed: its sound is deleted too.
         case recorderRemoved
-        /// Refused otherwise, as a journal that doesn't know its recorder
-        /// refuses it, opened by Start Over or for another library as its
-        /// sound was saved. Its sound stays, said as `unlisted`.
+        /// Refused, as a journal that doesn't know its recorder refuses
+        /// it, opened by Start Over or for another library as its sound
+        /// was saved. Its sound stays, said as `unlisted`.
         case notKept(Unlisted)
+        /// Refused for what the app rules out: the row found invalid as it
+        /// was saved, or its take's ID in use. Its sound stays, unlisted,
+        /// and the caller reports it as a mistake, never the person's.
+        case refused(Journal.Failure)
     }
 
     /// The rows waiting for a journal to open, oldest first.
@@ -116,11 +120,13 @@ public final class TakeRows {
     /// journal open: one whose sound isn't found too, on a drive not
     /// connected or in a folder in the Trash, so it's listed as missing
     /// and shows again once its sound is back; one the journal refuses
-    /// is let go. They stop at the first the journal can't take now,
-    /// which waits on with those after it. Returns those let go whose
-    /// sounds are there, unlisted, to say so; nil with none.
+    /// is let go, and one it refuses for what the app rules out handed to
+    /// `refused`, to report as a mistake. They stop at the first the
+    /// journal can't take now, which waits on with those after it.
+    /// Returns those let go whose sounds are there, unlisted, to say so;
+    /// nil with none.
     @discardableResult
-    public func writeWaiting() -> Unlisted? {
+    public func writeWaiting(reportingRefusal refused: (Journal.Failure) -> Void) -> Unlisted? {
         guard let journal else { return nil }
         var unlisted: [URL] = []
         writing: while let take = waiting.first {
@@ -128,6 +134,7 @@ public final class TakeRows {
                 switch try write(take, in: journal) {
                 case .notKept, .songGone:
                     if soundExists(take.sound) { unlisted.append(take.sound) }
+                case .refused(let failure): refused(failure)
                 case .kept, .waiting, .recorderRemoved: break
                 }
             } catch {
@@ -153,8 +160,10 @@ public final class TakeRows {
             return deleteSound(of: take)
         } catch Journal.Failure.songUnknown {
             return .songGone
-        } catch Journal.Failure.notSaved, Journal.Failure.takeIdentityInUse {
-            return .notKept(Unlisted(sounds: [take.sound]))
+        } catch Journal.Failure.notSaved {
+            return .refused(.notSaved)
+        } catch Journal.Failure.takeIdentityInUse {
+            return .refused(.takeIdentityInUse)
         }
     }
 
