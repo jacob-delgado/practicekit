@@ -1,3 +1,4 @@
+@preconcurrency import AVFoundation
 import AudioEngine
 import Testing
 import Tuner
@@ -31,5 +32,31 @@ struct ReferenceToneTests {
             ReferenceTone.strum([], at: .standard, sampleRate: 48_000, seconds: 0.1).allSatisfy {
                 $0 == 0
             })
+    }
+
+    /// The tuner's reference rings about four seconds, long enough to hear
+    /// beside the string tuned to it, then is silent: it stopped at two.
+    @MainActor
+    @Test func theTunersReferenceRingsFourSeconds() throws {
+        // Arrange: an engine rendering offline, at 48 kHz
+        let engine = AVAudioEngine()
+        let format = try #require(AVAudioFormat(standardFormatWithSampleRate: 48_000, channels: 1))
+        try engine.enableManualRenderingMode(.offline, format: format, maximumFrameCount: 4_800)
+        let tone = ReferenceTone(engine: engine)
+
+        // Act: the low E plucked, and four and a half seconds heard
+        tone.pluck(40, at: .standard)
+        let block = try #require(AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 4_800))
+        var samples: [Float] = []
+        for _ in 0..<45 {
+            _ = try engine.renderOffline(4_800, to: block)
+            let mono = try #require(block.floatChannelData?[0])
+            samples += UnsafeBufferPointer(start: mono, count: Int(block.frameLength))
+        }
+
+        // Assert: still ringing at 3.5 seconds, silent from 4.1
+        let late = samples[168_000..<172_800]
+        #expect(late.map(abs).max() ?? 0 > 0.01, "rings at 3.5 seconds")
+        #expect(samples[196_800...].allSatisfy { $0 == 0 }, "silent after four seconds")
     }
 }

@@ -26,7 +26,8 @@ public final class ReferenceTone {
     }
 
     /// Plucks a string sounding `note` (MIDI, A4 is 69) with A4 at
-    /// `pitchOfA`, the person's, for two seconds.
+    /// `pitchOfA`, the person's, ringing four seconds: long enough to
+    /// hear the tuner's reference beside the string tuned to it.
     public func pluck(_ note: Int, at pitchOfA: PitchOfA) {
         let hertz = pitchOfA.hertz(ofMIDI: note)
         guard !isSilent, let format, let buffer = Self.pluck(hertz: hertz, format: format) else {
@@ -110,7 +111,7 @@ public final class ReferenceTone {
     }
 
     private static func pluck(hertz: Double, format: AVAudioFormat) -> AVAudioPCMBuffer? {
-        buffer(pluck(hertz: hertz, sampleRate: format.sampleRate, seconds: 2), format: format)
+        buffer(pluck(hertz: hertz, sampleRate: format.sampleRate, seconds: 4), format: format)
     }
 
     /// A string plucked at `hertz` (``PluckedString``), its noise new each
