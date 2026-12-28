@@ -14,7 +14,7 @@ public enum SoundPath {
     }
 
     /// Whether the input chosen is the Mac's own microphone.
-    public static var inputIsBuiltIn: Bool {
+    static var inputIsBuiltIn: Bool {
         AVCaptureDevice.default(for: .audio)?.transportType
             == Int32(kAudioDeviceTransportTypeBuiltIn)
     }

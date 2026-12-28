@@ -14,9 +14,9 @@ public final class MacInput {
     public struct Reading: Equatable, Sendable {
         /// Its name ("Scarlett 2i2 USB", "MacBook Pro Microphone"); nil
         /// with none.
-        public var name: String?
+        public let name: String?
         /// How many inputs it has; nil with none.
-        public var inputCount: Int?
+        public let inputCount: Int?
 
         /// A reading of `name`, with `inputCount` inputs.
         public init(name: String?, inputCount: Int?) {
