@@ -130,9 +130,10 @@ public final class PracticeSession {
     /// holds its pauses: by Stop, or as the app ended it (a Quit, its
     /// window closing, its person removed), each of which leaves the step
     /// on as it ends. Not one the app crashed or was forced to quit in,
-    /// ended at the next launch, whose pauses weren't kept and whose step
-    /// on was never left (``SessionStep/timeTaken`` unknown), though a
-    /// step left just before may end as it does.
+    /// ended at the next launch, whose step on was never left
+    /// (``SessionStep/timeTaken`` unknown), so what its paced steps leave
+    /// can't be told to be one step's own, though a step left just before
+    /// may end as it does.
     var wasStoppedOrQuit: Bool {
         switch ending {
         case .stopped: true
