@@ -18,6 +18,23 @@ extension Journal {
         return try context.fetch(descriptor).map(\.facts)
     }
 
+    /// `person`'s takes of every song recorded within `interval`, its
+    /// ends too, oldest first, each with its song: what their report
+    /// offers to share, read at once.
+    public func takes(
+        recordedBy person: Person, in interval: DateInterval
+    ) throws -> [(song: SongID, take: TakeFacts)] {
+        let personID = person.persistentModelID
+        let (start, end) = (interval.start, interval.end)
+        let descriptor = FetchDescriptor<TakeRecord>(
+            predicate: #Predicate {
+                $0.person.persistentModelID == personID && $0.recordedAt >= start
+                    && $0.recordedAt <= end
+            },
+            sortBy: [SortDescriptor(\.recordedAt), SortDescriptor(\.id)])
+        return try context.fetch(descriptor).map { (SongID($0.song.id), $0.facts) }
+    }
+
     /// Keeps `take` as `person`'s, recorded over `song`: added, or, for a
     /// take of theirs of `song` kept already, as given, so Try Again after
     /// a save that failed never keeps it twice. Throws

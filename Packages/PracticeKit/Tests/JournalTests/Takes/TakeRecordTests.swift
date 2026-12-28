@@ -63,6 +63,31 @@ struct TakeRecordTests {
         #expect(try journal.takes(of: songA, recordedBy: sam).map(\.pitch) == [take.pitch])
     }
 
+    /// What a report offers to share: Sam's takes of every song in its
+    /// days, its last moment too, never another's.
+    @Test func aPersonsTakesInSomeDaysAreReadOfEverySong() throws {
+        // Arrange: Sam's takes of A and B within the first hour, one after
+        // it, and Alex's within it
+        let journal = try Journal.inMemory(knowing: songA, songB)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let alex = try journal.addPerson(named: "Alex", role: .student)
+        let (first, last, after) = (
+            Self.take(atMinute: 1), Self.take(atMinute: 60), Self.take(atMinute: 61)
+        )
+        try journal.addTake(last, of: songB, recordedBy: sam)
+        try journal.addTake(first, of: songA, recordedBy: sam)
+        try journal.addTake(after, of: songA, recordedBy: sam)
+        try journal.addTake(Self.take(atMinute: 2), of: songA, recordedBy: alex)
+
+        // Act
+        let read = try journal.takes(
+            recordedBy: sam, in: DateInterval(start: Self.monday, duration: 3_600))
+
+        // Assert
+        #expect(read.map(\.song) == [songA, songB])
+        #expect(read.map(\.take) == [first, last])
+    }
+
     /// Takes kept at one moment read back in one order, by identity,
     /// however they were added.
     @Test func takesOfOneMomentReadBackByIdentity() throws {
