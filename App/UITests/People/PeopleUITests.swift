@@ -82,7 +82,8 @@ final class PeopleUITests: UITestCase {
     /// to the Trash says Alex's take goes too, as someone else's, and
     /// Remove counts it (`PeopleModel.takesRecorded(by:)`; the count is
     /// TakeRecordTests'), and Song A, open for the first person,
-    /// says others' takes show to them (`PlayerModel.loadTakes()`). Remove's
+    /// says others' takes show to them (`PlayerModel.loadTakes()`), and
+    /// its setup is theirs (`PlayerModel.readWhetherOthersPractice()`). Remove's
     /// steps to keep Alex's takes are followed as far as the report sheet
     /// offering them, so its words stay the app's names and order; Alex,
     /// chosen on the way, is removed while practicing.
@@ -108,6 +109,13 @@ final class PeopleUITests: UITestCase {
             app.staticTexts.matching(
                 NSPredicate(format: "label == %@ OR value == %@", others, others)
             ).firstMatch.appears(within: 5), "Song A says Alex's take shows to Alex")
+        let setup =
+            "The mix, speed and Key, chord shapes, rigs and tab part you set here are yours: "
+            + "others who practice here keep their own."
+        XCTAssertTrue(
+            app.staticTexts.matching(
+                NSPredicate(format: "label == %@ OR value == %@", setup, setup)
+            ).firstMatch.exists, "Song A says its setup is the first person's own")
 
         // Act: Song A's move to the Trash asked
         app.typeKey(",", modifierFlags: .command)
