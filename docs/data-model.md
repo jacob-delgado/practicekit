@@ -560,8 +560,7 @@ person's: only they list, hear, change or delete it
 (`takes(of:recordedBy:)`, `addTake(_:of:recordedBy:)`,
 `setHeard(_:ofTake:recordedBy:)`, `deleteTake(_:recordedBy:)`), and
 only their report offers to send it, read in one fetch over its days
-(`takes(recordedBy:in:)`). Its indexes serve those reads: by identity,
-by person and song, and by person and date.
+(`takes(recordedBy:in:)`).
 Of others' takes, only whether they keep any is said
 (`othersHaveTakes(of:besides:)`), and a person's own are counted for
 their removal (`takeCount(recordedBy:)`); what goes with a song's
@@ -799,6 +798,8 @@ changes.
 | `dayValue` on `Goal`, `QuizDay`, `LessonDay` | the calendar day it counted for, in the time zone then; no time kept beside it gives that day back after a move between time zones. It is a `DayNumber`, a count of days from 2001-01-01, taken from the day's date at midnight in a fixed GMT calendar, so daylight saving never shortens or lengthens a day |
 | `SongSetup.tabID` | which tab the person's part was chosen from; the song's `tabID` moves on when a new tab is adopted, and a part of the old one means nothing in the new |
 | `PracticeSession.dayValue`, `PlayTime.dayValue` | the day it counts for, in the time zone it began in. Grouping by today's time zone would move old practice after travel. |
+| `TakeRecord.speed`, `keyShiftSemitones` | how the song played as the take was recorded, the same names as the person's `SongSetup`; their setup moves on, and the take plays along only at these |
+| `TakeRecord.tuningCorrectionSemitones` | how far Match Your Tuner moved the song under the take. It is worked out from the song's measured tuning (measured anew by Import Again), the person's Match Your Tuner and this Mac's tuner A (a setting outside the journal); each can change later, and the recording doesn't |
 
 ## Derived data: copies kept current
 
@@ -994,6 +995,11 @@ combinations their face reads.
   frame, and was recorded at a speed.
 - `face TakeRecord.key`: a take was recorded in a Key the player
   plays, an octave either way at most (`KeyShift.playable`).
+- `face TakeRecord.tuning`: a take's pull toward the tuner is none, or
+  one Match Your Tuner makes: past what a tuner hears (`InTune.cents`,
+  as one within it isn't made) and under a semitone (the tuner's A
+  moves at most 40 cents, and a recording is measured within 50 of
+  A = 440 Hz). Cents written as semitones break it.
 - `face SongRecord.tab`: the tab's ID, where bar 1 starts and the beats to
   each quarter note, all three or none; bar 1 at or after the
   recording's start, and some beats to a quarter.
