@@ -448,8 +448,10 @@ recorded, never listed, played, changed or sent for anyone else.
   delete (`TakeDeletion`, in the Journal module, the file moves passed
   in) moves the sound to the Trash first
   (`TakeFiles.trash(_:recordedBy:in:by:)`, by the app's Trash, a test's
-  never the Mac's), one gone already counting as deleted, then removes
-  the row, giving the sound back if the journal refuses, and Edit ›
+  never the Mac's), one gone already counting as deleted while the
+  song's folder is there (with the folder gone, as its drive is, the
+  sound may come back with it, so `songFolderGone` or `libraryGone` is
+  thrown, and the take stays listed), then removes the row, giving the sound back if the journal refuses, and Edit ›
   Undo adds the row back, then puts the sound back
   (`putBack(_:as:recordedBy:in:)`), taking the row out again if the
   Trash lost the sound meanwhile. On a drive with no Trash (the app
