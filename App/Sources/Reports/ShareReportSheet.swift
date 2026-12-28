@@ -323,7 +323,8 @@ struct ReportDraft {
                 (
                     recording: PracticeReport.Recording(
                         id: row.id, song: .init(id: song.id, name: song.name),
-                        recordedAt: row.recordedAt, speed: row.speed),
+                        recordedAt: row.recordedAt, speed: row.speed,
+                        keyShift: row.pitch.keyShift),
                     file: TakeFiles.sound(of: row.id, recordedBy: person.id, in: song.folder)
                 )
             }.filter { FileManager.default.fileExists(atPath: $0.file.path(percentEncoded: false)) }

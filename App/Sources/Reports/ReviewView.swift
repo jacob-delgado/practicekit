@@ -292,13 +292,7 @@ extension ReviewView {
         _ recording: PracticeReport.Recording, of report: PracticeReport, title: String
     ) -> some View {
         HStack {
-            Text(
-                title
-                    + (recording.speed == 1
-                        ? ""
-                        : " at "
-                            + recording.speed.formatted(
-                                .percent.precision(.fractionLength(0)))))
+            Text(title + recording.asPlayed)
             Spacer()
             let isPlaying = takes.playback.sound == recording.id
             Button(
