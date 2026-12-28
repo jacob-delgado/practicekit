@@ -15,10 +15,11 @@ extension XCUIApplication {
     ///   the screen shows: cut off by the window or a scroll view around it
     ///   (a list's rows scrolled out of view, a page's text running on
     ///   under the bottom bar), or covered by what is drawn over it (the
-    ///   bottom bar, a popover, a menu, a window in front). Decided by
-    ///   geometry alone, the element's frame against what shows it and
-    ///   what covers it, never by the element's type, its words or the
-    ///   screen it's on.
+    ///   bottom bar, a popover, a menu, a window in front; a sheet is drawn
+    ///   over the bar, so never the bar over a sheet's). Decided by
+    ///   geometry alone (``Placement``), the element's frame against what
+    ///   shows it and what covers it, never by the element's type, its
+    ///   words or the screen it's on.
     /// - Contrast on the system's translucent materials, where it depends on
     ///   whatever is behind the window: inside the sidebar, whose rows use the
     ///   system's label colors; and in a popover's own window, an alert's
@@ -182,7 +183,7 @@ extension XCUIApplication {
             for window in windows { add(window, isOnSheet: false, isInChart: false) }
             window = windows.first?.frame ?? .null
             sidebar = elements.first { $0.element.elementType == .outline }?.element.frame ?? .null
-            undrawn = Placement.undrawn(in: windows)
+            undrawn = Placement.undrawn(in: windows.map(PlacedElement.init))
             onMaterial = Self.onSystemMaterial(in: windows)
             let onSheet = elements.filter(\.isOnSheet)
             sheet = onSheet.isEmpty ? nil : Set(onSheet.map { Identity($0.element) })

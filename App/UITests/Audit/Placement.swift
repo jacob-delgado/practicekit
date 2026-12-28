@@ -1,58 +1,123 @@
 import XCTest
 
-extension XCUIApplication {
-    /// Where an element of a window is drawn: the part of the screen its
-    /// window and the scroll views around it show, and the overlay drawn
-    /// over the window (the bottom bar, a popover, a menu) it is part of.
-    struct Placement {
-        /// Its window's place, front to back.
-        var window: Int
-        var shown = CGRect.infinite
-        var overlay: CGRect?
+/// An element of a window as its placement reads it: what it is to where
+/// things are drawn, its frame, and what it holds, told by `id`.
+struct PlacedElement<ID: Hashable> {
+    /// What an element is to where things are drawn.
+    enum Role {
+        /// A window or a scroll view: what it holds shows only inside it.
+        case window, scrollView
+        /// Drawn over the rest of its layer in its window: the bottom bar.
+        case bar
+        /// Drawn over everything: a popover, a menu.
+        case popUp
+        /// Drawn over its window's content, the bottom bar's too: a layer
+        /// of its own.
+        case sheet
+        case content
+    }
 
-        /// The bottom bar, which a page's scroll view runs on under.
-        private static let bar = "PlayerBar"
+    let id: ID
+    let role: Role
+    let frame: CGRect
+    var children: [PlacedElement] = []
+}
 
-        /// The placement of `element`, a child of an element placed here.
-        @MainActor
-        func placing(_ element: any XCUIElementSnapshot) -> Placement {
-            var placed = self
+extension PlacedElement where ID == XCUIApplication.Identity {
+    /// The bottom bar, which a page's scroll view runs on under.
+    private static var bar: String { "PlayerBar" }
+
+    /// `element` as read, and all it holds.
+    @MainActor
+    init(_ element: any XCUIElementSnapshot) {
+        let role: Role =
             switch element.elementType {
-            case .window, .scrollView: placed.shown = shown.intersection(element.frame)
-            case .popover, .menu: placed.overlay = element.frame
-            default: if element.identifier == Self.bar { placed.overlay = element.frame }
+            case .window: .window
+            case .scrollView: .scrollView
+            case .sheet: .sheet
+            case .popover, .menu: .popUp
+            default: element.identifier == Self.bar ? .bar : .content
             }
-            return placed
-        }
+        self.init(
+            id: XCUIApplication.Identity(element), role: role, frame: element.frame,
+            children: element.children.map(PlacedElement.init))
+    }
+}
 
-        /// The elements of `windows`, read front to back, that aren't
-        /// drawn whole: cut off by what shows them, or under an overlay
-        /// they aren't part of, or under a window in front of theirs.
-        @MainActor
-        static func undrawn(in windows: [any XCUIElementSnapshot]) -> Set<Identity> {
-            var placed: [(element: any XCUIElementSnapshot, placement: Placement)] = []
-            func place(_ element: any XCUIElementSnapshot, in parent: Placement) {
-                let placement = parent.placing(element)
-                placed.append((element, placement))
-                element.children.forEach { place($0, in: placement) }
-            }
-            for (index, window) in windows.enumerated() {
-                place(window, in: Placement(window: index))
-            }
-            let overlays = placed.compactMap(\.placement.overlay)
-            let fronts = windows.map(\.frame)
-            func covers(_ over: CGRect, _ frame: CGRect) -> Bool {
-                let overlap = over.intersection(frame)
-                return overlap.width > 0 && overlap.height > 0
-            }
-            let undrawn = placed.filter { element, placement in
-                let frame = element.frame
-                return !placement.shown.contains(frame)
-                    || overlays.contains { $0 != placement.overlay && covers($0, frame) }
-                    || fronts.prefix(placement.window).contains { covers($0, frame) }
-            }
-            return Set(undrawn.map { Identity($0.element) })
+/// Where the elements of windows are drawn: the part of the screen their
+/// window and the scroll views around them show, the layer they are in
+/// (the window's content, or a sheet over it), and the overlay each is
+/// part of: the bottom bar, drawn over the rest of its layer, or a
+/// popover or a menu, drawn over everything. Decided by frames alone.
+enum Placement {
+    /// Where one element is drawn.
+    private struct Place<ID: Hashable> {
+        /// Its window's place, front to back.
+        let window: Int
+        var shown = CGRect.infinite
+        /// How many sheets it is in.
+        var layer = 0
+        /// The overlay it is part of.
+        var overlay: ID?
+    }
+
+    /// An overlay, and where it is drawn.
+    private struct Overlay<ID: Hashable> {
+        let id: ID
+        let isPopUp: Bool
+        let frame: CGRect
+        let window: Int
+        let layer: Int
+
+        /// Whether it is drawn over an element placed at `place` that
+        /// isn't part of it: a pop-up over everything, the bottom bar over
+        /// its window's layer and the layers under it, never a sheet over
+        /// it. A window in front covers what's behind it whatever it holds.
+        func isOver(_ place: Place<ID>) -> Bool {
+            guard id != place.overlay else { return false }
+            return isPopUp || (window == place.window && layer >= place.layer)
         }
+    }
+
+    /// The elements of `windows`, read front to back, that aren't drawn
+    /// whole: cut off by what shows them, under an overlay drawn over them
+    /// that they aren't part of, or under a window in front of theirs.
+    static func undrawn<ID>(in windows: [PlacedElement<ID>]) -> Set<ID> {
+        var placed: [(element: PlacedElement<ID>, place: Place<ID>)] = []
+        var overlays: [Overlay<ID>] = []
+        func place(_ element: PlacedElement<ID>, in parent: Place<ID>) {
+            var here = parent
+            switch element.role {
+            case .window, .scrollView: here.shown = parent.shown.intersection(element.frame)
+            case .sheet: here.layer += 1
+            case .bar, .popUp:
+                here.overlay = element.id
+                overlays.append(
+                    Overlay(
+                        id: element.id, isPopUp: element.role == .popUp, frame: element.frame,
+                        window: here.window, layer: here.layer))
+            case .content: break
+            }
+            placed.append((element, here))
+            element.children.forEach { place($0, in: here) }
+        }
+        for (index, window) in windows.enumerated() {
+            place(window, in: Place(window: index))
+        }
+        let fronts = windows.map(\.frame)
+        let undrawn = placed.filter { element, place in
+            let frame = element.frame
+            return !place.shown.contains(frame)
+                || overlays.contains { $0.isOver(place) && covers($0.frame, frame) }
+                || fronts.prefix(place.window).contains { covers($0, frame) }
+        }
+        return Set(undrawn.map(\.element.id))
+    }
+
+    /// Whether `over` covers any of `frame`.
+    private static func covers(_ over: CGRect, _ frame: CGRect) -> Bool {
+        let overlap = over.intersection(frame)
+        return overlap.width > 0 && overlap.height > 0
     }
 }
 

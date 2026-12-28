@@ -563,7 +563,8 @@ The root's binding references apply; these are the decisions already made:
   - contrast it cannot measure: text not drawn whole (cut off by the
     window or a scroll view around it, running on under the bottom bar,
     or covered by a popover, a menu or a window in front, decided by
-    the element's frame alone), on the system's translucent materials
+    the element's frame alone; a sheet is drawn over the bar, so its
+    text there is checked), on the system's translucent materials
     where it depends on the window behind (the sidebar, a popover's own
     window, an alert's sheet, the inspector column and the bottom bar's
     display, whose text the audit failed at 7.2:1, 7.8:1, 12.5:1 and

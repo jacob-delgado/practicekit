@@ -236,6 +236,100 @@ final class AccessibilityAuditUITests: UITestCase {
         XCTAssertFalse(isMisjudged, "the square's 12.8:1 isn't the faint text's")
     }
 
+    /// A main window, 800 by 600 points, its page scrolling under the
+    /// bottom bar, 60 points tall: a text on the page above the bar, one
+    /// running on under it, and the bar's own; and `sheet`, if any,
+    /// over them.
+    private func mainWindow(
+        sheet: PlacedElement<String>? = nil
+    ) -> PlacedElement<String> {
+        let page = PlacedElement(
+            id: "page", role: .scrollView, frame: CGRect(x: 0, y: 0, width: 800, height: 600),
+            children: [
+                PlacedElement(
+                    id: "above the bar", role: .content,
+                    frame: CGRect(x: 20, y: 500, width: 100, height: 16)),
+                PlacedElement(
+                    id: "under the bar", role: .content,
+                    frame: CGRect(x: 20, y: 560, width: 100, height: 16)),
+            ])
+        let bar = PlacedElement(
+            id: "bar", role: .bar, frame: CGRect(x: 0, y: 540, width: 800, height: 60),
+            children: [
+                PlacedElement(
+                    id: "the bar's", role: .content,
+                    frame: CGRect(x: 20, y: 560, width: 50, height: 16))
+            ])
+        return PlacedElement(
+            id: "window", role: .window, frame: CGRect(x: 0, y: 0, width: 800, height: 600),
+            children: [page, bar] + (sheet.map { [$0] } ?? []))
+    }
+
+    func testATextUnderTheBottomBarIsNotDrawnWhole() {
+        // Act
+        let undrawn = Placement.undrawn(in: [mainWindow()])
+
+        // Assert
+        XCTAssertTrue(undrawn.contains("under the bar"), "the page's text under the bar")
+        XCTAssertFalse(undrawn.contains("above the bar"), "the page's text above it")
+        XCTAssertFalse(undrawn.contains("the bar's"), "the bar's own text")
+    }
+
+    /// A tall sheet on a small window runs over the bottom bar's place,
+    /// and is drawn over the bar: its text there is drawn whole, and its
+    /// contrast checked.
+    func testASheetsTextOverTheBottomBarIsDrawnWhole() {
+        // Arrange
+        let sheet = PlacedElement(
+            id: "sheet", role: .sheet, frame: CGRect(x: 100, y: 0, width: 600, height: 590),
+            children: [
+                PlacedElement(
+                    id: "the sheet's", role: .content,
+                    frame: CGRect(x: 120, y: 560, width: 100, height: 16))
+            ])
+
+        // Act
+        let undrawn = Placement.undrawn(in: [mainWindow(sheet: sheet)])
+
+        // Assert
+        XCTAssertFalse(undrawn.contains("the sheet's"), "the sheet is drawn over the bar")
+        XCTAssertFalse(undrawn.contains("sheet"), "the sheet itself, over the bar")
+    }
+
+    /// A popover from a sheet is drawn over the sheet.
+    func testASheetsTextUnderAPopoverFromItIsNotDrawnWhole() {
+        // Arrange
+        let sheet = PlacedElement(
+            id: "sheet", role: .sheet, frame: CGRect(x: 100, y: 0, width: 600, height: 500),
+            children: [
+                PlacedElement(
+                    id: "the sheet's", role: .content,
+                    frame: CGRect(x: 120, y: 300, width: 100, height: 16)),
+                PlacedElement(
+                    id: "popover", role: .popUp,
+                    frame: CGRect(x: 110, y: 290, width: 200, height: 100)),
+            ])
+
+        // Act
+        let undrawn = Placement.undrawn(in: [mainWindow(sheet: sheet)])
+
+        // Assert
+        XCTAssertTrue(undrawn.contains("the sheet's"), "the popover is drawn over it")
+    }
+
+    func testATextUnderAWindowInFrontIsNotDrawnWhole() {
+        // Arrange
+        let front = PlacedElement(
+            id: "front", role: .window, frame: CGRect(x: 0, y: 450, width: 300, height: 100))
+
+        // Act
+        let undrawn = Placement.undrawn(in: [front, mainWindow()])
+
+        // Assert
+        XCTAssertTrue(undrawn.contains("above the bar"), "the window in front covers it")
+        XCTAssertFalse(undrawn.contains("front"), "the window in front, over the bar behind it")
+    }
+
     /// The Settings window's close button, as read on 2026-12-27.
     private let closeButton = CGRect(x: 484, y: 151, width: 16, height: 16)
 
