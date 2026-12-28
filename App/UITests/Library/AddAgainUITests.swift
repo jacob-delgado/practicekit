@@ -29,8 +29,9 @@ final class AddAgainUITests: UITestCase {
         let sentence =
             "Two songs in your library aren't listed: PracticeKit no longer has their details. "
             + "Add Again lists them with their tracks. Their names come back only from mixes "
-            + "you exported; their sections, chords and lyrics, and any key, tempo, tuning or "
-            + "capo you set, need setting up again."
+            + "you exported. Their sections, chords, lyrics, key, tempo, tuning and capo need "
+            + "setting up again, and so does each person's setup: mix, speed and Key, chord "
+            + "shapes, rigs and tab part."
         XCTAssertTrue(Self.text(sentence, in: notice).exists, "it says how many")
         let songs = app.outlines["Songs"]
         XCTAssertTrue(songs.staticTexts["Song A"].exists, "the songs known are listed")
