@@ -33,6 +33,18 @@ struct MacInputTests {
         #expect(input.reading == .init(name: "USB Audio Interface", inputCount: 2))
     }
 
+    @Test(arguments: [(nil, false), (1, false), (2, true), (4, true)])
+    func onlyAnInputWithMoreThanOneOffersAChoice(inputCount: Int?, offers: Bool) {
+        // Arrange
+        let reading = MacInput.Reading(name: "Input", inputCount: inputCount)
+
+        // Act
+        let offersAChoice = reading.offersAChoice
+
+        // Assert
+        #expect(offersAChoice == offers)
+    }
+
     @Test func anInputWhoseChangesCantBeWatchedIsReadOnce() {
         // Arrange
         struct Refused: Error {}
