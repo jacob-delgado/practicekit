@@ -14,9 +14,11 @@ struct StartedAgainView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
                     ForEach(host.shownNotices, id: \.self) { notice in
-                        VStack(alignment: .leading, spacing: 8) {
+                        VStack(alignment: .leading, spacing: 10) {
                             Text(notice.title).paneTitleStyle()
-                            Text(notice.account)
+                            ForEach(notice.account, id: \.self) { paragraph in
+                                AccountParagraphView(paragraph: paragraph)
+                            }
                         }
                     }
                 }
@@ -31,6 +33,27 @@ struct StartedAgainView: View {
             .padding([.horizontal, .bottom], 20)
         }
         .frame(minWidth: 420, minHeight: 320)
+    }
+}
+
+/// A paragraph of the account: its words, or its steps, numbered.
+private struct AccountParagraphView: View {
+    let paragraph: AccountParagraph
+
+    var body: some View {
+        switch paragraph {
+        case .words(let words):
+            Text(words)
+        case .steps(let steps):
+            VStack(alignment: .leading, spacing: 4) {
+                ForEach(Array(steps.enumerated()), id: \.offset) { index, step in
+                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                        Text("\(index + 1).").monospacedDigit()
+                        Text(step)
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -59,6 +82,15 @@ extension StartedAgainView {
         StartedAgainView(
             host: JournalHost(
                 previewing: .unavailable(.saveFailed(nil), triedAgain: false), shown: [.newShape])
+        )
+        .frame(width: 520, height: 520)
+    }
+
+    #Preview("A library's own, from an earlier version") {
+        StartedAgainView(
+            host: JournalHost(
+                previewing: .unavailable(.saveFailed(nil), triedAgain: false),
+                shown: [.keptInLibrary])
         )
         .frame(width: 520, height: 520)
     }

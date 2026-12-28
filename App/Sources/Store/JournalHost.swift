@@ -119,11 +119,13 @@ final class JournalHost {
         self.notice = nil
     }
 
-    /// Shows in Finder the library's folder, where the earlier takes a
-    /// started-fresh notice speaks of are, to listen to: not a history
-    /// set aside, which only PracticeKit reads.
+    /// Opens the library's folder in Finder, where the earlier takes a
+    /// started-fresh notice speaks of are, to listen to: the folder
+    /// itself, its folders in view, as the account's steps begin there;
+    /// not a history set aside, which only PracticeKit reads.
     func showLibraryInFinder() {
-        NSWorkspace.shared.activateFileViewerSelecting([OpenLibrary.current().location.folder])
+        let library = OpenLibrary.current().location.folder.path(percentEncoded: false)
+        NSWorkspace.shared.selectFile(nil, inFileViewerRootedAtPath: library)
     }
 
     /// Shows in Finder what the journal screen speaks of: what stands in

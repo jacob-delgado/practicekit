@@ -317,9 +317,9 @@ final class JournalUITests: UITestCase {
         // Assert: all of it, in a window of its own
         let account = app.windows["What Started Again"]
         XCTAssertTrue(account.appears(within: 5), "Help opens What Started Again")
-        XCTAssertTrue(
-            Self.text(Self.newShapeAccount, in: account).exists,
-            "it says all that starts again, where the takes are, and what to do")
+        XCTAssertEqual(
+            Self.newShapeAccount.filter { !Self.text($0, in: account).exists }, [],
+            "it says all that starts again, the steps to the takes, and what to do")
         XCTAssertTrue(account.buttons["Show in Finder"].exists, "it offers Show in Finder")
         try app.auditAccessibility()
     }
@@ -359,19 +359,24 @@ final class JournalUITests: UITestCase {
 }
 
 extension JournalUITests {
-    /// All that Help › What Started Again says of a change of shape.
-    private static let newShapeAccount =
+    /// All that Help › What Started Again says of a change of shape, each
+    /// paragraph and each numbered step of the listening.
+    private static let newShapeAccount = [
         "This version keeps practice in a new way, so PracticeKit started a new practice "
-        + "history. Everything starts again: the people who practice here, with their streaks, "
-        + "goals, progress and takes; your setlists; each song's sections, chords, lyrics, key, "
-        + "tempo, tuning and capo; and each person's setup of it: mix, speed, the Key you set, "
-        + "the click, Match Your Tuner, chord shapes, rigs and tab part. Your earlier history is "
-        + "kept, set aside on this Mac. Your earlier takes stay in your library's folder: "
-        + "click Show in Finder, open Songs, then a song's folder, named by a number rather "
-        + "than its title, then takes and the folder in it. Select a take and press Space to "
-        + "listen. Click Add Again at the bottom of the window to list your songs. Anyone else "
-        + "who practices here can be added again: click the name at the top of the sidebar, "
-        + "then Add a Person."
+            + "history. Everything starts again: the people who practice here, with their "
+            + "streaks, goals, progress and takes; your setlists; each song's sections, chords, "
+            + "lyrics, key, tempo, tuning and capo; and each person's setup of it: mix, speed, "
+            + "the Key you set, the click, Match Your Tuner, chord shapes, rigs and tab part.",
+        "Your earlier history is kept, set aside on this Mac. Your earlier takes stay in your "
+            + "library's folder. To listen to one:",
+        "Click Show in Finder below.",
+        "Open Songs, then a song's folder, named by a long code rather than its title.",
+        "Open takes, then a folder in it: there's one for each person who recorded.",
+        "Select a take and press Space.",
+        "To list your songs, choose File › Add Songs Again in the main window.",
+        "Anyone else who practices here can be added again: click the name at the top of the "
+            + "sidebar, then Add a Person.",
+    ]
 
     /// The text `words` in `element`, by its label or its value, as macOS
     /// gives a text either.
