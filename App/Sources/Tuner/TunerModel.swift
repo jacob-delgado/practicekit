@@ -115,7 +115,7 @@ final class TunerModel {
         // Through the Mac's microphone from the speakers, the reference
         // would read as the guitar, in tune.
         reference =
-            SoundPath.inputHearsThePlaying
+            SoundPath.inputHearsTheOutput
             ? OwnReference(soundingUntil: tone.soundsUntil) : OwnReference()
     }
 
