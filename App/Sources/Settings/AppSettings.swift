@@ -1,4 +1,5 @@
 import AppKit
+import AudioEngine
 import Practice
 import Tuner
 
@@ -49,9 +50,10 @@ enum AppSettings {
     }()
 
     @MainActor static var playsStepChime: Bool { flag(stepChime) }
-    /// The input's channel that hears the guitar, 0 for input 1, as
-    /// Settings › Record from chose.
-    @MainActor static var inputChannel: Int { store.integer(forKey: recordingInput) }
+    /// The input that hears the guitar, as Settings › Record from chose.
+    @MainActor static var inputChannel: InputChannel {
+        InputChannel(index: store.integer(forKey: recordingInput))
+    }
     @MainActor static var opensOnTunerAtLaunch: Bool { flag(opensOnTuner) }
     /// The pitch of A the tuner tunes to: the standard unless changed.
     @MainActor static var tuningPitchOfA: PitchOfA {

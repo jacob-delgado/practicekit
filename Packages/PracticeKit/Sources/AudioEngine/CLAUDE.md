@@ -321,12 +321,13 @@ exception, which stops the app; `connectNode`, `installAudioTap`,
 replace them, run their closure before they return, on the caller's
 thread, and throw only what it throws. Never the deprecated ones.
 
-Every reader of the input hears the channel Settings chose
-(`AppSettings.inputChannel`, 0 for an interface's input 1, the last
-channel for one past it): a take (`startRecording(channel:)`), the
-tuner (`LiveInput(channel:)`, read at each start), and the rig's meter
-and looper (`RigPlayer.inputChannel`, set at each Turn Amp On, which
-connects the rig anew where it changed). A reader of the first channel
+Every reader of the input hears the input Settings chose
+(`AppSettings.inputChannel`, an `InputChannel`, read on the last
+channel a block holds for one past it): a take
+(`startRecording(channel:)`), the tuner (`LiveInput(channel:)`, read
+at each start), and the rig's meter and looper
+(`RigPlayer.inputChannel`, set at each Turn Amp On, which connects the
+rig anew where it changed). A reader of the first channel
 alone hears nothing from a guitar in an interface's input 2.
 
 Each failure but the reference tone's is said where the person next

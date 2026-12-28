@@ -16,25 +16,6 @@ extension AVAudioEngine {
     }
 }
 
-/// An input of an audio interface as Settings chose it, 0 for input 1,
-/// read from the inputs a block holds: the one chosen, or the last there
-/// is for one past them, as a microphone has one.
-struct InputChannel: Equatable, Sendable {
-    /// The input chosen.
-    let chosen: Int
-
-    /// Input `chosen`, 0 for input 1.
-    init(_ chosen: Int) {
-        self.chosen = chosen
-    }
-
-    /// The input read among `count` there are: the one chosen, the last
-    /// for one past them, the first for a negative one or none.
-    func index(among count: Int) -> Int {
-        min(max(chosen, 0), max(count - 1, 0))
-    }
-}
-
 extension AVReadOnlyAudioPCMBuffer {
     /// Reads `channel`'s samples (``InputChannel``): `body` is handed
     /// them, how far apart one frame's sample is from the next, and how

@@ -48,7 +48,7 @@ struct RigPlayerTests {
         // choosing it
         let interface = try TwoInputInterface(guitarIn: guitarIn)
         let rig = RigPlayer(engine: interface.engine)
-        rig.inputChannel = guitarIn
+        rig.inputChannel = InputChannel(index: guitarIn)
         try rig.start()
 
         // Act: played, then a minute at most for the meter's tap, which

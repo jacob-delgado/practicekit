@@ -41,19 +41,18 @@ public final class LiveInput: SampleSource {
     private var defaultInput: DefaultInputObserver?
     /// Told as the device changes, from a start until the next.
     private var deviceChanged: (@MainActor @Sendable () -> Void)?
-    /// The input's channel the guitar comes in on, 0 for input 1, read
-    /// at each start.
-    private let channel: @MainActor () -> Int
+    /// The input the guitar comes in on, read at each start.
+    private let channel: @MainActor () -> InputChannel
 
-    /// The system's selected input, heard on the channel `channel` gives
-    /// as each start reads it (0 for input 1, as Settings chose).
-    public convenience init(channel: @escaping @MainActor () -> Int) {
+    /// The system's selected input, heard on the input `channel` gives as
+    /// each start reads it, as Settings chose.
+    public convenience init(channel: @escaping @MainActor () -> InputChannel) {
         self.init(engine: AVAudioEngine(), channel: channel)
     }
 
     /// The input of `engine`, heard on `channel`: for tests, an engine in
     /// manual rendering mode, which opens no device.
-    package init(engine: AVAudioEngine, channel: @escaping @MainActor () -> Int) {
+    package init(engine: AVAudioEngine, channel: @escaping @MainActor () -> InputChannel) {
         self.engine = engine
         self.channel = channel
         devices = DeviceChangeObserver(engine: engine) { [weak self] in
@@ -128,10 +127,11 @@ public final class LiveInput: SampleSource {
     /// thread, off the real-time threads (AudioEngine/CLAUDE.md, *Which
     /// code runs where*), so copying `channel` out is allowed.
     private nonisolated static func tap(
-        rate: Double, channel: Int, receive: @escaping @Sendable ([Float], Double) -> Void
+        rate: Double, channel: InputChannel,
+        receive: @escaping @Sendable ([Float], Double) -> Void
     ) -> AudioTap {
         { buffer, _ in
-            let copied = buffer.withChannel(InputChannel(channel)) { samples, stride, frames in
+            let copied = buffer.withChannel(channel) { samples, stride, frames in
                 (0..<frames).map { samples[$0 * stride] }
             }
             guard let copied else { return }

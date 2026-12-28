@@ -35,22 +35,22 @@ package final class TakeRecorder {
 
     var isRecording: Bool { capture?.isOn.load(ordering: .relaxed) == true }
 
-    /// Starts capturing input `channel` (0 for input 1), for a take begun
+    /// Starts capturing input `channel`, for a take begun
     /// in the count-in `countedIn` says, ``CountedIn/none`` for none. The
     /// first time, the input is connected, which restarts the engine once.
-    func start(channel: Int, countedIn: CountedIn) throws(Failure) {
+    func start(channel: InputChannel, countedIn: CountedIn) throws(Failure) {
         let input = engine.inputNode
         let format = input.inputFormat(forBus: 0)
         guard format.channelCount > 0, format.sampleRate > 0 else { throw .noInput }
         if sink == nil { try connect(input, at: format) }
-        begin(channel: InputChannel(channel), sampleRate: format.sampleRate, countedIn: countedIn)
+        begin(channel: channel, sampleRate: format.sampleRate, countedIn: countedIn)
     }
 
     /// Starts a take of one channel heard at `sampleRate` with nothing
     /// connected: for tests, which open no input, and hand it blocks
     /// through ``inputReceiver()``.
     package func startOffline(sampleRate: Double) {
-        begin(channel: InputChannel(0), sampleRate: sampleRate, countedIn: .none)
+        begin(channel: .first, sampleRate: sampleRate, countedIn: .none)
     }
 
     /// What the input's sink is given, which the input thread calls with

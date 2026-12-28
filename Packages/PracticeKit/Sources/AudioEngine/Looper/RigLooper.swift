@@ -55,8 +55,8 @@ public final class RigLooper {
             format: format ?? AVAudioFormat(), renderBlock: shared.renderBlock())
     }
 
-    /// The node that captures the guitar as it comes in, on the input's
-    /// `channel` (0 for input 1).
+    /// The node that captures the guitar as it comes in, on input
+    /// `channel`.
     func sinkNode(of channel: InputChannel) -> AVAudioSinkNode {
         AVAudioSinkNode(receiverBlock: shared.receiverBlock(of: channel))
     }
@@ -120,18 +120,17 @@ public final class RigLooper {
     /// in, through its own receiver block on the caller's thread, the block
     /// arriving at host time `hostTime`: for tests, which open no input.
     package func receiveOffline(_ samples: [Float], atHostTime hostTime: UInt64) {
-        receiveOffline([samples], heardOn: 0, atHostTime: hostTime)
+        receiveOffline([samples], heardOn: .first, atHostTime: hostTime)
     }
 
     /// Hands an interface's `inputs`, a buffer each as the engine gives
     /// them, to the looper's capture of the guitar as it comes in on
-    /// input `channel` (0 for input 1), as ``receiveOffline(_:atHostTime:)``
-    /// does one.
+    /// input `channel`, as ``receiveOffline(_:atHostTime:)`` does one.
     package func receiveOffline(
-        _ inputs: [[Float]], heardOn channel: Int, atHostTime hostTime: UInt64
+        _ inputs: [[Float]], heardOn channel: InputChannel, atHostTime hostTime: UInt64
     ) {
         var time = Self.timeStamp(hostTime)
-        let receive = shared.receiverBlock(of: InputChannel(channel))
+        let receive = shared.receiverBlock(of: channel)
         let copies = inputs.map { input in
             let copy = UnsafeMutableBufferPointer<Float>.allocate(capacity: input.count)
             _ = copy.initialize(from: input)
@@ -153,11 +152,10 @@ public final class RigLooper {
 
     /// Hands the rig's `outputs`, a channel each, as its last unit gives
     /// them, to the looper's capture of the guitar after the rig on input
-    /// `channel` (0 for input 1), through its own tap on the caller's
-    /// thread, the block arriving at host time `hostTime`: for tests,
-    /// which open no input.
+    /// `channel`, through its own tap on the caller's thread, the block
+    /// arriving at host time `hostTime`: for tests, which open no input.
     package func tapOffline(
-        _ outputs: [[Float]], heardOn channel: Int, atHostTime hostTime: UInt64
+        _ outputs: [[Float]], heardOn channel: InputChannel, atHostTime hostTime: UInt64
     ) {
         let frames = outputs.map(\.count).min() ?? 0
         guard
@@ -172,7 +170,7 @@ public final class RigLooper {
         for (index, output) in outputs.enumerated() {
             channels[index].update(from: output, count: frames)
         }
-        shared.tapBlock(of: InputChannel(channel))(
+        shared.tapBlock(of: channel)(
             AVReadOnlyAudioPCMBuffer(copying: buffer), AVAudioTime(hostTime: hostTime))
     }
 

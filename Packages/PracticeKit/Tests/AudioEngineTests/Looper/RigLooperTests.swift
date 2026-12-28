@@ -131,7 +131,7 @@ struct RigLooperTests {
         /// input `channel`, at host time `hostTime`.
         @MainActor
         func hand(
-            _ inputs: [[Float]], to looper: RigLooper, heardOn channel: Int,
+            _ inputs: [[Float]], to looper: RigLooper, heardOn channel: InputChannel,
             atHostTime hostTime: UInt64
         ) {
             switch self {
@@ -161,7 +161,8 @@ struct RigLooperTests {
         for index in 5..<16 {
             let seconds = Double(index) / 2
             let inputs = [silence, Self.guitar(from: index * Self.block)]
-            capture.hand(inputs, to: looper, heardOn: 1, atHostTime: Self.host(seconds))
+            capture.hand(
+                inputs, to: looper, heardOn: InputChannel(index: 1), atHostTime: Self.host(seconds))
             heard += looper.renderOffline(frames: Self.block, atHostTime: Self.host(seconds))
         }
 
