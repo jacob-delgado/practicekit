@@ -69,6 +69,8 @@ final class ChordChooserUITests: UITestCase {
         app.typeText("G C\r")
         XCTAssertTrue(app.staticTexts["Chords: G C"].appears(within: 5), "G and C added")
         let secondG = ways(toPlay: "G", in: app).element(boundBy: 1)
+        let step = app.scrollViews.containing(.any, identifier: "Ways to play G").firstMatch
+        ColdRunUITests.scroll(step, toShow: secondG)
         secondG.click()
         XCTAssertTrue(secondG.satisfies(within: 5) { $0.isSelected }, "Alex's shape chosen")
         app.stopSession()
@@ -95,10 +97,11 @@ final class ChordChooserUITests: UITestCase {
         XCTAssertTrue(secondG.satisfies(within: 5) { $0.isSelected }, "Alex's shape kept")
     }
 
-    /// The ways to play `chord` offered in the step's shapes.
+    /// The ways to play `chord` offered in the step's shapes: a group
+    /// whose type macOS 27.3 gives as Other, so found by its label alone.
     @MainActor
     private func ways(toPlay chord: String, in app: XCUIApplication) -> XCUIElementQuery {
-        app.groups["Ways to play \(chord)"].buttons
+        app.descendants(matching: .any)["Ways to play \(chord)"].buttons
     }
 
     /// Chooses `name` from the person `menu`, once the session's summary
