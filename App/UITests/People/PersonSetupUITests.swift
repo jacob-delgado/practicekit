@@ -26,7 +26,7 @@ final class PersonSetupUITests: UITestCase {
         XCTAssertTrue(speed.appears(within: 10), "the song loaded")
         app.typeKey("-", modifierFlags: [])
         app.typeKey("-", modifierFlags: [])
-        XCTAssertTrue(speed.satisfies(within: 5) { Self.says($0, "90 percent") }, "slowed")
+        XCTAssertTrue(Self.speed("90%", in: app).appears(within: 5), "slowed")
         let click = app.checkBoxes["Click along with the band"]
         XCTAssertTrue(click.appears(within: 30), "the song's beats found")
         click.click()
@@ -41,8 +41,7 @@ final class PersonSetupUITests: UITestCase {
 
         // Assert: Sam's own, as recorded: full speed, no click
         waitUntil(menu, reads: "Who's practicing: Sam")
-        XCTAssertTrue(
-            speed.satisfies(within: 10) { Self.says($0, "100 percent") }, "Sam's speed his own")
+        XCTAssertTrue(Self.speed("100%", in: app).appears(within: 10), "Sam's speed his own")
         XCTAssertTrue(click.appears(within: 30), "Sam's song loaded")
         XCTAssertFalse(app.buttons["Move Accent"].exists, "Sam's click off")
 
@@ -58,7 +57,7 @@ final class PersonSetupUITests: UITestCase {
 
         // Assert: as Alex left it
         waitUntil(menu, reads: "Who's practicing: Alex")
-        XCTAssertTrue(speed.satisfies(within: 10) { Self.says($0, "90 percent") }, "Alex's speed")
+        XCTAssertTrue(Self.speed("90%", in: app).appears(within: 10), "Alex's speed")
         XCTAssertTrue(inThree.appears(within: 30), "Alex's click on, in 3")
     }
 
@@ -125,7 +124,7 @@ final class PersonSetupUITests: UITestCase {
         Self.showTab(in: app)
         XCTAssertTrue(lead.appears(within: 10), "the tab's parts shown")
         lead.click()
-        XCTAssertTrue(lead.satisfies(within: 5) { $0.isSelected }, "Alex's Lead chosen")
+        XCTAssertTrue(lead.satisfies(within: 5) { Self.isChosen($0) }, "Alex's Lead chosen")
 
         // Act: Sam chosen
         menu.click()
@@ -135,7 +134,7 @@ final class PersonSetupUITests: UITestCase {
         waitUntil(menu, reads: "Who's practicing: Sam")
         Self.showTab(in: app)
         XCTAssertTrue(rhythm.appears(within: 10), "Sam's tab shown")
-        XCTAssertTrue(rhythm.isSelected, "Alex's part isn't Sam's")
+        XCTAssertTrue(rhythm.satisfies(within: 5) { Self.isChosen($0) }, "Alex's part isn't Sam's")
 
         // Act: Alex chosen again
         menu.click()
@@ -145,7 +144,7 @@ final class PersonSetupUITests: UITestCase {
         waitUntil(menu, reads: "Who's practicing: Alex")
         Self.showTab(in: app)
         XCTAssertTrue(lead.appears(within: 10), "Alex's tab shown")
-        XCTAssertTrue(lead.satisfies(within: 5) { $0.isSelected }, "Alex's part kept")
+        XCTAssertTrue(lead.satisfies(within: 5) { Self.isChosen($0) }, "Alex's part kept")
     }
 
     /// Shows the tab of the song the player has loaded, as View › Show Tab
@@ -159,9 +158,20 @@ final class PersonSetupUITests: UITestCase {
         app.typeKey("t", modifierFlags: [.command, .control])
     }
 
-    /// Whether `element`'s value says `words`.
+    /// The player's speed shown as `percent`, in the words beside its
+    /// slider, as PlayerUITests reads it: the slider's value on macOS
+    /// 27.3 doesn't carry the spoken percent.
     @MainActor
-    private static func says(_ element: XCUIElement, _ words: String) -> Bool {
-        (element.value as? String)?.contains(words) == true
+    private static func speed(_ percent: String, in app: XCUIApplication) -> XCUIElement {
+        app.staticTexts.matching(
+            NSPredicate(format: "label BEGINSWITH %@ OR value BEGINSWITH %@", percent, percent)
+        ).firstMatch
+    }
+
+    /// Whether a segment of a segmented control is the one chosen: macOS
+    /// gives it as the radio button's value, never as selected.
+    @MainActor
+    private static func isChosen(_ segment: XCUIElement) -> Bool {
+        segment.value as? Int == 1
     }
 }
