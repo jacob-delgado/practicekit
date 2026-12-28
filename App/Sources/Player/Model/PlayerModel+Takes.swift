@@ -347,7 +347,8 @@ extension PlayerModel {
 
     /// Keeps the row of the take `row`, `person`'s, of `song`, its screen
     /// gone: one refused as the song went to the Trash is said in an
-    /// alert.
+    /// alert, and one a journal opened since let go is told in the
+    /// notice.
     private static func keepRow(
         _ row: TakeFacts, recordedBy person: UUID, of song: Song, in rows: TakeRows
     ) {
@@ -468,16 +469,20 @@ extension PlayerModel {
 
     /// Why a take's row wasn't kept, where the person is to hear it: its
     /// song gone to the Trash as it was saved. Nil for a row kept, one
-    /// waiting for the journal, which Quit names, and one of someone
-    /// removed, whose recordings go with them.
+    /// waiting for the journal, which Quit names, one of someone
+    /// removed, whose recordings go with them, and one a journal opened
+    /// since let go, as Start Over's or another library's doesn't know
+    /// its recorder: told in the notice of the library open now, as the
+    /// takes a journal opened lets go are (``WhileJournalOpen``), with
+    /// Show in Finder.
     private static func notKept(
         _ outcome: TakeRows.Outcome
     ) -> LibraryProblems.TakeFolderFailure? {
         switch outcome {
         case .kept, .waiting, .recorderRemoved: return nil
         case .songGone: return .songFolderGone
-        case .notKept:
-            Mistake.report("The journal refused a take's row it was given")
+        case .notKept(let unlisted):
+            OpenLibrary.current().problems.tell(unlisted.sentence, showing: unlisted.sounds)
             return nil
         }
     }
