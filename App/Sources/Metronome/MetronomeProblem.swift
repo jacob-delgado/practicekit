@@ -59,3 +59,17 @@ enum MetronomeFocus: Hashable {
     .formStyle(.grouped)
     .frame(width: 560)
 }
+
+#Preview("Tried again, still couldn't reach the speakers") {
+    @Previewable @AccessibilityFocusState var focus: MetronomeFocus?
+    let model = {
+        let model = MetronomeModel(makePlayer: { throw MetronomePlayer.Failure.noOutput })
+        model.askWhy()
+        return model
+    }()
+    Form {
+        MetronomeProblem(click: Click(metronome: model), reason: model.problem ?? "", focus: $focus)
+    }
+    .formStyle(.grouped)
+    .frame(width: 560)
+}

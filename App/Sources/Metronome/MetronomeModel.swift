@@ -64,11 +64,15 @@ final class MetronomeModel {
 
     /// Why the metronome cannot play, if it cannot: its player couldn't
     /// reach the speakers, as with no sound device, so it never runs until
-    /// ``tryAgain()`` makes one that can.
+    /// ``tryAgain()`` makes one that can. Once a Try Again has failed, it
+    /// begins "Trying again didn't work.", as the practice history's
+    /// does, so the press is seen to have done something.
     var problem: String? {
-        player == nil
-            ? "The metronome could not reach your speakers or headphones. Check Sound settings, then try again."
-            : nil
+        guard player == nil else { return nil }
+        let reason =
+            "The metronome could not reach your speakers or headphones. "
+            + "Check Sound settings, then try again."
+        return whyAsked == 0 ? reason : "Trying again didn't work. \(reason)"
     }
     /// Each time a Try Again (the Metronome window's, Space there, ⌘K or
     /// the bar's No Click Sound) still couldn't reach the speakers:
