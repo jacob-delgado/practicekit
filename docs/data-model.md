@@ -548,9 +548,11 @@ stems, at 44.1 kHz), the speed and pitch the song played at (`speed`;
 its Key, `keyShiftSemitones`, and how far Match Your Tuner moved the
 recording, `tuningCorrectionSemitones`), when (`recordedAt`), and
 whether it plays along (`isHeard`), read as `TakeFacts`. A take is in
-real time, so it plays along only with the song at the speed and pitch
-it was recorded at; the player holds out any other, and its list says
-the speed and Key. A take is only ever its own
+real time, so it plays along only with the song at the speed it was
+recorded at, and within what a tuner calls in tune (3 cents) of its
+pitch, so Import Again measuring the recording a cent apart leaves it
+playing; the player holds out any other, and its list says the speed
+and Key. A take is only ever its own
 person's: only they list, hear, change or delete it
 (`takes(of:recordedBy:)`, `addTake(_:of:recordedBy:)`,
 `setHeard(_:ofTake:recordedBy:)`, `deleteTake(_:recordedBy:)`), and
