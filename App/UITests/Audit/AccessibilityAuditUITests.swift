@@ -12,16 +12,23 @@ final class AccessibilityAuditUITests: UITestCase {
     /// contrast went unchecked on Retina screens while every audit passed,
     /// as the filter read their scale as 1 (found 2026-12-23). And it
     /// fails one in the bottom bar, outside the bar's display, the one
-    /// part of the bar left out of contrast.
+    /// part of the bar left out of contrast; and one whose top is off a
+    /// whole point, which the filter judges by the window's picture.
     @MainActor
     func testAFaintTextFailsTheAudit() throws {
         // Arrange
         let app = FixtureLibrary(songs: [], showsFaintText: true).launch()
         let words = "Text too faint to read"
         let inTheBar = "Text too faint to read, in the bar"
+        let offAWholePoint = "Text too faint to read, off a whole point"
         XCTAssertTrue(app.staticTexts[words].appears(within: 10), "the faint text shown")
         XCTAssertTrue(
             app.groups["PlayerBar"].staticTexts[inTheBar].exists, "the faint text in the bar")
+        let offAPoint = app.staticTexts[offAWholePoint]
+        XCTAssertTrue(offAPoint.exists, "the faint text off a whole point")
+        XCTAssertTrue(
+            XCUIApplication.AuditFilter.misjudges(offAPoint.frame),
+            "its top off a whole point, at \(offAPoint.frame.minY)")
         let display = try app.displayOfFrontWindow()
         try XCTSkipIf(
             display.scale < 2,
@@ -43,6 +50,9 @@ final class AccessibilityAuditUITests: UITestCase {
         XCTAssertTrue(
             failed(inTheBar),
             "the audit fails the faint text in the bar, outside its display; it kept \(issues)")
+        XCTAssertTrue(
+            failed(offAWholePoint),
+            "the audit fails the faint text off a whole point; it kept \(issues)")
     }
 
     /// A Retina laptop, the main display, with a 1x monitor to its right
