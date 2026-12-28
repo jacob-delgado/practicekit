@@ -117,10 +117,12 @@ Prescriptive defaults. Override only when the user explicitly asks.
 ## Design principles
 
 - **SOLID as a lens, not ceremony.** Single responsibility per type and
-  module; open to extension by a new enum case, whose every exhaustive
-  `switch` the compiler then points to, or by a new conformance where the
-  set is open; small protocols declared where they are used; depend on a
-  seam, not a concrete type, where a test needs to substitute it.
+  module; open to extension by a new enum case, or by a new conformance
+  where the set is open. A `switch` where a new case needs a decision of
+  its own lists every case, with no `default:`, so the compiler points
+  to it; a `default:` arm is exhaustive too, and hides the new case.
+  Small protocols declared where they are used; depend on a seam, not a
+  concrete type, where a test needs to substitute it.
 - **Value types first.** Prefer `struct` and `enum`; reach for a class when
   identity or shared mutable state is the point (an audio engine, an
   `@Observable` model).
