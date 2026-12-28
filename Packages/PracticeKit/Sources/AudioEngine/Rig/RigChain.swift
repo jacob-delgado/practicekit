@@ -1,11 +1,22 @@
 @preconcurrency import AVFoundation
 
-/// A rig as a chain of Apple's audio units in an engine: gate, drive, amp
-/// (gain and a three-band EQ), cabinet, then echo and room after the amp,
-/// whatever their place on the board (docs/design.md, *Play*). Knob values
-/// 0 to 10 are mapped to each unit's own range here.
+/// A rig as a chain of Apple's audio units in an engine: the input the
+/// guitar comes in on, alone, as an amp plays one input; then gate, drive,
+/// amp (gain and a three-band EQ), cabinet, then echo and room after the
+/// amp, whatever their place on the board (docs/design.md, *Play*). The
+/// room plays it in both ears. Knob values 0 to 10 are mapped to each
+/// unit's own range here.
 @MainActor
 public final class RigChain {
+    /// Takes the guitar's input alone: a converter, whose channel map
+    /// reads that input. It refuses to render a map of one input to two
+    /// sides, so the chain is mono up to the room.
+    private let pick = AVAudioUnitTimeEffect(
+        audioComponentDescription: AudioComponentDescription(
+            componentType: kAudioUnitType_FormatConverter,
+            componentSubType: kAudioUnitSubType_AUConverter,
+            componentManufacturer: kAudioUnitManufacturer_Apple, componentFlags: 0,
+            componentFlagsMask: 0))
     private let gate: AVAudioUnitEffect
     private let drive = AVAudioUnitDistortion()
     private let driveTone = AVAudioUnitEQ(numberOfBands: 1)
@@ -15,10 +26,16 @@ public final class RigChain {
     private let echo = AVAudioUnitDelay()
     private let room = AVAudioUnitReverb()
 
-    /// The chain's units, first to last.
+    /// The chain's units, first to last, after the guitar's input is
+    /// taken alone.
     var units: [AVAudioNode] { [gate, drive, driveTone, ampGain, ampTone, cabinet, echo, room] }
 
-    /// A chain; nothing is connected until ``connect(from:to:in:format:)``.
+    /// The node the source plays into: a capture of the guitar as it
+    /// comes in is connected beside it.
+    var entry: AVAudioNode { pick }
+
+    /// A chain; nothing is connected until
+    /// ``connect(from:heardOn:to:in:format:)``.
     public init() {
         gate = AVAudioUnitEffect(
             audioComponentDescription: AudioComponentDescription(
@@ -36,21 +53,39 @@ public final class RigChain {
     }
 
     /// Attaches the units to `engine`, if they aren't, and connects
-    /// `source` through them to `destination`, breaking the connections
-    /// made before: again, at another format, as the devices change.
-    /// Throws when the engine refuses a connection, as for a source or a
-    /// destination it doesn't hold.
+    /// `source`, at `format`, through them to `destination`, its input
+    /// `channel` alone, as an amp plays one input, breaking the
+    /// connections made before: again, at another format or input, as the
+    /// devices or Settings change. Throws when the engine refuses a connection, as
+    /// for a source or a destination it doesn't hold.
     public func connect(
-        from source: AVAudioNode, to destination: AVAudioNode, in engine: AVAudioEngine,
-        format: AVAudioFormat
+        from source: AVAudioNode, heardOn channel: InputChannel, to destination: AVAudioNode,
+        in engine: AVAudioEngine, format: AVAudioFormat
     ) throws {
-        for unit in units where unit.engine == nil { engine.attach(unit) }
-        var previous = source
+        for unit in [pick] + units where unit.engine == nil { engine.attach(unit) }
+        try engine.connectNode(source, to: pick, format: format)
+        let heard = NSNumber(value: channel.index(among: Int(format.channelCount)))
+        pick.withAUAudioUnit { $0.channelMap = [heard] }
+        let alone = Self.format(format.sampleRate, kAudioChannelLayoutTag_Mono)
+        var previous: AVAudioNode = pick
         for unit in units {
-            try engine.connectNode(previous, to: unit, format: format)
+            try engine.connectNode(previous, to: unit, format: alone)
             previous = unit
         }
-        try engine.connectNode(previous, to: destination, format: format)
+        // The room, last, plays the guitar in both ears: Apple's reverb
+        // renders silence from one channel to one, even bypassed.
+        try engine.connectNode(
+            previous, to: destination,
+            format: Self.format(format.sampleRate, kAudioChannelLayoutTag_Stereo))
+    }
+
+    /// Samples at `rate` in the channels `layout` names.
+    private static func format(_ rate: Double, _ layout: AudioChannelLayoutTag) -> AVAudioFormat {
+        var channels = AudioChannelLayout()
+        channels.mChannelLayoutTag = layout
+        return AVAudioFormat(
+            standardFormatWithSampleRate: rate,
+            channelLayout: AVAudioChannelLayout(layout: &channels))
     }
 
     /// Sets every unit from `rig`.

@@ -784,6 +784,8 @@ Three tabs.
   Dual Stomp Lite; the board dims).
 - Delay and reverb run after the amp in the engine, whatever their position
   on the board.
+- The rig plays the input chosen in Settings (an interface's input 2, say)
+  alone, in both ears, as an amp plays one input.
 - The rig comes first on the page, under playing and the sound's source;
   *Play along with* and the looper follow it.
 

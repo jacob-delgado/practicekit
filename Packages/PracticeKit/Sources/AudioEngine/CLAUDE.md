@@ -325,10 +325,16 @@ Every reader of the input hears the input Settings chose
 (`AppSettings.inputChannel`, an `InputChannel`, read on the last
 channel a block holds for one past it): a take
 (`startRecording(channel:)`), the tuner (`LiveInput(channel:)`, read
-at each start), and the rig's meter and looper
-(`RigPlayer.inputChannel`, set at each Turn Amp On, which connects the
-rig anew where it changed). A reader of the first channel
-alone hears nothing from a guitar in an interface's input 2.
+at each start), and the rig (`RigPlayer.inputChannel`, set at each
+Turn Amp On, which connects the rig anew where it changed). A reader of
+the first channel alone hears nothing from a guitar in an interface's
+input 2. The rig plays that input alone, in both ears, as an amp plays
+one input: `RigChain`'s first node, an `AUConverter`, maps it to one
+channel, the units are mono up to the room, and the room plays it in
+both ears (the converter won't map one input to two sides, and Apple's
+reverb renders silence from one channel to one). The meter and the
+looper's capture as it comes in read the chosen input from the input
+bus; its capture after the rig reads the rig's first side.
 
 Each failure but the reference tone's is said where the person next
 meets it, in words the app already has, with what to do.
@@ -452,9 +458,10 @@ recorded, never listed, played, changed or sent for anyone else.
   test stops it as a change of sound device does, and checks that what
   the last block published no longer counts in (`PracticePlayerTests`,
   `MetronomePlayerTests`). The tuner's input does too
-  (`LiveInput(engine:channel:)`), and it and the rig's meter hear a
-  two-input interface fed offline (`TwoInputInterface`), the guitar in
-  either input (`LiveInputTests`, `RigPlayerTests`). So does the
+  (`LiveInput(engine:channel:)`), and it and the rig hear a two-input
+  interface fed offline (`TwoInputInterface`), the guitar in either
+  input: the tuner and the meter read it, and the rig plays it in both
+  ears (`LiveInputTests`, `RigPlayerTests`). So does the
   reference tone (`ReferenceTone(engine:)`). The tuner's pitch detector
   measures the notes the app plucks: each in tune to half a cent
   (`PluckedStringTests`), at the person's pitch of A (`PitchOfATests`).
