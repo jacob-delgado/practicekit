@@ -83,7 +83,7 @@
         /// keeps it and all else this launch writes.
         private struct Launch: Sendable {
             let folder: URL
-            let hold: LaunchLeftovers.Hold?
+            let hold: LaunchLeftovers.Hold
         }
 
         private static let launch = make(from: ProcessInfo.processInfo.environment)
@@ -100,14 +100,12 @@
                 .appending(path: "\(libraryPrefix)\(name)", directoryHint: .isDirectory)
             // The library the first launch made, never the newest in the
             // temporary folder, which another run's launch may have made since.
-            if isRelaunch {
-                return Launch(folder: folder, hold: try? LaunchLeftovers.hold(in: folder))
-            }
+            if isRelaunch { return Launch(folder: folder, hold: hold(in: folder)) }
             sweepEarlierLaunches()
             let parts = spec.split(separator: "|", omittingEmptySubsequences: false)
             try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
             // Held before the library fills, as another launch may sweep.
-            let hold = try? LaunchLeftovers.hold(in: folder)
+            let hold = hold(in: folder)
             makeAnotherRunsLibraryIfAsked(environment)
             UITestJournal.prepareIfAsked(inLibrary: folder, environment: environment)
             for song in names(parts.first) { write(song, in: folder) }
@@ -151,6 +149,19 @@
                 try? Data().write(to: mixes.appending(path: "\(song) - drums only.m4a"))
             }
             return Launch(folder: folder, hold: hold)
+        }
+
+        /// Holds the lock in `folder`, this launch's library, for as long
+        /// as the launch runs. A launch that can't is refused, at once and
+        /// saying why: run on without it, another run's sweep could take
+        /// its library away mid-test, a failure far from its cause.
+        private static func hold(in folder: URL) -> LaunchLeftovers.Hold {
+            do {
+                return try LaunchLeftovers.hold(in: folder)
+            } catch {
+                preconditionFailure(
+                    "UI test: the launch can't run without its library's lock. \(error)")
+            }
         }
 
         /// A playable song for `song`, four seconds long, with what its name

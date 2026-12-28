@@ -56,11 +56,18 @@ public struct LaunchLeftovers: Sendable {
     /// Holds a lock in `item`, the first folder this launch made in the
     /// shared folder, or one it goes on with from the launch before. It's
     /// shared, so a relaunch holds it while the launch before still ends.
+    /// A sweep looks at the lock by taking it alone for a moment
+    /// (``sweep(launchedAt:)``), so the hold waits for the look to end,
+    /// never going on without it; it throws only where the lock's file
+    /// can't be made or the disk can't lock.
     public static func hold(in item: URL) throws -> Hold {
         let lock = item.appending(path: lockFileName).path(percentEncoded: false)
         let descriptor = open(lock, O_RDONLY | O_CREAT | O_CLOEXEC | O_NOFOLLOW, 0o644)
         guard descriptor >= 0 else { throw Failure(lock: lock, errorNumber: errno) }
-        guard flock(descriptor, LOCK_SH | LOCK_NB) == 0 else {
+        var locked = flock(descriptor, LOCK_SH)
+        // A signal can end the wait before the look does; wait again.
+        while locked != 0, errno == EINTR { locked = flock(descriptor, LOCK_SH) }
+        guard locked == 0 else {
             let failure = Failure(lock: lock, errorNumber: errno)
             close(descriptor)
             throw failure
