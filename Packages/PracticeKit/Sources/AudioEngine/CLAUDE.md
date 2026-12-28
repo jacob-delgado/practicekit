@@ -526,7 +526,10 @@ recorded, never listed, played, changed or sent for anyone else.
   (`TunerInputTests`); a real one needs an interface plugged in by hand,
   as does the default input changing, which only the Mac's own Sound
   settings change (`DefaultInputObserverTests` checks only that Core
-  Audio takes the listener).
+  Audio takes the listener). What is read from a device is tested apart
+  from the read: the sound path's rule on the transports and sources
+  this Mac's devices report (`SoundPathTests`), and an input's count
+  over its streams (`SoundDeviceTests`).
 - **A test can't check** the rules above. Nothing counts allocations or
   lock waits, so "never allocates" holds by construction and review, and
   both sides of a crossing run on one thread, so no test sees a race. Nor
