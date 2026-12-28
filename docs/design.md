@@ -4527,7 +4527,10 @@ A report is one `.practicekit` file sent by AirDrop, Messages, Mail or Files.
   before help was kept says none. Each take is heard under its session (the one on its song
   that ran when it was recorded, from its start to its end, so a take in
   a sitting past midnight is heard under it and one after a session
-  ended stands on its own), as "Take, 3:41 PM"; a take no session
+  ended stands on its own), as "Take, 3:41 PM", with the speed and Key
+  the song played at as it was recorded ("Take, 3:41 PM at 75%, with
+  Key a whole step up"), so a take that sits lower than the song isn't
+  marked as wrong notes; a take no session
   claims is listed under *Recordings*. One take plays at a time, its
   button saying Stop and *Comment on This Moment* beside it while it
   plays, and Play again once it is stopped or plays to its end. A take
@@ -4924,7 +4927,7 @@ the day it began where it began, at its start in that time zone, each
 session's end, which holds the takes recorded while it ran, each
 session's song, by identity and name, and that song's confirmed
 sections, by identity and name) and
-`recordings/`. A reply is the same format holding `Comment`
+`recordings/`, each take with the speed and Key it was recorded at. A reply is the same format holding `Comment`
 (on a session, a day, or with neither, all the report's days), `Goal`
 (source teacher; in words, or a tempo or clean streak on a song, by
 its identity and name, or one of its sections, or minutes) and status suggestions that point at the original

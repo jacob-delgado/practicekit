@@ -491,13 +491,29 @@ extension PracticeReport {
         public let recordedAt: Date
         /// The song's speed while recording; 1 is as recorded.
         public let speed: Double
+        /// The Key the song played in while recording; nil as recorded.
+        public let keyShift: KeyShift?
 
-        /// A recording of `song` from `recordedAt`, played at `speed`.
-        public init(id: UUID = UUID(), song: Song, recordedAt: Date, speed: Double) {
+        /// A recording of `song` from `recordedAt`, played at `speed` in
+        /// `keyShift` (nil or none as recorded).
+        public init(
+            id: UUID = UUID(), song: Song, recordedAt: Date, speed: Double,
+            keyShift: KeyShift? = nil
+        ) {
             self.id = id
             self.song = song
             self.recordedAt = recordedAt
             self.speed = speed
+            self.keyShift = keyShift == KeyShift.none ? nil : keyShift
+        }
+
+        /// How the song played as it was recorded, after the take's name:
+        /// " at 75%, with Key a whole step up"; empty at full speed in the
+        /// song's own key. A teacher marking it hears why it sits lower or
+        /// higher than the song.
+        public var asPlayed: String {
+            (speed == 1 ? "" : " at " + speed.formatted(.percent.precision(.fractionLength(0))))
+                + (keyShift?.said.map { ", with Key \($0)" } ?? "")
         }
     }
 }
