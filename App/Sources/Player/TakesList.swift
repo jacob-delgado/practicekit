@@ -146,9 +146,7 @@ private struct UnplayableTakeRow: View {
     /// for a take whose recording is missing.
     private var deleteHelp: String {
         switch take.reason {
-        case .missing:
-            "Removes the take from your takes in every library: its recording isn't here to "
-                + "move to the Trash."
+        case .missing: TakeQuestion.stopsListingIt
         case .unreadable: TrashButton.movesToTheTrash
         }
     }
