@@ -47,11 +47,12 @@ applies.
   and rewiring an engine.
 - **A block the system calls on a thread of its own is made outside any
   actor**: a render or receiver block, Core Audio's listener
-  (`DefaultInputObserver`'s `handler`), a player node's completion
-  handler. It is made in a `nonisolated` function
-  (`TakeRecorder.receiver(_:)`, each `…Shared` object's `renderBlock()`
-  and `receiverBlock()`, `DefaultInputObserver.handler`) and handed over,
-  never written where it's handed over. The render and receiver block
+  (`DefaultInputObserver`'s `handler`), the speech synthesizer's buffer
+  callback, a player node's completion handler. It is made in a
+  `nonisolated` function (`TakeRecorder.receiver(_:)`, each `…Shared`
+  object's `renderBlock()` and `receiverBlock()`,
+  `DefaultInputObserver.handler`, `SpokenCount.collecting(into:at:)`) and
+  handed over, never written where it's handed over. The render and receiver block
   types are `NS_SWIFT_NONSENDABLE`, and Core Audio's listener block
   carries no Sendable mark, so a closure of one takes the isolation of
   where it's written. One written in a main-actor method as an imported
@@ -66,11 +67,6 @@ applies.
   closure and a `NotificationCenter` block (`DeviceChangeObserver`'s) are
   `@Sendable`, so nonisolated wherever they're written, and need no
   maker, though `LiveInput.tap` and the observer's `handler` have one.
-  One known case breaks the rule: `SpokenCount` writes the speech
-  synthesizer's buffer callback, which carries no Sendable mark, inline
-  in a main-actor method, and the compiled check is in it (#584). Asked
-  from the main thread, it has been seen to arrive there, so it doesn't
-  abort today, but Apple doesn't say which thread calls it.
 - **SwiftLint holds part of that rule, review the rest.**
   `audio_block_written_inline` refuses a render or receiver block
   written as its node's argument, into a typed local or property, or

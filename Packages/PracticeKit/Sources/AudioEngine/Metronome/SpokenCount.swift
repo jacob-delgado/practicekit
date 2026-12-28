@@ -32,18 +32,31 @@ public enum SpokenCount {
         let collected = Collected()
         return await withCheckedContinuation { continuation in
             collected.onFinish = { continuation.resume(returning: $0) }
-            synthesizer.write(utterance) { buffer in
-                guard let pcm = buffer as? AVAudioPCMBuffer else { return }
-                if pcm.frameLength == 0 {
-                    collected.finish()
-                } else {
-                    collected.append(Self.samples(of: pcm, at: sampleRate))
-                }
-            }
+            synthesizer.write(
+                utterance, toBufferCallback: Self.collecting(into: collected, at: sampleRate))
             // A synthesizer that never answers must not stall the metronome.
             Task {
                 try? await Task.sleep(for: .seconds(5))
                 collected.fail()
+            }
+        }
+    }
+
+    /// The synthesizer's buffer callback, made outside the main actor, as
+    /// every block the system calls on a thread of its own is: Apple
+    /// doesn't say which thread calls it, and one written in a main-actor
+    /// method checks on every call that it runs there, which aborts the
+    /// app off the main thread (AudioEngine/CLAUDE.md, *Which code runs
+    /// where*). It holds only `collected`, which locks, and the rate.
+    private nonisolated static func collecting(
+        into collected: Collected, at sampleRate: Double
+    ) -> AVSpeechSynthesizer.BufferCallback {
+        { buffer in
+            guard let pcm = buffer as? AVAudioPCMBuffer else { return }
+            if pcm.frameLength == 0 {
+                collected.finish()
+            } else {
+                collected.append(samples(of: pcm, at: sampleRate))
             }
         }
     }
