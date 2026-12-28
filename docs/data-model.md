@@ -525,7 +525,10 @@ person's: only they list, hear, change or delete it
 everyone's are only counted, as all go with the song's folder
 (`takeCounts(of:practicing:)`, `othersHaveTakes(of:besides:)`,
 `takeCount(recordedBy:)`). A take kept again, as Try Again after a
-failed save writes it, is kept once, by its identity. It links to its
+failed save writes it, is kept once, by its identity, as given last;
+its identity added as another person's take, or of another song, is
+refused (`Failure.takeIdentityInUse`), as its sound is one file in one
+song's folder, in one person's takes. It links to its
 person and its song one way, and goes first as its person is removed;
 `removedPeople()` names who is removed, for their takes' files to be
 swept from the songs' folders.

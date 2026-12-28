@@ -64,20 +64,57 @@ struct TakeRecordTests {
     }
 
     /// Try Again after a take's row wasn't saved writes the same take:
-    /// it is kept once, never twice.
-    @Test func aTakeAddedAgainIsKeptOnce() throws {
+    /// it is kept once, never twice, as given last.
+    @Test func aTakeAddedAgainIsKeptOnceAsGiven() throws {
         // Arrange
         let journal = try Journal.inMemory(knowing: songA)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let take = Self.take(atMinute: 1)
         try journal.addTake(take, of: songA, recordedBy: sam)
+        var again = take
+        again.isHeard = false
 
         // Act
-        try journal.addTake(take, of: songA, recordedBy: sam)
+        try journal.addTake(again, of: songA, recordedBy: sam)
 
         // Assert
+        #expect(try journal.takes(of: songA, recordedBy: sam) == [again])
+        #expect(try journal.invariantViolations() == [])
+    }
+
+    /// A take is one person's: its identity, which names its sound, is
+    /// never kept as someone else's too.
+    @Test func aTakeKeptAsSomeoneElsesIsRefused() throws {
+        // Arrange
+        let journal = try Journal.inMemory(knowing: songA)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let alex = try journal.addPerson(named: "Alex", role: .student)
+        let take = Self.take(atMinute: 1)
+        try journal.addTake(take, of: songA, recordedBy: sam)
+
+        // Act & Assert
+        #expect(throws: Journal.Failure.takeIdentityInUse) {
+            try journal.addTake(take, of: songA, recordedBy: alex)
+        }
+        #expect(try journal.takes(of: songA, recordedBy: alex).isEmpty)
         #expect(try journal.takes(of: songA, recordedBy: sam) == [take])
         #expect(try journal.invariantViolations() == [])
+    }
+
+    /// A take is of one song: its sound is a file in that song's folder.
+    @Test func aTakeKeptOfAnotherSongIsRefused() throws {
+        // Arrange
+        let journal = try Journal.inMemory(knowing: songA, songB)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let take = Self.take(atMinute: 1)
+        try journal.addTake(take, of: songA, recordedBy: sam)
+
+        // Act & Assert
+        #expect(throws: Journal.Failure.takeIdentityInUse) {
+            try journal.addTake(take, of: songB, recordedBy: sam)
+        }
+        #expect(try journal.takes(of: songB, recordedBy: sam).isEmpty)
+        #expect(try journal.takes(of: songA, recordedBy: sam) == [take])
     }
 
     @Test func aTakeIsHeardOrNotAsItsPersonSays() throws {

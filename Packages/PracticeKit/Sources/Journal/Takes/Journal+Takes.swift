@@ -18,18 +18,23 @@ extension Journal {
     }
 
     /// Keeps `take` as `person`'s, recorded over `song`: added, or, for a
-    /// take of theirs kept already, as given, so Try Again after a save
-    /// that failed never keeps it twice. Throws ``Failure/songUnknown``
-    /// for a song not ready, and ``Failure/personBeingRemoved`` for
-    /// someone being removed.
+    /// take of theirs of `song` kept already, as given, so Try Again after
+    /// a save that failed never keeps it twice. Throws
+    /// ``Failure/songUnknown`` for a song not ready,
+    /// ``Failure/personBeingRemoved`` for someone being removed, and
+    /// ``Failure/takeIdentityInUse`` for a take kept as another person's
+    /// or of another song.
     public func addTake(_ take: TakeFacts, of song: SongID, recordedBy person: Person) throws {
         try write {
             let record = try record(of: song)
-            if let row = try takeRecord(take.id, recordedBy: person) {
-                row.keep(take)
-            } else {
+            guard let row = try takeRecord(take.id) else {
                 context.insert(TakeRecord(take, of: record, recordedBy: person))
+                return
             }
+            guard row.person.persistentModelID == person.persistentModelID,
+                row.song.persistentModelID == record.persistentModelID
+            else { throw Failure.takeIdentityInUse }
+            row.keep(take)
         }
     }
 
@@ -87,13 +92,18 @@ extension Journal {
         Set(try idsOfPeopleRemoved())
     }
 
-    /// `person`'s take `id`; nil when they keep none so named.
-    private func takeRecord(_ id: UUID, recordedBy person: Person) throws -> TakeRecord? {
-        let personID = person.persistentModelID
-        var descriptor = FetchDescriptor<TakeRecord>(
-            predicate: #Predicate { $0.id == id && $0.person.persistentModelID == personID })
+    /// The take `id`, whoever's it is; nil when none is so named.
+    private func takeRecord(_ id: UUID) throws -> TakeRecord? {
+        var descriptor = FetchDescriptor<TakeRecord>(predicate: #Predicate { $0.id == id })
         descriptor.fetchLimit = 1
         return try context.fetch(descriptor).first
+    }
+
+    /// `person`'s take `id`; nil when they keep none so named.
+    private func takeRecord(_ id: UUID, recordedBy person: Person) throws -> TakeRecord? {
+        try takeRecord(id).flatMap {
+            $0.person.persistentModelID == person.persistentModelID ? $0 : nil
+        }
     }
 
     /// Who recorded each take of `song`, by their identity, one for each
