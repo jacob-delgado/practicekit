@@ -16,9 +16,10 @@ the journal keeps in the product's words.
 
 ## How the shape changes
 
-- **One schema, no migrations.** `Journal.schema` names every model, and a
-  store holds exactly that shape. PracticeKit has no backward compatibility
-  before 1.0: a journal of another shape is never migrated.
+- **One schema, no migrations, before 1.0.** `Journal.schema` names every
+  model, and a store holds exactly that shape. PracticeKit has no backward
+  compatibility before 1.0: until then a journal of another shape is never
+  migrated, but set aside (*Files beside the store*).
 - **The listing shows every change** as its diff. After changing a model,
   run `just journal-shape` and commit the listing with the change;
   `JournalShapeTests` fails until it matches.
@@ -28,9 +29,9 @@ the journal keeps in the product's words.
   delete rule), and the `enum` lines that list a stored enum's raw values.
   A note corrected, a delete rule changed or a raw value added changes
   nothing a store holds, so none of them may set a journal aside.
-- **`Journal.schemaVersion` goes up by one** when the fingerprint changes,
-  or when a stored enum loses or renames a raw value, which a store still
-  holding the old value couldn't read.
+- **Before 1.0, `Journal.schemaVersion` goes up by one** when the
+  fingerprint changes, or when a stored enum loses or renames a raw value,
+  which a store still holding the old value couldn't read.
 - **Each version is recorded**, in
   [`journal.versions.txt`](../Packages/PracticeKit/Tests/JournalTests/Shape/journal.versions.txt)
   beside the listing: its fingerprint and its stored enums' raw values.
@@ -43,33 +44,66 @@ the journal keeps in the product's words.
 - **A version on main is frozen.** A version lands when it reaches main;
   then `scripts/check-journal-versions.sh` (`just lint`, and CI against
   the pull request's base) refuses any change to its entry but a raw
-  value added. A layout changed, or a raw value removed or renamed, at a
-  version on main needs a new version: raise `Journal.schemaVersion`, put
-  back the entry main has, then run `just journal-shape`.
+  value added. Before 1.0, a layout changed, or a raw value removed or
+  renamed, at a version on main needs a new version: raise
+  `Journal.schemaVersion`, put back the entry main has, then run `just
+  journal-shape`.
 - **An index reaches only a new store.** SwiftData never adds an index to a
   store that exists, nor drops one, so a new index is a change of layout.
+- **At 1.0 a migration replaces setting a journal aside.** The schema
+  becomes versioned, with a migration plan holding every released
+  version, and an open migrates a journal of an earlier released version
+  rather than set it aside. Until issue #625 builds it, the rules after
+  1.0 below can't be followed: a column added now raises the version and
+  sets every journal aside.
 - **After 1.0 the journal only grows** (decided 2026-12-26). Every change
   to stored data that is planned lands before 1.0. After it, a change
   nobody foresaw may add a model, or a column that is optional or has a
   default, through SwiftData's lightweight migration stage, tested from
-  every released version's journal. Nothing is renamed, split, moved or
-  removed before 2.0. So a design made now leaves room to grow that way:
-  a new feature's facts go in a model of their own rather than columns
-  on a busy one, a choice is a stored enum (a raw value added changes
-  nothing a store holds), and no column holds a `Codable` struct whose
-  fields may change.
+  every released version's journal:
+  - nothing is renamed, split, moved or removed before 2.0, and no column
+    changes its type, whether it is optional, or what it means;
+  - an added column's nil or default is true of every row written before
+    it (a rep's `isOnceMore = false` is; a new `usedCapo = false` wouldn't
+    be, for reps no one was asked about), and the default is on the
+    property's declaration, where the schema has it;
+  - a link added to a released model is optional: its older rows have
+    nothing to point to;
+  - every index a released model's reads need lands before 1.0, as an
+    index reaches only a new store, and no `#Unique` is ever added to a
+    released model: a store holding duplicates would fail to open;
+  - going back to an earlier build isn't supported, for now (decided
+    2026-12-27): an older build may misread what a newer one wrote, as a
+    stored enum's new raw value doesn't raise `Journal.schemaVersion`, so
+    an older build opens the journal and reads that value as its default
+    (#625 may revisit this).
+
+  So a design made now leaves room to grow that way: a new feature's
+  facts go in a model of their own, with the natural key they depend
+  on, rather than columns on a busy one, a
+  choice is a stored enum (a raw value added changes nothing a store
+  holds), and no column holds a `Codable` struct whose fields may
+  change.
 
 ### Where a new fact goes
 
 The journal is in third normal form, and each change keeps it there:
 
-- **A column goes on the model whose whole natural key it depends on.**
-  A fact of a person and a song goes where those two are the key, never
-  on a model keyed by more or by less. When no model has its key, the
-  fact gets a model of its own, with its natural key in the invariant
-  check (*Rules a journal keeps*).
-- **A fact one link away is read through the link, never copied.** A
-  rep's person and day are its session's, reached through its step.
+- **A column goes on the model whose whole natural key it depends on**,
+  or on a model of its own with the same natural key, which after 1.0 is
+  preferred for a new feature's facts. A fact of a person and a song goes
+  where those two are the key, never on a model keyed by more or by less.
+  When no model has its key, the fact gets a model of its own, with its
+  natural key in the invariant check (*Rules a journal keeps*).
+- **A row with no natural key is one event** (a rep, a session, a help
+  shown, keyed by its `id`): a column on it is a fact of that event
+  alone, and a fact of anything else goes where that thing is the key.
+- **Nothing but the key.** No column copies or works out a value from
+  other columns of its own row, or from a row a link away, or several:
+  it is read through the links, or computed as it is read. A rep's
+  person and day are its session's, reached through its step. A discriminator kept beside the columns it
+  selects (`RepRecord.coverageValue`, `Goal.itemKindValue`) is held to
+  them by a face (*Faces*).
 - **A list is rows of a child model,** never one column holding several
   values.
 - **The two exceptions are named:** a kept fact, a value as it was when
@@ -908,8 +942,8 @@ person being removed.
   It is written whole or not at all, after the first open that finds none,
   or one of this version that names another shape. An open reads it before
   the store: one above this build's version is refused as newer, before
-  any other file of it is checked; one of a lower version is set aside
-  (below) and a new journal made; one that can't be read is a journal that
+  any other file of it is checked; before 1.0, one of a lower version is
+  set aside (below) and a new journal made; one that can't be read is a journal that
   couldn't open, and nothing is set aside, as it says nothing of the
   store's shape. Of this version, the fingerprint doesn't decide, as
   SwiftData may describe the same schema afresh on another Mac: the
@@ -918,17 +952,17 @@ person being removed.
   FileManager checks first, reading nothing of the store (something in
   the way, no permission, under 100 MB free); then the version file; then
   the store's files (a log with no store); then a read-only open, which
-  refuses a store of another shape rather than migrate it, and leaves it
-  as it was; then the open that saves. Each refusal is a
+  before 1.0 refuses a store of another shape rather than migrate it, and
+  leaves it as it was; then the open that saves. Each refusal is a
   `Journal.OpenFailure` and leaves the folder as it found it, but an empty
   store alone, which a create that failed on a full disk leaves, and which
   is made again.
 - **A journal set aside** is renamed beside `Journal/`, never deleted
   (`SettingAsideTests`): by Start Over, to `Journal (set aside
-  <yyyy-MM-dd HH.mm.ss>)/`, and as an open finds a journal of an earlier
-  version, or of this version and another shape SwiftData can't read as
-  it is, to `Journal (earlier version, set aside <when>)/`, without
-  asking. A name already taken takes a number after its time, 2, then 3.
+  <yyyy-MM-dd HH.mm.ss>)/`, and, before 1.0, as an open finds a journal
+  of an earlier version, or of this version and another shape SwiftData
+  can't read as it is, to `Journal (earlier version, set aside <when>)/`,
+  without asking. A name already taken takes a number after its time, 2, then 3.
   It takes two renames: first to `… (setting aside <when>)/`, and only
   once a new journal has opened in its place, with its version file, to
   `… (set aside <when>)/`; if the new one fails, what it began goes and

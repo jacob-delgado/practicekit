@@ -4814,7 +4814,8 @@ marked plays whole, over its minutes.
 ## Data model
 
 Stored with SwiftData in the library folder, in one schema with no
-migrations: docs/data-model.md says why each model exists, and links to
+migrations before 1.0: docs/data-model.md says why each model exists,
+how its shape changes before and after 1.0, and links to
 the listing of its shape. The model is shaped so iCloud
 sync can be added after Developer ID signing (#14): every property optional
 or defaulted, no unique constraints, every relationship optional, and a UUID
