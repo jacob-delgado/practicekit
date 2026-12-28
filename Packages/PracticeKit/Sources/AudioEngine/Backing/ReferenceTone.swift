@@ -12,9 +12,10 @@ public final class ReferenceTone {
     private let player = AVAudioPlayerNode()
     private let format: AVAudioFormat?
     private let isSilent: Bool
-    /// Until when the latest sound plays, if it does: nil once it was
-    /// stopped, or with none heard, the tone silent or the engine refusing
-    /// it.
+    /// Until when the latest sound plays, if it does, out of the device
+    /// too: its output's latency counts, AirPlay's two seconds and more.
+    /// Nil once it was stopped, or with none heard, the tone silent or the
+    /// engine refusing it.
     public private(set) var soundsUntil: ContinuousClock.Instant?
 
     /// A tone player; `silent` renders nothing audible, for tests.
@@ -74,7 +75,8 @@ public final class ReferenceTone {
     private func sound(_ buffer: AVAudioPCMBuffer, format: AVAudioFormat) {
         do {
             try startPlaying(buffer, format: format)
-            soundsUntil = .now + .seconds(Double(buffer.frameLength) / format.sampleRate)
+            let length = Double(buffer.frameLength) / format.sampleRate
+            soundsUntil = .now + .seconds(length + engine.outputNode.presentationLatency)
         } catch {
             // Carrying on unheard: the engine refuses the player, or can't
             // start or play, only with no sound device, or with the device
