@@ -28,6 +28,9 @@ final class JournalHost {
     /// The notice that says the journal started afresh, while one is due
     /// and not yet dismissed (`StartedFreshNotices`).
     private(set) var notice: StartedFreshNotices.Notice?
+    /// The started-fresh notices shown on this Mac that still hold, which
+    /// Help › What Started Again tells again, in full, to anyone.
+    private(set) var shownNotices: [StartedFreshNotices.Notice] = []
     /// What a write that closed the journal left for the journal screen to
     /// say, as the window that would have said it closed with the
     /// journal: a song's folder moved back from the Trash, or left there.
@@ -51,6 +54,7 @@ final class JournalHost {
         folder = Self.appFolder()
         self.appWideParts = appWideParts
         QuitSaves.shared.join(takeRows) { [weak self] in self?.tryAgain() }
+        shownNotices = notices.shownNotices
         state = .launch(in: folder) { open(lockingIn: $0) }
     }
 
@@ -59,12 +63,14 @@ final class JournalHost {
         /// nothing, and Try Again does nothing.
         init(
             previewing state: JournalState<OpenJournal>,
-            notice: StartedFreshNotices.Notice? = nil
+            notice: StartedFreshNotices.Notice? = nil,
+            shown: [StartedFreshNotices.Notice] = []
         ) {
             folder = nil
             appWideParts = []
             self.state = state
             self.notice = notice
+            shownNotices = shown
         }
     #endif
 
@@ -109,20 +115,15 @@ final class JournalHost {
     func noticeShown() {
         guard let notice else { return }
         notices.shown(notice)
+        shownNotices = notices.shownNotices
         self.notice = nil
     }
 
-    /// Shows in Finder what `notice` speaks of: the journal set aside, or
-    /// the library that keeps its own.
-    func showInFinder(_ notice: StartedFreshNotices.Notice) {
-        let shown =
-            switch notice {
-            // The library's folder, where the earlier takes are, to listen
-            // to, not the history set aside, which only PracticeKit reads.
-            case .newShape: OpenLibrary.current().location.folder
-            case .keptInLibrary(let library): library
-            }
-        NSWorkspace.shared.activateFileViewerSelecting([shown])
+    /// Shows in Finder the library's folder, where the earlier takes a
+    /// started-fresh notice speaks of are, to listen to: not a history
+    /// set aside, which only PracticeKit reads.
+    func showLibraryInFinder() {
+        NSWorkspace.shared.activateFileViewerSelecting([OpenLibrary.current().location.folder])
     }
 
     /// Shows in Finder what the journal screen speaks of: what stands in

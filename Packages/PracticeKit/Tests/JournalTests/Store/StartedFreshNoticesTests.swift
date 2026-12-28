@@ -35,8 +35,11 @@ struct StartedFreshNoticesTests {
         // Act
         let due = try Self.notices().due(journalFolder: folder.journal, library: library)
 
-        // Assert
-        #expect(due == .newShape(setAside: folder.beside(setAside)))
+        // Assert: said, of the journal set aside
+        #expect(
+            FileManager.default.fileExists(
+                atPath: folder.beside(setAside).path(percentEncoded: false)))
+        #expect(due == .newShape)
     }
 
     @Test func aLibraryKeepingAJournalOfItsOwnIsSaid() throws {
@@ -52,7 +55,7 @@ struct StartedFreshNoticesTests {
         let due = try Self.notices().due(journalFolder: folder.journal, library: library)
 
         // Assert
-        #expect(due == .keptInLibrary(library))
+        #expect(due == .keptInLibrary)
     }
 
     @Test func aNoticeShownIsntDueAgain() throws {
@@ -65,7 +68,7 @@ struct StartedFreshNoticesTests {
         let notices = try Self.notices()
 
         // Act
-        notices.shown(.keptInLibrary(library))
+        notices.shown(.keptInLibrary)
 
         // Assert
         #expect(notices.due(journalFolder: folder.journal, library: library) == nil)
@@ -89,8 +92,8 @@ struct StartedFreshNoticesTests {
         let second = notices.due(journalFolder: folder.journal, library: library)
 
         // Assert
-        #expect(first == .newShape(setAside: folder.beside(try #require(folder.asides().first))))
-        #expect(second == .keptInLibrary(library))
+        #expect(first == .newShape)
+        #expect(second == .keptInLibrary)
     }
 
     /// A library keeps the journal builds before this one kept as long as
@@ -104,7 +107,7 @@ struct StartedFreshNoticesTests {
         try FileManager.default.createDirectory(at: earlier, withIntermediateDirectories: true)
         try Data().write(to: earlier.appending(path: "journal.store"))
         let defaults = try Self.defaults()
-        StartedFreshNotices(defaults: defaults, version: 1).shown(.keptInLibrary(library))
+        StartedFreshNotices(defaults: defaults, version: 1).shown(.keptInLibrary)
 
         // Act
         let due = StartedFreshNotices(defaults: defaults, version: 2).due(
@@ -123,37 +126,34 @@ struct StartedFreshNoticesTests {
         let setAside = folder.beside("Journal (earlier version, set aside 2026-12-16 18.06.00)")
         try FileManager.default.createDirectory(at: setAside, withIntermediateDirectories: true)
         let defaults = try Self.defaults()
-        StartedFreshNotices(defaults: defaults, version: 1).shown(.newShape(setAside: setAside))
+        StartedFreshNotices(defaults: defaults, version: 1).shown(.newShape)
 
         // Act
         let due = StartedFreshNotices(defaults: defaults, version: 2).due(
             journalFolder: folder.journal, library: library)
 
         // Assert
-        #expect(due == .newShape(setAside: setAside))
+        #expect(due == .newShape)
     }
 
-    /// The journal set aside last is known by when it was, not by its
-    /// name: a second in the same second is named "… 2)", which sorts
-    /// before the first.
-    @Test func theJournalSetAsideLastIsSaid() throws {
+    /// Only whoever opened the app saw a notice: once shown, it stays to
+    /// be read again (Help › What Started Again), a change of shape while
+    /// the journal is at its version, a library's own journal ever.
+    @Test func aNoticeShownStaysToBeReadAgain() throws {
         // Arrange
-        let folder = try TemporaryFolder()
-        let library = folder.beside("Library")
-        let first = folder.beside("Journal (earlier version, set aside 2026-12-16 18.06.00)")
-        let second = folder.beside("Journal (earlier version, set aside 2026-12-16 18.06.00 2)")
-        for (aside, minutesAgo) in [(first, 2.0), (second, 1.0)] {
-            try FileManager.default.createDirectory(at: aside, withIntermediateDirectories: true)
-            try FileManager.default.setAttributes(
-                [.creationDate: Date.now.addingTimeInterval(-60 * minutesAgo)],
-                ofItemAtPath: aside.path(percentEncoded: false))
-        }
+        let defaults = try Self.defaults()
+        let notices = StartedFreshNotices(defaults: defaults, version: 1)
+        let before = notices.shownNotices
 
         // Act
-        let due = try Self.notices().due(journalFolder: folder.journal, library: library)
+        notices.shown(.keptInLibrary)
+        notices.shown(.newShape)
 
-        // Assert
-        #expect(due == .newShape(setAside: second))
+        // Assert: both, then only the library's at the next version
+        #expect(before.isEmpty)
+        #expect(notices.shownNotices == [.newShape, .keptInLibrary])
+        let later = StartedFreshNotices(defaults: defaults, version: 2)
+        #expect(later.shownNotices == [.keptInLibrary])
     }
 
     /// Notices with settings of their own.

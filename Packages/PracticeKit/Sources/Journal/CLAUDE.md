@@ -165,12 +165,13 @@ maps the rest.
   room.
 - **A journal that started afresh is said once**
   (`Store/StartedFreshNotices.swift`): an earlier version set aside
-  beside the journal's folder, the newest by when it was made, due
-  until a flag for this `schemaVersion` says it was shown, as each
-  change of shape sets another aside; a library keeping its own journal
-  as builds before kept it, until one flag, of no version, says so, as
-  the library keeps it. The flags are in the app's settings. Tests:
-  `StartedFreshNoticesTests`.
+  beside the journal's folder, due until a flag for this
+  `schemaVersion` says it was shown, as each change of shape sets
+  another aside; a library keeping its own journal as builds before
+  kept it, until one flag, of no version, says so, as the library keeps
+  it. The flags are in the app's settings, and the notices they say
+  were shown (`shownNotices`) are told again in full from the Help
+  menu. Tests: `StartedFreshNoticesTests`.
 - **A store's bytes can't show an open left it alone:** Core Data
   closes a store, and writes its log into it, when it chooses. A test
   checks what the open would have changed instead: the version file, and
