@@ -68,13 +68,16 @@ struct GeneralSettingsView: View {
     @State private var inputName: String?
     @State private var inputCount: Int?
 
-    /// Where takes are recorded from, and where that is chosen.
-    private var recordingFrom: String {
+    /// The input the guitar is plugged into, what hears it, and where
+    /// another device is chosen.
+    private var guitarInputLine: String {
         guard let inputName else { return "No sound input is chosen in System Settings › Sound." }
+        let heardBy =
+            "The tuner, the amp with its meter and looper, and your takes hear it. "
+            + "Choose another device in System Settings › Sound."
         return (inputCount ?? 0) > 1
-            ? "The input on \(inputName) that hears your guitar. "
-                + "Choose another device in System Settings › Sound."
-            : "\(inputName). Choose another device in System Settings › Sound."
+            ? "The input on \(inputName) your guitar is plugged into. \(heardBy)"
+            : "\(inputName). \(heardBy)"
     }
 
     var body: some View {
@@ -93,23 +96,25 @@ struct GeneralSettingsView: View {
             // One row, as a switch with its description: the input on the
             // right edge with the other controls, and on the left what it's
             // an input of, where "Input 1" alone didn't say. A device with
-            // one input has nothing to choose.
+            // one input has nothing to choose. Named for the guitar, not
+            // for recording: a tuner that hears nothing sends a person
+            // looking for their guitar's input.
             LabeledContent {
                 if (inputCount ?? 0) > 1 {
-                    Picker("Record from", selection: $recordingInput) {
+                    Picker("Guitar input", selection: $recordingInput) {
                         Text("Input 1").tag(0)
                         Text("Input 2").tag(1)
                     }
                     .pickerStyle(.segmented)
                     .labelsHidden()
                     .fixedSize()
-                    .help("The input on \(inputName ?? "your device") that hears your guitar")
+                    .help("The input on \(inputName ?? "your device") your guitar is plugged into")
                 }
             } label: {
-                Text("Record from")
+                Text("Guitar input")
                 // A label's second line is drawn small and gray, which
                 // fails the contrast audit (App/CLAUDE.md).
-                Text(recordingFrom).font(.body).foregroundStyle(.primary)
+                Text(guitarInputLine).font(.body).foregroundStyle(.primary)
             }
             .task {
                 inputName = LiveInput.chosenName

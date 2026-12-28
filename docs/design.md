@@ -4582,8 +4582,11 @@ A report is one `.practicekit` file sent by AirDrop, Messages, Mail or Files.
 ### Settings
 
 - **General:** appearance (System, Light, Dark) for the whole app; step
-  chime; break reminder; and Online, the lookups of the person practicing
-  (*Online lookups*).
+  chime; break reminder; *Guitar input*, the input of the Mac's sound
+  input the guitar is plugged into (an interface's Input 1 or Input 2,
+  offered only for a device with more than one), which the tuner, the
+  amp with its meter and looper, and takes hear, its line saying so; and
+  Online, the lookups of the person practicing (*Online lookups*).
 - **Library and storage:** library folder (choose, show in Finder;
   choosing another takes Quit's two steps, as the other library's
   notice starts afresh: it tries a save that failed again first, then
