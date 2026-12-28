@@ -79,7 +79,7 @@
         static var folder: URL? { launch?.folder }
 
         /// This launch's library, and the lock it holds in it while it
-        /// runs, so another launch's sweep (``sweepEarlierLaunches(now:)``)
+        /// runs, so another launch's sweep (``sweepEarlierLaunches(in:now:)``)
         /// keeps it and all else this launch writes.
         private struct Launch: Sendable {
             let folder: URL
@@ -98,14 +98,15 @@
             let name = environment["PRACTICEKIT_UI_TEST_LAUNCH"] ?? UUID().uuidString
             let folder = FileManager.default.temporaryDirectory
                 .appending(path: "\(libraryPrefix)\(name)", directoryHint: .isDirectory)
+            let run = run(from: environment)
             // The library the first launch made, never the newest in the
             // temporary folder, which another run's launch may have made since.
-            if isRelaunch { return Launch(folder: folder, hold: hold(in: folder)) }
-            sweepEarlierLaunches()
+            if isRelaunch { return Launch(folder: folder, hold: hold(in: folder, for: run)) }
+            sweepEarlierLaunches(in: run)
             let parts = spec.split(separator: "|", omittingEmptySubsequences: false)
             try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
             // Held before the library fills, as another launch may sweep.
-            let hold = hold(in: folder)
+            let hold = hold(in: folder, for: run)
             makeAnotherRunsLibraryIfAsked(environment)
             UITestJournal.prepareIfAsked(inLibrary: folder, environment: environment)
             for song in names(parts.first) { write(song, in: folder) }
@@ -151,13 +152,24 @@
             return Launch(folder: folder, hold: hold)
         }
 
+        /// The run of the UI tests this launch is one of, by the token the
+        /// run gives every app it launches (``UITestQuitSignal``): a launch
+        /// given none, as `scripts/check-app-settles.sh` opens the app, is
+        /// a run of its own.
+        private static func run(from environment: [String: String]) -> LaunchLeftovers.Run {
+            LaunchLeftovers.Run(
+                token: environment[UITestQuitSignal.variable] ?? UUID().uuidString)
+        }
+
         /// Holds the lock in `folder`, this launch's library, for as long
         /// as the launch runs. A launch that can't is refused, at once and
         /// saying why: run on without it, another run's sweep could take
         /// its library away mid-test, a failure far from its cause.
-        private static func hold(in folder: URL) -> LaunchLeftovers.Hold {
+        private static func hold(
+            in folder: URL, for run: LaunchLeftovers.Run
+        ) -> LaunchLeftovers.Hold {
             do {
-                return try LaunchLeftovers.hold(in: folder)
+                return try LaunchLeftovers.hold(in: folder, for: run)
             } catch {
                 preconditionFailure(
                     "UI test: the launch can't run without its library's lock. \(error)")
@@ -515,13 +527,13 @@
         /// Removes what earlier launches left in the temporary folder. Each
         /// launch wrote a library of about 45 MB and nothing removed it, so
         /// a day of UI tests filled the disk (3,439 of them, 2026-12-04).
-        /// Only items from before this launch go, so this launch's own are
-        /// never touched, and none a launch still running uses, by the lock
-        /// it holds in its library; scripts/check-ui-test-leftovers.sh
+        /// Only items from before this launch of `run` go, so this launch's
+        /// own are never touched, and none a launch still running uses, by
+        /// the lock it holds in its library; scripts/check-ui-test-leftovers.sh
         /// checks it after every UI test run.
-        static func sweepEarlierLaunches(now: Date = .now) {
+        static func sweepEarlierLaunches(in run: LaunchLeftovers.Run, now: Date = .now) {
             LaunchLeftovers(in: FileManager.default.temporaryDirectory, prefixes: prefixes)
-                .sweep(launchedAt: NSRunningApplication.current.launchDate ?? now)
+                .sweep(launchedAt: NSRunningApplication.current.launchDate ?? now, in: run)
         }
     }
 #endif

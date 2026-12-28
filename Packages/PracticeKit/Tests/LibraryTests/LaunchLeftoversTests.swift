@@ -7,6 +7,10 @@ import Testing
 /// tests at once deleted each other's journal (2026-12-24).
 struct LaunchLeftoversTests {
     static let prefixes = ["Launch-", "Report-"]
+    /// The run of the launch that sweeps, in each test.
+    static let run = LaunchLeftovers.Run(token: "this run")
+    /// Another run of the UI tests, at once, as on 2026-12-24.
+    static let anotherRun = LaunchLeftovers.Run(token: "another run")
 
     @Test func whatEndedLaunchesLeftGoesAndTheRestStays() throws {
         // Arrange: an ended launch's library, with its lock let go over a
@@ -15,7 +19,7 @@ struct LaunchLeftoversTests {
         let shared = try TemporaryFolder()
         defer { shared.remove() }
         let ended = try Self.folder("Launch-ended", in: shared, madeAgo: 0)
-        _ = try LaunchLeftovers.hold(in: ended)
+        _ = try LaunchLeftovers.hold(in: ended, for: Self.anotherRun)
         try Self.date(ended.appending(path: LaunchLeftovers.lockFileName), madeAgo: 120)
         try Self.date(ended, madeAgo: 120)
         let report = try Self.file("Report-ended", in: shared, madeAgo: 120)
@@ -28,7 +32,8 @@ struct LaunchLeftoversTests {
         let launched = Date.now.addingTimeInterval(-60)
 
         // Act
-        LaunchLeftovers(in: shared.url, prefixes: Self.prefixes).sweep(launchedAt: launched)
+        LaunchLeftovers(in: shared.url, prefixes: Self.prefixes)
+            .sweep(launchedAt: launched, in: Self.run)
 
         // Assert
         #expect(!Self.exists(ended))
@@ -48,12 +53,12 @@ struct LaunchLeftoversTests {
         let leftovers = LaunchLeftovers(in: shared.url, prefixes: Self.prefixes)
         let model: URL
         do {
-            let hold = try LaunchLeftovers.hold(in: running)
+            let hold = try LaunchLeftovers.hold(in: running, for: Self.anotherRun)
             model = try Self.folder("Launch-model", in: shared, madeAgo: 0)
 
             // Act: a launch that began after it sweeps
             withExtendedLifetime(hold) {
-                leftovers.sweep(launchedAt: .now.addingTimeInterval(60))
+                leftovers.sweep(launchedAt: .now.addingTimeInterval(60), in: Self.run)
             }
 
             // Assert: the running launch keeps its library and model
@@ -64,7 +69,7 @@ struct LaunchLeftoversTests {
 
         // Act: it ended over a minute ago, and another launch sweeps
         try Self.date(running.appending(path: LaunchLeftovers.lockFileName), madeAgo: 120)
-        leftovers.sweep(launchedAt: .now.addingTimeInterval(60))
+        leftovers.sweep(launchedAt: .now.addingTimeInterval(60), in: Self.run)
 
         // Assert: gone
         #expect(!Self.exists(running))
@@ -77,16 +82,16 @@ struct LaunchLeftoversTests {
         let shared = try TemporaryFolder()
         defer { shared.remove() }
         let library = try Self.folder("Launch-library", in: shared, madeAgo: 0)
-        _ = try LaunchLeftovers.hold(in: library)
+        _ = try LaunchLeftovers.hold(in: library, for: Self.anotherRun)
         try Self.date(library.appending(path: LaunchLeftovers.lockFileName), madeAgo: 120)
         try Self.date(library, madeAgo: 120)
-        let relaunch = try LaunchLeftovers.hold(in: library)
+        let relaunch = try LaunchLeftovers.hold(in: library, for: Self.anotherRun)
         let model = try Self.folder("Launch-model", in: shared, madeAgo: 60)
 
         // Act: a launch that began after it sweeps
         withExtendedLifetime(relaunch) {
             LaunchLeftovers(in: shared.url, prefixes: Self.prefixes)
-                .sweep(launchedAt: .now.addingTimeInterval(60))
+                .sweep(launchedAt: .now.addingTimeInterval(60), in: Self.run)
         }
 
         // Assert
@@ -105,7 +110,7 @@ struct LaunchLeftoversTests {
         let shared = try TemporaryFolder()
         defer { shared.remove() }
         let library = try Self.folder("Launch-library", in: shared, madeAgo: 0)
-        _ = try LaunchLeftovers.hold(in: library)
+        _ = try LaunchLeftovers.hold(in: library, for: Self.anotherRun)
         let lock = library.appending(path: LaunchLeftovers.lockFileName)
         try Self.date(lock, madeAgo: 120)
         try Self.touch(lock, ago: 5)
@@ -113,11 +118,41 @@ struct LaunchLeftoversTests {
         let model = try Self.folder("Launch-model", in: shared, madeAgo: 60)
 
         // Act: another run's launch, begun now, sweeps
-        LaunchLeftovers(in: shared.url, prefixes: Self.prefixes).sweep(launchedAt: .now)
+        LaunchLeftovers(in: shared.url, prefixes: Self.prefixes)
+            .sweep(launchedAt: .now, in: Self.run)
 
         // Assert
         #expect(Self.exists(library), "the library the relaunch goes on with")
         #expect(Self.exists(model), "what the launch before made")
+    }
+
+    /// A run of the UI tests launches the app for one test at a time, so
+    /// as its next launch sweeps, one of its own that let its lock go has
+    /// ended, its relaunch, if it had one, come and gone. Its library goes
+    /// then, though its lock was touched moments ago: kept the while a
+    /// relaunch might take, the run's last launches were all still there
+    /// as it ended, eight items (2026-12-28 nightly).
+    @Test func aRunsOwnEndedLaunchGoesAtItsNextLaunch() throws {
+        // Arrange: the run's launch before, from two minutes ago, ended;
+        // its lock last touched as it ran, five seconds ago; a model it
+        // made
+        let shared = try TemporaryFolder()
+        defer { shared.remove() }
+        let library = try Self.folder("Launch-library", in: shared, madeAgo: 0)
+        _ = try LaunchLeftovers.hold(in: library, for: Self.run)
+        let lock = library.appending(path: LaunchLeftovers.lockFileName)
+        try Self.date(lock, madeAgo: 120)
+        try Self.touch(lock, ago: 5)
+        try Self.date(library, madeAgo: 120)
+        let model = try Self.folder("Launch-model", in: shared, madeAgo: 60)
+
+        // Act: the run's next launch, begun now, sweeps
+        LaunchLeftovers(in: shared.url, prefixes: Self.prefixes)
+            .sweep(launchedAt: .now, in: Self.run)
+
+        // Assert
+        #expect(!Self.exists(library), "the ended launch's library")
+        #expect(!Self.exists(model), "what the ended launch made")
     }
 
     /// A hold touches its lock as it's held and every few seconds after,
@@ -128,12 +163,13 @@ struct LaunchLeftoversTests {
         let shared = try TemporaryFolder()
         defer { shared.remove() }
         let library = try Self.folder("Launch-library", in: shared, madeAgo: 0)
-        _ = try LaunchLeftovers.hold(in: library)
+        _ = try LaunchLeftovers.hold(in: library, for: Self.run)
         let lock = library.appending(path: LaunchLeftovers.lockFileName)
         try Self.date(lock, madeAgo: 120)
 
         // Act: held, then dated back, for the hold's next touch
-        let hold = try LaunchLeftovers.hold(in: library, touchingEvery: .milliseconds(20))
+        let hold = try LaunchLeftovers.hold(
+            in: library, for: Self.run, touchingEvery: .milliseconds(20))
         let held = try #require(try Self.modified(lock))
         try Self.touch(lock, ago: 120)
         let touchedAgain = await Self.touch(of: lock, after: .now.addingTimeInterval(-60))
@@ -159,8 +195,11 @@ struct LaunchLeftoversTests {
         // Act: the launch holds its lock on a thread of its own, as it
         // waits for the look, which ends a fifth of a second later
         async let held: LaunchLeftovers.Hold = withCheckedThrowingContinuation { holding in
-            Thread { holding.resume(with: Result { try LaunchLeftovers.hold(in: library) }) }
-                .start()
+            Thread {
+                holding.resume(
+                    with: Result { try LaunchLeftovers.hold(in: library, for: Self.anotherRun) })
+            }
+            .start()
         }
         try await Task.sleep(for: .milliseconds(200))
         Darwin.close(look)
@@ -169,7 +208,7 @@ struct LaunchLeftoversTests {
         // Assert: held, so a launch after it keeps the library
         withExtendedLifetime(hold) {
             LaunchLeftovers(in: shared.url, prefixes: Self.prefixes)
-                .sweep(launchedAt: .now.addingTimeInterval(60))
+                .sweep(launchedAt: .now.addingTimeInterval(60), in: Self.run)
         }
         #expect(Self.exists(library))
     }
