@@ -9,7 +9,7 @@ public enum SoundPath {
     /// Whether the input hears what the app plays: the Mac's microphone,
     /// the sound out of anything but headphones. Reading it asks no
     /// permission.
-    public static var inputHearsThePlaying: Bool {
+    public static var inputHearsTheOutput: Bool {
         inputIsBuiltIn && !outputIsHeadphones
     }
 
