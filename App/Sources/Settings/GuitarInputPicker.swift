@@ -31,11 +31,15 @@ extension GuitarInputPicker {
 }
 
 extension MacInput {
-    /// The app's: the Mac's input, but under UI test the two inputs of an
-    /// interface when the test asks for one.
+    /// The app's: the Mac's input, but under UI test the test's, never
+    /// the Mac's, which would show the picker wherever an interface is
+    /// plugged in and not on CI: the Mac's microphone, or the two inputs of
+    /// an interface when the test asks for one.
     static func forApp() -> MacInput {
         #if DEBUG
-            if UITestLibrary.inputHasTwo { return .aTwoInputInterface }
+            if UITestLibrary.isActive {
+                return UITestLibrary.inputHasTwo ? .aTwoInputInterface : .theMacsMicrophone
+            }
         #endif
         return MacInput()
     }
@@ -43,6 +47,11 @@ extension MacInput {
     /// A two-input interface, for a preview or a UI test.
     static var aTwoInputInterface: MacInput {
         MacInput(fixed: .init(name: "USB Audio Interface", inputCount: 2))
+    }
+
+    /// The Mac's own microphone, one input, for a preview or a UI test.
+    static var theMacsMicrophone: MacInput {
+        MacInput(fixed: .init(name: "MacBook Pro Microphone", inputCount: 1))
     }
 }
 
