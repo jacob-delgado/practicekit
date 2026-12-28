@@ -32,6 +32,10 @@ public final class Journal {
         /// found or added: kept only once they say the draft may replace
         /// theirs.
         case chordsChanged
+        /// A take added under the identity of one kept as another
+        /// person's, or of another song: a take, whose identity names its
+        /// sound, is one person's, over one song.
+        case takeIdentityInUse
         /// A section the journal has no record of, or one of another song
         /// than the one it is named on: nothing is kept of a part it
         /// can't name.
