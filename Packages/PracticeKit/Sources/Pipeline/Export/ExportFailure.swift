@@ -40,41 +40,14 @@ public enum ExportFailure: Error, Equatable, Sendable {
         case SongExporter.Failure.mixesNotRead: self = .mixesNotRead
         case SongExporter.Failure.songGone: self = .songGone
         case SongExporter.Failure.songChanged: self = .songChanged(.noneMade)
-        case let error as CocoaError where error.code == .fileWriteOutOfSpace: self = .diskFull
-        case let error as POSIXError where error.code == .ENOSPC: self = .diskFull
-        case let error as CocoaError
-        where [.fileWriteNoPermission, .fileWriteVolumeReadOnly].contains(error.code):
-            self = .notAllowed
-        case let error as POSIXError where [.EACCES, .EPERM, .EROFS].contains(error.code):
-            self = .notAllowed
-        default: self = Self.named(by: error as NSError)
+        default:
+            switch FileWriteFailure(error) {
+            case .diskFull: self = .diskFull
+            case .notAllowed: self = .notAllowed
+            case .other: self = .unexpected
+            }
         }
     }
-
-    /// Why a file system or Core Audio error, or the error under it,
-    /// failed an export.
-    private static func named(by error: NSError) -> ExportFailure {
-        if coreAudioDomains.contains(error.domain), let failure = coreAudioFailures[error.code] {
-            return failure
-        }
-        guard let underlying = error.userInfo[NSUnderlyingErrorKey] as? any Error else {
-            return .unexpected
-        }
-        return ExportFailure(underlying)
-    }
-
-    /// Where Core Audio says why a file couldn't be written: AVFoundation's
-    /// wrapper, and the status codes it passes on.
-    private static let coreAudioDomains: Set = [
-        "com.apple.coreaudio.avfaudio", NSOSStatusErrorDomain,
-    ]
-
-    /// Core Audio's file errors are Carbon's: the permission error (-54),
-    /// which a locked mixes folder throws, the write permission error
-    /// (-61), a locked volume's (-46), and a full disk's (-34).
-    private static let coreAudioFailures: [Int: ExportFailure] = [
-        -34: .diskFull, -54: .notAllowed, -61: .notAllowed, -46: .notAllowed,
-    ]
 
     /// What happened to `song`, how far it got when `made` of its `total`
     /// mixes were made and kept before, then what to do.
