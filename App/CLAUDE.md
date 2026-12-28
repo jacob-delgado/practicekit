@@ -465,7 +465,11 @@ The root's binding references apply; these are the decisions already made:
   track draws what is done in the label color (`.primary`) and what is
   to come outlined in it; the accent (`.tint`) marks only what is
   current, as the Mac marks a selection: steps done in the accent too
-  would leave the step on indistinguishable from them. The system's
+  would leave the step on indistinguishable from them. What is current
+  stands out by its shape too, taller and outlined in the label color:
+  the accent alone fails a person who can't tell its hue from the
+  label color's, and a yellow or graphite accent is all but as light as
+  the ground (`Strip`'s fill, 1.4:1 in yellow). The system's
   grays fall short of 3:1 there: the bar's empty track in the
   quaternary gray measured 1.8:1, the secondary gray 2.4:1 in the
   light. Apple's audit enforces it on a Retina run, in an element whose
