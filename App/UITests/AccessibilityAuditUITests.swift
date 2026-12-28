@@ -173,6 +173,43 @@ final class AccessibilityAuditUITests: UITestCase {
         XCTAssertEqual(contrast ?? 0, 5.9, accuracy: 0.05, "the glyphs against their ground")
     }
 
+    /// The Settings window's close button, as read on 2026-12-27.
+    private let closeButton = CGRect(x: 484, y: 151, width: 16, height: 16)
+
+    /// Settings' title, "General", as the audit failed it, a text of the
+    /// window's own level with its close button.
+    func testATextLevelWithTheCloseButtonIsTheWindowsTitle() {
+        // Act
+        let isTitle = WindowTitle.isTitle(
+            .staticText, framed: CGRect(x: 729, y: 150, width: 55, height: 16),
+            besideClose: closeButton)
+
+        // Assert
+        XCTAssertTrue(isTitle, "the title, left out on the title bar's material")
+    }
+
+    /// A text of the window's own below the title bar, as a window with no
+    /// group around its views has, is the app's.
+    func testATextBelowTheTitleBarIsNotTheTitle() {
+        // Act
+        let isTitle = WindowTitle.isTitle(
+            .staticText, framed: CGRect(x: 506, y: 251, width: 45, height: 16),
+            besideClose: closeButton)
+
+        // Assert
+        XCTAssertFalse(isTitle, "the app's text, whose contrast is checked")
+    }
+
+    func testAButtonInTheTitleBarIsNotTheTitle() {
+        // Act
+        let isTitle = WindowTitle.isTitle(
+            .button, framed: CGRect(x: 530, y: 151, width: 16, height: 16),
+            besideClose: closeButton)
+
+        // Assert
+        XCTAssertFalse(isTitle, "a button, never the title")
+    }
+
     func testAQuotedDescriptionNamesTheTypeAndTheText() throws {
         // Act
         let element = try XCTUnwrap(AuditedElement(describedAs: "\"Song A\" StaticText"))

@@ -34,8 +34,13 @@ extension XCUIApplication {
     ///   as drawn (2026-12-25), where the material's dither held more
     ///   pixels than either, and passed every one of those states over an
     ///   opaque ground. Not the rest of the bar, whose buttons and words
-    ///   passed in every run on the same material. Decided by where the
-    ///   element sits, never by its words.
+    ///   passed in every run on the same material. And a window's title,
+    ///   which AppKit draws in the title bar, on its material, in the
+    ///   system's own gray: the audit failed Settings' "General" and
+    ///   "Pedals" every time and passed "Library", "People" and
+    ///   "Advanced" every time (2026-12-27), each title 5.9:1 on the same
+    ///   dithered ground as drawn, and passed every one of them three days
+    ///   before. Decided by where the element sits, never by its words.
     /// - Contrast on a text whose frame's top is off a whole point down
     ///   the screen, where the audit misjudges it, when the window's
     ///   picture draws it at 4.5:1 or more (``WindowPicture``, which says
@@ -258,7 +263,8 @@ extension XCUIApplication {
         }
 
         /// The elements of `windows` inside a place the system draws on a
-        /// translucent material, the place's own among them.
+        /// translucent material, the place's own among them, and each
+        /// window's title, on its title bar's.
         @MainActor
         private static func onSystemMaterial(
             in windows: [any XCUIElementSnapshot]
@@ -270,7 +276,21 @@ extension XCUIApplication {
                 element.children.forEach { visit($0, onMaterial: onMaterial) }
             }
             windows.forEach { visit($0, onMaterial: false) }
+            for window in windows { found.formUnion(titles(of: window).map(Identity.init)) }
             return found
+        }
+
+        /// The title AppKit draws in `window`'s title bar: a text of the
+        /// window's own, level with its close button (``WindowTitle``).
+        @MainActor
+        private static func titles(
+            of window: any XCUIElementSnapshot
+        ) -> [any XCUIElementSnapshot] {
+            let buttons = window.children.filter { $0.identifier == XCUIIdentifierCloseWindow }
+            guard let close = buttons.first?.frame else { return [] }
+            return window.children.filter {
+                WindowTitle.isTitle($0.elementType, framed: $0.frame, besideClose: close)
+            }
         }
 
         /// Names the element of an issue that fails the test, as text in the
@@ -531,6 +551,20 @@ struct WindowDisplay: CustomStringConvertible, Equatable {
             return nil
         }
         return most
+    }
+}
+
+/// A window's title as AppKit draws it: a text of the window's own, outside
+/// the app's views, in the title bar, level with the window's close,
+/// minimize and zoom buttons. The app draws none of its own there: its
+/// toolbar, below the title in Settings, is an element of its own.
+enum WindowTitle {
+    /// Whether a window's own element of `type`, framed `frame`, is its
+    /// title, the window's close button framed `close`.
+    static func isTitle(
+        _ type: XCUIElement.ElementType, framed frame: CGRect, besideClose close: CGRect
+    ) -> Bool {
+        type == .staticText && frame.minY < close.maxY && frame.maxY > close.minY
     }
 }
 
