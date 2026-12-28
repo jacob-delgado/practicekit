@@ -11,7 +11,9 @@ struct OneWayLink {
         /// A record of what happened: a parent such a row names is
         /// retired, never deleted, but for a person removed.
         case history
-        /// Someone's current choice about the parent: deleted with it.
+        /// Someone's current choice about the parent, which they change
+        /// as they choose: a parent such a row names is retired, as for
+        /// history, and the choice kept for the parent to come back to.
         case choice
     }
 
@@ -57,10 +59,6 @@ struct OneWayLink {
     /// How the rows go with a person removed: nil for a link to a song or
     /// a section.
     let removal: Removal?
-    /// Deletes the rows that link to one of the parents given, in the
-    /// context given, one by one: a `choice` link's, as its parent is
-    /// retired or deleted; nil for a `history` link's.
-    var deleteRowsNaming: (@MainActor (ModelContext, [PersistentIdentifier]) throws -> Void)?
 
     /// The link `link` from a row to the person whose it is.
     static func person<Row: PersistentModel>(
@@ -126,8 +124,7 @@ struct OneWayLink {
     }
 
     /// The link `link`, called `name`, from someone's current choice
-    /// about a section to the section: deleted in the write that retires
-    /// or deletes it.
+    /// about a section to the section: kept as the section is retired.
     static func sectionChoice<Row: PersistentModel>(
         _ link: KeyPath<Row, SectionRecord> & Sendable, named name: String
     ) -> OneWayLink {
@@ -139,12 +136,7 @@ struct OneWayLink {
                 try $0.fetchCount(
                     FetchDescriptor(predicate: LinkPredicate.rows(whose: link, isAmong: $1)))
             },
-            removal: nil,
-            deleteRowsNaming: { context, parents in
-                let rows = try context.fetch(
-                    FetchDescriptor(predicate: LinkPredicate.rows(whose: link, isAmong: parents)))
-                for row in rows { context.delete(row) }
-            })
+            removal: nil)
     }
 
     private static func dangling<Row: PersistentModel, Parent: PersistentModel>(

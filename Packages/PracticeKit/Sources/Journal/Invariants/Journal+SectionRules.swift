@@ -28,7 +28,6 @@ extension Journal {
             ofItsSong("SectionRig.section", SectionRig.self, #Predicate { _ in true }) {
                 ($0.section, $0.setup.song)
             },
-            .face("section", of: SectionRig.self, [#Predicate { $0.section.retiredAt != nil }]),
         ]
     }
 

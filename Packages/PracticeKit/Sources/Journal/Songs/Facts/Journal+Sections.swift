@@ -48,9 +48,10 @@ extension Journal {
 
     /// Keeps `sections` as `song`'s, for everyone, in one write: each one
     /// it has by identity changed in place, each new one added, and each
-    /// it had and no longer has retired while history names it, so a step,
-    /// a run or a goal on it still names it, and deleted otherwise. One
-    /// retired that comes back, as with Undo, is one of the song's again,
+    /// it had and no longer has retired while history or someone's rig
+    /// names it, so a step, a run or a goal on it still names it, and
+    /// deleted otherwise. One retired that comes back, as with Undo, is
+    /// one of the song's again, with everyone's rig for it,
     /// and so is one a new section is the same part as, within `leeway`
     /// seconds of each edge (``SongSection/isSamePart(as:leeway:)``; none
     /// by default, the same edges only): it takes the new one's name and
@@ -136,18 +137,13 @@ extension Journal {
         }
     }
 
-    /// Retires `section` at `date` while history names it, and deletes it
-    /// otherwise, deleting first every choice about it, everyone's rig
-    /// for it: each `history` link to a section is counted, and each
-    /// `choice` link's rows deleted, as `oneWayLinks` lists them.
+    /// Retires `section` at `date` while a row names it, and deletes it
+    /// otherwise: history, and everyone's choice about it, their rig for
+    /// it, kept for it to come back to, as with Undo. Each link to a
+    /// section is counted, as `oneWayLinks` lists them.
     private func retireOrDelete(_ section: SectionRecord, at date: Date) throws {
-        let links = Self.oneWayLinks.filter { $0.parent == "SectionRecord" }
-        let id = section.persistentModelID
-        for link in links where link.role == .choice {
-            try link.deleteRowsNaming?(context, [id])
-        }
-        let named = try links.filter { $0.role == .history }
-            .contains { try $0.rowsNaming(context, [id]) > 0 }
+        let named = try Self.oneWayLinks.filter { $0.parent == "SectionRecord" }
+            .contains { try $0.rowsNaming(context, [section.persistentModelID]) > 0 }
         if named {
             section.retiredAt = date
         } else {

@@ -5,15 +5,17 @@ import SwiftData
 /// The rig each person chose for each of a song's sections, as
 /// ``SectionRig`` rows in their setup of it, and how their rig changes
 /// during the song: one write for a section's rig, one for how rigs
-/// switch, each leaving the rest of the setup. A rig goes as its section
-/// is retired or deleted, for everyone (``setSections(_:of:leeway:at:)``).
+/// switch, each leaving the rest of the setup. A section's rigs are kept
+/// as it is retired, read past while it is, and read again once it comes
+/// back (``setSections(_:of:leeway:at:)``).
 extension Journal {
     /// The rigs `person` chose for `song`'s sections, and how their rig
-    /// changes: none, switching by section, where they chose nothing.
+    /// changes: none, switching by section, where they chose nothing. A
+    /// retired section's rig isn't one of them.
     public func sectionRigs(of song: SongID, for person: Person) throws -> SectionRigs {
         guard let setup = try existingSetup(of: song, for: person) else { return SectionRigs() }
         let slots = Dictionary(
-            (setup.sectionRigs ?? []).compactMap { rig in
+            (setup.sectionRigs ?? []).filter { $0.section.retiredAt == nil }.compactMap { rig in
                 rig.slot.map { (rig.section.sectionID, $0) }
             },
             uniquingKeysWith: { first, _ in first })
