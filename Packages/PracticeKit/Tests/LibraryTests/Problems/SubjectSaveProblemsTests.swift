@@ -1,5 +1,6 @@
 import Foundation
 import Library
+import Synchronization
 import Testing
 
 /// A save of a person's setup of a song writes all of it, naming only
@@ -96,10 +97,10 @@ struct SubjectSaveProblemsTests {
     @Test func aChangeHeldOverAnUnreadSetupIsSavedBeforeTheSetupIsReadAgain() {
         // Arrange: the speed's save, which reads first, fails to read
         let problems = LibraryProblems()
-        var canRead = false
+        let canRead = Mutex(false)
         var saved: [String] = []
         problems.attempt(Self.speed) {
-            guard canRead else {
+            guard canRead.withLock({ $0 }) else {
                 throw LibraryProblems.NotReadToChange(
                     changed: "Song A's speed", readError: DiskFull())
             }
@@ -108,7 +109,7 @@ struct SubjectSaveProblemsTests {
 
         // Act: the song opens again, the setup now reads, and the fader
         // moves
-        canRead = true
+        canRead.withLock { $0 = true }
         let mix = LibraryProblems.Problem.notSaved("mix", ofSong: "Song A", subject: Self.setup)
         problems.saveHeld(before: mix)
         saved.append("read")
@@ -126,14 +127,14 @@ struct SubjectSaveProblemsTests {
         // Arrange
         let problems = LibraryProblems()
         var saved: [String] = []
-        var isFull = true
+        let isFull = Mutex(true)
         problems.attempt(.notSaved("speed", ofSong: "Song B", subject: "Sam's setup of Song B")) {
-            if isFull { throw DiskFull() }
+            if isFull.withLock({ $0 }) { throw DiskFull() }
             saved.append("Song B")
         }
 
         // Act
-        isFull = false
+        isFull.withLock { $0 = false }
         problems.saveHeld(before: Self.speed)
 
         // Assert
