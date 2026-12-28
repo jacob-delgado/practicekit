@@ -494,19 +494,9 @@ extension PlayerModel {
     private static func sayTakeNotSaved(_ error: any Error, recordedWith name: String) {
         let alert = NSAlert()
         alert.messageText = "Couldn't Save the Take"
-        alert.informativeText = "The take recorded along with \(name) " + takeNotSaved(error)
+        alert.informativeText =
+            "The take recorded along with \(name) " + TakeFiles.SaveFailure(error).explanation
         alert.runModal()
-    }
-
-    /// Why a take wasn't saved, and what to do, ending a sentence that
-    /// names it: "couldn't be saved: its song's folder is gone…".
-    private static func takeNotSaved(_ error: any Error) -> String {
-        if case TakeFiles.SaveFailure.songFolderGone = error {
-            return "couldn't be saved: the song's folder is gone, moved in Finder or to the "
-                + "Trash. Put the folder back in your library to record along with it again."
-        }
-        return "couldn't be saved. Check that your Mac has free space and your library's drive "
-            + "is connected, then record it again."
     }
 
     /// Stops recording at once, the take having ended where the song is,
@@ -534,7 +524,7 @@ extension PlayerModel {
                 if let notKept = Self.notKept(outcome) { throw notKept }
                 takeProblem = nil
             } catch {
-                takeProblem = "The take " + Self.takeNotSaved(error)
+                takeProblem = "The take " + TakeFiles.SaveFailure(error).explanation
             }
             loadTakes()
         }
