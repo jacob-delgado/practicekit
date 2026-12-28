@@ -269,10 +269,16 @@ custom_rules:
     excluded_match_kinds: *not_code
     message: "Fold it under a Disclosure, whose title opens it as well as its arrow, as a Mac disclosure's does; SwiftUI's DisclosureGroup opens only from its arrow (App/CLAUDE.md, A disclosure opens from its title too)."
     severity: error
-  # A date is chosen in a field, its parts typed or stepped with the
-  # arrow keys: the Mac's default stepper arrows beside it have a role
-  # Apple's audit can't name on macOS 27.2.1 and later, which CI's 27.0.x
-  # never shows (App/CLAUDE.md, A date is typed in a field).
+  # A date is typed in a field, its month, day and year typed or stepped
+  # with the arrow keys, as every date the app asks for is a day near
+  # today. Apple advises .stepperField, the Mac's default, "unless your
+  # app requires hiding the stepper": here it does, for now, as Apple's
+  # audit can't name the stepper's role on macOS 27.2.1 and later
+  # ("Unknown role"), while CI's 27.0.x passes it; .compact draws the
+  # same stepper and fails alike (2026-12-27). The field keeps keyboard
+  # and VoiceOver adjustment. Once Apple's audit names the role, the
+  # stepper comes back and this rule goes (App/CLAUDE.md, A date is
+  # typed in a field).
   date_picker_field:
     name: Date picker without the field style
     # Looked for after the call: its arguments, nested two deep, and a
