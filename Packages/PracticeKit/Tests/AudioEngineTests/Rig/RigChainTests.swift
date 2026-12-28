@@ -67,6 +67,28 @@ struct RigChainTests {
         return energy(differences[...]) / max(energy(steady[...]), 1e-9)
     }
 
+    /// How the rig plays the input chosen among those the device has: a
+    /// Stereo Pedal chosen on a device with one input, its second side
+    /// gone, plays that input alone, as one would, passed through or not.
+    @Test(arguments: [
+        (InputChannel.stereoPair, 1, true, RigChain.Route.alone(0)),
+        (.stereoPair, 1, false, .alone(0)),
+        (.stereoPair, 2, true, .stereo),
+        (.stereoPair, 2, false, .folded),
+        (.single(1), 2, false, .alone(1)),
+        (.single(1), 1, true, .alone(0)),
+        (.single(1), 1, false, .alone(0)),
+    ])
+    func theRouteFollowsTheInputsThereAre(
+        channel: InputChannel, inputs: Int, passingThrough: Bool, route: RigChain.Route
+    ) {
+        // Act
+        let played = RigChain.Route(channel, among: inputs, passingThrough: passingThrough)
+
+        // Assert
+        #expect(played == route)
+    }
+
     @Test func aRigWithEverythingOffLetsTheGuitarThrough() throws {
         // Act
         let output = try Self.render(Self.bypassed)
