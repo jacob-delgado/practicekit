@@ -158,8 +158,8 @@ final class MetronomeUITests: UITestCase {
 
     /// A metronome that couldn't reach the speakers as the app opened
     /// says why at the window's top, with Try Again in Start's place,
-    /// which Return presses; it makes the player anew, and then Start
-    /// comes back and Space clicks. Under UI test the first player made
+    /// which Return presses; it makes the player anew and starts the
+    /// click, which Space stops. Under UI test the first player made
     /// is the hook's to refuse (`metronomeUnavailableAtFirst`); the
     /// model's own making of it is this test's to check, as the app
     /// target has no unit tests. Along the way the window passes the
@@ -190,16 +190,17 @@ final class MetronomeUITests: UITestCase {
         // Act: Return
         app.typeKey(.return, modifierFlags: [])
 
-        // Assert: nothing said, the click ready
+        // Assert: nothing said, the click started, as ⌘K and the bar's
+        // No Click Sound start it
         XCTAssertTrue(problem.disappears(within: 5), "Try Again made the click's player anew")
         XCTAssertFalse(window.buttons["Try Again"].exists, "nothing left to try again")
-        XCTAssertTrue(window.buttons["Start the Click"].exists, "Start back")
+        XCTAssertTrue(window.buttons["Stop the Click"].appears(within: 5), "the click started")
 
-        // Act: start
+        // Act: stop
         app.typeKey(" ", modifierFlags: [])
 
         // Assert
-        XCTAssertTrue(window.buttons["Stop the Click"].appears(within: 5), "the click starts")
+        XCTAssertTrue(window.buttons["Start the Click"].appears(within: 5), "the click stops")
     }
 
     @MainActor

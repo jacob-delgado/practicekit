@@ -4,7 +4,6 @@ import Journal
 import Metronome
 import Observation
 import PracticeVocabulary
-import SwiftUI
 
 /// The metronome window's state: the settings, start and stop, tap tempo,
 /// and the beat lights.
@@ -71,10 +70,11 @@ final class MetronomeModel {
             ? "The metronome could not reach your speakers or headphones. Check Sound settings, then try again."
             : nil
     }
-    /// Each time ⌘K or the bar's No Click Sound still couldn't reach the
-    /// speakers: counted, as an event is, so VoiceOver hears each, its
-    /// focus brought to the Metronome window's reason, or the reason said
-    /// where it's on it already (``MetronomeProblem``).
+    /// Each time a Try Again (the Metronome window's, Space there, ⌘K or
+    /// the bar's No Click Sound) still couldn't reach the speakers:
+    /// counted, as an event is, so VoiceOver hears each, its focus brought
+    /// to the window's reason, or the reason said where it's on it already
+    /// (``MetronomeProblem``).
     private(set) var whyAsked = 0
 
     /// Asks the Metronome window to show why the click can't play.
@@ -135,14 +135,6 @@ final class MetronomeModel {
             return
         }
         if settings.sound == .spoken { prepareSpokenCount() }
-    }
-
-    /// Try Again, pressed in the Metronome window, or Space there: the
-    /// player made again, and a click still unable to play says so to
-    /// VoiceOver again, as the same sentence moves nothing it would read.
-    func tryAgainAsked() {
-        tryAgain()
-        if let problem { AccessibilityNotification.Announcement(problem).post() }
     }
 
     /// The measured delay before a click is heard, for display.

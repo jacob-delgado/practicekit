@@ -53,11 +53,13 @@ struct Click {
         make(handOff.pressed())
     }
 
-    /// ⌘K, or the bar's No Click Sound, while the click can't reach the
-    /// speakers: tries again, and a click that can now starts, as asked;
-    /// one that still can't is shown why, by `showWhy`, the Metronome
-    /// window, VoiceOver's focus on the reason.
-    func startTryingAgain(orShowWhy showWhy: () -> Void) {
+    /// ⌘K, the bar's No Click Sound, or the Metronome window's Try Again
+    /// (Space there), while the click can't reach the speakers: tries
+    /// again, and a click that can now starts, as asked; one that still
+    /// can't is shown why, by `showWhy` opening the Metronome window, where
+    /// VoiceOver hears the reason (``MetronomeProblem``). In the window,
+    /// it shows already.
+    func startTryingAgain(orShowWhy showWhy: () -> Void = {}) {
         metronome.tryAgain()
         guard whyUnheard != nil else { return toggle() }
         metronome.askWhy()
