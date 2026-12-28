@@ -428,16 +428,27 @@ unverified in the pull request until it is.
 A take is the person's own: kept for whoever practiced as it was
 recorded, never listed, played, changed or sent for anyone else.
 
-- **`TakeFiles` is the only reader and writer of takes on disk.** A
-  song's takes are in `takes/<person ID>/` beside it: `takes.json`
-  listing them, and each take's sound, `<take ID>.flac`. Every read,
-  change and delete names the person (`recordedBy:`); only two look at
-  everyone's, and neither lists a take: `TakeFiles.count(in:practicing:among:)`,
-  in one read, for what goes with the song's folder, split into the
-  person practicing's, the other people's and how many they are, and
-  the rest, nobody's in particular; and
-  `othersRecorded(besides:among:in:)`, for the person's list to say the
-  other people's show only to them, a removed person's left not counted.
+- **`TakeFiles` is the only reader and writer of takes' sounds.** A
+  song's takes' sounds are in `takes/<person ID>/` beside it, each
+  `<take ID>.flac`; each take's row (`TakeRecord`: where in the song it
+  starts, its speed, when it was recorded, whether it plays along) is
+  the journal's, which lists them (`Journal.takes(of:recordedBy:)`) and
+  counts them (`takeCounts(of:practicing:)`, `othersHaveTakes(of:besides:)`,
+  `takeCount(recordedBy:)`). Every read, change and delete names the
+  person (`recordedBy:`); only Move to Trash looks at everyone's sounds,
+  and lists none: `TakeFiles.count(in:practicing:among:)`, in one read,
+  for what goes with the song's folder, split into the person
+  practicing's, the other people's and how many they are, and the rest,
+  nobody's in particular.
+- **A take's sound comes before its row, and goes before it.** A save
+  writes the sound, then the row (`TakeRows`, in the Journal module,
+  which holds a row while the journal is closed, writes it once another
+  opens, and refuses one for someone removed, deleting its sound); a
+  delete removes the sound first, one gone already counting as deleted,
+  then the row. So no row outlives its sound but one whose sound went
+  outside the app, which the list shows as "Recording missing", with
+  Delete, as it shows a sound that can't be read
+  (`TakeFiles.Unplayable`).
 - **A take is saved off the main actor, through `TakeSaves`**, which
   counts it, by its recorder, until it is written, so Quit waits for
   every save (`stillSaving(after:)`) and a person's removal for theirs
@@ -447,7 +458,11 @@ recorded, never listed, played, changed or sent for anyone else.
   (`PlayerModel.keepRecordingAtOnce`), and a take's Try Again. A save
   makes the song's `takes` folder and the person's, never the song's
   own: a song gone to the Trash isn't made again
-  (`TakeFiles.SaveFailure.songFolderGone`).
+  (`TakeFiles.SaveFailure.songFolderGone`, or `libraryGone` when the
+  library's `Songs` folder went with it, as a drive disconnected takes
+  it). A save that failed is said with why, read from what it threw
+  (`SaveFailure(_:)`, its `explanation`): the folder or the library
+  gone, the disk full, or a folder that can't be changed.
 - **No take is saved for someone removed.** Not by the waiting, which
   has a limit: a take that failed is said as its recorder's
   (`PersonProblems.say`), which their removal drops and refuses from
@@ -455,29 +470,24 @@ recorded, never listed, played, changed or sent for anyone else.
   Quit saves it for them. A save of theirs that lands after the
   deletion is dated as it stopped, before the removal, and deleted as
   the library next opens.
-- **Every take stays whole.** The list is read, changed and written
-  under `TakeFiles`' `listLock`, so a save and a change never write over
-  each other, and a list that can't be read is set aside, never saved
-  over (`SongFile.read`).
 - **A removed person's takes go with them** (`RemovedPeoplesTakes`):
   the journal keeps them on record from the write that begins their
-  removal, with when (`Journal.removedPeople()`), for good; their takes
+  removal, with when (`Journal.removedPeople()`), for good; their rows
+  go with the removal, first of all theirs, and their takes' sounds
   are deleted from every song once theirs being saved are, and again
   each time the library opens, so a take of theirs found later (a song
   dragged back from the Trash, a take saved after they went) goes too.
-  Only what they recorded until their removal goes, take by take, each
-  song's list read as it is then, and their folder once it's empty:
-  someone restored on another Mac under the same ID may record into a
-  library shared with this one. A list of theirs that isn't one can't
-  say when its takes were recorded, so everything in their folder goes
-  by its file's date, the list too, as when there is no list. One that
-  can't be read, which may be for a moment, keeps all of theirs in that
-  song; the song is named, and the next opening tries again. A take is
-  dated as it stopped, not as its save ends. Once every take of theirs
+  Only what they recorded until their removal goes, each sound by its
+  file's date, and their folder once it's empty: someone restored on
+  another Mac under the same ID may record into a library shared with
+  this one. A folder of theirs that can't be read, which may be for a
+  moment, keeps all of theirs in that song; the song is named, and the
+  next opening tries again. A take is dated as it stopped, not as its
+  save ends. Once every take of theirs
   went, the journal forgets their name (`forgetName(ofRemoved:)`), and
   one found after that can't be deleted is said as someone removed's.
-- **Something new about a take** (a name, a mark) goes in the person's
-  list, through `TakeFiles`, never in a file of its own beside it.
+- **Something new about a take** (a name, a mark) goes in its row,
+  `TakeRecord`, through the journal, never in a file beside its sound.
 
 ## Tests
 

@@ -693,15 +693,33 @@ Two strips stay visible on every screen, and the bar holds the click:
   recorder's: said with their name ("Couldn't save Alex's take recorded
   along with Harbor Road.") once someone else practices, and gone when
   they're removed, never saved for them after. So does a read of their
-  takes that failed, or their list of takes found damaged. Removing
+  takes that failed. A take that couldn't be saved says why, with what
+  to do: its song's folder gone (put it back), the library's drive
+  disconnected (connect it), the Mac out of space, or a folder that
+  can't be changed (check it with File › Get Info). A take's sound is
+  saved, then its row in the practice history, and deleted the same
+  way round: a row whose sound has since gone from the song's folder
+  is listed as "Recording missing: the take from Dec 28, 2026 at 9:41
+  AM isn't in the song's folder.", and one whose sound can't be read as
+  "The take from … can't be played: its sound couldn't be read.", each
+  with Delete. A take saved as the practice history closed, on a failed
+  save, waits to be listed until it opens again: Quit asks first ("A
+  take isn't in your practice history yet", "If you quit now, its
+  recording stays in its song's folder but isn't listed. Cancel, then
+  click Try Again where PracticeKit says it can't save, to list it.",
+  *Cancel* and *Quit Anyway*), and a practice history opened by Start
+  Over, which knows neither its song nor who recorded it, says so in
+  the banner, with *Show in Finder* ("A take recorded just before isn't
+  listed, as the practice history open now doesn't know its song or
+  who recorded it. Its recording is kept in its song's folder."). Removing
   someone asks first, with the caution badge, naming what goes and
   counting their takes in every song ("Sam's practice sessions, goals,
   journal and 12 recorded takes are deleted from this Mac, and can't be
   brought back. To keep Sam's recordings, close Settings, then choose
   File › Who's Practicing › Sam and File › Share Practice Report.
   Select “Days I Choose”, set From to any day before Sam started, and
-  click Save Report."; "recorded takes", uncounted, when the library
-  can't be read; the steps left out when they recorded none; they
+  click Save Report."; "recorded takes", uncounted, when the practice
+  history can't count them; the steps left out when they recorded none; they
   start by closing Settings, where Share Practice Report is dimmed,
   and set the report's span, as the sheet opens on This Week, which
   would keep only that week's), and deletes their takes of
@@ -712,10 +730,9 @@ Two strips stay visible on every screen, and the bar holds the click:
   a folder that couldn't be opened, a take saved after they went), but
   only those recorded before their removal: someone restored on another
   Mac under the same ID may record into a library shared with this one.
-  A list of theirs that isn't one, being damaged, can't say when its
-  takes were recorded, so everything of theirs in that song goes by its
-  file's date, the list too; one that can't be read, which may be for a
-  moment, keeps all of theirs in that song until the next opening. A
+  Each take goes by its file's date, which is when it stopped; a folder
+  of theirs that can't be read, which may be for a moment, keeps all of
+  theirs in that song until the next opening. A
   deletion that couldn't finish says so after the removal, with Try
   Again, and goes on the next time the library opens: "Sam is removed,
   but PracticeKit couldn't reach your library to delete Sam's recorded
@@ -2530,24 +2547,10 @@ suggestion the user takes is recorded.
   default, as Return marks a run clean. With no songs at all, *No Songs
   Yet*: "Drag songs into this window, or click Import Songs.", with
   *Import Songs…*.
-- **A song's own file that can't be read** (its sections, mix, speed and
-  Key, chords, lyrics or tab; not one damaged, which is set aside; the
-  key the song is in and its tuning are the journal's)
-  is said with *Show in Finder* and *Try Again*, and the song opens
-  without it. Nothing saves over it until the screen that couldn't read
-  it reads it: another screen's read never vouches for it, though it
-  takes the sentence that the file couldn't be read away. A change that
-  would is refused and said, its *Try Again* reading the file, even after
-  the first notice was dismissed. A change made at a stroke (a section, a
-  chord, lyrics imported or looked up, a tab imported) isn't
-  made ("Your change to Song A's sections wasn't saved: what was saved
-  before couldn't be read, and saving would have erased it."); one made
-  as it plays (a fader, the speed, the tuning) lasts until the person
-  leaves the song, said once, and again after a *Try Again* that still
-  fails; a *Try Again* that reads it puts back what was saved. What still
-  fails when tried again begins "Still couldn't", so the click is seen to
-  have tried. Work done each time a song opens (its sections suggested)
-  is said once, and no more once it works.
+- **What still fails when tried again** begins "Still couldn't", so the
+  click is seen to have tried. Work done as the library opens (the
+  session left open when PracticeKit last quit) is said once, and no
+  more once it works.
   Saves that failed are named together, as *Try Again* makes them all,
   and each song once with what of it wasn't saved ("Couldn't save Song
   A's key name and speed and your goal."); several takes of a song are
@@ -2558,17 +2561,18 @@ suggestion the user takes is recorded.
   "mix and key setting"), in lowercase words mid-sentence, so moving
   *Slower* alone never reads as the whole mix; the key the song is in is
   its "key name", never read as the Key control's "key setting". Each
-  such save writes the whole file, so a later one, saved or failed,
-  stands in for an earlier failure; saves of a journal record's
-  different values (how a session felt, how its song felt) each keep
-  their own, so *Try Again* redoes both. A song opened again while its
-  settings wait for *Try Again* plays them, as the notice says what
-  wasn't saved is kept while PracticeKit is open, over what was saved
-  or in place of a damaged file set aside, and saves them again as it
-  loads, said "Still" if they still can't be; *Try Again* then saves
-  what the song shows, or, once it has closed, what it showed as it
-  opened. Not while its settings file couldn't be read: that is said,
-  and nothing is written over it.
+  such save writes the person's whole setup of the song, so a later
+  one, saved or failed, stands in for an earlier failure; saves of a
+  journal record's different values (how a session felt, how its song
+  felt) each keep their own, so *Try Again* redoes both.
+  A failed save says what to do for why it failed (#451), read from
+  what the save threw: out of space, "Your Mac is out of space. Free up
+  some space, then click Try Again."; a folder that can't be changed
+  (locked, without permission, or on a read-only drive), to check it
+  with File › Get Info in Finder; and, when why isn't known, both
+  checks, free space and the library's drive. Saves said together that
+  failed for different reasons, and Quit's question, say both checks
+  unless every save failed alike.
   However many windows show the notice, VoiceOver says each problem once.
   *Try Again* redoes work for the person it was done for, even after
   the window has moved on to someone else, whose screen it then leaves
@@ -2652,30 +2656,16 @@ suggestion the user takes is recorded.
   about the same way, but without *Cancel*, as staying wouldn't put
   them back. A read that failed asks nothing, as the next launch reads
   again, nor does a change refused and not made, work begun again by
-  *Try Again*, what opening the library puts right (a session left
-  open ending), which the next opening puts right again, or what a song
-  works out as it opens (the key heard in it, its suggested sections),
-  which its next opening works out again. The banner names the latest failure, by when
+  *Try Again*, or what opening the library puts right (a session left
+  open ending), which the next opening puts right again. The banner
+  names the latest failure, by when
   it first failed: what *Try Again* makes again and still can't keeps
   its place, and so does a read it said again ("Still…") that fails
   once more as the window reads afresh after *Try Again* saved
   something (the person's journal); a read it only begins (a song's
-  takes) that fails is said as new. What the library or a song puts right as it opens it
-  names only when nothing else is said. *Try Again* makes the person's
-  saves first, so what a song works out, made again after them, never
-  writes over one.
-- **A song's own file found damaged** is set aside beside the song (its
-  sections as `sections.damaged.json`), and said once with *Show in
-  Finder*, which selects it. The banner says each song's in a sentence of
-  its own, without file names: "Couldn't read Harbor Road's sections and
-  chords, so they start empty. Mark them again in the song." (lyrics and
-  tab are added again; the mix, speed and key setting set again; takes
-  have nothing to say). The names the files were kept under are in its
-  help ("Harbor Road's damaged files are kept as sections.damaged.json and
-  chords.damaged.json."), and *Show in Finder* selects them all, a
-  damaged list of takes in the person's own folder of the song's takes
-  too, said to them alone (it waits while someone else practices, and
-  goes with them if they're removed).
+  takes) that fails is said as new. What the library puts right as it
+  opens it names only when nothing else is said. *Try Again* makes the
+  person's saves first, so a read it makes again reads what they wrote.
 - **Waveform** (#31): the mix, or with *Show Each Instrument* (⇧⌘L) a
   lane for what you hear (following mute and solo) above a lane per stem,
   a stem not heard drawn faint. Under it, beside zoom, checkboxes show
@@ -2735,8 +2725,9 @@ suggestion the user takes is recorded.
 - **Tab** (#36): *Show Tab* (⌃⌘T) shows a tab imported from Guitar Pro 7/8
   (`.gp`) or MusicXML (`.musicxml`, `.mxl`), kept beside the song as it came
   under a name of its own, `tab-<its ID>.<ext>`; the journal keeps which
-  tab is the song's and where it lies over it for everyone, and
-  `tab.json` the part chosen, for that tab. With none, it says where one comes from:
+  tab is the song's and where it lies over it for everyone, and each
+  person's setup of the song the part they chose, for that tab. With
+  none, it says where one comes from:
   tab websites offer them to download, and Guitar Pro and MuseScore save
   them; an older .gp5 or .gpx opens in MuseScore (free) to export as
   MusicXML, which choosing one says too; and tabs found online are often
@@ -4888,10 +4879,10 @@ verdicts and charts are derived from them, never stored as the truth.
 | --- | --- | --- |
 | `Person` | name, role (student or teacher), avatar color | |
 | `Song` | its `SongID`, the name of its folder, by which the journal's `SongRecord` names it; and, kept in that folder, its title, artist, key, tempo and whether the person confirmed or corrected it, tuning offset and cover art | the library (shared) |
-| `Section` | name, start, end, confirmed or suggested; changed in place, so history names it as it is now, and retired, never deleted, once removed while history names it | `Song` |
-| `SongProgress` | status (want/working/able/mastered), status dates (its last change, when it first reached Can play, and when it last came into Can play from outside it, which its reviews count from: a song moved back to Working On and learned again starts over; moved within Can play, it keeps that date), chosen chord shapes. One per person and song | `Person`, `Song` |
+| `Section` | name, start, end, confirmed or suggested; changed in place, so history names it as it is now, and retired, never deleted, once removed while history or someone's rig names it | `Song` |
+| `SongProgress` | status (want/working/able/mastered), status dates (its last change, when it first reached Can play, and when it last came into Can play from outside it, which its reviews count from: a song moved back to Working On and learned again starts over; moved within Can play, it keeps that date). One per person and song | `Person`, `Song` |
 | `Rig` | slot, name, blocks and their settings, cabinet, mic | `Person` |
-| `SongRigPlan` | section → rig, switching mode (automatic or pedal) | `Person`, `Song` |
+| `SongSetup` | how the person set the song up in the player: speed, Key, tuning corrected or not, the song's click and its level, each track's fader strip, the shape they play each chord in, the rig each section plays with and how the rigs change (by section or with the pedal), and the part of the tab they show. One per person and song, made by their first change | `Person`, `Song` |
 | `PedalMapping` | device, input (left, right, both, long press), action | `Person` |
 | `Session` | planned minutes (its timed steps', so not Tune's), started, ended and how (finished, stopped early, or interrupted: app or window closed, person removed), paused time, time tuning, plan template, rating, note; its practiced time is its time less its pauses and its tuning, as tuning isn't practice (a session that only tuned practiced none, and makes no practice day: not on the Journal, in the streak or the week's marks, the blocks or a report's days), the one figure the day's minutes, the streak, the Journal, Progress, Session Saved and reports count | `Person` |
 | `Step` | the step of the method (its kind follows), planned minutes, actual start and end, time taken without pauses, what it worked on (a part, a scale, a chord change, a warm-up exercise, a review's song); its words ("F major, position 3") are composed as it is read | `Session` |
@@ -4910,7 +4901,7 @@ verdicts and charts are derived from them, never stored as the truth.
 | `CardReview` | box after the last answer, and every answer: when, right or wrong | `Person`, `Card` |
 | `TheoryLessonDone` | lesson, when the person marked it done | `Person` |
 | `Comment` | author, target (day, song moment, session, or a report's days as a whole, kept with those days), text, from a report; it and a suggestion each keep when the reply they last came in was sent, and an item a later reply took out is kept as taken back (`TakenBackReplyItem`), so an earlier send changes neither | `Person` |
-| `Recording` | not in the journal: a take, kept beside its song in the folder of the person who recorded it (`takes/<their ID>/`, ARCHITECTURE.md), its sound in a file of its own and its place in their `takes.json`: where in the song it starts, the speed it was recorded at, when it was recorded (as it stopped), and whether it plays along; deleted with them | `Person` |
+| `TakeRecord` | a take: where in the song it starts, the speed it was recorded at, when it was recorded (as it stopped), and whether it plays along; its sound a file beside its song in the folder of the person who recorded it (`takes/<their ID>/`, ARCHITECTURE.md), written before the row and deleted before it; deleted with them | `Person`, `Song` |
 
 Settings that are not per person (appearance, library folder, keep awake)
 live in `UserDefaults`, not the journal. So does where a page was left for

@@ -54,8 +54,8 @@ Songs/<SongID>/
                      (`stemsID`) plays
   mixes/             exported practice tracks, <title> - <label>[ - N BPM].<ext> (`MixFileName`)
   Earlier mixes[ N]/ mixes from tracks since made again, on a disk with no Trash
-  takes/<person>/    each person's takes, in a folder named for their ID: takes.json
-                     listing them, and <take>.flac each (`TakeFiles`)
+  takes/<person>/    each person's takes' sounds, in a folder named for their ID:
+                     <take>.flac each (`TakeFiles`); each take's row is the journal's
 .practicekit/
   replies/              each report's replies (`ReplyDrafts`): <report>.json as last sent,
                         <report>.written.json as written since, and copies set aside,
