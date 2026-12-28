@@ -141,9 +141,10 @@ struct SectionRigTests {
         #expect(try journal.sectionRigs(of: songA, for: sam) == SectionRigs(slots: [chorus: .rigB]))
     }
 
-    /// A rig is someone's choice about a section, not history: a section
-    /// only rigs name is deleted with them as it leaves the song.
-    @Test func aSectionOnlyRigsNameIsDeletedWithThem() throws {
+    /// A rig is someone's choice about a section, kept as the section
+    /// leaves the song, as history is, for it may come back: a section
+    /// only rigs name is retired, and its rigs read past while it is.
+    @Test func aSectionOnlyRigsNameIsRetiredWithThem() throws {
         // Arrange
         let journal = try Journal.inMemory(knowing: songA)
         let sam = try journal.addPerson(named: "Sam", role: .student)
@@ -158,38 +159,39 @@ struct SectionRigTests {
         // Act
         try journal.setSections(sections, of: songA, at: Self.monday)
 
-        // Assert: the chorus is gone, and both people's rigs for it
+        // Assert: the chorus retired, none of its rigs read, both kept
         let rows = try journal.rowCounts()
-        #expect(rows["SectionRecord"] == 1)
-        #expect(rows["SectionRig"] == 0)
+        #expect(rows["SectionRecord"] == 2)
+        #expect(rows["SectionRig"] == 2)
         #expect(try journal.sectionRigs(of: songA, for: sam) == SectionRigs())
         #expect(try journal.sections(of: songA).all.map(\.id) == [verse])
         #expect(try journal.invariantViolations() == [])
     }
 
-    /// A section history names is retired as it leaves the song, and the
-    /// rigs chosen for it go: a retired section keeps none.
-    @Test func aSectionHistoryNamesIsRetiredWithoutItsRigs() throws {
-        // Arrange: Sam's session worked on the chorus, which has a rig
+    /// Undo of a section's removal brings it back with everyone's rig for
+    /// it, as sections.json kept them.
+    @Test func everyonesRigsComeBackWithTheirSection() throws {
+        // Arrange
         let journal = try Journal.inMemory(knowing: songA)
         let sam = try journal.addPerson(named: "Sam", role: .student)
+        let alex = try journal.addPerson(named: "Alex", role: .student)
+        try journal.section("Verse", of: songA)
         let chorus = try journal.section("Chorus", of: songA)
-        _ = try journal.startSession(
-            for: sam, song: songA,
-            steps: [SessionStep.Plan(step: .song, minutes: 10, item: .section(id: chorus))],
-            at: Self.monday)
         try journal.setRig(.rigB, of: chorus, ofSong: songA, for: sam)
-        var sections = try journal.sections(of: songA)
-        sections.remove(chorus)
+        try journal.setRig(.rigC, of: chorus, ofSong: songA, for: alex)
+        let before = try journal.sections(of: songA)
+        var removed = before
+        removed.remove(chorus)
+        try journal.setSections(removed, of: songA, at: Self.monday)
 
         // Act
-        try journal.setSections(sections, of: songA, at: Self.monday + 60)
+        try journal.setSections(before, of: songA, at: Self.monday + 60)
 
-        // Assert: kept, retired, with no rig
-        let rows = try journal.rowCounts()
-        #expect(rows["SectionRecord"] == 1)
-        #expect(rows["SectionRig"] == 0)
-        #expect(try journal.sections(of: songA).all.isEmpty)
+        // Assert
+        #expect(
+            try journal.sectionRigs(of: songA, for: sam) == SectionRigs(slots: [chorus: .rigB]))
+        #expect(
+            try journal.sectionRigs(of: songA, for: alex) == SectionRigs(slots: [chorus: .rigC]))
         #expect(try journal.invariantViolations() == [])
     }
 

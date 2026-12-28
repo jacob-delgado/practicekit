@@ -406,10 +406,10 @@ and the part a run slipped in, a goal or a suggested goal on it. A song's
 sections are kept in place, by identity, in one write
 (`setSections(_:of:leeway:at:)`): one changed keeps its identity, so a
 rename or a moved edge leaves history naming it as it is now; one
-removed is retired (`retiredAt`) while history names it, and deleted
-otherwise. A retired section is none of its song's, yet history goes on
-naming it, and one that comes back, as with Undo, is one of the song's
-again.
+removed is retired (`retiredAt`) while history or anyone's rig for it
+names it, and deleted otherwise. A retired section is none of its
+song's, yet history goes on naming it, and one that comes back, as with
+Undo, is one of the song's again, with everyone's rig for it.
 
 One rule says when two sections are the same part of the song, marked
 apart (`SongSection.isSamePart(as:leeway:)`): each edge within the
@@ -512,11 +512,13 @@ The rig, A to D (`slotValue`, a `RigSlot`'s raw value), a person chose
 for one of a song's sections, in their setup of it. It links to its
 section one way, as history does, but it is someone's current choice,
 not a record of what happened: the one `choice` link to a section in
-`Journal.oneWayLinks`. So the write that retires or deletes a section
-first deletes every rig chosen for it, everyone's, by fetch and delete,
-and only then counts the history that names it: a section only rigs
-name is deleted, and a retired section keeps none. A rig is only ever
-chosen for a section of the setup's song that isn't retired
+`Journal.oneWayLinks`. A section removed from the song keeps its rigs,
+everyone's, as it keeps the history that names it: it is retired, not
+deleted, while a rig names it, and its rigs are read past
+(`sectionRigs(of:for:)` gives none for it) until it comes back, as with
+Undo, when each person's rig plays again, as sections.json kept them,
+and as a chord gone from the progression keeps its shape. A rig is
+only ever chosen for a section of the setup's song that isn't retired
 (`Failure.sectionUnknown` otherwise). Its link to the section has no
 inverse: with one, the removal's statement on a person's setups failed
 on the section's side.
@@ -915,9 +917,9 @@ once the person is gone.
 - To a section: `link Goal.itemSection`, `link RepRecord.coveredSection`,
   `link ReportSuggestion.itemSection`, `link RunThroughRecord.part`,
   `link RunThroughRecord.slippedPart` and `link SessionStep.itemSection`.
-  They are history, so a section one names is retired, never deleted.
-  `link SectionRig.section` is a choice, deleted before its section is
-  retired or deleted.
+  They are history, so a section one names is retired, never deleted;
+  so is one `link SectionRig.section` names, a choice kept for the
+  section to come back to.
 
 **Faces.** The columns that mean one thing together hold one of the
 combinations their face reads.
@@ -1019,8 +1021,8 @@ session's row, the song it plays; a rig, its setup's song.
   section of its song, retired or not, and leaves out a person being
   removed.
 - `song SectionRig.section`: a rig is chosen for a section of its
-  setup's song, and `face SectionRig.section`: never for a retired one,
-  as retiring a section deletes its rigs.
+  setup's song, retired or not: a retired section keeps its rigs, read
+  past until it comes back.
 
 **Days.** A session's day is where it began: the day it keeps lies
 within the days its start falls on somewhere, from UTC−12 to UTC+14.
