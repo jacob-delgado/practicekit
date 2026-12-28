@@ -3,7 +3,9 @@ import Metronome
 import Practice
 import SwiftUI
 
-/// The metronome (docs/design.md, *Metronome*). Space starts and stops it.
+/// The metronome (docs/design.md, *Metronome*). Space starts and stops it;
+/// while it can't reach the speakers, its top says why in Start's place,
+/// with Try Again (``MetronomeProblem``).
 struct MetronomeView: View {
     @Bindable var model: MetronomeModel
     /// The beat of the bar the song's own click last played, for the
@@ -17,6 +19,9 @@ struct MetronomeView: View {
     var body: some View {
         Form {
             Section {
+                if let reason = click.whyUnheard {
+                    MetronomeProblem(model: model, reason: reason)
+                }
                 tempo
                 if let song = songWhoseClickShows {
                     SongBeatLights(beats: song.bar.beats, beat: songBeat)
@@ -144,20 +149,6 @@ struct MetronomeView: View {
                 }
             }
             .disabled(songWhoseClickShows != nil)
-            if let problem = model.problem {
-                HStack {
-                    TintedIconLabel.problem(problem)
-                    Spacer()
-                    Button("Try Again") {
-                        model.tryAgain()
-                        // The same sentence again moves nothing VoiceOver
-                        // would read.
-                        if let still = model.problem {
-                            AccessibilityNotification.Announcement(still).post()
-                        }
-                    }
-                }
-            }
         }
         .formStyle(.grouped)
         .frame(minWidth: 520, minHeight: 560)
@@ -299,12 +290,17 @@ extension MetronomeView {
                 Spacer()
                 Button("Tap Tempo", action: model.tap)
                     .fixedSize()
-                Button(
-                    click.isRunning ? "Stop the Click" : "Start the Click", action: click.toggle
-                )
-                .keyboardShortcut(.space, modifiers: [])
-                .buttonStyle(.borderedProminent)
-                .fixedSize()
+                // Hidden while the click can't play: Try Again, above,
+                // takes its place.
+                if click.whyUnheard == nil {
+                    Button(
+                        click.isRunning ? "Stop the Click" : "Start the Click",
+                        action: click.toggle
+                    )
+                    .keyboardShortcut(.space, modifiers: [])
+                    .buttonStyle(.borderedProminent)
+                    .fixedSize()
+                }
             }
             // Whole BPM without `step`: a step draws a tick mark for every
             // tempo, 211 of them, which run together into a bar.
@@ -473,6 +469,16 @@ private func besideASong(clicking on: Bool, for preview: String) -> MetronomeMod
 #Preview("Couldn't reach the speakers") {
     MetronomeView(model: MetronomeModel(makePlayer: { throw MetronomePlayer.Failure.noOutput }))
         .frame(width: 560, height: 780)
+}
+
+#Preview("Couldn't reach the speakers, speed trainer on") {
+    let model = MetronomeModel(makePlayer: { throw MetronomePlayer.Failure.noOutput })
+    model.settings.trainerStepBPM = 5
+    model.settings.trainerCleanRuns = 3
+    model.settings.trainerCapBPM = model.settings.tempoBPM + 20
+    // Tall enough to show the Practice section, Clean and Miss dimmed.
+    return MetronomeView(model: model)
+        .frame(width: 560, height: 1_100)
 }
 
 #Preview("Stopped, 4/4") {

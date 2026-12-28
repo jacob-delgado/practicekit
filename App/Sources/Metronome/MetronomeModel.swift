@@ -4,6 +4,7 @@ import Journal
 import Metronome
 import Observation
 import PracticeVocabulary
+import SwiftUI
 
 /// The metronome window's state: the settings, start and stop, tap tempo,
 /// and the beat lights.
@@ -120,6 +121,14 @@ final class MetronomeModel {
             return
         }
         if settings.sound == .spoken { prepareSpokenCount() }
+    }
+
+    /// Try Again, pressed in the Metronome window, or Space there: the
+    /// player made again, and a click still unable to play says so to
+    /// VoiceOver again, as the same sentence moves nothing it would read.
+    func tryAgainAsked() {
+        tryAgain()
+        if let problem { AccessibilityNotification.Announcement(problem).post() }
     }
 
     /// The measured delay before a click is heard, for display.

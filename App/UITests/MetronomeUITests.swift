@@ -157,10 +157,13 @@ final class MetronomeUITests: UITestCase {
     }
 
     /// A metronome that couldn't reach the speakers as the app opened
-    /// offers Try Again, which makes its player anew, and then it clicks.
-    /// Under UI test the first player made is the hook's to refuse
-    /// (`metronomeUnavailableAtFirst`); the model's own making of it is
-    /// this test's to check, as the app target has no unit tests.
+    /// says why at the window's top, with Try Again in Start's place,
+    /// which Return presses; it makes the player anew, and then Start
+    /// comes back and Space clicks. Under UI test the first player made
+    /// is the hook's to refuse (`metronomeUnavailableAtFirst`); the
+    /// model's own making of it is this test's to check, as the app
+    /// target has no unit tests. Along the way the window passes the
+    /// audit with the speed trainer on.
     @MainActor
     func testTryAgainBringsBackAClickThatCouldNotReachTheSpeakers() throws {
         // Arrange
@@ -174,13 +177,23 @@ final class MetronomeUITests: UITestCase {
             "The metronome could not reach your speakers or headphones. "
                 + "Check Sound settings, then try again."]
         XCTAssertTrue(problem.appears(within: 10), "the window says the click can't be heard")
+        XCTAssertLessThan(
+            problem.frame.minY, window.buttons["Tap Tempo"].frame.minY, "why, at the top")
+        XCTAssertFalse(window.buttons["Start the Click"].exists, "no Start that can't start")
 
-        // Act
-        window.buttons["Try Again"].click()
+        // Act: the speed trainer on
+        app.toggle(named: "Speed trainer: faster after clean runs").click()
+
+        // Assert: audited
+        try app.auditAccessibility()
+
+        // Act: Return
+        app.typeKey(.return, modifierFlags: [])
 
         // Assert: nothing said, the click ready
         XCTAssertTrue(problem.disappears(within: 5), "Try Again made the click's player anew")
         XCTAssertFalse(window.buttons["Try Again"].exists, "nothing left to try again")
+        XCTAssertTrue(window.buttons["Start the Click"].exists, "Start back")
 
         // Act: start
         app.typeKey(" ", modifierFlags: [])
