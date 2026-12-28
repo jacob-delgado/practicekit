@@ -162,10 +162,11 @@ public enum TunerListening: Equatable, Sendable {
 
     /// The input's device changed under it (an audio interface plugged
     /// in or out, another input chosen in System Settings), which stops
-    /// what it heard: heard, it starts again for the screens open, its
-    /// reading gone, rather than showing the last one for good; with no
-    /// input to hear, the device there is now is tried. Anything else is
-    /// left as it is, every state answering.
+    /// what it heard, or Settings chose another of the device's inputs:
+    /// heard, it starts again for the screens open, its reading gone,
+    /// rather than showing the last one for good; with no input to hear,
+    /// the device there is now is tried. Anything else is left as it is,
+    /// every state answering.
     public mutating func deviceChanged() -> DeviceChange {
         switch self {
         case .listening(let screens, _):

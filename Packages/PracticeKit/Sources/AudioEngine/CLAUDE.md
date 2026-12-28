@@ -325,7 +325,8 @@ Every reader of the input hears the input Settings chose
 (`AppSettings.inputChannel`, an `InputChannel`, read on the last
 channel a block holds for one past it): a take
 (`startRecording(channel:)`), the tuner (`LiveInput(channel:)`, read
-at each start), and the rig (`RigPlayer.inputChannel`, set at each
+at each start, and started again as Settings changes it:
+`TunerInput.inputChannelChanged()`), and the rig (`RigPlayer.inputChannel`, set at each
 Turn Amp On, which connects the rig anew where it changed). A reader of
 the first channel alone hears nothing from a guitar in an interface's
 input 2. The rig plays that input alone, in both ears, as an amp plays

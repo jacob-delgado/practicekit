@@ -157,6 +157,36 @@ struct TunerInputTests {
         #expect(input.listening == .listening(screens: 1, reading: nil))
     }
 
+    @Test func anotherInputChosenStartsTheHeardInputAgain() async throws {
+        // Arrange: heard
+        let source = TappedInput()
+        let input = TunerInput(source: source, mayListen: { true })
+        _ = input.open()
+        try await input.start(receive: Self.ignore)
+
+        // Act: Settings choosing input 2
+        input.inputChannelChanged()
+
+        // Assert: stopped and started again, on one tap, heard
+        #expect(source.stops == 1, "the input it heard stopped")
+        #expect(source.starts == 2, "started again, on the input chosen")
+        #expect(source.secondTaps == 0)
+        #expect(input.listening == .listening(screens: 1, reading: nil))
+    }
+
+    @Test func anotherInputChosenWithNoScreenOpenStartsNothing() {
+        // Arrange
+        let source = TappedInput()
+        let input = TunerInput(source: source, mayListen: { true })
+
+        // Act
+        input.inputChannelChanged()
+
+        // Assert: the next screen's start hears it
+        #expect(source.starts == 0)
+        #expect(input.listening == .closed(lastFailure: nil))
+    }
+
     @Test func aDeviceChangeLeavingNoInputSaysSo() async throws {
         // Arrange: heard, then the only input unplugged
         let source = TappedInput()
