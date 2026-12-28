@@ -148,6 +148,67 @@ struct SongSetupTests {
         #expect(try journal.rowCounts()["StemStrip"] == 3)
     }
 
+    /// Down to a quarter: a beginner learning a fast passage note by note
+    /// needs slower than half. A speed past the slider's ends is kept at
+    /// the end, and one that is no number as recorded.
+    @Test(arguments: [
+        (0.0, 0.25), (9.0, 1.25), (-2.0, 0.25), (0.3, 0.3), (.nan, 1), (.infinity, 1),
+    ])
+    func aSpeedKeptReadsWithinTheSlidersRange(kept: Double, read: Double) throws {
+        // Arrange
+        let journal = try Journal.inMemory(knowing: songA)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        var settings = SongSettings()
+        settings.speed = kept
+
+        // Act
+        try journal.setSongSettings(settings, of: songA, for: sam, at: Self.monday)
+
+        // Assert
+        let speed = try journal.songSettings(of: songA, for: sam).speed
+        #expect(speed == read)
+        #expect(SongSettings.speedRange.contains(speed))
+    }
+
+    /// Key moves a song an octave either way at most.
+    @Test(arguments: [(20, 12), (-15, -12), (-3, -3)])
+    func aKeyKeptReadsWithinWhatKeyOffers(kept: Int, read: Int) throws {
+        // Arrange
+        let journal = try Journal.inMemory(knowing: songA)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        var settings = SongSettings()
+        settings.keyShift = KeyShift(semitones: kept)
+
+        // Act
+        try journal.setSongSettings(settings, of: songA, for: sam, at: Self.monday)
+
+        // Assert
+        let shift = try journal.songSettings(of: songA, for: sam).keyShift
+        #expect(shift == KeyShift(semitones: read))
+    }
+
+    /// A fader's volume is silent, 0, or louder: one below is silent, and
+    /// one that is no number as separated.
+    @Test(arguments: [
+        (Float(-1), Float(0)), (.nan, 1), (.infinity, 1), (0.4, 0.4), (1.5, 1.5),
+    ])
+    func aVolumeKeptIsAGainFromSilent(kept: Float, read: Float) throws {
+        // Arrange
+        let journal = try Journal.inMemory(knowing: songA)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        var bass = StemSettings()
+        bass.volume = kept
+        var settings = SongSettings()
+        settings.strips = [.bass: bass]
+
+        // Act
+        try journal.setSongSettings(settings, of: songA, for: sam, at: Self.monday)
+
+        // Assert
+        let strips = try journal.songSettings(of: songA, for: sam).strips
+        #expect(strips[.bass]?.volume == read)
+    }
+
     @Test func eachSongKeepsItsOwnSetup() throws {
         // Arrange
         let journal = try Journal.inMemory(knowing: songA, songB)
@@ -257,6 +318,27 @@ struct SongSetupTests {
 
         // Assert
         #expect(try journal.songs(withIDs: [songA])[songA]?.bar == waltz)
+    }
+
+    /// A bar no click can play is four beats accented on the first, and
+    /// an accent before the first click is on it; one moved past a
+    /// shorter bar is kept as moved, for the longer bar it came from.
+    @Test(arguments: [
+        (SongBar(beats: 0, accentOffset: 2), SongBar()),
+        (SongBar(beats: -3, accentOffset: 0), SongBar()),
+        (SongBar(beats: 3, accentOffset: -1), SongBar(beats: 3, accentOffset: 0)),
+        (SongBar(beats: 2, accentOffset: 3), SongBar(beats: 2, accentOffset: 3)),
+    ])
+    func aBarKeptIsOneAClickCanPlay(kept: SongBar, read: SongBar) throws {
+        // Arrange
+        let journal = try Journal.inMemory(knowing: songA)
+
+        // Act
+        try journal.setBar(kept, ofSong: songA)
+
+        // Assert
+        #expect(try journal.songs(withIDs: [songA])[songA]?.bar == read)
+        #expect(try journal.invariantViolations() == [])
     }
 
     @Test func aSongNeverGivenABarHasFourBeatsAccentedOnTheFirst() throws {

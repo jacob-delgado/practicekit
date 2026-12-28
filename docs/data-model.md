@@ -319,7 +319,10 @@ no longer keeps:
   how many clicks after the first played the accent falls
   (`accentOffset`), set in the player's click controls
   (`setBar(_:ofSong:)`). A waltz is a waltz whoever plays it, so it is
-  the song's, not a person's setup.
+  the song's, not a person's setup. It is kept as one a click can play,
+  as the player reads it: a bar of no beats is four accented on the
+  first, and an accent before the first click is on it; one moved past
+  a shorter bar stays as moved, for the longer bar to get it back.
 
 Its tab is `tabID`, `tabStartSeconds` and `tabBeatsPerQuarter`
 (`AdoptedTab`), all three or none (`setTab(_:ofSong:)`): which tab file
@@ -474,7 +477,11 @@ guitar, 75%" isn't the singer's. The first write of any part of it makes
 the row, the one way one is made; each part is written alone, so the
 player's half-second save never writes over a part chosen elsewhere. A
 read makes nothing: someone who never set a song up plays it as
-recorded (`SongSettings()`), and reads only their own.
+recorded (`SongSettings()`), and reads only their own. The speed is
+kept within the slider's range (`SongSettings.speedRange`), one that is
+no number as recorded, and the key within what Key offers, an octave
+either way (`KeyShift.playable`), as `practice.json`'s reader kept
+them.
 `settingsChangedAt` says when they last kept the player's settings, nil
 while they never have, when the columns hold the defaults. It goes with
 the person, its strips with it.
@@ -485,7 +492,8 @@ One stem's fader strip in a person's setup of a song: its volume, mute,
 solo and placement (`stemValue`, `volume`, `isMuted`, `isSoloed`,
 `placementValue`, a `StemSettings`). A stem with no strip plays at its
 defaults, as recorded, centered; one the person's settings leave out is
-deleted as they are kept.
+deleted as they are kept. Its volume is a gain from silent, 0, up, and
+one that is no number is kept as separated, 1.
 
 ### `ChordShapeChoice`
 
@@ -944,6 +952,12 @@ combinations their face reads.
   came from, by one of its two dates.
 - `face SongSetup.tab`: a person's tab part with the tab it was chosen
   from, both or neither, a part from 0.
+- `face SongRecord.bar`: a bar of a beat at least, its accent on the
+  first click played or after.
+- `face SongSetup.speed`: a speed the slider offers
+  (`SongSettings.speedRange`), and `face SongSetup.key`: a key Key
+  offers, an octave either way at most (`KeyShift.playable`).
+- `face StemStrip.volume`: a fader's gain, from silent, 0, up.
 - `face TakeRecord.place`: a take starts at or after the song's first
   frame, and was recorded at a speed.
 - `face SongRecord.tab`: the tab's ID, where bar 1 starts and the beats to
