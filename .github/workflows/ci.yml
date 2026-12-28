@@ -130,6 +130,26 @@ jobs:
       - run: swift test --package-path Tools/TestShape --quiet
       - run: just test-scripts
       - run: just build-release
+      # A test process that crashes leaves only "exited with unexpected
+      # signal" in this log (2026-12-28: the journal's tests, signal 6, no
+      # message, not seen on a Mac). Its crash report names the thread and
+      # the call that stopped it; the runner is gone after the job.
+      - name: Keep the tests' crash reports
+        if: failure()
+        run: |
+          mkdir -p tmp/crash-reports
+          reports="${HOME}/Library/Logs/DiagnosticReports"
+          if [ -d "${reports}" ]; then
+            find "${reports}" -name '*.ips' -exec cp {} tmp/crash-reports/ \;
+          fi
+          ls -l tmp/crash-reports
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: unit-test-crash-reports
+          path: tmp/crash-reports
+          if-no-files-found: ignore
+          retention-days: 7
 
   # CodeQL's Swift scan follows the lint and unit tests onto the runner
   # they free, so the UI suite's parts and that job take the five macOS
