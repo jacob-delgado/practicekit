@@ -131,7 +131,7 @@ public final class LiveInput: SampleSource {
         rate: Double, channel: Int, receive: @escaping @Sendable ([Float], Double) -> Void
     ) -> AudioTap {
         { buffer, _ in
-            let copied = buffer.withChannel(channel) { samples, stride, frames in
+            let copied = buffer.withChannel(InputChannel(channel)) { samples, stride, frames in
                 (0..<frames).map { samples[$0 * stride] }
             }
             guard let copied else { return }

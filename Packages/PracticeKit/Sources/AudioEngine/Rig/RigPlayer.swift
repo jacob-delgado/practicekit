@@ -122,7 +122,8 @@ public final class RigPlayer {
         // The meter tapped at the format before, if any: one tap a bus.
         input.removeTap(onBus: 0)
         try input.installAudioTap(
-            onBus: 0, bufferSize: 512, format: format, tapProvider: meter.tap(of: inputChannel))
+            onBus: 0, bufferSize: 512, format: format,
+            tapProvider: meter.tap(of: InputChannel(inputChannel)))
         // A looper put in as the engine refused it plays from here on.
         if let looperSource {
             try engine.connectToMainMixerIfUnconnected(looperSource, format: nil)
@@ -248,10 +249,10 @@ public final class RigPlayer {
         if looperWet, let last = chain.units.last {
             try last.installAudioTap(
                 onBus: 0, bufferSize: 512, format: nil,
-                tapProvider: looper.tapBlock(of: inputChannel))
+                tapProvider: looper.tapBlock(of: InputChannel(inputChannel)))
             looperTapped = true
         } else {
-            let sink = looper.sinkNode(of: inputChannel)
+            let sink = looper.sinkNode(of: InputChannel(inputChannel))
             engine.attach(sink)
             // Kept first, so a refused connection is taken out with it.
             looperSink = sink
@@ -324,7 +325,7 @@ private final class LevelMeter: Sendable {
     func reset() { level.store(0, ordering: .relaxed) }
 
     /// The tap: each block's peak, of `channel`.
-    func tap(of channel: Int) -> AudioTap {
+    func tap(of channel: InputChannel) -> AudioTap {
         { [self] buffer, _ in
             let peak = buffer.withChannel(channel) { samples, stride, frames in
                 var peak: Float = 0

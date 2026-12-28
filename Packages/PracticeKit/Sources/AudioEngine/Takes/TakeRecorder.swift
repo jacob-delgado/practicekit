@@ -43,16 +43,14 @@ package final class TakeRecorder {
         let format = input.inputFormat(forBus: 0)
         guard format.channelCount > 0, format.sampleRate > 0 else { throw .noInput }
         if sink == nil { try connect(input, at: format) }
-        begin(
-            channel: min(max(channel, 0), Int(format.channelCount) - 1),
-            sampleRate: format.sampleRate, countedIn: countedIn)
+        begin(channel: InputChannel(channel), sampleRate: format.sampleRate, countedIn: countedIn)
     }
 
     /// Starts a take of one channel heard at `sampleRate` with nothing
     /// connected: for tests, which open no input, and hand it blocks
     /// through ``inputReceiver()``.
     package func startOffline(sampleRate: Double) {
-        begin(channel: 0, sampleRate: sampleRate, countedIn: .none)
+        begin(channel: InputChannel(0), sampleRate: sampleRate, countedIn: .none)
     }
 
     /// What the input's sink is given, which the input thread calls with
@@ -77,7 +75,7 @@ package final class TakeRecorder {
 
     /// Hands the input thread a fresh capture of `channel`, for a take
     /// begun as `countedIn` says.
-    private func begin(channel: Int, sampleRate: Double, countedIn: CountedIn) {
+    private func begin(channel: InputChannel, sampleRate: Double, countedIn: CountedIn) {
         let capture = Capture(
             ring: SampleRing(capacity: Int(sampleRate * 10)), channel: channel,
             sampleRate: sampleRate)
@@ -140,12 +138,12 @@ package final class TakeRecorder {
 /// state either side touches, which is why @unchecked Sendable is sound.
 private final class Capture: @unchecked Sendable {
     let ring: SampleRing
-    let channel: Int
+    let channel: InputChannel
     let sampleRate: Double
     let isOn = Atomic<Bool>(false)
     private let firstHost = Atomic<UInt64>(0)
 
-    init(ring: SampleRing, channel: Int, sampleRate: Double) {
+    init(ring: SampleRing, channel: InputChannel, sampleRate: Double) {
         self.ring = ring
         self.channel = channel
         self.sampleRate = sampleRate
@@ -164,15 +162,10 @@ private final class Capture: @unchecked Sendable {
     ) {
         guard isOn.load(ordering: .relaxed) else { return }
         let buffers = UnsafeMutableAudioBufferListPointer(UnsafeMutablePointer(mutating: list))
-        let interleaved = buffers.count == 1 && buffers[0].mNumberChannels > 1
-        let buffer = buffers[interleaved ? 0 : min(channel, buffers.count - 1)]
-        guard let data = buffer.mData?.assumingMemoryBound(to: Float.self) else { return }
+        guard let heard = buffers.floats(ofChannel: channel) else { return }
         if firstHost.load(ordering: .relaxed) == 0, time.pointee.mFlags.contains(.hostTimeValid) {
             firstHost.store(time.pointee.mHostTime, ordering: .releasing)
         }
-        let stride = interleaved ? Int(buffer.mNumberChannels) : 1
-        ring.write(
-            from: data + (interleaved ? min(channel, stride - 1) : 0), count: Int(frames),
-            stride: stride)
+        ring.write(from: heard.samples, count: Int(frames), stride: heard.stride)
     }
 }
