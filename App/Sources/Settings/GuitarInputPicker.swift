@@ -22,7 +22,6 @@ struct GuitarInputPicker: View {
                 .help(Self.help)
         }
     }
-
 }
 
 extension GuitarInputPicker {
