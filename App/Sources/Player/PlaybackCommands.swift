@@ -136,7 +136,7 @@ struct PlaybackCommands: Commands {
             // sharing Space would show it twice.
             Button(spaceTitle, action: space)
                 .keyboardShortcut(.space, modifiers: [])
-                .disabled(player == nil && theorySound == nil && metronomeUnheardInFront == nil)
+                .disabled(player == nil && theorySound == nil && clickUnheardInFront == nil)
             Button(player?.isRecording == true ? "Stop Recording" : "Record") {
                 playerWithoutASheet?.toggleRecording()
             }
@@ -309,19 +309,19 @@ struct PlaybackCommands: Commands {
 
 /// What Space and ⌘K do, and their items' titles.
 extension PlaybackCommands {
-    /// The metronome whose click can't reach the speakers, its window in
-    /// front, saying why in Start's place, where Space tries again, as
-    /// Start would have started it.
-    private var metronomeUnheardInFront: MetronomeModel? {
-        guard let metronomeInFront, Click(metronome: metronomeInFront).whyUnheard != nil
-        else { return nil }
-        return metronomeInFront
+    /// The click that can't reach the speakers, its Metronome window in
+    /// front, saying why in Start's place, where Space tries again and
+    /// starts it, as Start would have.
+    private var clickUnheardInFront: Click? {
+        guard let metronomeInFront else { return nil }
+        let click = Click(metronome: metronomeInFront)
+        return click.whyUnheard == nil ? nil : click
     }
 
     private var spaceTitle: LocalizedStringKey {
         if let player { return player.isPlaying ? "Pause" : "Play" }
         if let theorySound { return Self.title(of: theorySound.listener.sound) }
-        if metronomeUnheardInFront != nil { return "Try the Click Again" }
+        if clickUnheardInFront != nil { return "Try the Click Again" }
         return "Play"
     }
 
@@ -337,15 +337,15 @@ extension PlaybackCommands {
 
     /// Space: the song in front plays or pauses; with none, the Theory
     /// page's sound, unless a sheet is in front of it; or, in the
-    /// Metronome window, a click that can't play is tried again, as its
-    /// Try Again does.
+    /// Metronome window, a click that can't play is tried again and
+    /// started, as its Try Again does.
     private func space() {
         if let player {
             player.togglePlay()
         } else if !SheetInFront.isShowingNow, let theorySound {
             theorySound.listener.playOrStop(theorySound.scale, click: metronome)
-        } else if let metronomeUnheardInFront {
-            metronomeUnheardInFront.tryAgainAsked()
+        } else if let clickUnheardInFront {
+            clickUnheardInFront.startTryingAgain()
         }
     }
 

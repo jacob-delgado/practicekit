@@ -11,6 +11,7 @@ struct MetronomeView: View {
     /// The beat of the bar the song's own click last played, for the
     /// lights; nil while it isn't heard.
     @State private var songBeat: Int?
+    @AccessibilityFocusState private var focus: MetronomeFocus?
 
     /// The metronome, or the song's own click beside it while it has found
     /// beats: the bar's and ⌘K's click, pressed alike.
@@ -20,7 +21,7 @@ struct MetronomeView: View {
         Form {
             Section {
                 if let reason = click.whyUnheard {
-                    MetronomeProblem(model: model, reason: reason)
+                    MetronomeProblem(click: click, reason: reason, focus: $focus)
                 }
                 tempo
                 if let song = songWhoseClickShows {
@@ -300,7 +301,14 @@ extension MetronomeView {
                     .keyboardShortcut(.space, modifiers: [])
                     .buttonStyle(.borderedProminent)
                     .fixedSize()
+                    .accessibilityFocused($focus, equals: .startOrStop)
                 }
+            }
+            // A Try Again that worked took the reason and itself away, and
+            // started the click: VoiceOver's focus on either goes to Stop,
+            // in their place, rather than wherever it would fall.
+            .onChange(of: click.whyUnheard == nil) { _, heard in
+                if heard, focus == .reason || focus == .tryAgain { focus = .startOrStop }
             }
             // Whole BPM without `step`: a step draws a tick mark for every
             // tempo, 211 of them, which run together into a bar.

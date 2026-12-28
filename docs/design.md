@@ -618,7 +618,11 @@ Two strips stay visible on every screen, and the bar holds the click:
      the sentence at its top, VoiceOver's focus on it, in Start's place,
      with *Open Sound Settings* and *Try Again* (Return, and Space,
      *Try the Click Again* in the Playback menu), Start hidden until
-     the click can play.
+     the click can play. Its Try Again does as ⌘K does: one that works
+     starts the click, the click being the answer, VoiceOver's focus
+     moving from the sentence to *Stop the Click*; one that fails is
+     heard every time, VoiceOver's focus brought back to the sentence,
+     or the sentence said again where the focus is on it already.
 
 ### People
 
