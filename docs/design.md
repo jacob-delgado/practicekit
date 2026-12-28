@@ -4639,14 +4639,13 @@ A report is one `.practicekit` file sent by AirDrop, Messages, Mail or Files.
   up"), as it isn't the song in the band's key. Under its steps, each
   time the coach offered help and what was tried, as the journal says
   it ("Help: Three misses in a row. Tried: Slow down 10 BPM."), since
-  what got in the way is what a teacher works on next; a report from
-  before help was kept says none. Each take is heard under its session (the one on its song
+  what got in the way is what a teacher works on next. Each take is heard under its session (the one on its song
   that ran when it was recorded, from its start to its end, so a take in
   a sitting past midnight is heard under it and one after a session
   ended stands on its own), as "Take, 3:41 PM", with the speed and Key
   the song played at as it was recorded ("Take, 3:41 PM at 75%, with
-  Key a whole step up"), so a take that sits lower than the song isn't
-  marked as wrong notes; a take no session
+  Key a whole step up"), so a take in another key than the recording
+  isn't marked as wrong notes; a take no session
   claims is listed under *Recordings*. One take plays at a time, its
   button saying Stop and *Comment on This Moment* beside it while it
   plays, and Play again once it is stopped or plays to its end. A take
