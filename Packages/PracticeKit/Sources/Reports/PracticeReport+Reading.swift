@@ -13,10 +13,9 @@ extension PracticeReport.Step {
     /// what else its reps were over, then its minutes of chord changes.
     /// "Cold run clean at 60 BPM · clean at 61, 62 BPM · miss at 63 BPM ·
     /// clean at 64, 65 ×4 BPM · held 5 in a row at 64 · loop 1:02–1:08: 5
-    /// clean at 70 BPM, 1 miss, 8 min"; from a report made before reps
-    /// were kept, its tally's line. Nil when nothing was played or timed.
+    /// clean at 70 BPM, 1 miss, 8 min". Nil when nothing was played or
+    /// timed.
     public func line(cleanInARow: Int) -> String? {
-        guard let reps else { return tally.line }
         // The run through, its first rep, is said on its own.
         let after = runThrough == nil ? reps : Array(reps.dropFirst())
         let warm = after.filter { !$0.isColdRun && $0.isOwn }
@@ -245,9 +244,8 @@ extension PracticeReport {
     /// Each song's tempo held for clean runs in a row of the whole song,
     /// each day it held one, songs A to Z, as Progress charts it; a song
     /// that held none left out. Songs of one title keep a trend each.
-    /// Days are the person's, in their time zone. A report from before
-    /// held tempos were kept has none, and a tempo or full speed of no
-    /// BPM at all, as a report from another Mac can say, is none.
+    /// Days are the person's, in their time zone. A tempo or full speed
+    /// of no BPM at all, as a report from another Mac can say, is none.
     public func tempoTrends() -> [TempoTrend] {
         let calendar = calendar
         let bySong = sessions.reduce(into: [Song: [Session]]()) { bySong, session in

@@ -230,61 +230,6 @@ struct PracticeReportTests {
         #expect(opened.tempoTrends().isEmpty)
     }
 
-    @Test func aReportFromBeforeEndingsAndTitlesStillOpens() throws {
-        // Arrange: report.json without a session's ending or a step's title
-        let (journal, sam) = try Self.journal()
-        let package = FileManager.default.temporaryDirectory.appending(
-            path: "OldReport-\(UUID().uuidString).practicekit")
-        defer { try? FileManager.default.removeItem(at: package) }
-        try PracticeReport.make(from: journal, for: sam, in: Self.week).write(to: package)
-        let file = package.appending(path: "report.json")
-        var json = try #require(
-            try JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? [String: Any])
-        let sessions = try #require(json["sessions"] as? [[String: Any]])
-        json["sessions"] = sessions.map { session in
-            var session = session
-            session["ending"] = nil
-            session["steps"] = (session["steps"] as? [[String: Any]])?.map { step in
-                var step = step
-                step["title"] = nil
-                step["reps"] = nil
-                return step
-            }
-            return session
-        }
-        try JSONSerialization.data(withJSONObject: json).write(to: file)
-
-        // Act
-        let read = try PracticeReport.read(from: package)
-
-        // Assert: the steps' lines say what those reports kept
-        #expect(read.sessions.count == 2)
-        #expect(read.sessions.allSatisfy { $0.ending == nil })
-        #expect(read.sessions.first?.steps.first?.line(cleanInARow: 5) == "1 clean, 1 miss")
-    }
-
-    @Test func aReportFromBeforeItsTimeZoneWasKeptReadsInTheReaders() throws {
-        // Arrange: report.json without the person's time zone
-        let (journal, sam) = try Self.journal()
-        let package = FileManager.default.temporaryDirectory.appending(
-            path: "OldReport-\(UUID().uuidString).practicekit")
-        defer { try? FileManager.default.removeItem(at: package) }
-        try PracticeReport.make(from: journal, for: sam, in: Self.week, calendar: Self.calendar)
-            .write(to: package)
-        let file = package.appending(path: "report.json")
-        var json = try #require(
-            try JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? [String: Any])
-        json["timeZone"] = nil
-        try JSONSerialization.data(withJSONObject: json).write(to: file)
-
-        // Act
-        let read = try PracticeReport.read(from: package)
-
-        // Assert
-        #expect(read.timeZone == nil)
-        #expect(read.calendar.timeZone == Calendar.current.timeZone)
-    }
-
     /// A report comes from another Mac, so its numbers can be anything:
     /// none may stop the review.
     @Test func aReportWithImpossibleNumbersStillReads() throws {
@@ -318,26 +263,6 @@ struct PracticeReportTests {
         #expect(read.cleanInARow == 5)
         #expect(read.summary().first == "Practiced on 2 days: 2880 of 2880 minutes")
         #expect(read.tempoTrends().isEmpty)
-    }
-
-    @Test func aReportFromBeforeRecordingsStillOpens() throws {
-        // Arrange: report.json without the recordings field
-        let (journal, sam) = try Self.journal()
-        let package = FileManager.default.temporaryDirectory.appending(
-            path: "OldReport-\(UUID().uuidString).practicekit")
-        defer { try? FileManager.default.removeItem(at: package) }
-        try PracticeReport.make(from: journal, for: sam, in: Self.week).write(to: package)
-        let file = package.appending(path: "report.json")
-        var json = try #require(
-            try JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? [String: Any])
-        json["recordings"] = nil
-        try JSONSerialization.data(withJSONObject: json).write(to: file)
-
-        // Act
-        let read = try PracticeReport.read(from: package)
-
-        // Assert
-        #expect(read.recordings.isEmpty)
     }
 }
 
@@ -376,6 +301,39 @@ struct ReportHistoryStartTests {
             report.historyStartSaid
                 == "Sam's practice history began on \(Self.said(began)), so the days before it "
                 + "show no practice.")
+    }
+
+    /// Sam, added late in the evening in one time zone, practices at
+    /// once, then shares from a zone already a day ahead: the session's
+    /// day is the day it began where it began, before the day Sam was
+    /// added is there.
+    @Test func aHistoryBeganNoLaterThanItsFirstSessionsDay() throws {
+        // Arrange: a session a minute after Sam was added, a day behind
+        // the report's zone
+        let journal = try Journal(storage: .inMemory)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let session = try journal.startSession(
+            for: sam, song: nil, steps: [(.song, 10)], at: sam.createdAt + 60,
+            calendar: Self.zone("Etc/GMT+12"))
+        try journal.finish(session, at: sam.createdAt + 90, pausedSeconds: 0)
+        let ahead = Self.zone("Pacific/Kiritimati")
+        let added = ahead.startOfDay(for: sam.createdAt)
+        let days = DateInterval(start: added - 3 * 86_400, duration: 4 * 86_400)
+
+        // Act
+        let report = try PracticeReport.make(from: journal, for: sam, in: days, calendar: ahead)
+
+        // Assert: begun on the session's day, before the day Sam was added
+        let sessionDay = try #require(report.sessions.first?.day)
+        #expect(sessionDay < added)
+        #expect(report.historyBeganOn == sessionDay)
+    }
+
+    /// A Gregorian calendar in the time zone `identifier`.
+    private static func zone(_ identifier: String) -> Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: identifier) ?? .gmt
+        return calendar
     }
 
     @Test func aReportFromTheDayThePersonsHistoryBeganSaysNothingOfIt() throws {

@@ -4637,7 +4637,7 @@ A report is one `.practicekit` file sent by AirDrop, Messages, Mail or Files.
   days. A report keeps the person's time zone, and its days, dates and
   times are theirs, so a reviewer elsewhere reads the days they
   practiced on, each session on the day it began where it began, as the
-  journal counts it; one from before it was kept reads in the reviewer's. Then *Tempo
+  journal counts it. Then *Tempo
   Held for 5 Clean in a Row, Each Day* gives each song's tempo held for
   the person's clean runs in a row of the whole song on each day it held
   one, at the slowest of them, as Progress charts it (one lucky run would
@@ -4645,7 +4645,7 @@ A report is one `.practicekit` file sent by AirDrop, Messages, Mail or Files.
   known, a share below it never rounded up to 100% and one at or past it
   said as full speed ("Basket Case (full speed 92 BPM): 64 BPM on Dec 7
   (70%), 72 BPM on Dec 9 (78%)"), to see at a glance whether it is coming
-  up. A report from before held tempos were kept shows none.
+  up.
   *Suggest a Goal…* opens the goal's fields, its own field taking the
   keys as it opens and *By*, a day today or later, a week out at first,
   last (first, it took the keys, and arrow keys moved the date), with the
@@ -5001,8 +5001,9 @@ shape still changes, and a backup's format would change with it.
 ## Report file
 
 A `.practicekit` file is a folder package: `report.json` (a version number,
-the person, the day their practice history began (their `createdAt`, at
-the start of its day where they live), the date range, the records above
+the person, the day their practice history began (the day they were
+added, or the report's first session's day if earlier, as a session's
+day is where it began, at its start where they live), the date range, the records above
 for that range, each with its
 UUID, the person's time zone, which names its days, each session's day,
 the day it began where it began, at its start in that time zone, each
@@ -5022,7 +5023,10 @@ without, a comment's days or a goal's number, is added to it. The
 latest send wins: its edits replace an earlier send's, what it took out
 goes unless the person already answered it, and an earlier reply opened
 again changes nothing. The format's version is 3, raised when a field
-changes meaning or becomes required. Opening a file reads its version
+changes meaning or becomes required. Version 3 is the first written
+after the fresh start, so every field is required but one whose
+absence says something (a step with no tempo, a session not rated),
+and a file without one is refused as damaged. Opening a file reads its version
 and kind before the rest. A file a newer version made, of any kind, is
 refused before the rest is read: "This report is from a newer version
 of PracticeKit. Check for updates, then open it again.", with *Check

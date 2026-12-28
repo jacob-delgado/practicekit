@@ -257,4 +257,35 @@ struct DaysToShareTests {
                 + "to share.")
         #expect(day.historyStartSaid == nil)
     }
+
+    /// Sam, added late in the evening in one time zone, practices at
+    /// once, then chooses days to share in a zone already a day ahead:
+    /// the history began on the session's day, not the day after.
+    @Test func aHistoryBeganNoLaterThanItsFirstSessionsDay() throws {
+        // Arrange: a session a minute after Sam was added, a day behind
+        // the zone the days are chosen in
+        let journal = try Journal(storage: .inMemory)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        var behind = Calendar(identifier: .gregorian)
+        behind.timeZone = TimeZone(identifier: "Etc/GMT+12") ?? .gmt
+        let session = try journal.startSession(
+            for: sam, song: nil, steps: [(.song, 10)], at: sam.createdAt + 60, calendar: behind)
+        try journal.finish(session, at: sam.createdAt + 90, pausedSeconds: 0)
+        var ahead = Calendar(identifier: .gregorian)
+        ahead.timeZone = TimeZone(identifier: "Pacific/Kiritimati") ?? .gmt
+        let sessionDay = session.day.start(in: ahead)
+        let said = sessionDay.formatted(
+            Date.FormatStyle(date: .abbreviated, time: .omitted, timeZone: ahead.timeZone))
+
+        // Act
+        let days = try DaysToShare.read(
+            .last30Days, for: sam, from: journal, at: sam.createdAt + 120, calendar: ahead)
+
+        // Assert
+        #expect(sessionDay < ahead.startOfDay(for: sam.createdAt))
+        #expect(
+            days.historyStartSaid
+                == "Your practice history began on \(said), so the days before it have nothing "
+                + "to share.")
+    }
 }

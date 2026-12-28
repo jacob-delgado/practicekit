@@ -33,9 +33,8 @@ public struct PracticeReport: Codable, Equatable, Sendable {
         /// Minutes planned and practiced (pauses left out).
         public let plannedMinutes: Int, practicedMinutes: Int
         /// The seconds practiced, pauses left out, which add up where
-        /// rounded minutes would not; nil in a report from before they were
-        /// kept.
-        public var practicedSeconds: Double?
+        /// rounded minutes would not.
+        public var practicedSeconds: Double
         /// The song, if it had one.
         public let song: Song?
         /// Its steps.
@@ -48,21 +47,19 @@ public struct PracticeReport: Codable, Equatable, Sendable {
         /// How it ended, as written: kept as text, so a report from a
         /// newer version, its session ended a way this one has no name
         /// for, still opens.
-        fileprivate var savedEnding: String?
-        /// The song's tempo at full speed, in BPM; nil with no song, a
-        /// tempo not known, or in a report from before it was kept.
+        fileprivate var savedEnding: String
+        /// The song's tempo at full speed, in BPM; nil with no song, or a
+        /// tempo not known.
         public var fullSpeedBPM: Int?
-        /// Each time the coach offered help, and what was tried, in order;
-        /// nil in a report from before it was kept.
-        public var help: [HelpEpisode]?
+        /// Each time the coach offered help, and what was tried, in order.
+        public var help: [HelpEpisode]
         /// The fastest tempo it held for the report's clean runs in a row
         /// of the whole song, as Progress charts it: a run at its slowest
         /// rep's tempo, a section's or a loop's aside. Nil when it held
-        /// none, and in a report from before it was kept.
+        /// none.
         public var heldBPM: Int?
         /// Its song's sections, in song order, which a reviewer's goal can
-        /// be on; nil with no song or none, and in a report from before
-        /// they were kept.
+        /// be on; nil with no song or none.
         public var sections: [Part]?
 
         /// The steps worth telling a reader about: each that worked on
@@ -78,10 +75,9 @@ public struct PracticeReport: Codable, Equatable, Sendable {
             savedFeeling.flatMap(PracticeSession.Feeling.init(rawValue:))
         }
 
-        /// How it ended; nil in a report from before endings were kept,
-        /// or ended a way this version has no name for.
+        /// How it ended; nil for an ending this version has no name for.
         public var ending: PracticeSession.Ending? {
-            savedEnding.flatMap(PracticeSession.Ending.init(rawValue:))
+            PracticeSession.Ending(rawValue: savedEnding)
         }
 
         private enum CodingKeys: String, CodingKey {
@@ -98,36 +94,33 @@ public struct PracticeReport: Codable, Equatable, Sendable {
         /// What it was, minutes planned, and its clean and missed reps.
         public let kind: String, plannedMinutes: Int, clean: Int, missed: Int
         /// What it worked on ("F major, position 3"); nil when its kind says
-        /// it all, or in a report from before titles were kept.
+        /// it all.
         public var title: String?
         /// The slowest and fastest tempo of its clean reps; nil when none
-        /// had a tempo, or in a report from before tempos were kept.
+        /// had a tempo.
         public var cleanTempos: ClosedRange<Int>?
-        /// The minutes of chord changes timed in it; nil in a report from
-        /// before they were kept.
-        public var changes: [StepTally.Changes]?
-        /// Every rep, the cold run included, in the order played; nil in a
-        /// report from before they were kept.
-        public var reps: [Rep]?
+        /// The minutes of chord changes timed in it.
+        public var changes: [StepTally.Changes]
+        /// Every rep, the cold run included, in the order played.
+        public var reps: [Rep]
         /// Its reps over something besides its own stretch of the song: a
-        /// section, a loop, or the whole song in a step on one part; nil
-        /// in a report from before they were kept.
-        public var passages: [StepTally.Passage]?
+        /// section, a loop, or the whole song in a step on one part.
+        public var passages: [StepTally.Passage]
         /// For a step on its session's song, the tempo the song was last
         /// held at for clean runs in a row before the session: a cold run
-        /// slower than it says so. Nil for any other step, before the song
-        /// was held, and in a report from before it was kept.
+        /// slower than it says so. Nil for any other step, and before the
+        /// song was held.
         public var lastHeldBPM: Int?
         /// A review's run through, its first rep, said on its own: nil for
-        /// any other step, and in a report from before it was kept.
+        /// any other step.
         public var runThrough: StepTally.RunThrough?
 
         /// Its reps, their tempos, what else they were over and its chord
         /// changes, to say in a line.
         public var tally: StepTally {
             StepTally(
-                clean: clean, missed: missed, cleanTempos: cleanTempos, changes: changes ?? [],
-                runThrough: runThrough, passages: passages ?? [])
+                clean: clean, missed: missed, cleanTempos: cleanTempos, changes: changes,
+                runThrough: runThrough, passages: passages)
         }
     }
 
@@ -140,10 +133,10 @@ public struct PracticeReport: Codable, Equatable, Sendable {
         /// What a warm rep was over besides the step's own stretch of the
         /// song (a section, a loop, or the whole song in a step on one
         /// part), said in the step's passages instead; nil for one over the
-        /// step's own, and in a report from before it was kept.
+        /// step's own.
         public let over: StepTally.Over?
         /// How far Key moved the song from its recorded key; nil for one
-        /// played as recorded, and in a report from before it was kept.
+        /// played as recorded.
         public let keyShift: KeyShift?
         /// A run that was more than a rep of its step.
         public enum Run: String, Codable, Equatable, Sendable {
@@ -152,8 +145,7 @@ public struct PracticeReport: Codable, Equatable, Sendable {
             case onceMore
         }
 
-        /// What more it was than a rep; nil for a rep, and in a report from
-        /// before it was kept.
+        /// What more it was than a rep; nil for a rep.
         public let run: Run?
 
         /// A rep, clean or not, cold or not, at `tempoBPM`, over `over`
@@ -257,8 +249,7 @@ public struct PracticeReport: Codable, Equatable, Sendable {
         public let id: UUID
         /// The day it is for, and what it is.
         public let day: Date, text: String
-        /// The number it reaches; nil for a goal in words, and in a reply
-        /// from before goals had one.
+        /// The number it reaches; nil for a goal in words.
         public var target: Target?
 
         /// `text` as a goal for `day`.
@@ -315,24 +306,24 @@ public struct PracticeReport: Codable, Equatable, Sendable {
     /// they live: no day before it holds their practice.
     public var historyBeganOn: Date
     /// The person's time zone, by its identifier, which names the days
-    /// they practiced on; nil in a report from before it was kept.
-    public var timeZone: String?
+    /// they practiced on, `historyBeganOn` among them.
+    public var timeZone: String
     /// The report's sessions, lesson days and song statuses.
     public var sessions: [Session] = [], lessons: [Lesson] = [], songs: [SongStatus] = []
     /// The clean runs in a row a tempo is held for, as the person
-    /// practices; the method's, for a report from before it was kept or
-    /// one that says a number no practice could count by.
+    /// practices; the method's, for a report that says a number no
+    /// practice could count by.
     public var cleanInARow: Int {
         get {
-            savedCleanInARow.flatMap { (1...Self.mostInARow).contains($0) ? $0 : nil }
-                ?? PracticeRules().cleanToPass
+            (1...Self.mostInARow).contains(savedCleanInARow)
+                ? savedCleanInARow : PracticeRules().cleanToPass
         }
         set { savedCleanInARow = newValue }
     }
     /// The most clean runs in a row a report can count by: Settings offers
     /// far fewer, and a report from another Mac can say anything.
     private static let mostInARow = 100
-    private var savedCleanInARow: Int?
+    private var savedCleanInARow = PracticeRules().cleanToPass
     /// A reply's reviewer.
     public var reviewer = ""
     /// A reply's comments.
@@ -342,28 +333,17 @@ public struct PracticeReport: Codable, Equatable, Sendable {
     /// A reply's progress marks: new statuses for songs.
     public var marks: [SongStatus] = []
     /// A reply's comments, goals and marks taken out since an earlier
-    /// send, by identity, for that send to be taken back; none in a reply
-    /// from before they were said.
-    public var takenBack: [UUID] {
-        get { savedTakenBack ?? [] }
-        set { savedTakenBack = newValue }
-    }
-    private var savedTakenBack: [UUID]?
+    /// send, by identity, for that send to be taken back.
+    public var takenBack: [UUID] = []
     /// The person's takes that go along, their files in `recordings/`.
-    /// Empty in a report made before recordings were carried.
-    public var recordings: [Recording] {
-        get { savedRecordings ?? [] }
-        set { savedRecordings = newValue }
-    }
-    private var savedRecordings: [Recording]?
+    public var recordings: [Recording] = []
 
     private enum CodingKeys: String, CodingKey {
         case version, kind, id, personID, personName, from, to, createdAt, historyBeganOn
         case timeZone
         case sessions, lessons, songs, reviewer, comments, suggestedGoals, marks
-        case savedRecordings = "recordings"
+        case recordings, takenBack
         case savedCleanInARow = "cleanInARow"
-        case savedTakenBack = "takenBack"
     }
 
     /// A report on `person` for the days that begin within `interval`,
@@ -383,49 +363,19 @@ public struct PracticeReport: Codable, Equatable, Sendable {
             kind: .report, id: UUID(), personID: person.id, personName: person.name,
             from: interval.start,
             to: interval.end, createdAt: date,
-            historyBeganOn: calendar.startOfDay(for: person.createdAt))
-        report.timeZone = calendar.timeZone.identifier
+            historyBeganOn: calendar.startOfDay(for: person.createdAt),
+            timeZone: calendar.timeZone.identifier)
         report.cleanInARow = cleanInARow
         let songsKept = try SongLookup(journal)
-        let names = songsKept.names
-        let song = { (id: SongID) in songsKept[id] }
-        let sessions = try journal.sessions(for: person, onDaysIn: interval, calendar: calendar)
-        let songs = Set(sessions.compactMap(\.songID))
-        let tempos = try journal.songs(withIDs: songs).mapValues(\.tempo)
-        let sections = try journal.sections(ofSongs: songs).mapValues {
-            $0.all.filter(\.isConfirmed).map { Part(id: $0.id, name: $0.name) }
-        }
-        let lastHeld = try journal.lastHeldTempos(
-            for: person, onDaysIn: interval, calendar: calendar)
-        report.sessions = try sessions.map { session in
-            let day = session.day.start(in: calendar)
-            // Finished, as read: one still running is left out.
-            let endedAt = session.endedAt ?? session.startedAt
-            return Session(
-                id: session.id, startedAt: session.startedAt, endedAt: endedAt, day: day,
-                plannedMinutes: session.plannedMinutes,
-                practicedMinutes: Int(((session.practicedSeconds ?? 0) / 60).rounded()),
-                practicedSeconds: session.practicedSeconds ?? 0,
-                song: session.songID.map(song),
-                steps: try session.orderedSteps.map { step in
-                    var shared = try Step(step, names: names, in: journal)
-                    if step.playsTheSessionsSong { shared.lastHeldBPM = lastHeld[session.id] }
-                    return shared
-                },
-                savedFeeling: session.feeling?.rawValue,
-                note: privateDays.contains(day) ? "" : session.note,
-                savedEnding: session.ending?.rawValue,
-                fullSpeedBPM: session.songID.flatMap { tempos[$0]?.fullSpeedBPM },
-                help: try journal.help(in: session),
-                heldBPM: session.songID.flatMap { song in
-                    journal.heldTempoLines(of: [session], inARow: cleanInARow, calendar: calendar)
-                        .songs[song]?.map(\.bpm).max()
-                },
-                sections: session.songID.flatMap { sections[$0] })
-        }
+        report.sessions = try Sharing(
+            journal: journal, songsKept: songsKept, privateDays: privateDays,
+            cleanInARow: cleanInARow, calendar: calendar
+        ).sessions(of: person, in: interval)
+        report.historyBeganOn = historyBegan(
+            for: person, sessionDays: report.sessions.map(\.day), in: calendar)
         report.lessons = try lessons(of: person, in: interval, from: journal, calendar: calendar)
         report.songs = try journal.statuses(for: person).map { id, status in
-            SongStatus(id: UUID(), song: song(id), status: status.rawValue)
+            SongStatus(id: UUID(), song: songsKept[id], status: status.rawValue)
         }
         .sorted { $0.song.precedes($1.song) }
         return report
@@ -433,6 +383,68 @@ public struct PracticeReport: Codable, Equatable, Sendable {
 }
 
 extension PracticeReport {
+    /// What a report shares its sessions by: the journal they're read
+    /// from, its songs as named, the days whose notes stay private, the
+    /// clean runs in a row a tempo is held for, and the person's calendar.
+    private struct Sharing {
+        let journal: Journal
+        let songsKept: SongLookup
+        let privateDays: Set<Date>
+        let cleanInARow: Int
+        let calendar: Calendar
+
+        /// `person`'s finished sessions on the days that begin within
+        /// `interval`, as shared: each song named as `songsKept` names it,
+        /// with its full speed, its confirmed sections and the tempo it
+        /// was held at, and no note on the days in `privateDays`.
+        @MainActor
+        func sessions(of person: Person, in interval: DateInterval) throws -> [Session] {
+            let sessions = try journal.sessions(
+                for: person, onDaysIn: interval, calendar: calendar)
+            let songs = Set(sessions.compactMap(\.songID))
+            let tempos = try journal.songs(withIDs: songs).mapValues(\.tempo)
+            let sections = try journal.sections(ofSongs: songs).mapValues {
+                $0.all.filter(\.isConfirmed).map { Part(id: $0.id, name: $0.name) }
+            }
+            let lastHeld = try journal.lastHeldTempos(
+                for: person, onDaysIn: interval, calendar: calendar)
+            return try sessions.compactMap { session in
+                // The read is of finished sessions: one that runs isn't
+                // shared.
+                guard case .ended(let ending, let endedAt) = session.state else { return nil }
+                let day = session.day.start(in: calendar)
+                return Session(
+                    id: session.id, startedAt: session.startedAt, endedAt: endedAt, day: day,
+                    plannedMinutes: session.plannedMinutes,
+                    practicedMinutes: Int(((session.practicedSeconds ?? 0) / 60).rounded()),
+                    practicedSeconds: session.practicedSeconds ?? 0,
+                    song: session.songID.map { songsKept[$0] },
+                    steps: try session.orderedSteps.map { step in
+                        var shared = try Step(step, names: songsKept.names, in: journal)
+                        if step.playsTheSessionsSong { shared.lastHeldBPM = lastHeld[session.id] }
+                        return shared
+                    },
+                    savedFeeling: session.feeling?.rawValue,
+                    note: privateDays.contains(day) ? "" : session.note,
+                    savedEnding: ending.rawValue,
+                    fullSpeedBPM: session.songID.flatMap { tempos[$0]?.fullSpeedBPM },
+                    help: try journal.help(in: session),
+                    heldBPM: heldBPM(of: session),
+                    sections: session.songID.flatMap { sections[$0] })
+            }
+        }
+
+        /// The fastest tempo `session` held its song at for clean runs in
+        /// a row; nil with no song or none held.
+        @MainActor
+        private func heldBPM(of session: PracticeSession) -> Int? {
+            session.songID.flatMap { song in
+                journal.heldTempoLines(of: [session], inARow: cleanInARow, calendar: calendar)
+                    .songs[song]?.map(\.bpm).max()
+            }
+        }
+    }
+
     /// `person`'s lesson days in `interval`, oldest first, with how each
     /// felt.
     @MainActor
@@ -446,10 +458,10 @@ extension PracticeReport {
 
     /// The calendar its days are named by: the person's, in their time
     /// zone, so a reviewer elsewhere reads the days they practiced on;
-    /// the reader's own for a report from before it was kept.
+    /// the reader's own for a zone this Mac has no name for.
     public var calendar: Calendar {
         var calendar = Calendar.current
-        if let zone = timeZone.flatMap(TimeZone.init(identifier:)) { calendar.timeZone = zone }
+        if let zone = TimeZone(identifier: timeZone) { calendar.timeZone = zone }
         return calendar
     }
 
@@ -461,6 +473,18 @@ extension PracticeReport {
             "\(personName)'s practice history began on \($0), so the days before it show no "
                 + "practice."
         }
+    }
+
+    /// The day `person`'s practice history began, at its start in
+    /// `calendar`: the day they were added, or the first of `sessionDays`
+    /// if that comes first, as a session's day is the day it began where
+    /// it began, which, in a time zone behind this one, can be the day
+    /// before.
+    static func historyBegan(
+        for person: Person, sessionDays: [Date], in calendar: Calendar
+    ) -> Date {
+        let added = calendar.startOfDay(for: person.createdAt)
+        return min(added, sessionDays.min() ?? added)
     }
 
     /// The day `began`, "Dec 3, 2026", where it comes after the day
@@ -484,9 +508,8 @@ extension PracticeReport {
     public func reply(by reviewer: String, at date: Date = .now) -> PracticeReport {
         var reply = PracticeReport(
             kind: .reply, id: id, personID: personID, personName: personName, from: from, to: to,
-            createdAt: date, historyBeganOn: historyBeganOn)
+            createdAt: date, historyBeganOn: historyBeganOn, timeZone: timeZone)
         reply.reviewer = reviewer
-        reply.timeZone = timeZone
         return reply
     }
 }
