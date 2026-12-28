@@ -1,0 +1,142 @@
+import Foundation
+import PracticeVocabulary
+
+/// A take recorded, its sound saved, for its row: ids and values, never
+/// models, so it outlives the journal it was recorded under.
+public struct SavedTake: Equatable, Sendable {
+    /// Who recorded it, by their identity.
+    public let person: UUID
+    /// The song it was recorded over.
+    public let song: SongID
+    /// What its row keeps.
+    public let facts: TakeFacts
+    /// Its sound, by its full path: the library open may change while the
+    /// row waits.
+    public let sound: URL
+
+    /// The take `facts` that `person` recorded over `song`, its sound at
+    /// `sound`.
+    public init(person: UUID, song: SongID, facts: TakeFacts, sound: URL) {
+        self.person = person
+        self.song = song
+        self.facts = facts
+        self.sound = sound
+    }
+}
+
+/// Each take's row, written as its sound is saved, through one journal
+/// after another. A row the journal can't take now, closed or closing as
+/// it fails to save, waits here, outside any journal, and is written once
+/// another opens. One for someone removed is refused, and its sound
+/// deleted, as their recordings are.
+@MainActor
+public final class TakeRows {
+    /// How a take's row went.
+    public enum Outcome: Equatable, Sendable {
+        /// Kept in the journal.
+        case kept
+        /// Waiting for a journal to open.
+        case waiting
+        /// Refused, as its song isn't in the library now: gone to the
+        /// Trash as it was saved. Its sound stays.
+        case songGone
+        /// Refused, as its recorder was removed: its sound is deleted too.
+        case recorderRemoved
+        /// Refused otherwise, as a journal that doesn't know its recorder
+        /// refuses it. Its sound stays.
+        case notKept
+    }
+
+    /// The rows waiting for a journal to open, oldest first.
+    public private(set) var waiting: [SavedTake] = []
+    private var journal: Journal?
+    private let deleteSound: (URL) throws -> Void
+    private let soundExists: (URL) -> Bool
+
+    /// Rows written through each journal opened, a take's sound deleted
+    /// by `deleteSound` and looked for by `soundExists`.
+    public init(
+        deleteSound: @escaping (URL) throws -> Void, soundExists: @escaping (URL) -> Bool
+    ) {
+        self.deleteSound = deleteSound
+        self.soundExists = soundExists
+    }
+
+    /// `journal` opened: rows are written through it from now on. Those
+    /// waiting are written by ``writeWaiting()``.
+    public func opened(_ journal: Journal) {
+        self.journal = journal
+    }
+
+    /// Keeps `take`'s row in the journal open, or, while none can take
+    /// it, keeps it waiting.
+    public func save(_ take: SavedTake) -> Outcome {
+        guard let journal else {
+            waiting.append(take)
+            return .waiting
+        }
+        do {
+            return try write(take, in: journal)
+        } catch {
+            // The journal closed, or couldn't be read: the next takes it.
+            waiting.append(take)
+            return .waiting
+        }
+    }
+
+    /// Writes the rows waiting, each in a write of its own, through the
+    /// journal open; one whose sound is gone is let go, as is one the
+    /// journal refuses. They stop at the first the journal can't take
+    /// now, which waits on with those after it.
+    public func writeWaiting() {
+        guard let journal else { return }
+        while let take = waiting.first {
+            if soundExists(take.sound) {
+                do {
+                    _ = try write(take, in: journal)
+                } catch {
+                    // Closed again: it waits for the next journal.
+                    return
+                }
+            }
+            waiting.removeFirst()
+        }
+    }
+
+    /// Lets go of the rows waiting, as a new journal starts that won't
+    /// list them: their sounds stay. Returns how many there were.
+    public func letGo() -> Int {
+        defer { waiting = [] }
+        return waiting.count
+    }
+
+    /// Writes `take`'s row through `journal`, saying how it went; throws
+    /// where the journal can't take it now, closed or failing to save.
+    private func write(_ take: SavedTake, in journal: Journal) throws -> Outcome {
+        guard let recorder = try journal.people().first(where: { $0.id == take.person }) else {
+            let isRemoved = try journal.removedPeople().contains { $0.id == take.person }
+            return isRemoved ? deleteSound(of: take) : .notKept
+        }
+        do {
+            try journal.addTake(take.facts, of: take.song, recordedBy: recorder)
+            return .kept
+        } catch Journal.Failure.personBeingRemoved {
+            return deleteSound(of: take)
+        } catch Journal.Failure.songUnknown {
+            return .songGone
+        } catch Journal.Failure.notSaved, Journal.Failure.takeIdentityInUse {
+            return .notKept
+        }
+    }
+
+    /// Deletes the sound of `take`, whose recorder was removed.
+    private func deleteSound(of take: SavedTake) -> Outcome {
+        do {
+            try deleteSound(take.sound)
+        } catch {
+            // Dated as it stopped, before the removal, it goes with the
+            // rest of theirs as the library next opens.
+        }
+        return .recorderRemoved
+    }
+}
