@@ -368,7 +368,7 @@ extension LibraryProblemsTests {
                 == "Couldn't open the folder “Old/Locked” in your library, so any songs in it "
                 + "aren't listed. They haven't been deleted, and your practice with them is "
                 + "kept. Check that you can open it in Finder. If Finder can't either, select "
-                + "it, choose File > Get Info and give yourself Read & Write, then click Try "
+                + "it, choose File › Get Info and give yourself Read & Write, then click Try "
                 + "Again.")
         #expect(problems.toShowInFinder == [Self.library.appending(path: "Old/Locked")])
         #expect(problems.canTryAgain)
@@ -470,7 +470,7 @@ extension LibraryProblemsTests {
             problems.message
                 == "Sam is removed, but Sam's recorded takes of “Harbor Road” couldn't be "
                 + "deleted. Those of every other song are deleted. Click Show in Finder, then "
-                + "for the folder it selects and the “takes” folder it's in, choose File > Get "
+                + "for the folder it selects and the “takes” folder it's in, choose File › Get "
                 + "Info, turn Locked off and give yourself Read & Write. Then click Try Again. "
                 + "Otherwise, PracticeKit tries again the next time it opens.")
         #expect(problems.toShowInFinder == [theirs])

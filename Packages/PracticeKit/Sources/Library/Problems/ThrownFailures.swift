@@ -70,7 +70,7 @@ extension LibraryProblems {
         func advice(for problem: Problem) -> String {
             let them = folders.count > 1 ? "them" : "it"
             return "Check that you can open \(them) in Finder. If Finder can't either, select "
-                + "\(them), choose File > Get Info and give yourself Read & Write, then click "
+                + "\(them), choose File › Get Info and give yourself Read & Write, then click "
                 + "Try Again."
         }
 
@@ -165,7 +165,7 @@ extension LibraryProblems {
             case .foldersLeft(let left):
                 let selects = left.count > 1 ? "each folder it selects" : "the folder it selects"
                 return "Click Show in Finder, then for \(selects) and the “takes” folder it's "
-                    + "in, choose File > Get Info, turn Locked off and give yourself Read & "
+                    + "in, choose File › Get Info, turn Locked off and give yourself Read & "
                     + "Write. Then click Try Again. \(Problem.triedAsItOpens)"
             }
         }
