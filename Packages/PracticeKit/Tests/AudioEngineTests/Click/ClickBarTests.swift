@@ -1,4 +1,5 @@
 import AudioEngine
+import PracticeVocabulary
 import Testing
 
 /// The song's click bar: its beats, where the accent falls, and how a
@@ -29,6 +30,38 @@ struct ClickBarTests {
         // Assert
         #expect(bar.beats == 4)
         #expect(bar.accentPlace == 3)
+    }
+
+    /// The player keeps the bar a change onto a waltz fitted as the
+    /// song's, then plays the song's bar, as read: the same bar.
+    @Test func aWaltzKeptAsTheSongsBarStillGoesBackToTheBarThereWas() {
+        // Arrange: 4 a bar, the accent on the third click, fitted to a
+        // waltz and kept as the song's
+        var bar = ClickBar(beats: 4, accentOffset: 2)
+        bar.follow(from: .asFound, to: .split(into: 3))
+        bar.adopt(bar.kept)
+
+        // Act: the change undone
+        bar.follow(from: .split(into: 3), to: .asFound)
+
+        // Assert
+        #expect(bar.beats == 4)
+        #expect(bar.accentPlace == 3)
+    }
+
+    @Test func aBarAnotherWindowChoseIsPlayedAndStaysOffTheWaltz() {
+        // Arrange: fitted to a waltz
+        var bar = ClickBar(beats: 4)
+        bar.follow(from: .asFound, to: .split(into: 3))
+
+        // Act: 6 chosen in another window, then the change undone
+        bar.adopt(SongBar(beats: 6, accentOffset: 1))
+        let adopted = bar.kept
+        bar.follow(from: .split(into: 3), to: .asFound)
+
+        // Assert
+        #expect(adopted == SongBar(beats: 6, accentOffset: 1))
+        #expect(bar.beats == 6)
     }
 
     @Test func aBarChosenOnTheWaltzStaysWhenTheClickComesOffIt() {

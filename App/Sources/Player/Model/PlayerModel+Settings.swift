@@ -130,7 +130,7 @@ extension PlayerModel {
     /// once: a waltz is a waltz whoever plays it. The library, read again,
     /// gives every window's player the same.
     func keepBar() {
-        let kept = SongBar(beats: bar.beats, accentOffset: bar.accentOffset)
+        let kept = bar.kept
         guard kept != song.facts.bar else { return }
         song = song.setting(\.bar, to: kept)
         let (journal, id) = (journal, song.id)
@@ -142,8 +142,7 @@ extension PlayerModel {
 
     /// The click plays the song's bar, as kept: one another window chose.
     func followBar() {
-        let kept = ClickBar(beats: song.facts.bar.beats, accentOffset: song.facts.bar.accentOffset)
-        if bar != kept { bar = kept }
+        bar.adopt(song.facts.bar)
     }
 }
 

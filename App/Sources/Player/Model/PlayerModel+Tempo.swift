@@ -44,16 +44,18 @@ extension PlayerModel {
     /// The player's tempo changes, saved with `corrector`.
     private func tempoEditor(savingWith corrector: TempoCorrector) -> TempoEditor {
         if let tempoEditor, tempoEditor.corrector === corrector { return tempoEditor }
-        let editor = TempoEditor(corrector: corrector, problems: problems) { [weak self] in
-            self?.show($1, of: $0)
+        let editor = TempoEditor(corrector: corrector, problems: problems) { [weak self] _, tempo in
+            self?.show(tempo)
         }
         tempoEditor = editor
         return editor
     }
 
-    /// Plays `song` with `tempo`, as saved.
-    private func show(_ tempo: SongTempo, of song: Song) {
-        self.song = song.setting(\.tempo, to: tempo)
+    /// Plays the song with `tempo`, as saved. Only the tempo changes: the
+    /// song an undo hands back was taken as the change was made, and its
+    /// bar, kept for everyone since, may be older than what plays.
+    private func show(_ tempo: SongTempo) {
+        song = song.setting(\.tempo, to: tempo)
     }
 }
 
