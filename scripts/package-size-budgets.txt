@@ -27,10 +27,11 @@ App/Sources/Testing 15
 # how each is put right: the banner and a person's, the leaving
 # questions, songs without details, how an alert clears the one it said
 # (AlertDismissal), what failed in a journal that closed
-# (JournalProblems), and a read that waits, unsaid, while the journal
-# updates what it derives (UpdatingReads). Every file tests how a
-# problem is said or put right, mirroring Sources/Library/Problems.
-Packages/PracticeKit/Tests/LibraryTests/Problems 14
+# (JournalProblems), a read that waits, unsaid, while the journal
+# updates what it derives (UpdatingReads), and why a file's write
+# failed (FileWriteFailure). Every file tests how a problem is said or
+# put right, mirroring Sources/Library/Problems.
+Packages/PracticeKit/Tests/LibraryTests/Problems 15
 
 # One suite per part of a report, as the package keeps one per type or
 # behavior: the report made and read back, its file, the days chosen and
