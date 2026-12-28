@@ -67,4 +67,19 @@ struct SongSettingsTests {
         #expect(named == "mix, speed, key setting, Match Your Tuner setting and click")
         #expect(changed.changes(since: kept) == nil)
     }
+
+    /// A song never set up reads with no strips, and plays with all four
+    /// as they start: Slower alone is still "speed".
+    @Test func aFirstChangeOfASongNeverSetUpNamesOnlyIt() {
+        // Arrange
+        let neverSetUp = SongSettings()
+        let slower = SongSettings(
+            mix: MixSettings(), speed: 0.75, keyShift: .none, correctsTuning: true)
+
+        // Act
+        let changed = slower.changes(since: neverSetUp)
+
+        // Assert
+        #expect(changed == "speed")
+    }
 }
