@@ -882,11 +882,14 @@ stretch of it *Count this as practice* and *Start today's session*.
 - Gap click (2 bars on, 1 silent). Speed trainer: +N BPM after M clean runs
   in a row, up to a cap the user sets. It never steps up on its own: after
   each run the person presses Clean or Miss (Return or Delete, or a pedal,
-  as in a session), and a miss holds the tempo. As in a session, a press
-  in the count-in the person's start or a step's begins counts nothing,
-  dropped and silent, none of the run having been played; one in the
-  count-in of a click given back after a sound, or let go as a song
-  pauses, comes after a run, and counts. Click volume.
+  as in a session), and a miss holds the tempo. The trainer's runs are
+  played to the click the person starts, so a press in the count-in of
+  any Start or ⌘K, or of a lead-in, counts nothing, dropped and silent,
+  none of the run having been played; a step up of the tempo doesn't
+  count in again, so the next run's press counts. One in the count-in
+  of a click given back after a sound, or let go as a song pauses,
+  comes after a run, and counts. A press after a rest and a restart is
+  dropped too, as the restart counts in. Click volume.
 - With a song it can follow the song's beat grid (issue #2).
 
 **Saved rigs and songs:** the person's rigs with contents and use counts; per
