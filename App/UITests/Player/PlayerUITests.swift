@@ -274,8 +274,11 @@ final class PlayerUITests: UITestCase {
         XCTAssertTrue(take.appears(within: 10))
     }
 
+    /// A take stopped with Record that can't be saved is said in the
+    /// library's notice, with Try Again saving the same take, as one
+    /// saved as its song is left is: never only a line that loses it.
     @MainActor
-    func testATakeThatCantBeSavedSaysSo() throws {
+    func testATakeThatCantBeSavedIsKeptToTryAgain() throws {
         // Arrange: a song whose takes can't be written
         let app = FixtureLibrary(songs: ["Song Unsaved"]).launch()
         app.outlines["Songs"].staticTexts["Song Unsaved"].click()
@@ -288,13 +291,14 @@ final class PlayerUITests: UITestCase {
         sleep(1)
         app.typeKey("r", modifierFlags: [])
 
-        // Assert
-        let problem = app.staticTexts.matching(
-            NSPredicate(
-                format: "value BEGINSWITH %@ OR label BEGINSWITH %@", "The take couldn't be saved",
-                "The take couldn't be saved")
-        ).firstMatch
-        XCTAssertTrue(problem.appears(within: 10))
+        // Assert: said in the notice, with Try Again. The notice already
+        // says the takes couldn't be read as the song opened, so it is the
+        // take's own sentence that is waited for.
+        let banner = app.descendants(matching: .any)["Library problem"]
+        let notSaved = banner.staticTexts.matching(
+            .text(beginning: "Couldn't save your take recorded along with Song Unsaved"))
+        XCTAssertTrue(notSaved.firstMatch.appears(within: 10))
+        XCTAssertTrue(banner.buttons["Try Again"].exists)
     }
 
     /// A take that can't be saved as its song is left is said in the

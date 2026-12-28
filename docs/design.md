@@ -697,10 +697,17 @@ Two strips stay visible on every screen, and the bar holds the click:
   recorder's: said with their name ("Couldn't save Alex's take recorded
   along with Harbor Road.") once someone else practices, and gone when
   they're removed, never saved for them after. So does a read of their
-  takes that failed. A take that couldn't be saved says why, with what
-  to do: its song's folder gone (put it back), the library's drive
-  disconnected (connect it), the Mac out of space, or a folder that
-  can't be changed (check it with File › Get Info). A take's sound is
+  takes that failed. A take that couldn't be saved, stopped with
+  Record or as its song is left, is said in the library's notice, Try
+  Again saving the same take, with what to do for why: its song's
+  folder gone (put it back), the library's drive disconnected (connect
+  it), the library's drive full, named ("“Backup”, the drive your
+  library is on, is full"), with Open Storage Settings for the Mac's
+  own or "Open “Backup” in Finder" for another, or a folder that can't
+  be changed, named ("Harbor Road's takes folder"), with Show in Finder
+  and the steps the practice history's screen gives: Get Info, click
+  the lock, give yourself Read & Write, Apply to enclosed items. A take
+  that can't be deleted says the same, beside the takes. A take's sound is
   saved, then its row in the practice history, and deleted the same
   way round: a row whose sound has since gone from the song's folder
   is listed as "Recording missing: the take from Dec 28, 2026 at 9:41
@@ -2571,12 +2578,13 @@ suggestion the user takes is recorded.
   felt) each keep their own, so *Try Again* redoes both.
   A failed save says what to do for why it failed (#451), read from
   what the save threw: out of space, "Your Mac is out of space. Free up
-  some space, then click Try Again."; a folder that can't be changed
-  (locked, without permission, or on a read-only drive), to check it
-  with File › Get Info in Finder; and, when why isn't known, both
-  checks, free space and the library's drive. Saves said together that
-  failed for different reasons, and Quit's question, say both checks
-  unless every save failed alike.
+  some space, then click Try Again.", with Open Storage Settings; a
+  folder that can't be changed (locked, without permission, or on a
+  read-only drive), to check it with File › Get Info in Finder; and,
+  when why isn't known, both checks, free space and the library's
+  drive. A take names its folder or its drive (above). Saves said
+  together, and Quit's question, say what each asks when they ask
+  alike, and both checks when they don't.
   However many windows show the notice, VoiceOver says each problem once.
   *Try Again* redoes work for the person it was done for, even after
   the window has moved on to someone else, whose screen it then leaves
