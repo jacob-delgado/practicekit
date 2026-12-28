@@ -1,4 +1,5 @@
 @preconcurrency import AVFoundation
+import PracticeVocabulary
 import Synchronization
 
 /// The guitar played live through a rig: the audio interface's input, the

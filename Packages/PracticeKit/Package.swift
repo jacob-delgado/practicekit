@@ -134,7 +134,7 @@ let package = Package(
         .target(name: "Tabs", dependencies: ["Library", "PracticeVocabulary", "Theory"]),
         .testTarget(
             name: "TabsTests", dependencies: ["Tabs", "Library", "PracticeVocabulary", "Theory"]),
-        .target(name: "Controllers"),
+        .target(name: "Controllers", dependencies: ["PracticeVocabulary"]),
         .testTarget(name: "ControllersTests", dependencies: ["Controllers"]),
         .target(
             name: "Reports", dependencies: ["Journal", "Practice", "PracticeVocabulary", "Theory"]),

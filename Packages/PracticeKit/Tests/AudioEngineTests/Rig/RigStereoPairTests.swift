@@ -1,5 +1,6 @@
 import AVFAudio
 import AudioEngine
+import PracticeVocabulary
 import Testing
 
 /// A stereo pedal or modeler in an interface's inputs 1 and 2, Settings

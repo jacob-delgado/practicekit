@@ -1,4 +1,5 @@
 @preconcurrency import AVFoundation
+import PracticeVocabulary
 
 /// Something that hears the guitar: blocks of mono samples and their rate.
 /// The microphone or audio interface in the app; a synthesized string in

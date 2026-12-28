@@ -12,16 +12,6 @@ public enum InputChannel: Hashable, Sendable {
 
     /// Input 1, a microphone's only input.
     public static let first = InputChannel.single(0)
-
-    /// The inputs read among `count` there are: one, or a pair's two. One
-    /// input past them is read on the last, a negative one or none on the
-    /// first; a pair with one input there is read on it alone.
-    func inputs(among count: Int) -> (first: Int, second: Int?) {
-        switch self {
-        case .single(let index): (min(max(index, 0), max(count - 1, 0)), nil)
-        case .stereoPair: (0, count > 1 ? 1 : nil)
-        }
-    }
 }
 
 extension InputChannel: RawRepresentable {
