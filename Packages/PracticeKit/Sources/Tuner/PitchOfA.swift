@@ -1,8 +1,9 @@
 import Foundation
 
 /// The pitch the tuner gives A above middle C (A4), which sets every
-/// string it tunes and every note it plays: 440 Hz, the standard, unless
-/// the person changes it to match an instrument tuned a little apart.
+/// string it tunes and every note the app plays: 440 Hz, the standard,
+/// unless the person changes it to match an instrument tuned a little
+/// apart. Exported mixes stay at 440 Hz, for other players.
 public struct PitchOfA: Equatable, Sendable {
     /// Its frequency in hertz.
     public let hertz: Double

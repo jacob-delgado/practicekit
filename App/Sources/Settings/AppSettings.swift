@@ -31,7 +31,8 @@ enum AppSettings {
     static let showsLooper = "showsLooper"
     /// Whether the sidebar's Trash section is unfolded.
     static let showsTrash = "showsTrash"
-    /// The pitch of A the tuner tunes to, in hertz (Settings › Advanced).
+    /// The pitch of A the tuner tunes to and every note the app plays
+    /// follows, in hertz (Settings › Advanced).
     static let tuningPitch = "tuningPitch"
     /// The pitches of A offered: 440 Hz, the standard, and a little either
     /// side of it, as bands and recordings tune.
@@ -55,7 +56,8 @@ enum AppSettings {
         InputChannel(index: store.integer(forKey: recordingInput))
     }
     @MainActor static var opensOnTunerAtLaunch: Bool { flag(opensOnTuner) }
-    /// The pitch of A the tuner tunes to: the standard unless changed.
+    /// The pitch of A the tuner tunes to and every note the app plays
+    /// follows: the standard unless changed.
     @MainActor static var tuningPitchOfA: PitchOfA {
         pitchOfA(hertz: store.object(forKey: tuningPitch) as? Double ?? PitchOfA.standard.hertz)
     }
