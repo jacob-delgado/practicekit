@@ -50,7 +50,7 @@ final class TunerModel {
     private let input: TunerInput
     private let tone: ReferenceTone
     /// The reference last plucked, as the input hears it.
-    @ObservationIgnored private var reference = OwnReference()
+    @ObservationIgnored private var reference = OwnReference.notPlucked
     private var quietBlocks = 0
 
     /// A tuner hearing `source` once `mayListen` says so, by default once
@@ -112,11 +112,8 @@ final class TunerModel {
     func pick(_ string: GuitarString) {
         target.choose(.string(string))
         tone.pluck(string.midi, at: pitchOfA)
-        // Through the Mac's microphone from the speakers, the reference
-        // would read as the guitar, in tune.
-        reference =
-            SoundPath.inputHearsTheOutput
-            ? OwnReference(soundingUntil: tone.soundsUntil) : OwnReference()
+        reference = OwnReference(
+            soundingUntil: tone.soundsUntil, inputHearsTheOutput: SoundPath.inputHearsTheOutput)
     }
 
     /// Finds the string played again.

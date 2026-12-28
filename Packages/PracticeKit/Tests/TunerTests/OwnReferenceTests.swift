@@ -10,39 +10,42 @@ struct OwnReferenceTests {
     /// The reference's own A, in tune.
     private static let theReference = TunerReading(hertz: 110)
 
-    @Test func whatTheInputHearsWhileTheReferenceRingsIsNotTheGuitar() {
-        // Arrange
-        let reference = OwnReference(soundingUntil: Self.ringsUntil)
+    @Test(arguments: [
+        (Duration.seconds(-2), true), (.milliseconds(100), true), (.milliseconds(300), false),
+    ])
+    func theReferenceMayBeHeardUntilAQuarterSecondAfterItEnds(
+        sinceItEnded: Duration, heard: Bool
+    ) {
+        // Arrange: the Mac's microphone, the sound out of its speakers
+        let reference = OwnReference(soundingUntil: Self.ringsUntil, inputHearsTheOutput: true)
+        let now = Self.ringsUntil + sinceItEnded
 
         // Act
-        let heard = reference.guitar(in: Self.theReference, at: Self.plucked + .seconds(2))
+        let mayBeTheReference = reference.isHeard(at: now)
+        let guitar = reference.guitar(in: Self.theReference, at: now)
 
         // Assert
-        #expect(heard == nil)
+        #expect(mayBeTheReference == heard)
+        #expect(guitar == (heard ? nil : Self.theReference))
     }
 
-    @Test func theGuitarIsReadOnceTheReferenceHasStopped() {
-        // Arrange
-        let reference = OwnReference(soundingUntil: Self.ringsUntil)
-        let guitar = TunerReading(hertz: 112)
-
-        // Act
-        let heard = reference.guitar(in: guitar, at: Self.ringsUntil + .seconds(1))
-
-        // Assert
-        #expect(heard == guitar)
-    }
-
-    @Test(arguments: [OwnReference(), OwnReference(soundingUntil: nil)])
+    @Test(arguments: [
+        OwnReference.notPlucked,
+        OwnReference(soundingUntil: nil, inputHearsTheOutput: true),
+        OwnReference(soundingUntil: ringsUntil, inputHearsTheOutput: false),
+    ])
     func aReferenceTheInputCantHearLeavesTheGuitarRead(reference: OwnReference) {
-        // Arrange: headphones on, or the guitar in an interface's input
+        // Arrange: none plucked, one that didn't sound, or one out of
+        // headphones, or with the guitar in an interface's input
         let guitar = TunerReading(hertz: 112)
+        let now = Self.plucked + .seconds(2)
 
         // Act
-        let heard = reference.guitar(in: guitar, at: Self.plucked + .seconds(2))
+        let heard = reference.guitar(in: guitar, at: now)
 
         // Assert
         #expect(heard == guitar)
+        #expect(!reference.isHeard(at: now))
     }
 
     @Test func theTunerTheAppOpensOnDoesntCountTheReferenceAsTheGuitarTuned() {
@@ -50,7 +53,7 @@ struct OwnReferenceTests {
         // and heard in tune through the microphone
         var tuning = LaunchTuning()
         tuning.hear(TunerReading(hertz: 112))
-        let reference = OwnReference(soundingUntil: Self.ringsUntil)
+        let reference = OwnReference(soundingUntil: Self.ringsUntil, inputHearsTheOutput: true)
         tuning.hear(reference.guitar(in: Self.theReference, at: Self.plucked + .seconds(1)))
 
         // Act: left for Today
