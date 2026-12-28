@@ -2,7 +2,8 @@ import XCTest
 
 /// What each person keeps of a song as their own, and what is the song's,
 /// the same for everyone: their setup in the player and the click's bar,
-/// and the rig each section plays. Choosing someone else shows theirs.
+/// the rig each section plays and the part of the tab shown. Choosing
+/// someone else shows theirs.
 final class PersonSetupUITests: UITestCase {
     /// Each person plays a song as they set it up, kept in the journal:
     /// Alex's speed and click aren't Sam's, and come back as Alex left
@@ -105,6 +106,57 @@ final class PersonSetupUITests: UITestCase {
         // Assert: the chorus on Alex's Rig B
         waitUntil(menu, reads: "Who's practicing: Alex")
         XCTAssertTrue(onRigB.appears(within: 10), "Alex's rig kept")
+    }
+
+    /// The part of a song's tab each person shows is theirs: Alex's Lead
+    /// isn't Sam's, who sees the first part, Rhythm, and is Alex's again
+    /// once Alex is chosen again. `TabPartTests` pins the journal's rule.
+    ///
+    /// The only check of the player's glue into the journal's tab part
+    /// (`TabLane.read`, `choosePart`).
+    @MainActor
+    func testEachPersonShowsTheirOwnPartOfASongsTab() throws {
+        // Arrange: Alex shows the tab's Lead part
+        let app = FixtureLibrary(songs: ["Song Tabbed"], people: ["Sam", "Alex"]).launch()
+        let menu = personMenu(in: app)
+        waitUntil(menu, reads: "Who's practicing: Alex")
+        app.outlines["Songs"].staticTexts["Song Tabbed"].click()
+        let (rhythm, lead) = (app.radioButtons["Rhythm"], app.radioButtons["Lead"])
+        Self.showTab(in: app)
+        XCTAssertTrue(lead.appears(within: 10), "the tab's parts shown")
+        lead.click()
+        XCTAssertTrue(lead.satisfies(within: 5) { $0.isSelected }, "Alex's Lead chosen")
+
+        // Act: Sam chosen
+        menu.click()
+        app.popovers.buttons["Sam"].click()
+
+        // Assert: Sam's tab shows its first part
+        waitUntil(menu, reads: "Who's practicing: Sam")
+        Self.showTab(in: app)
+        XCTAssertTrue(rhythm.appears(within: 10), "Sam's tab shown")
+        XCTAssertTrue(rhythm.isSelected, "Alex's part isn't Sam's")
+
+        // Act: Alex chosen again
+        menu.click()
+        app.popovers.buttons["Alex"].click()
+
+        // Assert: Alex's Lead kept
+        waitUntil(menu, reads: "Who's practicing: Alex")
+        Self.showTab(in: app)
+        XCTAssertTrue(lead.appears(within: 10), "Alex's tab shown")
+        XCTAssertTrue(lead.satisfies(within: 5) { $0.isSelected }, "Alex's part kept")
+    }
+
+    /// Shows the tab of the song the player has loaded, as View › Show Tab
+    /// does: a player made for someone chosen starts with it hidden.
+    @MainActor
+    private static func showTab(
+        in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line
+    ) {
+        XCTAssertTrue(
+            app.buttons["Play"].appears(within: 10), "the song loaded", file: file, line: line)
+        app.typeKey("t", modifierFlags: [.command, .control])
     }
 
     /// Whether `element`'s value says `words`.

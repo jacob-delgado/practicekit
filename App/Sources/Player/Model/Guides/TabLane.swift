@@ -8,8 +8,8 @@ import Tabs
 /// The song's tab, as the player shows it: imported from a Guitar Pro 7/8
 /// or MusicXML file kept beside the song, one part of it, laid over the
 /// song from where bar 1 starts. The journal keeps which tab is the
-/// song's and where it lies, for everyone; the part chosen is kept beside
-/// the song.
+/// song's and where it lies, for everyone, and the part each person
+/// shows in their setup of the song.
 @MainActor
 @Observable
 final class TabLane {
@@ -21,9 +21,8 @@ final class TabLane {
     private let name: String
     /// The song's tab, as the journal keeps it; nil with none.
     private(set) var adopted: AdoptedTab?
-    /// The part chosen, kept beside the song, for the tab it was chosen
-    /// from.
-    private var chosen: ChosenTabPart?
+    /// The part the person chose, for the tab it was chosen from.
+    private var chosen: ChosenPart?
     /// The file's parts.
     private(set) var parts: [Tab] = []
     /// The part chosen, laid over the song.
@@ -49,37 +48,45 @@ final class TabLane {
     @ObservationIgnored let undo = UndoOffers()
     @ObservationIgnored private let journal: Journal
     @ObservationIgnored private let problems: LibraryProblems
-    /// The player's reads of the song's files: a part chosen in a file it
-    /// couldn't read is never saved over it.
-    @ObservationIgnored private let reads: SongFileReads
+    /// The person practicing, whose part this is; nil while nobody is,
+    /// when a part chosen shows for this visit only.
+    @ObservationIgnored private let person: Person?
+    /// Where the person's reads and saves that fail are said.
+    @ObservationIgnored private let practicing: LibraryProblems.Owner?
     /// The song's beats in seconds, which the tab follows.
     var beats: [Double] = [] {
         didSet { place() }
     }
 
-    init(song: Song, journal: Journal, problems: LibraryProblems, reads: SongFileReads) {
+    /// The tab of `song` the journal keeps, saying in `problems` what
+    /// fails, and the part of it `person` shows, their failures said as
+    /// `practicing`'s.
+    init(
+        song: Song, journal: Journal, problems: LibraryProblems, person: Person?,
+        practicing: LibraryProblems.Owner?
+    ) {
         folder = song.folder
         self.song = song.id
         name = song.name
         adopted = song.facts.tab
         self.journal = journal
         self.problems = problems
-        self.reads = reads
+        self.person = person
+        self.practicing = practicing
     }
 
-    /// Reads the tab's file and the part chosen of it, kept beside the
-    /// song.
-    func read() throws(SongFile.Failure) {
+    /// Reads the tab's file and the part of it the person chose.
+    func read() {
         readParts()
-        defer { place() }
-        chosen = try ChosenTabPart.load(from: folder)
+        readPart()
+        place()
     }
 
     /// The part shown, by its position: the one chosen of this tab, else
     /// the first.
     var part: Int {
-        guard let adopted, let chosen else { return 0 }
-        return chosen.part(of: adopted.id)
+        guard let adopted, let chosen, chosen.tabID == adopted.id else { return 0 }
+        return chosen.part
     }
 
     /// The part shown.
@@ -125,17 +132,31 @@ final class TabLane {
         }
     }
 
-    /// Shows part `index` of the file, and keeps the choice beside the
-    /// song; not over a choice that couldn't be read, which is said.
+    /// Shows part `index` of the file, and keeps it as the part the
+    /// person shows of this tab.
     func choosePart(_ index: Int) {
-        let file = ChosenTabPart.url(in: folder)
-        guard let adopted, parts.indices.contains(index), reads.allowsChange(to: file, .isNotMade)
-        else { return }
-        let choice = ChosenTabPart(index, of: adopted.id)
-        chosen = choice
+        guard let adopted, parts.indices.contains(index) else { return }
+        chosen = ChosenPart(tabID: adopted.id, part: index)
         place()
-        reads.save("tab part", ofSong: name, file: file) { [folder] in
-            try choice.save(to: folder)
+        guard let person else { return }
+        let (journal, song) = (journal, song)
+        problems.owned(by: practicing).attempt(.notSaved("\(name)'s tab part")) {
+            try journal.setTabPart(index, ofTab: adopted.id, of: song, for: person)
+        }
+    }
+
+    /// Reads the part of the song's tab the person shows: the first, while
+    /// nobody practices.
+    private func readPart() {
+        guard let person, let adopted else {
+            chosen = nil
+            return
+        }
+        let (journal, song, owned) = (journal, song, problems.owned(by: practicing))
+        owned.attempt(.notRead("\(name)'s tab part")) { [weak self] in
+            let part = try journal.tabPart(of: song, for: person)
+            self?.chosen = ChosenPart(tabID: adopted.id, part: part)
+            self?.place()
         }
     }
 
@@ -266,4 +287,11 @@ final class TabLane {
         case .tooLarge: "That file holds far more than a song's tab."
         }
     }
+}
+
+/// A part chosen of a tab, by its position in the file, with the tab it
+/// was chosen from: a tab adopted since shows its first.
+private struct ChosenPart: Equatable {
+    let tabID: UUID
+    let part: Int
 }
