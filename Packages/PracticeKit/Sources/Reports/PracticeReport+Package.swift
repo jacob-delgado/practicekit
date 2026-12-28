@@ -150,21 +150,33 @@ extension PracticeReport {
         /// kind this version has no name for.
         case newer(Kind?)
 
-        /// What the person opening it is told, with what to do next: an
-        /// older report opens once its person updates and shares it again;
-        /// an older reply comes again once its reviewer updates and replies
-        /// to a new report, as theirs can't open the old one either; a
-        /// newer file, once this PracticeKit is updated, by Check for
-        /// Updates where the app offers it, as the journal screen says.
+        /// What the person opening it is told, with what to do next. An
+        /// older report's practice can't be shared again, as updating
+        /// starts its person's practice history afresh: a new report holds
+        /// what they practice from then on. None of an older reply's
+        /// comments, goals or marks arrive: its reviewer updates and
+        /// replies to a new report, as theirs can't open the old one
+        /// either, and is asked for what is still needed. A newer file
+        /// opens once this PracticeKit is updated, by Check for Updates
+        /// where the app offers it, as the journal screen says. An empty
+        /// name is said as who sent or wrote it.
         public func sentence(canCheckForUpdates: Bool) -> String {
             switch self {
             case .older(let personName):
-                "This report is from an older version of PracticeKit, which this one can't "
-                    + "read. Ask \(personName) to update PracticeKit, then share the report again."
+                "This report was made by an earlier PracticeKit, which this one can't read, and "
+                    + "the practice in it can't be shared again. "
+                    + (personName.isEmpty
+                        ? "Ask the person who sent it to update PracticeKit and share a new "
+                            + "report: it holds what they practice from the update on."
+                        : "Ask \(personName) to update PracticeKit and share a new report: it "
+                            + "holds what \(personName) practices from the update on.")
             case .olderReply(let reviewer):
-                "This reply is from an older version of PracticeKit, which this one can't "
-                    + "read. Ask \(reviewer) to update PracticeKit, then share a new report for "
-                    + "them to reply to."
+                (reviewer.isEmpty ? "This reply" : "This reply from \(reviewer)")
+                    + " was made by an earlier PracticeKit, which this one can't read, so none of "
+                    + "its comments, goals or marks are here. Ask "
+                    + (reviewer.isEmpty ? "the person who wrote it" : reviewer)
+                    + " to update PracticeKit, then share a new report for them to reply to, and "
+                    + "ask for anything from this reply you still need."
             case .newer(let kind):
                 "This \(Self.name(of: kind)) is from a newer version of PracticeKit. "
                     + (canCheckForUpdates
