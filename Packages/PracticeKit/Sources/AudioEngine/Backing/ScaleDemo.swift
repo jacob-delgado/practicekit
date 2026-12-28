@@ -28,7 +28,7 @@ public enum ScaleDemo {
         for (index, note) in played.enumerated() {
             guard let note else { continue }
             Synth.add(
-                Synth.pluck(
+                PluckedString.samples(
                     hertz: pitchOfA.hertz(ofMIDI: note), sampleRate: sampleRate,
                     frames: beat * 3 / 2,
                     seed: index),

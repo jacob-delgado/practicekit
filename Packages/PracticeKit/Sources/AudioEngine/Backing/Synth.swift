@@ -1,5 +1,4 @@
 import Foundation
-import Tuner
 
 /// The sounds backing loops are made of, synthesized so no recorded audio
 /// is needed, and mixed into one buffer so they keep time sample for sample.
@@ -15,12 +14,6 @@ enum Synth {
     static func limited(_ mix: [Float]) -> [Float] {
         let peak = mix.map(abs).max() ?? 0
         return peak > 0.9 ? mix.map { $0 * 0.9 / peak } : mix
-    }
-
-    /// A plucked string (``PluckedString``), its noise seeded so a loop
-    /// sounds the same each time it is made.
-    static func pluck(hertz: Double, sampleRate: Double, frames: Int, seed: Int) -> [Float] {
-        PluckedString.samples(hertz: hertz, sampleRate: sampleRate, frames: frames, seed: seed)
     }
 
     /// 20 ms of a sine dying away: higher on the bar's first beat.

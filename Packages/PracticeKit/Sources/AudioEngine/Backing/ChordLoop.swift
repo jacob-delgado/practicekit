@@ -64,7 +64,7 @@ public enum ChordLoop {
             for bar in 0..<chord.bars {
                 let downbeat = start + bar * 4
                 Synth.add(
-                    Synth.pluck(
+                    PluckedString.samples(
                         hertz: pitchOfA.hertz(ofMIDI: chord.bassMIDI), sampleRate: sampleRate,
                         frames: beat * 4,
                         seed: downbeat),
@@ -91,7 +91,7 @@ public enum ChordLoop {
         var mix = [Float](repeating: 0, count: frames)
         for (index, tone) in hertz.enumerated() {
             Synth.add(
-                Synth.pluck(
+                PluckedString.samples(
                     hertz: tone, sampleRate: sampleRate,
                     frames: frames - index * spread,
                     seed: seed * 8 + index),
