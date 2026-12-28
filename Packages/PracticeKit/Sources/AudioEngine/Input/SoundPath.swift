@@ -1,4 +1,3 @@
-@preconcurrency import AVFoundation
 import CoreAudio
 
 /// Whether what the app plays reaches the input chosen in System
@@ -15,8 +14,7 @@ public enum SoundPath {
 
     /// Whether the input chosen is the Mac's own microphone.
     static var inputIsBuiltIn: Bool {
-        AVCaptureDevice.default(for: .audio)?.transportType
-            == Int32(kAudioDeviceTransportTypeBuiltIn)
+        SoundDevice.defaultInput?.transport == kAudioDeviceTransportTypeBuiltIn
     }
 
     /// Whether the sound comes out of headphones: the Mac's own jack with
@@ -24,19 +22,13 @@ public enum SoundPath {
     /// doesn't tell a Bluetooth speaker from them. Anything Core Audio
     /// won't say is taken for speakers.
     static var outputIsHeadphones: Bool {
-        let system = AudioObjectID(kAudioObjectSystemObject)
-        guard
-            let output = read(
-                kAudioHardwarePropertyDefaultOutputDevice, of: system, as: AudioObjectID(0)),
-            let transport = read(kAudioDevicePropertyTransportType, of: output, as: UInt32(0))
+        guard let output = SoundDevice.defaultOutput, let transport = output.transport
         else { return false }
         switch transport {
         case kAudioDeviceTransportTypeBluetooth, kAudioDeviceTransportTypeBluetoothLE:
             return true
         case kAudioDeviceTransportTypeBuiltIn:
-            return read(
-                kAudioDevicePropertyDataSource, of: output, as: UInt32(0),
-                scope: kAudioObjectPropertyScopeOutput) == headphonesSource
+            return output.outputSource == headphonesSource
         default:
             return false
         }
@@ -44,18 +36,4 @@ public enum SoundPath {
 
     /// The built-in output's source with headphones in its jack, 'hdpn'.
     private static let headphonesSource: UInt32 = 0x6864_706E
-
-    /// `object`'s property `selector`, a `T` such as `initial`; nil when
-    /// Core Audio won't say.
-    private static func read<T: BitwiseCopyable>(
-        _ selector: AudioObjectPropertySelector, of object: AudioObjectID, as initial: T,
-        scope: AudioObjectPropertyScope = kAudioObjectPropertyScopeGlobal
-    ) -> T? {
-        var address = AudioObjectPropertyAddress(
-            mSelector: selector, mScope: scope, mElement: kAudioObjectPropertyElementMain)
-        var value = initial
-        var size = UInt32(MemoryLayout<T>.size)
-        let status = AudioObjectGetPropertyData(object, &address, 0, nil, &size, &value)
-        return status == noErr ? value : nil
-    }
 }

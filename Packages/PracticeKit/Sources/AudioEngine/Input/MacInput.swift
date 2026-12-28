@@ -67,6 +67,7 @@ public final class MacInput {
     }
 
     private static func readMac() -> Reading {
-        Reading(name: LiveInput.chosenName, inputCount: LiveInput.chosenInputCount)
+        let input = SoundDevice.defaultInput
+        return Reading(name: input?.name, inputCount: input?.inputCount)
     }
 }

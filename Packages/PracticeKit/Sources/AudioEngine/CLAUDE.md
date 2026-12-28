@@ -99,7 +99,10 @@ applies.
   to tell while its engine isn't running, and for `MacInput`, the
   app's one reading of the input's name and inputs, to read them again,
   so a Tuner or Play open offers an interface's inputs as it is
-  plugged in (`MacInputTests`). An output-only engine stops
+  plugged in (`MacInputTests`). It reads them from Core Audio too
+  (`SoundDevice`), the source that told of the change: AVFoundation's
+  capture devices follow in their own time, and may not list one just
+  plugged in yet. An output-only engine stops
   the same way, but only these two listen: the song's, the metronome's,
   the backing loop's and the reference tone's hear no change, so one
   that plays on says it plays while nothing is heard (#532). A new
