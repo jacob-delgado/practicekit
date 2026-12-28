@@ -32,6 +32,12 @@ struct StartedFreshAlert: ViewModifier {
     }
 }
 
+/// A paragraph of what started again: words, or steps taken in turn.
+enum AccountParagraph: Hashable {
+    case words(String)
+    case steps([String])
+}
+
 extension StartedFreshNotices.Notice {
     /// What happened, as the notice's title, said as a sentence and as
     /// the change it is, not a fault: a new history, after a change of
@@ -71,40 +77,67 @@ extension StartedFreshNotices.Notice {
 
     /// All that started again, where it stays, how to listen to the takes
     /// recorded before, and what to do: true of what this version keeps
-    /// where. A new journal holds one person, named for the Mac's user
-    /// (`PeopleModel.load`), with an ID of their own, so takes kept in
-    /// each song's folder by an earlier person's ID
+    /// where, in short paragraphs, the listening as numbered steps, each
+    /// folder between the library's and a take named, as Show in Finder
+    /// opens the library's folder itself. A new journal holds one person,
+    /// named for the Mac's user (`PeopleModel.load`), with an ID of their
+    /// own, so takes kept in each song's folder by an earlier person's ID
     /// (`TakeFiles.folder(recordedBy:in:)`) are listed for no one; the
     /// rest, setlists and what was set of each song included, were the
     /// earlier journal's. A change of shape sets the journal aside in the
     /// app's own folder on this Mac; a library's own journal stays in the
     /// library's folder, wherever that is, and says nothing of this
-    /// version's history.
-    var account: String {
+    /// version's history. The ways to list songs again and to import them
+    /// are the File menu's, as the page is read later, in a window of its
+    /// own, once the main window's notice may be gone.
+    var account: [AccountParagraph] {
         switch self {
         case .newShape:
-            "This version keeps practice in a new way, so PracticeKit started a new practice "
-                + "history. Everything starts again: the people who practice here, with their "
-                + "streaks, goals, progress and takes; your setlists; each song's sections, "
-                + "chords, lyrics, key, tempo, tuning and capo; and each person's setup of it: "
-                + "\(Self.setup). Your earlier history is kept, set aside on this Mac. Your "
-                + "earlier takes stay in your library's folder: click Show in Finder, open "
-                + "Songs, then a song's folder, named by a number rather than its title, then "
-                + "takes and the folder in it. Select a take and press Space to listen. Click "
-                + "Add Again at the bottom of the window to list your songs. Anyone else who "
-                + "practices here can be added again: click the name at the top of the sidebar, "
-                + "then Add a Person."
+            [
+                .words(
+                    "This version keeps practice in a new way, so PracticeKit started a new "
+                        + "practice history. Everything starts again: the people who practice "
+                        + "here, with their streaks, goals, progress and takes; your setlists; "
+                        + "each song's sections, chords, lyrics, key, tempo, tuning and capo; and "
+                        + "each person's setup of it: \(Self.setup)."),
+                .words(
+                    "Your earlier history is kept, set aside on this Mac. Your earlier takes stay "
+                        + "in your library's folder. To listen to one:"),
+                .steps([
+                    "Click Show in Finder below.",
+                    "Open Songs, then a song's folder, named by a long code rather than its title.",
+                    "Open takes, then a folder in it: there's one for each person who recorded.",
+                    "Select a take and press Space.",
+                ]),
+                .words("To list your songs, choose File › Add Songs Again in the main window."),
+                .words(
+                    "Anyone else who practices here can be added again: click the name at the "
+                        + "top of the sidebar, then Add a Person."),
+            ]
         case .keptInLibrary:
-            "This library holds a practice history from an earlier PracticeKit, which this "
-                + "version can't read: the people who practiced with it, their streaks, goals, "
-                + "progress and recorded takes, its setlists, its songs' sections, chords, "
-                + "lyrics, key, tempo, tuning and capo, and how each song was set up: "
-                + "\(Self.setup). That history and its takes stay in this library's folder. To "
-                + "listen to a take, click Show in Finder, open a song's folder, then takes and "
-                + "the folder in it, select a take and press Space. To practice its songs, "
-                + "import their original song files: click Import Songs. Anyone who practiced "
-                + "with it can be added, if they aren't already: click the name at the top of "
-                + "the sidebar, then Add a Person."
+            [
+                .words(
+                    "This library holds a practice history from an earlier PracticeKit, which "
+                        + "this version can't read: the people who practiced with it, their "
+                        + "streaks, goals, progress and recorded takes, its setlists, its songs' "
+                        + "sections, chords, lyrics, key, tempo, tuning and capo, and how each "
+                        + "song was set up: \(Self.setup)."),
+                .words(
+                    "That history and its takes stay in this library's folder. To listen to a "
+                        + "take:"),
+                .steps([
+                    "Click Show in Finder below.",
+                    "Open a song's folder, named by its title.",
+                    "Open takes, then a folder in it: there's one for each person who recorded.",
+                    "Select a take and press Space.",
+                ]),
+                .words(
+                    "To practice its songs, import their original song files: choose File › "
+                        + "Import Songs in the main window."),
+                .words(
+                    "Anyone who practiced with it can be added, if they aren't already: click "
+                        + "the name at the top of the sidebar, then Add a Person."),
+            ]
         }
     }
 
