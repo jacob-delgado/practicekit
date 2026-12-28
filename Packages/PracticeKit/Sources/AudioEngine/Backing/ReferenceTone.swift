@@ -13,7 +13,7 @@ public final class ReferenceTone {
     private let format: AVAudioFormat?
     private let isSilent: Bool
     /// Until when the latest sound plays, if it does, out of the device
-    /// too: its output's latency counts, AirPlay's two seconds and more.
+    /// too: its output's latency counts, which over AirPlay can be seconds.
     /// Nil once it was stopped, or with none heard, the tone silent or the
     /// engine refusing it.
     public private(set) var soundsUntil: ContinuousClock.Instant?
