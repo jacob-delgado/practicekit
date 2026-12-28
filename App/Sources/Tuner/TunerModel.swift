@@ -107,8 +107,11 @@ final class TunerModel {
         let detector = Detector()
         do {
             try await input.start { [weak self] samples, rate in
+                // Stamped as heard, not as the main actor gets to it: a
+                // block heard while the reference rang stays masked.
+                let heardAt = ContinuousClock.now
                 let pitch = detector.add(samples, rate: rate)
-                Task { @MainActor [weak self] in self?.show(pitch) }
+                Task { @MainActor [weak self] in self?.show(pitch, heardAt: heardAt) }
             }
         } catch {
             Mistake.report("The tuner's start, still going on, was refused its answer: \(error)")
@@ -172,14 +175,14 @@ final class TunerModel {
         launchTunedAt = launch.tunedAt
     }
 
-    /// Shows the pitch the input heard, `hertz`, or that it heard none:
-    /// none, too, while what it heard may be the tuner's own reference.
-    private func show(_ hertz: Double?) {
-        let now = ContinuousClock.now
-        let waits = reference.waitedOut(at: now, measuringFrom: target.choice)
+    /// Shows the pitch the input heard at `heardAt`, `hertz`, or that it
+    /// heard none: none, too, while what it heard may be the tuner's own
+    /// reference.
+    private func show(_ hertz: Double?, heardAt: ContinuousClock.Instant) {
+        let waits = reference.waitedOut(at: heardAt, measuringFrom: target.choice)
         if waits != waitsOutItsReference { waitsOutItsReference = waits }
         let reading = reference.guitar(
-            in: hertz.map { target.reading(hertz: $0, pitchOfA: pitchOfA) }, at: now)
+            in: hertz.map { target.reading(hertz: $0, pitchOfA: pitchOfA) }, at: heardAt)
         quietBlocks = reading == nil ? quietBlocks + 1 : 0
         // Keep the last note on screen through a short gap; clear it after
         // about a second of silence.
