@@ -125,6 +125,21 @@ public final class PracticeSession {
     /// page's days, the streak and the week's marks, the blocks, the
     /// first day practiced or a report's days.
     public var countsAsPractice: Bool { (practicedSeconds ?? 0) > 0 }
+
+    /// Whether it ended early as the app kept it, so its practiced time
+    /// holds its pauses: by Stop, or as the app ended it (a Quit, its
+    /// window closing, its person removed), each of which leaves the step
+    /// on as it ends. Not one the app crashed or was forced to quit in,
+    /// ended at the next launch, whose pauses weren't kept and whose step
+    /// on was never left (``SessionStep/timeTaken`` unknown), though a
+    /// step left just before may end as it does.
+    var wasStoppedOrQuit: Bool {
+        switch ending {
+        case .stopped: true
+        case .interrupted: !orderedSteps.contains { $0.timeTaken == .unknown }
+        case .finished, nil: false
+        }
+    }
 }
 
 /// One step of a session and what happened in it: the step of the method
@@ -205,10 +220,11 @@ extension SessionStep {
         return .atMost(secondsSpent)
     }
 
-    /// Whether its session was stopped on it, by Stop or a Quit, which
-    /// leave the step as the session ends, unpaced.
-    var wasCutShortByAStop: Bool {
-        guard session.ending == .stopped, actualSeconds == nil, startedAt != nil else {
+    /// Whether its session was stopped or quit on it (``PracticeSession/
+    /// wasStoppedOrQuit``), which leaves the step as the session ends,
+    /// unpaced.
+    var wasCutShortByAStopOrQuit: Bool {
+        guard session.wasStoppedOrQuit, actualSeconds == nil, startedAt != nil else {
             return false
         }
         return (endedAt ?? session.endedAt) == session.endedAt
