@@ -193,6 +193,39 @@ struct SongSetupTests {
         #expect(try journal.rowCounts()["SongSetup"] == 0)
     }
 
+    /// A setup kept before their removal began is theirs as it was: the
+    /// refusal holds for a row there already.
+    @Test func aSetupKeptForSomeoneBeingRemovedIsNotChanged() throws {
+        // Arrange
+        let journal = try Journal.inMemory(knowing: songA)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        try journal.addPerson(named: "Alex", role: .student)
+        try journal.setSongSettings(Self.practiceSetup, of: songA, for: sam, at: Self.monday)
+        try journal.beginRemoving(sam)
+
+        // Act & Assert
+        #expect(throws: Journal.Failure.personBeingRemoved) {
+            try journal.setSongSettings(SongSettings(), of: songA, for: sam, at: Self.monday + 60)
+        }
+        #expect(try journal.songSettings(of: songA, for: sam) == Self.practiceSetup)
+    }
+
+    /// A song in the Trash is no song to set up, though a setup of it
+    /// was kept before it went.
+    @Test func aSetupKeptOfASongInTheTrashIsNotChanged() throws {
+        // Arrange
+        let journal = try Journal.inMemory(knowing: songA)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        try journal.setSongSettings(Self.practiceSetup, of: songA, for: sam, at: Self.monday)
+        try journal.moveToTrash(songA, to: URL(filePath: "/Trash/Song A"))
+
+        // Act & Assert
+        #expect(throws: Journal.Failure.songUnknown) {
+            try journal.setSongSettings(SongSettings(), of: songA, for: sam, at: Self.monday + 60)
+        }
+        #expect(try journal.songSettings(of: songA, for: sam) == Self.practiceSetup)
+    }
+
     @Test func aRemovalTakesThePersonsSetupsAndLeavesTheOthers() async throws {
         // Arrange
         let journal = try Journal.inMemory(knowing: songA)

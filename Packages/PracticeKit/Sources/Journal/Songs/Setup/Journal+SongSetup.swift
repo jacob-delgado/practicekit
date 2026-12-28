@@ -49,10 +49,15 @@ extension Journal {
     }
 
     /// `person`'s setup of `song`, found or made: the one way a setup is
-    /// inserted. Called inside a write.
+    /// inserted, and the one way a write reaches one. Called inside a
+    /// write. Throws ``Failure/songUnknown`` for a song not ready, and
+    /// ``Failure/personBeingRemoved`` for someone being removed, whether
+    /// or not they have a setup of it.
     func setup(of song: SongID, for person: Person) throws -> SongSetup {
+        let record = try record(of: song)
+        try refuseChanges(of: person)
         if let setup = try existingSetup(of: song, for: person) { return setup }
-        let setup = SongSetup(person: person, song: try record(of: song))
+        let setup = SongSetup(person: person, song: record)
         context.insert(setup)
         return setup
     }

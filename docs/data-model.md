@@ -129,7 +129,8 @@ link.
 Removing a person is two steps. `beginRemoving(_:)` writes a
 `RemovedPerson`, and from that save on they are left out of `people()`
 and a write that adds a row of theirs is refused
-(`Failure.personBeingRemoved`). `continueRemoval()` then deletes their
+(`Failure.personBeingRemoved`), as is one that changes their setup of a
+song or a take of theirs. `continueRemoval()` then deletes their
 rows link by link in `oneWayLinks`' order, one `delete(model:where:)` for
 a kind, saved on its own, yielding between statements so no other write
 waits long: sessions a quarter at a time, goals, play time and quiz days
