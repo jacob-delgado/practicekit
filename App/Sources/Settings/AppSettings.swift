@@ -1,6 +1,7 @@
 import AppKit
 import AudioEngine
 import Practice
+import PracticeVocabulary
 import Tuner
 
 /// The app's own settings. Settings that are not per person live in

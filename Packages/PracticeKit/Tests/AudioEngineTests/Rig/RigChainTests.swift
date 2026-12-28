@@ -2,6 +2,7 @@
 import Accelerate
 import AudioEngine
 import Foundation
+import PracticeVocabulary
 import Testing
 
 @MainActor

@@ -1,5 +1,6 @@
 import AVFAudio
 import AudioEngine
+import PracticeVocabulary
 import Testing
 
 /// The looper in the rig, driven through its own render and capture

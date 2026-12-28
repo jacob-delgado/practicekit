@@ -1,5 +1,6 @@
 import CoreMIDI
 import Foundation
+import PracticeVocabulary
 import Synchronization
 
 /// Listens to every connected MIDI source (pedals, controllers) and hands

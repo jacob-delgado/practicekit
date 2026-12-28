@@ -3,6 +3,7 @@ import Controllers
 import Foundation
 import Journal
 import Observation
+import PracticeVocabulary
 
 /// Pedals and controllers for the whole app: which press does what, for
 /// each person (kept in the defaults it is handed: the app's settings, or

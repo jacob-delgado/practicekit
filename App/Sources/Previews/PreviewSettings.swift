@@ -1,5 +1,5 @@
-import Controllers
 import Foundation
+import PracticeVocabulary
 
 extension UserDefaults {
     /// Settings for previews, emptied the first time a preview uses them

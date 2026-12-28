@@ -14,7 +14,7 @@ are added as features land:
 
 | Module | Responsibility | Status |
 | --- | --- | --- |
-| `PracticeVocabulary` | the words the journal stores and every module shares: a step's kind, what a step or goal works on, a quiz question's outcome, a quiz topic, rank and standing with its rating step, the day a row counts for, the stems and their fader strips, a song's own click, and a song's facts with its tempo and key; it depends only on Theory | started |
+| `PracticeVocabulary` | the words the journal stores and every module shares: a step's kind, what a step or goal works on, a quiz question's outcome, a quiz topic, rank and standing with its rating step, the day a row counts for, the stems and their fader strips, a song's own click, a song's facts with its tempo and key, and a person's gear: a rig, what each pedal does and the guitar's input; it depends only on Theory | started |
 | `Audio` | shared audio values (`AudioSamples`, `Semitones`, `Decibels`), a sound file playing, and sounds played in turn | started |
 | `Library` | where the song library lives and what is in it, and what failed in it and whose it is (`Problems/`: `LibraryProblems`, `PersonProblems`) | started |
 | `Analysis` | tempo, tuning, loudness, waveform peaks (Accelerate) | started |
@@ -30,7 +30,7 @@ are added as features land:
 | `Theory` | notes, scales and where they fall on the neck (positions open and 1–5), and the flash cards and Theory page they make | started |
 | `Quiz` | the Daily Quiz: questions generated from music theory and the chord database, the planner, ratings and scoring, and a day's run and results | started |
 | `Tabs` | tabs read from Guitar Pro 7 and 8 and MusicXML, lined up with the song | started |
-| `Controllers` | MIDI pedals and controllers: presses, the actions they trigger, listening with CoreMIDI | started |
+| `Controllers` | MIDI pedals and controllers: listening with CoreMIDI for their presses, which PracticeVocabulary's `ControllerMap` turns into actions | started |
 | `Reports` | practice reports and replies as `.practicekit` packages, and taking a reply in | started |
 | `Coaching` | the coach's lines and verdicts that read the journal's record: how a run was played, as the journal keeps it and as the coach words it (`HowPlayed`); a song's practice before the session (`SongPracticed`) and the tempo its cold run asks for; how the first run is said (`FirstRunSaid`); which day a cold run can be, and why it counts (`ColdRunDay`); what a clean one did toward playing the song alone (`ColdRunMilestone`), and a missed one (`ColdRunMissed`); where a step's pass held (`StepPass`); next time's tempo (`TempoForNextTime`); a song's momentum from its recent sessions (`SongMomentum(recent:…)`); what Progress shows of a range's sessions (`RangeFigures`) and the spans getting better compares (`GettingBetterSpans`); and the practice a goal is measured by (`Journal.practice(of:from:asOf:calendar:)`). It exists because Practice doesn't import Journal (SwiftData): a coach rule that reads the journal's types goes here, one over Practice's own types (`ColdRunPrompt`, `RepCoach`) stays in Practice | started |
 | `SongTempo` | a song's tempo confirmed or corrected in one write, its runs and goals read anew as shares of full speed, and undone | started |

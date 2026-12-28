@@ -1,7 +1,7 @@
 import AudioEngine
-import Controllers
 import Library
 import Practice
+import PracticeVocabulary
 import SwiftUI
 
 /// The Settings window (⌘,), one tab per kind of setting (HIG: "Settings").

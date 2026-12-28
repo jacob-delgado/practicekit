@@ -1,4 +1,5 @@
 import Foundation
+import PracticeVocabulary
 
 /// Where each person's four rigs are kept: the app's settings, one entry per
 /// person.

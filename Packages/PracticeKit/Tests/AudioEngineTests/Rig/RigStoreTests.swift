@@ -1,5 +1,6 @@
 import AudioEngine
 import Foundation
+import PracticeVocabulary
 import Testing
 
 struct RigStoreTests {

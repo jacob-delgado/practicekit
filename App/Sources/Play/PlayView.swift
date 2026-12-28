@@ -1,7 +1,7 @@
 import AudioEngine
-import Controllers
 import Journal
 import Library
+import PracticeVocabulary
 import SwiftUI
 
 /// Play: the guitar through the rig, drawn as hardware (docs/design.md,

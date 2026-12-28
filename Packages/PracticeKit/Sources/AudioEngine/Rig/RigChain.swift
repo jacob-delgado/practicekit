@@ -1,4 +1,5 @@
 @preconcurrency import AVFoundation
+import PracticeVocabulary
 
 /// A rig as a chain of Apple's audio units in an engine: the input the
 /// guitar comes in on, alone, or a stereo pedal's two folded to one, as a

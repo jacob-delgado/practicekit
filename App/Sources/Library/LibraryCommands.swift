@@ -1,5 +1,5 @@
-import Controllers
 import Journal
+import PracticeVocabulary
 import SwiftUI
 
 extension FocusedValues {

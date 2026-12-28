@@ -21,7 +21,10 @@ bar `SongBar`), with a run's and a goal's tempo (`RepTempo`,
 in `Setup/` how a person set a song up in the player, theirs alone
 (`SongSettings`, `SectionRigs`, `RigSlot`), in `Takes/` a take as the
 journal keeps it, with the pitch the song played at as it was recorded
-(`TakeFacts`, `PlayedPitch`), and in `Words/` the
+(`TakeFacts`, `PlayedPitch`), in `Gear/` a person's gear: a rig
+(`Rig`), what each pedal does (`ControllerMap`, its `MIDITrigger`s
+and `KeyTrigger`s, and each `ControlAction`) and the input the guitar
+is plugged into (`InputChannel`), and in `Words/` the
 English the modules' sentences share (`Int.spelledOut`). It depends
 only on Theory, the music's own values, so the journal can name them
 without importing Practice, Quiz, Library or AudioEngine. The package's

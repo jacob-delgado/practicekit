@@ -1,4 +1,4 @@
-import Controllers
+import PracticeVocabulary
 import SwiftUI
 
 /// Settings › Pedals: what each pedal does. Choose an action's Assign…,

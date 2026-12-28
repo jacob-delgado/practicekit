@@ -1,4 +1,5 @@
 @preconcurrency import AVFoundation
+import PracticeVocabulary
 
 /// A tap's closure, handed each block the tapped bus delivers, read only,
 /// and the time it was heard: off the real-time threads, and outside any

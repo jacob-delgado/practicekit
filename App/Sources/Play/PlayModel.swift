@@ -5,6 +5,7 @@ import Journal
 import Library
 import Observation
 import Practice
+import PracticeVocabulary
 
 /// Play: the guitar live through the person's rig, rigs A to D, and "My
 /// pedal's sound" for a hardware modeler. Each person's four rigs are kept

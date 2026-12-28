@@ -1,4 +1,5 @@
 @preconcurrency import AVFoundation
+import PracticeVocabulary
 import Synchronization
 
 /// The looper inside the rig's engine, so the backing, the guitar and the
