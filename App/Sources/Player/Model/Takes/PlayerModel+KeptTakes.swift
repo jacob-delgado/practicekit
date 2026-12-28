@@ -45,16 +45,19 @@ struct TakeQuestion: Equatable {
         }
     }
 
+    /// What Delete does to a take whose recording is missing, as the
+    /// practice history is one for every copy of the library.
+    static let stopsListingIt =
+        "PracticeKit stops listing it, here and in any other copy of your library. If its "
+        + "recording turns up later, it stays where it is but isn't listed."
+
     /// What the alert says under its title.
     var message: String {
         switch reason {
         case .forGood:
             "\(named.prefix(1).uppercased() + named.dropFirst()) will be deleted immediately. "
                 + "You can't undo this action."
-        case .recordingMissing:
-            "It leaves your takes in every library, as PracticeKit keeps one list of takes for "
-                + "all of them. If its recording turns up in another copy of your library, it "
-                + "stays there, unlisted."
+        case .recordingMissing: Self.stopsListingIt
         }
     }
 }

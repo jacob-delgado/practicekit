@@ -57,14 +57,15 @@ final class UnplayableTakesUITests: UITestCase {
         XCTAssertTrue(unreadable.disappears(within: 5), "the damaged take deleted")
         delete.firstMatch.click()
 
-        // Assert: asked, saying it leaves every library's list
+        // Assert: asked, saying every copy of the library stops listing it
         let confirm = Self.confirmingDelete(in: app)
         XCTAssertTrue(confirm.appears(within: 5), "asked first")
-        let everyLibrary = app.staticTexts.matching(
+        let stopsListing =
+            "PracticeKit stops listing it, here and in any other copy of your library."
+        let everyCopy = app.staticTexts.matching(
             NSPredicate(
-                format: "label BEGINSWITH %@ OR value BEGINSWITH %@",
-                "It leaves your takes in every library", "It leaves your takes in every library"))
-        XCTAssertTrue(everyLibrary.firstMatch.exists, "it says the take leaves every library")
+                format: "label BEGINSWITH %@ OR value BEGINSWITH %@", stopsListing, stopsListing))
+        XCTAssertTrue(everyCopy.firstMatch.exists, "it says no copy of the library lists it")
 
         // Act: Delete
         confirm.click()

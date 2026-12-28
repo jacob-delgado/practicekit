@@ -795,9 +795,10 @@ Two strips stay visible on every screen, and the bar holds the click:
   the recording. VoiceOver hears each button with its take ("Try Again
   for the Take from…"). Each has Delete; a missing one's asks first, as
   the practice history is one for every library: "Delete the take from
-  Dec 28, 2026 at 9:41 AM?", "It leaves your takes in every library, as
-  PracticeKit keeps one list of takes for all of them. If its recording
-  turns up in another copy of your library, it stays there, unlisted." A take
+  Dec 28, 2026 at 9:41 AM?", "PracticeKit stops listing it, here and in
+  any other copy of your library. If its recording turns up later, it
+  stays where it is but isn't listed.", which its Delete's help tag says
+  too. A take
   saved as the practice history closed, on a failed save, waits to be
   listed until it opens again: Quit opens it and lists the take first,
   and asks only if that fails ("A take isn't in your practice history
