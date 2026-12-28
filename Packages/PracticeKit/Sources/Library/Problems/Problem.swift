@@ -190,19 +190,19 @@ extension LibraryProblems {
         }
 
         /// What to do about it, true of where its work was: the library's
-        /// folder, or the journal, kept on the Mac. Each step is a sentence
-        /// of its own.
-        var advice: String {
+        /// folder, or the journal, kept on the Mac; for work that writes,
+        /// as `cause`, why it failed, asks. Each step is a sentence of its
+        /// own.
+        func advice(after cause: FileWriteFailure) -> String {
             let folder = LibraryLocation.checkTheFolder
             return switch kind {
             case .notRead:
                 "Click Try Again. If that doesn't work, quit PracticeKit and open it again."
             case .notListed: "\(folder) Then click Try Again."
             case .notSaved:
-                "\(Self.freeSpace) Then click Try Again. Until then, PracticeKit keeps what "
-                    + "wasn't saved while it's open."
-            case .notTidied(let redone):
-                "\(Self.freeSpace) Then click Try Again. \(redone.triedAgain)"
+                "\(Self.whatToDo(after: cause)) Until then, PracticeKit keeps what wasn't "
+                    + "saved while it's open."
+            case .notTidied(let redone): "\(Self.whatToDo(after: cause)) \(redone.triedAgain)"
             case .notDeleted(.asTheJournalOpens):
                 "Click Try Again. \(Redone.asTheJournalOpens.triedAgain)"
             case .notDeleted(let redone): "\(folder) Then click Try Again. \(redone.triedAgain)"
@@ -220,6 +220,19 @@ extension LibraryProblems.Problem {
     static let freeSpace =
         "Check that your Mac has free space. If your library is on an external drive, check "
         + "that the drive is connected."
+
+    /// What to do when work that writes failed for `cause`, then Try
+    /// Again, in whole sentences: every check when why is unknown.
+    static func whatToDo(after cause: FileWriteFailure) -> String {
+        switch cause {
+        case .diskFull: "Your Mac is out of space. Free up some space, then click Try Again."
+        case .notAllowed:
+            "PracticeKit isn't allowed to change the folder it saves in: it's locked, you "
+                + "can't write to it, or its drive is read-only. Check it with File › Get Info "
+                + "in Finder, then click Try Again."
+        case .other: "\(freeSpace) Then click Try Again."
+        }
+    }
 
     /// What the library does with work it goes on with as it next opens.
     static let triedAsItOpens = "Otherwise, PracticeKit tries again the next time it opens."
