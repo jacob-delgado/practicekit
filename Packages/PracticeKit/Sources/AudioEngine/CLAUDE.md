@@ -445,11 +445,17 @@ recorded, never listed, played, changed or sent for anyone else.
   writes the sound, then the row (`TakeRows`, in the Journal module,
   which holds a row while the journal is closed, writes it once another
   opens, and refuses one for someone removed, deleting its sound); a
-  delete moves the sound to the Trash first
+  delete (`TakeDeletion`, in the Journal module, the file moves passed
+  in) moves the sound to the Trash first
   (`TakeFiles.trash(_:recordedBy:in:by:)`, by the app's Trash, a test's
   never the Mac's), one gone already counting as deleted, then removes
-  the row, and Edit › Undo adds the row back, then puts the sound back
-  (`putBack(_:as:recordedBy:in:)`). So no row outlives its sound but one
+  the row, giving the sound back if the journal refuses, and Edit ›
+  Undo adds the row back, then puts the sound back
+  (`putBack(_:as:recordedBy:in:)`), taking the row out again if the
+  Trash lost the sound meanwhile. On a drive with no Trash (the app
+  looks first; `trash` throws `noTrash` there) the app asks, then
+  deletes the sound for good (`TakeFiles.delete(_:recordedBy:in:)`),
+  then the row. So no row outlives its sound but one
   whose sound went outside the app, which the list shows as missing,
   with Delete, as it shows a sound that can't be read
   (`TakeFiles.Unplayable`).

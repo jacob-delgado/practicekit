@@ -1,5 +1,6 @@
 import AudioEngine
 import Foundation
+import Library
 import Testing
 
 /// A take's Delete moves its recording to the Trash, never the Mac's
@@ -54,9 +55,10 @@ struct TakeTrashTests {
         #expect(FileManager.default.fileExists(atPath: trashed.path(percentEncoded: false)))
 
         // Act: put back, as Edit › Undo does
-        try TakeFiles.putBack(trashed, as: take.id, recordedBy: Self.sam, in: song)
+        let cameBack = try TakeFiles.putBack(trashed, as: take.id, recordedBy: Self.sam, in: song)
 
         // Assert: where it was, playing again
+        #expect(cameBack)
         #expect(try Self.sounds(in: song) == ["\(take.id.uuidString).flac"])
         #expect(!FileManager.default.fileExists(atPath: trashed.path(percentEncoded: false)))
     }
@@ -75,15 +77,16 @@ struct TakeTrashTests {
         try FileManager.default.removeItem(at: song.appending(path: "takes"))
 
         // Act
-        try TakeFiles.putBack(trashed, as: take.id, recordedBy: Self.sam, in: song)
+        let cameBack = try TakeFiles.putBack(trashed, as: take.id, recordedBy: Self.sam, in: song)
 
         // Assert
+        #expect(cameBack)
         #expect(try Self.sounds(in: song) == ["\(take.id.uuidString).flac"])
     }
 
-    /// The Trash emptied meanwhile: the take comes back without its
-    /// sound, listed as missing, as a take whose sound isn't found is.
-    @Test func aTakeWhoseSoundLeftTheTrashIsPutBackWithout() throws {
+    /// The Trash emptied meanwhile: nothing comes back, and it says so,
+    /// for the take not to be listed again, missing for good.
+    @Test func aTakeWhoseSoundLeftTheTrashSaysNothingCameBack() throws {
         // Arrange
         let song = try Self.folder()
         defer { try? FileManager.default.removeItem(at: song) }
@@ -91,9 +94,10 @@ struct TakeTrashTests {
         let emptied = song.appending(path: "Trash/\(take.id.uuidString).flac")
 
         // Act
-        try TakeFiles.putBack(emptied, as: take.id, recordedBy: Self.sam, in: song)
+        let cameBack = try TakeFiles.putBack(emptied, as: take.id, recordedBy: Self.sam, in: song)
 
         // Assert
+        #expect(!cameBack)
         #expect(try Self.sounds(in: song).isEmpty)
     }
 
@@ -101,6 +105,7 @@ struct TakeTrashTests {
         // Arrange: the takes folder can't be changed
         let (song, bin) = (try Self.folder(), try Self.folder())
         let takes = TakeFiles.folder(recordedBy: Self.sam, in: song).path(percentEncoded: false)
+        let takesFolder = song.appending(path: "takes", directoryHint: .isDirectory)
         defer {
             try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: takes)
             try? FileManager.default.removeItem(at: song)
@@ -111,7 +116,7 @@ struct TakeTrashTests {
         try FileManager.default.setAttributes([.posixPermissions: 0o555], ofItemAtPath: takes)
 
         // Act
-        #expect(throws: (any Error).self) {
+        #expect(throws: LibraryProblems.TakeFolderFailure.notAllowed(folder: takesFolder)) {
             try TakeFiles.trash(take.id, recordedBy: Self.sam, in: song, by: Self.trash(into: bin))
         }
 
@@ -136,5 +141,72 @@ struct TakeTrashTests {
 
         // Assert
         #expect(trashed == nil)
+    }
+
+    /// A drive with no Trash, as a network drive may be, refuses the
+    /// move as a feature it lacks: said as such, for the app to offer to
+    /// delete the recording for good, never as a full disk.
+    @Test func aTakeOnADriveWithNoTrashSaysSo() throws {
+        // Arrange
+        let song = try Self.folder()
+        defer { try? FileManager.default.removeItem(at: song) }
+        let take = Take(samples: Self.tone, sourceStart: 0, speed: 1)
+        _ = try TakeFiles.save(take, recordedBy: Self.sam, in: song, sampleRate: 44_100)
+
+        // Act & Assert
+        #expect(throws: LibraryProblems.TakeFolderFailure.noTrash) {
+            try TakeFiles.trash(take.id, recordedBy: Self.sam, in: song) { _ in
+                throw CocoaError(.featureUnsupported)
+            }
+        }
+        #expect(try Self.sounds(in: song) == ["\(take.id.uuidString).flac"])
+    }
+
+    @Test func aTakeDeletedForGoodLeavesNothing() throws {
+        // Arrange
+        let song = try Self.folder()
+        defer { try? FileManager.default.removeItem(at: song) }
+        let take = Take(samples: Self.tone, sourceStart: 0, speed: 1)
+        _ = try TakeFiles.save(take, recordedBy: Self.sam, in: song, sampleRate: 44_100)
+
+        // Act
+        try TakeFiles.delete(take.id, recordedBy: Self.sam, in: song)
+
+        // Assert
+        #expect(try Self.sounds(in: song).isEmpty)
+    }
+
+    /// One that can't be deleted says which folder to unlock.
+    @Test func aTakeThatCantBeDeletedForGoodSaysWhy() throws {
+        // Arrange: the takes folder can't be changed
+        let song = try Self.folder()
+        let takes = TakeFiles.folder(recordedBy: Self.sam, in: song).path(percentEncoded: false)
+        let takesFolder = song.appending(path: "takes", directoryHint: .isDirectory)
+        defer {
+            try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: takes)
+            try? FileManager.default.removeItem(at: song)
+        }
+        let take = Take(samples: Self.tone, sourceStart: 0, speed: 1)
+        _ = try TakeFiles.save(take, recordedBy: Self.sam, in: song, sampleRate: 44_100)
+        try FileManager.default.setAttributes([.posixPermissions: 0o555], ofItemAtPath: takes)
+
+        // Act & Assert
+        #expect(throws: LibraryProblems.TakeFolderFailure.notAllowed(folder: takesFolder)) {
+            try TakeFiles.delete(take.id, recordedBy: Self.sam, in: song)
+        }
+        #expect(try Self.sounds(in: song) == ["\(take.id.uuidString).flac"])
+    }
+
+    /// A recording gone already counts as deleted.
+    @Test func aTakeWhoseSoundIsGoneIsDeletedForGoodAllTheSame() throws {
+        // Arrange
+        let song = try Self.folder()
+        defer { try? FileManager.default.removeItem(at: song) }
+        let take = Take(samples: Self.tone, sourceStart: 0, speed: 1)
+
+        // Act & Assert
+        #expect(throws: Never.self) {
+            try TakeFiles.delete(take.id, recordedBy: Self.sam, in: song)
+        }
     }
 }
