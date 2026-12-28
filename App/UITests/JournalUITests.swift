@@ -255,7 +255,9 @@ final class JournalUITests: UITestCase {
     /// A journal of an earlier version, set aside as the app opens
     /// (`Journal(storage:)`, whose rule `SettingAsideTests` pins), is said
     /// once (`JournalHost.notice`, the rule in `StartedFreshNoticesTests`):
-    /// OK by its key, and not again at the next launch.
+    /// OK by its key, and not again at the next launch. Along the way: the
+    /// notice is short, and Help › What Started Again, there only once it
+    /// was shown, says it all again in a window of its own, audited.
     @MainActor
     func testAJournalOfAnEarlierVersionIsSaidOnce() throws {
         // Arrange
@@ -270,15 +272,14 @@ final class JournalUITests: UITestCase {
         XCTAssertTrue(notice.appears(within: 10), "the launch says a new journal started")
         XCTAssertTrue(
             Self.text(
-                "This version keeps your practice in a new way, so PracticeKit started a new "
-                    + "practice history today. " + Self.startsAgain + "Your earlier history is "
-                    + "kept, set aside on this Mac, and your earlier takes stay in your library's "
-                    + "folder: click Show in Finder and open Songs, a song's folder, then takes and "
-                    + "the folder in it. Select a take and press Space to listen. Click Add Again "
-                    + "at the bottom of the window to list your songs. " + Self.addPeople,
+                "This version keeps practice in a new way, so streaks, goals, people, setlists, "
+                    + "and each song's details and setup start again. Your earlier takes stay in "
+                    + "your library: click Show in Finder to find them. Click Add Again at the "
+                    + "bottom of the window to list your songs. Help › What Started Again says "
+                    + "more.",
                 in: app
             )
-            .exists, "it says why, all that starts again, and what to do")
+            .exists, "it says, in brief, what starts again, what to do, and where the rest is")
         XCTAssertTrue(app.buttons["Show in Finder"].exists, "it offers Show in Finder")
         try app.auditAccessibility()
 
@@ -297,11 +298,24 @@ final class JournalUITests: UITestCase {
         // Assert: not said again
         XCTAssertTrue(app.outlines["Songs"].appears(within: 10), "the window opens again")
         XCTAssertFalse(notice.exists, "the notice is said once")
+
+        // Act: Help › What Started Again
+        app.menuBars.menuBarItems["Help"].click()
+        app.menuBars.menuItems["What Started Again"].click()
+
+        // Assert: all of it, in a window of its own
+        let account = app.windows["What Started Again"]
+        XCTAssertTrue(account.appears(within: 5), "Help opens What Started Again")
+        XCTAssertTrue(
+            Self.text(Self.newShapeAccount, in: account).exists,
+            "it says all that starts again, where the takes are, and what to do")
+        XCTAssertTrue(account.buttons["Show in Finder"].exists, "it offers Show in Finder")
+        try app.auditAccessibility()
     }
 
     /// A library that keeps a journal of its own, as builds before kept
-    /// it, is said at launch (`StartedFreshNotices`' rule), with no claim
-    /// of a new start, and OK closes it.
+    /// it, is said at launch (`StartedFreshNotices`' rule) as the change
+    /// it is, with no claim of a new start, and OK closes it.
     @MainActor
     func testALibraryKeepingItsOwnJournalIsSaid() throws {
         // Arrange
@@ -312,21 +326,18 @@ final class JournalUITests: UITestCase {
         let app = library.launch()
 
         // Assert: said, for the library's journal
-        let notice = Self.text("PracticeKit can't read this library's practice history.", in: app)
-        XCTAssertTrue(notice.appears(within: 10), "the launch says the library's history is unread")
+        let notice = Self.text(
+            "This library's practice history is from an earlier PracticeKit.", in: app)
+        XCTAssertTrue(notice.appears(within: 10), "the launch says the history is earlier")
         XCTAssertTrue(
             Self.text(
-                "This library holds a practice history from an earlier version, which this "
-                    + "version can't read: the people who practiced with it, their streaks, "
-                    + "goals, progress and recorded takes, its setlists, its songs' sections, "
-                    + "chords, lyrics, key, tempo, tuning and capo, and each person's setup of "
-                    + "each song. That history and its takes stay in this library's folder, but "
-                    + "PracticeKit can't show them. To practice its songs, import their "
-                    + "original song files: click Import Songs. Anyone who practiced with it "
-                    + "can be added, if they aren't already: click the name at the top of the "
-                    + "sidebar, then Add a Person.", in: app
+                "This version keeps practice in a new way, so streaks, goals, people, setlists, "
+                    + "and each song's details and how it was set up start again. Its takes stay "
+                    + "in each song's folder, in takes: click Show in Finder, select a take and "
+                    + "press Space. Click Import Songs to practice its songs. Help › What Started "
+                    + "Again says more.", in: app
             )
-            .exists, "it says what the history held, where it stays, and what to do")
+            .exists, "it says what starts again, how to listen, and what to do")
 
         // Act: OK
         app.buttons["OK"].click()
@@ -335,17 +346,18 @@ final class JournalUITests: UITestCase {
         XCTAssertTrue(notice.disappears(within: 5), "OK closes it")
     }
 
-    /// What the change of shape's notice says starts again.
-    private static let startsAgain =
-        "Everything starts again: the people who practice here, with their streaks, goals, "
-        + "progress and takes; your setlists; each song's sections, chords, lyrics, key, tempo, "
-        + "tuning and capo; and each person's setup of it: mix, speed and Key, chord shapes, "
-        + "rigs and tab part. "
-
-    /// How the change of shape's notice says people come back.
-    private static let addPeople =
-        "Anyone else who practices here can be added again: click the name at the top of the "
-        + "sidebar, then Add a Person."
+    /// All that Help › What Started Again says of a change of shape.
+    private static let newShapeAccount =
+        "This version keeps practice in a new way, so PracticeKit started a new practice "
+        + "history. Everything starts again: the people who practice here, with their streaks, "
+        + "goals, progress and takes; your setlists; each song's sections, chords, lyrics, key, "
+        + "tempo, tuning and capo; and each person's setup of it: mix, speed and Key, the click, "
+        + "Match Your Tuner, chord shapes, rigs and tab part. Your earlier history is kept, set "
+        + "aside on this Mac. Your earlier takes stay in your library's folder: click Show in "
+        + "Finder, open Songs, then a song's folder, named by a number rather than its title, "
+        + "then takes and the folder in it. Select a take and press Space to listen. Click Add "
+        + "Again at the bottom of the window to list your songs. Anyone else who practices here "
+        + "can be added again: click the name at the top of the sidebar, then Add a Person."
 
     /// The text `words` in `element`, by its label or its value, as macOS
     /// gives a text either.

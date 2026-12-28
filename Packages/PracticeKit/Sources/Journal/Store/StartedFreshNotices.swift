@@ -8,14 +8,14 @@ import Foundation
 /// notice is neither repeated nor missed while it is.
 @MainActor
 public struct StartedFreshNotices {
-    /// A notice, with the folder its Show in Finder shows.
+    /// A notice: what started afresh, and why.
     public enum Notice: Equatable, Sendable {
-        /// An open set a journal of an earlier version aside, at
-        /// `setAside`, and started a new one.
-        case newShape(setAside: URL)
-        /// The library, at the URL, keeps a journal of its own, as builds
-        /// before this one kept it, which this build doesn't read.
-        case keptInLibrary(URL)
+        /// An open set a journal of an earlier version aside, beside the
+        /// journal's folder, and started a new one.
+        case newShape
+        /// The library keeps a journal of its own, as builds before this
+        /// one kept it, which this build doesn't read.
+        case keptInLibrary
     }
 
     private let defaults: UserDefaults
@@ -33,10 +33,17 @@ public struct StartedFreshNotices {
     /// library's own journal.
     public func due(journalFolder: URL, library: URL) -> Notice? {
         let notices = [
-            Self.newestEarlierVersion(beside: journalFolder).map(Notice.newShape(setAside:)),
-            Self.keepsAJournal(library) ? Notice.keptInLibrary(library) : nil,
+            Self.anEarlierVersionIsSetAside(beside: journalFolder) ? Notice.newShape : nil,
+            Self.keepsAJournal(library) ? Notice.keptInLibrary : nil,
         ]
         return notices.compactMap(\.self).first { !defaults.bool(forKey: key(of: $0)) }
+    }
+
+    /// The notices shown on this Mac that still hold, for anyone who
+    /// practices here to read again, as only whoever opened the app saw
+    /// them: this version's change of shape, then a library's own journal.
+    public var shownNotices: [Notice] {
+        [Notice.newShape, .keptInLibrary].filter { defaults.bool(forKey: key(of: $0)) }
     }
 
     /// Records `notice` as shown, so it isn't due again: a change of shape
@@ -52,33 +59,20 @@ public struct StartedFreshNotices {
         }
     }
 
-    /// The journal of an earlier version set aside beside `journalFolder`
-    /// last, if any, by when its folder was made: its name's time sorts
-    /// "… 2)" before the first of its second, and follows the clock.
-    private static func newestEarlierVersion(beside journalFolder: URL) -> URL? {
+    /// Whether a journal of an earlier version is set aside beside
+    /// `journalFolder`.
+    private static func anEarlierVersionIsSetAside(beside journalFolder: URL) -> Bool {
         let parent = journalFolder.deletingLastPathComponent()
-        let items: [URL]
+        let items: [String]
         do {
             items = try FileManager.default.contentsOfDirectory(
-                at: parent, includingPropertiesForKeys: [.creationDateKey])
+                atPath: parent.path(percentEncoded: false))
         } catch {
             // No folder beside the journal's, so nothing set aside there.
-            return nil
+            return false
         }
         let prefix = "\(journalFolder.lastPathComponent) (earlier version, set aside "
-        return items.filter { $0.lastPathComponent.hasPrefix(prefix) }
-            .max { made($0) < made($1) }
-            .map { parent.appending(path: $0.lastPathComponent, directoryHint: .isDirectory) }
-    }
-
-    /// When `item` was made; the distant past when it can't be read.
-    private static func made(_ item: URL) -> Date {
-        do {
-            return try item.resourceValues(forKeys: [.creationDateKey]).creationDate ?? .distantPast
-        } catch {
-            // Unread, it is the earliest: one read is newer.
-            return .distantPast
-        }
+        return items.contains { $0.hasPrefix(prefix) }
     }
 
     /// Whether `library` keeps a journal of its own, where builds before

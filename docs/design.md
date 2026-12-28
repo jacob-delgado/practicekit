@@ -140,39 +140,32 @@ Installing the newest PracticeKit may fix it." with *Try Again*
 
 **When the journal started afresh,** the main window says so once, as an
 alert with *OK* (Return) and *Show in Finder*, by a flag in the app's
-settings. After a change of shape set the earlier journal aside, once
-per journal version, it is titled "PracticeKit started a new practice
-history." and says "This version keeps your practice in a new way, so
-PracticeKit started a new practice history today. Everything starts
-again: the people who practice here, with their streaks, goals,
-progress and takes; your setlists; each song's sections, chords,
-lyrics, key, tempo, tuning and capo; and each person's setup of it:
-mix, speed and Key, chord shapes, rigs and tab part. Your earlier
-history is kept, set aside on this Mac, and your earlier takes stay in
-your library's folder: click Show in Finder and open Songs, a song's
-folder, then takes and the folder in it. Select a take and press Space
-to listen. Click Add Again at the bottom of the window to list your
-songs. Anyone else who practices here can be added again: click the
-name at the top of the sidebar, then Add a Person." (*Songs*, *Songs
-PracticeKit has no details for*), saying what starts again, as an
-empty Journal and a streak of none would otherwise read as a fault,
-and opening on the change rather than on what can't be read, which
-read as a fault too. Show in Finder shows the library's folder, where
-the earlier takes are to listen to; the history set aside is for
-PracticeKit alone to read. For a
-library that keeps a journal of its own, as builds before this one kept
-it (`.practicekit/journal.store`), checked at launch and at each library
+settings, in about fifty words, as an alert's message is short (HIG,
+*Alerts*): what starts again, where the earlier takes are, what to do,
+and where the rest is said. After a change of shape set the earlier
+journal aside, once per journal version, it is titled "PracticeKit
+started a new practice history." and says "This version keeps practice
+in a new way, so streaks, goals, people, setlists, and each song's
+details and setup start again. Your earlier takes stay in your
+library: click Show in Finder to find them. Click Add Again at the
+bottom of the window to list your songs. Help › What Started Again
+says more." (*Songs*, *Songs PracticeKit has no details for*), saying
+what starts again, as an empty Journal and a streak of none would
+otherwise read as a fault, and opening on the change rather than on
+what can't be read, which read as a fault too. Show in Finder shows the
+library's folder, where the earlier takes are to listen to; the history
+set aside is for PracticeKit alone to read. For a library that keeps a
+journal of its own, as 0.4.0 and the builds before it kept it
+(`.practicekit/journal.store`), checked at launch and at each library
 opened, once ever, as the library keeps it until the person removes it,
-it is titled "PracticeKit can't read this library's practice history."
-and says "This library holds a practice history from an earlier
-version, which this version can't read: the people who practiced with
-it, their streaks, goals, progress and recorded takes, its setlists,
-its songs' sections, chords, lyrics, key, tempo, tuning and capo, and
-each person's setup of each song. That history and its takes stay in this
-library's folder, but PracticeKit can't show them. To practice its
-songs, import their original song files: click Import Songs. Anyone
-who practiced with it can be added, if they aren't already: click the
-name at the top of the sidebar, then Add a Person." It claims no new
+it is titled "This library's practice history is from an earlier
+PracticeKit." and says "This version keeps practice in a new way, so
+streaks, goals, people, setlists, and each song's details and how it
+was set up start again. Its takes stay in each song's folder, in takes:
+click Show in Finder, select a take and press Space. Click Import Songs
+to practice its songs. Help › What Started Again says more." A song
+had one setup then, not one a person, and its folder is named by its
+title, so its takes are found by the song's name. It claims no new
 start, and no one gone, as it may show long after this version's
 history began and everyone was added to it: for a library chosen in
 Settings, or at the launch after a change of shape's notice. That
@@ -180,6 +173,39 @@ library's songs sit in folders named as songs were then, which the scan
 for songs without details doesn't read, so this never shows beside Add
 Again's notice. Show in Finder shows the library. With both due, the
 change of shape is said first, and the other at the next launch.
+
+**Help › What Started Again** says it all again, in a window of its
+own with *Show in Finder*, once either notice was shown on this Mac
+(the change of shape's while the journal is at that version), and is
+not in the menu where nothing started again. The notice is said once,
+to whoever opens the app first, so the menu is where anyone else who
+practices here, or the same person later, finds the full list: the Help
+menu is where a Mac app says what changed in a version. For a change of
+shape: "This version keeps practice in a new way, so PracticeKit
+started a new practice history. Everything starts again: the people
+who practice here, with their streaks, goals, progress and takes; your
+setlists; each song's sections, chords, lyrics, key, tempo, tuning and
+capo; and each person's setup of it: mix, speed and Key, the click,
+Match Your Tuner, chord shapes, rigs and tab part. Your earlier history
+is kept, set aside on this Mac. Your earlier takes stay in your
+library's folder: click Show in Finder, open Songs, then a song's
+folder, named by a number rather than its title, then takes and the
+folder in it. Select a take and press Space to listen. Click Add Again
+at the bottom of the window to list your songs. Anyone else who
+practices here can be added again: click the name at the top of the
+sidebar, then Add a Person." For a library's own journal: "This library
+holds a practice history from an earlier PracticeKit, which this
+version can't read: the people who practiced with it, their streaks,
+goals, progress and recorded takes, its setlists, its songs' sections,
+chords, lyrics, key, tempo, tuning and capo, and how each song was set
+up: mix, speed and Key, the click, Match Your Tuner, chord shapes, rigs
+and tab part. That history and its takes stay in this library's
+folder. To listen to a take, click Show in Finder, open a song's
+folder, then takes and the folder in it, select a take and press Space.
+To practice its songs, import their original song files: click Import
+Songs. Anyone who practiced with it can be added, if they aren't
+already: click the name at the top of the sidebar, then Add a Person."
+Both, when both were shown, the change of shape first.
 
 ### Sidebar
 
