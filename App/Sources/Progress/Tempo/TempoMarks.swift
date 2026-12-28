@@ -76,7 +76,7 @@ struct TempoMarks: ChartContent {
             // tempo held after it shows. Two points wide: at one, a
             // dotted green line fell short of 3:1 against the plot.
             RuleMark(x: .value("Day", ableToPlayDay, unit: .day))
-                .foregroundStyle(Color.green)
+                .foregroundStyle(Color.success)
                 .lineStyle(StrokeStyle(lineWidth: 2, dash: [3, 2]))
                 .accessibilityLabel("Marked Able to Play")
                 .accessibilityValue(ableToPlayDay.formatted(.dateTime.month().day()))

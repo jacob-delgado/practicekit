@@ -254,7 +254,7 @@ struct ImportRow: View {
     /// at a glance; the words beside say the same.
     private var symbolTint: AnyShapeStyle {
         switch item.status {
-        case .imported: AnyShapeStyle(.green)
+        case .imported: AnyShapeStyle(.success)
         case .failed: AnyShapeStyle(.red)
         default: AnyShapeStyle(.secondary)
         }

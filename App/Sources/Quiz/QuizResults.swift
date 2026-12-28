@@ -218,7 +218,7 @@ private struct QuestionList: View {
                                 systemName: question.outcome == .right
                                     ? "checkmark.circle.fill" : "xmark.circle"
                             )
-                            .foregroundStyle(question.outcome == .right ? .green : .red)
+                            .foregroundStyle(question.outcome == .right ? .success : .red)
                             .accessibilityHidden(true)
                             Text(question.item.question.prompt).fontWeight(.semibold)
                         }

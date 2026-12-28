@@ -34,7 +34,7 @@ extension TintedIconLabel {
     )
         -> TintedIconLabel
     {
-        TintedIconLabel(title: sentence, systemImage: systemImage, tint: .green)
+        TintedIconLabel(title: sentence, systemImage: systemImage, tint: .success)
     }
 
     /// The sentence across the width its row leaves it, as beside a
@@ -46,6 +46,35 @@ extension TintedIconLabel {
         frame(minWidth: 160, maxWidth: .infinity, alignment: .leading)
     }
 }
+
+extension ShapeStyle where Self == Color {
+    /// The app's one green, for a mark of something done right: a right
+    /// answer, a check passed, a day practiced, a song imported, a pace
+    /// kept, in tune. See ``successGreen`` for why it isn't the system's
+    /// in the light appearance.
+    static var success: Color { successGreen }
+}
+
+/// The system's green in the dark appearance, #30D158: 7.0:1 on a quiz
+/// choice's #2B2B2B, 7.2:1 on the feedback's #292929 ("Answered right")
+/// and 7.4:1 on the Journal calendar's #272727 ("A month of practice, a
+/// short day"). In the light one the system's #34C759 measured 1.95:1
+/// on a choice's #F0F0F0, 2.0:1 on the feedback's #F3F3F3, 2.0:1 on the
+/// calendar's #F5F5F5 and 2.2:1 on the results' white, under the 3:1 a
+/// mark needs; this darker green measured 3.98:1, 4.09:1, 4.17:1 (the
+/// full day's dot and the short day's half alike) and 4.54:1 there, in
+/// Retina renders of the same previews and "Today's results, two weeks
+/// in" (2026-12-28).
+private let successGreen = Color(
+    nsColor: NSColor(name: nil) { appearance in
+        appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
+            ? .systemGreen
+            // The light appearance's own green: the system's fails the
+            // 3:1 a mark needs there (App/CLAUDE.md, SF Symbols and
+            // system colors).
+            // swiftlint:disable:next system_colors_only
+            : NSColor(srgbRed: 0, green: 0x89 / 255, blue: 0x32 / 255, alpha: 1)
+    })
 
 #Preview("A problem, and something done right") {
     VStack(alignment: .leading, spacing: 12) {

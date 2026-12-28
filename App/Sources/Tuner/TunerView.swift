@@ -281,7 +281,7 @@ private struct Needle: View {
         let cap = Path(
             ellipseIn: CGRect(
                 x: x - capRadius, y: 0, width: 2 * capRadius, height: 2 * capRadius))
-        context.fill(cap, with: .color(isInTune ? .green : .orange))
+        context.fill(cap, with: .color(isInTune ? .success : .orange))
         context.stroke(cap, with: .color(.primary), lineWidth: 1.5)
     }
 

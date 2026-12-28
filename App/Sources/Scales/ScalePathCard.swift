@@ -58,7 +58,7 @@ struct ScalePathCard: View {
     /// learned now; gray for the rest.
     private static func color(_ status: ScalePath.Row.Status) -> Color {
         switch status {
-        case .passed: .green
+        case .passed: .success
         case .now: .accentColor
         case .next, .notYet: .secondary
         }

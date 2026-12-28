@@ -188,7 +188,7 @@ struct CoachView: View {
         HStack(spacing: 6) {
             ForEach(0..<model.coach.target, id: \.self) { dot in
                 Image(systemName: dot < model.streak ? "circle.fill" : "circle")
-                    .foregroundStyle(dot < model.streak ? .green : .secondary)
+                    .foregroundStyle(dot < model.streak ? .success : .secondary)
             }
         }
         .accessibilityElement(children: .ignore)

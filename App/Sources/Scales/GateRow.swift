@@ -17,7 +17,7 @@ struct GateRow: View {
     var body: some View {
         HStack {
             Image(systemName: isPassed ? "checkmark.circle.fill" : "circle")
-                .foregroundStyle(isPassed ? .green : .secondary)
+                .foregroundStyle(isPassed ? .success : .secondary)
                 .accessibilityHidden(true)
             Text(title)
             Spacer()
