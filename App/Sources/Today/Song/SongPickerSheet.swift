@@ -43,8 +43,10 @@ struct SongPickerSheet: View {
                         }
                         .tag(Choice(song: song.id, sectionID: nil))
                         ForEach(parts[song.id] ?? []) { part in
+                            // Past its song's title, so it reads as one of
+                            // it, as the tempo chart's chooser sets it.
                             Text(part.name)
-                                .padding(.leading, 26)
+                                .padding(.leading, 48)
                                 .accessibilityLabel("\(song.name), \(part.name)")
                                 .tag(Choice(song: song.id, sectionID: part.id))
                         }
