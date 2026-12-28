@@ -132,7 +132,9 @@ final class RecordUITests: UITestCase {
         app.outlines["Songs"].staticTexts["Song Long"].click()
         XCTAssertTrue(app.buttons["Play"].appears(within: 30))
         let stopRecording = app.buttons["Stop Recording"]
-        let needs = "Plays along at full speed and the original Key, as it was recorded."
+        let needs =
+            "Silent now: it plays along only at full speed and the original Key, as it was "
+            + "recorded."
         let said = app.descendants(matching: .any).matching(
             NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", needs, needs)
         ).firstMatch
