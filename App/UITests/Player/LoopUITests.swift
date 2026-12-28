@@ -177,7 +177,7 @@ final class LoopUITests: UITestCase {
         XCTAssertFalse(firstTime.exists, "stopped past the first time")
         // Slower, 5% a press, from 100% to 25%, the slowest.
         for _ in 0..<15 { app.typeKey("-", modifierFlags: []) }
-        XCTAssertTrue(app.staticTexts["25%"].appears(within: 5))
+        XCTAssertTrue(app.staticTexts["25%"].appears(within: 5), "slowed to a quarter")
 
         // Act
         app.buttons["Play"].click()
