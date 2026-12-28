@@ -34,10 +34,12 @@ struct PedalAssignments: View {
                     controls(action)
                 } label: {
                     Text(action.title)
+                    // A label's second line is drawn small and gray, which
+                    // fails the contrast audit (App/CLAUDE.md).
                     if let problem = model.learnProblem, problem.action == action {
-                        TintedIconLabel.problem(problem.words)
+                        TintedIconLabel.problem(problem.words).font(.body).foregroundStyle(.primary)
                     } else {
-                        Text(status(of: action))
+                        Text(status(of: action)).font(.body).foregroundStyle(.primary)
                     }
                 }
             }
@@ -50,7 +52,10 @@ struct PedalAssignments: View {
                 Text("None connected. Page turners that type keys need nothing connected here.")
             }
             ForEach(model.devices, id: \.name) { device in
-                LabeledContent(device.name, value: device.status)
+                // A form draws a value gray, which fails the audit too.
+                LabeledContent(device.name) {
+                    Text(device.status).foregroundStyle(.primary)
+                }
             }
         }
     }
