@@ -53,9 +53,17 @@ public final class PracticePlayer {
         engine.stop()
     }
 
+    /// Why the song can't be heard.
+    public enum Failure: Error, Equatable {
+        /// The song can't reach the output: the engine refused it, or
+        /// couldn't start, as with no sound device.
+        case noOutput
+    }
+
     /// A player for the four stems, which must match in length and rate.
-    /// Throws when they don't, or the engine refuses the song or can't
-    /// start.
+    /// Throws ``PracticeRenderer/Failure/stemsDoNotMatch`` when they
+    /// don't, and ``Failure/noOutput`` when the engine refuses the song or
+    /// can't start.
     public convenience init(stems: [Stem: AudioSamples], output: Output = .speakers) throws {
         try self.init(stems: stems, engine: AVAudioEngine(), output: output)
     }
@@ -78,13 +86,17 @@ public final class PracticePlayer {
         else { throw PracticeRenderer.Failure.stemsDoNotMatch }
         let source = AVAudioSourceNode(format: format, renderBlock: shared.renderBlock())
         engine.attach(source)
-        try engine.connectNode(source, to: engine.mainMixerNode, format: format)
-        if output == .offline {
-            try engine.enableManualRenderingMode(
-                .offline, format: format,
-                maximumFrameCount: AVAudioFrameCount(PracticeRenderer.maximumBlockFrames))
+        do {
+            try engine.connectNode(source, to: engine.mainMixerNode, format: format)
+            if output == .offline {
+                try engine.enableManualRenderingMode(
+                    .offline, format: format,
+                    maximumFrameCount: AVAudioFrameCount(PracticeRenderer.maximumBlockFrames))
+            }
+            try engine.start()
+        } catch {
+            throw Failure.noOutput
         }
-        try engine.start()
         noteOutputLatency()
     }
 

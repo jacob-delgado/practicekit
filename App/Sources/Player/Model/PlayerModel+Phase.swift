@@ -59,18 +59,14 @@ extension PlayerModel {
 }
 
 extension PlayerModel {
-    /// The player for `stems`, on `output`.
+    /// The player for `stems`, on `output`; a UI test's sound output can
+    /// refuse it, as one that won't start does.
     static func makePlayer(_ stems: [Stem: AudioSamples]) throws -> PracticePlayer {
         #if DEBUG
-            if UITestLibrary.soundUnavailable { throw NoSoundOutput() }
+            if UITestLibrary.soundUnavailable { throw PracticePlayer.Failure.noOutput }
         #endif
         return try PracticePlayer(stems: stems, output: output)
     }
-
-    #if DEBUG
-        /// A UI test's stand-in for a sound output that won't start.
-        private struct NoSoundOutput: Error {}
-    #endif
 
     /// Speakers, except under UI test, where the player renders offline so
     /// tests never need a sound device.

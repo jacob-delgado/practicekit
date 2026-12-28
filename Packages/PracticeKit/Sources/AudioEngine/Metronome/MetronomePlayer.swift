@@ -16,6 +16,9 @@ public final class MetronomePlayer {
     public enum Failure: Error, Equatable {
         /// The sample rate cannot be played.
         case unsupportedFormat
+        /// The click can't reach the output: the engine refused it, or
+        /// couldn't start, as with no sound device.
+        case noOutput
     }
 
     /// The I/O buffer asked for: 128 frames is under 3 ms at 48 kHz, against
@@ -31,8 +34,10 @@ public final class MetronomePlayer {
         didSet { shared.control.withLock { $0 = control } }
     }
 
-    /// A metronome playing to `output`. Throws when the sample rate can't
-    /// be played, or the engine refuses the click or can't start.
+    /// A metronome playing to `output`. Throws
+    /// ``Failure/unsupportedFormat`` when the sample rate can't be played,
+    /// and ``Failure/noOutput`` when the engine refuses the click or can't
+    /// start.
     public convenience init(
         output: PracticePlayer.Output = .speakers, sampleRate: Double = 48_000
     ) throws {
@@ -56,14 +61,19 @@ public final class MetronomePlayer {
             sounds: ClickSounds(sampleRate: sampleRate), sampleRate: sampleRate)
         let source = AVAudioSourceNode(format: format, renderBlock: shared.renderBlock())
         engine.attach(source)
-        try engine.connectNode(source, to: engine.mainMixerNode, format: format)
         self.output = output
-        if output == .offline {
-            try engine.enableManualRenderingMode(.offline, format: format, maximumFrameCount: 4_096)
-        } else {
-            requestLowLatency()
+        do {
+            try engine.connectNode(source, to: engine.mainMixerNode, format: format)
+            if output == .offline {
+                try engine.enableManualRenderingMode(
+                    .offline, format: format, maximumFrameCount: 4_096)
+            } else {
+                requestLowLatency()
+            }
+            try engine.start()
+        } catch {
+            throw Failure.noOutput
         }
-        try engine.start()
     }
 
     /// How long after a click is rendered it is heard: the device's own

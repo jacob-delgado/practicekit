@@ -445,6 +445,8 @@ extension PlayerModel {
             // Each track read, but they differ in length or rate.
             phase = .failed(.tracksUnreadable)
         } catch {
+            // PracticePlayer.Failure.noOutput, the player's only other
+            // failure: the song can't reach the speakers.
             phase = .failed(.soundUnavailable)
         }
     }
