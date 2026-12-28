@@ -4,17 +4,16 @@ import SwiftUI
 /// The guitar's input, as Settings › General › Guitar input chooses it,
 /// shown too where the guitar is heard (the Tuner, Play's amp), so a
 /// tuner that hears nothing shows the input it listens to beside it.
-/// Offered only for a sound input with more than one (`inputCount`),
-/// which the screen showing it reads as it appears (``countInputs()``).
+/// Offered only for a sound input with more than one, as the app's
+/// ``ChosenInput`` reads it, again as an interface is plugged in; a view
+/// without one, a preview's, offers none.
 struct GuitarInputPicker: View {
-    /// How many inputs the sound input chosen in System Settings has;
-    /// nil with none.
-    let inputCount: Int?
+    @Environment(ChosenInput.self) private var chosenInput: ChosenInput?
     @AppStorage(AppSettings.guitarInput, store: AppSettings.store) private var guitarInput =
         InputChannel.first
 
     var body: some View {
-        if (inputCount ?? 0) > 1 {
+        if chosenInput?.offersAChoice == true {
             // Segments, as in Settings: a pop-up fails the audit
             // (App/CLAUDE.md, *Accessibility is enforced*).
             Picker("Guitar input", selection: $guitarInput) { GuitarInputChoices() }
@@ -24,17 +23,25 @@ struct GuitarInputPicker: View {
         }
     }
 
-    /// How many inputs the sound input chosen in System Settings has, as
-    /// a screen showing the picker appears: under UI test, the two of an
-    /// interface when the test asks for one; in a preview, none, as a
-    /// preview reads no device, but where it gives a count of its own.
-    static func countInputs() -> Int? {
+}
+
+extension ChosenInput {
+    /// The app's: the Mac's input, but under UI test the two inputs of an
+    /// interface when the test asks for one.
+    static func forApp() -> ChosenInput {
         #if DEBUG
-            if UITestLibrary.inputHasTwo { return 2 }
-            if AppEntry.hostsPreviews { return nil }
+            if UITestLibrary.inputHasTwo { return .aTwoInputInterface }
         #endif
-        return LiveInput.chosenInputCount
+        return ChosenInput()
     }
+
+    /// A two-input interface, for a preview or a UI test.
+    static var aTwoInputInterface: ChosenInput {
+        ChosenInput(fixed: .init(name: "USB Audio Interface", inputCount: 2))
+    }
+
+    /// Whether the input has more than one to choose from.
+    var offersAChoice: Bool { (reading.inputCount ?? 0) > 1 }
 }
 
 /// The inputs to choose from, as Settings and the screens beside the
@@ -52,10 +59,12 @@ struct GuitarInputChoices: View {
 
 #Preview("Two inputs, light and dark") {
     VStack(spacing: 16) {
-        GuitarInputPicker(inputCount: 2)
-        GuitarInputPicker(inputCount: 2).preferredColorScheme(.dark)
+        GuitarInputPicker()
+        GuitarInputPicker().preferredColorScheme(.dark)
         // One input: nothing to choose, nothing shown.
-        GuitarInputPicker(inputCount: 1)
+        GuitarInputPicker()
+            .environment(ChosenInput(fixed: .init(name: "Microphone", inputCount: 1)))
     }
     .padding(24)
+    .environment(ChosenInput.aTwoInputInterface)
 }
