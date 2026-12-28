@@ -43,8 +43,9 @@ public final class TakeRows {
         /// Refused, as its recorder was removed: its sound is deleted too.
         case recorderRemoved
         /// Refused otherwise, as a journal that doesn't know its recorder
-        /// refuses it. Its sound stays.
-        case notKept
+        /// refuses it, opened by Start Over or for another library as its
+        /// sound was saved. Its sound stays, said as `unlisted`.
+        case notKept(Unlisted)
     }
 
     /// The rows waiting for a journal to open, oldest first.
@@ -134,7 +135,7 @@ public final class TakeRows {
     private func write(_ take: SavedTake, in journal: Journal) throws -> Outcome {
         guard let recorder = try journal.people().first(where: { $0.id == take.person }) else {
             let isRemoved = try journal.removedPeople().contains { $0.id == take.person }
-            return isRemoved ? deleteSound(of: take) : .notKept
+            return isRemoved ? deleteSound(of: take) : .notKept(Unlisted(sounds: [take.sound]))
         }
         do {
             try journal.addTake(take.facts, of: take.song, recordedBy: recorder)
@@ -144,7 +145,7 @@ public final class TakeRows {
         } catch Journal.Failure.songUnknown {
             return .songGone
         } catch Journal.Failure.notSaved, Journal.Failure.takeIdentityInUse {
-            return .notKept
+            return .notKept(Unlisted(sounds: [take.sound]))
         }
     }
 

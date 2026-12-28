@@ -175,6 +175,33 @@ struct TakeRowsTests {
         #expect(rows.waiting.isEmpty)
     }
 
+    /// A take saved after Start Over, or another library, opened a
+    /// journal that doesn't know who recorded it is let go, its sound
+    /// kept, and said as one let go as it waited is.
+    @Test func aTakeOfSomeoneTheJournalDoesntKnowIsLetGoAndSaid() throws {
+        // Arrange
+        let recordedUnder = try Journal.inMemory(knowing: songA)
+        let sam = try recordedUnder.addPerson(named: "Sam", role: .student)
+        let opened = try Journal.inMemory(knowing: songA)
+        _ = try opened.addPerson(named: "Alex", role: .student)
+        let sounds = Sounds()
+        let rows = sounds.rows()
+        rows.opened(opened)
+        let take = Self.take(of: sam, in: sounds)
+
+        // Act
+        let outcome = rows.save(take)
+
+        // Assert
+        guard case .notKept(let unlisted) = outcome else {
+            Issue.record("Kept, or refused for another reason: \(outcome)")
+            return
+        }
+        #expect(unlisted.sounds == [take.sound])
+        #expect(unlisted.sentence.hasPrefix("A take recorded just before isn't listed"))
+        #expect(sounds.present.contains(take.sound))
+    }
+
     /// The journal opened afresh doesn't know whoever recorded a take
     /// waiting, as a library chosen meanwhile keeps a journal of its own:
     /// the take is let go, and its sound stays.

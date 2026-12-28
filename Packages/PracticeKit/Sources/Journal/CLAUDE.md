@@ -223,8 +223,9 @@ maps the rest.
   someone removed is refused and its sound deleted; one whose song or
   recorder the journal opened doesn't know, as a new journal knows
   neither, is let go, its sound kept, and named for the banner to say
-  (`writeWaiting()`). Quit asks about the rows still waiting. Tests:
-  `TakeRowsTests`.
+  (`writeWaiting()`), as is one saved after such a journal opened
+  (`save(_:)`'s `.notKept`). Quit asks about the rows still waiting.
+  Tests: `TakeRowsTests`.
 - **A write rolled back fetches the parents of its child rows**
   (`rollBack()`, `ChildRow.swift`). On macOS 27.0.x, SwiftData's
   rollback leaves a row the write inserted in the list of the row it
