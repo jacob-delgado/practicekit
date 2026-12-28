@@ -601,10 +601,29 @@ extension TodayModel {
 
 /// The song's own scale, offered beside the path.
 extension TodayModel {
-    /// Reads the scale of the song to work on, among `songs`, again.
+    /// Reads the scale of the song to work on, among `songs`, again, at the
+    /// Key the person plays it at.
     func readSongScale(in songs: [Song]) {
         let song = songID.flatMap { songID in songs.first { $0.id == songID } }
-        songScale = song.flatMap { SongScale(of: $0, passed: scalesPassed) }
+        let readAgain: @MainActor () -> Void = { [weak self] in self?.readSongScale(in: songs) }
+        guard let song, let shift = keyShift(of: song, readAgain: readAgain) else {
+            songScale = nil
+            return
+        }
+        songScale = SongScale(of: song, at: shift, passed: scalesPassed)
+    }
+
+    /// The Key the person plays `song` at, as they keep it in the player;
+    /// as recorded while nobody practices. Nil when it couldn't be read,
+    /// which is said, Try Again calling `readAgain`.
+    private func keyShift(
+        of song: Song, readAgain: @escaping @MainActor () -> Void
+    ) -> KeyShift? {
+        guard let person else { return KeyShift.none }
+        let journal = journal
+        return problems.read(.notRead("\(song.name)'s key setting"), readAgain: readAgain) {
+            try journal.songSettings(of: song.id, for: person).keyShift
+        }
     }
 }
 

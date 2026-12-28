@@ -161,11 +161,6 @@ final class ScaleModel {
     /// with ``readSongScale(of:)``, or set by a preview.
     var songScale: SongScale?
 
-    /// Reads the scale of `song`'s confirmed key again.
-    func readSongScale(of song: Song?) {
-        songScale = song.flatMap { SongScale(of: $0, passed: Set(passedOn.keys)) }
-    }
-
     private static func step(of mode: Mode) -> ScaleStep? {
         switch mode {
         case .checking(_, let then): step(of: then)
@@ -394,6 +389,27 @@ final class ScaleModel {
     private func learning(_ step: ScaleStep, partsPassed: Set<String>) -> Mode {
         let parts = partsPassed.compactMap(GatePart.init)
         return .learning(step, gate: GateCoach(gate: step.gate, passed: Set(parts)))
+    }
+}
+
+/// The scale of the session's song's key, offered beside the step.
+extension ScaleModel {
+    /// Reads the scale of `song`'s confirmed key again, at the Key the
+    /// person plays it at.
+    func readSongScale(of song: Song?) {
+        guard let song else {
+            songScale = nil
+            return
+        }
+        do {
+            let shift = try journal.songSettings(of: song.id, for: person).keyShift
+            songScale = SongScale(of: song, at: shift, passed: Set(passedOn.keys))
+        } catch {
+            // Only offered beside the step: a Key that can't be read
+            // offers none, rather than the scale at another Key, and the
+            // song's own screen says what couldn't be read.
+            songScale = nil
+        }
     }
 }
 

@@ -81,7 +81,9 @@ struct MainWindow: View {
         _imports = State(
             initialValue: ImportModel(
                 library: library.location, songs: JournalSongs(journal: opened.journal),
-                separation: separation))
+                separation: separation,
+                correctsTuning: ImportModel.correctsTuning(
+                    for: opened.people, in: opened.journal)))
     }
 
     // In three parts, `columnsAndBar`, `presenting` and this, cut where the
@@ -516,7 +518,8 @@ extension MainWindow {
     private var todayScreen: some View {
         if let session {
             SessionView(
-                model: session, problems: problems, practicing: models.personal.practicing,
+                model: session, problems: problems, person: models.personal.person,
+                practicing: models.personal.practicing,
                 people: { [people] in people.everyone }, songs: library.songs,
                 trashed: library.trashed, importAgain: imports.chooseFile(of:),
                 putBack: { removal.putBack($0) })
@@ -559,7 +562,7 @@ extension MainWindow {
             if let stems = song.stems {
                 PlayerView(
                     song: song, stems: stems, journal: journal, problems: problems,
-                    practicing: models.personal.practicing,
+                    person: models.personal.person, practicing: models.personal.practicing,
                     people: { [people] in people.everyone },
                     guitarOff: models.personal.playingAlong == song.id,
                     importAgain: imports.chooseFile(of:),

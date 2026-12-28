@@ -88,6 +88,7 @@ final class ChordStepModel {
         heard = .unread
         switch source {
         case .song(let song):
+            readKeyShift(of: song)
             readFiles(of: song)
             readChords(of: song)
             readKey(of: song)
@@ -101,14 +102,24 @@ final class ChordStepModel {
         readScores()
     }
 
-    /// Reads the song's key and sections again as the step shows again:
-    /// the session keeps the step, and the song's step, after it, may have
-    /// chosen the key or named a section since. Its files, read once, are
-    /// left, so a damaged one isn't said again.
+    /// Reads the song's key, the person's Key shift and the song's
+    /// sections again as the step shows again: the session keeps the
+    /// step, and the song's step, after it, may have chosen the key,
+    /// moved Key or named a section since. Its files, read once, are left,
+    /// so a damaged one isn't said again.
     func readSongAgain() {
         guard case .song(let song) = source else { return }
         readKey(of: song)
+        readKeyShift(of: song)
         readSections(of: song)
+    }
+
+    /// Reads the Key the person plays the song at, as they keep it in the
+    /// player, and moves the song's chords to it.
+    private func readKeyShift(of song: Song) {
+        problems.attempt(.notRead("\(song.name)'s key setting")) { [self] in
+            follow(try journal.songSettings(of: song.id, for: person).keyShift)
+        }
     }
 
     /// Reads the song's key as the journal keeps it now: the session's
@@ -126,15 +137,10 @@ final class ChordStepModel {
         }
     }
 
-    /// Reads the song's Key shift and the shapes chosen for its chords,
-    /// kept beside it. Made once for the session's step, so it can say
-    /// what couldn't be read.
+    /// Reads the shapes chosen for the song's chords, kept beside it. Made
+    /// once for the session's step, so it can say what couldn't be read.
     private func readFiles(of song: Song) {
         let (folder, name) = (song.folder, song.name)
-        reads.read("\(name)'s settings", file: SongSettings.url(in: folder)) { [weak self] in
-            let keyShift = try SongSettings.load(from: folder).keyShift
-            self?.follow(keyShift)
-        }
         let shapes = ChosenChordShapes.url(in: folder)
         reads.read("\(name)'s chord shapes", file: shapes) { [weak self] in
             self?.chosenShapes = try ChosenChordShapes.load(from: folder).chosen

@@ -307,6 +307,36 @@ struct SongSetupTests {
         #expect(try journal.invariantViolations() == [])
     }
 
+    /// Whether the disk is full: each save fails while it is.
+    private final class Disk {
+        var isFull = false
+    }
+
+    private struct DiskFull: Error {}
+
+    /// A setup that fails to save closes the journal, as any failed save
+    /// does, and reads as kept before it: no failure of its own waits to
+    /// be saved again as the song opens, or to go to the Trash with it,
+    /// as practice.json's did (#445.39, #445.40).
+    @Test func aSetupThatFailedToSaveClosesTheJournalAndReadsAsBefore() throws {
+        // Arrange
+        let disk = Disk()
+        let journal = try Journal.inMemory(knowing: songA) {
+            if disk.isFull { throw DiskFull() }
+        }
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        try journal.setSongSettings(Self.practiceSetup, of: songA, for: sam, at: Self.monday)
+        disk.isFull = true
+
+        // Act
+        #expect(throws: Journal.Failure.closed) {
+            try journal.setSongSettings(SongSettings(), of: songA, for: sam, at: Self.monday + 60)
+        }
+
+        // Assert
+        #expect(try journal.songSettings(of: songA, for: sam) == Self.practiceSetup)
+    }
+
     /// The bar is the song's: a waltz is a waltz whoever plays it.
     @Test func theBarIsTheSongsForEveryone() throws {
         // Arrange

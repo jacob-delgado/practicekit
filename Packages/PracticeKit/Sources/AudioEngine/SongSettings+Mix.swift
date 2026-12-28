@@ -6,7 +6,7 @@ extension SongSettings {
     /// The settings of `mix` and the rest.
     public init(
         mix: MixSettings, speed: Double, keyShift: KeyShift, correctsTuning: Bool,
-        click: SongClickSetting = SongClickSetting(), beatsPerBar: Int = 4, accentOffset: Int = 0
+        click: SongClickSetting = SongClickSetting()
     ) {
         self.init()
         strips = Dictionary(uniqueKeysWithValues: Stem.allCases.map { ($0, mix[$0]) })
@@ -14,8 +14,6 @@ extension SongSettings {
         self.keyShift = keyShift
         self.correctsTuning = correctsTuning
         self.click = click
-        self.beatsPerBar = beatsPerBar
-        self.accentOffset = accentOffset
     }
 
     /// The strips applied to `mix`, keeping its stored gain.

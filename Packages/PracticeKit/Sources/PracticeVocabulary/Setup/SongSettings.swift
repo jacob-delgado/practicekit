@@ -15,13 +15,9 @@ public struct SongSettings: Equatable, Sendable {
     /// (Match Your Tuner): A = 440 Hz unless changed in Settings ›
     /// Advanced. Exported mixes are tuned to A = 440 Hz either way.
     public var correctsTuning = true
-    /// The click on the song's own beats, on or off, and how loud.
+    /// The click on the song's own beats, on or off, and how loud. Its bar
+    /// is the song's, the same for everyone (``SongBar``).
     public var click = SongClickSetting()
-    /// Beats in a bar, so the click accents the first: 3 for a waltz.
-    public var beatsPerBar = 4
-    /// How many clicks after the first played the accent falls, so it
-    /// lands on each bar's first beat (Move Accent).
-    public var accentOffset = 0
 
     /// The speeds the player's slider offers, down to a quarter for a fast
     /// passage learned note by note.
@@ -42,11 +38,7 @@ public struct SongSettings: Equatable, Sendable {
             ("speed", speed != earlier.speed),
             ("key setting", keyShift != earlier.keyShift),
             ("Match Your Tuner setting", correctsTuning != earlier.correctsTuning),
-            (
-                "click",
-                click != earlier.click || beatsPerBar != earlier.beatsPerBar
-                    || accentOffset != earlier.accentOffset
-            ),
+            ("click", click != earlier.click),
         ].filter(\.1).map(\.0)
         guard let last = changed.last else { return nil }
         guard changed.count > 1 else { return last }
