@@ -65,7 +65,11 @@ struct GeneralSettingsView: View {
     @AppStorage(AppSettings.opensOnTuner, store: AppSettings.store) private var opensOnTuner = true
     @AppStorage(AppSettings.guitarInput, store: AppSettings.store) private var guitarInput =
         InputChannel.first
-    /// The sound input chosen in System Settings, read as the pane opens.
+    /// The sound input chosen in System Settings, its name and how many
+    /// inputs it has, read as the pane opens: from the Mac, or a preview's.
+    var readInput: @MainActor () -> (name: String?, count: Int?) = {
+        (LiveInput.chosenName, GuitarInputPicker.countInputs())
+    }
     @State private var inputName: String?
     @State private var inputCount: Int?
 
@@ -117,10 +121,7 @@ struct GeneralSettingsView: View {
                 // fails the contrast audit (App/CLAUDE.md).
                 Text(guitarInputLine).font(.body).foregroundStyle(.primary)
             }
-            .task {
-                inputName = LiveInput.chosenName
-                inputCount = GuitarInputPicker.countInputs()
-            }
+            .task { (inputName, inputCount) = readInput() }
             Toggle("Chime when a step's time is up", isOn: $playsStepChime)
                 .accessibilityLabel("Chime when a step's time is up")
             Toggle(isOn: $plansBreaks) {
@@ -171,4 +172,18 @@ private func settingsPreview() -> some View {
 #Preview("General, dark") {
     settingsPreview()
         .preferredColorScheme(.dark)
+}
+
+#Preview("General, a two-input interface, its input to choose") {
+    UserDefaults.previews.removeObject(forKey: AppSettings.guitarInput)
+    let library = PreviewLibrary.practiced()
+    return GeneralSettingsView(
+        updates: AppUpdates(enabled: false),
+        people: PeopleModel(
+            journal: library.journal, removedTakes: PreviewLibrary.removedTakes,
+            problems: library.problems, defaults: .previews),
+        readInput: { ("USB Audio Interface", 2) }
+    )
+    .formStyle(.grouped)
+    .frame(width: 560, height: 560)
 }
