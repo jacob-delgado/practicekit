@@ -348,9 +348,6 @@ final class PlayerModel {
     /// in its place: a speed changed during the run is for the run.
     @ObservationIgnored var keptSpeed: Double?
     @ObservationIgnored private var lastOfflineRender: Date?
-    /// The song's files this player read, and those it couldn't, which
-    /// it never saves over; said once it shows.
-    let reads: SongFileReads
 
     /// The player for `song`, set up as `person`, the person practicing,
     /// last left it once it loads (#29), its click's bar the song's,
@@ -368,27 +365,17 @@ final class PlayerModel {
         self.person = person
         self.practicing = practicing
         self.people = people
-        let reads = SongFileReads(problems: problems)
-        self.reads = reads
         chordLane = ChordLane(
             song: song.id, name: song.name, journal: journal, problems: problems)
-        tabLane = TabLane(song: song, journal: journal, problems: problems, reads: reads)
+        tabLane = TabLane(
+            song: song, journal: journal, problems: problems, person: person,
+            practicing: practicing)
         sectionLane = SectionLane(
             song: song, journal: journal, problems: problems, person: person,
             practicing: practicing)
         lyricsLane = LyricsLane(
             song: song.id, name: song.name, journal: journal, problems: problems)
         bar = ClickBar(beats: song.facts.bar.beats, accentOffset: song.facts.bar.accentOffset)
-        readFiles()
-    }
-
-    /// Reads the song's own files, as the model is made; what couldn't be
-    /// read is said once the player shows.
-    private func readFiles() {
-        let (name, folder) = (song.name, song.folder)
-        reads.read("\(name)'s tab part", file: ChosenTabPart.url(in: folder)) { [weak self] in
-            try self?.tabLane.read()
-        }
     }
 
     /// How many times the person asked to load the song again; the view
@@ -417,11 +404,11 @@ extension PlayerModel {
     func load() async {
         guard phase == .loading else { return }
         readSetup()
-        reads.sayUnread()
         sectionLane.read()
         sectionLane.readRigs()
         chordLane.read()
         lyricsLane.read()
+        tabLane.read()
         let stems = stems
         let decoded: Decoded
         do {
@@ -752,6 +739,7 @@ extension PlayerModel {
         }
         model.sectionLane.read()
         model.sectionLane.previewing(rigs)
+        model.tabLane.read()
         model.playback = playback
         do {
             model.phase = .ready(try silentPlayer(lasting: durationSeconds))
