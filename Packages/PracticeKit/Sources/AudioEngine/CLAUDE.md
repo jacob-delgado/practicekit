@@ -432,10 +432,10 @@ recorded, never listed, played, changed or sent for anyone else.
   song's takes' sounds are in `takes/<person ID>/` beside it, each
   `<take ID>.flac`; each take's row (`TakeRecord`: where in the song it
   starts, its speed and pitch, when it was recorded, whether it plays
-  along) is
-  the journal's, which lists them (`Journal.takes(of:recordedBy:)`) and
-  counts them (`takeCounts(of:practicing:)`, `othersHaveTakes(of:besides:)`,
-  `takeCount(recordedBy:)`). Every read, change and delete names the
+  along) is the journal's, which lists them
+  (`Journal.takes(of:recordedBy:)`), says whether others keep any
+  (`othersHaveTakes(of:besides:)`) and counts a person's own
+  (`takeCount(recordedBy:)`). Every read, change and delete names the
   person (`recordedBy:`); only Move to Trash looks at everyone's sounds,
   and lists none: `TakeFiles.count(in:practicing:among:)`, in one read,
   for what goes with the song's folder, split into the person
