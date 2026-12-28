@@ -44,7 +44,7 @@ extension PlayerModel {
     /// The player's tempo changes, saved with `corrector`.
     private func tempoEditor(savingWith corrector: TempoCorrector) -> TempoEditor {
         if let tempoEditor, tempoEditor.corrector === corrector { return tempoEditor }
-        let editor = TempoEditor(corrector: corrector, problems: problems) { [weak self] _, tempo in
+        let editor = TempoEditor(corrector: corrector, problems: problems) { [weak self] tempo in
             self?.show(tempo)
         }
         tempoEditor = editor

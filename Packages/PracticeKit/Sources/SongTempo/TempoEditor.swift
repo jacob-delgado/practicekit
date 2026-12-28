@@ -14,8 +14,9 @@ public final class TempoEditor {
     /// What saves the changes, shared by every window.
     public let corrector: TempoCorrector
     private let problems: LibraryProblems
-    /// Plays the song with the tempo saved.
-    private let show: @MainActor (Song, SongTempo) -> Void
+    /// Plays the song with the tempo saved: only the tempo, as the song
+    /// an undo hands back was taken as the change was made.
+    private let show: @MainActor (SongTempo) -> Void
     /// The corrections published by the changes, undos and redos made
     /// here, so Undo and Redo here end only when the song changes
     /// elsewhere.
@@ -31,7 +32,7 @@ public final class TempoEditor {
     /// `problems`, and plays each song with its tempo as saved by `show`.
     public init(
         corrector: TempoCorrector, problems: LibraryProblems,
-        show: @escaping @MainActor (Song, SongTempo) -> Void
+        show: @escaping @MainActor (SongTempo) -> Void
     ) {
         self.corrector = corrector
         self.problems = problems
@@ -81,7 +82,7 @@ public final class TempoEditor {
                 try corrector.save(saving)
                 return
             }
-            let saved = try noting(saving.tempo, of: saving.song) { try corrector.save(saving) }
+            let saved = try noting(saving.tempo) { try corrector.save(saving) }
             offerUndo(of: saved)
         }
     }
@@ -104,7 +105,7 @@ public final class TempoEditor {
             let undone: TempoCorrector.Undone?
             do {
                 undone = try Self.unlessChangedSince {
-                    try noting(saved.saving.previous, of: song) { try corrector.undo(saved) }
+                    try noting(saved.saving.previous) { try corrector.undo(saved) }
                 }
             } catch {
                 offers.end()
@@ -130,7 +131,7 @@ public final class TempoEditor {
             let saved: TempoCorrector.Saved?
             do {
                 saved = try Self.unlessChangedSince {
-                    try noting(saving.tempo, of: saving.song) { try corrector.redo(undone) }
+                    try noting(saving.tempo) { try corrector.redo(undone) }
                 }
             } catch {
                 offers.end()
@@ -141,15 +142,15 @@ public final class TempoEditor {
         }
     }
 
-    /// Does `work`, which saves `tempo` for `song`, notes what it
+    /// Does `work`, which saves `tempo` for the song, notes what it
     /// published as made here, then plays the song with `tempo`.
     private func noting<Result>(
-        _ tempo: SongTempo, of song: Song, _ work: () throws -> Result
+        _ tempo: SongTempo, _ work: () throws -> Result
     ) throws -> Result {
         let published = corrector.corrections.count
         defer { made.formUnion(corrector.corrections.dropFirst(published).map(\.id)) }
         let result = try work()
-        show(song, tempo)
+        show(tempo)
         return result
     }
 

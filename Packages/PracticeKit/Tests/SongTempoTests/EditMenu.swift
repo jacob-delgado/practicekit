@@ -59,7 +59,7 @@ final class Player {
     init(of song: PlayedSong, corrector: TempoCorrector? = nil) {
         editor = TempoEditor(
             corrector: corrector ?? TempoCorrector(journal: song.journal), problems: problems
-        ) { [screen] in screen.tempo = $1 }
+        ) { [screen] in screen.tempo = $0 }
     }
 
     /// The tempo the player shows.
