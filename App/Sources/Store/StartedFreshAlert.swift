@@ -43,8 +43,9 @@ extension StartedFreshNotices.Notice {
         }
     }
 
-    /// Why, what the earlier history held, where it and the takes
-    /// recorded stay, and what to do: true of what this version keeps
+    /// Why, said as the change it is rather than a fault, what the
+    /// earlier history held, where it and the takes recorded stay, how
+    /// to listen to those, and what to do: true of what this version keeps
     /// where. A new journal holds one person, named for the Mac's user
     /// (`PeopleModel.load`), with an ID of their own, so takes kept in
     /// each song's folder, inside the library's, by an earlier person's
@@ -57,15 +58,18 @@ extension StartedFreshNotices.Notice {
     fileprivate var sentence: String {
         switch self {
         case .newShape:
-            "This version can't read your earlier practice history, \(Self.startsAgain) "
-                + "The earlier history stays on this Mac and its takes stay in the library "
-                + "folder they were recorded in, but PracticeKit can't show them again. Click "
-                + "Add Again at the bottom of the window to list your songs. " + Self.addPeople
+            "This version keeps your practice in a new way, so PracticeKit started a new "
+                + "practice history today. \(Self.startsAgain) Your earlier history is kept, set "
+                + "aside on this Mac, and your earlier takes stay in your library's folder: click "
+                + "Show in Finder and open Songs, a song's folder, then takes and the folder in it. "
+                + "Select a take and press Space to listen. Click Add Again at the bottom of the "
+                + "window to list your songs. " + Self.addPeople
         case .keptInLibrary:
             "This library holds a practice history from an earlier version, which this "
                 + "version can't read: the people who practiced with it, their streaks, goals, "
-                + "progress and recorded takes, its setlists, and its songs' sections, chords "
-                + "and lyrics, and any key, tempo, tuning or capo set for them. That history "
+                + "progress and recorded takes, its setlists, its songs' sections, chords, "
+                + "lyrics, key, tempo, tuning and capo, and each person's setup of each song. "
+                + "That history "
                 + "and its takes stay in this library's folder, but PracticeKit can't show "
                 + "them. To practice its songs, import their original song files: click "
                 + "Import Songs. Anyone who practiced with it can be added, if they aren't "
@@ -73,12 +77,13 @@ extension StartedFreshNotices.Notice {
         }
     }
 
-    /// All that a new practice history starts again.
+    /// All that a new practice history starts again: each person's
+    /// setup of each song with it, kept in the history from this version.
     private static let startsAgain =
-        "so PracticeKit started a new practice history today: the people who practice here, "
-        + "their streaks, goals, progress and recorded takes, your setlists, and your songs' "
-        + "sections, chords and lyrics, and any key, tempo, tuning or capo you set, all start "
-        + "again."
+        "Everything starts again: the people who practice here, with their streaks, goals, "
+        + "progress and takes; your setlists; each song's sections, chords, lyrics, key, tempo, "
+        + "tuning and capo; and each person's setup of it: mix, speed and Key, chord shapes, "
+        + "rigs and tab part."
 
     /// After a change of shape, how the people who practice here come
     /// back: the name at the top of the sidebar is the new history's one
@@ -97,6 +102,7 @@ extension StartedFreshNotices.Notice {
     private func startedFreshWords(_ notice: StartedFreshNotices.Notice) -> some View {
         VStack(spacing: 8) {
             Text(notice.title).font(.headline)
+                .fixedSize(horizontal: false, vertical: true)
             Text(notice.sentence)
                 .fixedSize(horizontal: false, vertical: true)
         }
