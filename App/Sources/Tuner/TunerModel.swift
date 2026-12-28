@@ -103,7 +103,7 @@ final class TunerModel {
     /// measured from until Auto or another tuning.
     func pick(_ string: GuitarString) {
         target.choose(.string(string))
-        tone.pluck(hertz: string.hertz(pitchOfA: pitchOfA))
+        tone.pluck(string.midi, at: pitchOfA)
     }
 
     /// Finds the string played again.

@@ -1,6 +1,7 @@
 import AudioEngine
 import Foundation
 import Testing
+import Tuner
 
 struct ChordLoopTests {
     private static let rate = 48_000.0
@@ -32,7 +33,7 @@ struct ChordLoopTests {
     @Test func theLoopIsItsChordsBars() {
         // Act
         let samples = ChordLoop.samples(
-            chords: Self.mixolydian, tempoBPM: 80, sampleRate: Self.rate)
+            chords: Self.mixolydian, tempoBPM: 80, sampleRate: Self.rate, pitchOfA: .standard)
 
         // Assert: four bars of four at 80 BPM
         #expect(samples.count == 16 * Self.beat)
@@ -41,7 +42,7 @@ struct ChordLoopTests {
     @Test func eachChordSoundsInItsBars() {
         // Act
         let samples = ChordLoop.samples(
-            chords: Self.mixolydian, tempoBPM: 80, sampleRate: Self.rate)
+            chords: Self.mixolydian, tempoBPM: 80, sampleRate: Self.rate, pitchOfA: .standard)
 
         // Assert: bar 1 has G's B, not F's C; bar 3 has F's C, not G's B
         let first = Self.ringing(samples, beat: 0)
@@ -52,9 +53,11 @@ struct ChordLoopTests {
 
     @Test func theDroneSoundsUnderTheChords() {
         // Act
-        let plain = ChordLoop.samples(chords: Self.mixolydian, tempoBPM: 80, sampleRate: Self.rate)
+        let plain = ChordLoop.samples(
+            chords: Self.mixolydian, tempoBPM: 80, sampleRate: Self.rate, pitchOfA: .standard)
         let droned = ChordLoop.samples(
-            chords: Self.mixolydian, tempoBPM: 80, sampleRate: Self.rate, droneMIDI: 43)
+            chords: Self.mixolydian, tempoBPM: 80, sampleRate: Self.rate, droneMIDI: 43,
+            pitchOfA: .standard)
 
         // Assert: the drone's fifth, D3, which no chord or bass plays
         let fifth = 50.0
@@ -66,7 +69,8 @@ struct ChordLoopTests {
     @Test func itStaysWithinFullScale() {
         // Act
         let samples = ChordLoop.samples(
-            chords: Self.mixolydian, tempoBPM: 120, sampleRate: Self.rate, droneMIDI: 43)
+            chords: Self.mixolydian, tempoBPM: 120, sampleRate: Self.rate, droneMIDI: 43,
+            pitchOfA: .standard)
 
         // Assert
         #expect((samples.map(abs).max() ?? 1) <= 0.9)

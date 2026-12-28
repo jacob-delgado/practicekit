@@ -103,15 +103,18 @@ final class ScaleListener {
         }
     }
 
+    /// The sound's samples for `scale` at `tempoBPM`, at the person's
+    /// pitch of A.
     private func samples(of scale: Hearable, tempoBPM: Double) -> [Float]? {
         let bass = 36 + scale.home.value
+        let pitchOfA = AppSettings.tuningPitchOfA
         switch sound {
         case .silent:
             return nil
         case .comparison:
             return ScaleDemo.samples(
                 scales: scale.heard.map { Self.rising($0, from: scale.home) }, tempoBPM: tempoBPM,
-                sampleRate: backing.rate)
+                sampleRate: backing.rate, pitchOfA: pitchOfA)
         case .chords(let drone):
             guard !scale.backing.isEmpty else { return nil }
             let chords = scale.backing.map {
@@ -119,15 +122,15 @@ final class ScaleListener {
             }
             return ChordLoop.samples(
                 chords: chords, tempoBPM: tempoBPM, sampleRate: backing.rate,
-                droneMIDI: drone ? bass : nil)
+                droneMIDI: drone ? bass : nil, pitchOfA: pitchOfA)
         case .alone(let yardstick):
             guard let one = yardstick ? scale.yardstick : scale.line else { return nil }
             return ScaleDemo.samples(
                 scales: [Self.rising(one, from: scale.home)], tempoBPM: tempoBPM,
-                sampleRate: backing.rate)
+                sampleRate: backing.rate, pitchOfA: pitchOfA)
         case .drone:
             return Drone.samples(
-                rootHertz: 440 * pow(2, Double(bass - 69) / 12), sampleRate: backing.rate)
+                rootHertz: pitchOfA.hertz(ofMIDI: bass), sampleRate: backing.rate)
         }
     }
 

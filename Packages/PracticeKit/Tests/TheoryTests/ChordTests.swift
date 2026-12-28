@@ -235,8 +235,8 @@ struct ChordShapesTests {
         let chord = try #require(Chord(symbol: "E5"))
         let open = try #require(ChordShapes.ways(toPlay: chord).first)
 
-        // Assert: E2 at 82.4 Hz is the lowest note
-        #expect(abs((open.hertz.first ?? 0) - 82.41) < 0.01)
+        // Assert: E2 is the lowest note
+        #expect(open.soundingMIDI.first == 40)
     }
 
     @Test(arguments: [

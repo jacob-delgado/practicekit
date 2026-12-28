@@ -329,12 +329,13 @@ final class LearnModel {
 
     func play(note: FretNote) {
         sounds.stop()
-        tone.pluck(hertz: Self.hertz(Fretboard.midi(string: note.string, fret: note.fret)))
+        tone.pluck(
+            Fretboard.midi(string: note.string, fret: note.fret), at: AppSettings.tuningPitchOfA)
     }
 
     func play(chord: Chord) {
         sounds.stop()
-        tone.strum(hertz: Self.triad(chord).map(Self.hertz))
+        tone.strum(Self.triad(chord), at: AppSettings.tuningPitchOfA)
     }
 
     /// The chosen key's home, away and home again: a major's I, IV, V, I,
@@ -344,23 +345,27 @@ final class LearnModel {
     /// The cadence played: away from home and back.
     func playCadence() {
         let chords = cadence.map(\.chord)
+        let pitchOfA = AppSettings.tuningPitchOfA
         sounds.play(
             SoundSequence.Step.each(of: chords, apart: .milliseconds(800)) { [tone] chord in
-                tone.strum(hertz: Self.triad(chord).map(Self.hertz))
+                tone.strum(Self.triad(chord), at: pitchOfA)
             })
     }
 
     func playCard() {
         sounds.stop()
+        let pitchOfA = AppSettings.tuningPitchOfA
         switch deal.face.card?.sound {
         case .melody(let notes): playMelody(notes)
-        case .chord(let notes): tone.strum(hertz: notes.map(Self.hertz))
+        case .chord(let notes): tone.strum(notes, at: pitchOfA)
         case .overDrone(let notes):
-            tone.play(ScaleDemo.samples(scales: [notes], tempoBPM: 100, sampleRate: tone.rate))
+            tone.play(
+                ScaleDemo.samples(
+                    scales: [notes], tempoBPM: 100, sampleRate: tone.rate, pitchOfA: pitchOfA))
         case .progression(let chords):
             sounds.play(
                 SoundSequence.Step.each(of: chords, apart: .milliseconds(1_200)) { [tone] chord in
-                    tone.strum(hertz: chord.map(Self.hertz))
+                    tone.strum(chord, at: pitchOfA)
                 })
         case .chordsOverDrone(let home, let chords):
             let loop = chords.map {
@@ -368,16 +373,19 @@ final class LearnModel {
             }
             tone.play(
                 ChordLoop.samples(
-                    chords: loop, tempoBPM: 100, sampleRate: tone.rate, droneMIDI: home))
+                    chords: loop, tempoBPM: 100, sampleRate: tone.rate, droneMIDI: home,
+                    pitchOfA: pitchOfA))
         case nil: break
         }
     }
 
-    /// Plucks `notes`, MIDI note numbers, one after another.
+    /// Plucks `notes`, MIDI note numbers, one after another, at the
+    /// person's pitch of A.
     func playMelody(_ notes: [Int]) {
+        let pitchOfA = AppSettings.tuningPitchOfA
         sounds.play(
             SoundSequence.Step.each(of: notes, apart: .milliseconds(380)) { [tone] note in
-                tone.pluck(hertz: Self.hertz(note))
+                tone.pluck(note, at: pitchOfA)
             })
     }
 
@@ -387,8 +395,6 @@ final class LearnModel {
         sounds.stop()
         tone.stop()
     }
-
-    private static func hertz(_ midi: Int) -> Double { 440 * pow(2, Double(midi - 69) / 12) }
 
     private static func triad(_ chord: Chord) -> [Int] {
         chord.intervalsFromRoot.map { 48 + chord.root.value + $0 }

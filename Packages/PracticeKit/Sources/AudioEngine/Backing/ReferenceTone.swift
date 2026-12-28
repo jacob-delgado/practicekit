@@ -1,35 +1,46 @@
 @preconcurrency import AVFoundation
+import Tuner
 
 /// Plays a reference pitch for a string: a plucked-string sound made with
 /// the Karplus-Strong method, so no recorded audio is needed.
 @MainActor
 public final class ReferenceTone {
-    private let engine = AVAudioEngine()
+    private let engine: AVAudioEngine
     private let player = AVAudioPlayerNode()
     private let format: AVAudioFormat?
     private let isSilent: Bool
 
     /// A tone player; `silent` renders nothing audible, for tests.
     /// Nothing is connected until the first sound.
-    public init(silent: Bool = false) {
+    public convenience init(silent: Bool = false) {
+        self.init(engine: AVAudioEngine(), silent: silent)
+    }
+
+    /// A tone player on `engine`: for tests, one in manual rendering mode,
+    /// which plays with no sound device.
+    package init(engine: AVAudioEngine, silent: Bool = false) {
+        self.engine = engine
         isSilent = silent
         format = AVAudioFormat(standardFormatWithSampleRate: 48_000, channels: 1)
         engine.attach(player)
     }
 
-    /// Plucks a string at `hertz` for two seconds.
-    public func pluck(hertz: Double) {
+    /// Plucks a string sounding `note` (MIDI, A4 is 69) with A4 at
+    /// `pitchOfA`, the person's, for two seconds.
+    public func pluck(_ note: Int, at pitchOfA: PitchOfA) {
+        let hertz = pitchOfA.hertz(ofMIDI: note)
         guard !isSilent, let format, let buffer = Self.pluck(hertz: hertz, format: format) else {
             return
         }
         sound(buffer, format: format)
     }
 
-    /// Strums the strings at `hertz`, lowest first, a little apart, as a
-    /// chord: for hearing a chord shape or a change.
-    public func strum(hertz: [Double]) {
-        guard !hertz.isEmpty else { return }
-        play(Self.strum(hertz: hertz, sampleRate: rate))
+    /// Strums strings sounding `notes` (MIDI), lowest first, a little
+    /// apart, as a chord, with A4 at `pitchOfA`: for hearing a chord shape
+    /// or a change.
+    public func strum(_ notes: [Int], at pitchOfA: PitchOfA) {
+        guard !notes.isEmpty else { return }
+        play(Self.strum(notes, at: pitchOfA, sampleRate: rate))
     }
 
     /// The rate ``play(_:)`` expects its samples at.
@@ -77,14 +88,17 @@ public final class ReferenceTone {
         try player.playAudio()
     }
 
-    /// The samples of a strum: each string plucked `spread` seconds after the
-    /// one before, mixed and kept within -1 to 1.
+    /// The samples of a strum of `notes` (MIDI) with A4 at `pitchOfA`:
+    /// each string plucked `spread` seconds after the one before, mixed and
+    /// kept within -1 to 1.
     public nonisolated static func strum(
-        hertz: [Double], sampleRate: Double, spread: Double = 0.025, seconds: Double = 2
+        _ notes: [Int], at pitchOfA: PitchOfA, sampleRate: Double, spread: Double = 0.025,
+        seconds: Double = 2
     ) -> [Float] {
         let offset = Int(sampleRate * spread)
-        var mix = [Float](repeating: 0, count: Int(sampleRate * seconds) + offset * hertz.count)
-        for (index, pitch) in hertz.enumerated() {
+        var mix = [Float](repeating: 0, count: Int(sampleRate * seconds) + offset * notes.count)
+        for (index, note) in notes.enumerated() {
+            let pitch = pitchOfA.hertz(ofMIDI: note)
             for (frame, sample) in pluck(hertz: pitch, sampleRate: sampleRate, seconds: seconds)
                 .enumerated()
             {
