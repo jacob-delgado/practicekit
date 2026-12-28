@@ -459,11 +459,13 @@ recorded, never listed, played, changed or sent for anyone else.
   (`PlayerModel.keepRecordingAtOnce`), and a take's Try Again. A save
   makes the song's `takes` folder and the person's, never the song's
   own: a song gone to the Trash isn't made again
-  (`TakeFiles.SaveFailure.songFolderGone`, or `libraryGone` when the
-  library's `Songs` folder went with it, as a drive disconnected takes
-  it). A save that failed is said with why, read from what it threw
-  (`SaveFailure(_:)`, its `explanation`): the folder or the library
-  gone, the disk full, or a folder that can't be changed.
+  (`LibraryProblems.TakeFolderFailure.songFolderGone`, or `libraryGone`
+  when the library's `Songs` folder went with it, as a drive
+  disconnected takes it). A save or a delete that failed throws why,
+  read from what the file system threw (`TakeFiles.failure(of:in:)`):
+  the folder or the library gone, the song's drive full, named, or the
+  folder that can't be changed, the song's `takes` folder or, before it
+  has one, the song's own, which Show in Finder selects.
 - **No take is saved for someone removed.** Not by the waiting, which
   has a limit: a take that failed is said as its recorder's
   (`PersonProblems.say`), which their removal drops and refuses from

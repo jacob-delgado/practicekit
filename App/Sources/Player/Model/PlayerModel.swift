@@ -216,8 +216,8 @@ final class PlayerModel {
     var othersRecorded = false
     /// Why recording could not start, to say so.
     var recordingProblem: InputProblem?
-    /// Why a take couldn't be saved, muted or deleted, to say so.
-    var takeProblem: String?
+    /// Why a take couldn't be recorded, muted or deleted, to say so.
+    var takeProblem: TakeProblem?
     /// Where the run's take was last counted in to, in seconds of the
     /// song: its top, its loop's start, or where it was moved in the
     /// count-in (``countInAgain(fromFrame:on:after:)``).

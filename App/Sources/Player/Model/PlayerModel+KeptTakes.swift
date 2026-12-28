@@ -4,6 +4,16 @@ import Journal
 import Library
 import Theory
 
+/// Why a take couldn't be recorded, muted or deleted, said where the
+/// takes are, with the folder that can't be changed, for Show in Finder.
+struct TakeProblem: Equatable {
+    /// What's said, with what to do.
+    let said: String
+    /// The folder Show in Finder selects; none when there's nothing to
+    /// change there.
+    var folder: URL?
+}
+
 /// The takes kept beside the song: listed for the person practicing,
 /// heard along with it or not, and deleted.
 extension PlayerModel {
@@ -23,36 +33,38 @@ extension PlayerModel {
         "Any takes recorded along with this song are kept, and show here again once "
         + "PracticeKit knows who's practicing."
 
-    /// Plays the person's take `id` along with the song, or not.
+    /// Plays the person's take `id` along with the song, or not. Only
+    /// the journal changes: a save that fails closes it, and its screen
+    /// says so, so what's left to say is a change it refused.
     func setHeard(_ heard: Bool, take id: UUID) {
         guard let person else { return }
-        attempt("Couldn't change the take") { [journal] in
+        do {
             try journal.setHeard(heard, ofTake: id, recordedBy: person)
+            takeProblem = nil
+        } catch {
+            takeProblem = TakeProblem(said: "Couldn't change the take. Try again.")
         }
         loadTakes()
     }
 
     /// Deletes the person's take `id`: its sound first, then its row, so a
-    /// take whose sound can't be removed stays listed; one whose sound is
-    /// missing goes all the same.
+    /// take whose sound can't be removed stays listed, said with why;
+    /// one whose sound is missing goes all the same.
     func deleteTake(_ id: UUID) {
         guard let person else { return }
-        attempt("Couldn't delete the take") { [journal, song] in
+        do {
             try TakeFiles.delete(id, recordedBy: person.id, in: song.folder)
             try journal.deleteTake(id, recordedBy: person)
+            takeProblem = nil
+        } catch let failure as LibraryProblems.TakeFolderFailure {
+            takeProblem = TakeProblem(
+                said: "Couldn't delete the take. "
+                    + failure.whatToDo(song: song.name, then: "try again"),
+                folder: failure.folderToShow)
+        } catch {
+            takeProblem = TakeProblem(said: "Couldn't delete the take. Try again.")
         }
         loadTakes()
-    }
-
-    /// Does `change` to the takes, saying so with `failure` when it fails.
-    private func attempt(_ failure: String, _ change: () throws -> Void) {
-        do {
-            try change()
-            takeProblem = nil
-        } catch {
-            takeProblem =
-                "\(failure). Check that your Mac has free space and your library's drive is connected, then try again."
-        }
     }
 
     /// Reads the person's takes of the song, their rows from the journal,

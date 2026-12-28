@@ -1,4 +1,5 @@
 import Journal
+import Library
 import SwiftUI
 
 /// What every window, Settings and a Review window show while the
@@ -200,9 +201,7 @@ extension Journal.Unavailability {
                 + "Storage, then click Try Again."
         case .noPermission:
             "PracticeKit isn't allowed to change the folder your practice history is kept in. "
-                + "Click Show in Finder, choose File › Get Info and click the lock. Give "
-                + "yourself Read & Write under Sharing & Permissions, then choose Apply to "
-                + "enclosed items from the menu at the bottom. Then click Try Again."
+                + "\(LibraryProblems.readAndWriteSteps) Then click Try Again."
         case .inTheWay(let item):
             "Something named “\(item.lastPathComponent)” is in the way of your practice "
                 + "history. Click Show in Finder, drag it to your Desktop, then click Try Again."

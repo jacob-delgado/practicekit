@@ -2,9 +2,9 @@ import Library
 import SwiftUI
 
 /// Says what couldn't be done in the library, and offers the way out:
-/// Try Again for failed work, and in Finder, the folders it couldn't open,
-/// or what it tells of. Shown in every window above the player bar;
-/// nothing when all is well.
+/// Try Again for failed work, in Finder the folders it couldn't open or
+/// change, or what it tells of, and where to free space on a full drive.
+/// Shown in every window above the player bar; nothing when all is well.
 struct LibraryProblemBanner: View {
     /// The message last said aloud by any notice, as every open window's
     /// shows the same problems.
@@ -62,13 +62,15 @@ struct LibraryProblemBanner: View {
         Text(message).fixedSize(horizontal: false, vertical: true)
     }
 
-    /// Show in Finder, Try Again for failed work, and Dismiss.
+    /// Show in Finder, where to free space, Try Again for failed work,
+    /// and Dismiss.
     @ViewBuilder private var buttons: some View {
         if !problems.toShowInFinder.isEmpty {
             Button("Show in Finder") {
                 NSWorkspace.shared.activateFileViewerSelecting(problems.toShowInFinder)
             }
         }
+        if let disk = problems.spaceToFree { FreeUpSpaceButton(disk: disk) }
         if problems.canTryAgain {
             Button("Try Again") { problems.tryAgain() }
         }
@@ -176,6 +178,30 @@ private let samsTakesOfHarborRoad = LibraryProblems.TakesNotDeleted.Left(
     ) {}
     problems.personSwitched(to: LibraryProblems.Owner(id: UUID(), name: "Sam"))
     return bannerPreview(problems)
+}
+
+/// Problems holding a take of Harbor Road that couldn't be saved, for
+/// `failure`.
+@MainActor
+private func takeNotSaved(_ failure: LibraryProblems.TakeFolderFailure) -> LibraryProblems {
+    let problems = LibraryProblems()
+    problems.say(
+        .notSaved(
+            "your take recorded along with Harbor Road",
+            several: "of your takes recorded along with Harbor Road", naming: "Harbor Road"),
+        as: UUID(), failedWith: failure
+    ) { throw failure }
+    return problems
+}
+
+#Preview("A take not saved, its folder locked") {
+    bannerPreview(takeNotSaved(.notAllowed(folder: harborRoad("takes"))))
+}
+
+#Preview("A take not saved, another drive full, in Settings' width") {
+    let backup = LibraryLocation.Disk.other(
+        named: "Backup", at: URL(filePath: "/Volumes/Backup", directoryHint: .isDirectory))
+    return bannerPreview(takeNotSaved(.diskFull(backup)), width: 480)
 }
 
 /// Harbor Road's `file`, in a preview's library.

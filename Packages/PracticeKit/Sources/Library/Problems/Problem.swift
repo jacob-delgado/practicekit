@@ -199,9 +199,7 @@ extension LibraryProblems {
             case .notRead:
                 "Click Try Again. If that doesn't work, quit PracticeKit and open it again."
             case .notListed: "\(folder) Then click Try Again."
-            case .notSaved:
-                "\(Self.whatToDo(after: cause)) Until then, PracticeKit keeps what wasn't "
-                    + "saved while it's open."
+            case .notSaved: "\(Self.whatToDo(after: cause)) \(Self.keptMeanwhile)"
             case .notTidied(let redone): "\(Self.whatToDo(after: cause)) \(redone.triedAgain)"
             case .notDeleted(.asTheJournalOpens):
                 "Click Try Again. \(Redone.asTheJournalOpens.triedAgain)"
@@ -233,6 +231,9 @@ extension LibraryProblems.Problem {
         case .other: "\(freeSpace) Then click Try Again."
         }
     }
+
+    /// What happens to a save that failed until it's tried again.
+    static let keptMeanwhile = "Until then, PracticeKit keeps what wasn't saved while it's open."
 
     /// What the library does with work it goes on with as it next opens.
     static let triedAsItOpens = "Otherwise, PracticeKit tries again the next time it opens."

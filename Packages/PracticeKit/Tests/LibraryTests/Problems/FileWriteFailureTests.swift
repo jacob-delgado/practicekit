@@ -142,3 +142,179 @@ struct FailedSaveCauseTests {
                 + "are lost. " + advice)
     }
 }
+
+/// A take's recording that couldn't be saved or moved, said with its
+/// folder: what to do for why, Show in Finder selecting the folder, and
+/// the drive to free space on.
+@MainActor
+struct TakeFolderFailureTests {
+    nonisolated private static let song = URL(
+        filePath: "/Music/PracticeKit/Songs/A", directoryHint: .isDirectory)
+    nonisolated private static let takes = song.appending(
+        path: "takes", directoryHint: .isDirectory)
+    nonisolated private static let backup = LibraryLocation.Disk.other(
+        named: "Backup", at: URL(filePath: "/Volumes/Backup", directoryHint: .isDirectory))
+
+    /// Each cause, where it failed, and what to do.
+    nonisolated private static let advice: [(LibraryProblems.TakeFolderFailure, String)] = [
+        (
+            .songFolderGone,
+            "Harbor Road's folder isn't in your library any more: it was moved in Finder or to "
+                + "the Trash. Put it back, then click Try Again."
+        ),
+        (
+            .libraryGone,
+            "Your library's folder can't be found: its drive is disconnected, or the folder was "
+                + "moved. Connect the drive, or put the folder back, then click Try Again."
+        ),
+        (
+            .diskFull(.startup),
+            "Your Mac is out of space. Free up some space, then click Try Again."
+        ),
+        (
+            .diskFull(backup),
+            "“Backup”, the drive your library is on, is full. Free up some space on it, then "
+                + "click Try Again."
+        ),
+        (
+            .notAllowed(folder: takes),
+            "PracticeKit isn't allowed to change Harbor Road's takes folder. Click Show in "
+                + "Finder, choose File › Get Info and click the lock. Give yourself Read & Write "
+                + "under Sharing & Permissions, then choose Apply to enclosed items from the menu "
+                + "at the bottom. Then click Try Again."
+        ),
+        (
+            .notAllowed(folder: song),
+            "PracticeKit isn't allowed to change Harbor Road's folder. Click Show in Finder, "
+                + "choose File › Get Info and click the lock. Give yourself Read & Write under "
+                + "Sharing & Permissions, then choose Apply to enclosed items from the menu at "
+                + "the bottom. Then click Try Again."
+        ),
+        (
+            .other,
+            "Check that your Mac has free space. If your library is on an external drive, check "
+                + "that the drive is connected. Then click Try Again."
+        ),
+    ]
+
+    @Test(arguments: advice)
+    func aTakeThatFailedSaysWhatToDoForWhy(
+        failure: LibraryProblems.TakeFolderFailure, said: String
+    ) {
+        // Act
+        let advice = failure.whatToDo(song: "Harbor Road", then: "click Try Again")
+
+        // Assert
+        #expect(advice == said)
+    }
+
+    @Test func aTakeThatCouldntBeSavedNamesAndShowsItsFolder() {
+        // Arrange
+        let problems = LibraryProblems()
+        let failure = LibraryProblems.TakeFolderFailure.notAllowed(folder: Self.takes)
+
+        // Act
+        problems.say(
+            .notSaved(
+                "your take recorded along with Harbor Road",
+                several: "of your takes recorded along with Harbor Road", naming: "Harbor Road"),
+            as: UUID(), failedWith: failure
+        ) { throw failure }
+
+        // Assert
+        #expect(
+            problems.message
+                == "Couldn't save your take recorded along with Harbor Road. "
+                + failure.whatToDo(song: "Harbor Road", then: "click Try Again")
+                + Advice.keptMeanwhile)
+        #expect(problems.toShowInFinder == [Self.takes])
+        #expect(problems.spaceToFree == nil)
+    }
+
+    /// Takes that failed alike are said together, as other saves are.
+    @Test func takesThatFailedAlikeAreSaidTogether() {
+        // Arrange
+        let problems = LibraryProblems()
+        let failure = LibraryProblems.TakeFolderFailure.notAllowed(folder: Self.takes)
+        let take = LibraryProblems.Problem.notSaved(
+            "your take recorded along with Harbor Road",
+            several: "of your takes recorded along with Harbor Road", naming: "Harbor Road")
+        problems.say(take, as: UUID(), failedWith: failure) { throw failure }
+
+        // Act
+        problems.say(take, as: UUID(), failedWith: failure) { throw failure }
+
+        // Assert
+        #expect(
+            problems.message
+                == "Couldn't save 2 of your takes recorded along with Harbor Road. "
+                + failure.whatToDo(song: "Harbor Road", then: "click Try Again")
+                + Advice.keptMeanwhile)
+    }
+
+    /// A take and another save that failed for different reasons say
+    /// every check.
+    @Test func aTakeAndASaveThatFailedApartSayEveryCheck() {
+        // Arrange
+        let problems = LibraryProblems()
+        let failure = LibraryProblems.TakeFolderFailure.notAllowed(folder: Self.takes)
+        problems.attempt(.notSaved("your goal")) { throw CocoaError(.fileWriteOutOfSpace) }
+
+        // Act
+        problems.say(
+            .notSaved(
+                "your take recorded along with Harbor Road",
+                several: "of your takes recorded along with Harbor Road", naming: "Harbor Road"),
+            as: UUID(), failedWith: failure
+        ) { throw failure }
+
+        // Assert
+        #expect(
+            problems.message
+                == "Couldn't save your goal and your take recorded along with Harbor Road. "
+                + Advice.everyCheck + Advice.keptMeanwhile)
+    }
+
+    /// A full drive is offered to free: the one a take was saved on, or
+    /// the Mac for a save kept there; none for any other failure.
+    @Test(arguments: [
+        (
+            LibraryProblems.TakeFolderFailure.diskFull(backup) as any Error,
+            LibraryLocation.Disk?.some(backup)
+        ),
+        (CocoaError(.fileWriteOutOfSpace), LibraryLocation.Disk?.some(.startup)),
+        (CocoaError(.fileReadUnknown), nil),
+    ])
+    func aFullDriveIsOfferedToFree(thrown: any Error, disk: LibraryLocation.Disk?) {
+        // Arrange
+        let problems = LibraryProblems()
+
+        // Act
+        problems.say(.notSaved("your take"), as: UUID(), failedWith: thrown) { throw thrown }
+
+        // Assert
+        #expect(problems.spaceToFree == disk)
+    }
+
+    /// Quit asks about a take it would lose with what its failure asks.
+    @Test func quitSaysWhatToDoForATakeThatCouldntBeSaved() {
+        // Arrange
+        let problems = LibraryProblems()
+        let failure = LibraryProblems.TakeFolderFailure.diskFull(Self.backup)
+
+        // Act
+        problems.say(
+            .notSaved(
+                "your take recorded along with Harbor Road",
+                several: "of your takes recorded along with Harbor Road", naming: "Harbor Road"),
+            as: UUID(), failedWith: failure
+        ) { throw failure }
+
+        // Assert
+        #expect(
+            problems.lost(by: .quitting)?.said
+                == "Couldn't save your take recorded along with Harbor Road. If you quit now, "
+                + "the change is lost. "
+                + failure.whatToDo(song: "Harbor Road", then: "click Try Again"))
+    }
+}
