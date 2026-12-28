@@ -282,6 +282,77 @@ public final class PracticePlayer {
         set { control.takeVolume = newValue }
     }
 
+    /// Whether the song's click plays on while it is paused, from where
+    /// it stands (``PlaybackControl/isClickPlayedOn``); Play hands it to the
+    /// song's own.
+    public var isClickPlayedOn: Bool {
+        get { control.isClickPlayedOn }
+        set { control.isClickPlayedOn = newValue }
+    }
+
+    /// Starts playing; a click played on while paused hands over to the
+    /// song's own in the same change, so the audio thread never sees it
+    /// stop before the song plays.
+    public func play() {
+        noteOutputLatency()
+        var playing = control
+        playing.isPlaying = true
+        playing.isClickPlayedOn = false
+        control = playing
+    }
+
+    /// Pauses, keeping the position.
+    public func pause() {
+        control.isPlaying = false
+    }
+
+    /// Jumps to `seconds` into the song.
+    public func seek(toSeconds seconds: Double) {
+        seek(toFrame: Int(seconds * sampleRate))
+    }
+
+    /// Plays from `seconds` into the song, after `countIn`'s clicks if
+    /// given, as ``play(fromFrame:countingIn:)`` does.
+    public func play(fromSeconds seconds: Double, countingIn countIn: CountIn? = nil) {
+        play(fromFrame: Int(seconds * sampleRate), countingIn: countIn)
+    }
+
+    private func seek(toFrame frame: Int) {
+        control.seek = nextSeek(toFrame: frame, countingIn: nil)
+    }
+
+    /// A seek to `frame` newer than any asked for before.
+    private func nextSeek(toFrame frame: Int, countingIn countIn: CountIn?) -> SeekRequest {
+        seekGeneration += 1
+        if offlineTakeStart != nil { offlineTakeStart = frame }
+        return SeekRequest(frame: frame, generation: seekGeneration, countIn: countIn)
+    }
+
+    /// Renders `frames` frames in offline mode and returns them.
+    public func renderOffline(frames: Int) throws -> AudioSamples {
+        let format = engine.manualRenderingFormat
+        guard
+            let buffer = AVAudioPCMBuffer(
+                pcmFormat: format, frameCapacity: AVAudioFrameCount(frames)),
+            let data = buffer.floatChannelData
+        else { throw PracticeRenderer.Failure.stemsDoNotMatch }
+        var channels = [[Float]](repeating: [], count: Int(format.channelCount))
+        var remaining = frames
+        while remaining > 0 {
+            let block = AVAudioFrameCount(min(remaining, PracticeRenderer.maximumBlockFrames))
+            _ = try engine.renderOffline(block, to: buffer)
+            for index in channels.indices {
+                channels[index] += UnsafeBufferPointer(
+                    start: data[index], count: Int(buffer.frameLength))
+            }
+            remaining -= Int(buffer.frameLength)
+        }
+        return AudioSamples(channels: channels, sampleRate: format.sampleRate)
+    }
+}
+
+/// Recording a take along with the song.
+extension PracticePlayer {
     /// Which song frame was heard when, from the latest block played since
     /// the take began.
     private var anchor: TakeAnchor? {
@@ -352,74 +423,6 @@ public final class PracticePlayer {
             outputLatency: engine.outputNode.presentationLatency, songRate: sampleRate)
         guard let end else { return recording }
         return recording?.ending(at: end)
-    }
-
-    /// Whether the song's click plays on while it is paused, from where
-    /// it stands (``PlaybackControl/isClickPlayedOn``); Play hands it to the
-    /// song's own.
-    public var isClickPlayedOn: Bool {
-        get { control.isClickPlayedOn }
-        set { control.isClickPlayedOn = newValue }
-    }
-
-    /// Starts playing; a click played on while paused hands over to the
-    /// song's own in the same change, so the audio thread never sees it
-    /// stop before the song plays.
-    public func play() {
-        noteOutputLatency()
-        var playing = control
-        playing.isPlaying = true
-        playing.isClickPlayedOn = false
-        control = playing
-    }
-
-    /// Pauses, keeping the position.
-    public func pause() {
-        control.isPlaying = false
-    }
-
-    /// Jumps to `seconds` into the song.
-    public func seek(toSeconds seconds: Double) {
-        seek(toFrame: Int(seconds * sampleRate))
-    }
-
-    /// Plays from `seconds` into the song, after `countIn`'s clicks if
-    /// given, as ``play(fromFrame:countingIn:)`` does.
-    public func play(fromSeconds seconds: Double, countingIn countIn: CountIn? = nil) {
-        play(fromFrame: Int(seconds * sampleRate), countingIn: countIn)
-    }
-
-    private func seek(toFrame frame: Int) {
-        control.seek = nextSeek(toFrame: frame, countingIn: nil)
-    }
-
-    /// A seek to `frame` newer than any asked for before.
-    private func nextSeek(toFrame frame: Int, countingIn countIn: CountIn?) -> SeekRequest {
-        seekGeneration += 1
-        if offlineTakeStart != nil { offlineTakeStart = frame }
-        return SeekRequest(frame: frame, generation: seekGeneration, countIn: countIn)
-    }
-
-    /// Renders `frames` frames in offline mode and returns them.
-    public func renderOffline(frames: Int) throws -> AudioSamples {
-        let format = engine.manualRenderingFormat
-        guard
-            let buffer = AVAudioPCMBuffer(
-                pcmFormat: format, frameCapacity: AVAudioFrameCount(frames)),
-            let data = buffer.floatChannelData
-        else { throw PracticeRenderer.Failure.stemsDoNotMatch }
-        var channels = [[Float]](repeating: [], count: Int(format.channelCount))
-        var remaining = frames
-        while remaining > 0 {
-            let block = AVAudioFrameCount(min(remaining, PracticeRenderer.maximumBlockFrames))
-            _ = try engine.renderOffline(block, to: buffer)
-            for index in channels.indices {
-                channels[index] += UnsafeBufferPointer(
-                    start: data[index], count: Int(buffer.frameLength))
-            }
-            remaining -= Int(buffer.frameLength)
-        }
-        return AudioSamples(channels: channels, sampleRate: format.sampleRate)
     }
 }
 
