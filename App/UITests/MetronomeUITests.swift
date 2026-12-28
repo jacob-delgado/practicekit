@@ -167,7 +167,7 @@ final class MetronomeUITests: UITestCase {
         var library = FixtureLibrary(songs: ["Song A"])
         library.metronomeUnavailableAtFirst = true
         let app = library.launch()
-        XCTAssertTrue(app.windows.firstMatch.appears(within: 10))
+        XCTAssertTrue(app.windows.firstMatch.appears(within: 10), "the app's window open")
         app.typeKey("m", modifierFlags: [.command, .shift])
         let window = app.windows["Metronome"]
         let problem = window.staticTexts[
