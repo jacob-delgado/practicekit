@@ -156,7 +156,11 @@ struct MainWindow: View {
             if library.withoutDetails.isShown, problems.message != nil { Divider() }
             LibraryProblemBanner(problems: problems)
             #if DEBUG
-                if UITestFaintText.isAsked { UITestFaintText() }
+                if UITestFaintText.isAsked {
+                    UITestFaintText()
+                    UITestFaintText(
+                        words: UITestFaintText.wordsOffAWholePoint, isOffAWholePoint: true)
+                }
             #endif
             PlayerBar(
                 player: player, session: session, rig: play,
