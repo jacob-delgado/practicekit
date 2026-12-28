@@ -611,8 +611,11 @@ Two strips stay visible on every screen, and the bar holds the click:
      name where "Click" can't be read as a verb), in words beside the
      metronome with a yellow warning badge where there's room, the badged
      metronome alone where only an icon fits; its help tag says the click
-     can't reach the speakers or headphones, and its tempo reads "No
-     click sound: 80 BPM", never "Click off". Pressed, as ⌘K (*Start the
+     can't reach the speakers or headphones. Its tempo says so to
+     VoiceOver ("No click sound: 80 BPM"), and in words where the sign is
+     only its icon and the tempo has room; beside the sign's words, the
+     widest form shows the tempo alone ("80 BPM"); never "Click off".
+     Pressed, as ⌘K (*Start the
      Click…* while it can't play), it tries the click again, which plays
      if it can; if it still can't, the Metronome window opens on why:
      the sentence at its top, VoiceOver's focus on it, in Start's place,
@@ -645,7 +648,7 @@ Two strips stay visible on every screen, and the bar holds the click:
   window, as logging out and in would be: the amp, what plays along with
   it, a setlist, the click, the looper, Learn's and the quiz's sounds, a
   take playing for review and a song playing all stop (the tuner's
-  two-second reference note rings out); what was played so far, a take
+  four-second reference note rings out); what was played so far, a take
   being recorded and a quiz left part-way are saved for the person who
   played them; their report being made and a pedal being learned close,
   as does any sheet of theirs; then every screen opens afresh for the
