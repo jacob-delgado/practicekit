@@ -788,7 +788,10 @@ Three tabs.
   Drive Off", "Turn Drive On"); VoiceOver reads a checkbox, "Drive
   pedal, checked".
   Under the board, what each does in a beginner's words ("Drive adds grit,
-  like an amp turned up loud."). The meter is labeled *Guitar in*.
+  like an amp turned up loud."). The meter is labeled *Guitar in*; the
+  guitar's input, where there's one to choose, sits beside it where the
+  window holds both, else under it, so a person finds the jack the
+  guitar is in by choosing one and watching the level move.
 - **Amp stack:** a tolex head with handle, a gold control panel (Gain, Bass,
   Middle, Treble chicken-head knobs, input jacks, jewel light, power rocker)
   over a cabinet with grille cloth and corners. Below it: *Cabinet*,
