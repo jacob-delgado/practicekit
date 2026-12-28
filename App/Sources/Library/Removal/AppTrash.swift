@@ -1,4 +1,5 @@
 import Foundation
+import Library
 import Pipeline
 
 /// The Trash the app moves things to: a song, its separated tracks, and
@@ -25,5 +26,15 @@ enum AppTrash {
     /// Moves `item` to the Trash.
     static func move(_ item: URL) throws {
         _ = try moveItem(item)
+    }
+
+    /// Whether `folder`'s drive has a Trash ``moveItem`` can move to: a
+    /// network or some external drives have none. Under UI test, the
+    /// test's, unless the test asks for a drive without one.
+    static func isThere(for folder: URL) async -> Bool {
+        #if DEBUG
+            if UITestLibrary.isActive { return !UITestLibrary.libraryHasNoTrash }
+        #endif
+        return await LibraryLocation(folder: folder).hasTrash()
     }
 }

@@ -49,6 +49,13 @@
                 == "devices-change"
         }
 
+        /// Whether the test's library is on a drive with no Trash, as a
+        /// network drive may be: a take's Delete asks, then deletes its
+        /// recording for good.
+        static var libraryHasNoTrash: Bool {
+            ProcessInfo.processInfo.environment["PRACTICEKIT_UI_TEST_TRASH"] == "none"
+        }
+
         /// Whether the test asks for a quiz of chord boxes only.
         static var quizShowsChordBoxes: Bool {
             ProcessInfo.processInfo.environment["PRACTICEKIT_UI_TEST_QUIZ"] == "chord-boxes"

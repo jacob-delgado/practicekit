@@ -16,9 +16,9 @@ struct TakesList: View {
         if let problem = model.takeProblem {
             VStack(alignment: .leading, spacing: 6) {
                 TintedIconLabel.problem(problem.said)
-                if let folder = problem.folder {
+                if let shown = problem.shownInFinder {
                     Button("Show in Finder") {
-                        NSWorkspace.shared.activateFileViewerSelecting([folder])
+                        NSWorkspace.shared.activateFileViewerSelecting([shown])
                     }
                 }
             }
@@ -42,7 +42,7 @@ struct TakesList: View {
                         playsAlongOnly: model.playsAlongOnly(kept),
                         isHeard: Binding(
                             get: { kept.isHeard }, set: { model.setHeard($0, take: kept.take.id) }),
-                        delete: { model.deleteTake(kept.take.id) })
+                        delete: { model.deleteTake(kept.take.id, named: "“Take \(index + 1)”") })
                 }
                 ForEach(model.unplayableTakes) { take in
                     UnplayableTakeRow(
@@ -50,12 +50,34 @@ struct TakesList: View {
                         showInFinder: {
                             NSWorkspace.shared.activateFileViewerSelecting([model.inFinder(take)])
                         },
-                        tryAgain: { model.loadTakes() }, delete: { model.deleteTake(take.id) })
+                        tryAgain: { model.loadTakes() },
+                        delete: { named in
+                            switch take.reason {
+                            case .missing: model.deleteMissingTake(take.id, named: named)
+                            case .unreadable: model.deleteTake(take.id, named: named)
+                            }
+                        })
                 }
             }
             .accessibilityElement(children: .contain)
             .accessibilityLabel("Takes")
+            .alert(
+                model.takeQuestion?.title ?? "", isPresented: isAsking,
+                presenting: model.takeQuestion
+            ) { question in
+                Button("Delete", role: .destructive) { model.delete(as: question) }
+                Button("Cancel", role: .cancel) {}
+            } message: { question in
+                Text(question.message)
+            }
         }
+    }
+
+    /// Whether a take's Delete is asking; answered, it asks no more.
+    private var isAsking: Binding<Bool> {
+        Binding(
+            get: { model.takeQuestion != nil },
+            set: { if !$0 { model.takeQuestion = nil } })
     }
 }
 
@@ -90,15 +112,18 @@ private struct KeptTakeRow: View {
 }
 
 /// A take that can't be played, its recording missing or unreadable:
-/// said with what may be why, Show in Finder to look, Try Again for one
-/// that can't be read yet, and the way to delete it.
+/// said with what may be why, Try Again for one still being copied or
+/// synced, Show in Finder to look, and the way to delete it. VoiceOver
+/// hears each button with the take it's for.
 private struct UnplayableTakeRow: View {
     let take: TakeFiles.Unplayable
     /// The song's name, whose folder it was saved in.
     let song: String
     let showInFinder: () -> Void
     let tryAgain: () -> Void
-    let delete: () -> Void
+    /// Deletes it, given its name: "the take from Dec 14, 2026 at
+    /// 9:41 AM".
+    let delete: (String) -> Void
 
     private var recorded: String {
         take.recordedAt.formatted(date: .abbreviated, time: .shortened)
@@ -109,7 +134,8 @@ private struct UnplayableTakeRow: View {
         return switch take.reason {
         case .missing:
             "\(cant) isn't in \(song)'s folder. It may be in another copy of your library, or "
-                + "still being copied or synced."
+                + "still being copied or synced: click Try Again once that's done. Otherwise, "
+                + "delete it."
         case .unreadable:
             "\(cant) can't be read. If it's still being copied or synced, click Try Again "
                 + "once that's done."
@@ -121,8 +147,8 @@ private struct UnplayableTakeRow: View {
     private var deleteHelp: String {
         switch take.reason {
         case .missing:
-            "Removes the take from your list only: its recording isn't here to move to the "
-                + "Trash. Edit › Undo puts it back."
+            "Removes the take from your takes in every library: its recording isn't here to "
+                + "move to the Trash."
         case .unreadable: TrashButton.movesToTheTrash
         }
     }
@@ -131,11 +157,15 @@ private struct UnplayableTakeRow: View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .firstTextBaseline) {
                 TintedIconLabel.problem(said).acrossTheRow()
-                TrashButton("Delete the Take from \(recorded)", help: deleteHelp, action: delete)
+                TrashButton("Delete the Take from \(recorded)", help: deleteHelp) {
+                    delete("the take from \(recorded)")
+                }
             }
             HStack {
-                if take.reason == .unreadable { Button("Try Again", action: tryAgain) }
+                Button("Try Again", action: tryAgain)
+                    .accessibilityLabel("Try Again for the Take from \(recorded)")
                 Button("Show in Finder", action: showInFinder)
+                    .accessibilityLabel("Show the Take from \(recorded) in Finder")
             }
         }
     }
@@ -224,9 +254,19 @@ private struct TrashButton: View {
     model.takeProblem = TakeProblem(
         said: "Couldn't delete the take. "
             + failure.whatToDo(song: "Harbor Road", then: "try again"),
-        folder: failure.folderToShow)
+        shownInFinder: failure.folderToShow)
     return TakesList(model: model)
         .frame(width: 260)
+        .padding()
+}
+
+#Preview("Takes: one whose recording couldn't go to the Trash, for no reason named") {
+    let model = PlayerModel.preview()
+    model.takeProblem = TakeProblem(
+        said: PlayerModel.recordingNotDeleted,
+        shownInFinder: URL(filePath: "/Music/PracticeKit/Harbor Road/takes/take.flac"))
+    return TakesList(model: model)
+        .frame(width: 720)
         .padding()
 }
 

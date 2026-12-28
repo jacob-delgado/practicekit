@@ -734,17 +734,34 @@ Two strips stay visible on every screen, and the bar holds the click:
   recording is saved, then its row in the practice history, and
   deleted the same way round: Delete (the trash icon, drawn in the
   text's color) moves the recording to the Trash, then removes the row,
-  and Edit › Undo puts both back. A take that can't be played says so
+  and Edit › Undo puts both back, the row first; one the Trash lost
+  meanwhile isn't listed again ("Couldn't put the take back: its
+  recording was deleted from the Trash."). On a drive with no Trash,
+  as a network drive may be, Delete asks as Finder does ("Are you sure
+  you want to delete “Take 3”?", "“Take 3” will be deleted
+  immediately. You can't undo this action.", *Delete* and *Cancel*),
+  then deletes the recording for good, with no Undo. A recording that
+  can't be moved for a reason no check names says so with Show in
+  Finder on it, where Finder's own Move to Trash says what's in the
+  way ("Couldn't delete the take's recording. Click Show in Finder and
+  move it to the Trash there: Finder says what's in the way. Then
+  delete the take here."), never a free-space check that can't help.
+  A take that can't be played says so
   in one shape, as the app's problems look, with what to do: one whose
   recording has gone from the song's folder ("The take from Dec 28,
   2026 at 9:41 AM can't be played: its recording isn't in Harbor Road's
   folder. It may be in another copy of your library, or still being
-  copied or synced."), with Show in Finder, which shows the song's
-  folder; one whose recording can't be read ("…its recording can't be
-  read. If it's still being copied or synced, click Try Again once
-  that's done."), with Try Again and Show in Finder, which selects the
-  recording. Each has Delete; a missing one's only removes it from the
-  list, as its help says, there being no recording to move. A take
+  copied or synced: click Try Again once that's done. Otherwise,
+  delete it."), with Try Again and Show in Finder, which shows the
+  song's folder; one whose recording can't be read ("…its recording
+  can't be read. If it's still being copied or synced, click Try Again
+  once that's done."), with Try Again and Show in Finder, which selects
+  the recording. VoiceOver hears each button with its take ("Try Again
+  for the Take from…"). Each has Delete; a missing one's asks first, as
+  the practice history is one for every library: "Delete the take from
+  Dec 28, 2026 at 9:41 AM?", "It leaves your takes in every library, as
+  PracticeKit keeps one list of takes for all of them. If its recording
+  turns up in another copy of your library, it stays there, unlisted." A take
   saved as the practice history closed, on a failed save, waits to be
   listed until it opens again: Quit opens it and lists the take first,
   and asks only if that fails ("A take isn't in your practice history
