@@ -13,9 +13,9 @@ import Foundation
 /// with the process.
 public struct LaunchLeftovers: Sendable {
     /// The folder the launches share.
-    public let folder: URL
+    private let folder: URL
     /// How the names of what the launches write there start.
-    public let prefixes: [String]
+    private let prefixes: [String]
 
     /// What the launches writing items named with `prefixes` left in
     /// `folder`.
@@ -39,22 +39,31 @@ public struct LaunchLeftovers: Sendable {
         deinit { close(descriptor) }
     }
 
-    /// Why a lock couldn't be held.
-    public enum Failure: Error, Equatable {
-        /// Its file couldn't be made, or the disk can't lock.
-        case couldNotLock
+    /// Why a lock couldn't be held: its file couldn't be made, or the
+    /// disk can't lock, by the system's error number.
+    public struct Failure: Error, CustomStringConvertible {
+        /// The lock's file.
+        public let lock: String
+        /// What the system said.
+        public let errorNumber: Int32
+
+        /// The lock and the system's reason, in a sentence.
+        public var description: String {
+            "The lock \(lock) couldn't be held: \(String(cString: strerror(errorNumber)))."
+        }
     }
 
     /// Holds a lock in `item`, the first folder this launch made in the
     /// shared folder, or one it goes on with from the launch before. It's
     /// shared, so a relaunch holds it while the launch before still ends.
-    public static func hold(in item: URL) throws(Failure) -> Hold {
+    public static func hold(in item: URL) throws -> Hold {
         let lock = item.appending(path: lockFileName).path(percentEncoded: false)
         let descriptor = open(lock, O_RDONLY | O_CREAT | O_CLOEXEC | O_NOFOLLOW, 0o644)
-        guard descriptor >= 0 else { throw .couldNotLock }
+        guard descriptor >= 0 else { throw Failure(lock: lock, errorNumber: errno) }
         guard flock(descriptor, LOCK_SH | LOCK_NB) == 0 else {
+            let failure = Failure(lock: lock, errorNumber: errno)
             close(descriptor)
-            throw .couldNotLock
+            throw failure
         }
         return Hold(descriptor: descriptor)
     }
