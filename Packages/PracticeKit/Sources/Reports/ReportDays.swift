@@ -10,7 +10,8 @@ public enum ReportDays: Equatable, Sendable {
     case sinceLesson(Date?)
     /// The last 30 days.
     case last30Days
-    /// From the first day chosen to the end of the last, never past now.
+    /// From the earlier of the two days chosen to the end of the later,
+    /// never past now, whichever was typed first.
     case chosen(first: Date, last: Date)
 
     /// The days as of `now`, named by `calendar`.
@@ -27,8 +28,9 @@ public enum ReportDays: Equatable, Sendable {
         case .last30Days:
             return Self.days(30, endingOn: today, at: now, calendar: calendar)
         case .chosen(let first, let last):
-            let start = calendar.startOfDay(for: first)
-            let after = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: last))
+            let start = calendar.startOfDay(for: min(first, last))
+            let after = calendar.date(
+                byAdding: .day, value: 1, to: calendar.startOfDay(for: max(first, last)))
             return DateInterval(start: start, end: max(start, min(after ?? now, now)))
         }
     }
