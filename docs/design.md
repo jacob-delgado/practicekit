@@ -92,7 +92,7 @@ change be saved, is one of; after a save, the sentence begins
 | A newer PracticeKit used it | "Your practice history was last used by a newer version of PracticeKit, which this one can't read. Click Check for Updates to get it." *Check for Updates…* (Return) alone, as Try Again can't open it; in a build that can't update itself, "… Install the newest PracticeKit to open it." with no button |
 | Part of it is missing | "Part of your practice history is missing. If you moved or deleted any of its files, put them back (Show in Finder opens its folder), then click Try Again." |
 | The Mac is almost out of space (under 100 MB free) | "Your Mac is almost out of space: free some in System Settings › General › Storage, then click Try Again." Try Again alone: no Show in Finder, whose folder is the one not to empty |
-| No permission | "PracticeKit isn't allowed to change the folder your practice history is kept in. Click Show in Finder, choose File › Get Info and click the lock. Give yourself Read & Write under Sharing & Permissions, then choose Apply to enclosed items from the menu at the bottom. Then click Try Again." (Finder's own words and steps, the lock first, as the Mac User Guide gives them) |
+| No permission | "PracticeKit isn't allowed to change the folder your practice history is kept in. Click Show in Finder, choose File › Get Info and turn Locked off. Then click the lock, give yourself Read & Write under Sharing & Permissions, and choose Apply to enclosed items from the menu at the bottom. Then click Try Again." (Finder's own words and steps, as the Mac User Guide gives them, Locked first, as a locked folder can't be changed whatever its permissions: the one recipe every banner and screen gives, `LibraryProblems.readAndWriteSteps`) |
 | Something in the way | "Something named “journal.store” is in the way of your practice history. Click Show in Finder, drag it to your Desktop, then click Try Again.", naming it |
 | Anything else | "Your practice history is still on this Mac, but PracticeKit couldn't open it. Click Try Again.", or, after a save, "Everything before it is safe. Click Try Again to carry on." Try Again alone: nothing in Finder to do |
 
@@ -754,8 +754,9 @@ Two strips stay visible on every screen, and the bar holds the click:
   library is on, is full"), with Open Storage Settings for the Mac's
   own or "Open “Backup” in Finder" for another, or a folder that can't
   be changed, named ("Harbor Road's takes folder"), with Show in Finder
-  and the steps the practice history's screen gives: Get Info, click
-  the lock, give yourself Read & Write, Apply to enclosed items. A take
+  and the steps the practice history's screen gives: Get Info, turn
+  Locked off, click the lock, give yourself Read & Write, Apply to
+  enclosed items. A take
   that can't be deleted says the same, beside the takes. A take's
   recording is saved, then its row in the practice history, and
   deleted the same way round: Delete (the trash icon, drawn in the
@@ -829,9 +830,11 @@ Two strips stay visible on every screen, and the bar holds the click:
   PracticeKit couldn't reach your library to delete their recordings.
   Connect its drive, or put its folder back, then click Try Again.", or
   "Sam is removed, but their recordings of “Harbor Road” couldn't be
-  deleted. Click Show in Finder, unlock the folder with File › Get
-  Info, then Try Again." (*Show in Finder* selects Sam's folder of its
-  takes); nothing is deleted while the
+  deleted. Click Show in Finder, then in File › Get Info turn Locked
+  off and give yourself Read & Write on the folder. Then click Try
+  Again." (*Show in Finder* selects Sam's folder of its takes: the Get
+  Info steps in brief, as either keeps a folder's takes from being
+  deleted); nothing is deleted while the
   library's folder isn't there. Once every take of theirs is deleted,
   their name goes from the record: one found after that can't be
   deleted is said as "A removed person's recordings of “Harbor Road”

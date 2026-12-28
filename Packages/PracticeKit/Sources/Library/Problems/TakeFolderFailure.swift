@@ -85,10 +85,12 @@ extension LibraryProblems {
     }
 
     /// How to let PracticeKit change a folder Show in Finder selects, in
-    /// whole sentences: Sharing & Permissions is dimmed until the lock is
-    /// clicked, and a folder's own permission doesn't reach what it holds.
+    /// whole sentences, the one recipe every banner and screen gives: a
+    /// folder Locked in Finder can't be changed whatever its permissions,
+    /// Sharing & Permissions is dimmed until the lock is clicked, and a
+    /// folder's own permission doesn't reach what it holds.
     nonisolated public static let readAndWriteSteps =
-        "Click Show in Finder, choose File › Get Info and click the lock. Give yourself Read & "
-        + "Write under Sharing & Permissions, then choose Apply to enclosed items from the menu "
-        + "at the bottom."
+        "Click Show in Finder, choose File › Get Info and turn Locked off. Then click the lock, "
+        + "give yourself Read & Write under Sharing & Permissions, and choose Apply to enclosed "
+        + "items from the menu at the bottom."
 }

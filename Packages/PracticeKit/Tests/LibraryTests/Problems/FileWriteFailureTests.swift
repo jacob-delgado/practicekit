@@ -179,16 +179,16 @@ struct TakeFolderFailureTests {
         (
             .notAllowed(folder: takes),
             "PracticeKit isn't allowed to change Harbor Road's takes folder. Click Show in "
-                + "Finder, choose File › Get Info and click the lock. Give yourself Read & Write "
-                + "under Sharing & Permissions, then choose Apply to enclosed items from the menu "
-                + "at the bottom. Then click Try Again."
+                + "Finder, choose File › Get Info and turn Locked off. Then click the lock, give "
+                + "yourself Read & Write under Sharing & Permissions, and choose Apply to "
+                + "enclosed items from the menu at the bottom. Then click Try Again."
         ),
         (
             .notAllowed(folder: song),
             "PracticeKit isn't allowed to change Harbor Road's folder. Click Show in Finder, "
-                + "choose File › Get Info and click the lock. Give yourself Read & Write under "
-                + "Sharing & Permissions, then choose Apply to enclosed items from the menu at "
-                + "the bottom. Then click Try Again."
+                + "choose File › Get Info and turn Locked off. Then click the lock, give yourself "
+                + "Read & Write under Sharing & Permissions, and choose Apply to enclosed items "
+                + "from the menu at the bottom. Then click Try Again."
         ),
         (
             .other,
