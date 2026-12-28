@@ -19,23 +19,10 @@ enum Synth {
         return peak > 0.9 ? mix.map { $0 * 0.9 / peak } : mix
     }
 
-    /// A plucked string (Karplus-Strong), its noise seeded so a loop sounds
-    /// the same each time it is made.
+    /// A plucked string (``PluckedString``), its noise seeded so a loop
+    /// sounds the same each time it is made.
     static func pluck(hertz: Double, sampleRate: Double, frames: Int, seed: Int) -> [Float] {
-        let period = max(2, Int((sampleRate / hertz).rounded()))
-        var state = UInt64(seed) &* 6_364_136_223_846_793_005 &+ 1_442_695_040_888_963_407
-        var ring = (0..<period).map { _ -> Float in
-            state = state &* 6_364_136_223_846_793_005 &+ 1_442_695_040_888_963_407
-            return Float((state >> 40) & 0xFFFF) / 65_535 - 0.5
-        }
-        var samples = [Float](repeating: 0, count: frames)
-        for frame in 0..<frames {
-            let index = frame % period
-            let sample = ring[index]
-            samples[frame] = sample
-            ring[index] = 0.996 * 0.5 * (sample + ring[(index + 1) % period])
-        }
-        return samples
+        PluckedString.samples(hertz: hertz, sampleRate: sampleRate, frames: frames, seed: seed)
     }
 
     /// 20 ms of a sine dying away: higher on the bar's first beat.
