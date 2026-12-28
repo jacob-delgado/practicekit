@@ -59,8 +59,9 @@ final class ClickUnheardUITests: UITestCase {
     }
 
     /// A click that still can't reach the speakers, tried again by No
-    /// Click Sound or ⌘K, opens the Metronome window on why, VoiceOver's
-    /// focus on it (unseen here), with Try Again in Start's place.
+    /// Click Sound or ⌘K, opens the Metronome window on why, saying it
+    /// was tried again, VoiceOver's focus on it (unseen here), with Try
+    /// Again in Start's place.
     @MainActor
     func testAClickThatStillCantPlayOpensTheMetronomeOnWhy() throws {
         // Arrange: no metronome player can reach the speakers
@@ -77,6 +78,11 @@ final class ClickUnheardUITests: UITestCase {
         let window = app.windows["Metronome"]
         XCTAssertTrue(
             window.buttons["Try Again"].appears(within: 10), "the window offers Try Again")
+        XCTAssertTrue(
+            window.staticTexts[
+                "Trying again didn't work. The metronome could not reach your speakers or "
+                    + "headphones. Check Sound settings, then try again."
+            ].exists, "the sentence says the click was tried again")
         XCTAssertTrue(window.buttons["Open Sound Settings"].exists, "and Sound settings")
         XCTAssertFalse(window.buttons["Start the Click"].exists, "no Start that can't start")
 

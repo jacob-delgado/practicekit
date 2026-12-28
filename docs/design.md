@@ -623,9 +623,11 @@ Two strips stay visible on every screen, and the bar holds the click:
      *Try the Click Again* in the Playback menu), Start hidden until
      the click can play. Its Try Again does as ⌘K does: one that works
      starts the click, the click being the answer, VoiceOver's focus
-     moving from the sentence to *Stop the Click*; one that fails is
-     heard every time, VoiceOver's focus brought back to the sentence,
-     or the sentence said again where the focus is on it already.
+     moving from the sentence to *Stop the Click*; one that fails
+     changes the sentence, which then begins "Trying again didn't work.",
+     as the practice history's does, and is heard every time, VoiceOver's
+     focus brought back to the sentence, or the sentence said again
+     where the focus is on it already.
 
 ### People
 
