@@ -108,9 +108,10 @@ maps the rest.
 - **A removal is many writes, never one big save**
   (`People/Journal+Removal.swift`): `beginRemoving(_:)` hides the person,
   and `continueRemoval()` deletes their rows a kind or a range at a time,
-  then them; a write that adds a row of theirs meanwhile is refused,
-  and so is one that changes their setup of a song or a take
-  (`refuseChanges(of:)`).
+  then them; a write that adds a row of theirs meanwhile, a take's
+  among them, is refused, and so is one that changes their setup of a
+  song (`refuseChanges(of:)`); a take's Play Along and Delete are not,
+  as the removal deletes its row anyway.
   The app carries a removal on at every open, once a window shows.
 - **Models are read-only outside the journal.** A model a module or the
   app reads is a `@Model public final class`, the others internal; its
