@@ -227,7 +227,11 @@ struct TakeRowsTests {
         #expect(sounds.present.contains(take.sound))
     }
 
-    @Test func aWaitingTakeWhoseSoundIsGoneIsLetGo() throws {
+    /// A waiting take whose sound isn't found as the journal opens, on a
+    /// drive not connected or in a folder in the Trash, is kept all the
+    /// same: listed as missing, it shows again once its sound is back,
+    /// where let go it would never be listed again.
+    @Test func aWaitingTakeWhoseSoundIsntFoundIsKept() throws {
         // Arrange
         let journal = try Journal.inMemory(knowing: songA)
         let sam = try journal.addPerson(named: "Sam", role: .student)
@@ -241,10 +245,32 @@ struct TakeRowsTests {
         rows.opened(journal)
         let unlisted = rows.writeWaiting()
 
-        // Assert: nothing to list, nothing to name
+        // Assert
         #expect(rows.waiting.isEmpty)
         #expect(unlisted == nil)
-        #expect(try journal.takes(of: songA, recordedBy: sam).isEmpty)
+        #expect(try journal.takes(of: songA, recordedBy: sam) == [take.facts])
+    }
+
+    /// One the journal lets go, whose sound isn't found either, isn't
+    /// named: there's no recording to show in Finder.
+    @Test func aWaitingTakeLetGoWhoseSoundIsntFoundIsntNamed() throws {
+        // Arrange
+        let recordedUnder = try Journal.inMemory(knowing: songA)
+        let sam = try recordedUnder.addPerson(named: "Sam", role: .student)
+        let opened = try Journal.inMemory(knowing: songA)
+        let sounds = Sounds()
+        let rows = sounds.rows()
+        let take = Self.take(of: sam, in: sounds)
+        _ = rows.save(take)
+        sounds.present.remove(take.sound)
+
+        // Act
+        rows.opened(opened)
+        let unlisted = rows.writeWaiting()
+
+        // Assert
+        #expect(rows.waiting.isEmpty)
+        #expect(unlisted == nil)
     }
 
     /// Start Over: a new journal, which knows no one and no song, lets

@@ -219,7 +219,8 @@ maps the rest.
   through `TakeRows`, which the app's host keeps across journals:
   while the journal is closed, or closes as it fails to save the row,
   the row waits there, outside `JournalState`, and is written once
-  another opens, one a write, for each sound still there. One for
+  another opens, one a write, its sound found or not: one on a drive
+  not connected is listed as missing, never let go for good. One for
   someone removed is refused and its sound deleted; one whose song or
   recorder the journal opened doesn't know, as a new journal knows
   neither, is let go, its sound kept, and named for the banner to say

@@ -105,25 +105,26 @@ public final class TakeRows {
     }
 
     /// Writes the rows waiting, each in a write of its own, through the
-    /// journal open; one whose sound is gone is let go, as is one the
-    /// journal refuses. They stop at the first the journal can't take
-    /// now, which waits on with those after it. Returns those let go
-    /// whose sounds stay, unlisted, to say so; nil with none.
+    /// journal open: one whose sound isn't found too, on a drive not
+    /// connected or in a folder in the Trash, so it's listed as missing
+    /// and shows again once its sound is back; one the journal refuses
+    /// is let go. They stop at the first the journal can't take now,
+    /// which waits on with those after it. Returns those let go whose
+    /// sounds are there, unlisted, to say so; nil with none.
     @discardableResult
     public func writeWaiting() -> Unlisted? {
         guard let journal else { return nil }
         var unlisted: [URL] = []
         writing: while let take = waiting.first {
-            if soundExists(take.sound) {
-                do {
-                    switch try write(take, in: journal) {
-                    case .notKept, .songGone: unlisted.append(take.sound)
-                    case .kept, .waiting, .recorderRemoved: break
-                    }
-                } catch {
-                    // Closed again: it waits for the next journal.
-                    break writing
+            do {
+                switch try write(take, in: journal) {
+                case .notKept, .songGone:
+                    if soundExists(take.sound) { unlisted.append(take.sound) }
+                case .kept, .waiting, .recorderRemoved: break
                 }
+            } catch {
+                // Closed again: it waits for the next journal.
+                break writing
             }
             waiting.removeFirst()
         }
