@@ -81,7 +81,9 @@ extension PlayerModel {
     /// Deletes the row of the take `facts`, `person`'s, its recording in
     /// the Trash at `trashed`: one the journal refuses gets its recording
     /// back, so it stays listed and plays.
-    private func forget(_ facts: TakeFacts, recordedBy person: Person, trashedAs trashed: URL?)
+    private func forget(
+        _ facts: TakeFacts, recordedBy person: Person, trashedAs trashed: URL?
+    )
         throws
     {
         do {
