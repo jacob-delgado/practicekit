@@ -57,12 +57,12 @@ public final class RigLooper {
 
     /// The node that captures the guitar as it comes in, on the input's
     /// `channel` (0 for input 1).
-    func sinkNode(of channel: Int) -> AVAudioSinkNode {
+    func sinkNode(of channel: InputChannel) -> AVAudioSinkNode {
         AVAudioSinkNode(receiverBlock: shared.receiverBlock(of: channel))
     }
 
     /// The tap that captures the guitar after the rig, on `channel`.
-    nonisolated func tapBlock(of channel: Int) -> AudioTap {
+    nonisolated func tapBlock(of channel: InputChannel) -> AudioTap {
         shared.tapBlock(of: channel)
     }
 
@@ -131,7 +131,7 @@ public final class RigLooper {
         _ inputs: [[Float]], heardOn channel: Int, atHostTime hostTime: UInt64
     ) {
         var time = Self.timeStamp(hostTime)
-        let receive = shared.receiverBlock(of: channel)
+        let receive = shared.receiverBlock(of: InputChannel(channel))
         let copies = inputs.map { input in
             let copy = UnsafeMutableBufferPointer<Float>.allocate(capacity: input.count)
             _ = copy.initialize(from: input)
@@ -172,7 +172,7 @@ public final class RigLooper {
         for (index, output) in outputs.enumerated() {
             channels[index].update(from: output, count: frames)
         }
-        shared.tapBlock(of: channel)(
+        shared.tapBlock(of: InputChannel(channel))(
             AVReadOnlyAudioPCMBuffer(copying: buffer), AVAudioTime(hostTime: hostTime))
     }
 
@@ -297,7 +297,7 @@ final class LooperShared: @unchecked Sendable {
         ring.write(from: samples, count: count, stride: stride)
     }
 
-    nonisolated func receiverBlock(of channel: Int) -> AVAudioSinkNodeReceiverBlock {
+    nonisolated func receiverBlock(of channel: InputChannel) -> AVAudioSinkNodeReceiverBlock {
         { [self] timestamp, frameCount, bufferList in
             let buffers = UnsafeMutableAudioBufferListPointer(
                 UnsafeMutablePointer(mutating: bufferList))
@@ -309,7 +309,7 @@ final class LooperShared: @unchecked Sendable {
         }
     }
 
-    func tapBlock(of channel: Int) -> AudioTap {
+    func tapBlock(of channel: InputChannel) -> AudioTap {
         { [self] buffer, time in
             buffer.withChannel(channel) { samples, stride, frames in
                 samples.withUnsafeBufferPointer { pointer in
