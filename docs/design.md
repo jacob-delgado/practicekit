@@ -1959,9 +1959,9 @@ suggestion the user takes is recorded.
   string in tune, so the tuner hears nothing meanwhile: the last
   string's note and needle clear at once, the advice reads "Listening
   again when the note ends", and the tuner the app opens on never
-  counts it as the guitar tuned; with headphones
-  on, or the guitar in an interface's input, the tuner reads the guitar
-  beside it. Past the needle's ends the advice names
+  counts it as the guitar tuned; with headphones in the Mac's jack, or
+  Bluetooth, taken for AirPods, or the guitar in an interface's input,
+  the tuner reads the guitar beside it. Past the needle's ends the advice names
   the note heard ("This is E: loosen it down to E♭"), and the chosen
   string's own note an octave away is another string played ("This is a
   higher E: play the 6th string"); a sound near no string (a fretted note)
