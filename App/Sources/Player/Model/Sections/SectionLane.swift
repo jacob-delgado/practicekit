@@ -8,40 +8,50 @@ import PracticeVocabulary
 
 /// The song's named parts, as the player shows and edits them: suggested
 /// as it first opens, changed in place, and kept in the journal for
-/// everyone; and the rig each one plays, kept beside the song. Only this
-/// lane changes them, and not until they are read, as keeping the few
-/// shown would remove the rest.
+/// everyone; and the rig each one plays for the person practicing, kept
+/// in their setup of the song. Only this lane changes them, and not until
+/// they are read, as keeping the few shown would remove the rest.
 @MainActor
 @Observable
 final class SectionLane {
     /// The song's identity, which the journal keeps its sections by.
     private let song: SongID
-    /// The song's folder, where the rigs are kept.
-    private let folder: URL
     /// The song's name, as a read or save that failed is said.
     private let name: String
     /// The sections as the journal keeps them, once read.
     private(set) var kept = JournalRead<SongSections>.unread
-    /// Which rig each section plays, and how the song switches rigs, kept
-    /// beside it.
-    private(set) var rigs = SectionRigs()
+    /// Which rig each section plays for the person, and how their rig
+    /// changes, once read.
+    private var keptRigs = JournalRead<SectionRigs>.unread
     @ObservationIgnored private let journal: Journal
     @ObservationIgnored private let problems: LibraryProblems
-    /// The player's reads of the song's files: rigs it couldn't read are
-    /// never saved over.
-    @ObservationIgnored private let reads: SongFileReads
+    /// The person practicing, whose rigs these are; nil while nobody is,
+    /// when a rig chosen plays for this visit only.
+    @ObservationIgnored private let person: Person?
+    /// Where the person's reads and saves that fail are said.
+    @ObservationIgnored private let practicing: LibraryProblems.Owner?
 
-    init(song: Song, journal: Journal, problems: LibraryProblems, reads: SongFileReads) {
+    /// The sections of `song` the journal keeps, saying in `problems` what
+    /// fails, and the rigs `person` chose for them, their failures said as
+    /// `practicing`'s.
+    init(
+        song: Song, journal: Journal, problems: LibraryProblems, person: Person?,
+        practicing: LibraryProblems.Owner?
+    ) {
         self.song = song.id
-        folder = song.folder
         name = song.name
         self.journal = journal
         self.problems = problems
-        self.reads = reads
+        self.person = person
+        self.practicing = practicing
     }
 
     /// The song's named parts; none while they weren't read.
     var sections: SongSections { kept.value ?? SongSections() }
+
+    /// Which rig each section plays, and how the rig changes: none, by
+    /// section, while they weren't read.
+    var rigs: SectionRigs { keptRigs.value ?? SectionRigs() }
 
     /// Reads the sections the journal keeps; whether it could.
     @discardableResult
@@ -52,9 +62,18 @@ final class SectionLane {
         }
     }
 
-    /// Reads the rigs kept beside the song.
-    func readRigs() throws(SongFile.Failure) {
-        rigs = try SectionRigs.load(from: folder)
+    /// Reads the rigs the person chose; whether it could. None while
+    /// nobody practices.
+    @discardableResult
+    func readRigs() -> Bool {
+        guard let person else {
+            keptRigs = .read(SectionRigs())
+            return true
+        }
+        let (journal, song, owned) = (journal, song, problems.owned(by: practicing))
+        return owned.attempt(.notRead("\(name)'s section rigs")) { [weak self] in
+            self?.keptRigs = .read(try journal.sectionRigs(of: song, for: person))
+        }
     }
 
     /// Changes the sections, and keeps them in the journal for everyone;
@@ -76,28 +95,54 @@ final class SectionLane {
         keep { journal, song in try journal.setSections(sections, of: song, leeway: leeway) }
     }
 
-    /// Keeps a change of the sections with `write`, then reads them as
-    /// kept, as a section added may have taken the identity of one
-    /// removed; and has every window read the library again: a Today
-    /// planning a part removed or renamed here plans what the song has
-    /// now.
+    /// Keeps a change of the sections with `write`, then reads them and
+    /// the person's rigs as kept, as a section added may have taken the
+    /// identity, and the rig, of one removed; and has every window read
+    /// the library again: a Today planning a part removed or renamed here
+    /// plans what the song has now.
     private func keep(_ write: @escaping @MainActor (Journal, SongID) throws -> Void) {
         let (journal, song) = (journal, song)
         problems.attempt(.notSaved("\(name)'s sections")) { [weak self] in
             try write(journal, song)
             self?.read()
+            self?.readRigs()
             NotificationCenter.default.post(name: .libraryChanged, object: nil)
         }
     }
 
-    /// Changes the rigs the sections play and saves them beside the song;
-    /// not while they couldn't be read, as saving would erase them.
-    func changeRigs(_ change: (inout SectionRigs) -> Void) {
-        let file = SectionRigs.url(in: folder)
-        guard reads.allowsChange(to: file, .isNotMade) else { return }
-        change(&rigs)
-        let (rigs, folder) = (rigs, folder)
-        reads.save("section rigs", ofSong: name, file: file) { try rigs.save(to: folder) }
+    /// Plays `section` with the rig in `slot`, or with whatever rig is on
+    /// when nil, and keeps it as the person's; not while their rigs
+    /// couldn't be read, as keeping one would show the rest as none.
+    func setRig(_ slot: RigSlot?, of section: SectionID) {
+        guard change({ $0.setSlot(slot, of: section) }), let person else { return }
+        let (journal, song) = (journal, song)
+        problems.owned(by: practicing).attempt(.notSaved("\(name)'s section rigs")) {
+            try journal.setRig(slot, of: section, ofSong: song, for: person)
+        }
+    }
+
+    /// Changes the rig by section or with the person's pedal, and keeps it
+    /// as theirs; not while their rigs couldn't be read.
+    func setRigSwitching(_ switching: SectionRigs.RigSwitching) {
+        guard change({ $0.rigSwitching = switching }), let person else { return }
+        let (journal, song) = (journal, song)
+        problems.owned(by: practicing).attempt(.notSaved("\(name)'s rig changes")) {
+            try journal.setRigSwitching(switching, of: song, for: person)
+        }
+    }
+
+    /// Changes the rigs shown with `change`, reading them first if they
+    /// weren't; whether it could.
+    private func change(_ change: (inout SectionRigs) -> Void) -> Bool {
+        if !keptRigs.isRead { readRigs() }
+        do {
+            _ = try keptRigs.change(change)
+            return true
+        } catch {
+            // Unread: the read that failed is said in the window's notice,
+            // with Try Again, and nothing is kept over the journal's.
+            return false
+        }
     }
 
     /// A song whose sections were never found gets suggested ones,
@@ -133,9 +178,8 @@ final class SectionLane {
 }
 
 extension SectionLane {
-    /// Shows `rigs` as the song's, never saved: for previews, whose
-    /// sample songs keep no files beside them.
+    /// Shows `rigs` as the person's, never saved: for previews.
     func previewing(_ rigs: SectionRigs) {
-        self.rigs = rigs
+        keptRigs = .read(rigs)
     }
 }

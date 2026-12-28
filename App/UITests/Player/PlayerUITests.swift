@@ -335,27 +335,6 @@ final class PlayerUITests: UITestCase {
     }
 
     @MainActor
-    func testADamagedFileBesideTheSongIsSetAsideAndSaid() throws {
-        // Arrange: a song whose section rigs file is damaged
-        let app = FixtureLibrary(songs: ["Song Damaged"]).launch()
-
-        // Act
-        app.outlines["Songs"].staticTexts["Song Damaged"].click()
-
-        // Assert: said once, with what to do and where it is kept, and
-        // nothing to try again
-        let problem = app.groups["Library problem"]
-        XCTAssertTrue(problem.appears(within: 10))
-        let said = "Couldn't read Song Damaged's section rigs, so they start empty."
-        let sentence = problem.staticTexts.matching(
-            NSPredicate(format: "label BEGINSWITH %@ OR value BEGINSWITH %@", said, said)
-        ).firstMatch
-        XCTAssertTrue(sentence.exists)
-        XCTAssertTrue(problem.buttons["Show in Finder"].exists)
-        XCTAssertFalse(problem.buttons["Try Again"].exists)
-    }
-
-    @MainActor
     func testATakeThatCantBePlayedIsSaidAndCanBeDeleted() throws {
         // Arrange: a song with a take whose sound was damaged
         let app = FixtureLibrary(songs: ["Song Unplayable"]).launch()

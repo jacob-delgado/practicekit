@@ -1,8 +1,7 @@
-import Foundation
-import Library
 import PracticeVocabulary
 import Testing
 
+/// Which rig each of a song's sections plays, and how the rig changes.
 struct SectionRigsTests {
     private static let verse = SongSection(name: "Verse", start: 0, end: 30)
     private static let chorus = SongSection(name: "Chorus", start: 30, end: 60)
@@ -34,23 +33,6 @@ struct SectionRigsTests {
         #expect(rigs.slot(at: 10, in: SongSections([Self.verse])) == nil)
     }
 
-    @Test func rigsSurviveSavingBesideTheSong() throws {
-        // Arrange
-        let folder = try TemporaryFolder()
-        defer { folder.remove() }
-        var rigs = SectionRigs()
-        rigs.setSlot(.rigD, of: Self.verse.id)
-        rigs.rigSwitching = .withPedal
-
-        // Act
-        try rigs.save(to: folder.url)
-
-        // Assert
-        #expect(try SectionRigs.load(from: folder.url) == rigs)
-        #expect(
-            try SectionRigs.load(from: folder.url.appending(path: "nothing")) == SectionRigs())
-    }
-
     @Test func theNextSectionToChangeTheRigIsFoundAhead() {
         // Arrange: verse on A, chorus on B from 30 s
         let sections = SongSections([Self.verse, Self.chorus])
@@ -68,33 +50,5 @@ struct SectionRigsTests {
         #expect(soon?.slot == .rigB)
         #expect(tooFar == nil)
         #expect(sameRig == nil)
-    }
-
-    @Test(arguments: [4, -1])
-    func aSlotNoRigHasIsSetAsideAsDamaged(slot: Int) throws {
-        // Arrange: a hand edit, or a later build with more rigs, saved it
-        let song = try TemporaryFolder()
-        defer { song.remove() }
-        let file = #"{"slots":["\#(Self.verse.id.text)",\#(slot)]}"#
-        try Data(file.utf8).write(to: SectionRigs.url(in: song.url))
-
-        // Act & Assert
-        #expect(throws: SongFile.Failure.damaged(setAside: "sections.damaged.json")) {
-            try SectionRigs.load(from: song.url)
-        }
-    }
-
-    @Test func aSlotOfARigIsRead() throws {
-        // Arrange
-        let song = try TemporaryFolder()
-        defer { song.remove() }
-        let file = #"{"slots":["\#(Self.verse.id.text)",3]}"#
-        try Data(file.utf8).write(to: SectionRigs.url(in: song.url))
-
-        // Act
-        let rigs = try SectionRigs.load(from: song.url)
-
-        // Assert
-        #expect(rigs.slot(of: Self.verse.id) == .rigD)
     }
 }

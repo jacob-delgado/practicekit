@@ -1,0 +1,115 @@
+import XCTest
+
+/// What each person keeps of a song as their own, and what is the song's,
+/// the same for everyone: their setup in the player and the click's bar,
+/// and the rig each section plays. Choosing someone else shows theirs.
+final class PersonSetupUITests: UITestCase {
+    /// Each person plays a song as they set it up, kept in the journal:
+    /// Alex's speed and click aren't Sam's, and come back as Alex left
+    /// them once Alex is chosen again, saved as they are by then as Sam is
+    /// chosen, within the half second a change waits (#445.29). The
+    /// click's bar is the song's, the same for both: a waltz is a waltz
+    /// whoever plays it.
+    ///
+    /// The only check of the player's glue into the journal's setups
+    /// (`PlayerModel.readSetup`, `saveNow`, `keepBar`);
+    /// `SongSetupTests` pins the journal's rules.
+    @MainActor
+    func testEachPersonPlaysASongAsTheyLeftItInTheSongsBar() throws {
+        // Arrange: Alex slows the song to 90% and turns its click on, in 3
+        let app = FixtureLibrary(songs: ["Song Long"], people: ["Sam", "Alex"]).launch()
+        let menu = personMenu(in: app)
+        waitUntil(menu, reads: "Who's practicing: Alex")
+        app.outlines["Songs"].staticTexts["Song Long"].click()
+        let speed = app.sliders["Speed"]
+        XCTAssertTrue(speed.appears(within: 10), "the song loaded")
+        app.typeKey("-", modifierFlags: [])
+        app.typeKey("-", modifierFlags: [])
+        XCTAssertTrue(speed.satisfies(within: 5) { Self.says($0, "90 percent") }, "slowed")
+        let click = app.checkBoxes["Click along with the band"]
+        XCTAssertTrue(click.appears(within: 30), "the song's beats found")
+        click.click()
+        XCTAssertTrue(app.radioButtons["3"].appears(within: 5), "the click's bar shown")
+        app.radioButtons["3"].click()
+        let inThree = app.staticTexts["Accent on click 1 of 3"]
+        XCTAssertTrue(inThree.appears(within: 5), "Alex plays it in 3")
+
+        // Act: Sam chosen
+        menu.click()
+        app.popovers.buttons["Sam"].click()
+
+        // Assert: Sam's own, as recorded: full speed, no click
+        waitUntil(menu, reads: "Who's practicing: Sam")
+        XCTAssertTrue(
+            speed.satisfies(within: 10) { Self.says($0, "100 percent") }, "Sam's speed his own")
+        XCTAssertTrue(click.appears(within: 30), "Sam's song loaded")
+        XCTAssertFalse(app.buttons["Move Accent"].exists, "Sam's click off")
+
+        // Act: Sam turns the click on
+        click.click()
+
+        // Assert: the song's bar, in 3
+        XCTAssertTrue(inThree.appears(within: 5), "the song's bar is the same for Sam")
+
+        // Act: Alex chosen again
+        menu.click()
+        app.popovers.buttons["Alex"].click()
+
+        // Assert: as Alex left it
+        waitUntil(menu, reads: "Who's practicing: Alex")
+        XCTAssertTrue(speed.satisfies(within: 10) { Self.says($0, "90 percent") }, "Alex's speed")
+        XCTAssertTrue(inThree.appears(within: 30), "Alex's click on, in 3")
+    }
+
+    /// The rig each person gives a song's section is theirs: Alex's Rig B
+    /// for Song Parts' chorus isn't Sam's, and is the chorus's again once
+    /// Alex is chosen again. `SectionRigTests` pins the journal's rule.
+    ///
+    /// The only check of the player's glue into the journal's section rigs
+    /// (`SectionLane.readRigs`, `setRig(_:of:)`). The rig is chosen with
+    /// the song stopped, as `PlayUITests.testASectionWithARigSwitchesTheLiveRig`
+    /// says why.
+    @MainActor
+    func testEachPersonGivesASongsSectionsTheirOwnRigs() throws {
+        // Arrange: Alex gives the chorus Rig B, from its menu
+        let app = FixtureLibrary(songs: ["Song Parts"], people: ["Sam", "Alex"]).launch()
+        let menu = personMenu(in: app)
+        waitUntil(menu, reads: "Who's practicing: Alex")
+        app.outlines["Songs"].staticTexts["Song Parts"].click()
+        let chorus = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Chorus, '"))
+            .firstMatch
+        XCTAssertTrue(chorus.appears(within: 10), "the chorus shown")
+        chorus.rightClick()
+        // The context menu, not the menu bar's Rig menu with the same items.
+        let sectionMenu = app.windows.firstMatch.menus.firstMatch
+        sectionMenu.menuItems["Rig"].hover()
+        sectionMenu.menuItems["Rig B"].click()
+        let onRigB = app.buttons.matching(
+            NSPredicate(format: "label BEGINSWITH 'Chorus, ' AND label ENDSWITH 'rig B'")
+        ).firstMatch
+        XCTAssertTrue(onRigB.appears(within: 5), "Alex's chorus on Rig B")
+
+        // Act: Sam chosen
+        menu.click()
+        app.popovers.buttons["Sam"].click()
+
+        // Assert: Sam's chorus keeps the rig that's on
+        waitUntil(menu, reads: "Who's practicing: Sam")
+        XCTAssertTrue(chorus.appears(within: 10), "Sam's song shown")
+        XCTAssertFalse(onRigB.exists, "Alex's rig isn't Sam's")
+
+        // Act: Alex chosen again
+        menu.click()
+        app.popovers.buttons["Alex"].click()
+
+        // Assert: the chorus on Alex's Rig B
+        waitUntil(menu, reads: "Who's practicing: Alex")
+        XCTAssertTrue(onRigB.appears(within: 10), "Alex's rig kept")
+    }
+
+    /// Whether `element`'s value says `words`.
+    @MainActor
+    private static func says(_ element: XCUIElement, _ words: String) -> Bool {
+        (element.value as? String)?.contains(words) == true
+    }
+}
