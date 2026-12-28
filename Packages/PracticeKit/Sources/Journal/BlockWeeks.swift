@@ -6,8 +6,10 @@ import SwiftData
 /// clean runs in a row a step passes on.
 public struct SongWeek: Equatable, Sendable {
     /// The seconds spent in the steps that played it, as they were
-    /// paced, pauses left out; a step not paced adds none, as its span
-    /// says only how long it took at most (``KeptStepTime``).
+    /// paced, pauses left out. Of the steps not paced, whose span says
+    /// only how long they took at most (``KeptStepTime``), only the one
+    /// a Stop or a Quit cut short adds: its share of the session's
+    /// practiced time.
     public let seconds: TimeInterval
     /// Its best tempo held for that many clean warm runs in a row of the
     /// whole song, at the slowest of them, in BPM; nil when no such run
@@ -175,8 +177,9 @@ extension Journal {
     /// step's span, which a Stop asked while paused stretches over the
     /// whole pause (#577). None for any other: a step passed through,
     /// which holds a few seconds at most, and every step of a session the
-    /// app crashed in, whose pauses weren't kept, and whose step on spans
-    /// the steps after its first visit.
+    /// app crashed in: its step on was never left, so what its paced
+    /// steps leave can't be told to be that step's own, and its span takes
+    /// in the steps after its first visit.
     private static func practicedSeconds(of step: SessionStep) -> TimeInterval {
         switch step.timeTaken {
         case .paced(let seconds): return seconds

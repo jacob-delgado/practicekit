@@ -3589,8 +3589,9 @@ suggestion the user takes is recorded.
   the pauses) isn't paced, so it counts the session's practiced time,
   pauses left out, that its paced steps leave, at most its span: those
   40 seconds, not the night, nor none. A step passed through adds
-  nothing, nor does any step of a session the app crashed in, whose
-  pauses weren't kept and whose step on has no known time.
+  nothing, nor does any step of a session the app crashed in: its step
+  on was never left, so what its paced steps leave of the practiced
+  time can't be told to be that step's own.
   On a tie, as only songs whose every step went uncounted can have, the
   week names the song first by its ID, the same song each time. A
   song counts from its step, eyes closed included, cold runs aside, as
