@@ -319,7 +319,8 @@ struct ReportDraft {
             }.map {
                 (
                     PracticeReport.Recording(
-                        id: $0.id, song: song.name, recordedAt: $0.recordedAt, speed: $0.speed),
+                        id: $0.id, song: .init(id: song.id, name: song.name),
+                        recordedAt: $0.recordedAt, speed: $0.speed),
                     $0.file
                 )
             }
@@ -514,7 +515,8 @@ private func previewTakes(
     return [600.0, 1_200.0].map { secondsAgo in
         (
             recording: PracticeReport.Recording(
-                song: song.name, recordedAt: .now.addingTimeInterval(-secondsAgo), speed: 0.8),
+                song: .init(id: song.id, name: song.name),
+                recordedAt: .now.addingTimeInterval(-secondsAgo), speed: 0.8),
             file: song.folder.appending(path: "takes/\(Int(secondsAgo)).flac")
         )
     }

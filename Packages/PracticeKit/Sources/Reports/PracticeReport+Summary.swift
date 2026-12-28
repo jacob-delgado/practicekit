@@ -27,8 +27,8 @@ extension PracticeReport {
     /// (full speed 92 BPM), stopped early, felt about right".
     public func heading(of session: Session) -> String {
         let day = name(ofDay: session.day)
-        let song = session.song.map { name in
-            ", \(name)" + (session.fullSpeedBPM.map { " (full speed \($0) BPM)" } ?? "")
+        let song = session.song.map { song in
+            ", \(song.name)" + (session.fullSpeedBPM.map { " (full speed \($0) BPM)" } ?? "")
         }
         let ended =
             switch session.ending {

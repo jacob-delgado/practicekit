@@ -63,10 +63,10 @@ struct PracticeReportTests {
         // Assert
         #expect(read == report)
         #expect(read.sessions.count == 2)
-        #expect(read.sessions.allSatisfy { $0.song == "Basket Case" })
+        #expect(read.sessions.allSatisfy { $0.song == .init(id: basketCase, name: "Basket Case") })
         #expect(read.sessions.map(\.note) == ["Chorus is clean", ""])
         #expect(read.sessions.first?.steps.first.map { ($0.clean, $0.missed) } ?? (0, 0) == (1, 1))
-        #expect(read.songs.map(\.song) == ["Basket Case"])
+        #expect(read.songs.map(\.song) == [.init(id: basketCase, name: "Basket Case")])
         #expect(
             FileManager.default.fileExists(
                 atPath: folder.appending(path: "recordings").path(percentEncoded: false)))
@@ -108,7 +108,8 @@ struct PracticeReportTests {
         try Data("a take".utf8).write(to: take)
         var report = try PracticeReport.make(from: journal, for: sam, in: Self.week)
         let recording = PracticeReport.Recording(
-            song: "Song A", recordedAt: Self.week.start + 3_600, speed: 0.75)
+            song: .init(id: songA, name: "Song A"), recordedAt: Self.week.start + 3_600,
+            speed: 0.75)
         report.recordings = [recording]
 
         // Act

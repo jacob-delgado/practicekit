@@ -20,19 +20,19 @@ extension PracticeReport {
     /// the reviewer has edited it since, when the edit replaces it, or
     /// taken it out, when it goes: a reply sent earlier, opened again,
     /// changes nothing. Returns how many items it brought and took back.
-    /// A song named in a goal or a mark is the one of the library's
-    /// `songs`, each with its title, that the report's sessions played by
-    /// that title, as two songs can share one, else the first so titled.
+    /// A goal or a mark is on its song only while that song is among
+    /// `songs`, the library's songs the journal knows; on any other, a
+    /// goal comes in its words and a mark is left out.
     @MainActor
     @discardableResult
     public func takeIn(
-        to journal: Journal, songs library: [(id: SongID, title: String)], at date: Date = .now
+        to journal: Journal, songs library: Set<SongID>, at date: Date = .now
     ) throws -> IncomingReply.TakenIn {
         guard kind == .reply else { throw ReplyFailure.notAReply }
         guard let person = try journal.people().first(where: { $0.id == personID }) else {
             throw ReplyFailure.unknownPerson
         }
-        let songs = try songsByName(in: journal, for: person, library: library)
+        let songs = try knownSongs(in: journal, library: library)
         return try journal.receive(
             IncomingReply(
                 sentAt: createdAt,
@@ -43,19 +43,14 @@ extension PracticeReport {
             for: person, at: date)
     }
 
-    /// The library's songs as the reply names them, with what the journal
-    /// keeps of each: its tempo, and the parts the reply's goals name.
+    /// The library's songs, with what the journal keeps of each: its
+    /// tempo, and the parts the reply's goals name.
     @MainActor
-    private func songsByName(
-        in journal: Journal, for person: Person, library: [(id: SongID, title: String)]
-    ) throws -> SongsByName {
+    private func knownSongs(in journal: Journal, library: Set<SongID>) throws -> KnownSongs {
         let parts = Set(suggestedGoals.compactMap(\.target?.part?.id))
-        return SongsByName(
-            practiced: try journal.sessions(
-                for: person, in: DateInterval(start: from, end: max(from, to))
-            ).reversed().compactMap(\.songID),
+        return KnownSongs(
             inLibrary: library,
-            tempos: try journal.songs(withIDs: Set(library.map(\.id))).mapValues(\.tempo),
+            tempos: try journal.songs(withIDs: library).mapValues(\.tempo),
             parts: try journal.sections(withIDs: parts).mapValues(\.song))
     }
 
@@ -76,7 +71,7 @@ extension PracticeReport {
 
     /// `goal` as the journal takes it in, with its number when it has one.
     private func incoming(
-        _ goal: SuggestedGoal, songs: SongsByName
+        _ goal: SuggestedGoal, songs: KnownSongs
     ) -> ReportSuggestion.Incoming {
         ReportSuggestion.Incoming(
             replyItemID: goal.id, author: reviewer, proposal: proposal(of: goal, songs: songs))
@@ -84,77 +79,64 @@ extension PracticeReport {
 
     /// `mark` as the journal takes it in; nil for a mark on a song not in
     /// `songs`, or of a status this version doesn't know.
-    private func incoming(_ mark: SongStatus, songs: SongsByName) -> ReportSuggestion.Incoming? {
-        guard let song = songs.song(titled: mark.song),
+    private func incoming(_ mark: SongStatus, songs: KnownSongs) -> ReportSuggestion.Incoming? {
+        guard songs.inLibrary.contains(mark.song.id),
             let status = SongProgress.Status(rawValue: mark.status)
         else { return nil }
         return ReportSuggestion.Incoming(
-            replyItemID: mark.id, author: reviewer, proposal: .status(status, of: song))
+            replyItemID: mark.id, author: reviewer, proposal: .status(status, of: mark.song.id))
     }
 
     /// `goal` as Today keeps one: its number, when it has one, with the
-    /// item whose reps count, its song as found in `songs`, or that song's
-    /// part; in the reviewer's words alone for a song or a part not
+    /// item whose reps count, its song while `songs` has it, or that
+    /// song's part; in the reviewer's words alone for a song or a part not
     /// there, checked off by hand.
     private func proposal(
-        of goal: SuggestedGoal, songs: SongsByName
+        of goal: SuggestedGoal, songs: KnownSongs
     ) -> ReportSuggestion.Proposal {
         .goal(
             aim(of: goal, songs: songs) ?? .words(goal.text),
             dueBy: DayNumber(goal.day, in: calendar))
     }
 
-    /// What `goal`'s number aims at, on its song as found in `songs` or
+    /// What `goal`'s number aims at, on its song while `songs` has it, or
     /// that song's part, a tempo as a share of the song's full speed now;
     /// nil for a goal in words, on a song not there, on a part that song
     /// has never had or no longer has, or a tempo on a song with none.
-    private func aim(of goal: SuggestedGoal, songs: SongsByName) -> Goal.Aim? {
+    private func aim(of goal: SuggestedGoal, songs: KnownSongs) -> Goal.Aim? {
         switch goal.target {
         case nil: return nil
         case .minutes(let minutes): return .minutes(minutes)
         case .tempo(let song, let bpm, let part):
-            guard let found = songs.song(titled: song),
-                let speed = songs.tempos[found]?.speed(ofBPM: Double(bpm))
-            else { return nil }
+            guard let speed = songs.tempos[song.id]?.speed(ofBPM: Double(bpm)) else {
+                return nil
+            }
             return item(song: song, part: part, in: songs).map { .tempo(.speed(speed), on: $0) }
         case .cleanStreak(let song, let count, let part):
             return item(song: song, part: part, in: songs).map { .streak(count: count, on: $0) }
         }
     }
 
-    /// The song titled `song` as found in `songs`, or its `part`; nil for a
-    /// song not there, or a part the journal keeps of no song or another:
-    /// removed since the reviewer read it, or of another song of that
-    /// title.
+    /// `song` while `songs` has it, or its `part`; nil for a song not
+    /// there, or a part the journal keeps of no song or another: removed
+    /// since the reviewer read it.
     private func item(
-        song: String, part: PracticeReport.Part?, in songs: SongsByName
+        song: PracticeReport.Song, part: PracticeReport.Part?, in songs: KnownSongs
     ) -> PracticeItem? {
-        guard let found = songs.song(titled: song) else { return nil }
-        guard let part else { return .song(found) }
-        return songs.parts[part.id] == found ? .section(id: part.id) : nil
+        guard songs.inLibrary.contains(song.id) else { return nil }
+        guard let part else { return .song(song.id) }
+        return songs.parts[part.id] == song.id ? .section(id: part.id) : nil
     }
 }
 
-/// The library's songs a reply names, by their titles: a report names a
-/// song so, and two can share one ("Basket Case" by Green Day, and the
-/// person's own cover).
-private struct SongsByName {
-    /// The songs the report's sessions played, the latest first.
-    let practiced: [SongID]
-    /// The library's songs, each with its title, in the library's order.
-    let inLibrary: [(id: SongID, title: String)]
+/// The library's songs a reply may name, and what the journal keeps of
+/// them.
+private struct KnownSongs {
+    /// The library's songs the journal knows, as the caller found them.
+    let inLibrary: Set<SongID>
     /// Each of their tempos, as the journal keeps it.
     let tempos: [SongID: SongTempo]
     /// The song of each part the reply's goals name that the journal
     /// keeps, retired or not.
     let parts: [SectionID: SongID]
-
-    /// The song titled `title`: the latest the report's sessions played,
-    /// which the reviewer read, when the library has it still; else the
-    /// first of the library's.
-    func song(titled title: String) -> SongID? {
-        let titled = Set(inLibrary.filter { $0.title == title }.map(\.id))
-        return practiced.first(where: titled.contains)
-            ?? inLibrary.first { $0.title == title }?.id
-    }
 }

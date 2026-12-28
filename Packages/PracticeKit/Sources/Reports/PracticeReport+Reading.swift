@@ -192,7 +192,7 @@ extension PracticeReport {
     /// its day; one recorded after a session ended stands on its own.
     private func session(of recording: Recording) -> Session? {
         sessions.filter { session in
-            session.song == recording.song && session.startedAt <= recording.recordedAt
+            session.song?.id == recording.song.id && session.startedAt <= recording.recordedAt
                 && recording.recordedAt <= session.endedAt
         }
         .max { $0.startedAt < $1.startedAt }
@@ -211,8 +211,8 @@ public struct TempoTrend: Equatable, Sendable {
         public let bpm: Int
     }
 
-    /// The song, by name.
-    public let song: String
+    /// The song.
+    public let song: PracticeReport.Song
     /// The days it held a tempo, oldest first.
     public let days: [Day]
     /// Its tempo at full speed, if known.
@@ -232,24 +232,24 @@ public struct TempoTrend: Equatable, Sendable {
                     FullSpeedShare(bpm: day.bpm, fullSpeedBPM: $0).map { " (\($0.said))" } ?? ""
                 } ?? "")
         }
-        let song = fullSpeedBPM.map { "\(song) (full speed \($0) BPM)" } ?? song
+        let song = fullSpeedBPM.map { "\(song.name) (full speed \($0) BPM)" } ?? song.name
         return "\(song): " + days.joined(separator: ", ")
     }
 }
 
 extension PracticeReport {
     /// Each song's tempo held for clean runs in a row of the whole song,
-    /// each day it held one, by song name, as Progress charts it; a song
+    /// each day it held one, songs A to Z, as Progress charts it; a song
     /// that held none left out. Songs of one title keep a trend each.
     /// Days are the person's, in their time zone. A report from before
     /// held tempos were kept has none, and a tempo or full speed of no
     /// BPM at all, as a report from another Mac can say, is none.
     public func tempoTrends() -> [TempoTrend] {
         let calendar = calendar
-        let bySong = sessions.reduce(into: [SongID: [Session]]()) { bySong, session in
-            if let song = session.songID { bySong[song, default: []].append(session) }
+        let bySong = sessions.reduce(into: [Song: [Session]]()) { bySong, session in
+            if let song = session.song { bySong[song, default: []].append(session) }
         }
-        return bySong.sorted(by: Self.byTitle).compactMap { _, sessions in
+        return bySong.sorted { $0.key.precedes($1.key) }.compactMap { song, sessions in
             let sessions = sessions.sorted { $0.startedAt < $1.startedAt }
             let days = Dictionary(grouping: sessions, by: \.day)
             let held = days.keys.sorted().compactMap { day in
@@ -257,21 +257,11 @@ extension PracticeReport {
                     TempoTrend.Day(day: day, bpm: $0)
                 }
             }
-            guard !held.isEmpty, let song = sessions.first?.song else { return nil }
+            guard !held.isEmpty else { return nil }
             return TempoTrend(
                 song: song, days: held,
                 fullSpeedBPM: sessions.compactMap(\.fullSpeedBPM).last { $0 > 0 },
                 calendar: calendar)
         }
-    }
-
-    /// Songs in order of their titles, and of their IDs for one title, so
-    /// the order is the same each time.
-    private static func byTitle(
-        _ first: (key: SongID, value: [Session]), _ second: (key: SongID, value: [Session])
-    ) -> Bool {
-        let titles = (first.value.first?.song ?? "", second.value.first?.song ?? "")
-        guard titles.0 == titles.1 else { return titles.0 < titles.1 }
-        return first.key.uuid.uuidString < second.key.uuid.uuidString
     }
 }

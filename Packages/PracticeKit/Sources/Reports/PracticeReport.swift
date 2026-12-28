@@ -6,9 +6,9 @@ import Theory
 
 /// A practice report or a reply to one (docs/design.md, *Report file*): a
 /// `.practicekit` folder package holding `report.json` and `recordings/`.
-/// A report carries a person's practice over some days; songs go by name
-/// only, never their audio, though the person's own takes can go along in
-/// `recordings/`. A reply carries a reviewer's comments, suggested
+/// A report carries a person's practice over some days; songs go by their
+/// identity in the person's library and their name, never their audio,
+/// though the person's own takes can go along in `recordings/`. A reply carries a reviewer's comments, suggested
 /// goals and progress marks, pointing at the report's records by identity.
 public struct PracticeReport: Codable, Equatable, Sendable {
     /// Report or reply.
@@ -36,12 +36,8 @@ public struct PracticeReport: Codable, Equatable, Sendable {
         /// rounded minutes would not; nil in a report from before they were
         /// kept.
         public var practicedSeconds: Double?
-        /// The song, by its name, if it had one.
-        public let song: String?
-        /// The song, by its ID in the person's library, which tells two
-        /// songs of one title apart; nil with no song, and in a report
-        /// from before it was kept.
-        public var songID: SongID?
+        /// The song, if it had one.
+        public let song: Song?
         /// Its steps.
         public let steps: [Step]
         /// How it felt, as written: kept as text, so a report from a newer
@@ -90,7 +86,7 @@ public struct PracticeReport: Codable, Equatable, Sendable {
 
         private enum CodingKeys: String, CodingKey {
             case id, startedAt, endedAt, day, plannedMinutes, practicedMinutes,
-                practicedSeconds, song, songID, steps
+                practicedSeconds, song, steps
             case note, fullSpeedBPM, help, heldBPM, sections
             case savedFeeling = "feeling"
             case savedEnding = "ending"
@@ -205,11 +201,13 @@ public struct PracticeReport: Codable, Equatable, Sendable {
     public struct SongStatus: Codable, Equatable, Sendable, Identifiable {
         /// The mark's identity, for a reply.
         public let id: UUID
-        /// The song by name, and its status.
-        public let song: String, status: String
+        /// The song.
+        public let song: Song
+        /// Its status.
+        public let status: String
 
         /// `song` at `status`.
-        public init(id: UUID = UUID(), song: String, status: String) {
+        public init(id: UUID = UUID(), song: Song, status: String) {
             self.id = id
             self.song = song
             self.status = status
@@ -243,14 +241,14 @@ public struct PracticeReport: Codable, Equatable, Sendable {
     /// A goal a reviewer suggests: in words, or a number to reach, as
     /// Today's goals are.
     public struct SuggestedGoal: Codable, Equatable, Sendable, Identifiable {
-        /// What a goal with a number reaches, on a song by its name, or one
-        /// `part` of it; a reply from before parts has none.
+        /// What a goal with a number reaches, on a song, or one `part` of
+        /// it.
         public enum Target: Codable, Equatable, Sendable {
             /// The method's clean runs in a row of `song`, or its `part`, at
             /// `bpm` or faster.
-            case tempo(song: String, bpm: Int, part: Part? = nil)
+            case tempo(song: Song, bpm: Int, part: Part? = nil)
             /// `count` clean runs in a row of `song`, or its `part`.
-            case cleanStreak(song: String, count: Int, part: Part? = nil)
+            case cleanStreak(song: Song, count: Int, part: Part? = nil)
             /// Minutes of practice that day.
             case minutes(Int)
         }
@@ -275,7 +273,8 @@ public struct PracticeReport: Codable, Equatable, Sendable {
         /// 5 clean in a row at 90 BPM", "Basket Case: 10 clean in a row",
         /// "20 minutes of practice".
         public init(id: UUID = UUID(), day: Date, target: Target, cleanInARow: Int) {
-            let on = [target.song, target.part?.name].compactMap { $0 }.joined(separator: ", ")
+            let on = [target.song?.name, target.part?.name].compactMap { $0 }
+                .joined(separator: ", ")
             let text =
                 switch target {
                 case .tempo(_, let bpm, _): "\(on): \(cleanInARow) clean in a row at \(bpm) BPM"
@@ -290,7 +289,7 @@ public struct PracticeReport: Codable, Equatable, Sendable {
     /// This format's version; raised when a field changes meaning or
     /// becomes required. A file another version made is refused as it is
     /// read (``read(from:)``), saying what to do next (``OtherVersion``).
-    public static let currentVersion = 2
+    public static let currentVersion = 3
     /// The package's extension.
     public static let fileExtension = "practicekit"
 
@@ -359,10 +358,11 @@ public struct PracticeReport: Codable, Equatable, Sendable {
     }
 
     /// A report on `person` for the days that begin within `interval`,
-    /// each session on the day it counts for, naming each song by the
-    /// title the journal keeps, in the library or gone from it. Notes are
-    /// left out on the days in `privateDays` (start of day), and each
-    /// song's full speed and confirmed sections are the journal's.
+    /// each session on the day it counts for, naming each song by its
+    /// identity and the title the journal keeps, in the library or gone
+    /// from it. Notes are left out on the days in `privateDays` (start of
+    /// day), and each song's full speed and confirmed sections are the
+    /// journal's.
     @MainActor
     public static func make(
         from journal: Journal, for person: Person, in interval: DateInterval,
@@ -394,8 +394,7 @@ public struct PracticeReport: Codable, Equatable, Sendable {
                 plannedMinutes: session.plannedMinutes,
                 practicedMinutes: Int(((session.practicedSeconds ?? 0) / 60).rounded()),
                 practicedSeconds: session.practicedSeconds ?? 0,
-                song: session.songID.map { names[$0] },
-                songID: session.songID,
+                song: session.songID.map { Song(id: $0, name: names[$0]) },
                 steps: try session.orderedSteps.map { step in
                     var shared = try Step(step, names: names, in: journal)
                     if step.playsTheSessionsSong { shared.lastHeldBPM = lastHeld[session.id] }
@@ -414,10 +413,9 @@ public struct PracticeReport: Codable, Equatable, Sendable {
         }
         report.lessons = try lessons(of: person, in: interval, from: journal, calendar: calendar)
         report.songs = try journal.statuses(for: person).map { song, status in
-            SongStatus(
-                id: UUID(), song: names[song], status: status.rawValue)
+            SongStatus(id: UUID(), song: Song(id: song, name: names[song]), status: status.rawValue)
         }
-        .sorted { $0.song < $1.song }
+        .sorted { $0.song.precedes($1.song) }
         return report
     }
 
@@ -487,15 +485,15 @@ extension PracticeReport {
         /// The take's identity, which also names its file, so a report from
         /// anywhere can never point outside its own package.
         public let id: UUID
-        /// The song it was played along with, by name.
-        public let song: String
+        /// The song it was played along with.
+        public let song: Song
         /// When it was recorded.
         public let recordedAt: Date
         /// The song's speed while recording; 1 is as recorded.
         public let speed: Double
 
         /// A recording of `song` from `recordedAt`, played at `speed`.
-        public init(id: UUID = UUID(), song: String, recordedAt: Date, speed: Double) {
+        public init(id: UUID = UUID(), song: Song, recordedAt: Date, speed: Double) {
             self.id = id
             self.song = song
             self.recordedAt = recordedAt

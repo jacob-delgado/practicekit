@@ -19,7 +19,7 @@ struct SuggestedGoalEntry: View {
     @State private var kind: Goal.Kind
     @State private var text = ""
     @State private var number: Int?
-    @State private var song: String?
+    @State private var song: PracticeReport.Song?
     /// The part of the song, or nil for the whole song.
     @State private var part: PracticeReport.Part?
     /// A week out: a goal is for the next lesson, not today.
@@ -35,7 +35,7 @@ struct SuggestedGoalEntry: View {
         self.cleanInARow = cleanInARow
         self.add = add
         _kind = State(initialValue: kind)
-        _song = State(initialValue: songs.first?.name)
+        _song = State(initialValue: songs.first?.song)
     }
 
     var body: some View {
@@ -113,7 +113,7 @@ struct SuggestedGoalEntry: View {
                 .frame(maxWidth: 360, alignment: .leading)
         } else {
             Picker("Song:", selection: $song) {
-                ForEach(songs, id: \.name) { Text($0.name).tag(Optional($0.name)) }
+                ForEach(songs, id: \.song) { Text($0.song.name).tag(Optional($0.song)) }
             }
             .pickerStyle(.radioGroup)
         }
@@ -133,7 +133,7 @@ struct SuggestedGoalEntry: View {
     }
 
     private var chosenSong: GoalSong? {
-        songs.first { $0.name == song }
+        songs.first { $0.song == song }
     }
 
     private func numberField(before: String?, after: String) -> some View {
@@ -169,17 +169,18 @@ struct SuggestedGoalEntry: View {
     }
 }
 
-/// A song a reviewer's goal can be on: its name, its parts, and what a
+/// A song a reviewer's goal can be on: the song, its parts, and what a
 /// tempo on it is measured against.
 struct GoalSong: Hashable {
-    let name: String
+    let song: PracticeReport.Song
     let parts: [PracticeReport.Part]
     let basis: String?
 
     /// The songs `report` practiced, A to Z.
     static func all(in report: PracticeReport) -> [GoalSong] {
         report.songsPracticed.map {
-            GoalSong(name: $0, parts: report.sections(of: $0), basis: report.tempoBasis(of: $0))
+            GoalSong(
+                song: $0, parts: report.sections(of: $0.id), basis: report.tempoBasis(of: $0.id))
         }
     }
 }
@@ -211,13 +212,15 @@ struct GoalSong: Hashable {
 
 private let previewSongs = [
     GoalSong(
-        name: "Harbor Road",
+        song: .init(id: SongID(), name: "Harbor Road"),
         parts: ["Intro", "Verse", "Chorus", "Bridge"].map {
             PracticeReport.Part(id: SectionID(), name: $0)
         },
         basis: "Whole song: best held 84 BPM, full speed 92 BPM"),
-    GoalSong(name: "Morning Light", parts: [], basis: nil),
+    GoalSong(song: .init(id: SongID(), name: "Morning Light"), parts: [], basis: nil),
     GoalSong(
-        name: "The Long Way Back Home Through the Valley (Live at the Village Hall, Acoustic)",
+        song: .init(
+            id: SongID(),
+            name: "The Long Way Back Home Through the Valley (Live at the Village Hall, Acoustic)"),
         parts: [], basis: "Whole song: full speed 120 BPM"),
 ]

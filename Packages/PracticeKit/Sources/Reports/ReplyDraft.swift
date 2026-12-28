@@ -1,4 +1,5 @@
 import Foundation
+import PracticeVocabulary
 
 /// A reviewer's reply as it is written: comments on all the report's
 /// days, on its sessions and on its days, goals suggested and progress
@@ -30,7 +31,7 @@ public struct ReplyDraft: Codable, Equatable, Sendable {
     /// The sessions commented on, in the order first written on.
     private var sessions: [UUID] = []
     /// The marks, by song.
-    private var marked: [String: PracticeReport.SongStatus] = [:]
+    private var marked: [SongID: PracticeReport.SongStatus] = [:]
     /// The goals suggested, in the order suggested.
     public var suggestedGoals: [PracticeReport.SuggestedGoal] = [] {
         didSet {
@@ -44,8 +45,10 @@ public struct ReplyDraft: Codable, Equatable, Sendable {
     /// The kept file's format: raised when a field changes meaning, not
     /// when one is added. A field missing from the file reads as empty,
     /// so a reply kept by another version still reads, and its next send
-    /// keeps the identities it has.
-    public static let currentVersion = 1
+    /// keeps the identities it has. Version 2 marks songs by identity, not
+    /// by title; a reply kept by version 1 answers a report this version
+    /// no longer opens.
+    public static let currentVersion = 2
 
     private enum CodingKeys: String, CodingKey {
         case version, written, sessions, marked, suggestedGoals, removedGoals
@@ -66,9 +69,9 @@ public struct ReplyDraft: Codable, Equatable, Sendable {
         }
         written = try container.decodeIfPresent([Subject: Written].self, forKey: .written) ?? [:]
         sessions = try container.decodeIfPresent([UUID].self, forKey: .sessions) ?? []
-        marked =
-            try container.decodeIfPresent(
-                [String: PracticeReport.SongStatus].self, forKey: .marked) ?? [:]
+        let marks =
+            try container.decodeIfPresent([PracticeReport.SongStatus].self, forKey: .marked) ?? []
+        marked = Dictionary(marks.map { ($0.song.id, $0) }) { _, later in later }
         suggestedGoals =
             try container.decodeIfPresent(
                 [PracticeReport.SuggestedGoal].self, forKey: .suggestedGoals) ?? []
@@ -81,7 +84,8 @@ public struct ReplyDraft: Codable, Equatable, Sendable {
         try container.encode(Self.currentVersion, forKey: .version)
         try container.encode(written, forKey: .written)
         try container.encode(sessions, forKey: .sessions)
-        try container.encode(marked, forKey: .marked)
+        try container.encode(
+            marked.values.sorted { $0.song.precedes($1.song) }, forKey: .marked)
         try container.encode(suggestedGoals, forKey: .suggestedGoals)
         try container.encode(removedGoals, forKey: .removedGoals)
     }
@@ -172,7 +176,7 @@ public struct ReplyDraft: Codable, Equatable, Sendable {
         }
         for (song, mark) in marked {
             going.marked[song] = PracticeReport.SongStatus(
-                id: kept.marked[song]?.id ?? mark.id, song: song, status: mark.status)
+                id: kept.marked[song]?.id ?? mark.id, song: mark.song, status: mark.status)
         }
         let keptGoals = Set(kept.suggestedGoals.map(\.id))
         going.suggestedGoals += suggestedGoals.filter { !keptGoals.contains($0.id) }
@@ -184,19 +188,19 @@ public struct ReplyDraft: Codable, Equatable, Sendable {
     /// The status `song` is marked as: its status in the report until it
     /// is marked.
     public func status(of song: PracticeReport.SongStatus) -> String {
-        marked[song.song]?.status ?? song.status
+        marked[song.song.id]?.status ?? song.status
     }
 
     /// Marks `song` as `status`.
-    public mutating func mark(_ song: String, as status: String) {
-        marked[song] = PracticeReport.SongStatus(
-            id: marked[song]?.id ?? UUID(), song: song, status: status)
+    public mutating func mark(_ song: PracticeReport.Song, as status: String) {
+        marked[song.id] = PracticeReport.SongStatus(
+            id: marked[song.id]?.id ?? UUID(), song: song, status: status)
     }
 
     /// The marks that change a status `songs` have in the report.
     private func marks(changing songs: [PracticeReport.SongStatus]) -> [PracticeReport.SongStatus] {
         songs.compactMap { song in
-            guard let mark = marked[song.song], mark.status != song.status else { return nil }
+            guard let mark = marked[song.song.id], mark.status != song.status else { return nil }
             return mark
         }
     }
@@ -206,7 +210,7 @@ public struct ReplyDraft: Codable, Equatable, Sendable {
     private func takenOut(changing songs: [PracticeReport.SongStatus]) -> [UUID] {
         let cleared = written.values.filter(\.isBlank).map(\.id)
         let putBack = songs.compactMap { song in
-            marked[song.song].flatMap { $0.status == song.status ? $0.id : nil }
+            marked[song.song.id].flatMap { $0.status == song.status ? $0.id : nil }
         }
         return (cleared + putBack + removedGoals).sorted { $0.uuidString < $1.uuidString }
     }

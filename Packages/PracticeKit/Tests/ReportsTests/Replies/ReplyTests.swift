@@ -6,8 +6,10 @@ import Testing
 
 /// Basket Case, the song Sam practiced.
 private let basketCase = SongID()
+/// Basket Case as the report names it.
+private let basketCaseInReport = PracticeReport.Song(id: basketCase, name: "Basket Case")
 /// The library holding Basket Case.
-private let library = [(id: basketCase, title: "Basket Case")]
+private let library: Set<SongID> = [basketCase]
 
 /// A reply to a report taken back into the person's journal: comments,
 /// suggestions to accept or decline, and who may take one in.
@@ -19,7 +21,7 @@ struct ReplyTests {
     /// A journal with Sam's session on Monday, on Basket Case, which they
     /// are working on.
     private static func journal() throws -> (Journal, Person) {
-        let journal = try Journal.inMemory(knowing: basketCase)
+        let journal = try Journal.inMemory(knowing: [basketCase: "Basket Case"])
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let session = try journal.startSession(
             for: sam, song: basketCase,
@@ -51,7 +53,7 @@ struct ReplyTests {
         reply.suggestedGoals = [
             .init(id: UUID(), day: Self.monday + 7 * 86_400, text: "Verse at 90 BPM")
         ]
-        reply.marks = [.init(id: UUID(), song: "Basket Case", status: "ableToPlay")]
+        reply.marks = [.init(id: UUID(), song: basketCaseInReport, status: "ableToPlay")]
 
         // Act: taken in twice
         let added = try reply.takeIn(to: journal, songs: library)
@@ -184,7 +186,7 @@ struct ReplyTests {
         let (journal, sam) = try Self.journal()
         var reply = try PracticeReport.make(from: journal, for: sam, in: Self.week).reply(
             by: "Ms. Lee")
-        reply.marks = [.init(id: UUID(), song: "Basket Case", status: "fullyLearned")]
+        reply.marks = [.init(id: UUID(), song: basketCaseInReport, status: "fullyLearned")]
         try reply.takeIn(to: journal, songs: library)
 
         // Act
@@ -244,10 +246,11 @@ struct ReplyTests {
         var reply = try PracticeReport.make(from: journal, for: sam, in: Self.week).reply(
             by: "Ms. Lee")
         reply.comments = [.init(sessionID: nil, day: Self.monday, text: "Nice and even")]
-        reply.marks = [.init(song: "Song B", status: "ableToPlay")]
+        let songB = SongID()
+        reply.marks = [.init(song: .init(id: songB, name: "Song B"), status: "ableToPlay")]
 
         // Act
-        let taken = Result { try reply.takeIn(to: journal, songs: [(SongID(), "Song B")]) }
+        let taken = Result { try reply.takeIn(to: journal, songs: [songB]) }
 
         // Assert
         #expect(throws: Journal.Failure.songUnknown) { try taken.get() }
@@ -264,7 +267,7 @@ struct ReplyTests {
             var reply = try PracticeReport.make(from: journal, for: person, in: Self.week).reply(
                 by: "Ms. Lee")
             reply.comments = [.init(sessionID: nil, day: Self.monday, text: "Nice")]
-            reply.marks = [.init(id: UUID(), song: "Basket Case", status: "ableToPlay")]
+            reply.marks = [.init(id: UUID(), song: basketCaseInReport, status: "ableToPlay")]
             reply.takenBack = [UUID()]
             try reply.takeIn(to: journal, songs: library)
         }

@@ -8,8 +8,10 @@ import Testing
 private let basketCase = SongID()
 /// Another song titled Basket Case: a cover of it.
 private let basketCaseCover = SongID()
+/// Basket Case as the report names it.
+private let basketCaseInReport = PracticeReport.Song(id: basketCase, name: "Basket Case")
 /// The library holding Basket Case.
-private let library = [(id: basketCase, title: "Basket Case")]
+private let library: Set<SongID> = [basketCase]
 /// Basket Case's verse.
 private let verse = SongSection(name: "Verse", start: 0, end: 10)
 /// Basket Case's chorus.
@@ -40,7 +42,7 @@ struct ReplyPartGoalTests {
     /// `goal`, suggested in a reply to Sam's week, taken in with the
     /// library's `songs` and accepted; the goals it leaves on its day.
     private static func accept(
-        _ goal: PracticeReport.SuggestedGoal, songs: [(id: SongID, title: String)]
+        _ goal: PracticeReport.SuggestedGoal, songs: Set<SongID>
     ) throws -> [Goal] {
         let (journal, sam) = try journal()
         var reply = try PracticeReport.make(from: journal, for: sam, in: week).reply(
@@ -56,13 +58,13 @@ struct ReplyPartGoalTests {
     @Test(arguments: [
         (
             PracticeReport.SuggestedGoal.Target.tempo(
-                song: "Basket Case", bpm: 90,
+                song: basketCaseInReport, bpm: 90,
                 part: .init(id: chorus.id, name: "Chorus")),
             Goal.Aim.tempo(.speed(0.9), on: .section(id: chorus.id))
         ),
         (
             .cleanStreak(
-                song: "Basket Case", count: 10,
+                song: basketCaseInReport, count: 10,
                 part: .init(id: chorus.id, name: "Chorus")),
             .streak(count: 10, on: .section(id: chorus.id))
         ),
@@ -87,12 +89,12 @@ struct ReplyPartGoalTests {
     @Test(arguments: [
         (
             PracticeReport.SuggestedGoal.Target.tempo(
-                song: "Basket Case", bpm: 90, part: .init(id: chorus.id, name: "Chorus")),
+                song: basketCaseInReport, bpm: 90, part: .init(id: chorus.id, name: "Chorus")),
             "Basket Case, Chorus: 5 clean in a row at 90 BPM"
         ),
         (
             .cleanStreak(
-                song: "Basket Case", count: 10, part: .init(id: chorus.id, name: "Chorus")),
+                song: basketCaseInReport, count: 10, part: .init(id: chorus.id, name: "Chorus")),
             "Basket Case, Chorus: 10 clean in a row"
         ),
     ])
@@ -115,19 +117,18 @@ struct ReplyPartGoalTests {
         #expect(try journal.comments(for: sam).map(\.text) == ["Steady week"])
     }
 
-    /// The song the reviewer read is gone from the library, and the title
-    /// now names its cover: a part of the song read is no part of the
-    /// cover's, so the goal keeps the reviewer's words.
-    @Test func aGoalOnAPartOfAnotherSongOfItsTitleComesInWords() throws {
+    /// The song the reviewer read is gone from the library, though a cover
+    /// of its title is there: the goal keeps the reviewer's words.
+    @Test func aGoalOnAPartOfASongGoneFromTheLibraryComesInWords() throws {
         // Arrange
         let goal = PracticeReport.SuggestedGoal(
             day: Self.nextMonday,
             target: .cleanStreak(
-                song: "Basket Case", count: 10, part: .init(id: chorus.id, name: "Chorus")),
+                song: basketCaseInReport, count: 10, part: .init(id: chorus.id, name: "Chorus")),
             cleanInARow: 5)
 
         // Act: taken in where Basket Case is the cover alone
-        let goals = try Self.accept(goal, songs: [(basketCaseCover, "Basket Case")])
+        let goals = try Self.accept(goal, songs: [basketCaseCover])
 
         // Assert
         #expect(goals.map(\.aim) == [.words("Basket Case, Chorus: 10 clean in a row")])

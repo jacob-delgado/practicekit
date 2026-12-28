@@ -1,5 +1,6 @@
 import Foundation
 import Journal
+import PracticeVocabulary
 import Reports
 import Synchronization
 import Testing
@@ -69,7 +70,8 @@ struct ReportFileTests {
 
     /// A take of Song A, an hour into `day`.
     private static func take() -> PracticeReport.Recording {
-        PracticeReport.Recording(song: "Song A", recordedAt: day.start + 3_600, speed: 1)
+        PracticeReport.Recording(
+            song: .init(id: SongID(), name: "Song A"), recordedAt: day.start + 3_600, speed: 1)
     }
 
     /// A new folder for one test, its take's sound in "take.flac".
@@ -238,11 +240,14 @@ struct ReportFileTests {
         try JSONSerialization.data(withJSONObject: file).write(to: json)
     }
 
-    @Test func aReportAnEarlierVersionWroteIsRefusedAsOlderNamingItsPerson() throws {
-        // Arrange: Sam's report as the release before version 2 wrote it
+    /// Version 1 kept no session's day nor end; version 2 named songs by
+    /// title alone, which two songs can share.
+    @Test(arguments: [1, 2])
+    func aReportAnEarlierVersionWroteIsRefusedAsOlderNamingItsPerson(version: Int) throws {
+        // Arrange: Sam's report as an earlier release wrote it
         let folder = try Self.folder()
         defer { try? FileManager.default.removeItem(at: folder) }
-        let package = try Self.reportFile(asVersion: 1, in: folder)
+        let package = try Self.reportFile(asVersion: version, in: folder)
 
         // Act & Assert
         #expect(throws: PracticeReport.OtherVersion.older(personName: "Sam")) {
@@ -252,12 +257,12 @@ struct ReportFileTests {
 
     @Test(arguments: [PracticeReport.Kind.report, .reply])
     func aFileANewerVersionWroteIsRefusedAsNewer(kind: PracticeReport.Kind) throws {
-        // Arrange: a report, or a reply to it, as version 3 writes it
+        // Arrange: a report, or a reply to it, as the next version writes it
         let folder = try Self.folder()
         defer { try? FileManager.default.removeItem(at: folder) }
         var file = try Self.report()
         if kind == .reply { file = file.reply(by: "Ms. Lee") }
-        file.version = 3
+        file.version = PracticeReport.currentVersion + 1
         let package = folder.appending(path: "Sam.practicekit")
         try file.write(to: package)
 
@@ -268,11 +273,11 @@ struct ReportFileTests {
     }
 
     @Test func aNewerFileIsRefusedBeforeTheRestOfItIsRead() throws {
-        // Arrange: a version 3 file of a kind this version has no name
-        // for, its sessions in a form this one can't read
+        // Arrange: the next version's file of a kind this version has no
+        // name for, its sessions in a form this one can't read
         let folder = try Self.folder()
         defer { try? FileManager.default.removeItem(at: folder) }
-        let package = try Self.reportFile(asVersion: 3, in: folder)
+        let package = try Self.reportFile(asVersion: PracticeReport.currentVersion + 1, in: folder)
         try Self.rewrite(package) { file in
             file["kind"] = "lessonNotes"
             file["sessions"] = "in a newer form"
@@ -284,24 +289,24 @@ struct ReportFileTests {
         }
     }
 
-    @Test func aReplyAnEarlierVersionWroteIsStillTakenIn() throws {
-        // Arrange: Ms. Lee's reply to Sam's report, as version 1 wrote it
+    /// Versions 1 and 2 named a goal's or a mark's song by title alone,
+    /// which two songs can share.
+    @Test(arguments: [1, 2])
+    func aReplyAnEarlierVersionWroteIsRefusedAsOlderNamingItsReviewer(version: Int) throws {
+        // Arrange: Ms. Lee's reply to Sam's report, as an earlier release
+        // wrote it
         let folder = try Self.folder()
         defer { try? FileManager.default.removeItem(at: folder) }
-        let journal = try Journal(storage: .inMemory)
-        let sam = try journal.addPerson(named: "Sam", role: .student)
-        var reply = try PracticeReport.make(from: journal, for: sam, in: Self.day).reply(
-            by: "Ms. Lee")
+        var reply = try Self.report().reply(by: "Ms. Lee")
         reply.comments = [.init(sessionID: nil, day: nil, text: "Lovely tone")]
-        reply.version = 1
+        reply.version = version
         let package = folder.appending(path: "Reply to Sam.practicekit")
         try reply.write(to: package)
 
-        // Act
-        let taken = try PracticeReport.read(from: package).takeIn(to: journal, songs: [])
-
-        // Assert
-        #expect(taken == .init(brought: 1, takenBack: 0))
+        // Act & Assert
+        #expect(throws: PracticeReport.OtherVersion.olderReply(reviewer: "Ms. Lee")) {
+            try PracticeReport.read(from: package)
+        }
     }
 
     /// A refusal, whether the app can check for updates, and what it says.
@@ -322,6 +327,16 @@ struct ReportFileTests {
             otherVersion: .older(personName: "Sam"), canCheckForUpdates: false,
             said: "This report is from an older version of PracticeKit, which this one can't "
                 + "read. Ask Sam to update PracticeKit, then share the report again."),
+        Refusal(
+            otherVersion: .olderReply(reviewer: "Ms. Lee"), canCheckForUpdates: true,
+            said: "This reply is from an older version of PracticeKit, which this one can't "
+                + "read. Ask Ms. Lee to update PracticeKit, then share a new report for them "
+                + "to reply to."),
+        Refusal(
+            otherVersion: .olderReply(reviewer: "Ms. Lee"), canCheckForUpdates: false,
+            said: "This reply is from an older version of PracticeKit, which this one can't "
+                + "read. Ask Ms. Lee to update PracticeKit, then share a new report for them "
+                + "to reply to."),
         Refusal(
             otherVersion: .newer(.report), canCheckForUpdates: true,
             said: "This report is from a newer version of PracticeKit. Check for updates, then "

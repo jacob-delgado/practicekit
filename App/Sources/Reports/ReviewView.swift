@@ -138,7 +138,7 @@ struct ReviewView: View {
         let trends = report.tempoTrends()
         if !trends.isEmpty {
             Section("Tempo Held for \(report.cleanInARow) Clean in a Row, Each Day") {
-                ForEach(trends, id: \.song) { Text($0.line) }
+                ForEach(trends, id: \.song.id) { Text($0.line) }
             }
         }
     }
@@ -198,7 +198,7 @@ struct ReviewView: View {
         if !report.songs.isEmpty {
             Section("Progress marks") {
                 ForEach(report.songs) { song in
-                    Picker(song.song, selection: mark(song)) {
+                    Picker(song.song.name, selection: mark(song)) {
                         ForEach(SongProgress.Status.allCases, id: \.self) { status in
                             Text(SongStatusModel.title(status)).tag(status.rawValue)
                         }
@@ -278,7 +278,7 @@ extension ReviewView {
                     recordingRow(
                         recording, of: report,
                         title:
-                            "\(recording.song), \(recording.recordedAt.formatted(dates.month(.abbreviated).day().year().hour().minute()))"
+                            "\(recording.song.name), \(recording.recordedAt.formatted(dates.month(.abbreviated).day().year().hour().minute()))"
                     )
                 }
             }
@@ -306,7 +306,7 @@ extension ReviewView {
             ) {
                 takes.toggle(recording, of: url, sentBy: report.personName)
             }
-            .accessibilityLabel("\(isPlaying ? "Stop" : "Play") \(recording.song) take")
+            .accessibilityLabel("\(isPlaying ? "Stop" : "Play") \(recording.song.name) take")
             if isPlaying {
                 Button("Comment on This Moment", systemImage: "text.bubble") {
                     commentOnMoment(of: recording, on: report.day(of: recording))
@@ -330,7 +330,7 @@ extension ReviewView {
     private func commentOnMoment(of recording: PracticeReport.Recording, on day: Date) {
         let seconds = Int(max(takes.currentTime, 0))
         let at = Duration.seconds(seconds).formatted(.time(pattern: .minuteSecond))
-        let moment = "At \(at) in the \(recording.song) take: "
+        let moment = "At \(at) in the \(recording.song.name) take: "
         let earlier = model.draft[day: day]
         model.draft[day: day] = earlier.isEmpty ? moment : earlier + "\n" + moment
     }
@@ -488,7 +488,8 @@ func previewReport(
         let songs = PreviewLibrary.playableSongs.prefix(takes)
         report.recordings = songs.enumerated().map { index, song in
             PracticeReport.Recording(
-                song: song.name, recordedAt: end.addingTimeInterval(-Double(index + 1) * 86_400),
+                song: .init(id: song.id, name: song.name),
+                recordedAt: end.addingTimeInterval(-Double(index + 1) * 86_400),
                 speed: index == 0 ? 0.8 : 1)
         }
         return report

@@ -7,16 +7,20 @@ here, so a change to it starts from its type and its tests.
 
 ## The file's version
 
-`PracticeReport.currentVersion` is 2, raised when a field changes
+`PracticeReport.currentVersion` is 3, raised when a field changes
 meaning or becomes required. `PracticeReport.read(from:)` reads a
 file's version and kind before the rest and refuses another version's
 file (`PracticeReport.OtherVersion`): one newer than this, of any kind,
-before the rest is decoded; and a report older than version 2, whose
-sessions lack what reading them needs. A reply of any version up to
-this one reads, as it carries no sessions. Each refusal says what to do
-next (`OtherVersion.sentence`), in File › Open Report or Reply…'s alert
+before the rest is decoded; and one older than version 3, of either
+kind, which names its songs by title alone, which two songs can share.
+Since version 3 a report and its reply name each song by its
+`SongID` and its name (`PracticeReport.Song`), and a reply's goal or
+mark is on that song only while the library has it
+(`takeIn(to:songs:at:)`). Each refusal says what to do next
+(`OtherVersion.sentence`), in File › Open Report or Reply…'s alert
 and in the review window (`ReviewModel.Unreadable.otherVersion`).
-Tests: `ReportFileTests`, `ReviewModelTests`.
+`ReplyDraft.currentVersion` is 2, its marks kept by song identity.
+Tests: `ReportFileTests`, `ReviewModelTests`, `TwoSongsOfOneTitleTests`.
 
 ## State machines
 
