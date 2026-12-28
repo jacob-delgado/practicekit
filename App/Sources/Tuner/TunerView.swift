@@ -85,9 +85,14 @@ struct TunerView: View {
     }
 
     /// The advice with no reading: what the tuner waits for, listening.
+    /// Whose note rings is said, as the person plucks their own beside it.
     private var waiting: String {
         guard model.isListening else { return " " }
-        return model.waitsOutItsReference ? "Listening again when the note ends" : "Play one string"
+        switch model.waitsOutItsReference {
+        case .string(let string): return "Listening again when the tuner's \(string.note) ends"
+        case .note: return "Listening again when the tuner's note ends"
+        case nil: return "Play one string"
+        }
     }
 
     /// "5th string, A".
@@ -320,7 +325,7 @@ private struct Needle: View {
         .frame(width: 560, height: 480)
 }
 
-#Preview("The 5th string's note ringing, heard through the microphone") {
+#Preview("Waiting out the tuner's A, heard through the microphone") {
     TunerView(model: .preview(.silence, chosenString: 5, waitingOutItsReference: true))
         .frame(width: 560, height: 480)
 }

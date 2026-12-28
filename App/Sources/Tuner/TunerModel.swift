@@ -51,10 +51,11 @@ final class TunerModel {
     private let tone: ReferenceTone
     /// The reference last plucked, as the input hears it.
     @ObservationIgnored private var reference = OwnReference.notPlucked
-    /// Whether what the input hears may be the reference still ringing,
+    /// The reference still ringing, while what the input hears may be it,
     /// through the Mac's microphone from speakers: no reading shows, and
-    /// the screen says it listens again once the reference ends.
-    private(set) var waitsOutItsReference = false
+    /// the screen says it listens again once the reference ends, naming
+    /// it by its string while that is the one chosen.
+    private(set) var waitsOutItsReference: OwnReference.Ringing?
     private var quietBlocks = 0
 
     /// A tuner hearing `source` once `mayListen` says so, by default once
@@ -117,9 +118,10 @@ final class TunerModel {
         target.choose(.string(string))
         tone.pluck(string.midi, at: pitchOfA)
         reference = OwnReference(
-            soundingUntil: tone.soundsUntil, inputHearsTheOutput: SoundPath.inputHearsTheOutput)
-        waitsOutItsReference = reference.mayBeHeard(at: .now)
-        if waitsOutItsReference { clearReading() }
+            of: string, soundingUntil: tone.soundsUntil,
+            inputHearsTheOutput: SoundPath.inputHearsTheOutput)
+        waitsOutItsReference = reference.waitedOut(at: .now, measuringFrom: target.choice)
+        if waitsOutItsReference != nil { clearReading() }
     }
 
     /// Clears the reading at once, the last string's note with it: what
@@ -157,7 +159,7 @@ final class TunerModel {
     /// none, too, while what it heard may be the tuner's own reference.
     private func show(_ hertz: Double?) {
         let now = ContinuousClock.now
-        let waits = reference.mayBeHeard(at: now)
+        let waits = reference.waitedOut(at: now, measuringFrom: target.choice)
         if waits != waitsOutItsReference { waitsOutItsReference = waits }
         let reading = reference.guitar(
             in: hertz.map { target.reading(hertz: $0, pitchOfA: pitchOfA) }, at: now)
@@ -208,10 +210,10 @@ extension TunerModel {
             source: SynthesizedInput(signal), pitchOfA: pitch, silentReference: true,
             mayListen: { allowed }, listening: listening)
         model.target = target
-        if waitingOutItsReference {
+        if waitingOutItsReference, let string {
             model.reference = OwnReference(
-                soundingUntil: .now + .seconds(4), inputHearsTheOutput: true)
-            model.waitsOutItsReference = true
+                of: string, soundingUntil: .now + .seconds(4), inputHearsTheOutput: true)
+            model.waitsOutItsReference = .string(string)
         }
         return model
     }

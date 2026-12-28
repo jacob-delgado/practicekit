@@ -1960,8 +1960,10 @@ suggestion the user takes is recorded.
   through the Mac's microphone from speakers, it would read as the
   string in tune, so the tuner hears nothing meanwhile: the last
   string's note and needle clear at once, the advice reads "Listening
-  again when the note ends", and the tuner the app opens on never
-  counts it as the guitar tuned; with headphones in the Mac's jack, or
+  again when the tuner's A ends", naming whose note rings as the person
+  plucks their own beside it ("the tuner's note" once Auto or another
+  tuning is chosen), and the tuner the app opens on never counts it as
+  the guitar tuned; with headphones in the Mac's jack, or
   Bluetooth, taken for AirPods, or the guitar in an interface's input,
   the tuner reads the guitar beside it. Past the needle's ends the advice names
   the note heard ("This is E: loosen it down to E♭"), and the chosen
