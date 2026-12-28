@@ -493,7 +493,10 @@ solo and placement (`stemValue`, `volume`, `isMuted`, `isSoloed`,
 `placementValue`, a `StemSettings`). A stem with no strip plays at its
 defaults, as recorded, centered; one the person's settings leave out is
 deleted as they are kept. Its volume is a gain from silent, 0, up, and
-one that is no number is kept as separated, 1.
+one that is no number is kept as separated, 1. A later build of the
+same version may add a stem or a placement, a raw value added: a strip
+of a stem this build doesn't know is kept as it is, and a placement it
+doesn't know reads as centered and stays until another is chosen.
 
 ### `ChordShapeChoice`
 
