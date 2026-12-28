@@ -13,46 +13,33 @@ struct WindowPicture {
 
     /// The window's frame, in XCTest's points.
     let window: CGRect
-    /// Pixels per point.
-    let scale: Double
-    private let width: Int
-    private let height: Int
-    /// Each pixel's color, 0xRRGGBB in sRGB, row by row from the top.
-    private let colors: [UInt32]
+    /// The picture as taken, decoded as a frame is first measured, and
+    /// then kept decoded: ImageIO caches what it decodes.
+    private let image: CGImage
 
-    /// A picture `width` pixels wide of `colors`, row by row from the top.
-    init(colors: [UInt32], width: Int, window: CGRect, scale: Double) {
-        self.colors = colors
-        self.width = width
-        height = width > 0 ? colors.count / width : 0
+    /// A picture of `window` as `image` draws it.
+    init(image: CGImage, window: CGRect) {
+        self.image = image
         self.window = window
-        self.scale = scale
     }
 
-    /// The window's picture as XCTest takes it, read in sRGB; nil when it
-    /// can't be read.
-    init?(png: Data, window: CGRect, scale: Double) {
+    /// The window's picture as XCTest takes it; nil when it can't be read.
+    /// Nothing is decoded here: a picture is about six million pixels at
+    /// 2x, and most audits measure no frame in it.
+    init?(png: Data, window: CGRect) {
         guard let source = CGImageSourceCreateWithData(png as CFData, nil),
-            let image = CGImageSourceCreateImageAtIndex(source, 0, nil),
-            let space = CGColorSpace(name: CGColorSpace.sRGB)
+            let image = CGImageSourceCreateImageAtIndex(source, 0, nil)
         else { return nil }
-        let (width, height) = (image.width, image.height)
-        var bytes = [UInt8](repeating: 0, count: width * height * 4)
-        let drawn = bytes.withUnsafeMutableBytes { buffer in
-            guard
-                let context = CGContext(
-                    data: buffer.baseAddress, width: width, height: height, bitsPerComponent: 8,
-                    bytesPerRow: width * 4, space: space,
-                    bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)
-            else { return false }
-            context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
-            return true
-        }
-        guard drawn else { return nil }
-        let colors = stride(from: 0, to: bytes.count, by: 4).map { index in
-            UInt32(bytes[index]) << 16 | UInt32(bytes[index + 1]) << 8 | UInt32(bytes[index + 2])
-        }
-        self.init(colors: colors, width: width, window: window, scale: scale)
+        self.init(image: image, window: window)
+    }
+
+    /// Pixels per point where the window is drawn, 1 on CI's runner and 2
+    /// on Retina: the picture's pixels against the points of the window's
+    /// frame. Not the size of XCTest's image of it, which macOS 27.3 gives
+    /// in pixels too: that read 1 on Retina, and the filter dropped every
+    /// contrast issue everywhere (found 2026-12-23).
+    var scale: Double {
+        window.width > 0 ? (Double(image.width) / window.width).rounded() : 0
     }
 
     /// The contrast of the text framed `frame`, on the screen, as drawn:
@@ -70,16 +57,41 @@ struct WindowPicture {
     }
 
     /// The colors of the pixels `frame`, on the screen, covers, or nil
-    /// when it runs past the picture.
+    /// when it runs past the picture. Only those pixels are converted, as
+    /// converting the whole picture took a quarter of a second.
     private func pixels(in frame: CGRect) -> [UInt32]? {
+        let scale = scale
         let left = Int(((frame.minX - window.minX) * scale).rounded(.down))
         let top = Int(((frame.minY - window.minY) * scale).rounded(.down))
         let right = Int(((frame.maxX - window.minX) * scale).rounded(.up))
         let bottom = Int(((frame.maxY - window.minY) * scale).rounded(.up))
-        guard left >= 0, top >= 0, right <= width, bottom <= height, left < right, top < bottom
+        guard left >= 0, top >= 0, right <= image.width, bottom <= image.height,
+            left < right, top < bottom,
+            let pixels = image.cropping(
+                to: CGRect(x: left, y: top, width: right - left, height: bottom - top))
         else { return nil }
-        return (top..<bottom).flatMap { row in
-            colors[(row * width + left)..<(row * width + right)]
+        return Self.colors(of: pixels)
+    }
+
+    /// Each pixel's color in `image`, 0xRRGGBB in sRGB, row by row from
+    /// the top; nil when it can't be drawn.
+    private static func colors(of image: CGImage) -> [UInt32]? {
+        guard let space = CGColorSpace(name: CGColorSpace.sRGB) else { return nil }
+        let (width, height) = (image.width, image.height)
+        var bytes = [UInt8](repeating: 0, count: width * height * 4)
+        let drawn = bytes.withUnsafeMutableBytes { buffer in
+            guard
+                let context = CGContext(
+                    data: buffer.baseAddress, width: width, height: height, bitsPerComponent: 8,
+                    bytesPerRow: width * 4, space: space,
+                    bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)
+            else { return false }
+            context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+            return true
+        }
+        guard drawn else { return nil }
+        return stride(from: 0, to: bytes.count, by: 4).map { index in
+            UInt32(bytes[index]) << 16 | UInt32(bytes[index + 1]) << 8 | UInt32(bytes[index + 2])
         }
     }
 

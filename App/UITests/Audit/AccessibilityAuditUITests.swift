@@ -95,13 +95,31 @@ final class AccessibilityAuditUITests: UITestCase {
     /// A window at (100, 100), 20 by 10 points drawn at 2x: every fifth
     /// pixel `glyph`, the rest `ground`, its colors taken in turn, as a
     /// material's dither takes them.
-    private func picture(ground: [UInt32], glyph: UInt32) -> WindowPicture {
-        let colors = (0..<800).map { index in
-            index % 5 == 0 ? glyph : ground[index % 5 % ground.count]
+    private func picture(ground: [UInt32], glyph: UInt32) throws -> WindowPicture {
+        try picture(
+            (0..<800).map { index in index % 5 == 0 ? glyph : ground[index % 5 % ground.count] },
+            width: 40)
+    }
+
+    /// A window at (100, 100) drawn at 2x, `width` pixels wide, its
+    /// pixels `colors`, 0xRRGGBB in sRGB, row by row from the top.
+    private func picture(_ colors: [UInt32], width: Int) throws -> WindowPicture {
+        var bytes = colors.flatMap { color -> [UInt8] in
+            [UInt8(color >> 16 & 0xFF), UInt8(color >> 8 & 0xFF), UInt8(color & 0xFF), 0xFF]
+        }
+        let height = colors.count / width
+        let space = try XCTUnwrap(CGColorSpace(name: CGColorSpace.sRGB))
+        let image = try bytes.withUnsafeMutableBytes { buffer in
+            let context = try XCTUnwrap(
+                CGContext(
+                    data: buffer.baseAddress, width: width, height: height, bitsPerComponent: 8,
+                    bytesPerRow: width * 4, space: space,
+                    bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue))
+            return try XCTUnwrap(context.makeImage())
         }
         return WindowPicture(
-            colors: colors, width: 40, window: CGRect(x: 100, y: 100, width: 20, height: 10),
-            scale: 2)
+            image: image,
+            window: CGRect(x: 100, y: 100, width: Double(width) / 2, height: Double(height) / 2))
     }
 
     /// A text's frame, its top off a whole point, as the step's countdown's
@@ -110,15 +128,14 @@ final class AccessibilityAuditUITests: UITestCase {
 
     /// The step's countdown as the audit failed it at a half point: its
     /// glyphs #DFDFDF on its card's #2B2C2E, 10.5:1.
-    func testAReadableTextOffAWholePointIsLeftOut() {
+    func testAReadableTextOffAWholePointIsLeftOut() throws {
         // Arrange
-        let countdown = picture(ground: [0x2B2C2E], glyph: 0xDFDFDF)
+        let countdown = try picture(ground: [0x2B2C2E], glyph: 0xDFDFDF)
 
         // Act
         let contrast = countdown.contrast(of: offAWholePoint)
-        let isMisjudged = XCUIApplication.AuditFilter.isMisjudgedText(framed: offAWholePoint) {
-            countdown
-        }
+        let isMisjudged = XCUIApplication.AuditFilter.isMisjudgedText(
+            framed: offAWholePoint, in: countdown)
 
         // Assert
         XCTAssertEqual(contrast ?? 0, 10.49, accuracy: 0.01, "the glyphs against their ground")
@@ -127,14 +144,13 @@ final class AccessibilityAuditUITests: UITestCase {
 
     /// A gray too faint to read on a dark window, 1.2:1, as the canary's
     /// (`UITestFaintText`): off a whole point, still a failure.
-    func testAFaintTextOffAWholePointIsKept() {
+    func testAFaintTextOffAWholePointIsKept() throws {
         // Arrange
-        let faint = picture(ground: [0x1E1E1E], glyph: 0x2F2F2F)
+        let faint = try picture(ground: [0x1E1E1E], glyph: 0x2F2F2F)
 
         // Act
-        let isMisjudged = XCUIApplication.AuditFilter.isMisjudgedText(framed: offAWholePoint) {
-            faint
-        }
+        let isMisjudged = XCUIApplication.AuditFilter.isMisjudgedText(
+            framed: offAWholePoint, in: faint)
 
         // Assert
         XCTAssertFalse(isMisjudged, "a faint text off a whole point is kept")
@@ -149,9 +165,9 @@ final class AccessibilityAuditUITests: UITestCase {
         XCTAssertFalse(misjudges, "on a whole point, the audit's verdict stands")
     }
 
-    func testATextPastThePictureIsLeftToTheAudit() {
+    func testATextPastThePictureIsLeftToTheAudit() throws {
         // Arrange
-        let countdown = picture(ground: [0x2B2C2E], glyph: 0xDFDFDF)
+        let countdown = try picture(ground: [0x2B2C2E], glyph: 0xDFDFDF)
 
         // Act
         let contrast = countdown.contrast(of: offAWholePoint.offsetBy(dx: 10, dy: 0))
@@ -164,9 +180,9 @@ final class AccessibilityAuditUITests: UITestCase {
     /// them showing more than the glyphs: the Settings window's title bar,
     /// its title #A3A4A6, 5.9:1. The ground's colors aren't taken for the
     /// text's.
-    func testADitheredGroundIsNotTakenForTheText() {
+    func testADitheredGroundIsNotTakenForTheText() throws {
         // Arrange
-        let titleBar = picture(ground: [0x28282A, 0x27282A], glyph: 0xA3A4A6)
+        let titleBar = try picture(ground: [0x28282A, 0x27282A], glyph: 0xA3A4A6)
 
         // Act
         let contrast = titleBar.contrast(of: offAWholePoint)

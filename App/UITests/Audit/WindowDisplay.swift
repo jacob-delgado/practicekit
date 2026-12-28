@@ -8,39 +8,29 @@ extension XCUIApplication {
     /// every audit passed unmeasured. A window on a 1x display beside a
     /// Retina one is read at 1x, and contrast isn't measured there.
     @MainActor
-    func scale(of picture: Data) throws -> Double {
-        let read = pixelsPerPoint(in: picture)
-        let display = try displayOfFrontWindow()
-        guard read == display.scale else {
-            throw AuditFailure.scaleMisread(read: read, display: display)
+    func scale(of picture: WindowPicture) throws -> Double {
+        let display = try display(holding: picture.window)
+        guard picture.scale == display.scale else {
+            throw AuditFailure.scaleMisread(read: picture.scale, display: display)
         }
-        return read
+        return picture.scale
     }
 
     /// The display the front window is on, as AppKit tells the test
     /// runner of its screens.
     @MainActor
     func displayOfFrontWindow() throws -> WindowDisplay {
-        let window = windows.firstMatch.frame
+        try display(holding: windows.firstMatch.frame)
+    }
+
+    /// The display AppKit gives `window`, a frame in XCTest's points.
+    @MainActor
+    private func display(holding window: CGRect) throws -> WindowDisplay {
         let displays = NSScreen.screens.map(WindowDisplay.init)
         guard let display = WindowDisplay.holding(window, among: displays) else {
             throw AuditFailure.noDisplay(window: window, displays: displays)
         }
         return display
-    }
-
-    /// Pixels per point where the window is drawn, 1 on CI's runner and 2
-    /// on Retina: the pixels of `picture`, the window's, against the points
-    /// of its frame. Not the size of the picture's image, which macOS 27.3
-    /// gives in pixels too: that read 1 on Retina, and the filter dropped
-    /// every contrast issue everywhere (found 2026-12-23).
-    @MainActor
-    private func pixelsPerPoint(in picture: Data) -> Double {
-        let points = windows.firstMatch.frame.width
-        guard let pixels = NSBitmapImageRep(data: picture)?.pixelsWide, points > 0 else {
-            return 1
-        }
-        return (Double(pixels) / points).rounded()
     }
 }
 
