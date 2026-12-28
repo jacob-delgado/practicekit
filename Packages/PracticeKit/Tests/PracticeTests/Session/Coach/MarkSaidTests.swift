@@ -100,6 +100,34 @@ struct MarkSaidTests {
         #expect(words == "Clean.")
     }
 
+    /// The run once more is judged on its own, and the coach then shows
+    /// how it went: missed, back to the loop; clean, on to the next step.
+    /// That line is said after the mark, as the count would be.
+    @Test(arguments: [
+        (
+            Rep.miss, "Once more: miss.",
+            CoachStage.loopingTheSlip(slippedIn: bridge, after: .onceMoreMissed)
+        ),
+        (.clean, "Once more: clean.", .done(.reviewed(.cleanOnceMore))),
+    ])
+    func aRunOnceMoreLeavesTheCountToTheLineShownAfterIt(
+        rep: Rep, said: String, after: CoachStage
+    ) throws {
+        // Arrange: the loop held, the run once more asked for
+        var run = try Self.reviewLooped(clean: 3)
+        let marked = CoachStage(of: run, scale: .runsInARow)
+
+        // Act
+        let recorded = try run.record(rep, countIn: .notUnderWay)
+        let count = run.coach.count(after: recorded)
+
+        // Assert
+        #expect(marked == .awaitingOnceMore(slippedIn: Self.bridge))
+        #expect(CoachStage(of: run, scale: .runsInARow) == after)
+        #expect(count == .inTheLineShown)
+        #expect(marked.markSaid(rep, count: count) == said)
+    }
+
     @Test func theCleanThatPassesAStepSaysThePass() {
         // Arrange: a warm-up, four clean in a row
         var coach = RepCoach(for: .warmUp)
