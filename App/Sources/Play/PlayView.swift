@@ -23,6 +23,10 @@ struct PlayView: View {
     @AppStorage("rigControlsAsSliders", store: AppSettings.store) private var asSlider = false
     @Environment(PedalsModel.self) private var pedals: PedalsModel?
     @State private var showsPedals = false
+    /// Reads how many inputs the sound input has, as Play shows; a
+    /// preview gives its own.
+    var countInputs: @MainActor () -> Int? = GuitarInputPicker.countInputs
+    @State private var inputCount: Int?
 
     var body: some View {
         ScrollViewReader { page in
@@ -36,6 +40,7 @@ struct PlayView: View {
         // The rig keeps sounding when Play is left, so a song or a session
         // can be played through it; the bar shows it, with Stop.
         .onAppear { if !model.isPlaying { model.load(for: person) } }
+        .task { inputCount = countInputs() }
     }
 
     /// The page's top, its title, which the page scrolls back to.
@@ -141,13 +146,18 @@ struct PlayView: View {
             // Under the button that stopped the playing, where the eye is,
             // not at the foot of the page past the amp.
             played
-            Picker("Sound comes from", selection: $model.passesThrough) {
-                Text("PracticeKit's Rig").tag(false)
-                Text("My Pedal's Sound").tag(true)
+            // The input beside where its sound goes, under it where the
+            // window is too narrow for both.
+            BesideOrUnder(besideSpacing: 24, underSpacing: 12) {
+                Picker("Sound comes from", selection: $model.passesThrough) {
+                    Text("PracticeKit's Rig").tag(false)
+                    Text("My Pedal's Sound").tag(true)
+                }
+                .pickerStyle(.radioGroup)
+                .horizontalRadioGroupLayout()
+                .fixedSize()
+                GuitarInputPicker(inputCount: inputCount)
             }
-            .pickerStyle(.radioGroup)
-            .horizontalRadioGroupLayout()
-            .fixedSize()
         }
     }
 
@@ -276,7 +286,8 @@ private struct PedalsSheet: View {
 /// done.
 @MainActor
 private func playPreview(
-    width: CGFloat = 960, state: PlayModel.State = .stopped, setUp: (PlayModel) -> Void = { _ in }
+    width: CGFloat = 960, state: PlayModel.State = .stopped, inputs: Int? = nil,
+    setUp: (PlayModel) -> Void = { _ in }
 ) -> some View {
     let library = PreviewLibrary.practiced()
     let play = PlayModel(
@@ -286,7 +297,7 @@ private func playPreview(
         model: play, along: PlayAlongModel(offline: true),
         looper: LooperModel(play: play, offline: true), person: library.person,
         songs: PreviewLibrary.playableSongs, playSong: { _ in }, importSongs: {},
-        startSession: {}
+        startSession: {}, countInputs: { inputs }
     )
     .frame(width: width, height: 760)
 }
@@ -304,6 +315,14 @@ private func playPreview(
 
 #Preview("After the sound devices changed, the narrowest window") {
     playPreview(width: 472, state: .stoppedByItself(.devicesChanged))
+}
+
+#Preview("A two-input interface, its input to choose") {
+    playPreview(inputs: 2)
+}
+
+#Preview("A two-input interface, the narrowest window") {
+    playPreview(width: 472, inputs: 2)
 }
 
 #Preview("My pedal's sound") {

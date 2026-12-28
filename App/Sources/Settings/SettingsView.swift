@@ -77,7 +77,8 @@ struct GeneralSettingsView: View {
             "The tuner, the amp with its meter and looper, and your takes hear it. "
             + "Choose another device in System Settings › Sound."
         return (inputCount ?? 0) > 1
-            ? "The input on \(inputName) your guitar is plugged into. \(heardBy)"
+            ? "The input on \(inputName) your guitar is plugged into, or Stereo 1 & 2 for a "
+                + "stereo pedal in both. \(heardBy)"
             : "\(inputName). \(heardBy)"
     }
 
@@ -102,15 +103,13 @@ struct GeneralSettingsView: View {
             // looking for their guitar's input.
             LabeledContent {
                 if (inputCount ?? 0) > 1 {
-                    Picker("Guitar input", selection: $guitarInput) {
-                        Text("Input 1").tag(InputChannel.single(0))
-                        Text("Input 2").tag(InputChannel.single(1))
-                        Text("Inputs 1 & 2 (stereo)").tag(InputChannel.stereoPair)
-                    }
-                    .pickerStyle(.segmented)
-                    .labelsHidden()
-                    .fixedSize()
-                    .help("The input on \(inputName ?? "your device") your guitar is plugged into")
+                    Picker("Guitar input", selection: $guitarInput) { GuitarInputChoices() }
+                        .pickerStyle(.segmented)
+                        .labelsHidden()
+                        .fixedSize()
+                        .help(
+                            "The input on \(inputName ?? "your device") your guitar is plugged into"
+                        )
                 }
             } label: {
                 Text("Guitar input")
@@ -120,7 +119,7 @@ struct GeneralSettingsView: View {
             }
             .task {
                 inputName = LiveInput.chosenName
-                inputCount = LiveInput.chosenInputCount
+                inputCount = GuitarInputPicker.countInputs()
             }
             Toggle("Chime when a step's time is up", isOn: $playsStepChime)
                 .accessibilityLabel("Chime when a step's time is up")

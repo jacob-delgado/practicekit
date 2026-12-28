@@ -82,6 +82,9 @@ struct FixtureLibrary {
     /// Whether the microphone, allowed, can't start, as when its device
     /// is gone.
     var inputFailsToStart = false
+    /// Whether the sound input is an audio interface with two inputs, so
+    /// the guitar's input can be chosen.
+    var inputHasTwo = false
     /// Whether the Mac's sound devices change under Play's rig each time
     /// it starts again, after it played and stopped, as headphones or an
     /// audio interface plugged in do.
@@ -230,10 +233,7 @@ struct FixtureLibrary {
             "PRACTICEKIT_UI_TEST_SUGGESTED_ABLE_TO_PLAY": suggestedAbleToPlay,
             "PRACTICEKIT_UI_TEST_REVIEWED_AS": reviewedAs.isEmpty
                 ? nil : reviewedAs.map(\.rawValue).joined(separator: ";"),
-            "PRACTICEKIT_UI_TEST_MICROPHONE": microphoneRefused
-                ? "refused"
-                : inputFailsToStart
-                    ? "no-input" : soundDevicesChangeAsPlayStartsAgain ? "devices-change" : nil,
+            "PRACTICEKIT_UI_TEST_MICROPHONE": microphone,
             "PRACTICEKIT_UI_TEST_SOUND": soundUnavailable
                 ? "unavailable"
                 : metronomeUnavailableAtFirst ? "metronome-unavailable-at-first" : nil,
@@ -275,6 +275,15 @@ struct FixtureLibrary {
         app.launchEnvironment["PRACTICEKIT_UI_TEST_LAUNCH"] = UUID().uuidString
         app.launch()
         return app
+    }
+
+    /// What the microphone does, if the test asks: refused, failing to
+    /// start, its devices changing, or two inputs to choose from.
+    private var microphone: String? {
+        if microphoneRefused { return "refused" }
+        if inputFailsToStart { return "no-input" }
+        if soundDevicesChangeAsPlayStartsAgain { return "devices-change" }
+        return inputHasTwo ? "two-inputs" : nil
     }
 
     /// The quiz asked for, if one is: chord shapes on the neck with a

@@ -119,6 +119,42 @@ final class TunerUITests: UITestCase {
         try app.auditAccessibility()
     }
 
+    /// The guitar's input, chosen where the tuner hears it, is the one
+    /// Play's amp shows and Settings keeps: one setting, three places.
+    /// Along the way, the Tuner with the choice passes the audit.
+    @MainActor
+    func testTheGuitarsInputChosenOnTheTunerIsPlaysToo() throws {
+        // Arrange: an interface with two inputs, the Tuner open
+        var library = FixtureLibrary(songs: ["Song A"])
+        library.inputHasTwo = true
+        let app = library.launch()
+        XCTAssertTrue(app.windows.firstMatch.appears(within: 10))
+        app.typeKey("t", modifierFlags: [.command, .shift])
+        let tuner = app.windows["Tuner"]
+        let stereo = tuner.radioGroups["Guitar input"].radioButtons["Stereo 1 & 2"]
+        XCTAssertTrue(stereo.appears(within: 10), "the Tuner offers the guitar's input")
+        XCTAssertEqual(
+            tuner.radioGroups["Guitar input"].radioButtons["Input 1"].value as? Int, 1,
+            "input 1 at first")
+
+        // Act: the stereo pedal's two inputs chosen on the Tuner
+        stereo.click()
+
+        // Assert: chosen, and audited
+        XCTAssertTrue(stereo.satisfies(within: 5) { $0.value as? Int == 1 }, "chosen")
+        try app.auditAccessibility()
+
+        // Act: Play, in the main window
+        tuner.buttons[XCUIIdentifierCloseWindow].click()
+        XCTAssertTrue(app.outlines["Songs"].appears(within: 10))
+        app.outlines["Songs"].staticTexts["Play"].click()
+
+        // Assert: Play's amp hears the same input
+        let onPlay = app.radioGroups["Guitar input"].radioButtons["Stereo 1 & 2"]
+        XCTAssertTrue(onPlay.appears(within: 5), "Play shows the guitar's input")
+        XCTAssertEqual(onPlay.value as? Int, 1, "the input chosen on the Tuner")
+    }
+
     @MainActor
     func testASessionsTuneStepCanUseYourOwnTuner() throws {
         // Arrange

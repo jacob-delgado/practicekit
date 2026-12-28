@@ -29,6 +29,12 @@
             ProcessInfo.processInfo.environment["PRACTICEKIT_UI_TEST_MICROPHONE"] == "refused"
         }
 
+        /// Whether the test's sound input is an interface with two inputs,
+        /// so the guitar's input can be chosen.
+        static var inputHasTwo: Bool {
+            ProcessInfo.processInfo.environment["PRACTICEKIT_UI_TEST_MICROPHONE"] == "two-inputs"
+        }
+
         /// Whether the test's microphone, allowed, can't start.
         static var inputFailsToStart: Bool {
             ProcessInfo.processInfo.environment["PRACTICEKIT_UI_TEST_MICROPHONE"] == "no-input"
