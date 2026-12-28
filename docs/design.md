@@ -800,7 +800,7 @@ Three tabs.
 - The rig plays the input chosen in Settings (an interface's input 2, say)
   alone, centered, as a guitar amp is mono. A stereo pedal or modeler in
   inputs 1 and 2, chosen as *Stereo 1 & 2*, keeps its stereo
-  through *My Pedal's Sound*, each side in its own ear; the amp, its
+  through *My Pedal's Sound*, its left and right as it sends them; the amp, its
   meter and looper, the tuner and takes hear its two sides folded to
   one, their average.
 - The rig comes first on the page, under playing and the sound's source;

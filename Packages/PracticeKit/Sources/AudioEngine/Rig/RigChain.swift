@@ -4,9 +4,10 @@
 /// guitar comes in on, alone, or a stereo pedal's two folded to one, as a
 /// mono amp hears them; then gate, drive, amp (gain and a three-band EQ),
 /// cabinet, then echo and room after the amp, whatever their place on the
-/// board (docs/design.md, *Play*). The room plays it centered, in both
-/// ears. Passing a stereo pedal's sound through, it plays each side in its
-/// own ear. Knob values 0 to 10 are mapped to each unit's own range here.
+/// board (docs/design.md, *Play*). It plays the guitar centered, as a
+/// guitar amp is mono; the room adds the stereo. Passing a stereo pedal's
+/// sound through, it plays the pedal's left and right as they come. Knob
+/// values 0 to 10 are mapped to each unit's own range here.
 @MainActor
 public final class RigChain {
     /// How the chain plays the input it hears.
@@ -17,7 +18,7 @@ public final class RigChain {
         /// A stereo pedal's two sides, inputs 1 and 2, folded to one,
         /// their average, for the amp, then centered.
         case folded
-        /// A stereo pedal's two sides, each in its own ear, through units
+        /// A stereo pedal's left and right as they come, through units
         /// that pass them as they come: the pedal's own sound.
         case stereo
 
@@ -119,7 +120,7 @@ public final class RigChain {
             try engine.connectNode(previous, to: unit, format: through)
             previous = unit
         }
-        // The room, last, plays the guitar in both ears: Apple's reverb
+        // The room, last, plays the guitar centered: Apple's reverb
         // renders silence from one channel to one, even bypassed.
         try engine.connectNode(previous, to: destination, format: stereo)
     }

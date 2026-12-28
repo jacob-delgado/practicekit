@@ -30,7 +30,7 @@ struct RigStereoPairTests {
         // Act
         let played = try interface.play()
 
-        // Assert: each side in its own ear
+        // Assert: the pedal's left and right as they came
         #expect(abs(played.left - 0.5) < 0.02, "left \(played.left)")
         #expect(abs(played.right - 0.2) < 0.02, "right \(played.right)")
         rig.stop()
@@ -48,7 +48,7 @@ struct RigStereoPairTests {
         // Act
         let played = try interface.play()
 
-        // Assert: their average, 0.35, in both ears alike
+        // Assert: their average, 0.35, centered, both sides alike
         #expect(abs(played.left - 0.35) < 0.02, "left \(played.left)")
         #expect(
             abs(played.left - played.right) < 0.01, "left \(played.left), right \(played.right)")
@@ -107,7 +107,7 @@ struct RigStereoPairTests {
     }
 
     @Test(arguments: [0, 1])
-    func oneInputChosenBesideAPedalIsPlayedAloneInBothEars(input: Int) throws {
+    func oneInputChosenBesideAPedalIsPlayedAloneCentered(input: Int) throws {
         // Arrange: the pedal's sides at 0.5 and 0.2, one input chosen,
         // the rig passing it through
         let interface = try TwoInputInterface(input1: 0.5, input2: 0.2)
@@ -119,7 +119,7 @@ struct RigStereoPairTests {
         // Act
         let played = try interface.play()
 
-        // Assert: that input's level alone, in both ears alike
+        // Assert: that input's level alone, centered, both sides alike
         let level: Float = input == 0 ? 0.5 : 0.2
         #expect(abs(played.left - level) < 0.02, "left \(played.left)")
         #expect(

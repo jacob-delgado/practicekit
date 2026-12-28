@@ -335,11 +335,11 @@ one, their average, as a mono amp hears them, and copies nothing, so the
 input thread's readers use it too. The rig plays one input centered, as
 a guitar amp is mono (`RigChain.Route`): `RigChain`'s first node, an
 `AUConverter`, maps it to one channel, the units are mono up to the
-room, and the room plays it in both ears (the converter won't map one
+room, and the room plays it centered (the converter won't map one
 input to two sides, and Apple's reverb renders silence from one channel
 to one). A pair through the rig is folded the same way, by a mixer after
 the converter (the converter sums nothing); passed through, My Pedal's
-Sound, the units carry its two sides as they are, each to its own ear,
+Sound, the units carry its left and right as they come,
 so `RigPlayer.passThrough(_:)` connects the rig anew for a pair, at once
 while it plays. The meter and the looper's capture as it comes in read
 the chosen input from the input bus; its capture after the rig reads

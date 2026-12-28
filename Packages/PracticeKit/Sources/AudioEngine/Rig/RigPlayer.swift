@@ -68,7 +68,8 @@ public final class RigPlayer {
 
     /// Hears the guitar as it comes in (a hardware modeler's own sound),
     /// or through the rig. A stereo pedal's two sides, passed through, are
-    /// played each in its own ear, and through the rig, folded to one:
+    /// played left and right as they come, and through the rig, folded to
+    /// one:
     /// playing, the rig is connected anew at once for the change. Throws
     /// ``Failure/noInput``, and stops, when the engine refuses it or can't
     /// start again; connected anew as it next starts.

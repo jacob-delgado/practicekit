@@ -66,7 +66,7 @@ struct RigPlayerTests {
     }
 
     @Test(arguments: [0, 1])
-    func theAmpPlaysTheChosenInputInBothEars(guitarIn: Int) throws {
+    func theAmpPlaysTheChosenInputCentered(guitarIn: Int) throws {
         // Arrange: a two-input interface, the guitar in one input, Settings
         // choosing it; the rig passing the guitar through as it comes in
         let interface = try TwoInputInterface(guitarIn: guitarIn)
@@ -78,14 +78,15 @@ struct RigPlayerTests {
         // Act
         let played = try interface.play()
 
-        // Assert: the guitar in both ears alike, as an amp plays one input
-        #expect(played.left > 0.4, "the guitar in the left ear")
+        // Assert: the guitar centered, both sides alike, as a guitar amp
+        // is mono
+        #expect(played.left > 0.4, "the guitar on the left")
         #expect(
             abs(played.left - played.right) < 0.01, "left \(played.left), right \(played.right)")
         rig.stop()
     }
 
-    @Test func theAmpPlaysBothEarsAsTheLooperRecordsTheGuitarAsItComesIn() throws {
+    @Test func theAmpPlaysCenteredAsTheLooperRecordsTheGuitarAsItComesIn() throws {
         // Arrange: the guitar in input 2, Settings choosing it, a looper
         // recording it as it comes in beside the rig
         let interface = try TwoInputInterface(guitarIn: 1)
@@ -98,8 +99,8 @@ struct RigPlayerTests {
         // Act
         let played = try interface.play()
 
-        // Assert
-        #expect(played.left > 0.4, "the guitar in the left ear")
+        // Assert: the guitar centered, both sides alike
+        #expect(played.left > 0.4, "the guitar on the left")
         #expect(
             abs(played.left - played.right) < 0.01, "left \(played.left), right \(played.right)")
         rig.stop()
