@@ -245,21 +245,14 @@ public final class ReferenceTone {
         buffer(pluck(hertz: hertz, sampleRate: format.sampleRate, seconds: 2), format: format)
     }
 
+    /// A string plucked at `hertz` (``PluckedString``), its noise new each
+    /// time, as a real string's pluck never sounds quite the same twice.
     private nonisolated static func pluck(
         hertz: Double, sampleRate: Double, seconds: Double
     ) -> [Float] {
-        let frames = Int(sampleRate * seconds)
-        let period = max(2, Int((sampleRate / hertz).rounded()))
-        var ring = (0..<period).map { _ in Float.random(in: -0.5...0.5) }
-        var samples = [Float](repeating: 0, count: frames)
-        for frame in 0..<frames {
-            let index = frame % period
-            let next = ring[(index + 1) % period]
-            let sample = ring[index]
-            samples[frame] = sample
-            ring[index] = 0.996 * 0.5 * (sample + next)
-        }
-        return samples
+        PluckedString.samples(
+            hertz: hertz, sampleRate: sampleRate, frames: Int(sampleRate * seconds),
+            seed: Int.random(in: 0...Int.max))
     }
 
     private static func buffer(_ samples: [Float], format: AVAudioFormat) -> AVAudioPCMBuffer? {
