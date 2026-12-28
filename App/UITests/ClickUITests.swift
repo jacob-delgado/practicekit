@@ -376,4 +376,57 @@ final class ClickUITests: UITestCase {
         XCTAssertTrue(window.buttons["Stop the Click"].appears(within: 5))
         XCTAssertEqual(songClick.value as? Int, 1)
     }
+
+    /// A click that couldn't reach the speakers as the app opened says so
+    /// in the bar, behind the warning sign, and opens the Metronome window,
+    /// whose Try Again brings it back. Under UI test the first player made
+    /// is the hook's to refuse (`metronomeUnavailableAtFirst`); the bar's
+    /// reading of the metronome's problem (`Click.whyUnheard`) is this
+    /// test's to check, as the app target has no unit tests.
+    @MainActor
+    func testTheBarsClickThatCantPlaySaysSoAndOpensTheMetronome() throws {
+        // Arrange
+        var library = FixtureLibrary(songs: ["Song A"])
+        library.metronomeUnavailableAtFirst = true
+        let app = library.launch()
+        let unheard = bar(app).buttons["Click Can't Play"]
+        XCTAssertTrue(unheard.appears(within: 10), "the bar says the click can't play")
+
+        // Act
+        unheard.click()
+
+        // Assert: the Metronome window, saying why, with Try Again
+        let window = app.windows["Metronome"]
+        XCTAssertTrue(
+            window.buttons["Try Again"].appears(within: 10), "the window offers Try Again")
+
+        // Act: try again
+        window.buttons["Try Again"].click()
+
+        // Assert: the bar's click back
+        XCTAssertTrue(
+            bar(app).buttons["Start the Click"].appears(within: 5), "the bar's click back")
+    }
+
+    /// ⌘K with a click that couldn't reach the speakers opens the
+    /// Metronome window, which says why and offers Try Again, rather than
+    /// doing nothing.
+    @MainActor
+    func testCommandKWithAClickThatCantPlayOpensTheMetronome() throws {
+        // Arrange
+        var library = FixtureLibrary(songs: ["Song A"])
+        library.metronomeUnavailableAtFirst = true
+        let app = library.launch()
+        XCTAssertTrue(
+            bar(app).buttons["Click Can't Play"].appears(within: 10),
+            "the bar says the click can't play")
+
+        // Act
+        app.typeKey("k", modifierFlags: .command)
+
+        // Assert
+        XCTAssertTrue(
+            app.windows["Metronome"].buttons["Try Again"].appears(within: 10),
+            "the Metronome window offers Try Again")
+    }
 }

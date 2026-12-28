@@ -102,7 +102,7 @@ private struct AmpStoppedButton: View {
             Label {
                 Text(title)
             } icon: {
-                sign
+                WarningSign()
             }
             .lineLimit(1)
         }
@@ -112,18 +112,6 @@ private struct AmpStoppedButton: View {
     }
 
     private var title: String { "\(rig.switchName) Stopped" }
-
-    /// The warning sign, its mark black on the yellow: in a session the
-    /// sign alone says the amp stopped, and the yellow alone measured
-    /// 1.3:1 on the bar's button in the light appearance, under the 3:1 a
-    /// mark needs. The black mark measured 13.9:1 on the yellow in the
-    /// light appearance and 14.9:1 in the dark, in the previews' renders.
-    private var sign: some View {
-        Image(systemName: "exclamationmark.triangle.fill")
-            .symbolRenderingMode(.palette)
-            .foregroundStyle(.black, .yellow)
-            .accessibilityHidden(true)
-    }
 }
 
 /// A button named for the rig, which opens its controls in a popover.

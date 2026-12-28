@@ -33,6 +33,11 @@ struct Click {
     /// Whether the bar's button says Stop: a click is heard.
     var isRunning: Bool { handOff.isClicking }
 
+    /// Why the click asked for can't be heard: the metronome's, as the
+    /// bar shows it, couldn't reach the speakers. Nil when it can be, or
+    /// when it's the song's own click, which the song's player plays.
+    var whyUnheard: String? { shownMetronome?.problem }
+
     /// The click heard, whose tempo a rep away from the song is kept with
     /// (``TempoHeard``): the song's, at its speed, as it plays on its beats
     /// in a step, its click on or off; else the metronome's while it

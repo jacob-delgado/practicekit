@@ -606,6 +606,12 @@ Two strips stay visible on every screen, and the bar holds the click:
      tempo alone and then the start button alone, an icon filled while it
      clicks and outlined while it doesn't, never colored: an orange off
      read as on. ⌘K works in every form.
+   - A metronome that couldn't reach the speakers (no sound output as the
+     app opened) shows, in the start button's place, the yellow warning
+     sign with a black mark, *Click Can't Play*, its help tag saying why,
+     as *Amp Stopped* does: it opens the Metronome window, whose sentence
+     says why and whose *Try Again* makes the click anew. ⌘K opens it
+     too, rather than doing nothing.
 
 ### People
 
