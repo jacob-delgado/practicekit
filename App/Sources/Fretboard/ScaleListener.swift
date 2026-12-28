@@ -17,6 +17,9 @@ final class ScaleListener {
     @ObservationIgnored private(set) var scale: Hearable?
     /// The tempo the sound playing was rendered at.
     @ObservationIgnored private var tempoBPM = 80.0
+    /// The bar's click, which a sound that clicks the beat takes, and
+    /// gives back as it stops.
+    @ObservationIgnored private weak var click: MetronomeModel?
 
     init(offline: Bool = false) {
         backing = BackingPlayer(silent: offline)
@@ -32,6 +35,7 @@ final class ScaleListener {
         }
         sound = next
         self.scale = scale
+        self.click = click
         render(tempoBPM: click.settings.tempoBPM)
     }
 
@@ -93,14 +97,30 @@ final class ScaleListener {
             return
         }
         do {
-            try backing.loop(samples)
+            try loop(samples)
             problem = nil
         } catch {
-            backing.stop()
-            sound = .silent
-            problem =
-                "PracticeKit could not reach your speakers or headphones. Check Sound settings, then try again."
+            couldNotReachTheSpeakers()
         }
+    }
+
+    /// Loops `samples` through the sound output, which a UI test can make
+    /// fail to start.
+    private func loop(_ samples: [Float]) throws {
+        #if DEBUG
+            if UITestLibrary.soundUnavailable { throw BackingPlayer.Failure.noOutput }
+        #endif
+        try backing.loop(samples)
+    }
+
+    /// The sound couldn't reach the speakers: it stops, saying so, and
+    /// gives back the click it took, as any sound that stops does.
+    private func couldNotReachTheSpeakers() {
+        backing.stop()
+        if sound.handover(to: .silent) == .giveClickBack { click?.giveBack() }
+        sound = .silent
+        problem =
+            "PracticeKit could not reach your speakers or headphones. Check Sound settings, then try again."
     }
 
     /// The sound's samples for `scale` at `tempoBPM`, at the person's

@@ -62,7 +62,7 @@
         }
 
         /// Whether the test makes the sound output fail to start: a
-        /// song's, and what plays along on Play.
+        /// song's, what plays along on Play, and a scale's sound.
         static var soundUnavailable: Bool {
             ProcessInfo.processInfo.environment["PRACTICEKIT_UI_TEST_SOUND"] == "unavailable"
         }

@@ -92,6 +92,31 @@ final class DrillStepUITests: UITestCase {
         XCTAssertTrue(bar.buttons["Stop the Click"].appears(within: 5))
     }
 
+    /// The scale's sound that can't reach the speakers stops, saying so,
+    /// and gives the click it took back. Its output failing to start is
+    /// the hook's (`UITestLibrary.soundUnavailable`).
+    @MainActor
+    func testTheScaleThatCantReachTheSpeakersSaysSoAndGivesTheClickBack() throws {
+        // Arrange: the scale step, its click started at the step's tempo
+        var library = FixtureLibrary(songs: ["Song A"])
+        library.soundUnavailable = true
+        let app = library.launch()
+        app.startSession(song: nil, drills: ["Scale"])
+        let bar = app.groups["PlayerBar"]
+        XCTAssertTrue(bar.buttons["Stop the Click"].appears(within: 5))
+
+        // Act: hear it
+        app.buttons["Hear A Minor Pentatonic"].click()
+
+        // Assert: stopped, saying why, the bar's click back
+        let said = app.staticTexts[
+            "PracticeKit could not reach your speakers or headphones. "
+                + "Check Sound settings, then try again."]
+        XCTAssertTrue(said.appears(within: 5))
+        XCTAssertTrue(app.buttons["Hear A Minor Pentatonic"].exists, "stopped")
+        XCTAssertTrue(bar.buttons["Stop the Click"].appears(within: 5), "the click given back")
+    }
+
     @MainActor
     func testRemovingTheSongLeavesDrillsAndTakesItsChanges() throws {
         // Arrange: Song A and its chord changes
