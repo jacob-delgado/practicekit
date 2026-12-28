@@ -127,6 +127,9 @@ struct ReviewView: View {
             Text(
                 "\(report.from.formatted(dates.month(.abbreviated).day().year())) to \(report.lastDay.formatted(dates.month(.abbreviated).day().year())), ^[\(report.sessions.count) session](inflect: true), ^[\(report.lessons.count) lesson](inflect: true)"
             )
+            // A history begun within the days: the days before it are
+            // empty for that, not for want of practice.
+            if let began = report.historyStartSaid { Text(began) }
             ForEach(report.summary(), id: \.self) { Text($0) }
         }
     }
@@ -198,7 +201,7 @@ struct ReviewView: View {
         if !report.songs.isEmpty {
             Section("Progress marks") {
                 ForEach(report.songs) { song in
-                    Picker(song.song.name, selection: mark(song)) {
+                    Picker(report.name(of: song.song), selection: mark(song)) {
                         ForEach(SongProgress.Status.allCases, id: \.self) { status in
                             Text(SongStatusModel.title(status)).tag(status.rawValue)
                         }
@@ -278,7 +281,7 @@ extension ReviewView {
                     recordingRow(
                         recording, of: report,
                         title:
-                            "\(recording.song.name), \(recording.recordedAt.formatted(dates.month(.abbreviated).day().year().hour().minute()))"
+                            "\(report.name(of: recording.song)), \(recording.recordedAt.formatted(dates.month(.abbreviated).day().year().hour().minute()))"
                     )
                 }
             }
@@ -300,10 +303,11 @@ extension ReviewView {
             ) {
                 takes.toggle(recording, of: url, sentBy: report.personName)
             }
-            .accessibilityLabel("\(isPlaying ? "Stop" : "Play") \(recording.song.name) take")
+            .accessibilityLabel(
+                "\(isPlaying ? "Stop" : "Play") \(report.name(of: recording.song)) take")
             if isPlaying {
                 Button("Comment on This Moment", systemImage: "text.bubble") {
-                    commentOnMoment(of: recording, on: report.day(of: recording))
+                    commentOnMoment(of: recording, in: report)
                 }
             }
         }
@@ -319,12 +323,15 @@ extension ReviewView {
         }
     }
 
-    /// Starts a comment on where the take is playing, on `day`, the
-    /// take's: "At 0:42 in the Song A take: ".
-    private func commentOnMoment(of recording: PracticeReport.Recording, on day: Date) {
+    /// Starts a comment on where the take is playing, on its day in
+    /// `report`: "At 0:42 in the Song A take: ".
+    private func commentOnMoment(
+        of recording: PracticeReport.Recording, in report: PracticeReport
+    ) {
+        let day = report.day(of: recording)
         let seconds = Int(max(takes.currentTime, 0))
         let at = Duration.seconds(seconds).formatted(.time(pattern: .minuteSecond))
-        let moment = "At \(at) in the \(recording.song.name) take: "
+        let moment = "At \(at) in the \(report.name(of: recording.song)) take: "
         let earlier = model.draft[day: day]
         model.draft[day: day] = earlier.isEmpty ? moment : earlier + "\n" + moment
     }
@@ -391,8 +398,8 @@ private struct UnreadableReport: View {
     .preferredColorScheme(.dark)
 }
 
-#Preview("No sessions in these days") {
-    let report = previewReport(.empty())
+#Preview("No sessions in these days, Sam added three days ago") {
+    let report = previewReport(.empty(), historyDaysAgo: 3)
     return previewReview(
         readReport: { _ in try report.get() }
     )
@@ -457,11 +464,11 @@ let previewReportURL = URL(
     filePath: "/Previews/Sam.practicekit", directoryHint: .isDirectory)
 
 /// A report on `library`'s last 30 days with `takes` of its songs' takes
-/// along, made in memory as Share Practice Report makes one. Its last
-/// session took help.
+/// along, made in memory as Share Practice Report makes one, of a history
+/// begun `historyDaysAgo`. Its last session took help.
 @MainActor
 func previewReport(
-    _ library: PreviewLibrary, takes: Int = 0
+    _ library: PreviewLibrary, takes: Int = 0, historyDaysAgo: Int = 30
 ) -> Result<PracticeReport, any Error> {
     Result {
         let journal = library.journal
@@ -479,6 +486,9 @@ func previewReport(
         }
         var report = try PracticeReport.make(
             from: journal, for: person, in: DateInterval(start: start, end: end))
+        // The preview's person is added as it opens, after its sessions.
+        report.historyBeganOn = Calendar.current.startOfDay(
+            for: Calendar.current.date(byAdding: .day, value: -historyDaysAgo, to: end) ?? end)
         let songs = PreviewLibrary.playableSongs.prefix(takes)
         report.recordings = songs.enumerated().map { index, song in
             PracticeReport.Recording(

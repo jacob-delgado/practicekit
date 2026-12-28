@@ -41,6 +41,10 @@ public struct DaysToShare: Equatable, Sendable {
     public let notes: [DayNotes]
     /// The days read, from the first's start up to the moment read.
     let interval: DateInterval
+    /// When the person's practice history began, said where the days
+    /// read start before it: "Your practice history began on Dec 3, 2026,
+    /// so the days before it have nothing to share."; nil otherwise.
+    public let historyStartSaid: String?
 
     /// `person`'s `days` as of `now`, read from `journal`: Since the Last
     /// Lesson from the last lesson day read with them.
@@ -60,6 +64,8 @@ public struct DaysToShare: Equatable, Sendable {
         let byDay = Dictionary(
             grouping: sessions.filter { !$0.note.isEmpty },
             by: { $0.day.start(in: calendar) })
+        let began = PracticeReport.historyBegan(
+            on: calendar.startOfDay(for: person.createdAt), after: interval.start, in: calendar)
         return DaysToShare(
             lastLesson: lastLesson, hasSessions: !sessions.isEmpty,
             notes: byDay.keys.sorted().map { day in
@@ -67,7 +73,11 @@ public struct DaysToShare: Equatable, Sendable {
                     day: day,
                     text: (byDay[day] ?? []).sorted { $0.startedAt < $1.startedAt }.map(\.note)
                         .joined(separator: " "))
-            }, interval: interval)
+            }, interval: interval,
+            historyStartSaid: began.map {
+                "Your practice history began on \($0), so the days before it have nothing to "
+                    + "share."
+            })
     }
 }
 

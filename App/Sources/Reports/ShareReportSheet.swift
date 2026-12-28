@@ -131,6 +131,10 @@ struct ShareReportSheet: View {
                 .fixedSize()
                 .padding(.leading, 20)
             }
+            // Before notes and takes: it says why the first days are bare.
+            if case .read(let read, _) = days, let began = read.historyStartSaid {
+                Text(began).fixedSize(horizontal: false, vertical: true)
+            }
             if case .read(let read, _) = days, !read.notes.isEmpty {
                 Text("Notes to share").font(.headline)
                 NotesToShare(notes: read.notes, privateDays: $privateDays)
