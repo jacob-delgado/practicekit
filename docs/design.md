@@ -580,7 +580,10 @@ Two strips stay visible on every screen, and the bar holds the click:
      tempo is 104" when the click can't play it;
      turned on, its volume appears beside it (between two speakers), as
      the person left it when it was last on (kept with the song), and
-     *Beats in a bar* (2, 3, 4 or 6) below. The row's labels keep the
+     *Beats in a bar* (2, 3, 4 or 6) below, with "Same for everyone who
+     plays this song" under it (and as the picker's help), as the bar is
+     the song's while the click beside it is the person's. The row's
+     labels keep the
      widest one's width, so nothing jumps as these rows come and go. When it plays every second or third beat
      found (Song Tempo, below), it starts from whichever of the first two
      or three begins the run struck hardest on average: the first beat
@@ -685,9 +688,15 @@ Two strips stay visible on every screen, and the bar holds the click:
   only their report offers to send it; a song others recorded takes of
   says "Takes others recorded show when they're practicing, or in a
   report they share with their recordings.", which is how a teacher
-  hears a student's, and the
-  People pane's footer, "Everyone here keeps their own journal and
-  recorded takes on this Mac." With nobody practicing, as when the
+  hears a student's. Above it, while anyone else practices here, the
+  player says "The mix, speed and Key, chord shapes, rigs and tab part
+  you set here are yours: others who practice here keep their own." The
+  People pane's footer says "Everyone here keeps their own practice
+  history and takes on this Mac, and their own setup of each song: mix,
+  speed and Key, chord shapes, rigs and tab part. A person's history
+  starts when they're added, so it may begin after PracticeKit started a
+  new one.", as a person added after an update's fresh start finds a
+  history shorter than the update. With nobody practicing, as when the
   people can't be read, the takes area says any takes of the song are
   kept and show again once PracticeKit knows who's practicing, and
   Record, left enabled so R answers, says why ("Can't record until
@@ -978,7 +987,9 @@ stretch of it *Count this as practice* and *Start today's session*.
 **Saved rigs and songs:** the person's rigs with contents and use counts; per
 song, a rig for each section; per song, switching *Automatically, by
 section* or *With my pedal*, a choice the player's *Rig changes* row
-offers only once a section has a rig, as it means nothing before.
+offers only once a section has a rig, as it means nothing before. All
+are each person's own, kept with their setup of the song: a section's
+rig is theirs, while the section itself is the song's, everyone's.
 
 **Pedal:** connected devices (Dual Stomp Lite, page-turner pedal, MIDI
 footswitch) with status; what each footswitch does (previous/next rig, rig A–D,
@@ -2423,7 +2434,9 @@ suggestion the user takes is recorded.
   fret 7, though a chord whose easiest way is a barre keeps the E shape
   first, as it plays until a shape is chosen), a diagram with its strings
   named under it as every neck names them (E A D G B e), frets, a note
-  and a difficulty; the choice is saved per song and plays when picked.
+  and a difficulty; the choice is the person's own, saved with their
+  setup of the song (others who practice here choose their own), and
+  plays when picked.
   A line above the boxes says how to read them: the numbers are fingers,
   × an unplayed string, ○ an open one, and the frets under each box run
   from the low E, each string's fret written one way ("x-3-2-0-1-0",

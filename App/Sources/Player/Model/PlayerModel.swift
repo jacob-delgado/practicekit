@@ -216,6 +216,9 @@ final class PlayerModel {
     /// Whether anyone else among the people keeps takes of the song,
     /// which show only to them.
     var othersRecorded = false
+    /// Whether anyone else practices here, each with their own setup of
+    /// the song, to say so.
+    var othersPractice = false
     /// Why recording could not start, to say so.
     var recordingProblem: InputProblem?
     /// Why a take couldn't be recorded, muted or deleted, to say so.
@@ -404,6 +407,7 @@ extension PlayerModel {
     func load() async {
         guard phase == .loading else { return }
         readSetup()
+        readWhetherOthersPractice()
         sectionLane.read()
         sectionLane.readRigs()
         chordLane.read()

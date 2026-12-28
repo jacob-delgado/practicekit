@@ -67,6 +67,29 @@ extension PlayerModel {
         save(settings)
     }
 
+    /// Notes whether anyone besides the person practicing practices here,
+    /// each keeping their own setup of the song; no one when nobody is
+    /// practicing, or the people can't be read.
+    func readWhetherOthersPractice() {
+        guard let person else {
+            othersPractice = false
+            return
+        }
+        do {
+            othersPractice = try journal.people().contains { $0.id != person.id }
+        } catch {
+            // Unsaid: the line it decides is a note, and a failed read of
+            // the people is said where the window reads them.
+            othersPractice = false
+        }
+    }
+
+    /// What the person's own setup of a song holds, apart from everyone
+    /// else's, said in the player while others practice here.
+    static let setupIsTheirs =
+        "The mix, speed and Key, chord shapes, rigs and tab part you set here are yours: "
+        + "others who practice here keep their own."
+
     /// Makes `change` as what was kept, or what a step's set-up holds, is
     /// applied: never saved back, never the person's.
     func withoutSaving(_ change: () -> Void) {

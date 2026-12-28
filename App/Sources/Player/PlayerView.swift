@@ -264,6 +264,7 @@ struct PlayerView: View {
                 LyricsPanel(model: model)
             }
             PlayerControls(model: model)
+            if model.othersPractice { Text(PlayerModel.setupIsTheirs) }
             if model.guitarIsOff {
                 HStack {
                     Label(
@@ -455,6 +456,16 @@ private struct FollowsPitchOfA: ViewModifier {
         PlayerView(model: .preview(), learn: { _ in }, practice: {})
     }
     .frame(width: 900, height: 640)
+}
+
+#Preview("A song, loaded, others practicing here too") {
+    let model = PlayerModel.preview()
+    model.othersPractice = true
+    model.othersRecorded = true
+    return NavigationStack {
+        PlayerView(model: model, learn: { _ in }, practice: {})
+    }
+    .frame(width: 900, height: 900)
 }
 
 #Preview("A song, loaded, with the time spent on it") {

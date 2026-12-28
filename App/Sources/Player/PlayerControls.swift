@@ -57,6 +57,8 @@ struct PlayerControls: View {
     }
 
     private static let columnSpacing: CGFloat = 16
+    /// Whose the beats in a bar are: the song's, unlike the click.
+    private static let barIsTheSongs = "Same for everyone who plays this song"
 
     /// The width the values' column has, as measured: what the controls
     /// are offered, less their labels' column.
@@ -178,6 +180,7 @@ struct PlayerControls: View {
                     .pickerStyle(.segmented)
                     .labelsHidden()
                     .fixedSize()
+                    .help(Self.barIsTheSongs)
                     Button("Move Accent") { model.moveAccent() }
                         .fixedSize()
                         .help(
@@ -188,6 +191,12 @@ struct PlayerControls: View {
                     // Paused, a move shows only here.
                     Text(accentPlace).monospacedDigit()
                 }
+            }
+            // The bar is the song's, the click beside it the person's: a
+            // waltz made 4 is everyone's click.
+            GridRow {
+                Color.clear.gridCellUnsizedAxes([.horizontal, .vertical])
+                inValuesWidth(Self.barIsTheSongs)
             }
             if let countingCaption {
                 GridRow {

@@ -19,6 +19,14 @@ struct PeopleSettingsView: View {
         var id: Person.ID { person.id }
     }
 
+    /// What each person keeps of their own, and why a history may begin
+    /// after the update that started a new one: everyone was added again.
+    static let whatEachKeeps =
+        "Everyone here keeps their own practice history and takes on this Mac, and their own "
+        + "setup of each song: mix, speed and Key, chord shapes, rigs and tab part. A person's "
+        + "history starts when they're added, so it may begin after PracticeKit started a new "
+        + "one."
+
     var body: some View {
         Form {
             Section {
@@ -48,8 +56,7 @@ struct PeopleSettingsView: View {
                 }
             } footer: {
                 HStack {
-                    Text("Everyone here keeps their own journal and recorded takes on this Mac.")
-                        .foregroundStyle(.primary)
+                    Text(Self.whatEachKeeps).foregroundStyle(.primary)
                     Spacer()
                     Button("Add Person…") { isAdding = true }
                 }
