@@ -59,4 +59,44 @@ struct ReferenceToneTests {
         #expect(late.map(abs).max() ?? 0 > 0.01, "rings at 3.5 seconds")
         #expect(samples[196_800...].allSatisfy { $0 == 0 }, "silent after four seconds")
     }
+
+    /// The tuner hears its reference through the Mac's microphone for as
+    /// long as it sounds, so it says when that ends.
+    @MainActor
+    @Test func aPluckSaysWhenItStopsSounding() throws {
+        // Arrange
+        let engine = AVAudioEngine()
+        let format = try #require(AVAudioFormat(standardFormatWithSampleRate: 48_000, channels: 1))
+        try engine.enableManualRenderingMode(.offline, format: format, maximumFrameCount: 4_800)
+        let tone = ReferenceTone(engine: engine)
+        let plucked = ContinuousClock.now
+
+        // Act
+        tone.pluck(40, at: .standard)
+
+        // Assert: four seconds on
+        let until = try #require(tone.soundsUntil, "sounding")
+        #expect(
+            until - plucked > .seconds(3.9) && until - plucked < .seconds(4.5), "\(until - plucked)"
+        )
+    }
+
+    @MainActor
+    @Test func aStoppedOrSilentToneSoundsNothing() throws {
+        // Arrange
+        let engine = AVAudioEngine()
+        let format = try #require(AVAudioFormat(standardFormatWithSampleRate: 48_000, channels: 1))
+        try engine.enableManualRenderingMode(.offline, format: format, maximumFrameCount: 4_800)
+        let stopped = ReferenceTone(engine: engine)
+        let silent = ReferenceTone(engine: AVAudioEngine(), silent: true)
+        stopped.pluck(40, at: .standard)
+
+        // Act
+        stopped.stop()
+        silent.pluck(40, at: .standard)
+
+        // Assert
+        #expect(stopped.soundsUntil == nil, "stopped")
+        #expect(silent.soundsUntil == nil, "silent")
+    }
 }

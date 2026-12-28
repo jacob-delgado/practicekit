@@ -12,6 +12,10 @@ public final class ReferenceTone {
     private let player = AVAudioPlayerNode()
     private let format: AVAudioFormat?
     private let isSilent: Bool
+    /// Until when the latest sound plays, if it does: nil once it was
+    /// stopped, or with none heard, the tone silent or the engine refusing
+    /// it.
+    public private(set) var soundsUntil: ContinuousClock.Instant?
 
     /// A tone player; `silent` renders nothing audible, for tests.
     /// Nothing is connected until the first sound.
@@ -63,12 +67,14 @@ public final class ReferenceTone {
     /// scale over a drone.
     public func stop() {
         player.stop()
+        soundsUntil = nil
     }
 
     /// Plays `buffer` in place of whatever was playing.
     private func sound(_ buffer: AVAudioPCMBuffer, format: AVAudioFormat) {
         do {
             try startPlaying(buffer, format: format)
+            soundsUntil = .now + .seconds(Double(buffer.frameLength) / format.sampleRate)
         } catch {
             // Carrying on unheard: the engine refuses the player, or can't
             // start or play, only with no sound device, or with the device
@@ -76,7 +82,7 @@ public final class ReferenceTone {
             // tone, but the tuner's reference, a lesson's note, a Quiz ear
             // question or the chord step goes silent, and nothing says so
             // yet (#580); the next sound starts the engine again.
-            player.stop()
+            stop()
         }
     }
 

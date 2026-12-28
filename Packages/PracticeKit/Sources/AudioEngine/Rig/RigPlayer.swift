@@ -117,10 +117,7 @@ public final class RigPlayer {
 
     /// Whether the input is the Mac's own microphone, where the speakers
     /// would feed back into it: headphones are needed then.
-    public var inputIsBuiltIn: Bool {
-        AVCaptureDevice.default(for: .audio)?.transportType
-            == Int32(kAudioDeviceTransportTypeBuiltIn)
-    }
+    public var inputIsBuiltIn: Bool { SoundPath.inputIsBuiltIn }
 
     /// Starts playing the input through the rig. Throws ``Failure/noInput``
     /// when there is no input, the engine refuses a connection or it can't
