@@ -1,9 +1,10 @@
 @preconcurrency import AVFoundation
 import Synchronization
 
-/// Records the person playing along: one input channel (input 1 of an
-/// audio interface, say) captured on the input thread into a ring, drained
-/// on the main actor, and placed against the song when it stops.
+/// Records the person playing along: the guitar's input as Settings
+/// chooses it (an interface's input 2, say, or a stereo pedal's two
+/// sides folded to one), captured on the input thread into a ring,
+/// drained on the main actor, and placed against the song when it stops.
 @MainActor
 package final class TakeRecorder {
     /// Why recording could not start.
