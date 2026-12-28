@@ -4,8 +4,8 @@ import Testing
 
 /// A stereo pedal or modeler in an interface's inputs 1 and 2, Settings
 /// choosing them together: My Pedal's Sound plays its two sides as they
-/// are, and the amp and its meter hear them folded to one, their average,
-/// as a mono amp would.
+/// are, the amp hears them folded to one, their average, as a mono amp
+/// would, and its meter shows the louder side, which clips first.
 @MainActor
 struct RigStereoPairTests {
     /// A rig that changes nothing it hears: every pedal off, the amp
@@ -85,7 +85,10 @@ struct RigStereoPairTests {
         rig.stop()
     }
 
-    @Test func theMeterReadsThePairFolded() async throws {
+    /// The meter warns of clipping before the interface clips: one side
+    /// near full scale shows, never hidden by a quieter other, as their
+    /// average would.
+    @Test func theMeterReadsThePairsLouderSide() async throws {
         // Arrange: the pedal's sides at 0.5 and 0.2, the pair chosen
         let interface = try TwoInputInterface(input1: 0.5, input2: 0.2)
         let rig = RigPlayer(engine: interface.engine)
@@ -101,8 +104,8 @@ struct RigStereoPairTests {
             try await Task.sleep(for: .milliseconds(10))
         }
 
-        // Assert: their average's level
-        #expect(abs(rig.inputLevel - 0.35) < 0.02, "level \(rig.inputLevel)")
+        // Assert: the louder side's level
+        #expect(abs(rig.inputLevel - 0.5) < 0.02, "level \(rig.inputLevel)")
         rig.stop()
     }
 

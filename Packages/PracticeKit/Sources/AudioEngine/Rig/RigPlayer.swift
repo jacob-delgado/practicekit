@@ -366,15 +366,10 @@ private final class LevelMeter: Sendable {
 
     func reset() { level.store(0, ordering: .relaxed) }
 
-    /// The tap: each block's peak, of `channel`.
+    /// The tap: each block's peak, of `channel`, a pair's louder side.
     func tap(of channel: InputChannel) -> AudioTap {
         { [self] buffer, _ in
-            let peak = buffer.withHeard(channel) { heard in
-                var peak: Float = 0
-                for frame in 0..<heard.frames { peak = max(peak, abs(heard[frame])) }
-                return peak
-            }
-            guard let peak else { return }
+            guard let peak = buffer.withHeard(channel, { $0.peak() }) else { return }
             level.store(min(peak, 1).bitPattern, ordering: .relaxed)
         }
     }
