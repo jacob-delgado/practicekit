@@ -114,9 +114,8 @@ extension LibraryProblems {
 
         func advice(for problem: Problem) -> String {
             let them = folders.count > 1 ? "them" : "it"
-            return "Check that you can open \(them) in Finder. If Finder can't either, select "
-                + "\(them), choose File › Get Info, click the lock and give yourself Read & "
-                + "Write, then click Try Again."
+            return "Check that you can open \(them) in Finder. If Finder can't either: "
+                + "\(LibraryProblems.readAndWriteSteps) Then click Try Again."
         }
 
         /// The folders, to show in Finder.
@@ -209,9 +208,13 @@ extension LibraryProblems {
             switch cause {
             case .libraryNotReached:
                 "Connect its drive, or put its folder back, then click Try Again."
+            // Two lines, as the banner is read at a glance: the Get Info
+            // steps in brief, Locked and Read & Write, each of which keeps
+            // a folder's takes from being deleted.
             case .foldersLeft(let left):
-                "Click Show in Finder, unlock the \(left.count > 1 ? "folders" : "folder") with "
-                    + "File › Get Info, then Try Again."
+                "Click Show in Finder, then in File › Get Info turn Locked off and give yourself "
+                    + "Read & Write on the \(left.count > 1 ? "folders" : "folder"). Then click "
+                    + "Try Again."
             }
         }
 

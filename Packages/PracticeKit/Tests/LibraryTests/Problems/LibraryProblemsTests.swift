@@ -367,9 +367,10 @@ extension LibraryProblemsTests {
             problems.message
                 == "Couldn't open the folder “Old/Locked” in your library, so any songs in it "
                 + "aren't listed. They haven't been deleted, and your practice with them is "
-                + "kept. Check that you can open it in Finder. If Finder can't either, select "
-                + "it, choose File › Get Info, click the lock and give yourself Read & Write, "
-                + "then click Try Again.")
+                + "kept. Check that you can open it in Finder. If Finder can't either: Click "
+                + "Show in Finder, choose File › Get Info and turn Locked off. Then click the "
+                + "lock, give yourself Read & Write under Sharing & Permissions, and choose "
+                + "Apply to enclosed items from the menu at the bottom. Then click Try Again.")
         #expect(problems.toShowInFinder == [Self.library.appending(path: "Old/Locked")])
         #expect(problems.canTryAgain)
     }
@@ -467,7 +468,8 @@ extension LibraryProblemsTests {
         #expect(
             problems.message
                 == "Sam is removed, but their recordings of “Harbor Road” couldn't be deleted. "
-                + "Click Show in Finder, unlock the folder with File › Get Info, then Try Again.")
+                + "Click Show in Finder, then in File › Get Info turn Locked off and give "
+                + "yourself Read & Write on the folder. Then click Try Again.")
         #expect(problems.toShowInFinder == [theirs])
     }
 
@@ -490,8 +492,9 @@ extension LibraryProblemsTests {
         #expect(
             problems.message?.hasPrefix(
                 "Sam is removed, but their recordings of two songs, “Old/Night Drive” and "
-                    + "“Harbor Road”, still couldn't be deleted. Click Show in Finder, unlock the "
-                    + "folders with File › Get Info") == true)
+                    + "“Harbor Road”, still couldn't be deleted. Click Show in Finder, then in "
+                    + "File › Get Info turn Locked off and give yourself Read & Write on the "
+                    + "folders. Then click Try Again.") == true)
         #expect(problems.toShowInFinder == left.map(\.folder))
     }
 
