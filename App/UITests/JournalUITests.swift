@@ -299,9 +299,20 @@ final class JournalUITests: UITestCase {
         XCTAssertTrue(app.outlines["Songs"].appears(within: 10), "the window opens again")
         XCTAssertFalse(notice.exists, "the notice is said once")
 
+        // Act: the Window menu
+        let windowMenu = app.menuBars.menuBarItems["Window"]
+        windowMenu.click()
+
+        // Assert: What Started Again isn't among its windows, as it would
+        // open empty on a Mac where nothing started again
+        XCTAssertTrue(windowMenu.menuItems["Minimize"].appears(within: 5), "the Window menu open")
+        XCTAssertFalse(windowMenu.menuItems["What Started Again"].exists, "only in Help")
+
         // Act: Help › What Started Again
-        app.menuBars.menuBarItems["Help"].click()
-        app.menuBars.menuItems["What Started Again"].click()
+        app.typeKey(.escape, modifierFlags: [])
+        let help = app.menuBars.menuBarItems["Help"]
+        help.click()
+        help.menuItems["What Started Again"].click()
 
         // Assert: all of it, in a window of its own
         let account = app.windows["What Started Again"]
@@ -345,7 +356,9 @@ final class JournalUITests: UITestCase {
         // Assert: gone
         XCTAssertTrue(notice.disappears(within: 5), "OK closes it")
     }
+}
 
+extension JournalUITests {
     /// All that Help › What Started Again says of a change of shape.
     private static let newShapeAccount =
         "This version keeps practice in a new way, so PracticeKit started a new practice "
@@ -353,12 +366,12 @@ final class JournalUITests: UITestCase {
         + "goals, progress and takes; your setlists; each song's sections, chords, lyrics, key, "
         + "tempo, tuning and capo; and each person's setup of it: mix, speed, the Key you set, "
         + "the click, Match Your Tuner, chord shapes, rigs and tab part. Your earlier history is "
-        + "kept, set "
-        + "aside on this Mac. Your earlier takes stay in your library's folder: click Show in "
-        + "Finder, open Songs, then a song's folder, named by a number rather than its title, "
-        + "then takes and the folder in it. Select a take and press Space to listen. Click Add "
-        + "Again at the bottom of the window to list your songs. Anyone else who practices here "
-        + "can be added again: click the name at the top of the sidebar, then Add a Person."
+        + "kept, set aside on this Mac. Your earlier takes stay in your library's folder: "
+        + "click Show in Finder, open Songs, then a song's folder, named by a number rather "
+        + "than its title, then takes and the folder in it. Select a take and press Space to "
+        + "listen. Click Add Again at the bottom of the window to list your songs. Anyone else "
+        + "who practices here can be added again: click the name at the top of the sidebar, "
+        + "then Add a Person."
 
     /// The text `words` in `element`, by its label or its value, as macOS
     /// gives a text either.

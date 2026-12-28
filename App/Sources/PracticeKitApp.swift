@@ -100,7 +100,6 @@ struct PracticeKitApp: App {
             AnswerCommands()
             FindCommand()
             SendReplyCommand()
-            StartedAgainCommand(host: host)
         }
         // A report opened for review, in its own window.
         WindowGroup("Review", id: "review", for: URL.self) { $url in
@@ -126,10 +125,13 @@ struct PracticeKitApp: App {
             .environment(macInput)
         }
         // Help › What Started Again: all a started-fresh notice said in
-        // brief, for anyone who practices here.
+        // brief, for anyone who practices here. Its command stands in for
+        // the Window menu's, which would offer it on a Mac where nothing
+        // started again, empty.
         Window("What Started Again", id: StartedAgainView.windowID) {
             StartedAgainView(host: host)
         }
+        .commandsReplaced { StartedAgainCommand(host: host) }
         .defaultWindowPlacement { _, context in
             WindowPlacement(size: Self.firstSize(560, 560, on: context))
         }
