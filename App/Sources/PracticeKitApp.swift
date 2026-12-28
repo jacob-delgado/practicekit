@@ -36,7 +36,7 @@ struct PracticeKitApp: App {
         let metronome = Self.makeMetronome()
         let tuner = TunerModel(
             source: Self.tunerInput(), pitchOfA: AppSettings.tuningPitchOfA,
-            silentReference: Self.isUITest)
+            silentReference: Self.isUITest, hearsItsReference: Self.tunerHearsItsReference())
         let pedals = PedalsModel()
         _metronome = State(initialValue: metronome)
         _tuner = State(initialValue: tuner)
@@ -172,6 +172,22 @@ struct PracticeKitApp: App {
             }
         #endif
         return LiveInput { AppSettings.inputChannel }
+    }
+
+    /// How the tuner's input hears its own reference: as the Mac's sound
+    /// path says; under UI test, when asked, as the Mac's microphone hears
+    /// its speakers, four seconds from each string clicked, though silent.
+    @MainActor
+    private static func tunerHearsItsReference() -> TunerModel.HearsItsReference {
+        #if DEBUG
+            if UITestLibrary.tunerHearsItsReference {
+                return { string, _ in
+                    OwnReference(
+                        of: string, soundingUntil: .now + .seconds(4), inputHearsTheOutput: true)
+                }
+            }
+        #endif
+        return TunerModel.throughTheSoundPath
     }
 
     /// UI tests render the metronome offline: no sound device needed.

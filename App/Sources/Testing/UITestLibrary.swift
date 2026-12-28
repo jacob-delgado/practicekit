@@ -67,6 +67,13 @@
             ProcessInfo.processInfo.environment["PRACTICEKIT_UI_TEST_TUNER"] == "in-tune"
         }
 
+        /// Whether the tuner's input hears its own reference, though
+        /// silent, for four seconds from each string clicked, as the Mac's
+        /// microphone hears its speakers.
+        static var tunerHearsItsReference: Bool {
+            ProcessInfo.processInfo.environment["PRACTICEKIT_UI_TEST_REFERENCE"] == "heard"
+        }
+
         /// Whether the test makes the sound output fail to start: a
         /// song's, what plays along on Play, and a scale's sound.
         static var soundUnavailable: Bool {

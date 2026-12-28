@@ -29,6 +29,10 @@ struct FixtureLibrary {
     /// Whether the tuner hears the A string in tune; it hears it 8 cents
     /// sharp otherwise.
     var tunerHearsInTune = false
+    /// Whether the tuner hears its own reference, though silent, for four
+    /// seconds from each string clicked, as the Mac's microphone hears
+    /// its speakers.
+    var tunerHearsItsReference = false
     /// Whether each person is asked about online lookups on first use, as
     /// people are; most tests start past it.
     var asksAboutOnlineLookups = false
@@ -239,6 +243,7 @@ struct FixtureLibrary {
             "PRACTICEKIT_UI_TEST_MICROPHONE": microphone,
             "PRACTICEKIT_UI_TEST_SOUND": sound,
             "PRACTICEKIT_UI_TEST_TUNER": tunerHearsInTune ? "in-tune" : nil,
+            "PRACTICEKIT_UI_TEST_REFERENCE": tunerHearsItsReference ? "heard" : nil,
             "PRACTICEKIT_UI_TEST_QUIZ": quiz,
             "PRACTICEKIT_UI_TEST_SCALES": scalesPassed?.rawValue,
             "PRACTICEKIT_UI_TEST_HELD_AT_FULL_SPEED": held,

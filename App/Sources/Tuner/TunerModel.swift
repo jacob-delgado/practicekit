@@ -49,6 +49,7 @@ final class TunerModel {
     /// The input the screens share.
     private let input: TunerInput
     private let tone: ReferenceTone
+    private let hearsItsReference: HearsItsReference
     /// The reference last plucked, as the input hears it.
     @ObservationIgnored private var reference = OwnReference.notPlucked
     /// The reference still ringing, while what the input hears may be it,
@@ -58,17 +59,35 @@ final class TunerModel {
     private(set) var waitsOutItsReference: OwnReference.Ringing?
     private var quietBlocks = 0
 
+    /// How the input hears the reference plucked for a string, sounding
+    /// until the time given, if it sounds.
+    typealias HearsItsReference =
+        @MainActor (GuitarString, ContinuousClock.Instant?) -> OwnReference
+
     /// A tuner hearing `source` once `mayListen` says so, by default once
     /// the person allows the microphone, asked the first time; the screens
-    /// hearing it as `listening` says, closed but in a preview.
+    /// hearing it as `listening` says, closed but in a preview. Its
+    /// reference is heard as `hearsItsReference` says, by default as the
+    /// Mac's sound path is.
     init(
         source: any SampleSource, pitchOfA: PitchOfA, silentReference: Bool = false,
+        hearsItsReference: @escaping HearsItsReference = TunerModel.throughTheSoundPath,
         mayListen: @escaping @MainActor () async -> Bool = InputProblem.microphoneAllowed,
         listening: TunerListening = .closed(lastFailure: nil)
     ) {
         input = TunerInput(source: source, mayListen: mayListen, listening: listening)
         self.pitchOfA = pitchOfA
         tone = ReferenceTone(silent: silentReference)
+        self.hearsItsReference = hearsItsReference
+    }
+
+    /// `string`'s reference, sounding until `end`, heard by the input
+    /// only from speakers into the Mac's own microphone.
+    static func throughTheSoundPath(
+        _ string: GuitarString, soundingUntil end: ContinuousClock.Instant?
+    ) -> OwnReference {
+        OwnReference(
+            of: string, soundingUntil: end, inputHearsTheOutput: SoundPath.inputHearsTheOutput)
     }
 
     /// A screen showing the tuner opened: the first starts listening,
@@ -117,9 +136,7 @@ final class TunerModel {
     func pick(_ string: GuitarString) {
         target.choose(.string(string))
         tone.pluck(string.midi, at: pitchOfA)
-        reference = OwnReference(
-            of: string, soundingUntil: tone.soundsUntil,
-            inputHearsTheOutput: SoundPath.inputHearsTheOutput)
+        reference = hearsItsReference(string, tone.soundsUntil)
         waitsOutItsReference = reference.waitedOut(at: .now, measuringFrom: target.choice)
         if waitsOutItsReference != nil { clearReading() }
     }
