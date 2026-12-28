@@ -95,11 +95,15 @@ struct PlaybackCommands: Commands {
         CommandMenu("Playback") {
             // The window in front's song, or with the Metronome window in
             // front, the song beside the click: never a second click.
-            // A click that can't reach the speakers opens the Metronome
-            // window, which says why and tries again.
+            // A click that can't reach the speakers is tried again, and
+            // starts if it can; else the Metronome window says why.
             let click = Click(metronome: metronome, focused: player)
-            Button(click.isRunning ? "Stop the Click" : "Start the Click") {
-                if click.whyUnheard == nil { click.toggle() } else { openWindow(id: "metronome") }
+            Button(clickTitle(click)) {
+                if click.whyUnheard == nil {
+                    click.toggle()
+                } else {
+                    click.startTryingAgain { openWindow(id: "metronome") }
+                }
             }
             .keyboardShortcut("k", modifiers: .command)
             Button("Move Accent") { playerWithoutASheet?.moveAccent() }
@@ -303,7 +307,7 @@ struct PlaybackCommands: Commands {
     }
 }
 
-/// What Space does, and its item's title.
+/// What Space and ⌘K do, and their items' titles.
 extension PlaybackCommands {
     /// The metronome whose click can't reach the speakers, its window in
     /// front, saying why in Start's place, where Space tries again, as
@@ -343,5 +347,12 @@ extension PlaybackCommands {
         } else if let metronomeUnheardInFront {
             metronomeUnheardInFront.tryAgainAsked()
         }
+    }
+
+    /// ⌘K's item: Start or Stop, or while the click can't play, Start the
+    /// Click…, which tries again and, failing, opens the Metronome window.
+    private func clickTitle(_ click: Click) -> LocalizedStringKey {
+        if click.whyUnheard != nil { return "Start the Click…" }
+        return click.isRunning ? "Stop the Click" : "Start the Click"
     }
 }

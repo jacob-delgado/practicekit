@@ -81,6 +81,14 @@
                 == "metronome-unavailable-at-first"
         }
 
+        /// Whether the test makes every metronome player fail to reach the
+        /// sound output, as with none connected: Try Again, ⌘K and the
+        /// bar's No Click Sound are each refused.
+        static var metronomeUnavailable: Bool {
+            ProcessInfo.processInfo.environment["PRACTICEKIT_UI_TEST_SOUND"]
+                == "metronome-unavailable"
+        }
+
         /// Whether the test quit the app and opened it again: this launch
         /// keeps the library and settings the one before it left, as a
         /// person's relaunch does.

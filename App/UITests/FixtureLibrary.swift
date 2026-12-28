@@ -96,6 +96,9 @@ struct FixtureLibrary {
     /// Whether the metronome's first player can't reach the sound output,
     /// as when none is connected as the app opens; one made again can.
     var metronomeUnavailableAtFirst = false
+    /// Whether no metronome player can reach the sound output, the first
+    /// or one made again, as with none connected.
+    var metronomeUnavailable = false
     /// Whether every quiz question shows a chord box, which a day's quiz
     /// shows only now and then.
     var quizShowsChordBoxes = false
@@ -234,9 +237,7 @@ struct FixtureLibrary {
             "PRACTICEKIT_UI_TEST_REVIEWED_AS": reviewedAs.isEmpty
                 ? nil : reviewedAs.map(\.rawValue).joined(separator: ";"),
             "PRACTICEKIT_UI_TEST_MICROPHONE": microphone,
-            "PRACTICEKIT_UI_TEST_SOUND": soundUnavailable
-                ? "unavailable"
-                : metronomeUnavailableAtFirst ? "metronome-unavailable-at-first" : nil,
+            "PRACTICEKIT_UI_TEST_SOUND": sound,
             "PRACTICEKIT_UI_TEST_TUNER": tunerHearsInTune ? "in-tune" : nil,
             "PRACTICEKIT_UI_TEST_QUIZ": quiz,
             "PRACTICEKIT_UI_TEST_SCALES": scalesPassed?.rawValue,
@@ -275,6 +276,14 @@ struct FixtureLibrary {
         app.launchEnvironment["PRACTICEKIT_UI_TEST_LAUNCH"] = UUID().uuidString
         app.launch()
         return app
+    }
+
+    /// What the sound output does, if the test asks: refuses every player,
+    /// or the metronome's first, or every metronome's.
+    private var sound: String? {
+        if soundUnavailable { return "unavailable" }
+        if metronomeUnavailableAtFirst { return "metronome-unavailable-at-first" }
+        return metronomeUnavailable ? "metronome-unavailable" : nil
     }
 
     /// What the microphone does, if the test asks: refused, failing to
