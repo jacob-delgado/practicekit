@@ -95,7 +95,7 @@ final class SettingsUITests: UITestCase {
 
         // Assert: A = 440 Hz there
         let pitch = app.windows["com_apple_SwiftUI_Settings_window"].staticTexts.matching(
-            NSPredicate(format: "label == 'Tuning pitch' AND value == 'A = 440 Hz'"))
+            NSPredicate(format: "label == 'Tune to' AND value == 'A = 440 Hz'"))
         XCTAssertTrue(pitch.firstMatch.appears(within: 5))
 
         // Act: the tuner
