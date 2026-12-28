@@ -185,6 +185,9 @@ struct PlayerView: View {
             .onReceive(NotificationCenter.default.publisher(for: .songWillBeRemoved)) { note in
                 if note.object as? Song.ID == model.song.id { model.stopForRemoval() }
             }
+            .onReceive(NotificationCenter.default.publisher(for: SetupSaved.name)) { note in
+                (note.object as? SetupSaved).map(model.follow)
+            }
             .task(id: model.isPlaying) { await followPlayback() }
     }
 

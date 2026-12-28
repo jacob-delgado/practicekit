@@ -75,6 +75,12 @@ public struct PersonProblems {
         await library.attempt(problem.owned(by: owner), beginAgain: beginAgain, work)
     }
 
+    /// Tries their failed saves `problem` would stand in for again, as
+    /// ``LibraryProblems/saveHeld(before:)`` does.
+    public func saveHeld(before problem: LibraryProblems.Problem) {
+        library.saveHeld(before: problem.owned(by: owner))
+    }
+
     /// Says `problem`, whose work failed with `error` where its failure
     /// couldn't be said at once (a take saved off the main actor), for
     /// them, as ``LibraryProblems/say(_:as:failedWith:retry:)`` does. Once

@@ -33,13 +33,18 @@ extension PlayerModel {
     /// session's step holds Key for a test, the Key kept is kept to come
     /// back to. A read that fails is said, with Try Again, which reads it
     /// again; until then the song plays as it is, and a change made
-    /// meanwhile is kept over what is read, and saved. With nobody
-    /// practicing, the song plays as recorded.
+    /// meanwhile is kept over what is read, and saved. A change held so
+    /// for Try Again, by this window or one before, is saved first, so
+    /// the read holds it. With nobody practicing, the song plays as
+    /// recorded.
     func readSetup() {
         let storedGain = stems.gainToUndo
         if mix.storedGain != storedGain { mix.storedGain = storedGain }
         guard let person else { return }
         let (journal, id) = (journal, song.id)
+        let setup = SetupOf(song: id)
+        problems.owned(by: practicing).saveHeld(
+            before: .notSaved(SongSettings.whatItKeeps, ofSong: song.name, subject: setup))
         let readAgain: @MainActor () -> Void = { [weak self] in self?.readSetup() }
         let read = problems.owned(by: practicing).read(
             .notRead("\(song.name)'s \(SongSettings.whatItKeeps)"), readAgain: readAgain
@@ -177,7 +182,9 @@ extension PlayerModel {
     /// what couldn't be read would erase it. One still unread is said at
     /// once ("Couldn't save your change to Harbor Road's speed: what was
     /// saved before couldn't be read…"), kept for Try Again, which reads
-    /// it again, even once the song is left, and asked about by Quit.
+    /// it again, even once the song is left, and asked about by Quit. Once
+    /// saved, the song open in any window for the person reads it
+    /// (``SetupSaved``).
     private func save(_ settings: SongSettings, over playing: SongSettings) {
         guard let person else { return }
         let changed = settings.changes(since: playing) ?? SongSettings.whatItKeeps
@@ -195,7 +202,20 @@ extension PlayerModel {
             let kept = saved.applying(changesIn: settings, since: playing)
             try journal.setSongSettings(kept, of: id, for: person, at: .now)
             self?.saved(kept, over: settings)
+            SetupSaved(song: id, person: person.id, setup: kept).post()
         }
+    }
+
+    /// `saved`, a change held while the setup couldn't be read, was saved
+    /// by Try Again, from this window or another: the song, open for the
+    /// person since its setup was read, reads it again, keeping any change
+    /// made since its own last save over it, which it saves.
+    func follow(_ saved: SetupSaved) {
+        guard saved.song == song.id, saved.person == person?.id,
+            case .kept(let kept) = keptSetup, kept != saved.setup
+        else { return }
+        keptSetup = .notRead(playing: kept)
+        readSetup()
     }
 
     /// The setup is read and saved again, `kept`, with the change
@@ -232,4 +252,19 @@ extension PlayerModel {
 /// to stand in for one that failed.
 private struct SetupOf: Hashable {
     let song: SongID
+}
+
+/// A person's setup of a song saved by Try Again, which every window's
+/// player of it hears (``PlayerModel/follow(_:)``).
+struct SetupSaved {
+    static let name = Notification.Name("PracticeKitSongSetupSaved")
+
+    let song: SongID
+    let person: UUID
+    let setup: SongSettings
+
+    /// Tells every window.
+    func post() {
+        NotificationCenter.default.post(name: Self.name, object: self)
+    }
 }

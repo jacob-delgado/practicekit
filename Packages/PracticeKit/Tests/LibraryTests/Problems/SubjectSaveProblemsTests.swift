@@ -89,6 +89,58 @@ struct SubjectSaveProblemsTests {
                 + "your change.")
     }
 
+    /// Sam slows Song A while its setup can't be read, leaves it, opens it
+    /// again once it can be, and moves a fader: the slower speed, held for
+    /// Try Again, is saved before the setup is read, so the fader's save
+    /// keeps it rather than standing in for it.
+    @Test func aChangeHeldOverAnUnreadSetupIsSavedBeforeTheSetupIsReadAgain() {
+        // Arrange: the speed's save, which reads first, fails to read
+        let problems = LibraryProblems()
+        var canRead = false
+        var saved: [String] = []
+        problems.attempt(Self.speed) {
+            guard canRead else {
+                throw LibraryProblems.NotReadToChange(
+                    changed: "Song A's speed", readError: DiskFull())
+            }
+            saved.append("speed")
+        }
+
+        // Act: the song opens again, the setup now reads, and the fader
+        // moves
+        canRead = true
+        let mix = LibraryProblems.Problem.notSaved("mix", ofSong: "Song A", subject: Self.setup)
+        problems.saveHeld(before: mix)
+        saved.append("read")
+        problems.attempt(mix) { saved.append("mix") }
+
+        // Assert: the speed saved, then read with the rest, then the mix
+        #expect(saved == ["speed", "read", "mix"])
+        #expect(problems.message == nil)
+        #expect(!problems.wouldLoseSaves)
+    }
+
+    /// Another setup's held change, or another person's, isn't this
+    /// read's to save.
+    @Test func aChangeHeldForAnotherSubjectWaitsForTryAgain() {
+        // Arrange
+        let problems = LibraryProblems()
+        var saved: [String] = []
+        var isFull = true
+        problems.attempt(.notSaved("speed", ofSong: "Song B", subject: "Sam's setup of Song B")) {
+            if isFull { throw DiskFull() }
+            saved.append("Song B")
+        }
+
+        // Act
+        isFull = false
+        problems.saveHeld(before: Self.speed)
+
+        // Assert
+        #expect(saved.isEmpty)
+        #expect(problems.wouldLoseSaves)
+    }
+
     /// The read failed as the journal closed: the change goes with what
     /// the journal's notice says it lost, as its work holds the journal
     /// that closed.
