@@ -159,12 +159,7 @@ public enum TakeFiles {
         sampleRate: Double
     ) throws -> TakeFacts {
         let folder = folder(recordedBy: person, in: songFolder)
-        do {
-            try makeFolder(takesFolder(of: songFolder))
-        } catch LibraryProblems.TakeFolderFailure.songFolderGone {
-            throw whyGone(songFolder)
-        }
-        try makeFolder(folder)
+        try makeFolders(folder, in: songFolder)
         let file = sound(of: take.id, in: folder)
         try AudioFile.write(
             AudioSamples(channels: [take.samples], sampleRate: sampleRate), to: file, as: .flac)
@@ -177,14 +172,42 @@ public enum TakeFiles {
             pitch: take.pitch, recordedAt: recordedAt)
     }
 
-    /// Deletes the sound of the person `person`'s take `id`, before its row
-    /// goes: one whose sound can't be removed stays listed, rather than its
-    /// sound staying on the disk where no one can see it. A sound gone
-    /// already counts as deleted. Throws why it failed
+    /// Moves the sound of the person `person`'s take `id` to the Trash by
+    /// `moveToTrash`, before its row goes: one whose sound can't be moved
+    /// stays listed, rather than its sound staying on the disk where no
+    /// one can see it. Returns where it went, for Edit › Undo to put it
+    /// back (``putBack(_:as:recordedBy:in:)``); nil for a sound gone
+    /// already, which counts as deleted. Throws why it failed
     /// (``LibraryProblems/TakeFolderFailure``).
-    public static func delete(_ id: UUID, recordedBy person: UUID, in songFolder: URL) throws {
+    public static func trash(
+        _ id: UUID, recordedBy person: UUID, in songFolder: URL,
+        by moveToTrash: (URL) throws -> URL
+    ) throws -> URL? {
+        let file = sound(of: id, in: folder(recordedBy: person, in: songFolder))
         do {
-            try deleteSound(at: sound(of: id, in: folder(recordedBy: person, in: songFolder)))
+            return try moveToTrash(file)
+        } catch let error as CocoaError where error.code == .fileNoSuchFile {
+            // Gone already: only its row is left.
+            return nil
+        } catch {
+            throw failure(of: error, in: songFolder)
+        }
+    }
+
+    /// Puts the sound of the person `person`'s take `id` back from
+    /// `trashed`, where ``trash(_:recordedBy:in:by:)`` moved it, as Edit ›
+    /// Undo of its Delete, making its folders again if they went. One that
+    /// left the Trash meanwhile isn't put back: its take is listed as
+    /// missing. Throws why it failed (``LibraryProblems/TakeFolderFailure``).
+    public static func putBack(
+        _ trashed: URL, as id: UUID, recordedBy person: UUID, in songFolder: URL
+    ) throws {
+        let folder = folder(recordedBy: person, in: songFolder)
+        do {
+            try makeFolders(folder, in: songFolder)
+            try FileManager.default.moveItem(at: trashed, to: sound(of: id, in: folder))
+        } catch let error as CocoaError where error.code == .fileNoSuchFile {
+            // The Trash emptied meanwhile: nothing is left to put back.
         } catch {
             throw failure(of: error, in: songFolder)
         }
@@ -206,6 +229,18 @@ public enum TakeFiles {
     private static func whyGone(_ songFolder: URL) -> LibraryProblems.TakeFolderFailure {
         let songs = songFolder.deletingLastPathComponent().path(percentEncoded: false)
         return FileManager.default.fileExists(atPath: songs) ? .songFolderGone : .libraryGone
+    }
+
+    /// Makes the song's takes folder and the person's `folder` in it,
+    /// unless they're there. Throws `songFolderGone` or `libraryGone`
+    /// when `songFolder` is gone.
+    private static func makeFolders(_ folder: URL, in songFolder: URL) throws {
+        do {
+            try makeFolder(takesFolder(of: songFolder))
+        } catch LibraryProblems.TakeFolderFailure.songFolderGone {
+            throw whyGone(songFolder)
+        }
+        try makeFolder(folder)
     }
 
     /// Makes the folder at `url`, unless it's there, never the folder it is

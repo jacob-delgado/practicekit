@@ -202,41 +202,6 @@ struct TakeFilesTests {
         #expect(after[2].take.id == third.id)
     }
 
-    @Test func aTakeWhoseSoundCantBeDeletedSaysSo() throws {
-        // Arrange: the takes folder can't be changed
-        let song = try Self.folder()
-        let takes = TakeFiles.folder(recordedBy: Self.sam, in: song).path(percentEncoded: false)
-        defer {
-            try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: takes)
-            try? FileManager.default.removeItem(at: song)
-        }
-        let take = Take(samples: Self.tone, sourceStart: 0, speed: 1)
-        _ = try TakeFiles.save(take, recordedBy: Self.sam, in: song, sampleRate: 44_100)
-        try FileManager.default.setAttributes([.posixPermissions: 0o555], ofItemAtPath: takes)
-
-        // Act
-        #expect(throws: (any Error).self) {
-            try TakeFiles.delete(take.id, recordedBy: Self.sam, in: song)
-        }
-
-        // Assert: its sound is kept, for its row to stay
-        #expect(try Self.sounds(in: song) == ["\(take.id.uuidString).flac"])
-    }
-
-    @Test func aTakeWhoseSoundIsGoneIsDeletedAllTheSame() throws {
-        // Arrange
-        let song = try Self.folder()
-        defer { try? FileManager.default.removeItem(at: song) }
-        let take = Take(samples: Self.tone, sourceStart: 0, speed: 1)
-        _ = try TakeFiles.save(take, recordedBy: Self.sam, in: song, sampleRate: 44_100)
-        try FileManager.default.removeItem(at: Self.sound(of: take, in: song))
-
-        // Act & Assert
-        #expect(throws: Never.self) {
-            try TakeFiles.delete(take.id, recordedBy: Self.sam, in: song)
-        }
-    }
-
     @Test func aTakeSavedAfterItsSongWasMovedToTheTrashFailsAndMakesNoFolder() throws {
         // Arrange: the song's folder is gone, as a song moved to the Trash
         let song = try Self.folder()

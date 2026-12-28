@@ -2,6 +2,7 @@ import AudioEngine
 import Foundation
 import Journal
 import Library
+import PracticeVocabulary
 import Theory
 
 /// Why a take couldn't be recorded, muted or deleted, said where the
@@ -47,15 +48,22 @@ extension PlayerModel {
         loadTakes()
     }
 
-    /// Deletes the person's take `id`: its sound first, then its row, so a
-    /// take whose sound can't be removed stays listed, said with why;
-    /// one whose sound is missing goes all the same.
+    /// Deletes the person's take `id`: its recording to the Trash first,
+    /// then its row, so a take whose recording can't be moved stays
+    /// listed, said with why; one whose recording is missing goes all the
+    /// same. Edit › Undo puts it back.
     func deleteTake(_ id: UUID) {
         guard let person else { return }
         do {
-            try TakeFiles.delete(id, recordedBy: person.id, in: song.folder)
-            try journal.deleteTake(id, recordedBy: person)
+            let rows = try journal.takes(of: song.id, recordedBy: person)
+            guard let facts = rows.first(where: { $0.id == id }) else { return loadTakes() }
+            let trashed = try TakeFiles.trash(
+                id, recordedBy: person.id, in: song.folder, by: AppTrash.moveItem)
+            try forget(facts, recordedBy: person, trashedAs: trashed)
             takeProblem = nil
+            takesUndo.offer(Self.deleteTakeName) { [weak self] in
+                self?.putBack(facts, from: trashed)
+            }
         } catch let failure as LibraryProblems.TakeFolderFailure {
             takeProblem = TakeProblem(
                 said: "Couldn't delete the take. "
@@ -65,6 +73,64 @@ extension PlayerModel {
             takeProblem = TakeProblem(said: "Couldn't delete the take. Try again.")
         }
         loadTakes()
+    }
+
+    /// What Edit › Undo and Redo name a take's Delete.
+    private static let deleteTakeName = "Delete Take"
+
+    /// Deletes the row of the take `facts`, `person`'s, its recording in
+    /// the Trash at `trashed`: one the journal refuses gets its recording
+    /// back, so it stays listed and plays.
+    private func forget(_ facts: TakeFacts, recordedBy person: Person, trashedAs trashed: URL?)
+        throws
+    {
+        do {
+            try journal.deleteTake(facts.id, recordedBy: person)
+        } catch {
+            if let trashed {
+                do {
+                    try TakeFiles.putBack(
+                        trashed, as: facts.id, recordedBy: person.id, in: song.folder)
+                } catch {
+                    // Left in the Trash: the take is listed as missing,
+                    // and Finder's Put Back returns its recording.
+                }
+            }
+            throw error
+        }
+    }
+
+    /// Puts the take `facts` back, as Edit › Undo of its Delete: its row,
+    /// then its recording from the Trash at `trashed`, if it had one, so
+    /// a recording that can't come back leaves the take listed as
+    /// missing, never a recording unlisted. Redo deletes it again.
+    private func putBack(_ facts: TakeFacts, from trashed: URL?) {
+        guard let person else { return }
+        do {
+            try journal.addTake(facts, of: song.id, recordedBy: person)
+            if let trashed {
+                try TakeFiles.putBack(trashed, as: facts.id, recordedBy: person.id, in: song.folder)
+            }
+            takeProblem = nil
+            takesUndo.offer(Self.deleteTakeName) { [weak self] in self?.deleteTake(facts.id) }
+        } catch let failure as LibraryProblems.TakeFolderFailure {
+            takeProblem = TakeProblem(
+                said: "Couldn't put the take's recording back from the Trash. "
+                    + failure.whatToDo(song: song.name, then: "choose File › Put Back in Finder"),
+                folder: failure.folderToShow)
+        } catch {
+            takeProblem = TakeProblem(
+                said: "Couldn't put the take back. Its recording is in the Trash.")
+        }
+        loadTakes()
+    }
+
+    /// What Show in Finder selects for a take that can't be played: its
+    /// recording, to try in another app, or, where that's missing, the
+    /// song's folder.
+    func inFinder(_ take: TakeFiles.Unplayable) -> URL {
+        guard let person, take.reason == .unreadable else { return song.folder }
+        return TakeFiles.sound(of: take.id, recordedBy: person.id, in: song.folder)
     }
 
     /// Reads the person's takes of the song, their rows from the journal,

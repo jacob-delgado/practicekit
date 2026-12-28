@@ -55,8 +55,8 @@ struct TakeSaveFailureTests {
         }
     }
 
-    /// A take that can't be deleted names its song's takes folder, which
-    /// holds each person's.
+    /// A take whose recording can't be moved to the Trash names its
+    /// song's takes folder, which holds each person's.
     @Test func aTakeDeletedFromALockedFolderNamesTheTakesFolder() throws {
         // Arrange
         let song = try LockedSong(locking: .person(Self.sam), saving: Self.take)
@@ -64,7 +64,14 @@ struct TakeSaveFailureTests {
 
         // Act & Assert
         #expect(throws: LibraryProblems.TakeFolderFailure.notAllowed(folder: song.takes)) {
-            try TakeFiles.delete(Self.take.id, recordedBy: Self.sam, in: song.folder)
+            try TakeFiles.trash(
+                Self.take.id, recordedBy: Self.sam, in: song.folder,
+                by: { item in
+                    let bin = FileManager.default.temporaryDirectory.appending(
+                        path: "Trash-\(UUID().uuidString)")
+                    try FileManager.default.moveItem(at: item, to: bin)
+                    return bin
+                })
         }
     }
 

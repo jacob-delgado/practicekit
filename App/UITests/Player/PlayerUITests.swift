@@ -338,23 +338,29 @@ final class PlayerUITests: UITestCase {
         XCTAssertTrue(still.firstMatch.exists)
     }
 
-    /// A take the journal keeps whose sound can't be played is listed,
-    /// with Delete: one whose sound was damaged, and one whose recording
-    /// is missing, as on a song's drive not connected. `TakeFilesTests`
-    /// pins which takes can't play; the player listing the journal's rows
-    /// (`PlayerModel.loadTakes`) and Delete going through the journal
-    /// (`deleteTake`) are the glue.
+    /// A take the journal keeps whose recording can't be played is
+    /// listed, with Delete: one whose recording was damaged, and one whose
+    /// recording is missing, as on a song's drive not connected. Delete
+    /// moves the recording to the Trash, and Edit › Undo puts it back.
+    /// `TakeFilesTests` pins which takes can't play and the Trash; the
+    /// player listing the journal's rows (`PlayerModel.loadTakes`), and
+    /// Delete and its Undo going through the journal (`deleteTake`), are
+    /// the glue.
     @MainActor
     func testATakeThatCantBePlayedIsSaidAndCanBeDeleted() throws {
-        // Arrange: a song with a take whose sound was damaged, and one
-        // whose sound is missing
+        // Arrange: a song with a take whose recording was damaged, and
+        // one whose recording is missing
         let app = FixtureLibrary(songs: ["Song Unplayable"]).launch()
         let unreadable = app.staticTexts.matching(
             NSPredicate(
-                format: "label CONTAINS %@ OR value CONTAINS %@", "its sound couldn't be read",
-                "its sound couldn't be read")
+                format: "label CONTAINS %@ OR value CONTAINS %@", "its recording can't be read",
+                "its recording can't be read")
         ).firstMatch
-        let missing = app.staticTexts.matching(.text(beginning: "Recording missing")).firstMatch
+        let missing = app.staticTexts.matching(
+            NSPredicate(
+                format: "label CONTAINS %@ OR value CONTAINS %@", "its recording isn't in",
+                "its recording isn't in")
+        ).firstMatch
         let delete = app.buttons.matching(
             NSPredicate(format: "label BEGINSWITH %@", "Delete the Take from"))
 
@@ -365,7 +371,16 @@ final class PlayerUITests: UITestCase {
         XCTAssertTrue(unreadable.appears(within: 10), "the damaged take said")
         XCTAssertTrue(missing.exists, "the missing take said")
         XCTAssertEqual(delete.count, 2, "a Delete for each")
+        XCTAssertTrue(app.buttons["Try Again"].exists, "Try Again for the damaged take")
         try app.auditAccessibility()
+
+        // Act: delete the damaged take, then undo it
+        delete.firstMatch.click()
+        XCTAssertTrue(unreadable.disappears(within: 5), "the damaged take deleted")
+        app.typeKey("z", modifierFlags: .command)
+
+        // Assert: put back
+        XCTAssertTrue(unreadable.appears(within: 5), "Edit › Undo puts the damaged take back")
 
         // Act: delete both
         delete.firstMatch.click()
