@@ -103,7 +103,8 @@ struct PeopleSettingsView: View {
             case nil: "practice history, goals, setup of each song and recorded takes"
             case 0: "practice history, goals and setup of each song"
             case 1: "practice history, goals, setup of each song and one recorded take"
-            case let takes?: "practice history, goals, setup of each song and \(takes) recorded takes"
+            case let takes?:
+                "practice history, goals, setup of each song and \(takes) recorded takes"
             }
         let gone = "\(name)'s \(practice) are deleted from this Mac, and can't be brought back."
         guard asked.takes != 0 else { return gone }
