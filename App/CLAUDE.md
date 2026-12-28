@@ -564,10 +564,12 @@ The root's binding references apply; these are the decisions already made:
     where it depends on the window behind (the sidebar, a popover's own
     window, an alert's sheet, the inspector column and the bottom bar's
     display, whose text the audit failed at 7.2:1, 7.8:1, 12.5:1 and
-    10.1:1 as drawn, but not the rest of the bar, which passed), a text
-    off a whole point that the window's picture draws readably (below),
-    or anywhere on a 1x screen like CI's, where small text antialiases
-    to gray.
+    10.1:1 as drawn, but not the rest of the bar, which passed; and a
+    window's title, which AppKit draws in its title bar, the audit
+    failing Settings' "General" and "Pedals" at 5.9:1 as drawn and
+    passing the other tabs' titles alike), a text off a whole point
+    that the window's picture draws readably (below), or anywhere on a
+    1x screen like CI's, where small text antialiases to gray.
 
   **Contrast is checked on a Retina screen only**, so by the touched
   screens' suites run on a Mac before a push, and never on CI's 1x
