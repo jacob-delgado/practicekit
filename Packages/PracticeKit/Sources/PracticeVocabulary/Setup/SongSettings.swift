@@ -30,11 +30,14 @@ public struct SongSettings: Equatable, Sendable {
     /// Road's mix, speed and key setting".
     public static let whatItKeeps = "mix, speed and key setting"
 
+    /// The strip `stem` plays with: its own, or the defaults.
+    private func strip(_ stem: Stem) -> StemSettings { strips[stem] ?? StemSettings() }
+
     /// What changed since `earlier`, in plain words, as a song's part:
     /// "speed", "mix and speed". Nil when nothing did.
     public func changes(since earlier: SongSettings) -> String? {
         let changed = [
-            ("mix", strips != earlier.strips),
+            ("mix", Stem.allCases.contains { strip($0) != earlier.strip($0) }),
             ("speed", speed != earlier.speed),
             ("key setting", keyShift != earlier.keyShift),
             ("Match Your Tuner setting", correctsTuning != earlier.correctsTuning),
