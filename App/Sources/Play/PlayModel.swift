@@ -223,6 +223,7 @@ final class PlayModel {
             return
         }
         do {
+            player.inputChannel = AppSettings.inputChannel
             try player.start()
             begin()
         } catch {

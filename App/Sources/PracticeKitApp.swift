@@ -161,7 +161,7 @@ struct PracticeKitApp: App {
                 return SynthesizedInput(.aString(cents: UITestLibrary.tunerHearsInTune ? 0 : 8))
             }
         #endif
-        return LiveInput()
+        return LiveInput { AppSettings.inputChannel }
     }
 
     /// UI tests render the metronome offline: no sound device needed.

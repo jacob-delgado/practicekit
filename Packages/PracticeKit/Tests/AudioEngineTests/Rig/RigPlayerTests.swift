@@ -42,6 +42,24 @@ struct RigPlayerTests {
         #expect(looper.latencyFrames == 0)
     }
 
+    @Test(arguments: [0, 1])
+    func theMeterHearsTheInputSettingsChose(guitarIn: Int) async throws {
+        // Arrange: a two-input interface, the guitar in one input, Settings
+        // choosing it
+        let interface = try TwoInputInterface(guitarIn: guitarIn)
+        let rig = RigPlayer(engine: interface.engine)
+        rig.inputChannel = guitarIn
+        try rig.start()
+
+        // Act
+        try interface.play()
+        for _ in 0..<200 where rig.inputLevel == 0 { try await Task.sleep(for: .milliseconds(10)) }
+
+        // Assert: the guitar's level, not the silent input's
+        #expect(rig.inputLevel > 0.4)
+        rig.stop()
+    }
+
     @Test func aDeviceChangeStopsTheRigAndSaysSo() async throws {
         // Arrange: playing
         let engine = try Self.engineWithNoDevice()

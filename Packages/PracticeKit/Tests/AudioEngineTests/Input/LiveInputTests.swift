@@ -1,0 +1,44 @@
+@preconcurrency import AVFoundation
+import AudioEngine
+import Synchronization
+import Testing
+
+/// The Mac's input, as the tuner hears it, on an engine in manual
+/// rendering mode: no device is opened.
+@MainActor
+struct LiveInputTests {
+    /// The blocks the input delivered, on the tap's thread: how many, and
+    /// the loudest sample.
+    private final class Heard: Sendable {
+        private let heard = Mutex((blocks: 0, peak: Float(0)))
+
+        var blocks: Int { heard.withLock { $0.blocks } }
+        var peak: Float { heard.withLock { $0.peak } }
+
+        func add(_ samples: [Float]) {
+            heard.withLock {
+                $0.blocks += 1
+                $0.peak = max($0.peak, samples.map(abs).max() ?? 0)
+            }
+        }
+    }
+
+    @Test(arguments: [0, 1])
+    func theTunerHearsTheInputSettingsChose(guitarIn: Int) async throws {
+        // Arrange: a two-input interface, the guitar in one input, Settings
+        // choosing it
+        let interface = try TwoInputInterface(guitarIn: guitarIn)
+        let input = LiveInput(engine: interface.engine) { guitarIn }
+        let heard = Heard()
+        try input.start(receive: { samples, _ in heard.add(samples) }, deviceChanged: {})
+
+        // Act
+        try interface.play()
+        for _ in 0..<200 where heard.blocks == 0 { try await Task.sleep(for: .milliseconds(10)) }
+
+        // Assert: the guitar heard, not the silent input
+        #expect(heard.blocks > 0)
+        #expect(heard.peak > 0.4)
+        input.stop()
+    }
+}

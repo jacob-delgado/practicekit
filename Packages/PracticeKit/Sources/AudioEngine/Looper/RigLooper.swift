@@ -55,14 +55,15 @@ public final class RigLooper {
             format: format ?? AVAudioFormat(), renderBlock: shared.renderBlock())
     }
 
-    /// The node that captures the guitar as it comes in.
-    func sinkNode() -> AVAudioSinkNode {
-        AVAudioSinkNode(receiverBlock: shared.receiverBlock())
+    /// The node that captures the guitar as it comes in, on the input's
+    /// `channel` (0 for input 1).
+    func sinkNode(of channel: Int) -> AVAudioSinkNode {
+        AVAudioSinkNode(receiverBlock: shared.receiverBlock(of: channel))
     }
 
-    /// The tap that captures the guitar after the rig.
-    nonisolated func tapBlock() -> AudioTap {
-        shared.tapBlock()
+    /// The tap that captures the guitar after the rig, on `channel`.
+    nonisolated func tapBlock(of channel: Int) -> AudioTap {
+        shared.tapBlock(of: channel)
     }
 
     /// The rig's engine stopped, and the looper's clock with it; the rig
@@ -119,17 +120,35 @@ public final class RigLooper {
     /// in, through its own receiver block on the caller's thread, the block
     /// arriving at host time `hostTime`: for tests, which open no input.
     package func receiveOffline(_ samples: [Float], atHostTime hostTime: UInt64) {
+        receiveOffline([samples], heardOn: 0, atHostTime: hostTime)
+    }
+
+    /// Hands an interface's `inputs`, a buffer each as the engine gives
+    /// them, to the looper's capture of the guitar as it comes in on
+    /// input `channel` (0 for input 1), as ``receiveOffline(_:atHostTime:)``
+    /// does one.
+    package func receiveOffline(
+        _ inputs: [[Float]], heardOn channel: Int, atHostTime hostTime: UInt64
+    ) {
         var time = Self.timeStamp(hostTime)
-        let receive = shared.receiverBlock()
-        var copy = samples
-        copy.withUnsafeMutableBufferPointer { buffer in
-            var list = AudioBufferList(
-                mNumberBuffers: 1,
-                mBuffers: AudioBuffer(
-                    mNumberChannels: 1, mDataByteSize: UInt32(buffer.count * 4),
-                    mData: buffer.baseAddress))
-            _ = receive(&time, AVAudioFrameCount(buffer.count), &list)
+        let receive = shared.receiverBlock(of: channel)
+        let copies = inputs.map { input in
+            let copy = UnsafeMutableBufferPointer<Float>.allocate(capacity: input.count)
+            _ = copy.initialize(from: input)
+            return copy
         }
+        let list = AudioBufferList.allocate(maximumBuffers: inputs.count)
+        defer {
+            copies.forEach { $0.deallocate() }
+            free(list.unsafeMutablePointer)
+        }
+        for (index, copy) in copies.enumerated() {
+            list[index] = AudioBuffer(
+                mNumberChannels: 1, mDataByteSize: UInt32(copy.count * 4),
+                mData: copy.baseAddress)
+        }
+        let frames = inputs.map(\.count).min() ?? 0
+        _ = receive(&time, AVAudioFrameCount(frames), list.unsafePointer)
     }
 
     private static func timeStamp(_ hostTime: UInt64) -> AudioTimeStamp {
@@ -244,7 +263,7 @@ final class LooperShared: @unchecked Sendable {
     }
 
     /// Notes the first block's time and where it begins in the ring, then
-    /// queues the first channel.
+    /// queues the samples, `stride` apart.
     private func receive(_ samples: UnsafePointer<Float>, count: Int, stride: Int, host: UInt64) {
         if firstHost.load(ordering: .relaxed) == 0, host != 0 {
             firstSample.store(ring.writtenCount, ordering: .relaxed)
@@ -253,23 +272,21 @@ final class LooperShared: @unchecked Sendable {
         ring.write(from: samples, count: count, stride: stride)
     }
 
-    nonisolated func receiverBlock() -> AVAudioSinkNodeReceiverBlock {
+    nonisolated func receiverBlock(of channel: Int) -> AVAudioSinkNodeReceiverBlock {
         { [self] timestamp, frameCount, bufferList in
             let buffers = UnsafeMutableAudioBufferListPointer(
                 UnsafeMutablePointer(mutating: bufferList))
-            guard let first = buffers.first,
-                let data = first.mData?.assumingMemoryBound(to: Float.self)
-            else { return noErr }
-            let channels = Int(max(first.mNumberChannels, 1))
+            guard let heard = buffers.floats(ofChannel: channel) else { return noErr }
             receive(
-                data, count: Int(frameCount), stride: channels, host: timestamp.pointee.mHostTime)
+                heard.samples, count: Int(frameCount), stride: heard.stride,
+                host: timestamp.pointee.mHostTime)
             return noErr
         }
     }
 
-    func tapBlock() -> AudioTap {
+    func tapBlock(of channel: Int) -> AudioTap {
         { [self] buffer, time in
-            buffer.withFirstChannel { samples, stride, frames in
+            buffer.withChannel(channel) { samples, stride, frames in
                 samples.withUnsafeBufferPointer { pointer in
                     guard let data = pointer.baseAddress else { return }
                     receive(data, count: frames, stride: stride, host: time.hostTime)

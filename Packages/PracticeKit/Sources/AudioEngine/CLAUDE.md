@@ -30,15 +30,16 @@ applies.
   `TakeVoice`, `BandFocus`, `HeardTimeline`.
 - **The input thread**, real time too, runs each `AVAudioSinkNode`
   receiver: `TakeRecorder`'s (`Capture.take`) and the looper's dry capture
-  (`LooperShared.receiverBlock()`).
+  (`LooperShared.receiverBlock(of:)`, through
+  `UnsafeMutableAudioBufferListPointer.floats(ofChannel:)`).
 - **Tap blocks** (`installAudioTap`) are delivered off the real-time
   threads, as `@Sendable` closures (`AudioTap`) handed a read-only
-  buffer, read through `withFirstChannel`. macOS 27 hands each block
+  buffer, read through `withChannel(_:_:)`. macOS 27 hands each block
   over as a copy it allocates (`AVReadOnlyAudioPCMBuffer(copying:)`),
   so a tap is never free, though nothing drops out for it. `LiveInput`'s
   copies each block into an `Array` for the tuner, as its comment says.
-  The rig's meter (`LevelMeter.tap()`) and the looper's wet capture
-  (`LooperShared.tapBlock()`) add no allocation or lock of their own:
+  The rig's meter (`LevelMeter.tap(of:)`) and the looper's wet capture
+  (`LooperShared.tapBlock(of:)`) add no allocation or lock of their own:
   the capture feeds the render thread through a `SampleRing`. A bus
   takes one tap: a second reader of a bus already tapped (the rig's
   input has the meter, its last unit the looper's wet capture) reads
@@ -320,6 +321,14 @@ exception, which stops the app; `connectNode`, `installAudioTap`,
 replace them, run their closure before they return, on the caller's
 thread, and throw only what it throws. Never the deprecated ones.
 
+Every reader of the input hears the channel Settings chose
+(`AppSettings.inputChannel`, 0 for an interface's input 1, the last
+channel for one past it): a take (`startRecording(channel:)`), the
+tuner (`LiveInput(channel:)`, read at each start), and the rig's meter
+and looper (`RigPlayer.inputChannel`, set at each Turn Amp On, which
+connects the rig anew where it changed). A reader of the first channel
+alone hears nothing from a guitar in an interface's input 2.
+
 Each failure but the reference tone's is said where the person next
 meets it, in words the app already has, with what to do.
 Every player declares a `Failure` with the case its caller acts on
@@ -440,7 +449,10 @@ recorded, never listed, played, changed or sent for anyone else.
   (`PracticePlayer(stems:engine:)`, `MetronomePlayer(engine:)`), so a
   test stops it as a change of sound device does, and checks that what
   the last block published no longer counts in (`PracticePlayerTests`,
-  `MetronomePlayerTests`).
+  `MetronomePlayerTests`). The tuner's input does too
+  (`LiveInput(engine:channel:)`), and it and the rig's meter hear a
+  two-input interface fed offline (`TwoInputInterface`), the guitar in
+  either input (`LiveInputTests`, `RigPlayerTests`).
   A take's receiver is handed a block on a thread of the test's own, as
   the input thread would, and what it recorded is read back
   (`TakeRecorder(engine:)`, `TakeInputThreadTests`); the receiver's
@@ -469,7 +481,7 @@ recorded, never listed, played, changed or sent for anyone else.
   offline records silence from where the song plays once the take began:
   the position, or where a seek since moved it, as Play's own jump does.
   No test opens the speakers or an input (`.speakers`, `RigPlayer()`,
-  `LiveInput`); CI has none.
+  `LiveInput(channel:)`); CI has none.
 
 ## Explicit state machines
 
