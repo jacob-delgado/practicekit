@@ -156,6 +156,39 @@ final class MetronomeUITests: UITestCase {
         XCTAssertGreaterThan(accent.frame.width, window.buttons["Beat 2: normal"].frame.width)
     }
 
+    /// A metronome that couldn't reach the speakers as the app opened
+    /// offers Try Again, which makes its player anew, and then it clicks.
+    /// Under UI test the first player made is the hook's to refuse
+    /// (`metronomeUnavailableAtFirst`); the model's own making of it is
+    /// this test's to check, as the app target has no unit tests.
+    @MainActor
+    func testTryAgainBringsBackAClickThatCouldNotReachTheSpeakers() throws {
+        // Arrange
+        var library = FixtureLibrary(songs: ["Song A"])
+        library.metronomeUnavailableAtFirst = true
+        let app = library.launch()
+        XCTAssertTrue(app.windows.firstMatch.appears(within: 10))
+        app.typeKey("m", modifierFlags: [.command, .shift])
+        let window = app.windows["Metronome"]
+        let problem = window.staticTexts[
+            "The metronome could not reach your speakers or headphones. "
+                + "Check Sound settings, then try again."]
+        XCTAssertTrue(problem.appears(within: 10), "the window says the click can't be heard")
+
+        // Act
+        window.buttons["Try Again"].click()
+
+        // Assert: nothing said, the click ready
+        XCTAssertTrue(problem.disappears(within: 5), "Try Again made the click's player anew")
+        XCTAssertFalse(window.buttons["Try Again"].exists, "nothing left to try again")
+
+        // Act: start
+        app.typeKey(" ", modifierFlags: [])
+
+        // Assert
+        XCTAssertTrue(window.buttons["Stop the Click"].appears(within: 5), "the click starts")
+    }
+
     @MainActor
     func testTheMetronomePassesTheAccessibilityAudit() throws {
         // Arrange

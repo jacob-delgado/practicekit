@@ -62,9 +62,14 @@ final class MetronomeModel {
         }
     }
 
-    /// Why the metronome cannot play, if it cannot: no sound device, so it
-    /// never runs.
-    let problem: String?
+    /// Why the metronome cannot play, if it cannot: its player couldn't
+    /// reach the speakers, as with no sound device, so it never runs until
+    /// ``tryAgain()`` makes one that can.
+    var problem: String? {
+        player == nil
+            ? "The metronome could not reach your speakers or headphones. Check Sound settings, then try again."
+            : nil
+    }
     /// The speed trainer's count of clean runs in a row.
     private(set) var trainer = MetronomeTrainer()
     /// How many times someone else has been chosen, counted: a switch
@@ -75,7 +80,9 @@ final class MetronomeModel {
     /// metronome is clicking.
     var canRecordRun: Bool { isRunning && settings.trainerStepBPM > 0 }
 
-    private let player: MetronomePlayer?
+    /// The click's player; nil while none could reach the speakers.
+    private var player: MetronomePlayer?
+    @ObservationIgnored private let makePlayer: @MainActor () throws -> MetronomePlayer
     /// The player's start playing now, and what started it, which says
     /// whether a run marked in its count-in is refused (``ClickStarter``);
     /// nil before the first.
@@ -83,15 +90,36 @@ final class MetronomeModel {
     private var tapper = TapTempo()
     @ObservationIgnored private var isPreparingWords = false
 
-    init(offline: Bool = false) {
+    /// A metronome on the speakers, or rendering offline for a preview.
+    convenience init(offline: Bool = false) {
+        let output: PracticePlayer.Output = offline ? .offline : .speakers
+        self.init(makePlayer: { try MetronomePlayer(output: output) })
+    }
+
+    /// A metronome whose player `makePlayer` makes, now and at each
+    /// ``tryAgain()``.
+    init(makePlayer: @escaping @MainActor () throws -> MetronomePlayer) {
+        self.makePlayer = makePlayer
+        #if DEBUG
+            // The test's sound output refuses the first player only.
+            if UITestLibrary.metronomeUnavailableAtFirst { return }
+        #endif
+        tryAgain()
+    }
+
+    /// Makes the click's player again, when none could reach the speakers:
+    /// the problem goes once one does.
+    func tryAgain() {
+        guard player == nil else { return }
         do {
-            player = try MetronomePlayer(output: offline ? .offline : .speakers)
-            problem = nil
+            let made = try makePlayer()
+            made.settings = settings
+            player = made
         } catch {
-            player = nil
-            problem =
-                "The metronome could not reach your speakers or headphones. Check Sound settings, then try again."
+            // Still unreachable: ``problem`` goes on saying so.
+            return
         }
+        if settings.sound == .spoken { prepareSpokenCount() }
     }
 
     /// The measured delay before a click is heard, for display.
