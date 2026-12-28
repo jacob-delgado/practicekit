@@ -23,6 +23,10 @@ public final class MacInput {
             self.name = name
             self.inputCount = inputCount
         }
+
+        /// Whether it has more than one input, for the guitar's to be
+        /// chosen among them.
+        public var offersAChoice: Bool { (inputCount ?? 0) > 1 }
     }
 
     /// The latest reading.

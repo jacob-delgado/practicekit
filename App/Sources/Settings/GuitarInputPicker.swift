@@ -13,7 +13,7 @@ struct GuitarInputPicker: View {
         InputChannel.first
 
     var body: some View {
-        if macInput?.offersAChoice == true {
+        if macInput?.reading.offersAChoice == true {
             // Segments, as in Settings: a pop-up fails the audit
             // (App/CLAUDE.md, *Accessibility is enforced*).
             Picker("Guitar input", selection: $guitarInput) { GuitarInputChoices() }
@@ -45,9 +45,6 @@ extension MacInput {
     static var aTwoInputInterface: MacInput {
         MacInput(fixed: .init(name: "USB Audio Interface", inputCount: 2))
     }
-
-    /// Whether the input has more than one to choose from.
-    var offersAChoice: Bool { (reading.inputCount ?? 0) > 1 }
 }
 
 /// The inputs to choose from, as Settings and the screens beside the

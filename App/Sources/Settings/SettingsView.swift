@@ -79,7 +79,7 @@ struct GeneralSettingsView: View {
         let usedBy =
             "The tuner, the amp and your takes use it. Choose another device in "
             + "System Settings › Sound."
-        return macInput?.offersAChoice == true
+        return macInput?.reading.offersAChoice == true
             ? "The input on \(inputName) your guitar is in, or Stereo Pedal for a stereo "
                 + "pedal or modeler in both, not a guitar and a mic. \(usedBy)"
             : "\(inputName). \(usedBy)"
@@ -105,7 +105,7 @@ struct GeneralSettingsView: View {
             // for recording: a tuner that hears nothing sends a person
             // looking for their guitar's input.
             LabeledContent {
-                if macInput?.offersAChoice == true {
+                if macInput?.reading.offersAChoice == true {
                     Picker("Guitar input", selection: $guitarInput) { GuitarInputChoices() }
                         .pickerStyle(.segmented)
                         .labelsHidden()
