@@ -38,6 +38,9 @@ final class JournalHost {
     /// kept; nil without one.
     @ObservationIgnored private let folder: URL?
     @ObservationIgnored private var lock: JournalLock?
+    /// Each take's row, kept through the journal open, or waiting outside
+    /// it, as a take finished as the journal closed is, for the next.
+    @ObservationIgnored private let takeRows = TakeRows.onDisk()
     /// The parts of the app that follow who's practicing outside any
     /// window: the metronome, the pedals and the tuner, joined to each
     /// journal's people as it opens.
@@ -208,7 +211,8 @@ final class JournalHost {
         generation += 1
         let opening = generation
         journal.onClose = { [weak self] in self?.journalClosed(opening) }
-        let opened = OpenJournal(journal, on: library)
+        takeRows.opened(journal)
+        let opened = OpenJournal(journal, on: library, takeRows: takeRows)
         for part in appWideParts { opened.people.join(part) }
         tidy(journal, problems: library.problems)
         #if DEBUG

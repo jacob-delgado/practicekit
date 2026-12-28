@@ -201,7 +201,9 @@
                 try outdatePracticeHistoryIfAsked(in: opened)
             }
             library.problems.attempt(.notRead("the test's read")) { try failReadIfAsked() }
-            UITestLibrary.writeUnplayableTakes(recordedBy: opened.people.current?.id)
+            library.problems.attempt(.notSaved("the test's takes that can't be played")) {
+                try UITestLibrary.keepUnplayableTakes(in: journal, for: opened.people.current)
+            }
         }
     }
 #endif

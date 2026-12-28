@@ -19,10 +19,15 @@ struct OpenJournal {
     /// The update of the practice history of whoever practices, for every
     /// window: one update, however many windows show its pages.
     let practiceHistory: PracticeHistoryUpdate
+    /// Where each take's row is kept as its sound is saved, or waits for
+    /// the next journal: the host's, which outlives this one.
+    let takeRows: TakeRows
 
-    /// The models of `journal`, whose failures `library`'s problems say.
-    init(_ journal: Journal, on library: OpenLibrary) {
+    /// The models of `journal`, whose failures `library`'s problems say,
+    /// each take's row kept through `takeRows`.
+    init(_ journal: Journal, on library: OpenLibrary, takeRows: TakeRows) {
         self.journal = journal
+        self.takeRows = takeRows
         people = PeopleModel(
             journal: journal, removedTakes: RemovedPeoplesTakes(in: library.location),
             problems: library.problems)
@@ -49,7 +54,21 @@ struct OpenJournal {
                 try setUp(made)
                 journal = made
             }
-            return journal.map { OpenJournal($0, on: library) }
+            return journal.map { journal in
+                let takeRows = TakeRows.onDisk()
+                takeRows.opened(journal)
+                return OpenJournal(journal, on: library, takeRows: takeRows)
+            }
         }
     #endif
+}
+
+extension TakeRows {
+    /// Rows whose takes' sounds are files in the library, deleted and
+    /// looked for there.
+    static func onDisk() -> TakeRows {
+        TakeRows(
+            deleteSound: TakeFiles.deleteSound(at:),
+            soundExists: { FileManager.default.fileExists(atPath: $0.path(percentEncoded: false)) })
+    }
 }

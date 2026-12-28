@@ -301,10 +301,15 @@ final class PeopleModel {
     var everyone: Set<UUID> { Set(people.map(\.id)) }
 
     /// How many takes `person` recorded, which go with them if they're
-    /// removed: counted in every song, away from the main actor; nil when
-    /// the library couldn't be read.
-    func takesRecorded(by person: Person) async -> Int? {
-        await removedTakes.count(recordedBy: person.id)
+    /// removed: those the journal keeps, of every song; nil when it
+    /// couldn't read them.
+    func takesRecorded(by person: Person) -> Int? {
+        do {
+            return try journal.takeCount(recordedBy: person)
+        } catch {
+            // Said as takes uncounted, not as none.
+            return nil
+        }
     }
 
     /// Who's practicing and everyone among the people, whose the takes a

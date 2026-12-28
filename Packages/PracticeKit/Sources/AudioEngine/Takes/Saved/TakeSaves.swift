@@ -1,4 +1,5 @@
 import Foundation
+import PracticeVocabulary
 import os
 
 /// Takes being converted and saved off the main actor, each counted until
@@ -70,18 +71,18 @@ public enum TakeSaves {
         }
     }
 
-    /// Converts `recording` to the song's rate and saves it as the person
-    /// `person`'s, recorded at `recordedAt` (as it stopped, not as it is
-    /// written), beside the song in `folder`, counted from now until it is
-    /// written, as `id`. The task gives the name a damaged list of takes
-    /// was set aside as, if one was.
+    /// Converts `recording` to the song's rate and saves its sound as the
+    /// person `person`'s take `id`, recorded at `recordedAt` (as it
+    /// stopped, not as it is written), beside the song in `folder`, counted
+    /// from now until it is written, as `id`. The task gives the take's
+    /// row, for the journal to keep.
     public static func save(
-        _ recording: Recording, recordedBy person: UUID, at recordedAt: Date = .now,
-        in folder: URL, sampleRate: Double, as id: UUID = UUID()
-    ) -> Task<String?, any Error> {
+        _ recording: Recording, as id: UUID = UUID(), recordedBy person: UUID,
+        at recordedAt: Date = .now, in folder: URL, sampleRate: Double
+    ) -> Task<TakeFacts, any Error> {
         save(as: id, recordedBy: person) {
             try TakeFiles.save(
-                recording.take(), recordedBy: person, at: recordedAt, in: folder,
+                recording.take(id: id), recordedBy: person, at: recordedAt, in: folder,
                 sampleRate: sampleRate)
         }
     }

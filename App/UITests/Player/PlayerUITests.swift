@@ -334,28 +334,41 @@ final class PlayerUITests: UITestCase {
         XCTAssertTrue(still.firstMatch.exists)
     }
 
+    /// A take the journal keeps whose sound can't be played is listed,
+    /// with Delete: one whose sound was damaged, and one whose recording
+    /// is missing, as on a song's drive not connected. `TakeFilesTests`
+    /// pins which takes can't play; the player listing the journal's rows
+    /// (`PlayerModel.loadTakes`) and Delete going through the journal
+    /// (`deleteTake`) are the glue.
     @MainActor
     func testATakeThatCantBePlayedIsSaidAndCanBeDeleted() throws {
-        // Arrange: a song with a take whose sound was damaged
+        // Arrange: a song with a take whose sound was damaged, and one
+        // whose sound is missing
         let app = FixtureLibrary(songs: ["Song Unplayable"]).launch()
-        let said = app.staticTexts.matching(
+        let unreadable = app.staticTexts.matching(
             NSPredicate(
                 format: "label CONTAINS %@ OR value CONTAINS %@", "its sound couldn't be read",
                 "its sound couldn't be read")
         ).firstMatch
+        let missing = app.staticTexts.matching(.text(beginning: "Recording missing")).firstMatch
+        let delete = app.buttons.matching(
+            NSPredicate(format: "label BEGINSWITH %@", "Delete the Take from"))
 
         // Act: open the song
         app.outlines["Songs"].staticTexts["Song Unplayable"].click()
 
-        // Assert: said, with the way to delete it
-        XCTAssertTrue(said.appears(within: 10))
+        // Assert: both said, each with the way to delete it
+        XCTAssertTrue(unreadable.appears(within: 10), "the damaged take said")
+        XCTAssertTrue(missing.exists, "the missing take said")
+        XCTAssertEqual(delete.count, 2, "a Delete for each")
         try app.auditAccessibility()
 
-        // Act: delete it
-        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Delete the Take from"))
-            .firstMatch.click()
+        // Act: delete both
+        delete.firstMatch.click()
+        XCTAssertTrue(unreadable.disappears(within: 5), "the damaged take deleted")
+        delete.firstMatch.click()
 
         // Assert: gone
-        XCTAssertTrue(said.disappears(within: 5))
+        XCTAssertTrue(missing.disappears(within: 5), "the missing take deleted")
     }
 }

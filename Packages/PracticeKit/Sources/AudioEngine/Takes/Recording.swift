@@ -1,3 +1,5 @@
+import Foundation
+
 /// Where a take begun in a count-in answers the song: where the song
 /// comes in, and where the take is kept from.
 public struct CountedIn: Equatable, Sendable {
@@ -92,15 +94,16 @@ public struct Recording: Sendable {
     /// strum's attack, long enough not to click.
     private static let fadeSeconds = 0.010
 
-    /// The take, its sound at the song's rate: work for off the main actor,
-    /// as a long take takes a while to convert. Faded in and out where it
-    /// is cut: at the count-in's last beat or the song's first frame, and
-    /// at its end.
-    public func take() -> Take {
+    /// The take, `id`, its sound at the song's rate: work for off the main
+    /// actor, as a long take takes a while to convert. Faded in and out
+    /// where it is cut: at the count-in's last beat or the song's first
+    /// frame, and at its end. Made again with the same `id`, it is the
+    /// same take, so a save tried again replaces its own sound.
+    public func take(id: UUID = UUID()) -> Take {
         let fade = Int((songRate * Self.fadeSeconds).rounded())
         let take = Take(
             samples: Take.resampled(samples, from: sampleRate, to: songRate),
-            sourceStart: sourceStart, speed: speed, fadingInOver: fade
+            sourceStart: sourceStart, speed: speed, fadingInOver: fade, id: id
         ).starting(at: countedIn.keptFrom, fadingInOver: fade)
         return end.map { take.ending(at: $0, fadingOutOver: fade) } ?? take
     }

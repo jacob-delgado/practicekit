@@ -81,7 +81,7 @@ final class PeopleUITests: UITestCase {
     /// (`PeopleModel.remove`) is the glue. Along the way, moving the song
     /// to the Trash says Alex's take goes too, as someone else's, and
     /// Remove counts it (`PeopleModel.takesRecorded(by:)`; the count is
-    /// RemovedPeoplesTakesTests'), and Song A, open for the first person,
+    /// TakeRecordTests'), and Song A, open for the first person,
     /// says others' takes show to them (`PlayerModel.loadTakes()`). Remove's
     /// steps to keep Alex's takes are followed as far as the report sheet
     /// offering them, so its words stay the app's names and order; Alex,

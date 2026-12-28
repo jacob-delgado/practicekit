@@ -413,7 +413,7 @@ private struct TakesList: View {
                 "Takes others recorded show when they're practicing, or in a report they share "
                     + "with their recordings.")
         }
-        if !model.takes.isEmpty || !model.unreadableTakes.isEmpty {
+        if !model.takes.isEmpty || !model.unplayableTakes.isEmpty {
             VStack(alignment: .leading, spacing: 6) {
                 ForEach(Array(model.takes.enumerated()), id: \.element.take.id) { index, kept in
                     HStack {
@@ -429,8 +429,8 @@ private struct TakesList: View {
                         .buttonStyle(.borderless)
                     }
                 }
-                ForEach(model.unreadableTakes, id: \.id) { listed in
-                    UnreadableTakeRow(listed: listed) { model.deleteTake(listed.id) }
+                ForEach(model.unplayableTakes) { take in
+                    UnplayableTakeRow(take: take) { model.deleteTake(take.id) }
                 }
             }
             .accessibilityElement(children: .contain)
@@ -439,20 +439,28 @@ private struct TakesList: View {
     }
 }
 
-/// A take whose sound couldn't be read: said, with the way to delete it.
-private struct UnreadableTakeRow: View {
-    let listed: TakeFiles.Listed
+/// A take whose sound can't be played, missing or unreadable: said, with
+/// the way to delete it.
+private struct UnplayableTakeRow: View {
+    let take: TakeFiles.Unplayable
     let delete: () -> Void
 
     private var recorded: String {
-        listed.recordedAt.formatted(date: .abbreviated, time: .shortened)
+        take.recordedAt.formatted(date: .abbreviated, time: .shortened)
+    }
+
+    private var said: String {
+        switch take.reason {
+        case .missing:
+            "Recording missing: the take from \(recorded) isn't in the song's folder."
+        case .unreadable:
+            "The take from \(recorded) can't be played: its sound couldn't be read."
+        }
     }
 
     var body: some View {
         HStack {
-            Label(
-                "The take from \(recorded) can't be played: its sound couldn't be read.",
-                systemImage: "exclamationmark.triangle")
+            Label(said, systemImage: "exclamationmark.triangle")
             Button("Delete the Take from \(recorded)", systemImage: "trash", action: delete)
                 .labelStyle(.iconOnly)
                 .buttonStyle(.borderless)
@@ -606,6 +614,18 @@ private struct FollowsPitchOfA: ViewModifier {
 #Preview("Takes: others recorded some too") {
     let model = PlayerModel.preview()
     model.othersRecorded = true
+    return TakesList(model: model)
+        .frame(width: 720)
+        .padding()
+}
+
+#Preview("Takes: one missing, one that can't be read") {
+    let model = PlayerModel.preview()
+    let monday = Date(timeIntervalSince1970: 1_796_040_000)
+    model.unplayableTakes = [
+        TakeFiles.Unplayable(id: UUID(), recordedAt: monday, reason: .missing),
+        TakeFiles.Unplayable(id: UUID(), recordedAt: monday + 600, reason: .unreadable),
+    ]
     return TakesList(model: model)
         .frame(width: 720)
         .padding()

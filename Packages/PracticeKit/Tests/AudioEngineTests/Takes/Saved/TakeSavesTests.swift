@@ -26,7 +26,7 @@ struct TakeSavesTests {
     }
 
     /// A take being saved is waited for, as Quit waits: once every take
-    /// is saved, the song lists it.
+    /// is saved, its sound is beside the song, and its row given.
     @Test func aTakeBeingSavedIsWaitedForUntilItIsWritten() async throws {
         // Arrange
         let song = FileManager.default.temporaryDirectory.appending(
@@ -34,17 +34,20 @@ struct TakeSavesTests {
         try FileManager.default.createDirectory(at: song, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: song) }
         let recording = try Self.recording()
-        let sam = UUID()
+        let (sam, take) = (UUID(), UUID())
 
         // Act
-        let saving = TakeSaves.save(recording, recordedBy: sam, in: song, sampleRate: 44_100)
+        let saving = TakeSaves.save(
+            recording, as: take, recordedBy: sam, in: song, sampleRate: 44_100)
         let stillSaving = await TakeSaves.stillSaving()
-        let listedOnceSaved = TakeFiles.list(recordedBy: sam, in: song).count
+        let soundOnceSaved = FileManager.default.fileExists(
+            atPath: TakeFiles.sound(of: take, recordedBy: sam, in: song).path(percentEncoded: false)
+        )
 
         // Assert: written by the time the wait ends, not only by the task's
         #expect(stillSaving.isEmpty)
-        #expect(listedOnceSaved == 1)
-        #expect(try await saving.value == nil)
+        #expect(soundOnceSaved)
+        #expect(try await saving.value.id == take)
     }
 
     /// A save that hangs, as on a drive that stopped answering, holds
@@ -155,12 +158,12 @@ struct TakeSavesTests {
         try await removed.delete(sam, titles: [:], waitingAtMost: .milliseconds(100))
         letGo.yield()
         _ = try await holding.value
-        let landedAfter = TakeFiles.list(recordedBy: sam.id, in: song).count
+        let landedAfter = TakeFiles.count(in: song, practicing: sam.id, among: [sam.id]).yours
         try await removed.delete(sam, titles: [:])
 
         // Assert
         #expect(landedAfter == 1)
-        #expect(TakeFiles.list(recordedBy: sam.id, in: song).isEmpty)
+        #expect(TakeFiles.count(in: song, practicing: sam.id, among: [sam.id]).all == 0)
     }
 
     /// Someone else's save, held up on a slow drive, neither holds up the

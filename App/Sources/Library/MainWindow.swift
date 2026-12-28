@@ -44,6 +44,8 @@ struct MainWindow: View {
     @AppStorage(AppSettings.guitarInput, store: AppSettings.store) private var guitarInput =
         InputChannel.first
     private let journal: Journal
+    /// Where each take's row is kept as its sound is saved.
+    private let takeRows: TakeRows
     private let problems: LibraryProblems
     @FocusedValue(\.player) private var player
 
@@ -72,6 +74,7 @@ struct MainWindow: View {
             )
         )
         journal = opened.journal
+        takeRows = opened.takeRows
         _rename = State(initialValue: SongRename(journal: opened.journal))
         tempoCorrector = opened.tempoCorrector
         people = opened.people
@@ -520,7 +523,7 @@ extension MainWindow {
             SessionView(
                 model: session, problems: problems, person: models.personal.person,
                 practicing: models.personal.practicing,
-                people: { [people] in people.everyone }, songs: library.songs,
+                takeRows: takeRows, songs: library.songs,
                 trashed: library.trashed, importAgain: imports.chooseFile(of:),
                 putBack: { removal.putBack($0) })
         } else {
@@ -563,7 +566,7 @@ extension MainWindow {
                 SongPlayer(
                     song: song, stems: stems, journal: journal, problems: problems,
                     person: models.personal.person, practicing: models.personal.practicing,
-                    people: { [people] in people.everyone },
+                    takeRows: takeRows,
                     guitarOff: models.personal.playingAlong == song.id,
                     importAgain: imports.chooseFile(of:),
                     // A song it couldn't open takes no runs, on any screen.
