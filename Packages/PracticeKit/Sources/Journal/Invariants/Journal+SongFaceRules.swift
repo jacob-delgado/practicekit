@@ -1,4 +1,5 @@
 import Foundation
+import PracticeVocabulary
 import SwiftData
 import Theory
 
@@ -12,7 +13,11 @@ extension Journal {
             .face("state", of: SongRecord.self, stateBroken),
             .face("cameIntoCanPlayAt", of: SongProgress.self, canPlayDateBroken),
             .face("reviews", of: SongProgress.self, reviewFactsBroken),
+            .face("bar", of: SongRecord.self, barBroken),
             .face("tab", of: SongSetup.self, tabPartBroken),
+            .face("speed", of: SongSetup.self, setupSpeedBroken),
+            .face("key", of: SongSetup.self, setupKeyBroken),
+            .face("volume", of: StemStrip.self, stripVolumeBroken),
             .face("place", of: TakeRecord.self, takePlaceBroken),
             lyricsRemovedRule,
             chordsRule,
@@ -121,6 +126,33 @@ extension Journal {
             #Predicate { ($0.tabID == nil) != ($0.tabPart == nil) },
             #Predicate { ($0.tabPart ?? 0) < 0 },
         ]
+    }
+
+    /// A bar holds a beat at least, and its accent falls on a click
+    /// played, the first or after.
+    private static var barBroken: [Predicate<SongRecord>] {
+        [#Predicate { $0.beatsPerBar < 1 }, #Predicate { $0.accentOffset < 0 }]
+    }
+
+    /// A person's speed for a song is one the slider offers.
+    private static var setupSpeedBroken: [Predicate<SongSetup>] {
+        let (slowest, fastest) = (
+            SongSettings.speedRange.lowerBound, SongSettings.speedRange.upperBound
+        )
+        return [#Predicate { $0.speed < slowest || $0.speed > fastest }]
+    }
+
+    /// A person's key for a song is one Key offers: an octave either way
+    /// at most.
+    private static var setupKeyBroken: [Predicate<SongSetup>] {
+        let lowest = KeyShift.playable.lowerBound.semitones
+        let highest = KeyShift.playable.upperBound.semitones
+        return [#Predicate { $0.keyShiftSemitones < lowest || $0.keyShiftSemitones > highest }]
+    }
+
+    /// A fader's volume is a gain from silent up.
+    private static var stripVolumeBroken: [Predicate<StemStrip>] {
+        [#Predicate { $0.volume < 0 }]
     }
 
     /// A take starts within the song's tracks, and was recorded with the

@@ -73,8 +73,8 @@ final class SongRecord {
     var tabID: UUID?
     var tabStartSeconds: Double?
     var tabBeatsPerQuarter: Double?
-    /// The song's bar: beats in it, and how many clicks after the first
-    /// played the accent falls.
+    /// The song's bar: beats in it, at least 1, and how many clicks
+    /// after the first played the accent falls, from 0.
     var beatsPerBar = 4
     var accentOffset = 0
     /// Its sections, retired ones too.
@@ -240,10 +240,19 @@ final class SongRecord {
         (scale?.home.value, scale?.mode.rawValue)
     }
 
-    /// The song's bar, as its click counts it.
+    /// The song's bar, as its click counts it: one a click can play, as
+    /// the player's reads it. A bar of no beats is four accented on the
+    /// first, and an accent before the first click is on it; one moved
+    /// past a shorter bar stays, for the longer bar to get it back.
     var bar: SongBar {
         get { SongBar(beats: beatsPerBar, accentOffset: accentOffset) }
-        set { (beatsPerBar, accentOffset) = (newValue.beats, newValue.accentOffset) }
+        set {
+            guard newValue.beats >= 1 else {
+                (beatsPerBar, accentOffset) = (SongBar().beats, SongBar().accentOffset)
+                return
+            }
+            (beatsPerBar, accentOffset) = (newValue.beats, max(newValue.accentOffset, 0))
+        }
     }
 
     /// The song's facts, as a value.

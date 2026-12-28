@@ -16,10 +16,12 @@ final class SongSetup {
     var person: Person
     /// The song, one way.
     var song: SongRecord
-    /// The playback speed; 1 is as recorded.
+    /// The playback speed; 1 is as recorded. Kept within the slider's
+    /// range (``SongSettings/speedRange``).
     var speed = 1.0
     /// How far the song is moved from its recorded key, in semitones, up
-    /// when positive.
+    /// when positive: an octave either way at most, as Key moves it
+    /// (``KeyShift/playable``).
     var keyShiftSemitones = 0
     /// Whether the recording's tuning is corrected to A440.
     var correctsTuning = true
@@ -79,14 +81,30 @@ final class SongSetup {
     }
 
     /// Keeps `settings` but for its strips, which ``StemStrip`` rows
-    /// hold, as changed at `date`.
+    /// hold, as changed at `date`: the speed and the key within what the
+    /// player offers.
     func keepColumns(of settings: SongSettings, at date: Date) {
-        speed = settings.speed
-        keyShiftSemitones = settings.keyShift.semitones
+        speed = Self.playable(settings.speed)
+        keyShiftSemitones = Self.playable(settings.keyShift).semitones
         correctsTuning = settings.correctsTuning
         isClickOn = settings.click.isOn
         clickLevel = Double(settings.click.level)
         settingsChangedAt = date
+    }
+}
+
+extension SongSetup {
+    /// `speed` within the slider's range, as practice.json's reader kept
+    /// it; as recorded, 1, for what is no number.
+    fileprivate static func playable(_ speed: Double) -> Double {
+        guard speed.isFinite else { return 1 }
+        let range = SongSettings.speedRange
+        return min(max(speed, range.lowerBound), range.upperBound)
+    }
+
+    /// `shift` within what Key offers.
+    fileprivate static func playable(_ shift: KeyShift) -> KeyShift {
+        min(max(shift, KeyShift.playable.lowerBound), KeyShift.playable.upperBound)
     }
 }
 
@@ -100,6 +118,7 @@ final class StemStrip {
     /// The stem, as a ``Stem`` raw value.
     var stemValue = Stem.other.rawValue
     /// Linear gain, 0 (silent) to 1 (as separated); above 1 boosts.
+    /// Never below 0.
     var volume = 1.0
     var isMuted = false
     var isSoloed = false
@@ -128,10 +147,19 @@ final class StemStrip {
             return settings
         }
         set {
-            volume = Double(newValue.volume)
+            volume = Self.gain(newValue.volume)
             isMuted = newValue.isMuted
             isSoloed = newValue.isSoloed
             placementValue = newValue.placement.rawValue
         }
+    }
+}
+
+extension StemStrip {
+    /// `volume` as a gain from silent, 0, up; as separated, 1, for what is
+    /// no number.
+    fileprivate static func gain(_ volume: Float) -> Double {
+        guard volume.isFinite else { return 1 }
+        return Double(max(volume, 0))
     }
 }
