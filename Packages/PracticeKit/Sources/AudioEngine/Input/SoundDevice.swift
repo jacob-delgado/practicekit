@@ -45,8 +45,11 @@ package struct SoundDevice {
         var size: UInt32 = 0
         guard AudioObjectGetPropertyDataSize(id, &address, 0, nil, &size) == noErr, size > 0
         else { return nil }
+        // A device with no input streams answers a list shorter than one
+        // `AudioBufferList`; bound as one below, the memory must hold it.
         let streams = UnsafeMutableRawPointer.allocate(
-            byteCount: Int(size), alignment: MemoryLayout<AudioBufferList>.alignment)
+            byteCount: max(Int(size), MemoryLayout<AudioBufferList>.size),
+            alignment: MemoryLayout<AudioBufferList>.alignment)
         defer { streams.deallocate() }
         guard AudioObjectGetPropertyData(id, &address, 0, nil, &size, streams) == noErr
         else { return nil }
