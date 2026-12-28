@@ -149,9 +149,11 @@ final class ScaleReviewUITests: UITestCase {
     /// memory is free play (`SessionModel.coachStage` reading
     /// `ScaleModel.coachAwaits`), whose rule
     /// `CoachStageTests.aScalePlayedFreelyAfterItsRunFromMemoryTakesNoRuns`
-    /// pins: no marks, no count in the bar, and Return takes no run; and
-    /// that the coach offers Feeling Tense alone from the run from memory
-    /// on (`CoachStageTests.helpIsOfferedForWhatThereIsToHelpWith`).
+    /// pins: no marks, no count in the bar, and Return takes no run; that
+    /// its line, on the session's last step, ends with Finish
+    /// (`CoachView.freePlayLine`); and that the coach offers Feeling Tense
+    /// alone from the run from memory on
+    /// (`CoachStageTests.helpIsOfferedForWhatThereIsToHelpWith`).
     @MainActor
     func testWithEveryScalePassedTheStepOffersOneToReview() throws {
         // Arrange: every scale on the path passed, and a minute of ten
@@ -199,6 +201,10 @@ final class ScaleReviewUITests: UITestCase {
         let freePlay = Self.text(containing: "No runs to mark.", in: app)
         let barCount = ColdRunUITests.barStep(saying: "in a row", in: app)
         XCTAssertTrue(freePlay.appears(within: 5), "the coach's free play")
+        // Its one step is the last, so the line ends with Finish, not a
+        // dimmed Next Step (its "Finish and Save" has no-break spaces)
+        XCTAssertTrue(
+            Self.text(containing: "finish with Finish", in: app).exists, "the last step's way on")
         XCTAssertFalse(app.buttons["Clean"].exists, "no marks")
         XCTAssertFalse(barCount.exists, "no count in the bar")
         XCTAssertTrue(
