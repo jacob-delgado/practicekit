@@ -65,22 +65,20 @@ struct GeneralSettingsView: View {
     @AppStorage(AppSettings.opensOnTuner, store: AppSettings.store) private var opensOnTuner = true
     @AppStorage(AppSettings.guitarInput, store: AppSettings.store) private var guitarInput =
         InputChannel.first
-    /// The sound input chosen in System Settings, its name and how many
-    /// inputs it has, read as the pane opens: from the Mac, or a preview's.
-    var readInput: @MainActor () -> (name: String?, count: Int?) = {
-        (LiveInput.chosenName, GuitarInputPicker.countInputs())
-    }
-    @State private var inputName: String?
-    @State private var inputCount: Int?
+    /// The sound input chosen in System Settings, read again as it
+    /// changes; a preview without one shows none.
+    @Environment(ChosenInput.self) private var chosenInput: ChosenInput?
 
     /// The input the guitar is plugged into, what hears it, and where
     /// another device is chosen.
     private var guitarInputLine: String {
-        guard let inputName else { return "No sound input is chosen in System Settings › Sound." }
+        guard let inputName = chosenInput?.reading.name else {
+            return "No sound input is chosen in System Settings › Sound."
+        }
         let heardBy =
             "The tuner, the amp with its meter and looper, and your takes hear it. "
             + "Choose another device in System Settings › Sound."
-        return (inputCount ?? 0) > 1
+        return chosenInput?.offersAChoice == true
             ? "The input on \(inputName) your guitar is plugged into, or Stereo 1 & 2 for a "
                 + "stereo pedal in both. \(heardBy)"
             : "\(inputName). \(heardBy)"
@@ -106,14 +104,14 @@ struct GeneralSettingsView: View {
             // for recording: a tuner that hears nothing sends a person
             // looking for their guitar's input.
             LabeledContent {
-                if (inputCount ?? 0) > 1 {
+                if let chosenInput, chosenInput.offersAChoice {
                     Picker("Guitar input", selection: $guitarInput) { GuitarInputChoices() }
                         .pickerStyle(.segmented)
                         .labelsHidden()
                         .fixedSize()
                         .help(
-                            "The input on \(inputName ?? "your device") your guitar is plugged into"
-                        )
+                            "The input on \(chosenInput.reading.name ?? "your device") your "
+                                + "guitar is plugged into")
                 }
             } label: {
                 Text("Guitar input")
@@ -121,7 +119,6 @@ struct GeneralSettingsView: View {
                 // fails the contrast audit (App/CLAUDE.md).
                 Text(guitarInputLine).font(.body).foregroundStyle(.primary)
             }
-            .task { (inputName, inputCount) = readInput() }
             Toggle("Chime when a step's time is up", isOn: $playsStepChime)
                 .accessibilityLabel("Chime when a step's time is up")
             Toggle(isOn: $plansBreaks) {
@@ -163,6 +160,7 @@ private func settingsPreview() -> some View {
         trash: .preview, problems: library.problems, pedals: PedalsModel.preview(ControllerMap()),
         updates: AppUpdates(enabled: false)
     )
+    .environment(ChosenInput(fixed: .init(name: "MacBook Pro Microphone", inputCount: 1)))
 }
 
 #Preview("General") {
@@ -182,8 +180,8 @@ private func settingsPreview() -> some View {
         people: PeopleModel(
             journal: library.journal, removedTakes: PreviewLibrary.removedTakes,
             problems: library.problems, defaults: .previews),
-        readInput: { ("USB Audio Interface", 2) }
     )
     .formStyle(.grouped)
     .frame(width: 560, height: 560)
+    .environment(ChosenInput.aTwoInputInterface)
 }

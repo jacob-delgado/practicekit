@@ -13,10 +13,6 @@ import Tuner
 struct TunerView: View {
     @Bindable var model: TunerModel
     var ownTuner: (() -> Void)?
-    /// Reads how many inputs the sound input has, as the tuner shows; a
-    /// preview gives its own.
-    var countInputs: @MainActor () -> Int? = GuitarInputPicker.countInputs
-    @State private var inputCount: Int?
 
     var body: some View {
         VStack(spacing: 20) {
@@ -45,7 +41,6 @@ struct TunerView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .onAppear { model.open() }
         .onDisappear { model.close() }
-        .task { inputCount = countInputs() }
     }
 
     /// The note to tune to and, under it, the string: tuning a string, its
@@ -72,7 +67,7 @@ struct TunerView: View {
     /// the pitch of A, where it isn't 440 Hz.
     @ViewBuilder private var tunesTo: some View {
         TuningChooser(tuning: $model.tuning)
-        GuitarInputPicker(inputCount: inputCount)
+        GuitarInputPicker()
         if !model.pitchOfA.isStandard {
             Text("Tuning to A = \(model.pitchOfA.shownHertz) Hz, as set in Settings › Advanced")
         }
@@ -340,10 +335,9 @@ private struct Needle: View {
 }
 
 #Preview("A two-input interface, its input to choose, at 442 Hz") {
-    TunerView(
-        model: .preview(.aString(cents: 8), pitch: PitchOfA(hertz: 442)), countInputs: { 2 }
-    )
-    .frame(width: 560, height: 480)
+    TunerView(model: .preview(.aString(cents: 8), pitch: PitchOfA(hertz: 442)))
+        .frame(width: 560, height: 480)
+        .environment(ChosenInput.aTwoInputInterface)
 }
 
 #Preview("C♯ standard, the low string chosen, still at E") {

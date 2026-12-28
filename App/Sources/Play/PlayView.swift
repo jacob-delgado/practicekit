@@ -23,10 +23,6 @@ struct PlayView: View {
     @AppStorage("rigControlsAsSliders", store: AppSettings.store) private var asSlider = false
     @Environment(PedalsModel.self) private var pedals: PedalsModel?
     @State private var showsPedals = false
-    /// Reads how many inputs the sound input has, as Play shows; a
-    /// preview gives its own.
-    var countInputs: @MainActor () -> Int? = GuitarInputPicker.countInputs
-    @State private var inputCount: Int?
 
     var body: some View {
         ScrollViewReader { page in
@@ -40,7 +36,6 @@ struct PlayView: View {
         // The rig keeps sounding when Play is left, so a song or a session
         // can be played through it; the bar shows it, with Stop.
         .onAppear { if !model.isPlaying { model.load(for: person) } }
-        .task { inputCount = countInputs() }
     }
 
     /// The page's top, its title, which the page scrolls back to.
@@ -156,7 +151,7 @@ struct PlayView: View {
                 .pickerStyle(.radioGroup)
                 .horizontalRadioGroupLayout()
                 .fixedSize()
-                GuitarInputPicker(inputCount: inputCount)
+                GuitarInputPicker()
             }
         }
     }
@@ -283,10 +278,10 @@ private struct PedalsSheet: View {
 
 /// Play for a preview, `width` wide (472, the page at the smallest
 /// window): the rig silent and off any input, in `state`, with `setUp`
-/// done.
+/// done, its sound input `input`'s, or with none, none.
 @MainActor
 private func playPreview(
-    width: CGFloat = 960, state: PlayModel.State = .stopped, inputs: Int? = nil,
+    width: CGFloat = 960, state: PlayModel.State = .stopped, input: ChosenInput? = nil,
     setUp: (PlayModel) -> Void = { _ in }
 ) -> some View {
     let library = PreviewLibrary.practiced()
@@ -297,9 +292,10 @@ private func playPreview(
         model: play, along: PlayAlongModel(offline: true),
         looper: LooperModel(play: play, offline: true), person: library.person,
         songs: PreviewLibrary.playableSongs, playSong: { _ in }, importSongs: {},
-        startSession: {}, countInputs: { inputs }
+        startSession: {}
     )
     .frame(width: width, height: 760)
+    .environment(input)
 }
 
 #Preview("Rig A, stopped") {
@@ -318,11 +314,11 @@ private func playPreview(
 }
 
 #Preview("A two-input interface, its input to choose") {
-    playPreview(inputs: 2)
+    playPreview(input: .aTwoInputInterface)
 }
 
 #Preview("A two-input interface, the narrowest window") {
-    playPreview(width: 472, inputs: 2)
+    playPreview(width: 472, input: .aTwoInputInterface)
 }
 
 #Preview("My pedal's sound") {

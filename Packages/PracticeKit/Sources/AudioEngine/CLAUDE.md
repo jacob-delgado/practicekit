@@ -96,7 +96,10 @@ applies.
   `DefaultInputObserver` listens to Core Audio for the Mac's default
   input changing (`kAudioHardwarePropertyDefaultInputDevice`), on a
   thread of Core Audio's, and sends it on the same way, for `LiveInput`
-  to tell while its engine isn't running. An output-only engine stops
+  to tell while its engine isn't running, and for `ChosenInput`, the
+  app's one reading of the input's name and inputs, to read them again,
+  so a Tuner or Play open offers an interface's inputs as it is
+  plugged in (`ChosenInputTests`). An output-only engine stops
   the same way, but only these two listen: the song's, the metronome's,
   the backing loop's and the reference tone's hear no change, so one
   that plays on says it plays while nothing is heard (#532). A new
