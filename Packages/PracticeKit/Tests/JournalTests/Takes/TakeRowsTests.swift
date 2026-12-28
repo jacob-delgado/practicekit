@@ -1,0 +1,240 @@
+import Foundation
+import Journal
+import PracticeVocabulary
+import Testing
+
+/// The song "Song A" names in these tests.
+private let songA = SongID()
+
+/// Each take's row, written as its sound is saved: kept, waiting for a
+/// journal to open, or refused, its sound deleted only for someone
+/// removed.
+@MainActor
+struct TakeRowsTests {
+    /// The sounds the rows look for and delete, by their file.
+    @MainActor
+    private final class Sounds {
+        var present: Set<URL> = []
+        var deleted: [URL] = []
+
+        func rows() -> TakeRows {
+            TakeRows(
+                deleteSound: { [unowned self] in
+                    deleted.append($0)
+                    present.remove($0)
+                },
+                soundExists: { [unowned self] in present.contains($0) })
+        }
+    }
+
+    /// A save that fails, as on a full disk, while `isFull`.
+    private final class Disk {
+        var isFull = false
+        struct Full: Error {}
+    }
+
+    /// `person`'s take of Song A, its sound in `sounds`.
+    private static func take(of person: Person, in sounds: Sounds) -> SavedTake {
+        let facts = TakeFacts(sourceStartStemFrame: 44_100, speed: 0.75, recordedAt: .now)
+        let sound = URL(filePath: "/Users/sam/Music/PracticeKit/Songs/A/takes/\(facts.id).flac")
+        sounds.present.insert(sound)
+        return SavedTake(person: person.id, song: songA, facts: facts, sound: sound)
+    }
+
+    @Test func aTakeSavedWithTheJournalOpenIsKept() throws {
+        // Arrange
+        let journal = try Journal.inMemory(knowing: songA)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let sounds = Sounds()
+        let rows = sounds.rows()
+        rows.opened(journal)
+        let take = Self.take(of: sam, in: sounds)
+
+        // Act
+        let outcome = rows.save(take)
+
+        // Assert
+        #expect(outcome == .kept)
+        #expect(try journal.takes(of: songA, recordedBy: sam) == [take.facts])
+        #expect(rows.waiting.isEmpty)
+    }
+
+    /// A take saved as the journal closed, its save failing, waits and is
+    /// kept by the journal opened afresh: a take recorded in one window
+    /// while another's save failed gets its row after Try Again.
+    @Test func aTakeWhoseSaveFailedIsKeptByTheJournalOpenedAfresh() throws {
+        // Arrange: Sam's journal, then a disk that fills
+        let folder = try TemporaryFolder()
+        let disk = Disk()
+        let closing = try Journal(storage: .folder(folder.journal)) {
+            if disk.isFull { throw Disk.Full() }
+        }
+        try closing.know(songA)
+        let sam = try closing.addPerson(named: "Sam", role: .student)
+        let sounds = Sounds()
+        let rows = sounds.rows()
+        rows.opened(closing)
+        let take = Self.take(of: sam, in: sounds)
+        disk.isFull = true
+
+        // Act: saved as the journal closes
+        let outcome = rows.save(take)
+
+        // Assert: waiting
+        #expect(outcome == .waiting)
+        #expect(rows.waiting == [take])
+
+        // Act: Try Again opens the journal afresh, room made
+        let reopened = try Journal(storage: .folder(folder.journal))
+        rows.opened(reopened)
+        rows.writeWaiting()
+
+        // Assert: kept there
+        let samAgain = try #require(try reopened.people().first)
+        #expect(try reopened.takes(of: songA, recordedBy: samAgain) == [take.facts])
+        #expect(rows.waiting.isEmpty)
+        #expect(sounds.deleted.isEmpty)
+    }
+
+    @Test func aTakeSavedBeforeAnyJournalOpensWaitsForOne() throws {
+        // Arrange
+        let journal = try Journal.inMemory(knowing: songA)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let sounds = Sounds()
+        let rows = sounds.rows()
+        let take = Self.take(of: sam, in: sounds)
+
+        // Act
+        let outcome = rows.save(take)
+        rows.opened(journal)
+        rows.writeWaiting()
+
+        // Assert
+        #expect(outcome == .waiting)
+        #expect(try journal.takes(of: songA, recordedBy: sam) == [take.facts])
+    }
+
+    @Test func aTakeOfSomeoneBeingRemovedIsRefusedAndItsSoundDeleted() throws {
+        // Arrange: Sam's removal begun as the take was saved
+        let journal = try Journal.inMemory(knowing: songA)
+        _ = try journal.addPerson(named: "Alex", role: .student)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let sounds = Sounds()
+        let rows = sounds.rows()
+        rows.opened(journal)
+        let take = Self.take(of: sam, in: sounds)
+        try journal.beginRemoving(sam)
+
+        // Act
+        let outcome = rows.save(take)
+
+        // Assert
+        #expect(outcome == .recorderRemoved)
+        #expect(sounds.deleted == [take.sound])
+        #expect(try journal.takeCount(recordedBy: sam) == 0)
+    }
+
+    /// A take waiting as its recorder was removed is refused once the
+    /// journal opens, and its sound deleted.
+    @Test func aWaitingTakeOfSomeoneRemovedSinceIsRefusedAndItsSoundDeleted() throws {
+        // Arrange
+        let journal = try Journal.inMemory(knowing: songA)
+        _ = try journal.addPerson(named: "Alex", role: .student)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let sounds = Sounds()
+        let rows = sounds.rows()
+        let take = Self.take(of: sam, in: sounds)
+        _ = rows.save(take)
+        try journal.beginRemoving(sam)
+
+        // Act
+        rows.opened(journal)
+        rows.writeWaiting()
+
+        // Assert
+        #expect(rows.waiting.isEmpty)
+        #expect(sounds.deleted == [take.sound])
+    }
+
+    @Test func aTakeOfASongGoneToTheTrashIsRefusedItsSoundKept() throws {
+        // Arrange
+        let journal = try Journal.inMemory(knowing: songA)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let sounds = Sounds()
+        let rows = sounds.rows()
+        rows.opened(journal)
+        let take = Self.take(of: sam, in: sounds)
+        try journal.moveToTrash(songA, to: URL(filePath: "/Users/sam/.Trash/A"))
+
+        // Act
+        let outcome = rows.save(take)
+
+        // Assert
+        #expect(outcome == .songGone)
+        #expect(sounds.deleted.isEmpty)
+        #expect(rows.waiting.isEmpty)
+    }
+
+    /// The journal opened afresh doesn't know whoever recorded a take
+    /// waiting, as a library chosen meanwhile keeps a journal of its own:
+    /// the take is let go, and its sound stays.
+    @Test func aWaitingTakeOfSomeoneTheJournalDoesntKnowIsLetGoItsSoundKept() throws {
+        // Arrange
+        let recordedUnder = try Journal.inMemory(knowing: songA)
+        let sam = try recordedUnder.addPerson(named: "Sam", role: .student)
+        let opened = try Journal.inMemory(knowing: songA)
+        _ = try opened.addPerson(named: "Alex", role: .student)
+        let sounds = Sounds()
+        let rows = sounds.rows()
+        let take = Self.take(of: sam, in: sounds)
+        _ = rows.save(take)
+
+        // Act
+        rows.opened(opened)
+        rows.writeWaiting()
+
+        // Assert
+        #expect(rows.waiting.isEmpty)
+        #expect(sounds.deleted.isEmpty)
+        #expect(sounds.present.contains(take.sound))
+    }
+
+    @Test func aWaitingTakeWhoseSoundIsGoneIsLetGo() throws {
+        // Arrange
+        let journal = try Journal.inMemory(knowing: songA)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let sounds = Sounds()
+        let rows = sounds.rows()
+        let take = Self.take(of: sam, in: sounds)
+        _ = rows.save(take)
+        sounds.present.remove(take.sound)
+
+        // Act
+        rows.opened(journal)
+        rows.writeWaiting()
+
+        // Assert
+        #expect(rows.waiting.isEmpty)
+        #expect(try journal.takes(of: songA, recordedBy: sam).isEmpty)
+    }
+
+    /// Start Over: the takes waiting are let go, their sounds kept, and
+    /// counted to say so.
+    @Test func takesLetGoAreCountedTheirSoundsKept() throws {
+        // Arrange
+        let journal = try Journal.inMemory(knowing: songA)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let sounds = Sounds()
+        let rows = sounds.rows()
+        let takes = [Self.take(of: sam, in: sounds), Self.take(of: sam, in: sounds)]
+        for take in takes { _ = rows.save(take) }
+
+        // Act
+        let letGo = rows.letGo()
+
+        // Assert
+        #expect(letGo == 2)
+        #expect(rows.waiting.isEmpty)
+        #expect(sounds.deleted.isEmpty)
+    }
+}
