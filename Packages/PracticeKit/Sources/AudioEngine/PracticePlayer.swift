@@ -22,7 +22,7 @@ public final class PracticePlayer {
         case offline
     }
 
-    private let engine = AVAudioEngine()
+    private let engine: AVAudioEngine
     private let shared: RenderShared
     private var control = PlaybackControl() {
         didSet { shared.control.withLock { $0 = control } }
@@ -56,7 +56,18 @@ public final class PracticePlayer {
     /// A player for the four stems, which must match in length and rate.
     /// Throws when they don't, or the engine refuses the song or can't
     /// start.
-    public init(stems: [Stem: AudioSamples], output: Output = .speakers) throws {
+    public convenience init(stems: [Stem: AudioSamples], output: Output = .speakers) throws {
+        try self.init(stems: stems, engine: AVAudioEngine(), output: output)
+    }
+
+    /// A player for the four stems on `engine`, rendering offline: for
+    /// tests, which can stop the engine as a change of sound device does.
+    package convenience init(stems: [Stem: AudioSamples], engine: AVAudioEngine) throws {
+        try self.init(stems: stems, engine: engine, output: .offline)
+    }
+
+    private init(stems: [Stem: AudioSamples], engine: AVAudioEngine, output: Output) throws {
+        self.engine = engine
         self.output = output
         let renderer = try PracticeRenderer(stems: stems)
         sampleRate = renderer.sampleRate
@@ -118,9 +129,13 @@ public final class PracticePlayer {
 
     /// Whether the song is being counted in, playing: the latest seek
     /// counted in, and none of the song is heard since. Through the count-in
-    /// the heard playhead stands where the song starts, still.
+    /// the heard playhead stands where the song starts, still. Never while
+    /// the engine is stopped: a change of sound device stops it, and
+    /// nothing here starts it again, so a seek is never taken up and the
+    /// playhead never moves, and what they say goes stale for good.
     public var isCountingIn: Bool {
-        guard control.isPlaying, let seek = control.seek, seek.countIn != nil else {
+        guard engine.isRunning, control.isPlaying, let seek = control.seek, seek.countIn != nil
+        else {
             return false
         }
         guard pendingSeek == nil else { return true }

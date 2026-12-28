@@ -1,3 +1,4 @@
+import AVFoundation
 import Audio
 import AudioEngine
 import Foundation
@@ -10,15 +11,20 @@ struct PracticePlayerTests {
     private static let sampleRate = 44_100.0
 
     private func player() throws -> PracticePlayer {
-        let frames = Int(2 * Self.sampleRate)
+        try PracticePlayer(stems: Self.tone(), output: .offline)
+    }
+
+    /// Two seconds of an A in each stem.
+    private static func tone() -> [Stem: AudioSamples] {
+        let frames = Int(2 * sampleRate)
         let tone = (0..<frames).map {
-            Float(0.5 * sin(2 * .pi * 440 * Double($0) / Self.sampleRate))
+            Float(0.5 * sin(2 * .pi * 440 * Double($0) / sampleRate))
         }
         var stems: [Stem: AudioSamples] = [:]
         for stem in Stem.allCases {
-            stems[stem] = AudioSamples(channels: [tone, tone], sampleRate: Self.sampleRate)
+            stems[stem] = AudioSamples(channels: [tone, tone], sampleRate: sampleRate)
         }
-        return try PracticePlayer(stems: stems, output: .offline)
+        return stems
     }
 
     /// `seconds` of silence in each stem.
@@ -351,6 +357,28 @@ struct PracticePlayerTests {
         // Assert
         #expect(asked)
         #expect(counting)
+        #expect(!player.isCountingIn)
+    }
+
+    /// A change of sound device stops the engine, which then takes up no
+    /// seek and plays nothing: a Play counted in, its seek not yet taken
+    /// up or its count-in under way, isn't counting in.
+    @Test(arguments: [0, 8_192])
+    func anEngineStoppedCountsNothingIn(framesPlayedFirst: Int) throws {
+        // Arrange: counted in from a second in, `framesPlayedFirst` played
+        let engine = AVAudioEngine()
+        let player = try PracticePlayer(stems: Self.tone(), engine: engine)
+        let countIn = CountIn(
+            clicks: 2, firstClick: 0, spacing: 5_000, beatsPerBar: 4, songStarts: 11_025)
+        player.play(fromSeconds: 1, countingIn: countIn)
+        if framesPlayedFirst > 0 { _ = try player.renderOffline(frames: framesPlayedFirst) }
+        let countingInBefore = player.isCountingIn
+
+        // Act: the engine stops itself, as a change of sound device stops it
+        engine.stop()
+
+        // Assert
+        #expect(countingInBefore)
         #expect(!player.isCountingIn)
     }
 
