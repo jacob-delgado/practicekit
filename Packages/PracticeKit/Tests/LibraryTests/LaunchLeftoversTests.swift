@@ -92,6 +92,36 @@ struct LaunchLeftoversTests {
         #expect(Self.exists(model))
     }
 
+    /// A sweep looks at each lock by taking it alone for a moment, so a
+    /// launch holding its lock just then waits for the look to end,
+    /// rather than run without it.
+    @Test func aHoldWaitsForASweepLookingAtItsLock() async throws {
+        // Arrange: a sweep's look at the library's lock
+        let shared = try TemporaryFolder()
+        defer { shared.remove() }
+        let library = try Self.folder("Launch-library", in: shared, madeAgo: 0)
+        let lock = library.appending(path: LaunchLeftovers.lockFileName)
+        let look = open(lock.path(percentEncoded: false), O_RDONLY | O_CREAT, 0o644)
+        try #require(flock(look, LOCK_EX) == 0)
+
+        // Act: the launch holds its lock on a thread of its own, as it
+        // waits for the look, which ends a fifth of a second later
+        async let held: LaunchLeftovers.Hold = withCheckedThrowingContinuation { holding in
+            Thread { holding.resume(with: Result { try LaunchLeftovers.hold(in: library) }) }
+                .start()
+        }
+        try await Task.sleep(for: .milliseconds(200))
+        Darwin.close(look)
+        let hold = try await held
+
+        // Assert: held, so a launch after it keeps the library
+        withExtendedLifetime(hold) {
+            LaunchLeftovers(in: shared.url, prefixes: Self.prefixes)
+                .sweep(launchedAt: .now.addingTimeInterval(60))
+        }
+        #expect(Self.exists(library))
+    }
+
     @discardableResult
     private static func folder(
         _ name: String, in shared: TemporaryFolder, madeAgo seconds: Double
