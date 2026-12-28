@@ -32,9 +32,14 @@ struct LiveInputTests {
         let heard = Heard()
         try input.start(receive: { samples, _ in heard.add(samples) }, deviceChanged: {})
 
-        // Act
+        // Act: played, then a minute at most for the input's tap, which
+        // its own thread is handed: counted from here, as the test may
+        // start long after the target's run did
         try interface.play()
-        for _ in 0..<200 where heard.blocks == 0 { try await Task.sleep(for: .milliseconds(10)) }
+        let limit = ContinuousClock.now + .seconds(60)
+        while heard.blocks == 0, ContinuousClock.now < limit {
+            try await Task.sleep(for: .milliseconds(10))
+        }
 
         // Assert: the guitar heard, not the silent input
         #expect(heard.blocks > 0)
