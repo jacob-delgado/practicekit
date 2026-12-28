@@ -47,10 +47,9 @@ final class PlayerModel {
     /// ``practicing`` is. Nil while nobody practices, when the song plays
     /// as recorded and nothing is kept.
     @ObservationIgnored let person: Person?
-    /// The people now, by ID, read as the takes are: whether anyone else
-    /// keeps takes of the song counts only them, never what's left of
-    /// someone removed.
-    @ObservationIgnored let people: @MainActor () -> Set<UUID>
+    /// Where each take's row is kept as its sound is saved, or waits for
+    /// the journal to open.
+    @ObservationIgnored let takeRows: TakeRows
     private(set) var phase = Phase.loading {
         didSet { songClick.use(player) }
     }
@@ -210,8 +209,8 @@ final class PlayerModel {
     var beatTimes: [Double] = []
     /// The person practicing's takes of this song, oldest first.
     var takes: [TakeFiles.Kept] = []
-    /// The takes whose sound couldn't be read, to delete.
-    var unreadableTakes: [TakeFiles.Listed] = []
+    /// The takes whose sound is missing or couldn't be read, to delete.
+    var unplayableTakes: [TakeFiles.Unplayable] = []
     /// Whether anyone else among the people keeps takes of the song,
     /// which show only to them.
     var othersRecorded = false
@@ -352,11 +351,10 @@ final class PlayerModel {
     /// The player for `song`, set up as `person`, the person practicing,
     /// last left it once it loads (#29), its click's bar the song's,
     /// recording and listing the takes of `practicing`, the same person,
-    /// among `people`, the people now.
+    /// each take's row kept through `takeRows`.
     init(
         song: Song, stems: StemFiles, journal: Journal, problems: LibraryProblems,
-        person: Person?, practicing: LibraryProblems.Owner?,
-        people: @escaping @MainActor () -> Set<UUID>
+        person: Person?, practicing: LibraryProblems.Owner?, takeRows: TakeRows
     ) {
         self.song = song
         self.stems = stems
@@ -364,7 +362,7 @@ final class PlayerModel {
         self.problems = problems
         self.person = person
         self.practicing = practicing
-        self.people = people
+        self.takeRows = takeRows
         chordLane = ChordLane(
             song: song.id, name: song.name, journal: journal, problems: problems)
         tabLane = TabLane(
@@ -729,7 +727,7 @@ extension PlayerModel {
         let model = PlayerModel(
             song: song, stems: PreviewLibrary.stems(in: song.folder), journal: journal,
             problems: problems, person: nil, practicing: practicing,
-            people: { Set(practicing.map { [$0.id] } ?? []) })
+            takeRows: .onDisk())
         model.stemPeaks = stemPeaks
         model.peaks =
             WaveformPeaks(combining: Stem.allCases.compactMap { stemPeaks[$0] }, into: 800).values
@@ -769,7 +767,7 @@ extension PlayerModel {
         let model = PlayerModel(
             song: song, stems: PreviewLibrary.stems(in: song.folder),
             journal: PreviewLibrary.inMemoryJournal(), problems: LibraryProblems(),
-            person: nil, practicing: PreviewLibrary.practicing, people: { [] })
+            person: nil, practicing: PreviewLibrary.practicing, takeRows: .onDisk())
         model.phase = .failed(failure)
         return model
     }

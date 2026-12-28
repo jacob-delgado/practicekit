@@ -66,7 +66,7 @@ final class ReportsUITests: UITestCase {
     /// A take is the practicing person's alone: someone else chosen
     /// neither sees it with the song nor shares it in their report, and
     /// its own person's report still offers it. Whose takes are listed is
-    /// TakeFilesTests'; the player recording as the person practicing,
+    /// TakeRecordTests'; the player recording as the person practicing,
     /// and the sheet reading theirs alone, are the glue.
     @MainActor
     func testAReportSharesOnlyThePracticingPersonsTakes() throws {

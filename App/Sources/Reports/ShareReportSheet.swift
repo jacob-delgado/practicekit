@@ -28,10 +28,10 @@ struct ShareReportSheet: View {
     let practiceHistory: PracticeHistoryUpdate
     /// The library's songs, whose takes can go along.
     var songs: [Song] = []
-    /// Finds the person's takes of the songs recorded in some days; a
-    /// preview hands over takes instead of reading the songs' folders.
-    var findTakes: ([Song], Person, DateInterval) -> [ReportDraft.Take] =
-        ReportDraft.takes(of:recordedBy:in:)
+    /// Finds the person's takes of the songs recorded in some days, in the
+    /// journal; a preview hands over takes instead of reading it.
+    var findTakes: @MainActor ([Song], Person, DateInterval, Journal) throws -> [ReportDraft.Take] =
+        ReportDraft.takes(of:recordedBy:in:from:)
     @Environment(\.dismiss) private var dismiss
     @State private var range = Range.week
     /// The first and last days of a range the person chooses.
@@ -182,12 +182,12 @@ struct ShareReportSheet: View {
 
     /// Reads the last lesson day, the days in range with notes, and the
     /// songs' takes recorded in them: once each time the days change, where
-    /// listing the takes folders on every redraw read the disk on each
+    /// looking for the takes' sounds on every redraw read the disk on each
     /// click.
     private func readDays() {
         var listed: [ReportDraft.Take] = []
         days = DaysRead.read(reportDays(lastLesson: nil), for: person, from: journal, at: .now) {
-            listed = findTakes(songs, person, $0)
+            listed = try findTakes(songs, person, $0, journal)
             return listed.count
         }
         takes = listed
@@ -308,22 +308,25 @@ struct ReportDraft {
         try await report.writeInBackground(to: url, recordings: recordings)
     }
 
-    /// `person`'s takes of `songs` recorded in `interval`, oldest first:
-    /// their own alone, as no one else's is theirs to share.
+    /// `person`'s takes of `songs` recorded in `interval`, oldest first,
+    /// as `journal` keeps them: their own alone, as no one else's is theirs
+    /// to share, and only those whose sound is beside the song to send.
+    @MainActor
     static func takes(
-        of songs: [Song], recordedBy person: Person, in interval: DateInterval
-    ) -> [Take] {
-        songs.flatMap { song in
-            TakeFiles.list(recordedBy: person.id, in: song.folder).filter {
+        of songs: [Song], recordedBy person: Person, in interval: DateInterval,
+        from journal: Journal
+    ) throws -> [Take] {
+        try songs.flatMap { song in
+            try journal.takes(of: song.id, recordedBy: person).filter {
                 interval.contains($0.recordedAt)
-            }.map {
+            }.map { row in
                 (
-                    PracticeReport.Recording(
-                        id: $0.id, song: .init(id: song.id, name: song.name),
-                        recordedAt: $0.recordedAt, speed: $0.speed),
-                    $0.file
+                    recording: PracticeReport.Recording(
+                        id: row.id, song: .init(id: song.id, name: song.name),
+                        recordedAt: row.recordedAt, speed: row.speed),
+                    file: TakeFiles.sound(of: row.id, recordedBy: person.id, in: song.folder)
                 )
-            }
+            }.filter { FileManager.default.fileExists(atPath: $0.file.path(percentEncoded: false)) }
         }
         .sorted { $0.recording.recordedAt < $1.recording.recordedAt }
     }
@@ -401,7 +404,7 @@ private struct NotesToShare: View {
                 journal: journal, person: person,
                 sharing: ReportSharing(for: person, problems: library.problems.owned(by: nil)),
                 practiceHistory: PracticeHistoryUpdate(journal: journal),
-                songs: PreviewLibrary.songs, findTakes: previewTakes(of:recordedBy:in:))
+                songs: PreviewLibrary.songs, findTakes: previewTakes(of:recordedBy:in:from:))
         } else {
             LibraryProblemBanner(problems: library.problems)
         }
@@ -434,7 +437,7 @@ private struct NotesToShare: View {
                     journal: journal, person: person,
                     sharing: ReportSharing(for: person, problems: library.problems.owned(by: nil)),
                     practiceHistory: PracticeHistoryUpdate(journal: journal),
-                    songs: PreviewLibrary.songs, findTakes: previewTakes(of:recordedBy:in:)
+                    songs: PreviewLibrary.songs, findTakes: previewTakes(of:recordedBy:in:from:)
                 )
                 .previewing(days: .chosen)
             } else {
@@ -452,7 +455,7 @@ private struct NotesToShare: View {
                     journal: journal, person: person,
                     sharing: ReportSharing(for: person, problems: library.problems.owned(by: nil)),
                     practiceHistory: PracticeHistoryUpdate(journal: journal),
-                    songs: PreviewLibrary.songs, findTakes: previewTakes(of:recordedBy:in:)
+                    songs: PreviewLibrary.songs, findTakes: previewTakes(of:recordedBy:in:from:)
                 )
                 .previewing(.sharing)
             } else {
@@ -509,7 +512,7 @@ private func previewWithNote() -> PreviewLibrary {
 /// Two takes of the first playable song from the last half hour, in
 /// `interval`; their files are never read.
 private func previewTakes(
-    of songs: [Song], recordedBy _: Person, in interval: DateInterval
+    of songs: [Song], recordedBy _: Person, in interval: DateInterval, from _: Journal
 ) -> [ReportDraft.Take] {
     guard let song = songs.first(where: \.isPlayable) else { return [] }
     return [600.0, 1_200.0].map { secondsAgo in

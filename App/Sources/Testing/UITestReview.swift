@@ -128,10 +128,11 @@ struct ReviewsThisWeek: ViewModifier {
             let url = FileManager.default.temporaryDirectory.appending(
                 path: "UITestReview-\(UUID().uuidString).practicekit")
             let interval = DateInterval(start: week.start, end: .now)
-            let draft = ReportDraft(
-                journal: journal, person: person, songs: songs, interval: interval,
-                takes: ReportDraft.takes(of: songs, recordedBy: person, in: interval))
             do {
+                let draft = ReportDraft(
+                    journal: journal, person: person, songs: songs, interval: interval,
+                    takes: try ReportDraft.takes(
+                        of: songs, recordedBy: person, in: interval, from: journal))
                 let made = try draft.made()
                 try made.report.write(to: url, recordings: made.recordings)
                 guard version != PracticeReport.currentVersion else { return url }

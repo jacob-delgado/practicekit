@@ -103,6 +103,25 @@ struct DaysToShareTests {
         #expect(try #require(Self.read(read)).takeCount == 3)
     }
 
+    /// Takes that can't be read leave the days unread, as days that can't
+    /// be are: the sheet offers Try Again, and shares nothing meanwhile,
+    /// never a report said to hold no takes.
+    @Test func takesThatCantBeReadLeaveTheDaysUnread() throws {
+        // Arrange
+        let (journal, sam) = try Self.journal(sessions: [(0, "Today.")])
+        struct NotRead: Error {}
+
+        // Act
+        let read = DaysRead.read(
+            .thisWeek, for: sam, from: journal, at: Self.now, calendar: Self.calendar
+        ) { _ in
+            throw NotRead()
+        }
+
+        // Assert
+        #expect(Self.read(read) == nil)
+    }
+
     /// The share sheet holds the days read, and reads them again for each
     /// choice: those chosen again take the place of those read before,
     /// each read counting the takes in its own days.

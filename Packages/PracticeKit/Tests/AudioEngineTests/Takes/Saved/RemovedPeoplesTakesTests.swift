@@ -57,34 +57,15 @@ struct RemovedPeoplesTakesTests {
     private static func hasTakes(
         _ id: UUID, of song: String, in library: LibraryLocation
     ) -> Bool {
-        !TakeFiles.list(recordedBy: id, in: folder(of: song, in: library)).isEmpty
+        TakeFiles.count(in: folder(of: song, in: library), practicing: id, among: [id]).yours > 0
     }
 
-    /// Before someone is removed, the takes that go with them are counted,
-    /// to say how many: theirs in every song, no one else's.
-    @Test func theTakesThatGoWithSomeoneAreCountedFirst() async throws {
-        // Arrange
-        let library = try Self.library(songs: ["Harbor Road", "Night Drive"])
-        defer { try? FileManager.default.removeItem(at: library.folder) }
-
-        // Act
-        let count = await RemovedPeoplesTakes(in: library).count(recordedBy: Self.sam.id)
-
-        // Assert
-        #expect(count == 2)
-    }
-
-    /// A library that can't be read counts nothing, rather than none.
-    @Test func takesInALibraryThatIsntThereAreNotCounted() async {
-        // Arrange
-        let library = LibraryLocation(
-            folder: FileManager.default.temporaryDirectory.appending(path: "Gone-\(UUID())"))
-
-        // Act
-        let count = await RemovedPeoplesTakes(in: library).count(recordedBy: Self.sam.id)
-
-        // Assert
-        #expect(count == nil)
+    /// What is in Sam's folder of `song` in `library`, by name.
+    private static func samsFiles(of song: String, in library: LibraryLocation) throws -> [String] {
+        let theirs = TakeFiles.folder(recordedBy: sam.id, in: folder(of: song, in: library))
+        return try FileManager.default.contentsOfDirectory(
+            atPath: theirs.path(percentEncoded: false)
+        ).sorted()
     }
 
     @Test func aRemovedPersonsTakesGoFromEverySongAndNoOneElsesDo() async throws {
@@ -154,24 +135,20 @@ struct RemovedPeoplesTakesTests {
         // Act
         try await removed.delete(Self.sam, titles: Self.titles)
 
-        // Assert: the take from before gone, the one since kept, its sound too
-        let listed = TakeFiles.list(recordedBy: Self.sam.id, in: harborRoad)
-        #expect(listed.map(\.id) == [since.id])
+        // Assert: the take from before gone, the one since kept
         #expect(
-            listed.allSatisfy {
-                FileManager.default.fileExists(atPath: $0.file.path(percentEncoded: false))
-            })
+            try Self.samsFiles(of: "Harbor Road", in: library) == ["\(since.id.uuidString).flac"])
     }
 
-    /// All of theirs in their folder from before the removal goes, a list
-    /// of takes set aside as damaged too, and the folder once it's empty.
+    /// All of theirs in their folder from before the removal goes, a file
+    /// named for no take too, and the folder once it's empty.
     @Test func theirFolderGoesOnceNothingIsLeftInIt() async throws {
-        // Arrange
+        // Arrange: a list of takes an earlier build kept beside the sounds
         let library = try Self.library(songs: ["Harbor Road"])
         defer { try? FileManager.default.removeItem(at: library.folder) }
         let theirs = TakeFiles.folder(
             recordedBy: Self.sam.id, in: Self.folder(of: "Harbor Road", in: library))
-        try Data("[".utf8).write(to: theirs.appending(path: "takes.damaged.json"))
+        try Data("[".utf8).write(to: theirs.appending(path: "takes.json"))
         let removed = RemovedPeoplesTakes(in: library)
 
         // Act
@@ -185,53 +162,21 @@ struct RemovedPeoplesTakesTests {
 /// When a deletion can't finish: what is kept, and what is named, for the
 /// next opening to try again.
 extension RemovedPeoplesTakesTests {
-    /// A list of theirs that isn't one can't say when each take was
-    /// recorded, so everything of theirs goes by its file's date, as with
-    /// no list, the list too: what's from before the removal goes, and
-    /// what's from since, someone restored elsewhere recording, is kept.
-    /// Nothing is left to say.
-    @Test func aDamagedListOfTheirsLeavesTheirFilesToGoByTheirDates() async throws {
-        // Arrange: Sam's list damaged, and a second take's sound from since
-        let library = try Self.library(songs: ["Harbor Road"])
-        defer { try? FileManager.default.removeItem(at: library.folder) }
-        let harborRoad = Self.folder(of: "Harbor Road", in: library)
-        let theirs = TakeFiles.folder(recordedBy: Self.sam.id, in: harborRoad)
-        let since = Take(samples: [Float](repeating: 0.1, count: 4_410), sourceStart: 0, speed: 1)
-        _ = try TakeFiles.save(since, recordedBy: Self.sam.id, in: harborRoad, sampleRate: 44_100)
-        let sinceSound = "\(since.id.uuidString).flac"
-        try FileManager.default.setAttributes(
-            [.modificationDate: Self.removal.addingTimeInterval(60)],
-            ofItemAtPath: theirs.appending(path: sinceSound).path(percentEncoded: false))
-        try Data("{".utf8).write(to: theirs.appending(path: "takes.json"))
-        let removed = RemovedPeoplesTakes(in: library)
-
-        // Act
-        try await removed.delete(Self.sam, titles: Self.titles)
-
-        // Assert
-        #expect(
-            try FileManager.default.contentsOfDirectory(atPath: theirs.path(percentEncoded: false))
-                == [sinceSound])
-    }
-
-    /// A list of theirs that can't be read, which may be for a moment,
-    /// can't say when each take was recorded, so nothing of theirs in the
-    /// song goes: the song is named, and the next opening tries again.
-    /// Every other song's go.
-    @Test func aListOfTheirsThatCantBeReadKeepsEverythingOfTheirs() async throws {
+    /// A folder of theirs that can't be read, which may be for a moment,
+    /// keeps everything of theirs in the song: the song is named, and the
+    /// next opening tries again. Every other song's go.
+    @Test func aFolderOfTheirsThatCantBeReadKeepsEverythingOfTheirs() async throws {
         // Arrange
         let library = try Self.library(songs: ["Harbor Road", "Night Drive"])
         let theirs = TakeFiles.folder(
             recordedBy: Self.sam.id, in: Self.folder(of: "Harbor Road", in: library))
-        let list = theirs.appending(path: "takes.json").path(percentEncoded: false)
+        let locked = theirs.path(percentEncoded: false)
         defer {
-            try? FileManager.default.setAttributes([.posixPermissions: 0o644], ofItemAtPath: list)
+            try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: locked)
             try? FileManager.default.removeItem(at: library.folder)
         }
-        try FileManager.default.setAttributes([.posixPermissions: 0o000], ofItemAtPath: list)
-        let before = try FileManager.default.contentsOfDirectory(
-            atPath: theirs.path(percentEncoded: false)
-        ).sorted()
+        let before = try Self.samsFiles(of: "Harbor Road", in: library)
+        try FileManager.default.setAttributes([.posixPermissions: 0o000], ofItemAtPath: locked)
         let removed = RemovedPeoplesTakes(in: library)
 
         // Act
@@ -245,9 +190,8 @@ extension RemovedPeoplesTakesTests {
             return
         }
         #expect(left.map(\.song) == ["Harbor Road"])
-        #expect(
-            try FileManager.default.contentsOfDirectory(atPath: theirs.path(percentEncoded: false))
-                .sorted() == before)
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: locked)
+        #expect(try Self.samsFiles(of: "Harbor Road", in: library) == before)
         #expect(!Self.hasTakes(Self.sam.id, of: "Night Drive", in: library))
     }
 

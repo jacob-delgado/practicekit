@@ -63,7 +63,7 @@ final class SongRemoval {
         let bytes: Int64
         /// The takes recorded along with it, by whom: every one goes, as
         /// they are kept in its folder.
-        let takes: TakeFiles.Count
+        let takes: TakeCount
         /// Whether anyone else practices here, whose practice with it
         /// stays in their journal too.
         let isShared: Bool
@@ -338,7 +338,7 @@ final class SongRemoval {
     /// the person's own, and those of the other people who practice here,
     /// who may not know theirs go too, never named; with nobody
     /// practicing, nobody's in particular.
-    private static func takesGoing(_ takes: TakeFiles.Count) -> String? {
+    private static func takesGoing(_ takes: TakeCount) -> String? {
         let all = takes.all
         let byOthers =
             takes.otherPeople == 1
@@ -440,7 +440,7 @@ private func removalWords(
 ) -> some View {
     let asked = SongRemoval.Asked(
         song: PreviewLibrary.typicalSong, bytes: 231_000_000,
-        takes: TakeFiles.Count(all: all, yours: yours, others: others, otherPeople: otherPeople),
+        takes: TakeCount(all: all, yours: yours, others: others, otherPeople: otherPeople),
         isShared: isShared)
     return VStack(spacing: 8) {
         Text(SongRemoval.question(asked)).font(.headline)

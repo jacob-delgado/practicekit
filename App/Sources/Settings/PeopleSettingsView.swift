@@ -9,9 +9,6 @@ struct PeopleSettingsView: View {
     let problems: LibraryProblems
     @State private var isAdding = false
     @State private var editing: Person?
-    /// Who Remove was clicked for, until the takes going with them are
-    /// counted.
-    @State private var counting: Person?
     @State private var removing: Removing?
 
     /// Someone asked about removing, and how many takes go with them, nil
@@ -30,9 +27,12 @@ struct PeopleSettingsView: View {
                         HStack {
                             Button("Edit…") { editing = person }
                                 .accessibilityLabel("Edit \(person.name)")
-                            Button("Remove…") { counting = person }
-                                .accessibilityLabel("Remove \(person.name)")
-                                .disabled(model.people.count < 2)
+                            Button("Remove…") {
+                                removing = Removing(
+                                    person: person, takes: model.takesRecorded(by: person))
+                            }
+                            .accessibilityLabel("Remove \(person.name)")
+                            .disabled(model.people.count < 2)
                         }
                     } label: {
                         Label {
@@ -63,14 +63,6 @@ struct PeopleSettingsView: View {
             PersonSheet(editing: person.name, role: person.role) {
                 model.update(person, name: $0, role: $1)
             }
-        }
-        .task(id: counting?.id) {
-            guard let person = counting else { return }
-            let takes = await model.takesRecorded(by: person)
-            // Remove clicked for someone else meanwhile asks about them.
-            guard !Task.isCancelled, counting?.id == person.id else { return }
-            removing = Removing(person: person, takes: takes)
-            counting = nil
         }
         .confirmationDialog(
             removing.map(Self.question) ?? "", isPresented: isConfirming, presenting: removing

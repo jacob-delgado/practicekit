@@ -15,9 +15,8 @@ struct SessionView: View {
     /// Who practices, by ID and name: a step's song records and lists
     /// their takes.
     let practicing: LibraryProblems.Owner?
-    /// The people now, by ID, whose takes a step's song says show only to
-    /// them.
-    let people: @MainActor () -> Set<UUID>
+    /// Where the rows of the takes a step's song records are kept.
+    let takeRows: TakeRows
     /// The library's songs, for the steps that play one.
     let songs: [Song]
     /// The songs in the Trash, which Put Back brings back.
@@ -168,7 +167,7 @@ struct SessionView: View {
             SongPlayer(
                 song: song, stems: stems, journal: model.journal, problems: problems,
                 person: person, practicing: practicing,
-                people: people, recordsPlaying: false, part: focus.part,
+                takeRows: takeRows, recordsPlaying: false, part: focus.part,
                 mixerShown: $model.showsMixer, importAgain: importAgain,
                 loaded: { model.playerLoaded(focus.song, phase: $0) },
                 closing: { model.sessionScreenPlayerClosing($0) }
@@ -557,7 +556,7 @@ private func sessionPreview(
         if let session = flow.session {
             SessionView(
                 model: session, problems: library.problems, person: nil,
-                practicing: PreviewLibrary.practicing, people: { [] },
+                practicing: PreviewLibrary.practicing, takeRows: .onDisk(),
                 songs: songs ?? PreviewLibrary.songs, trashed: trashed, importAgain: { _ in },
                 putBack: { _ in })
         } else {

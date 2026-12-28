@@ -404,12 +404,16 @@
             }
         }
 
-        /// Gives each song whose name ends in "Unplayable" a take whose
-        /// sound was damaged, the person practicing's: `person`, read only
-        /// for such a song. A take is its person's, and the people are made
-        /// after the library's folder, so the library opening writes it,
-        /// on the first launch.
-        static func writeUnplayableTakes(recordedBy person: @autoclosure () -> UUID?) {
+        /// Gives each song whose name ends in "Unplayable" two takes of the
+        /// person practicing's that can't be played, kept in `journal`: one
+        /// whose sound was damaged, recorded first, and one whose sound is
+        /// missing. `person` is read only for such a song. A take is its
+        /// person's, and the people are made after the library's folder,
+        /// so the journal's opening keeps them, on the first launch.
+        @MainActor
+        static func keepUnplayableTakes(
+            in journal: Journal, for person: @autoclosure () -> Person?
+        ) throws {
             guard let folder, !isRelaunch,
                 let spec = ProcessInfo.processInfo.environment[variable]
             else { return }
@@ -417,13 +421,17 @@
             let songs = names(playable).filter { $0.hasSuffix("Unplayable") }
             guard !songs.isEmpty, let person = person() else { return }
             for song in songs {
-                let take = Take(
-                    samples: [Float](repeating: 0, count: 4_410), sourceStart: 0, speed: 1)
                 let songFolder = Self.songFolder(song, in: folder)
-                let theirs = TakeFiles.folder(recordedBy: person, in: songFolder)
-                _ = try? TakeFiles.save(
-                    take, recordedBy: person, in: songFolder, sampleRate: 44_100)
-                try? Data("not a sound".utf8).write(to: theirs.appending(path: "\(take.id).flac"))
+                let damaged = try TakeFiles.save(
+                    Take(samples: [Float](repeating: 0, count: 4_410), sourceStart: 0, speed: 1),
+                    recordedBy: person.id, at: .now.addingTimeInterval(-60), in: songFolder,
+                    sampleRate: 44_100)
+                try Data("not a sound".utf8).write(
+                    to: TakeFiles.sound(of: damaged.id, recordedBy: person.id, in: songFolder))
+                let missing = TakeFacts(sourceStartStemFrame: 0, speed: 1, recordedAt: .now)
+                for take in [damaged, missing] {
+                    try journal.addTake(take, of: SongID(sampleNamed: song), recordedBy: person)
+                }
             }
         }
 

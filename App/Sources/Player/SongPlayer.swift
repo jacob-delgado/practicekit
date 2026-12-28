@@ -20,12 +20,12 @@ struct SongPlayer: View {
 
     /// The player for `song`, from its separated tracks, `stems`, set up
     /// as `person`, the person practicing, keeps it, its takes those of
-    /// `practicing`, the same person, among `people`, the people now; the
-    /// rest as ``PlayerView`` takes them.
+    /// `practicing`, the same person, their rows kept through `takeRows`;
+    /// the rest as ``PlayerView`` takes them.
     init(
         song: Song, stems: StemFiles, journal: Journal, problems: LibraryProblems,
         person: Person?, practicing: LibraryProblems.Owner?,
-        people: @escaping @MainActor () -> Set<UUID>, recordsPlaying: Bool = true,
+        takeRows: TakeRows, recordsPlaying: Bool = true,
         guitarOff: Bool = false, part: SongFocus.Part? = nil,
         mixerShown: Binding<Bool>? = nil,
         importAgain: ((_ songName: String) -> Void)? = nil,
@@ -37,7 +37,7 @@ struct SongPlayer: View {
         makeModel = {
             PlayerModel(
                 song: song, stems: stems, journal: journal, problems: problems,
-                person: person, practicing: practicing, people: people)
+                person: person, practicing: practicing, takeRows: takeRows)
         }
         player = { model in
             PlayerView(
@@ -68,7 +68,7 @@ struct SongPlayer: View {
         SongPlayer(
             song: song, stems: PreviewLibrary.stems(in: song.folder),
             journal: library.journal, problems: library.problems, person: library.person,
-            practicing: PreviewLibrary.practicing, people: { [] }
+            practicing: PreviewLibrary.practicing, takeRows: .onDisk()
         )
         .frame(width: 900, height: 600)
     }

@@ -87,21 +87,21 @@ public enum DaysRead: Equatable, Sendable {
     /// `person`'s `days` as of `now`, read from `journal`, Since the Last
     /// Lesson from the last lesson read with them, and the takes
     /// `countTakes` counts in the days read; unreadable when the journal
-    /// can't be read.
+    /// can't be read, the days or the takes.
     ///
     /// `countTakes` must count only `person`'s own takes of the library's
     /// songs recorded in those days, as each take is kept for the person
-    /// who recorded it: the app's `ReportDraft.takes(of:recordedBy:in:)`
+    /// who recorded it: the app's `ReportDraft.takes(of:recordedBy:in:from:)`
     /// reads them so. Nothing here can check it.
     @MainActor
     public static func read(
         _ days: ReportDays, for person: Person, from journal: some DaysToShareSource, at now: Date,
-        calendar: Calendar = .current, countingTakes countTakes: (DateInterval) -> Int
+        calendar: Calendar = .current, countingTakes countTakes: (DateInterval) throws -> Int
     ) -> DaysRead {
         do {
             let read = try DaysToShare.read(
                 days, for: person, from: journal, at: now, calendar: calendar)
-            return .read(read, takeCount: countTakes(read.interval))
+            return .read(read, takeCount: try countTakes(read.interval))
         } catch {
             // Not thrown on: the sheet says the days couldn't be read and
             // offers Try Again, and shares nothing until they are.
