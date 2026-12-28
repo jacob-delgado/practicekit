@@ -66,13 +66,16 @@ struct GuitarInputChoices: View {
 }
 
 #Preview("Two inputs, light and dark") {
-    VStack(spacing: 16) {
-        GuitarInputPicker()
-        GuitarInputPicker().preferredColorScheme(.dark)
+    VStack(spacing: 0) {
+        ForEach([ColorScheme.light, .dark], id: \.self) { scheme in
+            GuitarInputPicker()
+                .padding(24)
+                .background(.background)
+                .environment(\.colorScheme, scheme)
+        }
         // One input: nothing to choose, nothing shown.
         GuitarInputPicker()
             .environment(ChosenInput(fixed: .init(name: "Microphone", inputCount: 1)))
     }
-    .padding(24)
     .environment(ChosenInput.aTwoInputInterface)
 }
