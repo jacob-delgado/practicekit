@@ -63,9 +63,9 @@ public struct SessionRun: Equatable, Sendable {
     /// Whether what the step's run is played to, its song or the click,
     /// counts in as Clean or Miss is pressed: Play's or Record's bars
     /// before the song comes in, or the click's count-in (none, one or
-    /// two bars) as the step's own start or a lead-in begins it. The app
-    /// reads it (`SessionModel.stepCountIn`) from the step's player and
-    /// click.
+    /// two bars, a lead-in's at least one) as the step's own start or a
+    /// lead-in begins it. The app reads it (`SessionModel.stepCountIn`)
+    /// from the step's player and click.
     public enum CountIn: Equatable, Sendable {
         /// Counting in: none of the run can have been played yet.
         case underWay

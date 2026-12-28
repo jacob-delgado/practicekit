@@ -1563,7 +1563,7 @@ come in marks the run. Unlike a pause, Clean and Miss stay lit in the
 menu and the coach, and the session keeps Return and Delete: dimmed,
 Return would fall through to a flash card behind, or beep; the players
 aren't observed, so a dimmed Clean might not light again as the song
-comes in; and a count-in lasts two to six seconds. The dropped press
+comes in; and a count-in lasts a bar or two. The dropped press
 is silent: words would cover the count-in's clicks a player comes in
 on, the cold run's most of all, and as every mark is said aloud, a
 press that brings no words is itself the sign. A move in the run's count-in
@@ -1778,8 +1778,9 @@ without a miss, and only once a run is taken (a Clean refused while
 paused changes nothing). Clean and Miss take no run while what the step
 plays to counts in, the press dropped and silent, as with a run
 (above): Play's or Record's bars before the song comes in, or the
-click's count-in (none, one or two bars, as its Count-in is set) as
-the step's own start or a minute's lead-in begins it, before any of
+click's count-in (none, one or two bars, as Count-in is set; a
+lead-in's at least one) as the step's own start or a minute's lead-in
+begins it, before any of
 the run can have been played. A count-in the person's ⌘K begins, or a
 sound giving the click back, or a song on its beats letting it go as
 it pauses, comes after a run played, so a mark in it counts. A section is the same stretch however it's
