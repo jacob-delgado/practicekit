@@ -169,7 +169,7 @@ struct SectionRigTests {
     }
 
     /// Undo of a section's removal brings it back with everyone's rig for
-    /// it, as sections.json kept them.
+    /// it, as the journal kept them with the section it retired.
     @Test func everyonesRigsComeBackWithTheirSection() throws {
         // Arrange
         let journal = try Journal.inMemory(knowing: songA)

@@ -9,7 +9,9 @@ import Theory
 /// shapes change by another person's write.
 extension Journal {
     /// The shape `person` chose for each of `song`'s chords: a `Voicing`
-    /// id by chord symbol, as the song's own key spells it; none where
+    /// id by chord symbol, in the song's recorded key, before Key moves
+    /// it, as `Chord(symbol:)` spells it: one spelling for each root and
+    /// quality, whatever the key (E♭, G♯m); none where
     /// they chose none, or for a chord the song's progression no longer
     /// has, which keeps its row until their next choice.
     public func chordShapes(of song: SongID, for person: Person) throws -> [String: String] {

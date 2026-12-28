@@ -130,7 +130,11 @@ Removing a person is two steps. `beginRemoving(_:)` writes a
 `RemovedPerson`, and from that save on they are left out of `people()`
 and a write that adds a row of theirs is refused
 (`Failure.personBeingRemoved`), as is one that changes their setup of a
-song or a take of theirs. `continueRemoval()` then deletes their
+song or keeps a take of theirs. Whether a take of theirs plays along,
+and its delete, aren't refused: the removal deletes the row anyway, and
+a delete refused would put its recording back after the removal had
+deleted their folder, leaving a file no one is listed for.
+`continueRemoval()` then deletes their
 rows link by link in `oneWayLinks`' order, one `delete(model:where:)` for
 a kind, saved on its own, yielding between statements so no other write
 waits long: sessions a quarter at a time, goals, play time and quiz days
@@ -465,7 +469,8 @@ Today orders a person's reviews by.
 
 How one person set one song up in the player, theirs alone: the speed
 (`speed`), the key (`keyShiftSemitones`), whether the recording's tuning
-is corrected (`correctsTuning`), and the song's own click, on or off at
+is pulled to the tuner's A, as Settings › Advanced sets it (Match Your
+Tuner, `correctsTuning`), and the song's own click, on or off at
 a level kept while off (`isClickOn`, `clickLevel`), with each stem's
 fader strip as a `StemStrip`, read and kept as one `SongSettings`
 (`songSettings(of:for:)`, `setSongSettings(_:of:for:at:)`); and the
@@ -508,8 +513,9 @@ doesn't know reads as centered and stays until another is chosen.
 ### `ChordShapeChoice`
 
 The way a person chose to play one of a song's chords, in their setup
-of it: the chord (`chordSymbol`, as the song's own key spells it, before
-Key moves it) and the shape (`voicingID`, a `Voicing`'s id). A person's
+of it: the chord (`chordSymbol`, in the song's recorded key, before Key
+moves it, as `Chord(symbol:)` spells it: one spelling for each root and
+quality, whatever the key, so E♭ and G♯m) and the shape (`voicingID`, a `Voicing`'s id). A person's
 shapes for a song are kept whole, as they choose: a chord their choice
 leaves out loses its shape, so a chord gone from the song loses its
 shape at their next choice, and no one's shapes change by another

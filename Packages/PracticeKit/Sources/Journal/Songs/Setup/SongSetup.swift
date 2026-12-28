@@ -23,7 +23,8 @@ final class SongSetup {
     /// when positive: an octave either way at most, as Key moves it
     /// (``KeyShift/playable``).
     var keyShiftSemitones = 0
-    /// Whether the recording's tuning is corrected to A440.
+    /// Whether the recording's tuning is pulled to the tuner's A, as set
+    /// in Settings › Advanced (Match Your Tuner).
     var correctsTuning = true
     /// Whether the song's own click is on, and how loud it plays while
     /// on, kept while it is off.
