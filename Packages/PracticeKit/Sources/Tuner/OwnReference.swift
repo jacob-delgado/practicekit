@@ -24,7 +24,7 @@ public struct OwnReference: Equatable, Sendable {
 
     /// Whether what the input hears at `now` may be the reference: the
     /// tuner says it listens again once the reference has ended.
-    public func isHeard(at now: ContinuousClock.Instant) -> Bool {
+    public func mayBeHeard(at now: ContinuousClock.Instant) -> Bool {
         guard let heardUntil else { return false }
         return now < heardUntil
     }
@@ -34,7 +34,7 @@ public struct OwnReference: Equatable, Sendable {
     public func guitar(
         in reading: TunerReading?, at now: ContinuousClock.Instant
     ) -> TunerReading? {
-        isHeard(at: now) ? nil : reading
+        mayBeHeard(at: now) ? nil : reading
     }
 
     /// How long after the reference stops a reading may still hold it:
