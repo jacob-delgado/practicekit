@@ -71,6 +71,9 @@ struct FixtureLibrary {
     /// Whether a report's takes, played in review, can't be read, as from
     /// a report still copying.
     var takesUnreadable = false
+    /// Whether the library is on a drive with no Trash, as a network
+    /// drive may be: a take's Delete asks, then deletes it for good.
+    var hasNoTrash = false
     /// A song a reviewer's reply, taken in, suggests is Able to Play,
     /// waiting on Today for an answer, if any.
     var suggestedAbleToPlay: String?
@@ -233,6 +236,7 @@ struct FixtureLibrary {
                 ? nil : songsWithoutDetails.joined(separator: ";"),
             "PRACTICEKIT_UI_TEST_REPLIES": repliesUnreadable ? "unreadable" : nil,
             "PRACTICEKIT_UI_TEST_TAKES": takesUnreadable ? "unreadable" : nil,
+            "PRACTICEKIT_UI_TEST_TRASH": hasNoTrash ? "none" : nil,
             "PRACTICEKIT_UI_TEST_SUGGESTED_ABLE_TO_PLAY": suggestedAbleToPlay,
             "PRACTICEKIT_UI_TEST_REVIEWED_AS": reviewedAs.isEmpty
                 ? nil : reviewedAs.map(\.rawValue).joined(separator: ";"),

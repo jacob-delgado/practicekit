@@ -223,6 +223,8 @@ final class PlayerModel {
     var recordingProblem: InputProblem?
     /// Why a take couldn't be recorded, muted or deleted, to say so.
     var takeProblem: TakeProblem?
+    /// A take's Delete asking first, until it is answered.
+    var takeQuestion: TakeQuestion?
     /// Where the run's take was last counted in to, in seconds of the
     /// song: its top, its loop's start, or where it was moved in the
     /// count-in (``countInAgain(fromFrame:on:after:)``).

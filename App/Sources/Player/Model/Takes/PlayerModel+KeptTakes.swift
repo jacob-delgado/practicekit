@@ -6,13 +6,57 @@ import PracticeVocabulary
 import Theory
 
 /// Why a take couldn't be recorded, muted or deleted, said where the
-/// takes are, with the folder that can't be changed, for Show in Finder.
+/// takes are, with what Show in Finder selects.
 struct TakeProblem: Equatable {
     /// What's said, with what to do.
     let said: String
-    /// The folder Show in Finder selects; none when there's nothing to
-    /// change there.
-    var folder: URL?
+    /// What Show in Finder selects: the folder that can't be changed, or
+    /// the recording to move to the Trash there; none when there's
+    /// nothing to do there.
+    var shownInFinder: URL?
+}
+
+/// A take's Delete that asks first, as Finder does: one on a drive with
+/// no Trash, deleted for good, and one whose recording is missing,
+/// which leaves the list of takes in every library, as the practice
+/// history is one for all of them.
+struct TakeQuestion: Equatable {
+    /// Why it asks.
+    enum Reason: Equatable {
+        /// The library's drive has no Trash: its recording is deleted
+        /// immediately.
+        case forGood
+        /// Its recording isn't here: only the take goes.
+        case recordingMissing
+    }
+
+    /// The take's identity.
+    let take: UUID
+    /// The take as its row names it: "“Take 3”", or "the take from Dec
+    /// 14, 2026 at 9:41 AM".
+    let named: String
+    let reason: Reason
+
+    /// The alert's title.
+    var title: String {
+        switch reason {
+        case .forGood: "Are you sure you want to delete \(named)?"
+        case .recordingMissing: "Delete \(named)?"
+        }
+    }
+
+    /// What the alert says under its title.
+    var message: String {
+        switch reason {
+        case .forGood:
+            "\(named.prefix(1).uppercased() + named.dropFirst()) will be deleted immediately. "
+                + "You can't undo this action."
+        case .recordingMissing:
+            "It leaves your takes in every library, as PracticeKit keeps one list of takes for "
+                + "all of them. If its recording turns up in another copy of your library, it "
+                + "stays there, unlisted."
+        }
+    }
 }
 
 /// The takes kept beside the song: listed for the person practicing,
@@ -48,78 +92,155 @@ extension PlayerModel {
         loadTakes()
     }
 
-    /// Deletes the person's take `id`: its recording to the Trash first,
-    /// then its row, so a take whose recording can't be moved stays
-    /// listed, said with why; one whose recording is missing goes all the
-    /// same. Edit › Undo puts it back.
-    func deleteTake(_ id: UUID) {
+    /// Deletes the person's take `id`, named `named`: its recording to
+    /// the Trash, or, on a drive without one, asks first, as Finder
+    /// does, then deletes it for good.
+    func deleteTake(_ id: UUID, named: String) {
+        Task {
+            guard await AppTrash.isThere(for: song.folder) else {
+                takeQuestion = TakeQuestion(take: id, named: named, reason: .forGood)
+                return
+            }
+            trashTake(id, named: named)
+        }
+    }
+
+    /// Asks before deleting the person's take `id`, named `named`, whose
+    /// recording is missing: it leaves every library's list of takes.
+    func deleteMissingTake(_ id: UUID, named: String) {
+        takeQuestion = TakeQuestion(take: id, named: named, reason: .recordingMissing)
+    }
+
+    /// Deletes the take `question` asked about, Delete chosen: for good,
+    /// or a missing one to the Trash where its recording turned up
+    /// meanwhile, and for good on a drive without one.
+    func delete(as question: TakeQuestion) {
+        switch question.reason {
+        case .forGood: deleteForGood(question.take)
+        case .recordingMissing:
+            Task {
+                guard await AppTrash.isThere(for: song.folder) else {
+                    return deleteForGood(question.take)
+                }
+                trashTake(question.take, named: question.named)
+            }
+        }
+    }
+
+    /// What Edit › Undo and Redo name a take's Delete.
+    private static let deleteTakeName = "Delete Take"
+
+    /// Moves the person's take `id`, named `named`, to the Trash, its
+    /// recording, then its row (``TakeDeletion``), so a take whose
+    /// recording can't be moved stays listed, said with why; one whose
+    /// recording is missing goes all the same. Edit › Undo puts it back.
+    /// A drive that turns out to have no Trash asks to delete it for
+    /// good.
+    private func trashTake(_ id: UUID, named: String) {
         guard let person else { return }
+        let (folder, recorder) = (song.folder, person.id)
         do {
-            let rows = try journal.takes(of: song.id, recordedBy: person)
-            guard let facts = rows.first(where: { $0.id == id }) else { return loadTakes() }
-            let trashed = try TakeFiles.trash(
-                id, recordedBy: person.id, in: song.folder, by: AppTrash.moveItem)
-            try forget(facts, recordedBy: person, trashedAs: trashed)
+            guard let facts = try listed(id, recordedBy: person) else { return loadTakes() }
+            let deleted = try TakeDeletion(recordedBy: person, in: journal).trash(
+                facts,
+                by: {
+                    try TakeFiles.trash(id, recordedBy: recorder, in: folder, by: AppTrash.moveItem)
+                },
+                puttingBackBy: {
+                    try TakeFiles.putBack($0, as: id, recordedBy: recorder, in: folder)
+                })
             takeProblem = nil
             takesUndo.offer(Self.deleteTakeName) { [weak self] in
-                self?.putBack(facts, from: trashed)
+                self?.putBack(deleted, named: named)
             }
+        } catch LibraryProblems.TakeFolderFailure.noTrash {
+            takeQuestion = TakeQuestion(take: id, named: named, reason: .forGood)
         } catch let failure as LibraryProblems.TakeFolderFailure {
-            takeProblem = TakeProblem(
-                said: "Couldn't delete the take. "
-                    + failure.whatToDo(song: song.name, then: "try again"),
-                folder: failure.folderToShow)
+            takeProblem = notDeleted(id, recordedBy: recorder, because: failure)
         } catch {
             takeProblem = TakeProblem(said: "Couldn't delete the take. Try again.")
         }
         loadTakes()
     }
 
-    /// What Edit › Undo and Redo name a take's Delete.
-    private static let deleteTakeName = "Delete Take"
-
-    /// Deletes the row of the take `facts`, `person`'s, its recording in
-    /// the Trash at `trashed`: one the journal refuses gets its recording
-    /// back, so it stays listed and plays.
-    private func forget(
-        _ facts: TakeFacts, recordedBy person: Person, trashedAs trashed: URL?
-    )
-        throws
-    {
-        do {
-            try journal.deleteTake(facts.id, recordedBy: person)
-        } catch {
-            if let trashed {
-                do {
-                    try TakeFiles.putBack(
-                        trashed, as: facts.id, recordedBy: person.id, in: song.folder)
-                } catch {
-                    // Left in the Trash: the take is listed as missing,
-                    // and Finder's Put Back returns its recording.
-                }
-            }
-            throw error
-        }
-    }
-
-    /// Puts the take `facts` back, as Edit › Undo of its Delete: its row,
-    /// then its recording from the Trash at `trashed`, if it had one, so
-    /// a recording that can't come back leaves the take listed as
-    /// missing, never a recording unlisted. Redo deletes it again.
-    private func putBack(_ facts: TakeFacts, from trashed: URL?) {
+    /// Deletes the person's take `id` for good, on a drive with no Trash:
+    /// its recording, then its row (``TakeDeletion``). No Undo: nothing
+    /// is left to put back.
+    private func deleteForGood(_ id: UUID) {
         guard let person else { return }
+        let (folder, recorder) = (song.folder, person.id)
         do {
-            try journal.addTake(facts, of: song.id, recordedBy: person)
-            if let trashed {
-                try TakeFiles.putBack(trashed, as: facts.id, recordedBy: person.id, in: song.folder)
+            guard let facts = try listed(id, recordedBy: person) else { return loadTakes() }
+            try TakeDeletion(recordedBy: person, in: journal).delete(facts) {
+                try TakeFiles.delete(id, recordedBy: recorder, in: folder)
             }
             takeProblem = nil
-            takesUndo.offer(Self.deleteTakeName) { [weak self] in self?.deleteTake(facts.id) }
+        } catch let failure as LibraryProblems.TakeFolderFailure {
+            takeProblem = notDeleted(id, recordedBy: recorder, because: failure)
+        } catch {
+            takeProblem = TakeProblem(said: "Couldn't delete the take. Try again.")
+        }
+        loadTakes()
+    }
+
+    /// The person's take `id` of the song, as the journal lists it; nil
+    /// for one gone meanwhile.
+    private func listed(_ id: UUID, recordedBy person: Person) throws -> TakeFacts? {
+        try journal.takes(of: song.id, recordedBy: person).first { $0.id == id }
+    }
+
+    /// Why the take `id`, `recorder`'s, couldn't be deleted, for its
+    /// `failure`: what to do, or, for a cause no check names, Show in
+    /// Finder on its recording, where Finder's own Move to Trash says
+    /// what's in the way, never a free-space check that can't help.
+    private func notDeleted(
+        _ id: UUID, recordedBy recorder: UUID, because failure: LibraryProblems.TakeFolderFailure
+    ) -> TakeProblem {
+        guard failure == .other else {
+            return TakeProblem(
+                said: "Couldn't delete the take. "
+                    + failure.whatToDo(song: song.name, then: "try again"),
+                shownInFinder: failure.folderToShow)
+        }
+        return TakeProblem(
+            said: Self.recordingNotDeleted,
+            shownInFinder: TakeFiles.sound(of: id, recordedBy: recorder, in: song.folder))
+    }
+
+    /// What's said of a take whose recording couldn't be deleted, for a
+    /// cause no check names: Finder's own Move to Trash says what's in
+    /// the way.
+    static let recordingNotDeleted =
+        "Couldn't delete the take's recording. Click Show in Finder and move it to the Trash "
+        + "there: Finder says what's in the way. Then delete the take here."
+
+    /// Puts the take `deleted`, named `named`, back, as Edit › Undo of
+    /// its Delete (``TakeDeletion``): its row, then its recording from
+    /// the Trash, so a recording that can't come back leaves the take
+    /// listed as missing, never a recording unlisted; one the Trash lost
+    /// meanwhile isn't listed again. Redo deletes it again.
+    private func putBack(_ deleted: DeletedTake, named: String) {
+        guard let person else { return }
+        let (folder, recorder, id) = (song.folder, person.id, deleted.facts.id)
+        do {
+            let undone = try TakeDeletion(recordedBy: person, in: journal).putBack(
+                deleted, of: song.id
+            ) { try TakeFiles.putBack($0, as: id, recordedBy: recorder, in: folder) }
+            switch undone {
+            case .putBack:
+                takeProblem = nil
+                takesUndo.offer(Self.deleteTakeName) { [weak self] in
+                    self?.trashTake(id, named: named)
+                }
+            case .recordingDeleted:
+                takeProblem = TakeProblem(
+                    said: "Couldn't put the take back: its recording was deleted from the Trash.")
+            }
         } catch let failure as LibraryProblems.TakeFolderFailure {
             takeProblem = TakeProblem(
                 said: "Couldn't put the take's recording back from the Trash. "
                     + failure.whatToDo(song: song.name, then: "choose File › Put Back in Finder"),
-                folder: failure.folderToShow)
+                shownInFinder: failure.folderToShow)
         } catch {
             takeProblem = TakeProblem(
                 said: "Couldn't put the take back. Its recording is in the Trash.")
