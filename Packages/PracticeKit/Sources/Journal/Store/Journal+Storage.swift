@@ -14,7 +14,8 @@ extension Journal {
     /// Why a journal kept in a folder couldn't open. Each leaves the
     /// folder as it found it.
     public enum OpenFailure: Error, Equatable, Sendable {
-        /// A newer PracticeKit used it: its version is above this build's.
+        /// A newer PracticeKit used it: its version is above this build's,
+        /// or it holds a stored enum's value this build has no case for.
         case newer
         /// Part of it is missing: a log of the store's with no store, or
         /// an empty store with a log that isn't.

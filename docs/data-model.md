@@ -73,10 +73,14 @@ the journal keeps in the product's words.
     index reaches only a new store, and no `#Unique` is ever added to a
     released model: a store holding duplicates would fail to open;
   - going back to an earlier build isn't supported, for now (decided
-    2026-12-27): an older build may misread what a newer one wrote, as a
-    stored enum's new raw value doesn't raise `Journal.schemaVersion`, so
-    an older build opens the journal and reads that value as its default
-    (#625 may revisit this).
+    2026-12-27; #625 may revisit this). A stored enum's new raw value
+    doesn't raise `Journal.schemaVersion`, so an older build checks every
+    stored enum's column as it opens the journal, and refuses one holding
+    a value it has no case for as a newer PracticeKit's, offering Check
+    for Updates rather than Start Over. The quiz's topics and ranks
+    (`QuizAnswer.rank`, `QuizDayStanding`'s `best` and `topicValue`) are
+    the exception: its bank tunes them between versions, so its folds read
+    one they don't name, and the rebuild writes a standing's afresh.
 
   So a design made now leaves room to grow that way: a new feature's
   facts go in a model of their own, with the natural key they depend
@@ -1120,7 +1124,14 @@ person being removed.
   the way, no permission, under 100 MB free); then the version file; then
   the store's files (a log with no store); then a read-only open, which
   before 1.0 refuses a store of another shape rather than migrate it, and
-  leaves it as it was; then the open that saves. Each refusal is a
+  leaves it as it was, and in it one count for each stored enum's column
+  of the rows holding a raw value this build has no case for, which
+  refuses the journal as newer (`NewerValueTests`): only a newer build
+  writes one, as a raw value added raises no version. The quiz's topics
+  and ranks (`QuizAnswer.rank`, `QuizDayStanding`'s `best` and
+  `topicValue`) aren't counted: the quiz bank tunes them between
+  versions, its folds read one they don't name, and the rebuild writes a
+  standing's best rank afresh. Then the open that saves. Each refusal is a
   `Journal.OpenFailure` and leaves the folder as it found it, but an empty
   store alone, which a create that failed on a full disk leaves, and which
   is made again.
