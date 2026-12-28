@@ -145,7 +145,7 @@ public final class MetronomePlayer {
     }
 
     /// The beat in the bar (from 0) of the last click, or nil when stopped,
-    /// or when the engine is.
+    /// or when the engine is stopped.
     public var beat: Int? {
         let value = shared.beat.load(ordering: .relaxed)
         return isRendering && value >= 0 ? value : nil
@@ -154,7 +154,7 @@ public final class MetronomePlayer {
     /// Whether `start` counts in, as the latest block left it: in the
     /// count-in bars it began with, up to the first beat after them
     /// (``ClickTrack/isCountingIn``). Never once a later start has come,
-    /// while stopped, or while the engine is.
+    /// while stopped, or while the engine is stopped.
     public func isCountingIn(since start: Start) -> Bool {
         guard isRendering, start.generation == control.generation else { return false }
         return shared.countIn.load(ordering: .relaxed)

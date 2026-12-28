@@ -1780,11 +1780,11 @@ plays to counts in, the press dropped and silent, as with a run
 (above): Play's or Record's bars before the song comes in, or the
 click's count-in (none, one or two bars, as Count-in is set; a
 lead-in's at least one) as the step's own start or a minute's lead-in
-begins it, before any of
-the run can have been played. A count-in the person's ⌘K begins, or a
-sound giving the click back, or a song on its beats letting it go as
-it pauses, comes after a run played, so a mark in it counts. A section is the same stretch however it's
-renamed; a loop that isn't one is the same while each edge has moved
+begins it, before any of the run can have been played. A count-in the
+person begins (⌘K, the bar's metronome button or the Metronome
+window), or a sound giving the click back, or a song on its beats
+letting it go as it pauses, may come after a run played, so a mark in
+it counts. A section is the same stretch however it's renamed; a loop that isn't one is the same while each edge has moved
 less than a bar, so a loop nudged by a beat goes on counting and one
 moved to another passage starts again. The heading says what the count
 is for while it isn't the step's own: "Clean in a row: Chorus alone" for
