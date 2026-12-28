@@ -74,24 +74,6 @@ public final class LiveInput: SampleSource {
         deviceChanged?()
     }
 
-    /// The name of the sound input chosen in System Settings ("Scarlett
-    /// 2i2 USB", "MacBook Pro Microphone"); nil with none. Reading it asks
-    /// no permission.
-    public static var chosenName: String? {
-        AVCaptureDevice.default(for: .audio)?.localizedName
-    }
-
-    /// How many inputs the sound input chosen in System Settings has: 1
-    /// for most microphones, 2 for a two-input interface; nil with none.
-    /// Reading it asks no permission.
-    public static var chosenInputCount: Int? {
-        guard let device = AVCaptureDevice.default(for: .audio),
-            let format = CMAudioFormatDescriptionGetStreamBasicDescription(
-                device.activeFormat.formatDescription)
-        else { return nil }
-        return Int(format.pointee.mChannelsPerFrame)
-    }
-
     /// Starts hearing the input; blocks arrive on the tap's thread, off
     /// the real-time threads, and `deviceChanged` hears, on the main
     /// actor, of each change of the device under it until the next start,
