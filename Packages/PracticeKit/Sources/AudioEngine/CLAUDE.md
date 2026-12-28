@@ -321,9 +321,9 @@ exception, which stops the app; `connectNode`, `installAudioTap`,
 replace them, run their closure before they return, on the caller's
 thread, and throw only what it throws. Never the deprecated ones.
 
-Every reader of the input hears the input Settings chose
-(`AppSettings.inputChannel`, an `InputChannel`, read on the last
-channel a block holds for one past it): a take
+Every reader of the input hears the input Settings › General › Guitar
+input chose (`AppSettings.inputChannel`, an `InputChannel`, read on the
+last channel a block holds for one past it): a take
 (`startRecording(channel:)`), the tuner (`LiveInput(channel:)`, read
 at each start, and started again as Settings changes it:
 `TunerInput.inputChannelChanged()`), and the rig
