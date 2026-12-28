@@ -89,26 +89,24 @@ struct MetronomePlayerTests {
     }
 
     /// No block has played the new start yet: the count-in the last one
-    /// left isn't its own.
+    /// left isn't its own, though it counts in too. It reads none until a
+    /// block plays it, a buffer's few milliseconds on a device, and never
+    /// offline, as under UI test, where no block ever plays.
     @Test func aStartNotYetPlayedReadsNoCountIn() throws {
-        // Arrange: no count-in, played a while
+        // Arrange: a bar counted in, a tenth of a second of it played
         let metronome = try MetronomePlayer(output: .offline)
         var settings = MetronomeSettings()
-        settings.countInBars = 0
-        metronome.settings = settings
-        metronome.start()
-        _ = try metronome.renderOffline(frames: 4_800)
         settings.countInBars = 1
         metronome.settings = settings
         let counted = metronome.start()
         _ = try metronome.renderOffline(frames: 4_800)
+        let countedInBefore = metronome.isCountingIn(since: counted)
 
-        // Act: started again, with no count-in, unplayed
-        settings.countInBars = 0
-        metronome.settings = settings
+        // Act: started again, counting in a bar too, unplayed
         let unplayed = metronome.start()
 
         // Assert
+        #expect(countedInBefore)
         #expect(!metronome.isCountingIn(since: counted))
         #expect(!metronome.isCountingIn(since: unplayed))
     }
