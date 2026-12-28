@@ -2,23 +2,11 @@ import CoreGraphics
 import Foundation
 import ImageIO
 
-/// A picture of the audited window, in which a text Apple's audit
-/// misjudges is measured instead.
-///
-/// The audit fails a text whose frame's top is off a whole point down the
-/// screen, and passes it on one, though its pixels are the same: the
-/// Journal calendar's caption in some forty placings (2026-12-26), and a
-/// step's countdown, at body size, in eighteen audits (2026-12-27): at
-/// 332.5 and 333.5 it failed every time, at 333.0 it passed every time,
-/// its glyphs #DFDFDF on #2B2C2E, 10.5:1, a pixel lower each time. Where
-/// its frame stood across the screen made no difference. So such a text
-/// is judged by how it is drawn: the color most of its frame shows, its
-/// ground, against the color most of its glyphs show. A text too faint
-/// to read measures faint here too, so nothing the audit fails for good
-/// reason is left out.
+/// A picture of the audited window, in which a text's contrast is
+/// measured as drawn: the color most of its frame shows, its ground,
+/// against the color most of its glyphs show. The filter judges by it a
+/// text Apple's audit misjudges (`AuditFilter.misjudges(_:)`).
 struct WindowPicture {
-    /// The contrast WCAG asks of body text, asked of every text here.
-    static let readable = 4.5
     /// Pixels closer to the ground than this are the ground: a material's
     /// dither and the faintest edges of the glyphs.
     private static let groundLike = 1.1
@@ -65,20 +53,6 @@ struct WindowPicture {
             UInt32(bytes[index]) << 16 | UInt32(bytes[index + 1]) << 8 | UInt32(bytes[index + 2])
         }
         self.init(colors: colors, width: width, window: window, scale: scale)
-    }
-
-    /// Whether the audit misjudges a text framed `frame`: its top off a
-    /// whole point.
-    static func misjudges(_ frame: CGRect) -> Bool {
-        frame.minY != frame.minY.rounded()
-    }
-
-    /// Whether the text framed `frame`, on the screen, is one the audit
-    /// misjudges, and reads at 4.5:1 or more as drawn. No for a text on
-    /// whole points, or outside the picture: the audit's verdict stands.
-    func readsWell(_ frame: CGRect) -> Bool {
-        guard Self.misjudges(frame), let contrast = contrast(of: frame) else { return false }
-        return contrast >= Self.readable
     }
 
     /// The contrast of the text framed `frame`, on the screen, as drawn:

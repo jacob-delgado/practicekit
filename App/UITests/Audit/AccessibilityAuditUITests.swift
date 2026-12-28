@@ -116,11 +116,13 @@ final class AccessibilityAuditUITests: UITestCase {
 
         // Act
         let contrast = countdown.contrast(of: offAWholePoint)
-        let readsWell = countdown.readsWell(offAWholePoint)
+        let isMisjudged = XCUIApplication.AuditFilter.isMisjudgedText(framed: offAWholePoint) {
+            countdown
+        }
 
         // Assert
         XCTAssertEqual(contrast ?? 0, 10.49, accuracy: 0.01, "the glyphs against their ground")
-        XCTAssertTrue(readsWell, "a readable text off a whole point is left out")
+        XCTAssertTrue(isMisjudged, "a readable text off a whole point is left out")
     }
 
     /// A gray too faint to read on a dark window, 1.2:1, as the canary's
@@ -130,21 +132,21 @@ final class AccessibilityAuditUITests: UITestCase {
         let faint = picture(ground: [0x1E1E1E], glyph: 0x2F2F2F)
 
         // Act
-        let readsWell = faint.readsWell(offAWholePoint)
+        let isMisjudged = XCUIApplication.AuditFilter.isMisjudgedText(framed: offAWholePoint) {
+            faint
+        }
 
         // Assert
-        XCTAssertFalse(readsWell, "a faint text off a whole point is kept")
+        XCTAssertFalse(isMisjudged, "a faint text off a whole point is kept")
     }
 
     func testATextOnAWholePointIsLeftToTheAudit() {
-        // Arrange
-        let countdown = picture(ground: [0x2B2C2E], glyph: 0xDFDFDF)
-
         // Act
-        let readsWell = countdown.readsWell(offAWholePoint.offsetBy(dx: 0, dy: 0.5))
+        let misjudges = XCUIApplication.AuditFilter.misjudges(
+            offAWholePoint.offsetBy(dx: 0, dy: 0.5))
 
         // Assert
-        XCTAssertFalse(readsWell, "on a whole point, the audit's verdict stands")
+        XCTAssertFalse(misjudges, "on a whole point, the audit's verdict stands")
     }
 
     func testATextPastThePictureIsLeftToTheAudit() {
@@ -152,10 +154,10 @@ final class AccessibilityAuditUITests: UITestCase {
         let countdown = picture(ground: [0x2B2C2E], glyph: 0xDFDFDF)
 
         // Act
-        let readsWell = countdown.readsWell(offAWholePoint.offsetBy(dx: 10, dy: 0))
+        let contrast = countdown.contrast(of: offAWholePoint.offsetBy(dx: 10, dy: 0))
 
         // Assert
-        XCTAssertFalse(readsWell, "a text the picture doesn't hold all of isn't measured")
+        XCTAssertNil(contrast, "a text the picture doesn't hold all of isn't measured")
     }
 
     /// A material dithers its ground over colors a level apart, each of
