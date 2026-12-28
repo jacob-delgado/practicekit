@@ -49,6 +49,8 @@ final class TunerModel {
     /// The input the screens share.
     private let input: TunerInput
     private let tone: ReferenceTone
+    /// The reference last plucked, as the input hears it.
+    @ObservationIgnored private var reference = OwnReference()
     private var quietBlocks = 0
 
     /// A tuner hearing `source` once `mayListen` says so, by default once
@@ -110,6 +112,11 @@ final class TunerModel {
     func pick(_ string: GuitarString) {
         target.choose(.string(string))
         tone.pluck(string.midi, at: pitchOfA)
+        // Through the Mac's microphone from the speakers, the reference
+        // would read as the guitar, in tune.
+        reference =
+            SoundPath.inputHearsThePlaying
+            ? OwnReference(soundingUntil: tone.soundsUntil) : OwnReference()
     }
 
     /// Finds the string played again.
@@ -132,9 +139,11 @@ final class TunerModel {
         launchTunedAt = launch.tunedAt
     }
 
-    /// Shows the pitch the input heard, `hertz`, or that it heard none.
+    /// Shows the pitch the input heard, `hertz`, or that it heard none:
+    /// none, too, while what it heard may be the tuner's own reference.
     private func show(_ hertz: Double?) {
-        let reading = hertz.map { target.reading(hertz: $0, pitchOfA: pitchOfA) }
+        let reading = reference.guitar(
+            in: hertz.map { target.reading(hertz: $0, pitchOfA: pitchOfA) }, at: .now)
         quietBlocks = reading == nil ? quietBlocks + 1 : 0
         // Keep the last note on screen through a short gap; clear it after
         // about a second of silence.

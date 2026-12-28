@@ -1948,7 +1948,12 @@ suggestion the user takes is recorded.
   it found under the needle. Clicking a string (each shows a speaker) plays its note and
   measures from it alone, however far off the sound is, until Auto or
   another tuning: a guitar in standard tuned down to C♯ standard sounds
-  nearer the next string's notes. Past the needle's ends the advice names
+  nearer the next string's notes. The note rings four seconds. Heard
+  through the Mac's microphone from speakers, it would read as the
+  string in tune, so the tuner hears nothing meanwhile, and the tuner
+  the app opens on never counts it as the guitar tuned; with headphones
+  on, or the guitar in an interface's input, the tuner reads the guitar
+  beside it. Past the needle's ends the advice names
   the note heard ("This is E: loosen it down to E♭"), and the chosen
   string's own note an octave away is another string played ("This is a
   higher E: play the 6th string"); a sound near no string (a fretted note)
