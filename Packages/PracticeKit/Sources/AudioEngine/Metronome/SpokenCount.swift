@@ -96,10 +96,10 @@ public enum SpokenCount {
 
 /// Finishes each word as the synthesizer says it finished speaking it.
 /// On macOS 27 no empty buffer ends a word written to buffers: its last
-/// holds a frame, and the delegate's `didFinish` follows it, on the
-/// synthesizer's thread, which is why nothing here is the main actor's.
-/// The words it waits for are locked, which is why the
-/// `@unchecked Sendable` is sound.
+/// holds a frame, and the delegate's `didFinish` comes after it, in
+/// order. Apple doesn't document the thread (27.3 calls both on the main
+/// thread), so nothing here is the main actor's. The words it waits for
+/// are locked, which is why the `@unchecked Sendable` is sound.
 private final class WordEnds: NSObject, AVSpeechSynthesizerDelegate, @unchecked Sendable {
     private let waiting = Mutex<[ObjectIdentifier: Collected]>([:])
 
