@@ -354,13 +354,26 @@ while it plays. The meter and the looper's capture as it comes in read
 the chosen input from the input bus; its capture after the rig reads
 the rig's first side, or both folded, for a pair passed through.
 
-What the app plays reaches the input only through the Mac's own
-microphone with the sound out of speakers (`SoundPath`, which reads
-Core Audio's output for headphones: the built-in jack's source, or
-Bluetooth). Then the rig asks for headphones, and the tuner takes what
-it hears while its reference rings as nothing (`ReferenceTone.soundsUntil`,
-read by the Tuner module's `OwnReference`): the reference, in tune by
-definition, would read as the guitar.
+What the app plays reaches the input through the Mac's own microphone
+with the sound out of speakers. `SoundPath` reads it from Core Audio
+(`SoundDevice`): the input built in, and the output neither headphones
+in the Mac's jack (the built-in output's source `hdpn`) nor Bluetooth,
+taken for AirPods. Then the tuner takes what it hears while its
+reference rings as nothing (`ReferenceTone.soundsUntil`, its output's
+latency counted; the Tuner module's `OwnReference` decides): the
+reference, in tune by definition, would read as the guitar. Core Audio
+describes a device by its connection, so the rule can't tell apart:
+
+- a USB microphone, or a display's or webcam's, which hears speakers
+  too, from an interface's input: the reference reads as the guitar
+  there, as before the rule;
+- headphones on a USB, display or dock output from speakers: the tuner
+  waits out each reference it needn't;
+- a Bluetooth speaker from AirPods: the reference reads as the guitar.
+
+The rig asks for headphones whenever the input is built in
+(`PlayModel.needsHeadphones`, through `RigPlayer.inputIsBuiltIn`),
+headphones in or not: it doesn't read the output.
 
 Each failure but the reference tone's is said where the person next
 meets it, in words the app already has, with what to do.
