@@ -89,6 +89,9 @@ struct FixtureLibrary {
     /// Whether a song's player can't start its sound output, as when the
     /// chosen output device is gone.
     var soundUnavailable = false
+    /// Whether the metronome's first player can't reach the sound output,
+    /// as when none is connected as the app opens; one made again can.
+    var metronomeUnavailableAtFirst = false
     /// Whether every quiz question shows a chord box, which a day's quiz
     /// shows only now and then.
     var quizShowsChordBoxes = false
@@ -230,7 +233,9 @@ struct FixtureLibrary {
                 ? "refused"
                 : inputFailsToStart
                     ? "no-input" : soundDevicesChangeAsPlayStartsAgain ? "devices-change" : nil,
-            "PRACTICEKIT_UI_TEST_SOUND": soundUnavailable ? "unavailable" : nil,
+            "PRACTICEKIT_UI_TEST_SOUND": soundUnavailable
+                ? "unavailable"
+                : metronomeUnavailableAtFirst ? "metronome-unavailable-at-first" : nil,
             "PRACTICEKIT_UI_TEST_TUNER": tunerHearsInTune ? "in-tune" : nil,
             "PRACTICEKIT_UI_TEST_QUIZ": quiz,
             "PRACTICEKIT_UI_TEST_SCALES": scalesPassed?.rawValue,

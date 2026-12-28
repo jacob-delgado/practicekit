@@ -67,6 +67,14 @@
             ProcessInfo.processInfo.environment["PRACTICEKIT_UI_TEST_SOUND"] == "unavailable"
         }
 
+        /// Whether the test makes the metronome's first player fail to
+        /// reach the sound output, as with none connected as the app
+        /// opens; one made again, by Try Again, reaches it.
+        static var metronomeUnavailableAtFirst: Bool {
+            ProcessInfo.processInfo.environment["PRACTICEKIT_UI_TEST_SOUND"]
+                == "metronome-unavailable-at-first"
+        }
+
         /// Whether the test quit the app and opened it again: this launch
         /// keeps the library and settings the one before it left, as a
         /// person's relaunch does.

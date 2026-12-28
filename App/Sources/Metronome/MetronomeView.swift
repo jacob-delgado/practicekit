@@ -145,7 +145,18 @@ struct MetronomeView: View {
             }
             .disabled(songWhoseClickShows != nil)
             if let problem = model.problem {
-                TintedIconLabel.problem(problem)
+                HStack {
+                    TintedIconLabel.problem(problem)
+                    Spacer()
+                    Button("Try Again") {
+                        model.tryAgain()
+                        // The same sentence again moves nothing VoiceOver
+                        // would read.
+                        if let still = model.problem {
+                            AccessibilityNotification.Announcement(still).post()
+                        }
+                    }
+                }
             }
         }
         .formStyle(.grouped)
@@ -456,6 +467,11 @@ private func besideASong(clicking on: Bool, for preview: String) -> MetronomeMod
     let model = besideASong(clicking: false, for: "played on")
     Click(metronome: model).toggle()
     return MetronomeView(model: model)
+        .frame(width: 560, height: 780)
+}
+
+#Preview("Couldn't reach the speakers") {
+    MetronomeView(model: MetronomeModel(makePlayer: { throw MetronomePlayer.Failure.noOutput }))
         .frame(width: 560, height: 780)
 }
 
