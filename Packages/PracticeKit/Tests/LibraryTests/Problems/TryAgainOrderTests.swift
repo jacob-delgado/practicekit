@@ -10,27 +10,20 @@ import Testing
 struct TryAgainOrderTests {
     private struct Failure: Error {}
 
-    private static let song = URL(filePath: "/Users/sam/Music/PracticeKit/Song A")
-    private static let sections = song.appending(path: "sections.json")
-    private static let settings = song.appending(path: "practice.json")
+    /// Sam's setup of Song A, which each save of it writes whole.
+    private static let setup = "Sam's setup of Song A"
 
     private let problems = LibraryProblems()
-
-    /// A screen that read `file`, `what` of the song, finding nothing.
-    private func reads(_ what: String, file: URL) -> SongFileReads {
-        let reads = SongFileReads(problems: problems)
-        reads.read(what, file: file) {}
-        return reads
-    }
 
     /// A save of the person's, tried again first, still takes the notice
     /// when it fails again: older work that failed again doesn't.
     @Test func thePersonsSaveStillTakesTheNoticeFromOlderWorkFailingAgain() {
         // Arrange: older work couldn't be done, then the person's own
         // speed couldn't be saved
-        let reads = reads("Song A's settings", file: Self.settings)
         problems.attempt(.couldNot("remove the setlist")) { throw Failure() }
-        reads.save("speed", ofSong: "Song A", file: Self.settings) { throw Failure() }
+        problems.attempt(.notSaved("speed", ofSong: "Song A", subject: Self.setup)) {
+            throw Failure()
+        }
 
         // Act
         problems.tryAgain()
@@ -54,40 +47,36 @@ struct TryAgainOrderTests {
     }
 
     /// Try Again makes the person's saves before anything else, so a
-    /// song file read again reads what a save of it wrote, though the
-    /// read failed first.
-    @Test func aReadTriedAgainReadsWhatTheSaveTriedBeforeItWrote() throws {
+    /// read tried again reads what a save wrote, though the read failed
+    /// first.
+    @Test func aReadTriedAgainReadsWhatTheSaveTriedBeforeItWrote() {
         // Arrange: one window couldn't read the sections, then another
         // couldn't save them; each works when tried again
-        let folder = try TemporaryFolder()
-        defer { folder.remove() }
-        let file = folder.url.appending(path: "sections.json")
+        var kept: [String] = []
+        var read: [String]?
         var isReadAgain = false
-        var read: String?
-        let unread = SongFileReads(problems: problems)
-        unread.read("Song A's sections", file: file) {
+        problems.attempt(.notRead("Song A's sections")) {
             guard isReadAgain else {
                 isReadAgain = true
                 throw Failure()
             }
-            read = try String(contentsOf: file, encoding: .utf8)
+            read = kept
         }
-        unread.sayUnread()
         var isSavedAgain = false
-        reads("Song A's sections", file: file).save("sections", ofSong: "Song A", file: file) {
+        problems.attempt(.notSaved("sections", ofSong: "Song A", subject: Self.setup)) {
             guard isSavedAgain else {
                 isSavedAgain = true
                 throw Failure()
             }
-            try folder.write("[\"Verse\"]", at: "sections.json")
+            kept = ["Verse"]
         }
 
         // Act
         problems.tryAgain()
 
         // Assert
-        #expect(read == "[\"Verse\"]")
-        #expect(!unread.isUnread(file))
+        #expect(read == ["Verse"])
+        #expect(problems.message == nil)
     }
 
     /// How a screen reads from the journal: as work done at once; as a
@@ -170,10 +159,11 @@ struct TryAgainOrderTests {
                 isTriedAgain = true
                 throw Failure()
             }
-            wasWaiting = problems.isSaveWaiting(of: Self.sections)
+            wasWaiting = problems.wouldLoseSaves
         }
-        let reads = reads("Song A's sections", file: Self.sections)
-        reads.save("sections", ofSong: "Song A", file: Self.sections) { throw Failure() }
+        problems.attempt(.notSaved("sections", ofSong: "Song A", subject: Self.setup)) {
+            throw Failure()
+        }
 
         // Act
         problems.tryAgain()

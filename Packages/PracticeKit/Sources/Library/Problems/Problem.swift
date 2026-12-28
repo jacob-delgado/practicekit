@@ -6,15 +6,11 @@ extension LibraryProblems {
     /// Something that couldn't be done, named for the person.
     public struct Problem: Hashable {
         enum Kind: Hashable {
-            case notSaved, notRead, songFileNotRead, notListed, other
+            case notSaved, notRead, notListed, other
             /// A deletion done again, unasked, as `Redone` says.
             case notDeleted(Redone)
             /// A save done again, unasked, as `Redone` says.
             case notTidied(Redone)
-            /// A change to a song file that couldn't be read first.
-            case songFileNotReadToChange
-            /// A change refused over a song file that couldn't be read.
-            case refused(SongFileReads.RefusedChange)
         }
 
         let kind: Kind
@@ -43,9 +39,9 @@ extension LibraryProblems {
 
         /// How much of its subject a save sets: all of it, from what is
         /// shown, so a later save stands in for an earlier one whatever
-        /// each names (a song's file); or one value of it, so only a later
-        /// save of that value does (a session's rating, apart from its
-        /// song's, both kept by the session).
+        /// each names (a person's setup of a song); or one value of it, so
+        /// only a later save of that value does (a session's rating, apart
+        /// from its song's, both kept by the session).
         enum Extent: Hashable {
             case whole, part
         }
@@ -56,21 +52,12 @@ extension LibraryProblems {
             case asTheLibraryOpens
             /// As the journal next opens: a removal it left unfinished.
             case asTheJournalOpens
-            /// As the song next opens: the key heard in it.
-            case asTheSongOpens
 
             /// When, said after the advice.
-            var triedAgain: String {
-                switch self {
-                case .asTheLibraryOpens, .asTheJournalOpens: Problem.triedAsItOpens
-                case .asTheSongOpens:
-                    "Otherwise, PracticeKit tries again the next time you open the song."
-                }
-            }
+            var triedAgain: String { Problem.triedAsItOpens }
         }
 
-        /// A part of a song: one of its files, or what the journal keeps
-        /// of it.
+        /// A part of a song the journal keeps: the person's setup of it.
         struct SongPart: Hashable {
             let song: String
             let part: String
@@ -105,9 +92,9 @@ extension LibraryProblems {
         }
 
         /// `part` of the song named `song` couldn't be saved in `subject`,
-        /// its file, which each save writes whole: "speed" of "Harbor
-        /// Road". A later save of the file replaces this one, whatever part
-        /// it names.
+        /// which each save writes whole: "speed" of "Harbor Road", in the
+        /// person's setup of it. A later save of the subject replaces this
+        /// one, whatever part it names.
         public static func notSaved(
             _ part: String, ofSong song: String, subject: some Hashable
         ) -> Problem {
@@ -121,29 +108,6 @@ extension LibraryProblems {
         /// puts it right again, so quitting loses nothing.
         public static func notTidied(_ what: String) -> Problem {
             Problem(kind: .notTidied(.asTheLibraryOpens), what: what)
-        }
-
-        /// `part` of the song named `song`, worked out from it as it opens
-        /// (the key heard in it), couldn't be saved in `file`. The song's
-        /// next opening works it out again, so quitting loses nothing; a
-        /// later save of the file's replaces this one.
-        public static func notTidied(_ part: String, ofSong song: String, file: URL) -> Problem {
-            Problem(
-                kind: .notTidied(.asTheSongOpens), what: "\(song)'s \(part)",
-                subject: AnyHashable(file), songPart: SongPart(song: song, part: part))
-        }
-
-        /// The whole of `file`, holding `part` of the song named `song`
-        /// worked out as it opens (its sections suggested), couldn't be
-        /// saved. The song's
-        /// next opening works it out again, so leaving loses nothing; a
-        /// later save of the file stands in for it, as it writes all the
-        /// song shows, and it for none but another like it, so it never
-        /// stands in for the person's.
-        static func notTidied(whole part: String, ofSong song: String, file: URL) -> Problem {
-            var problem = notTidied(part, ofSong: song, file: file)
-            problem.extent = .whole
-            return problem
         }
 
         /// `what` couldn't be deleted: "the recorded takes of people who
@@ -182,19 +146,6 @@ extension LibraryProblems {
             return problem
         }
 
-        /// `what`, one of a song's files, `file`, couldn't be read:
-        /// "Harbor Road's sections".
-        static func songFileNotRead(_ what: String, file: URL) -> Problem {
-            Problem(kind: .songFileNotRead, what: what, subject: AnyHashable(file))
-        }
-
-        /// `what`, one of a song's files, `file`, couldn't be read to change
-        /// it: "Harbor Road's key". Another screen's read of the file
-        /// doesn't stand in for it, as Try Again also makes the change.
-        static func songFileNotReadToChange(_ what: String, file: URL) -> Problem {
-            Problem(kind: .songFileNotReadToChange, what: what, subject: AnyHashable(file))
-        }
-
         /// The library's songs couldn't be listed by `reader`, a window's
         /// list: each window's is tried again.
         public static func songsNotListed(by reader: some Hashable) -> Problem {
@@ -217,30 +168,11 @@ extension LibraryProblems {
         /// Whether this stands in for `earlier`, a failure said before: a
         /// read, a listing or a save of one value like it, or a save of the
         /// whole of the same subject for the same owner, whatever either
-        /// names ("speed", then "mix and speed"), as each writes it anew;
-        /// so does the person's save of a song's file for what the song
-        /// worked out of it as it opened (``notTidied(whole:ofSong:file:)``),
-        /// never the other way.
+        /// names ("speed", then "mix and speed"), as each writes it anew.
         func standsIn(for earlier: Problem) -> Bool {
             guard isReplacedByLater else { return false }
             guard extent == .whole, earlier.extent == .whole else { return self == earlier }
-            let isLike = kind == earlier.kind || earlier.kind == .notTidied(.asTheSongOpens)
-            return isLike && subject == earlier.subject && owner == earlier.owner
-        }
-
-        /// The song file it couldn't read, or wouldn't save over.
-        var songFile: URL? {
-            switch kind {
-            case .songFileNotRead, .songFileNotReadToChange, .refused: subject?.base as? URL
-            case .notSaved, .notTidied, .notRead, .notListed, .notDeleted, .other: nil
-            }
-        }
-
-        /// What trying it again does: a refused change reads its file
-        /// again, as nothing can be saved over it until it is read.
-        var retried: Problem {
-            guard case .refused = kind, let songFile else { return self }
-            return .songFileNotRead(what, file: songFile)
+            return kind == earlier.kind && subject == earlier.subject && owner == earlier.owner
         }
 
         /// The sentence, beginning "Still" when it failed `again`, said as
@@ -251,39 +183,18 @@ extension LibraryProblems {
             return switch kind {
             case .notSaved, .notTidied: "\(couldnt) save \(what)."
             case .notRead: "\(couldnt) read \(what) from your practice history."
-            case .songFileNotRead:
-                "\(couldnt) read \(what), so what was saved isn't shown; it's still in the "
-                    + "song's folder."
-            case .songFileNotReadToChange:
-                "\(couldnt) read \(what) to save a change to it; what was saved is still in "
-                    + "the song's folder."
-            case .refused(.isNotMade):
-                "Your change to \(what) wasn't saved: what was saved before couldn't be read, "
-                    + "and saving would have erased it."
-            case .refused(.lastsUntilLeft):
-                "Your change to \(what) lasts only until you leave the song: what was saved "
-                    + "before couldn't be read, and saving would have erased it."
             case .notListed: "\(couldnt) list \(what)."
             case .notDeleted: "\(couldnt) delete \(what)."
             case .other: "\(couldnt) \(what)."
             }
         }
 
-        /// What to do about it, true of where its work was: a file beside
-        /// a song, the library's folder, or the journal, kept on the Mac.
-        /// Each step is a sentence of its own.
+        /// What to do about it, true of where its work was: the library's
+        /// folder, or the journal, kept on the Mac. Each step is a sentence
+        /// of its own.
         var advice: String {
-            // Show in Finder shows beside each, selecting the file.
-            let canOpen =
-                "Click Show in Finder and check that you can open the file it selects. If your "
-                + "library is on an external drive, check that the drive is connected."
             let folder = LibraryLocation.checkTheFolder
             return switch kind {
-            case .songFileNotRead, .songFileNotReadToChange: "\(canOpen) Then click Try Again."
-            case .refused(.isNotMade):
-                "\(canOpen) Then click Try Again, and make your change again."
-            case .refused(.lastsUntilLeft):
-                "\(canOpen) Then click Try Again to put back what was saved."
             case .notRead:
                 "Click Try Again. If that doesn't work, quit PracticeKit and open it again."
             case .notListed: "\(folder) Then click Try Again."
@@ -405,7 +316,7 @@ extension LibraryProblems.Problem {
 
     /// Whether it is a read, which a switch of who's practicing ends for
     /// someone else, as what it read into goes with it.
-    var isRead: Bool { kind == .notRead || kind == .songFileNotRead }
+    var isRead: Bool { kind == .notRead }
 
     /// It, as `owner`'s.
     func owned(by owner: LibraryProblems.Owner?) -> Self {

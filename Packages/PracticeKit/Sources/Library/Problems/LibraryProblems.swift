@@ -49,10 +49,6 @@ public final class LibraryProblems {
         var isAgain = false
         /// Whether it is said, and why not when it isn't.
         var hearing = Hearing.said
-        /// What a save of the whole of its subject would have written,
-        /// when its caller keeps it: a screen opened on the subject again
-        /// shows it.
-        var unsaved: (any Sendable)?
         /// How its work failed in the journal, as what it threw says; nil
         /// when it didn't.
         var journalFailure: JournalFailure?
@@ -96,14 +92,6 @@ public final class LibraryProblems {
         /// Whether it is a save that failed, which Try Again makes.
         var isFailedSave: Bool { problem.kind == .notSaved && !isRefused }
 
-        /// Whether it is a change kept only until its song is left, as
-        /// what was saved couldn't be read: nothing can save it.
-        var isKeptUntilLeft: Bool { problem.kind == .refused(.lastsUntilLeft) }
-
-        /// Whether leaving the library loses it: a save that failed, or a
-        /// change kept only until its song is left.
-        var isLostOnLeaving: Bool { isFailedSave || isKeptUntilLeft }
-
         /// Whether it is a save that failed, and nothing more: none of it
         /// saved, no folder named.
         var isPlainSave: Bool { isFailedSave && worded == nil }
@@ -112,11 +100,6 @@ public final class LibraryProblems {
         /// as it next opens: nothing the person did.
         var isTidy: Bool {
             if case .notTidied = problem.kind { true } else { false }
-        }
-
-        /// Whether it is a failed save of the whole of `subject`.
-        func isWholeSave(of subject: AnyHashable) -> Bool {
-            isFailedSave && problem.extent == .whole && problem.subject == subject
         }
     }
 
@@ -158,14 +141,7 @@ public final class LibraryProblems {
     /// failure still, said beginning "Still".
     private var begunAgain: [Problem: Failed] = [:]
 
-    /// The song files set aside, each said until dismissed: a person's
-    /// own only to them (``heardDamaged``).
-    private var damaged = DamagedSongFiles()
-
-    /// The song files set aside said to the one practicing.
-    private var heardDamaged: DamagedSongFiles { damaged.heard(by: practicing?.id) }
-
-    /// What was done, each said until dismissed, after the files set aside.
+    /// What was done, each said until dismissed.
     private var told: [Told] = []
 
     /// How an error work threw failed in the journal, nil when it isn't
@@ -203,7 +179,7 @@ public final class LibraryProblems {
     /// What to tell the person, or nil when all is well: the latest
     /// failure, by when each first failed, and what to do about it (work
     /// the library or a song does again on its own only when nothing else
-    /// failed); with none, the files set aside and what was done.
+    /// failed); with none, what was done.
     public var message: String? {
         guard let latest = named else { return notes }
         guard latest.isPlainSave else {
@@ -222,20 +198,12 @@ public final class LibraryProblems {
         return "\(couldnt) save \(names.formatted(.list(type: .and)))."
     }
 
-    /// More on what's said, for its help: the names damaged files set
-    /// aside were kept under, while they are said; nil otherwise.
-    public var help: String? {
-        said.isEmpty ? heardDamaged.help : nil
-    }
-
     /// What to show in Finder, as what's said is there: the folders of the
-    /// library that couldn't be opened, the song file that couldn't be
-    /// read, or the damaged files set aside and what was told of; none
+    /// library that couldn't be opened, or what was told of; none
     /// otherwise.
     public var toShowInFinder: [URL] {
-        guard let latest = named else { return heardDamaged.urls + told.flatMap(\.urls) }
-        if let urls = latest.worded?.urls, !urls.isEmpty { return urls }
-        return latest.problem.songFile.map { [$0] } ?? []
+        guard let latest = named else { return told.flatMap(\.urls) }
+        return latest.worded?.urls ?? []
     }
 
     /// Whether the notice offers Try Again: what it names can be done
@@ -245,19 +213,16 @@ public final class LibraryProblems {
     public var canTryAgain: Bool { named.map { !$0.isRefused } ?? false }
 
     /// Runs `work`. If it throws, says `problem` and keeps `work` to try
-    /// again, and `unsaved`, what it would have written, for a screen
-    /// opened on its subject again (``unsaved(of:)``). A read, or a save
-    /// of a subject, replaces an earlier failure of the same problem,
-    /// which it fixes if it works; any other failed save is kept until it
-    /// is saved.
+    /// again. A read, or a save of a subject, replaces an earlier failure
+    /// of the same problem, which it fixes if it works; any other failed
+    /// save is kept until it is saved.
     /// Returns whether it worked, for a caller that must not keep stale
     /// data.
     @discardableResult
     public func attempt(
-        _ problem: Problem, keeping unsaved: (any Sendable)? = nil,
-        _ work: @escaping @MainActor () throws -> Void
+        _ problem: Problem, _ work: @escaping @MainActor () throws -> Void
     ) -> Bool {
-        attempt(problem, work, retrying: nil, keeping: unsaved)
+        attempt(problem, work, retrying: nil)
     }
 
     /// Runs `work`, the work of the failure `earlier` when it tries that
@@ -265,7 +230,7 @@ public final class LibraryProblems {
     @discardableResult
     func attempt(
         _ problem: Problem, _ work: @escaping @MainActor () throws -> Void,
-        retrying earlier: Failed?, keeping unsaved: (any Sendable)? = nil
+        retrying earlier: Failed?
     ) -> Bool {
         let begun = earlier.map { begin(retrying: $0) } ?? beginAfresh(problem)
         clear(problem)
@@ -274,24 +239,8 @@ public final class LibraryProblems {
             return true
         } catch {
             say(problem, failedWith: error, work: .atOnce(work), begun: begun)
-            if let unsaved, let index = failed.firstIndex(where: { $0.id == begun.id }) {
-                failed[index].unsaved = unsaved
-            }
             return false
         }
-    }
-
-    /// Says no more that `file`, a song's file, couldn't be read: a screen
-    /// has read it since. A change another screen refused over it stays
-    /// said, as that screen still holds what it couldn't read, and so does
-    /// a change that couldn't read it first, which Try Again makes.
-    func noteRead(_ file: URL) {
-        let isSaid = { (failed: Failed) in
-            failed.problem.kind == .songFileNotRead && failed.problem.songFile == file
-        }
-        // Nothing is written when nothing is said, as a write draws every
-        // notice again.
-        if failed.contains(where: isSaid) { failed.removeAll(where: isSaid) }
     }
 
     /// Stops saying an earlier failure `problem` replaces. Only a failure
@@ -387,28 +336,11 @@ public final class LibraryProblems {
         failed.insert(item, at: place ?? failed.endIndex)
     }
 
-    /// Says that a change to `what`, kept in `file`, was refused, as
-    /// `refused` says, because the file couldn't be read; Try Again runs
-    /// `readAgain`, said as the read if it fails.
-    func refuse(
-        _ what: String, over file: URL, _ refused: SongFileReads.RefusedChange,
-        readAgain: @escaping @MainActor () throws -> Void
-    ) {
-        let problem = Problem(kind: .refused(refused), what: what, subject: AnyHashable(file))
-        clear(problem)
-        keep(
-            Failed(
-                id: UUID(), firstFailed: countFailure(), problem: problem,
-                work: .atOnce(readAgain), opening: journalOpenings))
-    }
-
     /// Redoes every failed work said, the person's saves first, then the
     /// rest, each oldest first; what fails again is said again, beginning
     /// "Still", in its place, so the notice names what it named before.
-    /// Each is taken out only as it is redone, so work that saves what a
-    /// song works out as it opens, redone after, finds the person's save
-    /// written or waiting, never gone (``isSaveWaiting(of:)``). Work that
-    /// waits on other work is begun anew by its caller, and said when it
+    /// Each is taken out only as it is redone. Work that waits on other
+    /// work is begun anew by its caller, and said when it
     /// ends; what waits for its owner to practice waits on, and a change
     /// the journal refused stays said, as nothing can make it.
     public func tryAgain() {
@@ -420,9 +352,7 @@ public final class LibraryProblems {
             failed.removeAll { $0.id == item.id }
             switch item.work {
             case .atOnce(let work):
-                let retried = attempt(
-                    item.problem.retried, work, retrying: item, keeping: item.unsaved)
-                if retried { worked = true }
+                if attempt(item.problem, work, retrying: item) { worked = true }
             case .begunAgain(let begin):
                 begunAgain[item.problem] = item
                 begin()
@@ -438,8 +368,8 @@ public final class LibraryProblems {
     }
 
     /// Stops saying what is said: the failures and the work that failed,
-    /// or, once none is left, the song files set aside and what was told,
-    /// so either, behind a failure, is still said before it is forgotten.
+    /// or, once none is left, what was told, so it, behind a failure, is
+    /// still said before it is forgotten.
     /// A save that failed is put away, not forgotten: Quit still tries it
     /// and asks. A change the journal refused that the notice hasn't
     /// named stays, to be said next: nothing else tells the person it
@@ -449,7 +379,6 @@ public final class LibraryProblems {
     public func dismiss() {
         guard canDismiss else { return }
         guard !said.isEmpty else {
-            damaged.forget(heardBy: practicing?.id)
             told = []
             return
         }
@@ -461,51 +390,12 @@ public final class LibraryProblems {
                 unsaid.hearing = .waitsForOwner
             } else if failed.isRefused, failed.id != shown {
                 return failed
-            } else if failed.isLostOnLeaving {
+            } else if failed.isFailedSave {
                 unsaid.hearing = .putAway
             } else {
                 return nil
             }
             return unsaid
-        }
-    }
-}
-
-/// A screen opening on a subject whose save waits for Try Again.
-extension LibraryProblems {
-    /// What the failed save of the whole of `subject` waiting for Try
-    /// Again would have written: what a screen opened on it again shows,
-    /// as the notice says what wasn't saved is kept while PracticeKit is
-    /// open. Nil when none waits, or its caller kept nothing.
-    public func unsaved(of subject: some Hashable) -> (any Sendable)? {
-        failed.last { $0.isWholeSave(of: AnyHashable(subject)) }?.unsaved
-    }
-
-    /// Whether a failed save of the whole of `subject` waits for Try
-    /// Again: a screen opened on it again changes nothing over it on its
-    /// own, as that save would stand in for the person's.
-    public func isSaveWaiting(of subject: some Hashable) -> Bool {
-        failed.contains { $0.isWholeSave(of: AnyHashable(subject)) }
-    }
-
-    /// Saves again, with `work`, the failed save of the whole of
-    /// `subject` waiting for Try Again, as a screen opened on it again
-    /// shows `unsaved`, what it would have written: one that works is
-    /// said no more; one that fails again stays as it was, said "Still"
-    /// if it was said, and Try Again then saves through that screen.
-    public func redoWaitingSave(
-        of subject: some Hashable, keeping unsaved: any Sendable,
-        _ work: @escaping @MainActor () throws -> Void
-    ) {
-        let subject = AnyHashable(subject)
-        guard let index = failed.lastIndex(where: { $0.isWholeSave(of: subject) }) else { return }
-        var item = failed.remove(at: index)
-        // The screen's own work, made with the journal open now.
-        item.opening = journalOpenings
-        if attempt(item.problem, work, retrying: item, keeping: unsaved) {
-            retriesThatWorked += 1
-        } else if let again = failed.firstIndex(where: { $0.id == item.id }) {
-            failed[again].hearing = item.hearing
         }
     }
 }
@@ -596,66 +486,6 @@ extension LibraryProblems {
     }
 }
 
-/// A song's own files.
-extension LibraryProblems {
-    /// Says that reading `what`, one of a song's files, `file`, failed with
-    /// `error`, read where its failure couldn't be said at once: off the
-    /// main actor. Try Again runs `retry`. One damaged and set aside
-    /// (``SongFile/Failure/damaged(setAside:)``) is said once.
-    public func songFileFailed(
-        _ what: String, file: URL, _ error: any Error,
-        retry: @escaping @MainActor () throws -> Void
-    ) {
-        songFileFailed(what, file: file, error, for: nil, retry: retry)
-    }
-
-    /// Says that reading `what`, one of a song's files, `file`, failed
-    /// with `error`, for `owner`, whose own file it is, or nobody in
-    /// particular.
-    func songFileFailed(
-        _ what: String, file: URL, _ error: any Error, for owner: Owner?,
-        retry: @escaping @MainActor () throws -> Void
-    ) {
-        if case SongFile.Failure.damaged(let name) = error {
-            return noteDamaged(what, keptAs: name, in: file.deletingLastPathComponent(), for: owner)
-        }
-        say(.songFileNotRead(what, file: file).owned(by: owner), failedWith: error, retry: retry)
-    }
-
-    /// Runs `read`, which reads one of a song's files, `file`, to change it
-    /// and save it back at once: `what` names it, "the song's key". One that
-    /// can't be read is said, to try again. One damaged and set aside is
-    /// said once, and the work goes on as if it had never been saved. A
-    /// screen that keeps what it read uses ``SongFileReads``.
-    public func readSongFile(
-        _ what: String, file: URL, _ read: @escaping @MainActor () throws -> Void
-    ) {
-        attempt(.songFileNotReadToChange(what, file: file)) { [weak self] in
-            do {
-                try read()
-            } catch SongFile.Failure.damaged(let name) {
-                self?.noteDamaged(what, keptAs: name, in: file.deletingLastPathComponent())
-            }
-        }
-    }
-
-    /// Says that `what`, one of a song's files, was damaged and set aside
-    /// beside the song as `name`, found by work that went on without it:
-    /// saving a take over a damaged list of takes, say. Show in Finder
-    /// selects it in `folder`, the song's, when given.
-    public func noteDamaged(_ what: String, keptAs name: String, in folder: URL? = nil) {
-        noteDamaged(what, keptAs: name, in: folder, for: nil)
-    }
-
-    /// Notes that `what` was damaged and set aside as `name` in `folder`,
-    /// to say to `owner`, whose own file it was, alone; never for someone
-    /// removed.
-    func noteDamaged(_ what: String, keptAs name: String, in folder: URL?, for owner: Owner?) {
-        if let owner, removedOwners.contains(owner.id) { return }
-        damaged.add(.init(what: what, name: name, folder: folder, owner: owner?.id))
-    }
-}
-
 /// Who practices, as a failure is said.
 extension LibraryProblems {
     /// `owner` practices now, nil while nobody does: the app's people
@@ -700,7 +530,6 @@ extension LibraryProblems {
         removedOwners.insert(id)
         let isGone = { (failed: Failed) in failed.problem.owner?.id == id }
         if failed.contains(where: isGone) { failed.removeAll(where: isGone) }
-        damaged.forget(ownedBy: id)
     }
 
     /// The people were read, `present` among them: anyone removed before
@@ -711,8 +540,8 @@ extension LibraryProblems {
     }
 }
 
-/// What was done in the library that the person should know, said with
-/// the files set aside while no failure is.
+/// What was done in the library that the person should know, said while
+/// no failure is.
 extension LibraryProblems {
     /// What was done, and where to find it in Finder.
     fileprivate struct Told {
@@ -726,9 +555,8 @@ extension LibraryProblems {
         told.append(Told(sentence: sentence, urls: urls))
     }
 
-    /// The files set aside, then what was done; nil with neither.
+    /// What was done; nil with nothing.
     private var notes: String? {
-        let notes = ([heardDamaged.sentence] + told.map(\.sentence)).compactMap { $0 }
-        return notes.isEmpty ? nil : notes.joined(separator: " ")
+        told.isEmpty ? nil : told.map(\.sentence).joined(separator: " ")
     }
 }

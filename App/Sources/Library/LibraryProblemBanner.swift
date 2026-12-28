@@ -2,9 +2,9 @@ import Library
 import SwiftUI
 
 /// Says what couldn't be done in the library, and offers the way out:
-/// Try Again for failed work, and in Finder, the folders or song file it
-/// couldn't open, or the damaged files it set aside. Shown in every
-/// window above the player bar; nothing when all is well.
+/// Try Again for failed work, and in Finder, the folders it couldn't open,
+/// or what it tells of. Shown in every window above the player bar;
+/// nothing when all is well.
 struct LibraryProblemBanner: View {
     /// The message last said aloud by any notice, as every open window's
     /// shows the same problems.
@@ -57,10 +57,9 @@ struct LibraryProblemBanner: View {
             .accessibilityHidden(true)
     }
 
-    /// What's said, with its help: where damaged files were kept.
+    /// What's said.
     private func sentence(_ message: String) -> some View {
         Text(message).fixedSize(horizontal: false, vertical: true)
-            .help(problems.help ?? "")
     }
 
     /// Show in Finder, Try Again for failed work, and Dismiss.
@@ -69,7 +68,6 @@ struct LibraryProblemBanner: View {
             Button("Show in Finder") {
                 NSWorkspace.shared.activateFileViewerSelecting(problems.toShowInFinder)
             }
-            .help(problems.help ?? "")
         }
         if problems.canTryAgain {
             Button("Try Again") { problems.tryAgain() }
@@ -180,69 +178,30 @@ private let samsTakesOfHarborRoad = LibraryProblems.TakesNotDeleted.Left(
     return bannerPreview(problems)
 }
 
-/// Harbor Road's folder, in a preview's library.
-private let harborRoadFolder = URL(
-    filePath: "/Music/PracticeKit/Harbor Road", directoryHint: .isDirectory)
-
 /// Harbor Road's `file`, in a preview's library.
 private func harborRoad(_ file: String) -> URL {
-    harborRoadFolder.appending(path: file)
+    URL(filePath: "/Music/PracticeKit/Harbor Road", directoryHint: .isDirectory)
+        .appending(path: file)
 }
 
-/// Problems after the player couldn't read Harbor Road's `file`, named
-/// `what`, and said so, with the player's reads.
+/// Problems telling of two takes a journal opened let go, their
+/// recordings kept in Harbor Road's folder.
 @MainActor
-private func unread(_ what: String, file: String) -> (LibraryProblems, SongFileReads) {
+private func takesUnlisted() -> LibraryProblems {
     let problems = LibraryProblems()
-    let reads = SongFileReads(problems: problems)
-    reads.read("Harbor Road's \(what)", file: harborRoad(file)) {
-        throw CocoaError(.fileReadNoPermission)
-    }
-    reads.sayUnread()
-    return (problems, reads)
+    let takes = harborRoad("takes/Sam")
+    problems.tell(
+        "2 takes recorded just before aren't listed, as the practice history open now doesn't "
+            + "know their songs or who recorded them. Their recordings are kept in their songs' "
+            + "folders.",
+        showing: [takes.appending(path: "1.flac"), takes.appending(path: "2.flac")])
+    return problems
 }
 
-#Preview("A song file that couldn't be read") {
-    bannerPreview(unread("sections", file: "sections.json").0)
+#Preview("Takes recorded just before, not listed") {
+    bannerPreview(takesUnlisted())
 }
 
-#Preview("A new section refused over sections that couldn't be read") {
-    let (problems, reads) = unread("sections", file: "sections.json")
-    _ = reads.allowsChange(to: harborRoad("sections.json"), .isNotMade)
-    return bannerPreview(problems)
-}
-
-#Preview("A damaged file set aside") {
-    let problems = LibraryProblems()
-    problems.noteDamaged(
-        "Harbor Road's sections", keptAs: "sections.damaged.json", in: harborRoadFolder)
-    return bannerPreview(problems)
-}
-
-#Preview("Two damaged files set aside") {
-    let problems = LibraryProblems()
-    problems.noteDamaged(
-        "Harbor Road's sections", keptAs: "sections.damaged.json", in: harborRoadFolder)
-    problems.noteDamaged(
-        "Harbor Road's chords", keptAs: "chords.damaged.json", in: harborRoadFolder)
-    return bannerPreview(problems)
-}
-
-#Preview("Damaged files of two songs set aside") {
-    let problems = LibraryProblems()
-    problems.noteDamaged(
-        "Harbor Road's sections", keptAs: "sections.damaged.json", in: harborRoadFolder)
-    problems.noteDamaged(
-        "Morning Light's tab part", keptAs: "tab.damaged.json",
-        in: URL(filePath: "/Music/PracticeKit/Morning Light", directoryHint: .isDirectory))
-    return bannerPreview(problems)
-}
-
-#Preview("Two damaged files set aside, in a sheet's width") {
-    let problems = LibraryProblems()
-    problems.noteDamaged(
-        "Harbor Road's sections", keptAs: "sections.damaged.json", in: harborRoadFolder)
-    problems.noteDamaged(
-        "Harbor Road's chords", keptAs: "chords.damaged.json", in: harborRoadFolder)
-    return bannerPreview(problems, width: 480)
+#Preview("Takes recorded just before, not listed, in a sheet's width") {
+    bannerPreview(takesUnlisted(), width: 480)
 }

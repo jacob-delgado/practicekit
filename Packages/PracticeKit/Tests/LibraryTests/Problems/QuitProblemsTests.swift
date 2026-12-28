@@ -120,23 +120,6 @@ struct QuitProblemsTests {
                 "Couldn't save Song A's chords and lyrics and your goal. If you quit") == true)
     }
 
-    @Test func whatASongWorksOutAsItOpensIsntLostAtQuit() {
-        // Act: the key heard in it
-        problems.attempt(
-            .notTidied(
-                "key name", ofSong: "Song A", file: URL(filePath: "/Library/Song A/key.json"))
-        ) { throw Failure() }
-
-        // Assert
-        #expect(problems.lost(by: .quitting) == nil)
-        #expect(
-            problems.message
-                == "Couldn't save Song A's key name. Check that your Mac has free space. If your "
-                + "library is on an external drive, check that the drive is connected. Then "
-                + "click Try Again. "
-                + "Otherwise, PracticeKit tries again the next time you open the song.")
-    }
-
     @Test func whatIsntASaveIsntLostAtQuit() {
         // Act: a read, and work begun again by Try Again
         problems.attempt(.notRead("today's goals")) { throw Failure() }
@@ -319,47 +302,6 @@ struct QuitProblemsTests {
 
         // Assert: Sam's read still said, Alex's goal still Alex's to see
         #expect(problems.message?.hasPrefix("Couldn't read your setlists") == true)
-    }
-
-    /// A change kept only until the song is left, as what was saved
-    /// couldn't be read, is lost by quitting: said apart, as Try Again
-    /// can't save it, and kept though put away.
-    @Test func aChangeKeptUntilTheSongIsLeftIsLostAtQuit() {
-        // Arrange
-        let file = URL(filePath: "/Library/Song A/practice.json")
-        let reads = SongFileReads(problems: problems)
-        reads.read("Song A's mix, speed and key setting", file: file) { throw Failure() }
-
-        // Act
-        reads.save("speed", ofSong: "Song A", file: file, ifUnread: .lastsUntilLeft) {}
-        problems.dismiss()
-
-        // Assert
-        #expect(problems.wouldLoseSaves)
-        #expect(problems.lost(by: .quitting) == nil)
-        #expect(
-            problems.keptUntilLeft(by: .quitting)?.said
-                == "Your change to Song A's mix, speed and key setting couldn't be saved, as what "
-                + "was saved before couldn't be read. If you quit now, it's lost.")
-        #expect(problems.saveBeforeLeaving() == false)
-    }
-
-    /// Once the song is left, its change is gone, and nothing is left to
-    /// lose.
-    @Test func aChangeKeptUntilTheSongIsLeftGoesWithTheSong() {
-        // Arrange
-        let file = URL(filePath: "/Library/Song A/practice.json")
-        var reads: SongFileReads? = SongFileReads(problems: problems)
-        reads?.read("Song A's mix, speed and key setting", file: file) { throw Failure() }
-        reads?.save("speed", ofSong: "Song A", file: file, ifUnread: .lastsUntilLeft) {}
-
-        // Act: the song left
-        reads = nil
-
-        // Assert
-        #expect(!problems.wouldLoseSaves)
-        #expect(problems.keptUntilLeft(by: .quitting) == nil)
-        #expect(problems.message == nil)
     }
 
     /// Each save lost is known apart from the sentence that says it, so a

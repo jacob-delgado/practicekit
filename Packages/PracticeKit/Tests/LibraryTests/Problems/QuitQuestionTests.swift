@@ -61,25 +61,6 @@ struct QuitQuestionTests {
         #expect(choices.map(\.title) == ["Try Again", "Quit Anyway"])
     }
 
-    /// A change kept only until its song is left can't be saved by
-    /// trying again: Quit asks with Cancel first.
-    @Test func aChangeKeptUntilLeftIsAskedWithoutTryAgain() {
-        // Arrange
-        let kept = LeavingQuestion.Lost(
-            "Your change to Song A's speed couldn't be saved, as what was saved before "
-                + "couldn't be read. If you quit now, it's lost.",
-            ids: [UUID()])
-        let question = LeavingQuestion(.quitting, keptUntilLeft: kept, everythingElseIsSaved: true)
-
-        // Act
-        let choices = question.choices
-
-        // Assert
-        #expect(question.title == "Some changes couldn't be saved")
-        #expect(question.text == kept.said + "\n\nEverything else is saved.")
-        #expect(choices.map(\.title) == ["Cancel", "Quit Anyway"])
-    }
-
     /// A take still being saved past Quit's wait is lost by quitting: Quit
     /// asks, waiting again by default, and Cancel goes back to the app,
     /// the take still saving, as the HIG's Cancel does.
