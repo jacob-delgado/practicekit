@@ -33,6 +33,9 @@ struct TunerView: View {
                 HStack(spacing: 16) { tunesTo }
                 VStack(spacing: 8) { tunesTo }
             }
+            // What it hears, on a row of its own: between the tuning and
+            // its pitch of A, the pitch read as a note on the input.
+            GuitarInputPicker()
             if let ownTuner {
                 Button("I'll Use My Own Tuner", action: ownTuner)
             }
@@ -63,11 +66,9 @@ struct TunerView: View {
         .accessibilityAddTraits(.isStaticText)
     }
 
-    /// The tuning, the input it hears, where there's one to choose, and
-    /// the pitch of A, where it isn't 440 Hz.
+    /// The tuning, and the pitch of A, where it isn't 440 Hz.
     @ViewBuilder private var tunesTo: some View {
         TuningChooser(tuning: $model.tuning)
-        GuitarInputPicker()
         if !model.pitchOfA.isStandard {
             Text("Tuning to A = \(model.pitchOfA.shownHertz) Hz, as set in Settings › Advanced")
         }
