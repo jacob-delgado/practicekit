@@ -113,6 +113,9 @@ final class ReportsUITests: UITestCase {
         app.sheets.buttons["Cancel"].click()
     }
 
+    /// Along the way: the sheet passes the audit with the days to
+    /// choose, and a last day stepped back past the first is kept where
+    /// it was put, not snapped to the first.
     @MainActor
     func testAReportCanCoverDaysThePersonChooses() throws {
         // Arrange
@@ -126,9 +129,28 @@ final class ReportsUITests: UITestCase {
         app.sheets.radioButtons["Days I Choose"].click()
 
         // Assert: the first and last day to choose
-        XCTAssertTrue(app.sheets.datePickers["From"].appears(within: 5))
-        XCTAssertTrue(app.sheets.datePickers["To"].exists)
+        let from = app.sheets.datePickers["From"]
+        let to = app.sheets.datePickers["To"]
+        XCTAssertTrue(from.appears(within: 5), "the first day to choose")
+        XCTAssertTrue(to.exists, "the last day to choose")
         try app.auditAccessibility()
+
+        // Act: the last day, today, stepped back seven times, past the
+        // first, six days back
+        let first = String(describing: from.value)
+        let today = String(describing: to.value)
+        to.click()
+        for _ in 0..<7 { app.typeKey(.downArrow, modifierFlags: []) }
+
+        // Assert: moved, and kept there, not snapped to the first
+        let kept = to.satisfies(within: 5) {
+            let last = String(describing: $0.value)
+            return last != today && last != first
+        }
+        XCTAssertTrue(
+            kept,
+            "the last day stepped past the first, not snapped to it: \(String(describing: to.value)), from \(today), the first \(first)"
+        )
         app.sheets.buttons["Cancel"].click()
     }
 

@@ -87,4 +87,22 @@ struct ReportDaysTests {
         #expect(toToday.end == Self.now)
         #expect(Self.dates(in: toToday) == 2)
     }
+
+    /// A first day typed after the last isn't snapped to it: the days
+    /// are those from the earlier to the later.
+    @Test func chosenDaysRunFromTheEarlierToTheLater() {
+        // Arrange: Wednesday chosen first, Monday last
+        let monday = Self.calendar.date(byAdding: .day, value: -4, to: Self.now) ?? Self.now
+        let wednesday = Self.calendar.date(byAdding: .day, value: -2, to: Self.now) ?? Self.now
+        let thursday = Self.calendar.date(byAdding: .day, value: -1, to: Self.now) ?? Self.now
+
+        // Act
+        let days = ReportDays.chosen(first: wednesday, last: monday)
+            .interval(at: Self.now, calendar: Self.calendar)
+
+        // Assert
+        #expect(days.start == Self.calendar.startOfDay(for: monday))
+        #expect(days.end == Self.calendar.startOfDay(for: thursday))
+        #expect(Self.dates(in: days) == 3)
+    }
 }

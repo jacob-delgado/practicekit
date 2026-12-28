@@ -114,11 +114,16 @@ struct ShareReportSheet: View {
                 HStack(spacing: 16) {
                     // The Mac shows a date picker's title beside it without
                     // naming the picker; VoiceOver needs the name on it.
-                    DatePicker("From", selection: $from, in: ...to, displayedComponents: .date)
-                        .datePickerStyle(.field)
-                        .accessibilityLabel("From")
+                    // Each bounded by today alone: a day typed past the
+                    // other isn't snapped to it, and the days read run
+                    // from the earlier to the later (ReportDays.chosen).
                     DatePicker(
-                        "To", selection: $to, in: from...Date.now, displayedComponents: .date
+                        "From", selection: $from, in: ...Date.now, displayedComponents: .date
+                    )
+                    .datePickerStyle(.field)
+                    .accessibilityLabel("From")
+                    DatePicker(
+                        "To", selection: $to, in: ...Date.now, displayedComponents: .date
                     )
                     .datePickerStyle(.field)
                     .accessibilityLabel("To")
