@@ -33,6 +33,25 @@ struct MacInputTests {
         #expect(input.reading == .init(name: "USB Audio Interface", inputCount: 2))
     }
 
+    @Test func theInputKeepsItsListenerForAsLongAsItLives() {
+        // Arrange: a listener the test doesn't keep, as the app's
+        // Core Audio listener is removed as it goes
+        final class Listener {}
+        weak var listening: Listener?
+
+        // Act
+        let input = MacInput(
+            read: { .init(name: "MacBook Pro Microphone", inputCount: 1) },
+            watch: { _ in
+                let listener = Listener()
+                listening = listener
+                return listener
+            })
+
+        // Assert: still there to hear an interface plugged in
+        withExtendedLifetime(input) { #expect(listening != nil) }
+    }
+
     @Test(arguments: [(nil, false), (1, false), (2, true), (4, true)])
     func onlyAnInputWithMoreThanOneOffersAChoice(inputCount: Int?, offers: Bool) {
         // Arrange
