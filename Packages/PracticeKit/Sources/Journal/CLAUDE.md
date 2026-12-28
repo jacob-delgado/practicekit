@@ -227,6 +227,12 @@ maps the rest.
   (`writeWaiting()`), as is one saved after such a journal opened
   (`save(_:)`'s `.notKept`). Quit asks about the rows still waiting.
   Tests: `TakeRowsTests`.
+- **A take's delete, and its Undo, keep every recording listed**
+  (`Takes/TakeDeletion.swift`): the sound goes to the Trash, or for
+  good on a drive without one, before the row, and comes back after it;
+  a row the journal refuses gets its sound back, and a sound the Trash
+  lost takes its row back out. The file moves are the app's
+  `TakeFiles`, passed in. Tests: `TakeDeletionTests`.
 - **A write rolled back fetches the parents of its child rows**
   (`rollBack()`, `ChildRow.swift`). On macOS 27.0.x, SwiftData's
   rollback leaves a row the write inserted in the list of the row it

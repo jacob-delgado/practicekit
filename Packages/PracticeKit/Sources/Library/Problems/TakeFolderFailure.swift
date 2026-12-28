@@ -19,6 +19,9 @@ extension LibraryProblems {
         /// a read-only drive. The song's `takes` folder, or the song's
         /// own before it has one.
         case notAllowed(folder: URL)
+        /// The drive the library is on has no Trash, as a network drive
+        /// may not: a take's recording there can only be deleted for good.
+        case noTrash
         /// Anything else.
         case other
 
@@ -40,6 +43,9 @@ extension LibraryProblems {
             case .notAllowed(let folder):
                 "PracticeKit isn't allowed to change \(Self.named(folder, of: song)). "
                     + "\(LibraryProblems.readAndWriteSteps) Then \(next)."
+            case .noTrash:
+                "The drive your library is on has no Trash, so the take's recording can only be "
+                    + "deleted for good. Then \(next)."
             case .other: "\(Problem.freeSpace) Then \(next)."
             }
         }

@@ -186,7 +186,9 @@ public enum TakeFiles {
     /// one can see it. Returns where it went, for Edit › Undo to put it
     /// back (``putBack(_:as:recordedBy:in:)``); nil for a sound gone
     /// already, which counts as deleted. Throws why it failed
-    /// (``LibraryProblems/TakeFolderFailure``).
+    /// (``LibraryProblems/TakeFolderFailure``), `noTrash` on a drive
+    /// without one, where ``delete(_:recordedBy:in:)`` deletes it for
+    /// good.
     public static func trash(
         _ id: UUID, recordedBy person: UUID, in songFolder: URL,
         by moveToTrash: (URL) throws -> URL
@@ -197,6 +199,9 @@ public enum TakeFiles {
         } catch let error as CocoaError where error.code == .fileNoSuchFile {
             // Gone already: only its row is left.
             return nil
+        } catch let error as CocoaError where error.code == .featureUnsupported {
+            // What the Mac's Trash throws on a drive that has none.
+            throw LibraryProblems.TakeFolderFailure.noTrash
         } catch {
             throw failure(of: error, in: songFolder)
         }
@@ -204,18 +209,32 @@ public enum TakeFiles {
 
     /// Puts the sound of the person `person`'s take `id` back from
     /// `trashed`, where ``trash(_:recordedBy:in:by:)`` moved it, as Edit ›
-    /// Undo of its Delete, making its folders again if they went. One that
-    /// left the Trash meanwhile isn't put back: its take is listed as
-    /// missing. Throws why it failed (``LibraryProblems/TakeFolderFailure``).
+    /// Undo of its Delete, making its folders again if they went. Returns
+    /// whether it came back: false for one that left the Trash
+    /// meanwhile, emptied, whose take is gone for good. Throws why it
+    /// failed (``LibraryProblems/TakeFolderFailure``).
     public static func putBack(
         _ trashed: URL, as id: UUID, recordedBy person: UUID, in songFolder: URL
-    ) throws {
+    ) throws -> Bool {
         let folder = folder(recordedBy: person, in: songFolder)
         do {
             try makeFolders(folder, in: songFolder)
             try FileManager.default.moveItem(at: trashed, to: sound(of: id, in: folder))
+            return true
         } catch let error as CocoaError where error.code == .fileNoSuchFile {
             // The Trash emptied meanwhile: nothing is left to put back.
+            return false
+        } catch {
+            throw failure(of: error, in: songFolder)
+        }
+    }
+
+    /// Deletes the sound of the person `person`'s take `id` for good, on
+    /// a drive with no Trash; one gone already counts as deleted. Throws
+    /// why it failed (``LibraryProblems/TakeFolderFailure``).
+    public static func delete(_ id: UUID, recordedBy person: UUID, in songFolder: URL) throws {
+        do {
+            try deleteSound(at: sound(of: id, recordedBy: person, in: songFolder))
         } catch {
             throw failure(of: error, in: songFolder)
         }
