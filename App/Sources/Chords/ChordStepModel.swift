@@ -38,9 +38,11 @@ final class ChordStepModel {
     /// The chords Find Chords found through the song, with their times, as
     /// the recording has them.
     private(set) var foundTimeline = ChordTimeline()
-    /// The shapes chosen for the song's chords, as the recording has them:
-    /// a ``Voicing/id`` by chord symbol, kept beside the song.
-    @ObservationIgnored private var chosenShapes: [String: String] = [:]
+    /// The shapes the person chose for the song's chords, as the recording
+    /// has them: a ``Voicing/id`` by chord symbol, kept in their setup of
+    /// the song. None are saved until they are read, as saving would
+    /// erase them.
+    @ObservationIgnored private var chosenShapes = JournalRead<[String: String]>.unread
     /// The song's sections, to say where a chord outside the key sounds.
     private(set) var sections = SongSections()
     private(set) var scores: [String: ChangeScore] = [:]
@@ -53,9 +55,6 @@ final class ChordStepModel {
     private(set) var yourCapo = 0
     private let journal: Journal
     private let problems: PersonProblems
-    /// The song's files this step read, and those it couldn't, which it
-    /// never saves over.
-    private let reads: SongFileReads
     private let person: Person
     @ObservationIgnored private let tone: ReferenceTone
     /// A change heard, chord by chord: Hear pressed again starts it over.
@@ -81,7 +80,6 @@ final class ChordStepModel {
     ) {
         self.journal = journal
         self.problems = problems
-        reads = SongFileReads(problems: problems.library)
         self.person = person
         self.source = source
         tone = ReferenceTone(silent: silent)
@@ -89,7 +87,7 @@ final class ChordStepModel {
         switch source {
         case .song(let song):
             readKeyShift(of: song)
-            readFiles(of: song)
+            readShapes(of: song)
             readChords(of: song)
             readKey(of: song)
             readSections(of: song)
@@ -105,8 +103,7 @@ final class ChordStepModel {
     /// Reads the song's key, the person's Key shift and the song's
     /// sections again as the step shows again: the session keeps the
     /// step, and the song's step, after it, may have chosen the key,
-    /// moved Key or named a section since. Its files, read once, are left,
-    /// so a damaged one isn't said again.
+    /// moved Key or named a section since.
     func readSongAgain() {
         guard case .song(let song) = source else { return }
         readKey(of: song)
@@ -137,15 +134,11 @@ final class ChordStepModel {
         }
     }
 
-    /// Reads the shapes chosen for the song's chords, kept beside it. Made
-    /// once for the session's step, so it can say what couldn't be read.
-    private func readFiles(of song: Song) {
-        let (folder, name) = (song.folder, song.name)
-        let shapes = ChosenChordShapes.url(in: folder)
-        reads.read("\(name)'s chord shapes", file: shapes) { [weak self] in
-            self?.chosenShapes = try ChosenChordShapes.load(from: folder).chosen
+    /// Reads the shapes the person chose for the song's chords.
+    private func readShapes(of song: Song) {
+        problems.attempt(.notRead("\(song.name)'s chord shapes")) { [self] in
+            chosenShapes = .read(try journal.chordShapes(of: song.id, for: person))
         }
-        reads.sayUnread()
     }
 
     /// Reads the song's progression and the chords found in it, as the
@@ -157,7 +150,8 @@ final class ChordStepModel {
             let found = try journal.chordTimeline(of: song.id) ?? ChordTimeline()
             guard let self else { return }
             heard = .read(
-                SongChords(progression: progression, chosen: chosenShapes).transposed(by: keyShift))
+                SongChords(progression: progression, chosen: chosenShapes.value ?? [:])
+                    .transposed(by: keyShift))
             foundTimeline = found
         }
     }
@@ -190,10 +184,13 @@ final class ChordStepModel {
 
     /// Whether the shapes chosen for the song's chords may be changed: not
     /// while they couldn't be read, which is said, as saving would erase
-    /// them.
+    /// them. Read again first, then the chords in them.
     private var mayChangeShapes: Bool {
-        guard let song else { return true }
-        return reads.allowsChange(to: ChosenChordShapes.url(in: song.folder), .isNotMade)
+        guard let song, !chosenShapes.isRead else { return true }
+        readShapes(of: song)
+        guard chosenShapes.isRead else { return false }
+        readChords(of: song)
+        return true
     }
 
     /// Reads how many clean changes the person has made of each change.
@@ -385,16 +382,15 @@ final class ChordStepModel {
         saveShapes()
     }
 
-    /// Saves the shapes chosen, as the song's key has them, beside the
-    /// song, through the window's notice, which says a save that failed,
-    /// with Try Again, so Quit asks before it is lost.
+    /// Keeps the shapes chosen, as the song's key has them, as the
+    /// person's: a save that fails closes the journal, as every failed
+    /// save does, and one refused is said in the window's notice.
     private func saveShapes() {
         guard let song else { return }
-        let shapes = ChosenChordShapes(chords.transposed(by: keyShift.reversed).chosen)
-        chosenShapes = shapes.chosen
-        let folder = song.folder
-        reads.save("chord shapes", ofSong: song.name, file: ChosenChordShapes.url(in: folder)) {
-            try shapes.save(to: folder)
+        let shapes = chords.transposed(by: keyShift.reversed).chosen
+        chosenShapes = .read(shapes)
+        problems.attempt(.notSaved("\(song.name)'s chord shapes")) { [journal, person] in
+            try journal.setChordShapes(shapes, of: song.id, for: person)
         }
     }
 }
