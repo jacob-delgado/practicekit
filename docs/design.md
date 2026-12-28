@@ -2389,8 +2389,9 @@ suggestion the user takes is recorded.
   short. The journal says how each step went; a step with no run marked
   says no more than its time shows. Minutes come only from its paced
   time, the pauses left out. A step not paced (passed through in under 5
-  seconds, cut short by a stop, a Quit or its window closing, or in a
-  session the app crashed or was forced to quit in, ended at the next
+  seconds, cut short by a Stop, a Quit, its window closing or its
+  person removed, or in a session the app crashed or was forced to quit
+  in, ended at the next
   launch) has only its span from first start to last leaving, which
   holds its pauses (a closed lid too) and any steps played between its
   visits: enough to say it took little, never how many minutes it took.
@@ -3579,11 +3580,13 @@ suggestion the user takes is recorded.
   learned. A step counts its paced time, never its span, which holds
   its pauses and any steps played between its visits: a Stop pressed
   the morning after a lid closed on 40 seconds of a song isn't a night
-  of practice on it. The step a session was stopped on (Stop, or a
-  Quit) isn't paced, so it counts the session's practiced time, pauses
-  left out, that its paced steps leave, at most its span: those 40
-  seconds, not the night, nor none. A step passed through adds nothing,
-  nor does the step a crashed session was on, whose time isn't known.
+  of practice on it. The step a session was stopped or quit on (Stop, a
+  Quit, its window closing or its person removed, each of which keeps
+  the pauses) isn't paced, so it counts the session's practiced time,
+  pauses left out, that its paced steps leave, at most its span: those
+  40 seconds, not the night, nor none. A step passed through adds
+  nothing, nor does any step of a session the app crashed in, whose
+  pauses weren't kept and whose step on has no known time.
   On a tie, as only songs whose every step went uncounted can have, the
   week names the song first by its ID, the same song each time. A
   song counts from its step, eyes closed included, cold runs aside, as

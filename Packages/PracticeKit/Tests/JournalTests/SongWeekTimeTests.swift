@@ -9,8 +9,9 @@ private let songA = SongID()
 private let songB = SongID()
 
 /// A song's time in a block's week: what its steps were paced, pauses
-/// left out, and for the step a stopped session was cut short on, the
-/// session's practiced time the paced steps leave, at most its span.
+/// left out, and for the step a stopped or quit session was cut short
+/// on, the session's practiced time the paced steps leave, at most its
+/// span.
 @MainActor
 struct SongWeekTimeTests {
     /// Friday, December 4, 2026, 00:00 UTC, which these tests call Monday.
@@ -138,6 +139,50 @@ struct SongWeekTimeTests {
 
         // Assert: 6 minutes and the 90 seconds played in eyes closed
         #expect(week.songs[songA]?.seconds == 450)
+    }
+
+    /// A Quit, the session's window closing or its person removed ends
+    /// the session as interrupted, leaving the step on as it ends and
+    /// keeping the pauses, as a Stop does: its step counts the same.
+    @Test func aSongStepQuitAfterAPauseCountsTheTimePlayedInIt() async throws {
+        // Arrange: Song A's step open 20 minutes, 15 of them paused, then
+        // quit, its step unpaced
+        let journal = try Journal.inMemory(knowing: songA)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        try Self.practice(
+            journal, sam, at: Self.start, minutes: 20, ending: .interrupted,
+            pausedSeconds: 900, stepSeconds: nil)
+
+        // Act
+        let week = try await Self.week(in: journal, of: sam)
+
+        // Assert: the five minutes played, not the 20 open, nor none
+        #expect(week.songs[songA]?.seconds == 300)
+    }
+
+    /// A crashed session ends at the last thing it kept, and a step left
+    /// as the next was entered, the moment before the crash, ends then
+    /// too; but its pauses weren't kept, so none of its steps counts.
+    @Test func aSongStepLeftJustBeforeTheAppCrashedAddsNoTimeToItsWeek() async throws {
+        // Arrange: the song 6 minutes, then eyes closed entered as the app
+        // crashed, the session ended at the next launch
+        let journal = try Journal.inMemory(knowing: songA)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let session = try journal.startSession(
+            for: sam, song: songA, steps: [(.song, 6), (.eyesClosed, 2)], at: Self.start,
+            calendar: Self.calendar)
+        let (song, eyesClosed) = (session.orderedSteps[0], session.orderedSteps[1])
+        try journal.enter(song, at: Self.start)
+        try journal.leave(song, at: Self.start + 360)
+        try journal.enter(eyesClosed, at: Self.start + 360)
+        try journal.endUnfinishedSessions(startedBefore: Self.start + 7_200)
+
+        // Act
+        let week = try await Self.week(in: journal, of: sam)
+
+        // Assert: the song's step left as the session ended, yet nothing
+        #expect(song.endedAt == session.endedAt)
+        #expect(week.songs[songA]?.seconds == 0)
     }
 
     /// A step entered again forgets its last leaving, so the step a

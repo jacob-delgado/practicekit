@@ -169,18 +169,21 @@ extension Journal {
     }
 
     /// The seconds `step` was practiced: as its session paced it; for the
-    /// step a session was stopped on, by Stop or a Quit, the session's
-    /// practiced time, pauses left out, that its paced steps leave, at
-    /// most the step's span, which a Stop asked while paused stretches
-    /// over the whole pause (#577). None for any other: a step passed
-    /// through, which holds a few seconds at most, and the step a crashed
-    /// session was on, whose span holds the steps after its first visit.
+    /// step a session was stopped or quit on, by Stop, a Quit, its
+    /// window closing or its person removed, the session's practiced
+    /// time, pauses left out, that its paced steps leave, at most the
+    /// step's span, which a Stop asked while paused stretches over the
+    /// whole pause (#577). None for any other: a step passed through,
+    /// which holds a few seconds at most, and every step of a session the
+    /// app crashed in, whose pauses weren't kept, and whose step on spans
+    /// the steps after its first visit.
     private static func practicedSeconds(of step: SessionStep) -> TimeInterval {
         switch step.timeTaken {
         case .paced(let seconds): return seconds
         case .unknown: return 0
         case .atMost(let span):
-            guard step.wasCutShortByAStop, let practiced = step.session.practicedSeconds else {
+            guard step.wasCutShortByAStopOrQuit, let practiced = step.session.practicedSeconds
+            else {
                 return 0
             }
             let paced = step.session.orderedSteps.compactMap(\.actualSeconds).reduce(0, +)
@@ -248,7 +251,8 @@ extension BlockWeek {
     /// The song worked on longest that week, whether or not it has a
     /// figure; by ID on a tie, so the same week always names the same
     /// song. Only songs whose every step counted no time tie in practice
-    /// (passed through, or on as the app crashed), and their time gives
+    /// (passed through, or in a session the app crashed in), and their
+    /// time gives
     /// no reason to prefer one, so a fixed order is as good as any.
     public var songWorkedOnLongest: SongID? {
         songs.max {
