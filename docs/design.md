@@ -4945,13 +4945,17 @@ and kind before the rest. A file a newer version made, of any kind, is
 refused before the rest is read: "This report is from a newer version
 of PracticeKit. Check for updates, then open it again.", with *Check
 for Updates…* (Return) where the app has it. A file older than
-version 3, which named songs by title alone, is refused: a report
-naming its person ("This report is from an older version of
-PracticeKit, which this one can't read. Ask Sam to update PracticeKit,
-then share the report again."), a reply naming its reviewer ("This
-reply is from an older version of PracticeKit, which this one can't
-read. Ask Ms. Lee to update PracticeKit, then share a new report for
-them to reply to."). Within a version, a field added since
+version 3, which named songs by title alone, is refused, saying what
+is lost and what to ask for. A report: "This report was made by an
+earlier PracticeKit, which this one can't read, and the practice in it
+can't be shared again. Ask Sam to update PracticeKit and share a new
+report: it holds what Sam practices from the update on.", as updating
+starts Sam's practice history afresh. A reply: "This reply from Ms.
+Lee was made by an earlier PracticeKit, which this one can't read, so
+none of its comments, goals or marks are here. Ask Ms. Lee to update
+PracticeKit, then share a new report for them to reply to, and ask for
+anything from this reply you still need." A file naming no one says
+"the person who sent it" or "the person who wrote it". Within a version, a field added since
 a report was made reads as absent.
 
 ## Audio engine additions

@@ -318,25 +318,45 @@ struct ReportFileTests {
         var testDescription: String { "\(otherVersion), updates: \(canCheckForUpdates)" }
     }
 
+    /// An older report's practice can't be shared again, as updating
+    /// starts its person's practice history afresh: a new report holds
+    /// what they practice from then on. An older reply's comments, goals
+    /// and marks never arrive, so the person asks for what they need.
     nonisolated private static let otherVersions: [Refusal] = [
         Refusal(
             otherVersion: .older(personName: "Sam"), canCheckForUpdates: true,
-            said: "This report is from an older version of PracticeKit, which this one can't "
-                + "read. Ask Sam to update PracticeKit, then share the report again."),
+            said: "This report was made by an earlier PracticeKit, which this one can't read, "
+                + "and the practice in it can't be shared again. Ask Sam to update PracticeKit "
+                + "and share a new report: it holds what Sam practices from the update on."),
         Refusal(
             otherVersion: .older(personName: "Sam"), canCheckForUpdates: false,
-            said: "This report is from an older version of PracticeKit, which this one can't "
-                + "read. Ask Sam to update PracticeKit, then share the report again."),
+            said: "This report was made by an earlier PracticeKit, which this one can't read, "
+                + "and the practice in it can't be shared again. Ask Sam to update PracticeKit "
+                + "and share a new report: it holds what Sam practices from the update on."),
+        Refusal(
+            otherVersion: .older(personName: ""), canCheckForUpdates: true,
+            said: "This report was made by an earlier PracticeKit, which this one can't read, "
+                + "and the practice in it can't be shared again. Ask the person who sent it to "
+                + "update PracticeKit and share a new report: it holds what they practice from "
+                + "the update on."),
         Refusal(
             otherVersion: .olderReply(reviewer: "Ms. Lee"), canCheckForUpdates: true,
-            said: "This reply is from an older version of PracticeKit, which this one can't "
-                + "read. Ask Ms. Lee to update PracticeKit, then share a new report for them "
-                + "to reply to."),
+            said: "This reply from Ms. Lee was made by an earlier PracticeKit, which this one "
+                + "can't read, so none of its comments, goals or marks are here. Ask Ms. Lee to "
+                + "update PracticeKit, then share a new report for them to reply to, and ask "
+                + "for anything from this reply you still need."),
         Refusal(
             otherVersion: .olderReply(reviewer: "Ms. Lee"), canCheckForUpdates: false,
-            said: "This reply is from an older version of PracticeKit, which this one can't "
-                + "read. Ask Ms. Lee to update PracticeKit, then share a new report for them "
-                + "to reply to."),
+            said: "This reply from Ms. Lee was made by an earlier PracticeKit, which this one "
+                + "can't read, so none of its comments, goals or marks are here. Ask Ms. Lee to "
+                + "update PracticeKit, then share a new report for them to reply to, and ask "
+                + "for anything from this reply you still need."),
+        Refusal(
+            otherVersion: .olderReply(reviewer: ""), canCheckForUpdates: true,
+            said: "This reply was made by an earlier PracticeKit, which this one can't read, so "
+                + "none of its comments, goals or marks are here. Ask the person who wrote it to "
+                + "update PracticeKit, then share a new report for them to reply to, and ask "
+                + "for anything from this reply you still need."),
         Refusal(
             otherVersion: .newer(.report), canCheckForUpdates: true,
             said: "This report is from a newer version of PracticeKit. Check for updates, then "
