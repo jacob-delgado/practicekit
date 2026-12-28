@@ -80,8 +80,14 @@ struct TunerView: View {
         if let reading = model.reading, reading.isInTune {
             TintedIconLabel.success(reading.advice)
         } else {
-            Text(model.reading?.advice ?? (model.isListening ? "Play one string" : " "))
+            Text(model.reading?.advice ?? waiting)
         }
+    }
+
+    /// The advice with no reading: what the tuner waits for, listening.
+    private var waiting: String {
+        guard model.isListening else { return " " }
+        return model.waitsOutItsReference ? "Listening again when the note ends" : "Play one string"
     }
 
     /// "5th string, A".
@@ -311,6 +317,11 @@ private struct Needle: View {
 
 #Preview("Waiting for a string") {
     TunerView(model: .preview(.silence))
+        .frame(width: 560, height: 480)
+}
+
+#Preview("The 5th string's note ringing, heard through the microphone") {
+    TunerView(model: .preview(.silence, chosenString: 5, waitingOutItsReference: true))
         .frame(width: 560, height: 480)
 }
 

@@ -51,6 +51,10 @@ final class TunerModel {
     private let tone: ReferenceTone
     /// The reference last plucked, as the input hears it.
     @ObservationIgnored private var reference = OwnReference.notPlucked
+    /// Whether what the input hears may be the reference still ringing,
+    /// through the Mac's microphone from speakers: no reading shows, and
+    /// the screen says it listens again once the reference ends.
+    private(set) var waitsOutItsReference = false
     private var quietBlocks = 0
 
     /// A tuner hearing `source` once `mayListen` says so, by default once
@@ -114,6 +118,19 @@ final class TunerModel {
         tone.pluck(string.midi, at: pitchOfA)
         reference = OwnReference(
             soundingUntil: tone.soundsUntil, inputHearsTheOutput: SoundPath.inputHearsTheOutput)
+        waitsOutItsReference = reference.isHeard(at: .now)
+        if waitsOutItsReference { clearReading() }
+    }
+
+    /// Clears the reading at once, the last string's note with it: what
+    /// follows may be the reference.
+    private func clearReading() {
+        quietBlocks = 0
+        do {
+            try input.heard(nil)
+        } catch {
+            // Not listening: no reading shows to clear.
+        }
     }
 
     /// Finds the string played again.
@@ -139,8 +156,11 @@ final class TunerModel {
     /// Shows the pitch the input heard, `hertz`, or that it heard none:
     /// none, too, while what it heard may be the tuner's own reference.
     private func show(_ hertz: Double?) {
+        let now = ContinuousClock.now
+        let waits = reference.isHeard(at: now)
+        if waits != waitsOutItsReference { waitsOutItsReference = waits }
         let reading = reference.guitar(
-            in: hertz.map { target.reading(hertz: $0, pitchOfA: pitchOfA) }, at: .now)
+            in: hertz.map { target.reading(hertz: $0, pitchOfA: pitchOfA) }, at: now)
         quietBlocks = reading == nil ? quietBlocks + 1 : 0
         // Keep the last note on screen through a short gap; clear it after
         // about a second of silence.
@@ -164,9 +184,13 @@ extension TunerModel {
     /// string's reading shows from the first frame, already listening, so
     /// its input is never started: heard, the reading would arrive a few
     /// blocks after listening starts, after Xcode has taken its picture.
+    /// `waitingOutItsReference` is the chosen string's reference just
+    /// plucked, heard through the Mac's microphone: listening, as by a
+    /// screen open before, no reading shown.
     static func preview(
         _ signal: SynthesizedInput.Signal, tuning: GuitarTuning = .standard,
-        chosenString: Int? = nil, allowed: Bool = true, pitch: PitchOfA = .standard
+        chosenString: Int? = nil, allowed: Bool = true, pitch: PitchOfA = .standard,
+        waitingOutItsReference: Bool = false
     ) -> TunerModel {
         var target = TuningTarget()
         target.choose(tuning)
@@ -179,10 +203,16 @@ extension TunerModel {
             listening = .listening(
                 screens: 1, reading: target.reading(hertz: hertz, pitchOfA: pitch))
         }
+        if allowed, waitingOutItsReference { listening = .listening(screens: 1, reading: nil) }
         let model = TunerModel(
             source: SynthesizedInput(signal), pitchOfA: pitch, silentReference: true,
             mayListen: { allowed }, listening: listening)
         model.target = target
+        if waitingOutItsReference {
+            model.reference = OwnReference(
+                soundingUntil: .now + .seconds(4), inputHearsTheOutput: true)
+            model.waitsOutItsReference = true
+        }
         return model
     }
 }
