@@ -9,7 +9,7 @@ private let songA = SongID()
 private let songB = SongID()
 
 /// Each person's takes of a song, kept in the journal: theirs alone to
-/// list, hear, change and delete; everyone's only counted.
+/// list, hear, change and delete; others' only known to be there.
 @MainActor
 struct TakeRecordTests {
     private static let monday = Date(timeIntervalSince1970: 1_796_040_000)
@@ -29,7 +29,7 @@ struct TakeRecordTests {
 
         // Assert
         #expect(takes.isEmpty)
-        #expect(try journal.takeCounts(of: songA, practicing: sam) == TakeCount())
+        #expect(try journal.takeCount(recordedBy: sam) == 0)
     }
 
     @Test func takesReadBackOldestFirst() throws {
@@ -211,29 +211,27 @@ struct TakeRecordTests {
         #expect(try journal.takes(of: songA, recordedBy: sam) == [second])
     }
 
-    @Test func takesAreCountedByWhoRecordedThem() throws {
-        // Arrange: Sam 2, Alex 1, Kim 2, and Sam 1 of another song
+    /// What removing someone says goes: their takes of every song.
+    @Test func aPersonsTakesAreCountedOfEverySong() throws {
+        // Arrange: Sam 2 of one song and 1 of another, Alex 1
         let journal = try Journal.inMemory(knowing: songA, songB)
         let sam = try journal.addPerson(named: "Sam", role: .student)
         let alex = try journal.addPerson(named: "Alex", role: .student)
-        let kim = try journal.addPerson(named: "Kim", role: .student)
-        for (person, minute) in [(sam, 1.0), (sam, 2), (alex, 3), (kim, 4), (kim, 5)] {
+        for (person, minute) in [(sam, 1.0), (sam, 2), (alex, 3)] {
             try journal.addTake(Self.take(atMinute: minute), of: songA, recordedBy: person)
         }
         try journal.addTake(Self.take(atMinute: 6), of: songB, recordedBy: sam)
 
         // Act
-        let counts = try journal.takeCounts(of: songA, practicing: sam)
-        let nobodys = try journal.takeCounts(of: songA, practicing: nil)
+        let count = try journal.takeCount(recordedBy: sam)
 
         // Assert
-        #expect(counts == TakeCount(all: 5, yours: 2, others: 3, otherPeople: 2))
-        #expect(nobodys == TakeCount(all: 5))
-        #expect(try journal.takeCount(recordedBy: sam) == 3)
+        #expect(count == 3)
     }
 
     /// The takes of someone being removed go with their folder until
-    /// the removal deletes them, but are no one else's to be told of.
+    /// the removal deletes them, but aren't another person's to be told
+    /// of.
     @Test func theTakesOfSomeoneBeingRemovedAreNobodys() throws {
         // Arrange
         let journal = try Journal.inMemory(knowing: songA)
@@ -246,7 +244,6 @@ struct TakeRecordTests {
         try journal.beginRemoving(alex)
 
         // Assert
-        #expect(try journal.takeCounts(of: songA, practicing: sam) == TakeCount(all: 2, yours: 1))
         #expect(try !journal.othersHaveTakes(of: songA, besides: sam))
     }
 

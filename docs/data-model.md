@@ -551,9 +551,10 @@ person's: only they list, hear, change or delete it
 only their report offers to send it, read in one fetch over its days
 (`takes(recordedBy:in:)`). Its indexes serve those reads: by identity,
 by person and song, and by person and date.
-Everyone's are only counted, as all go with the song's folder
-(`takeCounts(of:practicing:)`, `othersHaveTakes(of:besides:)`,
-`takeCount(recordedBy:)`). A take kept again, as Try Again after a
+Of others' takes, only whether they keep any is said
+(`othersHaveTakes(of:besides:)`), and a person's own are counted for
+their removal (`takeCount(recordedBy:)`); what goes with a song's
+folder is counted from its files. A take kept again, as Try Again after a
 failed save writes it, is kept once, by its identity, as given last;
 its identity added as another person's take, or of another song, is
 refused (`Failure.takeIdentityInUse`), as its sound is one file in one

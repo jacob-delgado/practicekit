@@ -3,7 +3,8 @@ import PracticeVocabulary
 import SwiftData
 
 /// Each person's takes, as ``TakeRecord`` rows: only ever their own
-/// listed, heard, changed or deleted; everyone's counted, never listed.
+/// listed, heard, changed or deleted; whether others keep any is all
+/// that is said of theirs.
 /// A take's sound is a file the app writes before its row, and deletes
 /// after.
 extension Journal {
@@ -71,22 +72,6 @@ extension Journal {
         try write {
             if let row = try takeRecord(id, recordedBy: person) { context.delete(row) }
         }
-    }
-
-    /// The takes of `song`, everyone's, all of which go with its folder,
-    /// by who recorded them: `person`'s, theirs, and the rest of the
-    /// people's, others'. Those of someone being removed, and, with
-    /// nobody practicing, everyone's, are nobody's in particular.
-    public func takeCounts(of song: SongID, practicing person: Person?) throws -> TakeCount {
-        let recorders = try takeRecorders(of: song)
-        var count = TakeCount(all: recorders.count)
-        guard let person else { return count }
-        let removed = Set(try idsOfPeopleRemoved())
-        let others = recorders.filter { $0 != person.id && !removed.contains($0) }
-        count.yours = recorders.count { $0 == person.id }
-        count.others = others.count
-        count.otherPeople = Set(others).count
-        return count
     }
 
     /// Whether anyone of the people now but `person` keeps takes of
