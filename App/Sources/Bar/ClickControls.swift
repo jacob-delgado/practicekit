@@ -208,9 +208,9 @@ struct ClickControls: View {
     /// The button beside the tempo, which says the rest; or, while the
     /// click can't reach the speakers, the sign that says so, as `unheard`
     /// says.
-    @ViewBuilder private func toggle(unheard: ClickUnheard.Form) -> some View {
+    @ViewBuilder private func toggle(unheard: ClickUnheard.Fit) -> some View {
         if click.whyUnheard != nil {
-            ClickUnheard(form: unheard, tryAgain: tryAgain)
+            ClickUnheard(fit: unheard, tryAgain: tryAgain)
         } else {
             toggleButton
                 .help(offInStep ?? Self.toggleHelp)
@@ -227,7 +227,7 @@ struct ClickControls: View {
     @ViewBuilder private var toggleInPlaceOfTheTempo: some View {
         if click.whyUnheard != nil {
             // Its name says it can't play: the value, the tempo alone.
-            ClickUnheard(form: .wordsWhereRoom, tryAgain: tryAgain)
+            ClickUnheard(fit: .wordsWhereRoom, tryAgain: tryAgain)
                 .accessibilityValue(metronome.settings.saidTempo)
         } else {
             toggleButton
