@@ -159,9 +159,9 @@ struct OneWayLink {
 extension Journal {
     /// Every one-way link, each once: the removal, the invariant check's
     /// dangling-link rules and the shape listing's test read it. A
-    /// person's removal deletes their rows in this order, heaviest first,
-    /// though any order is right, as no row of theirs points at another of
-    /// theirs.
+    /// person's removal deletes their rows in this order, their takes
+    /// first and then the heaviest, though any order is right, as no row
+    /// of theirs points at another of theirs.
     static let oneWayLinks: [OneWayLink] = [
         .person(\TakeRecord.person),
         .person(\PracticeSession.person, split: .quarters(\.startedAt)),
