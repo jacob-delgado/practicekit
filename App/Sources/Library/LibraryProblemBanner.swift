@@ -1,6 +1,4 @@
-import AudioEngine
 import Library
-import PracticeVocabulary
 import SwiftUI
 
 /// Says what couldn't be done in the library, and offers the way out:
@@ -212,15 +210,6 @@ private func unread(_ what: String, file: String) -> (LibraryProblems, SongFileR
     let (problems, reads) = unread("sections", file: "sections.json")
     _ = reads.allowsChange(to: harborRoad("sections.json"), .isNotMade)
     return bannerPreview(problems)
-}
-
-#Preview("A fader moved over a mix that couldn't be read, in a sheet's width") {
-    let (problems, reads) = unread(SongSettings.whatItKeeps, file: "practice.json")
-    reads.save(
-        "mix", ofSong: "Harbor Road", file: harborRoad("practice.json"),
-        ifUnread: .lastsUntilLeft
-    ) {}
-    return bannerPreview(problems, width: 480)
 }
 
 #Preview("A damaged file set aside") {

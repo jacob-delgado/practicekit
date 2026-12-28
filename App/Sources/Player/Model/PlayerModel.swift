@@ -24,6 +24,7 @@ final class PlayerModel {
     var song: Song {
         didSet {
             regrid(from: oldValue)
+            if song.facts.bar != oldValue.facts.bar { followBar() }
             if song.facts.key != oldValue.facts.key { readKey() }
             tabLane.follow(song.facts.tab)
             if song.tempo.fullSpeedBPM != oldValue.tempo.fullSpeedBPM { onTempoHeardChanged?() }
@@ -41,6 +42,11 @@ final class PlayerModel {
     /// (`.id(models.personal.id)` in MainWindow), which keeps it so. Nil
     /// while nobody practices, when there are none, and Record says why.
     @ObservationIgnored let practicing: LibraryProblems.Owner?
+    /// The person practicing, whose setup of the song the player plays and
+    /// keeps (PlayerModel+Settings.swift): fixed for the player's life, as
+    /// ``practicing`` is. Nil while nobody practices, when the song plays
+    /// as recorded and nothing is kept.
+    @ObservationIgnored let person: Person?
     /// The people now, by ID, read as the takes are: whether anyone else
     /// keeps takes of the song counts only them, never what's left of
     /// someone removed.
@@ -250,15 +256,16 @@ final class PlayerModel {
     }
 
     /// The click's bar: its beats, so the click accents the first, and
-    /// which click the accent falls on.
+    /// which click the accent falls on. The song's, kept for everyone
+    /// (``keepBar()``).
     var bar = ClickBar() {
         didSet {
             // Following a change of song calls the bar's mutating method
-            // whether or not it changes; only a change is saved.
+            // whether or not it changes; only a change is kept.
             guard bar != oldValue else { return }
             player?.beatsPerBar = bar.beats
             player?.accentOffset = bar.accentOffset
-            saveSettings()
+            keepBar()
         }
     }
 
@@ -330,12 +337,13 @@ final class PlayerModel {
     /// Whether the Save Loop as Section sheet is open.
     var isNamingLoop = false
     @ObservationIgnored var pendingSave: Task<Void, Never>?
-    /// Whether the setup saved beside the song is being applied: not a
+    /// Whether the setup kept in the journal is being applied: not a
     /// change to save back, least of all by a model SwiftUI makes and drops.
     @ObservationIgnored var isApplyingSavedSettings = false
-    /// The setup as last kept beside the song, read or saved: a save that
-    /// fails names what changed since.
-    @ObservationIgnored var keptSettings = SongSettings()
+    /// The person's setup as the journal last kept it, read or saved: none
+    /// is saved over one unread, and a save that fails names what changed
+    /// since.
+    @ObservationIgnored var keptSetup = KeptSetup.unread
     /// The saved speed while a setlist plays the song at full speed, saved
     /// in its place: a speed changed during the run is for the run.
     @ObservationIgnored var keptSpeed: Double?
@@ -344,17 +352,20 @@ final class PlayerModel {
     /// it never saves over; said once it shows.
     let reads: SongFileReads
 
-    /// The player for `song`, set up as the person last left it (#29),
-    /// recording and listing the takes of `practicing`, the person
-    /// practicing, among `people`, the people now.
+    /// The player for `song`, set up as `person`, the person practicing,
+    /// last left it once it loads (#29), its click's bar the song's,
+    /// recording and listing the takes of `practicing`, the same person,
+    /// among `people`, the people now.
     init(
         song: Song, stems: StemFiles, journal: Journal, problems: LibraryProblems,
-        practicing: LibraryProblems.Owner?, people: @escaping @MainActor () -> Set<UUID>
+        person: Person?, practicing: LibraryProblems.Owner?,
+        people: @escaping @MainActor () -> Set<UUID>
     ) {
         self.song = song
         self.stems = stems
         self.journal = journal
         self.problems = problems
+        self.person = person
         self.practicing = practicing
         self.people = people
         let reads = SongFileReads(problems: problems)
@@ -365,6 +376,7 @@ final class PlayerModel {
         sectionLane = SectionLane(song: song, journal: journal, problems: problems, reads: reads)
         lyricsLane = LyricsLane(
             song: song.id, name: song.name, journal: journal, problems: problems)
+        bar = ClickBar(beats: song.facts.bar.beats, accentOffset: song.facts.bar.accentOffset)
         readFiles()
     }
 
@@ -378,10 +390,6 @@ final class PlayerModel {
         }
         reads.read("\(name)'s tab part", file: ChosenTabPart.url(in: folder)) { [weak self] in
             try self?.tabLane.read()
-        }
-        let settings = SongSettings.url(in: folder)
-        reads.read("\(name)'s \(SongSettings.whatItKeeps)", file: settings) { [weak self] in
-            try self?.applySavedSettings()
         }
     }
 
@@ -410,11 +418,11 @@ extension PlayerModel {
     /// it is.
     func load() async {
         guard phase == .loading else { return }
+        readSetup()
         reads.sayUnread()
         sectionLane.read()
         chordLane.read()
         lyricsLane.read()
-        playSettingsWaiting()
         let stems = stems
         let decoded: Decoded
         do {
@@ -720,10 +728,11 @@ extension PlayerModel {
     /// stem's `stemPeaks` rather than decoded audio, its player silence
     /// rendered nowhere: no sound device. For previews: `sections` and
     /// the `rigs` they play stand for the song's. Like any
-    /// player it looks beside `song` for its lyrics, chords, tab
-    /// and mix as it is made; a sample song's folder has none
-    /// (``PreviewLibrary/folder``). Its takes are `practicing`'s, nobody's
-    /// with nil, and nobody else is among the people.
+    /// player it looks beside `song` for its section rigs and tab part as
+    /// it is made; a sample song's folder has none
+    /// (``PreviewLibrary/folder``). It plays as recorded, as nobody's
+    /// setup; its takes are `practicing`'s, nobody's with nil, and nobody
+    /// else is among the people.
     static func loaded(
         _ song: Song, problems: LibraryProblems, stemPeaks: [Stem: [Float]],
         durationSeconds: Double, sections: [SongSection] = [], rigs: SectionRigs = SectionRigs(),
@@ -733,7 +742,7 @@ extension PlayerModel {
         let journal = PreviewLibrary.inMemoryJournal()
         let model = PlayerModel(
             song: song, stems: PreviewLibrary.stems(in: song.folder), journal: journal,
-            problems: problems, practicing: practicing,
+            problems: problems, person: nil, practicing: practicing,
             people: { Set(practicing.map { [$0.id] } ?? []) })
         model.stemPeaks = stemPeaks
         model.peaks =
@@ -773,7 +782,7 @@ extension PlayerModel {
         let model = PlayerModel(
             song: song, stems: PreviewLibrary.stems(in: song.folder),
             journal: PreviewLibrary.inMemoryJournal(), problems: LibraryProblems(),
-            practicing: PreviewLibrary.practicing, people: { [] })
+            person: nil, practicing: PreviewLibrary.practicing, people: { [] })
         model.phase = .failed(failure)
         return model
     }

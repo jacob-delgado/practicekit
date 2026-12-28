@@ -77,9 +77,6 @@ struct FixtureLibrary {
     /// The versions of PracticeKit this week's report is written by when
     /// the test reviews it, one each time, in turn; then by this one.
     var reviewedAs: [ReportVersion] = []
-    /// A song whose folder the app may read but not write to, if any, as
-    /// on a drive that went read-only: nothing of it saves.
-    var readOnlySong: String?
     /// Whether the app is refused the microphone, as System Settings'
     /// Privacy pane can refuse it.
     var microphoneRefused = false
@@ -234,7 +231,6 @@ struct FixtureLibrary {
             "PRACTICEKIT_UI_TEST_LOCKED_SONG": lockedSong,
             "PRACTICEKIT_UI_TEST_UNKNOWN_SONGS": songsWithoutDetails.isEmpty
                 ? nil : songsWithoutDetails.joined(separator: ";"),
-            "PRACTICEKIT_UI_TEST_READ_ONLY_SONG": readOnlySong,
             "PRACTICEKIT_UI_TEST_REPLIES": repliesUnreadable ? "unreadable" : nil,
             "PRACTICEKIT_UI_TEST_TAKES": takesUnreadable ? "unreadable" : nil,
             "PRACTICEKIT_UI_TEST_SUGGESTED_ABLE_TO_PLAY": suggestedAbleToPlay,

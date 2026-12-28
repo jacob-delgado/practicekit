@@ -10,7 +10,10 @@ struct SessionView: View {
     @Bindable var model: SessionModel
     /// Where a save beside a song that fails is said.
     let problems: LibraryProblems
-    /// Who practices: a step's song records and lists their takes.
+    /// Who practices: a step's song plays as they set it up.
+    let person: Person?
+    /// Who practices, by ID and name: a step's song records and lists
+    /// their takes.
     let practicing: LibraryProblems.Owner?
     /// The people now, by ID, whose takes a step's song says show only to
     /// them.
@@ -164,7 +167,7 @@ struct SessionView: View {
         if let song = song(focus), let stems = song.stems {
             PlayerView(
                 song: song, stems: stems, journal: model.journal, problems: problems,
-                practicing: practicing,
+                person: person, practicing: practicing,
                 people: people, recordsPlaying: false, part: focus.part,
                 mixerShown: $model.showsMixer, importAgain: importAgain,
                 loaded: { model.playerLoaded(focus.song, phase: $0) },
@@ -553,7 +556,7 @@ private func sessionPreview(
     return Group {
         if let session = flow.session {
             SessionView(
-                model: session, problems: library.problems,
+                model: session, problems: library.problems, person: nil,
                 practicing: PreviewLibrary.practicing, people: { [] },
                 songs: songs ?? PreviewLibrary.songs, trashed: trashed, importAgain: { _ in },
                 putBack: { _ in })

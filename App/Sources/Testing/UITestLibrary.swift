@@ -149,12 +149,6 @@
                 try? FileManager.default.setAttributes(
                     [.posixPermissions: 0], ofItemAtPath: replies.path(percentEncoded: false))
             }
-            // A song whose folder can be read but not written to.
-            if let readOnly = environment["PRACTICEKIT_UI_TEST_READ_ONLY_SONG"] {
-                try? FileManager.default.setAttributes(
-                    [.posixPermissions: 0o555],
-                    ofItemAtPath: songFolder(readOnly, in: folder).path(percentEncoded: false))
-            }
             // A song whose folder can't be opened: no one may read it.
             if let locked = environment["PRACTICEKIT_UI_TEST_LOCKED_SONG"] {
                 write(locked, in: folder)
@@ -217,7 +211,6 @@
             if song.contains("Tabbed") {
                 Self.writeTab(of: song, in: songFolder(song, in: folder))
             }
-            writeSetup(of: song, in: folder)
             writeDamage(to: song, in: folder)
         }
 
@@ -233,19 +226,6 @@
         /// one with "Detuned" in it 22 cents flat.
         private static func detuning(of song: String) -> Double? {
             song.contains("Detuned") ? -0.22 : nil
-        }
-
-        /// How `song` was set up, as its name asks: its Key or its speed
-        /// (its tuning: ``keepTuning(of:id:in:)``).
-        private static func writeSetup(of song: String, in folder: URL) {
-            // A name with "Shifted" in it has its Key saved up 2 frets,
-            // and one with "Slowed" in it its speed at 75%.
-            if song.contains("Shifted") || song.contains("Slowed") {
-                var settings = SongSettings()
-                if song.contains("Shifted") { settings.keyShift = KeyShift(semitones: 2) }
-                if song.contains("Slowed") { settings.speed = 0.75 }
-                try? settings.save(to: songFolder(song, in: folder))
-            }
         }
 
         /// What is wrong with `song`, as its name asks: a file damaged,
@@ -371,6 +351,34 @@
                     SongSection(name: "Verse", start: 0, end: chorusStart),
                     SongSection(name: "Chorus", start: chorusStart, end: chorusEnd),
                 ]), of: id)
+        }
+
+        /// Keeps how `person`, the person practicing, set up the test's
+        /// songs in the player, as each name asks: one with "Shifted" in it
+        /// has its Key up 2 frets, and one with "Slowed" in it its speed
+        /// at 75% (its tuning: ``keepTuning(of:id:in:)``). The people are
+        /// made after the songs, so this comes once they are, and not on a
+        /// relaunch, which keeps what the first launch kept; `person` is
+        /// read only for such a song, as reading the people makes them.
+        @MainActor
+        static func keepSetups(
+            in journal: Journal, for person: @autoclosure () -> Person?
+        ) throws {
+            guard !isRelaunch, let spec = ProcessInfo.processInfo.environment[variable] else {
+                return
+            }
+            let parts = spec.split(separator: "|", omittingEmptySubsequences: false)
+            let songs = names(parts.first).filter {
+                $0.contains("Shifted") || $0.contains("Slowed")
+            }
+            guard !songs.isEmpty, let person = person() else { return }
+            for song in songs {
+                var settings = SongSettings()
+                if song.contains("Shifted") { settings.keyShift = KeyShift(semitones: 2) }
+                if song.contains("Slowed") { settings.speed = 0.75 }
+                try journal.setSongSettings(
+                    settings, of: SongID(sampleNamed: song), for: person, at: .now)
+            }
         }
 
         /// Keeps how `song` was recorded as its name asks, as a person

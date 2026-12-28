@@ -487,8 +487,7 @@ read makes nothing: someone who never set a song up plays it as
 recorded (`SongSettings()`), and reads only their own. The speed is
 kept within the slider's range (`SongSettings.speedRange`), one that is
 no number as recorded, and the key within what Key offers, an octave
-either way (`KeyShift.playable`), as `practice.json`'s reader kept
-them.
+either way (`KeyShift.playable`).
 `settingsChangedAt` says when they last kept the player's settings, nil
 while they never have, when the columns hold the defaults. It goes with
 the person, its strips with it.

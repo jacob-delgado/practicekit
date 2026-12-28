@@ -94,8 +94,8 @@ final class SongSetup {
 }
 
 extension SongSetup {
-    /// `speed` within the slider's range, as practice.json's reader kept
-    /// it; as recorded, 1, for what is no number.
+    /// `speed` within the slider's range; as recorded, 1, for what is no
+    /// number.
     fileprivate static func playable(_ speed: Double) -> Double {
         guard speed.isFinite else { return 1 }
         let range = SongSettings.speedRange

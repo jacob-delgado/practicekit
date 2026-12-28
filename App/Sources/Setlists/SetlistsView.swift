@@ -323,34 +323,37 @@ private func setlistsPreview(
     _ make: (SetlistsModel) -> Void = { _ in }
 ) -> some View {
     let model = SetlistsModel(
-        for: library.person, journal: library.journal, problems: library.problems.owned(by: nil),
-        readSetup: previewSetup(typical: PreviewLibrary.typicalSong, in: PreviewLibrary.songs))
+        for: library.person, journal: library.journal, problems: library.problems.owned(by: nil))
+    let other = setUpPreviewSongs(in: library)
     model.refresh()
     make(model)
     return SetlistsView(
-        model: model, songs: songs ?? PreviewLibrary.songs, trashed: trashed,
-        names: PreviewLibrary.names, play: { _, _ in }, importAgain: { _ in }, putBack: { _ in }
+        model: model,
+        songs: (songs ?? PreviewLibrary.songs).map { $0.id == other.id ? other : $0 },
+        trashed: trashed, names: PreviewLibrary.names, play: { _, _ in }, importAgain: { _ in },
+        putBack: { _ in }
     )
     .frame(width: 900, height: 560)
 }
 
-/// The `typical` song slowed and raised from G to A, and the first other
-/// of `songs` lowered a half step in a key not found yet, recorded in Drop
-/// D with the band's capo at 2; the rest as recorded.
-private func previewSetup(
-    typical: Song, in songs: [Song]
-) -> @Sendable (Song) -> SetlistsModel.Setup? {
-    let other = songs.first { $0.id != typical.id }?.id
-    return { song in
-        var setup = SetlistsModel.Setup()
-        if song.id == typical.id {
-            setup.settings.speed = 0.85
-            setup.settings.keyShift = .up(2)
-            setup.key = ModalScale(home: PitchClass(7), mode: .ionian)
-        } else if song.id == other {
-            setup.settings.keyShift = .down(1)
-            setup.tuning = SongTuning(tuning: .dropD, recordedCapo: 2)
-        }
-        return setup
+/// Sets the sample songs up for `library`'s person: the typical song
+/// slowed and raised from G to A, and the less familiar one lowered a half
+/// step in a key not found yet; the rest as recorded. Gives the less
+/// familiar one as recorded in Drop D, the band's capo at 2.
+@MainActor
+private func setUpPreviewSongs(in library: PreviewLibrary) -> Song {
+    let (typical, other) = (PreviewLibrary.typicalSong, PreviewLibrary.lessFamiliarSong)
+    library.problems.attempt(.couldNot("set up the preview's songs")) {
+        guard let person = library.person else { return }
+        var slowedAndRaised = SongSettings()
+        slowedAndRaised.speed = 0.85
+        slowedAndRaised.keyShift = .up(2)
+        try library.journal.setSongSettings(slowedAndRaised, of: typical.id, for: person, at: .now)
+        try library.journal.chooseKey(
+            ModalScale(home: PitchClass(7), mode: .ionian), ofSong: typical.id)
+        var lowered = SongSettings()
+        lowered.keyShift = .down(1)
+        try library.journal.setSongSettings(lowered, of: other.id, for: person, at: .now)
     }
+    return other.setting(\.tuning, to: SongTuning(tuning: .dropD, recordedCapo: 2))
 }

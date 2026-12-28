@@ -262,7 +262,7 @@ struct PracticePlayerTests {
 
     @Test(arguments: [0, -1, 5, Double.nan, .infinity])
     func aSpeedOutsideWhatThePlayerCanDoIsKeptWithinIt(asked: Double) throws {
-        // Arrange: as from a hand-edited or restored practice.json
+        // Arrange: as a caller that didn't keep it within might ask
         let player = try player()
         player.play()
 

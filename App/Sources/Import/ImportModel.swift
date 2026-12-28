@@ -24,9 +24,9 @@ final class ImportModel {
     @ObservationIgnored private var closing: (any NSObjectProtocol)?
     /// Each imported song's instruments, for hearing them.
     private(set) var previews: [ImportQueue.Item.ID: StemPreviewModel] = [:]
-    /// Whether each imported song has Match Your Tuner on, as its
-    /// settings say, read as it arrives: a song separated again keeps
-    /// its own, which its found pitch's words follow.
+    /// Whether each imported song has Match Your Tuner on, as the person
+    /// practicing set it up, read as it arrives: a song separated again
+    /// keeps their setup, which its found pitch's words follow.
     private(set) var matchesTuner: [ImportQueue.Item.ID: Bool] = [:]
     /// Whether the panel to choose files to import is open; closed, it
     /// asks for no song's file any longer.
@@ -40,6 +40,8 @@ final class ImportModel {
 
     private let library: LibraryLocation
     private let notifier: any ReadyNotifying
+    /// Whether the person practicing has Match Your Tuner on for a song.
+    private let correctsTuning: @MainActor (SongID) -> Bool
     /// Where songs are saved, in words, worked out once: the library is
     /// the model's for its life, and the screen redraws on each progress
     /// report.
@@ -51,10 +53,12 @@ final class ImportModel {
 
     /// A window's importing into `library`, the songs kept by `songs`,
     /// separated by the app's `separation` model, its endings told by
-    /// `notifier`.
+    /// `notifier`; `correctsTuning` says whether the person practicing has
+    /// Match Your Tuner on for a song.
     convenience init(
         library: LibraryLocation, songs: any ImportedSongs, separation: SeparationModel,
-        notifier: any ReadyNotifying = ReadyNotifier()
+        notifier: any ReadyNotifying = ReadyNotifier(),
+        correctsTuning: @escaping @MainActor (SongID) -> Bool
     ) {
         self.init(
             runner: ImportRunner(
@@ -62,13 +66,17 @@ final class ImportModel {
                 trashItem: AppTrash.moveItem, trashHolds: AppTrash.holds
             ) {
                 AppSettings.store.object(forKey: Setting.keepAwake) as? Bool ?? true
-            }, library: library, notifier: notifier)
+            }, library: library, notifier: notifier, correctsTuning: correctsTuning)
     }
 
-    private init(runner: ImportRunner, library: LibraryLocation, notifier: any ReadyNotifying) {
+    private init(
+        runner: ImportRunner, library: LibraryLocation, notifier: any ReadyNotifying,
+        correctsTuning: @escaping @MainActor (SongID) -> Bool
+    ) {
         self.runner = runner
         self.library = library
         self.notifier = notifier
+        self.correctsTuning = correctsTuning
         whereSaved = Self.whereSaved(in: library)
         runner.onEnded = { [weak self] item, ending in await self?.ended(item, ending) }
     }
@@ -144,17 +152,6 @@ final class ImportModel {
 
     func stop(_ id: ImportQueue.Item.ID) {
         runner.stop(id)
-    }
-
-    /// Whether the song in `folder` has Match Your Tuner on.
-    private static func matchesTuner(_ folder: URL) -> Bool {
-        do {
-            return try SongSettings.load(from: folder).correctsTuning
-        } catch {
-            // Its settings can't be read, so the player opens it as set
-            // by default, which is what is said.
-            return SongSettings().correctsTuning
-        }
     }
 
     /// Takes the song `id` off the list: a finished one, or one waiting
@@ -306,7 +303,8 @@ final class ImportModel {
             if UITestLibrary.isActive { UITestImport.damageAStem(of: song.stems) }
         #endif
         previews[item.id] = StemPreviewModel(song.stems)
-        matchesTuner[item.id] = Self.matchesTuner(song.folder)
+        let id = SongID(folderName: song.folder.lastPathComponent)
+        matchesTuner[item.id] = id.map(correctsTuning) ?? SongSettings().correctsTuning
         onImported()
         say(sentence)
         if let notice, AppSettings.store.bool(forKey: Setting.notify) {
@@ -356,7 +354,8 @@ extension ImportModel {
         let model = ImportModel(
             runner: .showing(
                 queue, library: library, separation: SeparationModel(showing: separation)),
-            library: library, notifier: PreviewNotifier(isAllowed: notificationsAllowed))
+            library: library, notifier: PreviewNotifier(isAllowed: notificationsAllowed),
+            correctsTuning: { _ in SongSettings().correctsTuning })
         model.notificationsBlocked = !notificationsAllowed
         model.freeSpace = free.map {
             ImportSpace.Measured(free: $0, separatorToCome: model.separatorToCome, on: disk)

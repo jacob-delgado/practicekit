@@ -11,13 +11,12 @@ import Theory
 @MainActor
 @Observable
 final class SetlistsModel {
-    /// How a song was last set up in the player, its likely key (nil for
-    /// the journal's), and how it was recorded: its tuning and the band's
-    /// capo.
-    struct Setup: Sendable {
-        var settings = SongSettings()
-        var key: ModalScale?
-        var tuning = SongTuning()
+    /// How the person last set a song up in the player, its likely key,
+    /// and how it was recorded: its tuning and the band's capo.
+    private struct Setup {
+        let settings: SongSettings
+        let key: ModalScale?
+        let tuning: SongTuning
     }
 
     /// A song's row: its key and tempo, and how the guitar is set up to
@@ -41,20 +40,15 @@ final class SetlistsModel {
     private(set) var setupsAskedFor = 0
     @ObservationIgnored private let journal: Journal
     @ObservationIgnored private let problems: PersonProblems
-    @ObservationIgnored private let readSetup: @Sendable (Song) -> Setup?
     /// Whose it is, for good: nil while nobody practices.
     let person: Person?
 
-    /// `person`'s setlists kept in `journal`; `readSetup` gives a song's saved setup,
-    /// from beside the song unless a preview hands over its own.
-    init(
-        for person: Person?, journal: Journal, problems: PersonProblems,
-        readSetup: @escaping @Sendable (Song) -> Setup? = SetlistsModel.savedSetup
-    ) {
+    /// `person`'s setlists kept in `journal`, each song's row as they set
+    /// it up in the player.
+    init(for person: Person?, journal: Journal, problems: PersonProblems) {
         self.person = person
         self.journal = journal
         self.problems = problems
-        self.readSetup = readSetup
     }
 
     /// Those of `songs` a setlist holds: the ones whose setup a row shows.
@@ -63,35 +57,33 @@ final class SetlistsModel {
         return songs.filter { listed.contains($0.id) }
     }
 
-    /// Reads how each of `songs` was last set up in the player, away from
-    /// the main actor: each song's setup is a few files beside it. A song
-    /// whose setup says no key has its likely key from the journal.
+    /// Reads how the person set each of `songs` up in the player, as the
+    /// journal keeps it, with each song's likely key and how it was
+    /// recorded. A read that failed is said, with Try Again, which asks for
+    /// the setups again (``setupsAskedFor``); the rows stay as they were.
     func readSetups(of songs: [Song]) async {
-        let readSetup = readSetup
         let keys = await likelyKeys(of: songs)
-        let read = await Task.detached(priority: .userInitiated) {
-            songs.compactMap { song in
-                readSetup(song).map { setup in
-                    var setup = setup
-                    setup.key = setup.key ?? keys[song.id]
-                    return (song.id, Self.row(of: song, setup: setup))
-                }
-            }
-        }.value
         // A newer read, for other songs, has taken over.
-        guard !Task.isCancelled else { return }
-        rows = Dictionary(read, uniquingKeysWith: { first, _ in first })
+        guard !Task.isCancelled, let settings = settings(of: songs) else { return }
+        rows = Dictionary(
+            songs.map { song in
+                let setup = Setup(
+                    settings: settings[song.id] ?? SongSettings(), key: keys[song.id],
+                    tuning: song.facts.tuning)
+                return (song.id, Self.row(of: song, setup: setup))
+            }, uniquingKeysWith: { first, _ in first })
     }
 
-    /// The setup of `song`: its settings saved beside it, as recorded
-    /// where none were or they can't be read, which is only shown, so a
-    /// damaged file is left for the player to set aside; and how it was
-    /// recorded. Its likely key is the journal's (``readSetups(of:)``).
-    nonisolated static func savedSetup(_ song: Song) -> Setup? {
-        let folder = song.folder
-        return Setup(
-            settings: SongSettings.peek(in: folder) ?? SongSettings(),
-            tuning: song.facts.tuning)
+    /// The person's settings of each of `songs` in the player, as recorded
+    /// where they kept none, and for every song while nobody practices;
+    /// nil when they couldn't be read.
+    private func settings(of songs: [Song]) -> [SongID: SongSettings]? {
+        guard let person else { return [:] }
+        let (journal, ids) = (journal, Set(songs.map(\.id)))
+        let askAgain: @MainActor () -> Void = { [weak self] in self?.setupsAskedFor += 1 }
+        return problems.read(.notRead("how you set up your setlists' songs"), readAgain: askAgain) {
+            try journal.songSettings(ofSongs: ids, for: person)
+        }
     }
 
     /// Each of `songs`' likely key

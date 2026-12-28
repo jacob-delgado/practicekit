@@ -34,7 +34,7 @@ extension PlayerModel {
         PlayerModel(
             song: song, stems: PreviewLibrary.stems(in: song.folder),
             journal: PreviewLibrary.inMemoryJournal(), problems: LibraryProblems(),
-            practicing: PreviewLibrary.practicing, people: { [] })
+            person: nil, practicing: PreviewLibrary.practicing, people: { [] })
     }
 
     /// Each solo of `sections` on rig B, as the sample song plays it.

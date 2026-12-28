@@ -176,8 +176,9 @@
 
         /// Writes what the test asks for into `opened`'s journal, on
         /// `library`: its songs, passed scales, yesterday's practice, a
-        /// reviewer's suggestion, people, a practice history out of date,
-        /// a read that fails once, and takes that can't be played.
+        /// reviewer's suggestion, people, how the person practicing set
+        /// the songs up, a practice history out of date, a read that fails
+        /// once, and takes that can't be played.
         static func setUp(_ opened: OpenJournal, on library: OpenLibrary) {
             let journal = opened.journal
             library.problems.attempt(.notSaved("the test's songs")) {
@@ -193,6 +194,9 @@
                 try UITestReply.suggestIfAsked(in: journal)
             }
             UITestPeople.addIfAsked(to: opened.people)
+            library.problems.attempt(.notSaved("the test's song setups")) {
+                try UITestLibrary.keepSetups(in: journal, for: opened.people.current)
+            }
             library.problems.attempt(.notSaved("the test's practice history out of date")) {
                 try outdatePracticeHistoryIfAsked(in: opened)
             }
