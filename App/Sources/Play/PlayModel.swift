@@ -138,6 +138,12 @@ final class PlayModel {
         rewire { try $0.captureLooper(wet: wet) }
     }
 
+    /// Settings chose another input: the amp, on, plays it at once, its
+    /// meter and looper hearing it too; off, Turn Amp On hears it.
+    func inputChannelChanged() {
+        rewire { try $0.listen(on: AppSettings.inputChannel) }
+    }
+
     func detachLooper() {
         rewire { try $0.detachLooper() }
     }
@@ -223,7 +229,7 @@ final class PlayModel {
             return
         }
         do {
-            player.inputChannel = AppSettings.inputChannel
+            try player.listen(on: AppSettings.inputChannel)
             try player.start()
             begin()
         } catch {

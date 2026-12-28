@@ -16,18 +16,36 @@ public final class RigPlayer {
     private let engine: AVAudioEngine
     private let chain = RigChain()
     private let meter = LevelMeter()
-    /// The input's format the rig is connected at; nil until its first
-    /// start, and after the engine refused a change to its connections.
-    /// Connections keep their formats as the devices change, so a start at
-    /// another format connects anew.
-    private var connectedFormat: AVAudioFormat?
+    /// The input's format and the input the rig is connected at, and
+    /// plays.
+    private struct Connection: Equatable {
+        let format: AVAudioFormat
+        let channel: InputChannel
+    }
+
+    /// How the rig is connected; nil until its first start, and after the
+    /// engine refused a change to its connections. Connections keep their
+    /// formats as the devices change, so a start at another format, or
+    /// with another input chosen, connects anew.
+    private var connected: Connection?
     private var devices: DeviceChangeObserver?
 
-    /// The input the guitar comes in on, as Settings chose: the meter and
-    /// the looper hear it. A change takes effect as the rig next starts,
-    /// connected anew.
-    public var inputChannel = InputChannel.first {
-        didSet { if inputChannel != oldValue { connectedFormat = nil } }
+    /// The input the guitar comes in on, as Settings chose: the rig plays
+    /// it, and its meter and looper hear it.
+    public private(set) var inputChannel = InputChannel.first
+
+    /// Hears the guitar on `channel` from now on, as Settings chose:
+    /// playing, the rig is connected anew at once, as Turn Amp On connects
+    /// it, its meter and looper with it; stopped, as it next starts.
+    /// Throws ``Failure/noInput``, and stops, when the engine refuses the
+    /// change or can't start again; connected anew as it next starts.
+    public func listen(on channel: InputChannel) throws {
+        guard channel != inputChannel else { return }
+        inputChannel = channel
+        guard isRunning else { return }
+        try rewire {
+            try connect(engine.inputNode, at: engine.inputNode.outputFormat(forBus: 0))
+        }
     }
 
     /// Told on the main actor as the sound devices change under the rig
@@ -91,7 +109,7 @@ public final class RigPlayer {
         let input = engine.inputNode
         let format = input.outputFormat(forBus: 0)
         guard format.channelCount > 0, format.sampleRate > 0 else { throw Failure.noInput }
-        if format != connectedFormat {
+        if Connection(format: format, channel: inputChannel) != connected {
             do { try connect(input, at: format) } catch { throw Failure.noInput }
         } else {
             // Started again with a looper paused in it, as the amp comes back
@@ -112,11 +130,11 @@ public final class RigPlayer {
 
     /// Connects `input` through the rig to the output, with its meter, at
     /// `format`, and the looper in it, if any: at the first start, after
-    /// the devices changed to another format, and after the engine refused
-    /// a change. A looper attached before captures from here on. Throws,
+    /// the devices changed to another format, with another input chosen,
+    /// and after the engine refused a change. A looper attached before captures from here on. Throws,
     /// left to be connected anew, when the engine refuses.
     private func connect(_ input: AVAudioInputNode, at format: AVAudioFormat) throws {
-        connectedFormat = nil
+        connected = nil
         try chain.connect(
             from: input, heardOn: inputChannel, to: engine.mainMixerNode, in: engine,
             format: format)
@@ -129,13 +147,13 @@ public final class RigPlayer {
         if let looperSource {
             try engine.connectToMainMixerIfUnconnected(looperSource, format: nil)
         }
-        connectedFormat = format
+        connected = Connection(format: format, channel: inputChannel)
         guard looper != nil else { return }
         do {
             try disconnectCapture()
             try connectCapture()
         } catch {
-            connectedFormat = nil
+            connected = nil
             throw error
         }
     }
@@ -231,7 +249,7 @@ public final class RigPlayer {
             try change()
             if wasRunning { try engine.start() }
         } catch {
-            connectedFormat = nil
+            connected = nil
             stop()
             throw Failure.noInput
         }
@@ -242,7 +260,7 @@ public final class RigPlayer {
     private func connectCapture() throws {
         // Before the first start the rig's units aren't in the engine yet;
         // start() connects the capture then.
-        guard let looper, connectedFormat != nil else { return }
+        guard let looper, connected != nil else { return }
         looper.restartCapture()
         let input = engine.inputNode
         let format = input.outputFormat(forBus: 0)
