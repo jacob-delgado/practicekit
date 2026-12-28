@@ -207,7 +207,8 @@ struct CoachView: View {
             }
             .id(Self.helpID)
         } else {
-            // Played freely, no run to fix: Stuck has nothing to help with.
+            // From memory or played freely, Stuck has nothing to help
+            // with: no next try to fix, nor a run.
             HStack {
                 if model.coachStage.offersHelp(for: .stuck) {
                     Button("I'm Stuck") { model.askForHelp(.stuck) }

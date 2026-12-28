@@ -59,6 +59,31 @@ final class ScaleReviewUITests: UITestCase {
         ).firstMatch
     }
 
+    /// Asserts the step awaits A minor pentatonic's run from memory, its
+    /// minute not yet started: no neck yet, nor the lines about the scale
+    /// that would give it away, and help for a tense hand alone, as one
+    /// run judged on its own has no next try to be stuck on.
+    @MainActor
+    private static func assertAwaitsItsRunFromMemory(
+        in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line
+    ) {
+        XCTAssertTrue(
+            app.staticTexts["From memory: A minor pentatonic, box 1"].exists, file: file,
+            line: line)
+        XCTAssertTrue(app.buttons["Start the Minute"].exists, file: file, line: line)
+        XCTAssertFalse(fretboard(in: app).exists, "no neck", file: file, line: line)
+        let aboutIt = NSPredicate(
+            format: "label BEGINSWITH %@ OR value BEGINSWITH %@", "Box 1, frets 5 to 8",
+            "Box 1, frets 5 to 8")
+        XCTAssertFalse(
+            app.staticTexts.matching(aboutIt).firstMatch.exists, "nothing about its notes",
+            file: file, line: line)
+        XCTAssertTrue(
+            app.buttons["Feeling Tense"].exists, "help for a tense hand", file: file, line: line)
+        XCTAssertFalse(
+            app.buttons["I'm Stuck"].exists, "no I'm Stuck from memory", file: file, line: line)
+    }
+
     /// The scale step's neck, wherever it shows.
     @MainActor
     private static func fretboard(in app: XCUIApplication) -> XCUIElement {
@@ -124,7 +149,9 @@ final class ScaleReviewUITests: UITestCase {
     /// memory is free play (`SessionModel.coachStage` reading
     /// `ScaleModel.coachAwaits`), whose rule
     /// `CoachStageTests.aScalePlayedFreelyAfterItsRunFromMemoryTakesNoRuns`
-    /// pins: no marks, no count in the bar, and Return takes no run.
+    /// pins: no marks, no count in the bar, and Return takes no run; and
+    /// that the coach offers Feeling Tense alone from the run from memory
+    /// on (`CoachStageTests.helpIsOfferedForWhatThereIsToHelpWith`).
     @MainActor
     func testWithEveryScalePassedTheStepOffersOneToReview() throws {
         // Arrange: every scale on the path passed, and a minute of ten
@@ -155,16 +182,9 @@ final class ScaleReviewUITests: UITestCase {
         // Act: review it now
         app.buttons["Review Now"].click()
 
-        // Assert: the scale played longest ago, from memory: no neck, or
-        // the lines about it that would give it away, yet
+        // Assert: the scale played longest ago, from memory
         XCTAssertTrue(review.appears(within: 5))
-        XCTAssertTrue(app.staticTexts["From memory: A minor pentatonic, box 1"].exists)
-        XCTAssertTrue(app.buttons["Start the Minute"].exists)
-        XCTAssertFalse(Self.fretboard(in: app).exists)
-        let aboutIt = NSPredicate(
-            format: "label BEGINSWITH %@ OR value BEGINSWITH %@", "Box 1, frets 5 to 8",
-            "Box 1, frets 5 to 8")
-        XCTAssertFalse(app.staticTexts.matching(aboutIt).firstMatch.exists)
+        Self.assertAwaitsItsRunFromMemory(in: app)
 
         // Act: its first run clean
         app.typeKey(.return, modifierFlags: [])

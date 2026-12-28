@@ -5,11 +5,15 @@ import PracticeVocabulary
 
 /// Help: offered, asked for, taken and put away, each recorded.
 extension SessionModel {
-    /// The help showing, if any.
+    /// The help showing, if any: the coach's, where its stage offers
+    /// help for its reason (``CoachStage/offersHelp(for:)``), so an I'm
+    /// Stuck card opened before a scale's review began, as Review Now
+    /// or Choose Scale starts it, doesn't follow into its run from
+    /// memory or the free play after it.
     var help: Help? {
-        guard case .offered(let reason, let suggestions, let taken) = run.coach.help else {
-            return nil
-        }
+        guard case .offered(let reason, let suggestions, let taken) = run.coach.help,
+            coachStage.offersHelp(for: reason)
+        else { return nil }
         return Help(reason: reason, suggestions: suggestions, taken: taken)
     }
 
