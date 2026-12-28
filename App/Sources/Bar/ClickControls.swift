@@ -167,16 +167,18 @@ struct ClickControls: View {
     /// The button with `rest` after it, each as wide as it asks.
     private func toggleAnd<Rest: View>(@ViewBuilder _ rest: () -> Rest) -> some View {
         HStack(spacing: 6) {
-            toggle
+            toggle(unheard: .icon)
             rest()
         }
         .fixedSize()
     }
 
+    /// Everything: while the click can't play, No Click Sound in words,
+    /// and so the tempo alone beside it.
     private var full: some View {
         HStack(spacing: 6) {
-            toggle
-            nudged { tempoButton(.steady) }
+            toggle(unheard: .words)
+            nudged { tempoButton(click.whyUnheard == nil ? .steady : .short) }
             // "Tap" alone doesn't say to tap in time, or what it sets.
             Button("Tap") { metronome.tap() }
                 .accessibilityLabel("Tap Tempo")
@@ -204,10 +206,11 @@ struct ClickControls: View {
     }
 
     /// The button beside the tempo, which says the rest; or, while the
-    /// click can't reach the speakers, the sign that says so.
-    @ViewBuilder private var toggle: some View {
-        if let why = click.whyUnheard {
-            ClickUnheard(why: why)
+    /// click can't reach the speakers, the sign that says so, as `unheard`
+    /// says.
+    @ViewBuilder private func toggle(unheard: ClickUnheard.Form) -> some View {
+        if click.whyUnheard != nil {
+            ClickUnheard(form: unheard, tryAgain: tryAgain)
         } else {
             toggleButton
                 .help(offInStep ?? Self.toggleHelp)
@@ -222,8 +225,10 @@ struct ClickControls: View {
     /// title, "Click at Play: about 92 BPM", says what "Off until Play"
     /// would, and the tempo.
     @ViewBuilder private var toggleInPlaceOfTheTempo: some View {
-        if let why = click.whyUnheard {
-            ClickUnheard(why: why)
+        if click.whyUnheard != nil {
+            // Its name says it can't play: the value, the tempo alone.
+            ClickUnheard(form: .wordsWhereRoom, tryAgain: tryAgain)
+                .accessibilityValue(metronome.settings.saidTempo)
         } else {
             toggleButton
                 .help(offInStep ?? "\(tempoInFull). \(Self.toggleHelp)")
@@ -232,6 +237,11 @@ struct ClickControls: View {
     }
 
     private static let toggleHelp = "Start or stop the click (⌘K)"
+
+    /// No Click Sound, pressed: the click tried again, as ⌘K does.
+    private func tryAgain() {
+        click.startTryingAgain { openWindow(id: "metronome") }
+    }
 
     /// Start or stop: an icon, like the transport beside it, filled while
     /// it clicks and outlined while it doesn't. No color of its own: an
@@ -388,13 +398,19 @@ extension ClickControls {
         return "\(followingLine). Open the Metronome window"
     }
 
-    /// "Click: 92 BPM", "Click off: 92 BPM", or the song's own click as
+    /// "Click: 92 BPM", "Click off: 92 BPM", "No click sound: 92 BPM"
+    /// while it can't play, or the song's own click as
     /// ``Click/songsClickTitle(_:)`` says it.
     private var tempoSaid: String {
         if let song = songWhoseClickShows { return click.songsClickTitle(song) }
         let tempo = metronome.settings.saidTempo
+        if click.whyUnheard != nil { return "\(Self.unheard): \(tempo)" }
         return metronome.isRunning ? "Click: \(tempo)" : "Click off: \(tempo)"
     }
+
+    /// The tempo's name while the click can't play, as No Click Sound
+    /// says it.
+    private static let unheard = "No click sound"
 
     /// The tempo alone, "80 BPM" or a song's click's "about 92 BPM", where
     /// the bar has no room for whether it's off: the button beside it
@@ -408,6 +424,7 @@ extension ClickControls {
     /// BPM", or a song's own click's "Click at Play: about 92 BPM".
     private var tempoSaidAtMost: String {
         if let song = songWhoseClickShows { return "Click at Play: " + song.aboutClickTempo }
+        if click.whyUnheard != nil { return "\(Self.unheard): \(metronome.settings.saidTempo)" }
         return "Click off: \(metronome.settings.saidTempo)"
     }
 
@@ -415,8 +432,8 @@ extension ClickControls {
     /// off: 240 BPM", so the button doesn't grow from 99 to 100.
     private var tempoSaidWidest: String {
         let widest = "\(Int(MetronomeSettings.tempoRange.upperBound)) BPM"
-        if songWhoseClickShows == nil { return "Click off: \(widest)" }
-        return "Click at Play: about \(widest)"
+        if songWhoseClickShows != nil { return "Click at Play: about \(widest)" }
+        return click.whyUnheard == nil ? "Click off: \(widest)" : "\(Self.unheard): \(widest)"
     }
 
     /// The tempo alone with three digits: "240 BPM", or a song's click's
@@ -541,6 +558,16 @@ private func songWithBeats(clicking on: Bool, for preview: String) -> PlayerMode
         clickPreview(metronome: unheard)
             .background(.background)
             .environment(\.colorScheme, .dark)
+    }
+}
+
+#Preview("Couldn't reach the speakers, narrowing to the sign alone") {
+    let unheard = MetronomeModel(makePlayer: { throw MetronomePlayer.Failure.noOutput })
+    VStack(alignment: .leading, spacing: 0) {
+        clickPreview(metronome: unheard, width: 420)
+        clickPreview(metronome: unheard, width: 215)
+        clickPreview(metronome: unheard, width: 160, stepsTempo: .given)
+        clickPreview(metronome: unheard, width: 40, stepsTempo: .given)
     }
 }
 

@@ -355,7 +355,7 @@ it.
 | Who | What can fail | Throws | Said by, as |
 | --- | --- | --- | --- |
 | `PracticePlayer` | connecting the song, starting | `Failure.noOutput`, from its initializer | `PlayerModel.LoadFailure.soundUnavailable`: the song can't reach the speakers, with Try Again and Open Sound Settings |
-| `MetronomePlayer` | connecting the click, starting | `Failure.noOutput`, from its initializer | `MetronomeModel.problem`: the Metronome window says the metronome can't reach the speakers, with Try Again, which makes the player anew; the bar's click shows Click Can't Play, which, as ⌘K does, opens that window |
+| `MetronomePlayer` | connecting the click, starting | `Failure.noOutput`, from its initializer | `MetronomeModel.problem`: the Metronome window says at its top the metronome can't reach the speakers, with Try Again in Start's place, which makes the player anew; the bar's click shows No Click Sound, which, as ⌘K does, tries again, starting the click if it can, else opening that window |
 | `BackingPlayer` | connecting, starting, playing | `Failure.noOutput`, from `loop`, playing nothing | `PlayAlongModel.problem` (`PlayAlongState.couldNotStart`) and `ScaleListener.problem`: can't reach the speakers; a scale's sound gives back the click it took |
 | `TakeRecorder` | connecting the input, starting again | `RecordingFailure.noInput`, from `PracticePlayer.startRecording` | `PlayerModel.recordingProblem`: no input is connected. A refused connection is taken out and the song plays on; an engine that won't start again leaves the song unheard |
 | `LiveInput` | tapping the input, starting | `Failure.noInput`, from `start` | `TunerInput`, as `TunerListening.couldNotListen(.noInput)`: no input is connected |
@@ -385,8 +385,10 @@ checked under UI test through a hook that makes the player fail:
 `UITestLibrary.soundUnavailable` (`PRACTICEKIT_UI_TEST_SOUND`, in
 `CantPlayUITests`: the song and Play Along; in `DrillStepUITests`: a
 scale's sound, and the click it gives back),
-`UITestLibrary.metronomeUnavailableAtFirst` (the same variable, in
-`MetronomeUITests`: the click, and its Try Again) and
+`UITestLibrary.metronomeUnavailableAtFirst` and
+`UITestLibrary.metronomeUnavailable` (the same variable, in
+`MetronomeUITests` and `ClickUnheardUITests`: the click, its Try Again,
+and ⌘K's and No Click Sound's) and
 `UITestLibrary.inputFailsToStart` (in `RunInputUITests`: Record in a
 run). A path only a device reaches is checked by ear, and named
 unverified in the pull request until it is.

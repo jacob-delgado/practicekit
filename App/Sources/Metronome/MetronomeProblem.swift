@@ -5,7 +5,8 @@ import SwiftUI
 /// Click's place, with what to do: Open Sound Settings, and Try Again,
 /// the window's default button, on Return, which Space presses too,
 /// through the Playback menu (a button takes one key). VoiceOver's focus
-/// goes to the reason as the window opens on it.
+/// goes to the reason as the window opens on it, and again each time ⌘K
+/// or the bar's No Click Sound asks why (``MetronomeModel/whyAsked``).
 struct MetronomeProblem: View {
     let model: MetronomeModel
     /// Why, as the model says it.
@@ -25,6 +26,7 @@ struct MetronomeProblem: View {
             }
         }
         .onAppear { reasonFocused = true }
+        .onChange(of: model.whyAsked) { reasonFocused = true }
     }
 }
 

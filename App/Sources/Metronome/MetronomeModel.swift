@@ -71,6 +71,14 @@ final class MetronomeModel {
             ? "The metronome could not reach your speakers or headphones. Check Sound settings, then try again."
             : nil
     }
+    /// Each time ⌘K or the bar's No Click Sound asked why the click can't
+    /// play, after trying again: counted, as an event is, so each brings
+    /// VoiceOver's focus to the Metronome window's reason, open already
+    /// or not.
+    private(set) var whyAsked = 0
+
+    /// Asks the Metronome window to show why the click can't play.
+    func askWhy() { whyAsked += 1 }
     /// The speed trainer's count of clean runs in a row.
     private(set) var trainer = MetronomeTrainer()
     /// How many times someone else has been chosen, counted: a switch
@@ -94,7 +102,13 @@ final class MetronomeModel {
     /// A metronome on the speakers, or rendering offline for a preview.
     convenience init(offline: Bool = false) {
         let output: PracticePlayer.Output = offline ? .offline : .speakers
-        self.init(makePlayer: { try MetronomePlayer(output: output) })
+        self.init(makePlayer: {
+            #if DEBUG
+                // The test's sound output refuses every player.
+                if UITestLibrary.metronomeUnavailable { throw MetronomePlayer.Failure.noOutput }
+            #endif
+            return try MetronomePlayer(output: output)
+        })
     }
 
     /// A metronome whose player `makePlayer` makes, now and at each

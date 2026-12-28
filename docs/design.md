@@ -607,11 +607,18 @@ Two strips stay visible on every screen, and the bar holds the click:
      clicks and outlined while it doesn't, never colored: an orange off
      read as on. ⌘K works in every form.
    - A metronome that couldn't reach the speakers (no sound output as the
-     app opened) shows, in the start button's place, the yellow warning
-     sign with a black mark, *Click Can't Play*, its help tag saying why,
-     as *Amp Stopped* does: it opens the Metronome window, whose sentence
-     says why and whose *Try Again* makes the click anew. ⌘K opens it
-     too, rather than doing nothing.
+     app opened) shows, in the start button's place, *No Click Sound* (a
+     name where "Click" can't be read as a verb), in words beside the
+     metronome with a yellow warning badge where there's room, the badged
+     metronome alone where only an icon fits; its help tag says the click
+     can't reach the speakers or headphones, and its tempo reads "No
+     click sound: 80 BPM", never "Click off". Pressed, as ⌘K (*Start the
+     Click…* while it can't play), it tries the click again, which plays
+     if it can; if it still can't, the Metronome window opens on why:
+     the sentence at its top, VoiceOver's focus on it, in Start's place,
+     with *Open Sound Settings* and *Try Again* (Return, and Space,
+     *Try the Click Again* in the Playback menu), Start hidden until
+     the click can play.
 
 ### People
 

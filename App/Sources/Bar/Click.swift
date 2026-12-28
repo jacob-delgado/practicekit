@@ -53,6 +53,17 @@ struct Click {
         make(handOff.pressed())
     }
 
+    /// ⌘K, or the bar's No Click Sound, while the click can't reach the
+    /// speakers: tries again, and a click that can now starts, as asked;
+    /// one that still can't is shown why, by `showWhy`, the Metronome
+    /// window, VoiceOver's focus on the reason.
+    func startTryingAgain(orShowWhy showWhy: () -> Void) {
+        metronome.tryAgain()
+        guard whyUnheard != nil else { return toggle() }
+        metronome.askWhy()
+        showWhy()
+    }
+
     /// A sound giving back the click it borrowed asks for it: the song's
     /// own while a song with found beats is open, never the metronome
     /// beside it.
