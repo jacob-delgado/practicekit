@@ -43,7 +43,10 @@ struct LaunchLeftoversTests {
         #expect(Self.exists(since))
     }
 
-    @Test func aRunningLaunchKeepsItsFolderAndWhatItMadeSince() throws {
+    /// Whichever run it is, the sweeping launch's own or another, a launch
+    /// holding its lock runs: its run decides only for a lock let go.
+    @Test(arguments: [Self.run, Self.anotherRun])
+    func aRunningLaunchKeepsItsFolderAndWhatItMadeSince(of runningRun: LaunchLeftovers.Run) throws {
         // Arrange: a launch still running, holding its lock in its library,
         // with a model made since; an ended launch's library from before it
         let shared = try TemporaryFolder()
@@ -53,7 +56,7 @@ struct LaunchLeftoversTests {
         let leftovers = LaunchLeftovers(in: shared.url, prefixes: Self.prefixes)
         let model: URL
         do {
-            let hold = try LaunchLeftovers.hold(in: running, for: Self.anotherRun)
+            let hold = try LaunchLeftovers.hold(in: running, for: runningRun)
             model = try Self.folder("Launch-model", in: shared, madeAgo: 0)
 
             // Act: a launch that began after it sweeps
