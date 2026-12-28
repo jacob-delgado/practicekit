@@ -1,9 +1,11 @@
 import Foundation
 
-/// The pitch the tuner gives A above middle C (A4), which sets every
-/// string it tunes and every note the app plays: 440 Hz, the standard,
-/// unless the person changes it to match an instrument tuned a little
-/// apart. Exported mixes stay at 440 Hz, for other players.
+/// The pitch of A above middle C (A4) the app tunes to (Settings ›
+/// Advanced › Tune to): 440 Hz, the standard, unless the person changes
+/// it to match an instrument tuned a little apart. The tuner, every note
+/// the app plucks (Learn, the Quiz, the chord step, scales, the drone)
+/// and songs with Match Your Tuner on follow it; exported mixes are tuned
+/// to A = 440 Hz, for other players.
 public struct PitchOfA: Equatable, Sendable {
     /// Its frequency in hertz.
     public let hertz: Double

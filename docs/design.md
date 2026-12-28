@@ -4718,11 +4718,13 @@ A report is one `.practicekit` file sent by AirDrop, Messages, Mail or Files.
   again starts a new song. A folder dragged back from the Trash into the
   Songs folder by hand is listed again at the next read.
 - **People:** profiles and roles.
-- **Advanced:** the pitch the tuner gives A above middle C, A4 (440 Hz
-  unless changed), which sets every string it tunes and every note the
-  app plays: the tuner's reference strings, Learn's and the Quiz's notes
-  and chords, the chord step's strums, the scale step's sounds and Play's
-  drone. Exported mixes stay in tune with A = 440 Hz, for other players.
+- **Advanced:** *Pitch of A*, its row *Tune to*: the pitch of A above
+  middle C, A4 (440 Hz unless changed), which the tuner, every note the
+  app plucks (Learn's and the Quiz's notes and chords, the chord step's
+  strums, the scale step's sounds and Play's drone) and songs with Match
+  Your Tuner on follow. Exported mixes are tuned to A = 440 Hz, for other
+  players. Its line, three at most, says so, and that most music today
+  is tuned to 440 Hz.
 - Every tab is the same size, as in System Settings; a longer pane scrolls.
 
 ### About

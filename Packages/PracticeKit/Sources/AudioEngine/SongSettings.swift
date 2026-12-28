@@ -14,7 +14,9 @@ public struct SongSettings: Equatable, Sendable, Codable {
     public var speed = 1.0
     /// How far the song is moved from its recorded key.
     public var keyShift = KeyShift.none
-    /// Whether the recording's tuning is corrected to A440.
+    /// Whether the recording is tuned to the pitch of A the app tunes to
+    /// (Match Your Tuner): A = 440 Hz unless changed in Settings ›
+    /// Advanced. Exported mixes are tuned to A = 440 Hz either way.
     public var correctsTuning = true
     /// The click on the song's own beats, on or off, and how loud.
     public var click = SongClickSetting()
