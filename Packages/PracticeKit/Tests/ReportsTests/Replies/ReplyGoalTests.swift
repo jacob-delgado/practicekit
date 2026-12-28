@@ -315,6 +315,10 @@ struct ReplyGoalTests {
             from: journal, for: sam, in: Self.week)
 
         // Assert: each once, A to Z
-        #expect(report.songsPracticed == [basketCaseInReport, .init(id: songB, name: "Song B")])
+        #expect(
+            report.songsPracticed == [
+                .init(id: basketCase, name: "Basket Case", lengthSeconds: 180),
+                .init(id: songB, name: "Song B", lengthSeconds: 180),
+            ])
     }
 }

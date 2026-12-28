@@ -63,10 +63,11 @@ struct PracticeReportTests {
         // Assert
         #expect(read == report)
         #expect(read.sessions.count == 2)
-        #expect(read.sessions.allSatisfy { $0.song == .init(id: basketCase, name: "Basket Case") })
+        let song = PracticeReport.Song(id: basketCase, name: "Basket Case", lengthSeconds: 180)
+        #expect(read.sessions.allSatisfy { $0.song == song })
         #expect(read.sessions.map(\.note) == ["Chorus is clean", ""])
         #expect(read.sessions.first?.steps.first.map { ($0.clean, $0.missed) } ?? (0, 0) == (1, 1))
-        #expect(read.songs.map(\.song) == [.init(id: basketCase, name: "Basket Case")])
+        #expect(read.songs.map(\.song) == [song])
         #expect(
             FileManager.default.fileExists(
                 atPath: folder.appending(path: "recordings").path(percentEncoded: false)))

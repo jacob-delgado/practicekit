@@ -23,12 +23,13 @@ extension PracticeReport {
     }
 
     /// What a review says above `session`'s steps, its day named where
-    /// the person lives: "Monday, Dec 7: 22 of 30 minutes, Basket Case
+    /// the person lives, and its song as the review names it
+    /// (``name(of:)``): "Monday, Dec 7: 22 of 30 minutes, Basket Case
     /// (full speed 92 BPM), stopped early, felt about right".
     public func heading(of session: Session) -> String {
         let day = name(ofDay: session.day)
         let song = session.song.map { song in
-            ", \(song.name)" + (session.fullSpeedBPM.map { " (full speed \($0) BPM)" } ?? "")
+            ", \(name(of: song))" + (session.fullSpeedBPM.map { " (full speed \($0) BPM)" } ?? "")
         }
         let ended =
             switch session.ending {

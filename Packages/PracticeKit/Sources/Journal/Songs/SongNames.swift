@@ -21,6 +21,17 @@ public struct SongNames: Equatable, Sendable {
     }
 }
 
+/// What a song is called, who it's by and how long it lasts, as the
+/// journal keeps them.
+public struct SongCredits: Equatable, Sendable {
+    /// Its title: "Basket Case".
+    public let title: String
+    /// Who it's by, as its tags say; nil when they name no one.
+    public let artist: String?
+    /// How long its recording lasts, in seconds.
+    public let recordingSeconds: Double
+}
+
 /// What songs are called, as the journal keeps it.
 extension Journal {
     /// The titles of the songs the journal holds ready or in the Trash, by
@@ -34,15 +45,19 @@ extension Journal {
             records.map { ($0.songID, $0.title) }, uniquingKeysWith: { first, _ in first })
     }
 
-    /// Who each song the journal holds ready or in the Trash is by, as its
-    /// tags say, by ID: none for a song whose tags name no one.
-    public func songArtists() throws -> [SongID: String] {
+    /// What each song the journal holds ready or in the Trash is called,
+    /// who it's by and how long it lasts, by ID, read at once: what tells
+    /// two songs of one title apart where a report names them.
+    public func songCredits() throws -> [SongID: SongCredits] {
         let importing = SongRecord.State.Kind.importing.rawValue
         let records = try context.fetch(
             FetchDescriptor<SongRecord>(predicate: #Predicate { $0.stateValue != importing }))
         return Dictionary(
-            records.compactMap { record in
-                record.artist.flatMap { $0.isEmpty ? nil : (record.songID, $0) }
+            records.map { record in
+                let artist = record.artist?.isEmpty == false ? record.artist : nil
+                let credits = SongCredits(
+                    title: record.title, artist: artist, recordingSeconds: record.recordingSeconds)
+                return (record.songID, credits)
             }, uniquingKeysWith: { first, _ in first })
     }
 

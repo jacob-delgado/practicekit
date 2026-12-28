@@ -26,12 +26,15 @@ extension Journal {
     }
 
     /// Imports `song` titled `title`, the name the journal keeps of it,
-    /// by `artist`, as its tags say, or none.
-    func know(_ song: SongID, titled title: String, by artist: String? = nil) throws {
+    /// by `artist`, as its tags say, or none, `seconds` long.
+    func know(
+        _ song: SongID, titled title: String, by artist: String? = nil,
+        lasting seconds: Double = 180
+    ) throws {
         try begin(
             FoundSong(
-                id: song, title: title, artist: artist, recordingSeconds: 180, stemsID: UUID(),
-                foundTempoBPM: KnownSong.tempoBPM))
+                id: song, title: title, artist: artist, recordingSeconds: seconds,
+                stemsID: UUID(), foundTempoBPM: KnownSong.tempoBPM))
         try finish(song)
     }
 
