@@ -2511,8 +2511,9 @@ suggestion the user takes is recorded.
   player bar says what comes back and what doesn't, "Three songs in your
   library aren't listed: PracticeKit no longer has their details. Add
   Again lists them with their tracks. Their names come back only from
-  mixes you exported; their sections, chords and lyrics, and any key,
-  tempo, tuning or capo you set, need setting up again.", once a read
+  mixes you exported. Their sections, chords, lyrics, key, tempo, tuning
+  and capo need setting up again, and so does each person's setup: mix,
+  speed and Key, chord shapes, rigs and tab part.", once a read
   opened every song folder, with *Add
   Again* and *Dismiss*, which puts it away until another such song is
   found

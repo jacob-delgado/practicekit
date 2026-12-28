@@ -81,16 +81,21 @@ public struct SongsWithoutDetails: Equatable, Sendable {
                 one
                 ? "A song in your library isn't listed: PracticeKit no longer has its details. "
                     + "Add Again lists it with its tracks. Its name comes back only from a mix "
-                    + "you exported; its sections, chords and lyrics, and any key, tempo, tuning "
-                    + "or capo you set, need setting up again."
+                    + "you exported. Its sections, chords, lyrics, key, tempo, tuning and capo "
+                    + "need setting up again, and so does \(Self.eachSetup)"
                 : "\(Self.startingASentence(folders.count)) songs in your library aren't listed: "
                     + "PracticeKit no longer "
                     + "has their details. Add Again lists them with their tracks. Their names "
-                    + "come back only from mixes you exported; their sections, chords and "
-                    + "lyrics, and any key, tempo, tuning or capo you set, need setting up again."
+                    + "come back only from mixes you exported. Their sections, chords, lyrics, "
+                    + "key, tempo, tuning and capo need setting up again, and so does "
+                    + Self.eachSetup
             return quieter.map { "\(found) \($0)" } ?? found
         }
     }
+
+    /// What each person set up of a song, which starts again with it.
+    private static let eachSetup =
+        "each person's setup: mix, speed and Key, chord shapes, rigs and tab part."
 
     /// What the notice says of the songs found whose tracks keep no gain
     /// it can read: they may play quieter, as nothing else knows how
