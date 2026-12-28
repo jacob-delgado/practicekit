@@ -191,6 +191,51 @@ final class AccessibilityAuditUITests: UITestCase {
         XCTAssertEqual(contrast ?? 0, 5.9, accuracy: 0.05, "the glyphs against their ground")
     }
 
+    /// A white window, and in the text's frame (`offAWholePoint`, pixels
+    /// 10 to 29 across and 5 to 12 down) a square of `square` in its first
+    /// seven columns, more pixels than the text's, as a cover or an icon
+    /// beside a name draws one, and the text's strokes in a fainter gray,
+    /// #C0C0C0, 1.8:1, every third column from the twentieth.
+    private func faintText(beside square: UInt32) throws -> WindowPicture {
+        try picture(
+            (0..<800).map { index in
+                let (row, column) = index.quotientAndRemainder(dividingBy: 40)
+                guard (5..<13).contains(row) else { return 0xFFFFFF }
+                if (10..<17).contains(column) { return square }
+                if (20..<30).contains(column), column % 3 == 2 { return 0xC0C0C0 }
+                return 0xFFFFFF
+            },
+            width: 40)
+    }
+
+    /// A faint name beside a dark gray square: every pixel of the name is
+    /// a mix of the window's white and the square's gray, so only that
+    /// its gray is drawn solid tells it from the square's edges.
+    func testAFaintTextBesideAMoreNumerousGraySquareIsKept() throws {
+        // Arrange
+        let picture = try faintText(beside: 0x202020)
+
+        // Act
+        let isMisjudged = XCUIApplication.AuditFilter.isMisjudgedText(
+            framed: offAWholePoint, in: picture)
+
+        // Assert
+        XCTAssertFalse(isMisjudged, "the square's 16:1 isn't the faint text's")
+    }
+
+    /// A faint name beside a dark red square, as a song's cover can be.
+    func testAFaintTextBesideAMoreNumerousColoredSquareIsKept() throws {
+        // Arrange
+        let picture = try faintText(beside: 0x5A1E1E)
+
+        // Act
+        let isMisjudged = XCUIApplication.AuditFilter.isMisjudgedText(
+            framed: offAWholePoint, in: picture)
+
+        // Assert
+        XCTAssertFalse(isMisjudged, "the square's 12.8:1 isn't the faint text's")
+    }
+
     /// The Settings window's close button, as read on 2026-12-27.
     private let closeButton = CGRect(x: 484, y: 151, width: 16, height: 16)
 
