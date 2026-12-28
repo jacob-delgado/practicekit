@@ -94,8 +94,7 @@ public struct SongsWithoutDetails: Equatable, Sendable {
     }
 
     /// What each person set up of a song, which starts again with it.
-    private static let eachSetup =
-        "each person's setup: mix, speed and Key, chord shapes, rigs and tab part."
+    private static let eachSetup = "each person's setup: \(SongSettings.eachPersonsSetup)."
 
     /// What the notice says of the songs found whose tracks keep no gain
     /// it can read: they may play quieter, as nothing else knows how

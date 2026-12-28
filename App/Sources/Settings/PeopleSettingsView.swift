@@ -1,5 +1,6 @@
 import Journal
 import Library
+import PracticeVocabulary
 import SwiftUI
 
 /// The people who practice on this Mac: add, edit and remove them.
@@ -23,9 +24,8 @@ struct PeopleSettingsView: View {
     /// after the update that started a new one: everyone was added again.
     static let whatEachKeeps =
         "Everyone here keeps their own practice history and takes on this Mac, and their own "
-        + "setup of each song: mix, speed and Key, chord shapes, rigs and tab part. A person's "
-        + "history starts when they're added, so it may begin after PracticeKit started a new "
-        + "one."
+        + "setup of each song: \(SongSettings.eachPersonsSetup). A person's history starts when "
+        + "they're added, so it may begin after PracticeKit started a new one."
 
     var body: some View {
         Form {
@@ -89,7 +89,8 @@ struct PeopleSettingsView: View {
         "Remove \(asked.person.name)?"
     }
 
-    /// What goes, and that it goes for good: their practice, and the takes
+    /// What goes, and that it goes for good: their practice history,
+    /// goals and setup of each song, and the takes
     /// they recorded, counted, which are deleted outright, never to the
     /// Trash; and, unless they recorded none, how to keep them all first,
     /// step by step: from closing Settings, where Share Practice Report is
@@ -99,10 +100,10 @@ struct PeopleSettingsView: View {
         let name = asked.person.name
         let practice =
             switch asked.takes {
-            case nil: "practice sessions, goals, journal and recorded takes"
-            case 0: "practice sessions, goals and journal"
-            case 1: "practice sessions, goals, journal and one recorded take"
-            case let takes?: "practice sessions, goals, journal and \(takes) recorded takes"
+            case nil: "practice history, goals, setup of each song and recorded takes"
+            case 0: "practice history, goals and setup of each song"
+            case 1: "practice history, goals, setup of each song and one recorded take"
+            case let takes?: "practice history, goals, setup of each song and \(takes) recorded takes"
             }
         let gone = "\(name)'s \(practice) are deleted from this Mac, and can't be brought back."
         guard asked.takes != 0 else { return gone }

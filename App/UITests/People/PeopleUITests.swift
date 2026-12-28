@@ -109,13 +109,8 @@ final class PeopleUITests: UITestCase {
             app.staticTexts.matching(
                 NSPredicate(format: "label == %@ OR value == %@", others, others)
             ).firstMatch.appears(within: 5), "Song A says Alex's take shows to Alex")
-        let setup =
-            "The mix, speed and Key, chord shapes, rigs and tab part you set here are yours: "
-            + "others who practice here keep their own."
         XCTAssertTrue(
-            app.staticTexts.matching(
-                NSPredicate(format: "label == %@ OR value == %@", setup, setup)
-            ).firstMatch.exists, "Song A says its setup is the first person's own")
+            setupLine(of: first, in: app).exists, "Song A says its setup is the first person's own")
 
         // Act: Song A's move to the Trash asked
         app.typeKey(",", modifierFlags: .command)
@@ -133,8 +128,8 @@ final class PeopleUITests: UITestCase {
 
         // Assert: it counts Alex's take, gone for good, and says how to keep it
         let goes =
-            "Alex's practice sessions, goals, journal and one recorded take are deleted from this "
-            + "Mac, and can't be brought back. To keep Alex's recordings, close Settings, then "
+            "Alex's practice history, goals, setup of each song and one recorded take are deleted "
+            + "from this Mac, and can't be brought back. To keep Alex's recordings, close Settings, then "
             + "choose File › Who's Practicing › Alex and File › Share Practice Report. Select "
             + "“Days I Choose”, set From to any day before Alex started, and click Save Report."
         XCTAssertTrue(removal.contains(goes), "removing Alex counts their take, and how to keep it")
@@ -162,6 +157,44 @@ final class PeopleUITests: UITestCase {
         XCTAssertTrue(songAHasNoTakesLeft(in: app), "Alex's take was deleted with Alex")
     }
 
+    /// The player's line saying whose setup of a song it plays follows the
+    /// people as they change, not only as the song opens: someone else
+    /// removed in Settings while it shows takes it away.
+    ///
+    /// The only check of the player hearing of a change of people
+    /// (`PeopleModel.peopleChanged`, `PlayerModel.readWhetherOthersPractice()`).
+    @MainActor
+    func testTheSetupLineGoesWithTheOnlyOtherPerson() throws {
+        // Arrange: Song A open for Alex, beside the first person
+        let app = FixtureLibrary(songs: ["Song A"], people: ["Alex"]).launch()
+        waitUntil(personMenu(in: app), reads: "Who's practicing: Alex")
+        app.outlines["Songs"].staticTexts["Song A"].click()
+        XCTAssertTrue(setupLine(of: "Alex", in: app).appears(within: 10), "Song A says it's Alex's")
+
+        // Act: the first person removed in Settings
+        let first = NSFullUserName().split(separator: " ").first.map(String.init) ?? "Me"
+        askToRemove(first, in: app)
+        app.sheets.buttons["Remove \(first)"].firstMatch.click()
+        XCTAssertTrue(app.buttons["Edit \(first)"].disappears(within: 10), "\(first) is removed")
+
+        // Assert
+        XCTAssertTrue(
+            setupLine(of: "Alex", in: app).disappears(within: 5),
+            "with nobody else here, Song A no longer says whose it is")
+    }
+
+    /// The player's line saying its song's setup is `name`'s.
+    @MainActor
+    private func setupLine(of name: String, in app: XCUIApplication) -> XCUIElement {
+        let setup =
+            "This is \(name)'s own setup of the song: mix, speed, the Key you set, the click, "
+            + "Match Your Tuner, chord shapes, rigs and tab part. Everyone else who practices "
+            + "here keeps their own."
+        return app.staticTexts.matching(
+            NSPredicate(format: "label == %@ OR value == %@", setup, setup)
+        ).firstMatch
+    }
+
     /// Records a take of Song A, to its end, for the one practicing.
     @MainActor
     private func recordATakeOfSongA(
@@ -187,7 +220,7 @@ final class PeopleUITests: UITestCase {
         let remove = app.buttons["Remove \(name)"]
         XCTAssertTrue(remove.appears(within: 5), "\(name) is listed", file: file, line: line)
         remove.click()
-        let goes = "\(name)'s practice sessions"
+        let goes = "\(name)'s practice history"
         let consequence = app.staticTexts.matching(
             NSPredicate(format: "label BEGINSWITH %@ OR value BEGINSWITH %@", goes, goes)
         ).firstMatch
