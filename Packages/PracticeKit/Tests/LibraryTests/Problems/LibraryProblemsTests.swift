@@ -501,6 +501,47 @@ extension LibraryProblemsTests {
         #expect(problems.toShowInFinder == left.map(\.folder))
     }
 
+    /// A folder of takes, named in the sentences below.
+    nonisolated private static let takesFolder = URL(filePath: "/Music/PracticeKit/takes")
+
+    /// Once every take of someone removed was deleted, the journal forgets
+    /// their name: a take of theirs found later that can't be deleted is
+    /// said as someone removed's.
+    @Test(arguments: [
+        (
+            LibraryProblems.TakesNotDeleted.Cause.libraryNotReached,
+            "PracticeKit couldn't reach your library to delete the recorded takes of someone "
+                + "removed."
+        ),
+        (
+            .foldersLeft([.init(song: "Harbor Road", folder: LibraryProblemsTests.takesFolder)]),
+            "The recorded takes of someone removed couldn't be deleted from “Harbor Road”. "
+                + "Those of every other song are deleted."
+        ),
+        (
+            .foldersLeft([
+                .init(song: "Harbor Road", folder: LibraryProblemsTests.takesFolder),
+                .init(song: "Night Drive", folder: LibraryProblemsTests.takesFolder),
+            ]),
+            "The recorded takes of someone removed couldn't be deleted from 2 songs, “Harbor "
+                + "Road” and “Night Drive”. Those of every other song are deleted."
+        ),
+    ])
+    func takesOfSomeoneRemovedWhoseNameIsGoneSayNoName(
+        cause: LibraryProblems.TakesNotDeleted.Cause, sentence: String
+    ) {
+        // Arrange
+        let problems = LibraryProblems()
+
+        // Act
+        problems.attempt(.notDeleted("the recorded takes of someone removed", of: UUID())) {
+            throw LibraryProblems.TakesNotDeleted(of: nil, cause)
+        }
+
+        // Assert
+        #expect(problems.message?.hasPrefix(sentence + " ") == true, "\(problems.message ?? "")")
+    }
+
     /// Two removed people of one name are two problems, said apart: Try
     /// Again begins each anew, and each failing again is still its own.
     @Test func twoRemovedOfOneNameAreSaidApart() async {

@@ -142,8 +142,7 @@ struct TakeSavesTests {
         let take = Take(samples: [Float](repeating: 0.1, count: 4_410), sourceStart: 0, speed: 1)
         let stopped = Date.now
         let removed = RemovedPeoplesTakes(in: LibraryLocation(folder: library))
-        let sam = RemovedPeoplesTakes.Removed(id: UUID(), name: "Sam", removedAt: .now)
-        _ = try removed.add(sam)
+        let sam = RemovedPersonFacts(id: UUID(), name: "Sam", removedAt: .now)
         let (goAhead, letGo) = AsyncStream<Void>.makeStream()
         defer { letGo.finish() }
         let holding = TakeSaves.save(recordedBy: sam.id) {
@@ -157,9 +156,7 @@ struct TakeSavesTests {
         letGo.yield()
         _ = try await holding.value
         let landedAfter = TakeFiles.list(recordedBy: sam.id, in: song).count
-        for person in try removed.toDelete(sparing: [UUID()]) {
-            try await removed.delete(person, titles: [:])
-        }
+        try await removed.delete(sam, titles: [:])
 
         // Assert
         #expect(landedAfter == 1)
@@ -175,8 +172,7 @@ struct TakeSavesTests {
         try FileManager.default.createDirectory(at: library, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: library) }
         let removed = RemovedPeoplesTakes(in: LibraryLocation(folder: library))
-        let sam = RemovedPeoplesTakes.Removed(id: UUID(), name: "Sam", removedAt: .now)
-        _ = try removed.add(sam)
+        let sam = RemovedPersonFacts(id: UUID(), name: "Sam", removedAt: .now)
         let (goAhead, letGo) = AsyncStream<Void>.makeStream()
         defer { letGo.finish() }
         let alexs = TakeSaves.save(recordedBy: UUID()) { () async -> String? in

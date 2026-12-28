@@ -98,6 +98,19 @@ extension Journal {
         ).map(\.facts)
     }
 
+    /// Forgets the name of `id`, removed, once the sweep has deleted every
+    /// take of theirs: the name is kept only to say whose takes couldn't
+    /// be deleted. They stay on record, nameless, as a take of theirs can
+    /// turn up after, in a song put back from the Trash. Anyone not
+    /// removed is left as they are.
+    public func forgetName(ofRemoved id: UUID) throws {
+        try write {
+            var descriptor = FetchDescriptor<RemovedPerson>(predicate: #Predicate { $0.id == id })
+            descriptor.fetchLimit = 1
+            try context.fetch(descriptor).first?.name = nil
+        }
+    }
+
     /// The take `id`, whoever's it is; nil when none is so named.
     private func takeRecord(_ id: UUID) throws -> TakeRecord? {
         var descriptor = FetchDescriptor<TakeRecord>(predicate: #Predicate { $0.id == id })

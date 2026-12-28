@@ -109,33 +109,52 @@ extension LibraryProblems {
             }
         }
 
-        /// The name of the person removed.
-        public let person: String
+        /// The name of the person removed; nil once the journal forgot it.
+        public let person: String?
         /// Why their takes weren't all deleted.
         public let cause: Cause
 
         /// The takes of `person`, removed, weren't all deleted, as `cause`
         /// says.
-        public init(of person: String, _ cause: Cause) {
+        public init(of person: String?, _ cause: Cause) {
             self.person = person
             self.cause = cause
         }
 
         func sentence(again: Bool) -> String {
             let couldnt = again ? "still couldn't" : "couldn't"
+            guard let person else { return sentenceOfSomeoneRemoved(couldnt: couldnt) }
             switch cause {
             case .libraryNotReached:
                 return "\(person) is removed, but PracticeKit \(couldnt) reach your library to "
                     + "delete \(person)'s recorded takes."
             case .foldersLeft(let left):
-                let songs = left.map { "“\($0.song)”" }
-                let named =
-                    left.count > 1
-                    ? "\(left.count) songs, \(songs.formatted(.list(type: .and))),"
-                    : songs.joined()
+                let named = left.count > 1 ? "\(Self.songs(left))," : Self.songs(left)
                 return "\(person) is removed, but \(person)'s recorded takes of \(named) "
                     + "\(couldnt) be deleted. Those of every other song are deleted."
             }
+        }
+
+        /// The sentence of someone removed whose name the journal forgot,
+        /// once every take of theirs was deleted: one found since, as in a
+        /// song put back from the Trash.
+        private func sentenceOfSomeoneRemoved(couldnt: String) -> String {
+            switch cause {
+            case .libraryNotReached:
+                "PracticeKit \(couldnt) reach your library to delete the recorded takes of "
+                    + "someone removed."
+            case .foldersLeft(let left):
+                "The recorded takes of someone removed \(couldnt) be deleted from "
+                    + "\(Self.songs(left)). Those of every other song are deleted."
+            }
+        }
+
+        /// The songs `left`, by title: "“Harbor Road”", or "2 songs,
+        /// “Harbor Road” and “Night Drive”".
+        private static func songs(_ left: [Left]) -> String {
+            let titles = left.map { "“\($0.song)”" }
+            guard left.count > 1 else { return titles.joined() }
+            return "\(left.count) songs, \(titles.formatted(.list(type: .and)))"
         }
 
         func advice(for problem: Problem) -> String {

@@ -460,25 +460,22 @@ recorded, never listed, played, changed or sent for anyone else.
   each other, and a list that can't be read is set aside, never saved
   over (`SongFile.read`).
 - **A removed person's takes go with them** (`RemovedPeoplesTakes`):
-  put on record in the library before they're removed, with when, and
-  kept there for good; deleted from every song once theirs being saved
-  are, and again each time the library opens, so a take of theirs found
-  later (a song dragged back from the Trash, a take saved after they
-  went) goes too. Only what they recorded until their removal goes,
-  take by take, each song's list read as it is then, and their folder
-  once it's empty: someone restored on another Mac under the same ID
-  may record into a library shared with this one. A list of theirs that
-  isn't one can't say when its takes were recorded, so everything in
-  their folder goes by its file's date, the list too, as when there is
-  no list. One that can't be read, which may be for a moment, keeps all
-  of theirs in that song; the song is named, and the next opening tries
-  again. A take is dated as it stopped, not as its save ends. Never
-  anyone's among the people (`toDelete(sparing:)`): one restored from a
-  backup keeps their takes, and none are deleted before the people are
-  read. A record that isn't one is set aside (`SongFile.read`) and begun
-  anew, said once (`LibraryProblems.notePeopleRemovedDamaged`), so it
-  never stops a removal; one that can't be read fails the removal, to
-  try again.
+  the journal keeps them on record from the write that begins their
+  removal, with when (`Journal.removedPeople()`), for good; their takes
+  are deleted from every song once theirs being saved are, and again
+  each time the library opens, so a take of theirs found later (a song
+  dragged back from the Trash, a take saved after they went) goes too.
+  Only what they recorded until their removal goes, take by take, each
+  song's list read as it is then, and their folder once it's empty:
+  someone restored on another Mac under the same ID may record into a
+  library shared with this one. A list of theirs that isn't one can't
+  say when its takes were recorded, so everything in their folder goes
+  by its file's date, the list too, as when there is no list. One that
+  can't be read, which may be for a moment, keeps all of theirs in that
+  song; the song is named, and the next opening tries again. A take is
+  dated as it stopped, not as its save ends. Once every take of theirs
+  went, the journal forgets their name (`forgetName(ofRemoved:)`), and
+  one found after that can't be deleted is said as someone removed's.
 - **Something new about a take** (a name, a mark) goes in the person's
   list, through `TakeFiles`, never in a file of its own beside it.
 

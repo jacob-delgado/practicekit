@@ -60,7 +60,6 @@ Songs/<SongID>/
   replies/              each report's replies (`ReplyDrafts`): <report>.json as last sent,
                         <report>.written.json as written since, and copies set aside,
                         <report>[.written].<date and time>.json and <report>[.written].damaged.json
-  removed-people.json   the people removed and when, for good: their takes from before are deleted wherever found (`RemovedPeoplesTakes`)
 .importing/<Mac>/<launch>/
   launch.lock           locked by the run of the app that made it, while it runs (`ImportLaunch`)
   <import>/             one import's work: song (its song's ID), <SongID>/stems-<uuid>/

@@ -319,4 +319,30 @@ struct TakeRecordTests {
         #expect(try journal.removedPeople() == [samRemoved, alexRemoved])
         #expect(try journal.rowCounts()["TakeRecord"] == 0)
     }
+
+    /// Once the sweep has deleted every take of someone removed, their
+    /// name goes: they stay on record, nameless, from when they went, as a
+    /// take of theirs can turn up after. Everyone else keeps theirs.
+    @Test func aRemovedPersonsNameGoesOnceTheirTakesAreSwept() async throws {
+        // Arrange
+        let journal = try Journal.inMemory(knowing: songA)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let alex = try journal.addPerson(named: "Alex", role: .student)
+        let kim = try journal.addPerson(named: "Kim", role: .student)
+        try journal.beginRemoving(sam, at: Self.monday)
+        try journal.beginRemoving(alex, at: Self.monday + 60)
+        try await journal.continueRemoval()
+
+        // Act
+        try journal.forgetName(ofRemoved: sam.id)
+        try journal.forgetName(ofRemoved: kim.id)
+
+        // Assert
+        #expect(
+            try journal.removedPeople() == [
+                RemovedPersonFacts(id: sam.id, name: nil, removedAt: Self.monday),
+                RemovedPersonFacts(id: alex.id, name: "Alex", removedAt: Self.monday + 60),
+            ])
+        #expect(try journal.people().map(\.name) == ["Kim"])
+    }
 }

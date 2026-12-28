@@ -1,4 +1,5 @@
 import Foundation
+import PracticeVocabulary
 import SwiftData
 
 /// Someone removed from the people: hidden from the moment the removal
@@ -12,8 +13,9 @@ final class RemovedPerson {
     /// none (``Journal/beginRemoving(_:at:)``).
     var id = UUID()
     /// Their name as their removal began, to say whose takes couldn't be
-    /// deleted.
-    var name = ""
+    /// deleted; nil once the sweep has deleted every take of theirs
+    /// (``Journal/forgetName(ofRemoved:)``).
+    var name: String?
     /// When their removal began.
     var removedAt = Date.now
 
@@ -27,24 +29,5 @@ final class RemovedPerson {
     /// The record, as a value.
     var facts: RemovedPersonFacts {
         RemovedPersonFacts(id: id, name: name, removedAt: removedAt)
-    }
-}
-
-/// Someone removed, as the journal keeps them on record: whose takes'
-/// files are swept from the songs' folders, up to when they went.
-public struct RemovedPersonFacts: Equatable, Sendable {
-    /// Their identity, which their takes' folders are named for.
-    public let id: UUID
-    /// Their name, to say whose takes couldn't be deleted.
-    public let name: String
-    /// When their removal began: only what they recorded until then is
-    /// theirs to sweep.
-    public let removedAt: Date
-
-    /// `name`, whose identity was `id`, removed at `removedAt`.
-    public init(id: UUID, name: String, removedAt: Date) {
-        self.id = id
-        self.name = name
-        self.removedAt = removedAt
     }
 }
