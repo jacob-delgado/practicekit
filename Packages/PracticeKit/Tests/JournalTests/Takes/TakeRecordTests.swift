@@ -47,6 +47,22 @@ struct TakeRecordTests {
         #expect(try journal.takes(of: songA, recordedBy: sam) == [earlier, later])
     }
 
+    /// A take keeps the Key it was recorded in and Match Your Tuner's
+    /// pull, so it plays along only with the song played the same.
+    @Test func aTakeKeepsThePitchItWasRecordedAt() throws {
+        // Arrange
+        let journal = try Journal.inMemory(knowing: songA)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        var take = Self.take(atMinute: 1)
+        take.pitch = PlayedPitch(keyShift: .up(2), tuningCorrectionSemitones: 0.17)
+
+        // Act
+        try journal.addTake(take, of: songA, recordedBy: sam)
+
+        // Assert
+        #expect(try journal.takes(of: songA, recordedBy: sam).map(\.pitch) == [take.pitch])
+    }
+
     /// Takes kept at one moment read back in one order, by identity,
     /// however they were added.
     @Test func takesOfOneMomentReadBackByIdentity() throws {

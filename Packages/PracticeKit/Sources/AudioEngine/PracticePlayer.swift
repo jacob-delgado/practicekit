@@ -38,6 +38,8 @@ public final class PracticePlayer {
     /// moves it, as Play's own jump does. On a device the first block the
     /// song is heard in places it; offline no block carries the time.
     private var offlineTakeStart: Int?
+    /// The pitch the take being recorded began at, which it keeps.
+    private var takePitch = PlayedPitch.asRecorded
     /// When a take recorded now began: only a block played after it places
     /// the take.
     private var takeSince = PublishedAnchor.Moment(seek: 0, hostSeconds: 0)
@@ -194,10 +196,10 @@ public final class PracticePlayer {
         set { control.speed = PracticeRenderer.playable(newValue) }
     }
 
-    /// Pitch shift, including any tuning correction.
-    public var transpose: Semitones {
-        get { control.transpose }
-        set { control.transpose = newValue }
+    /// The pitch the song plays at: its Key, and the tuning correction on
+    /// top. A take recorded keeps the one it began at.
+    public var pitch = PlayedPitch.asRecorded {
+        didSet { control.transpose = Semitones(pitch.semitones) }
     }
 
     /// The stems' fader strips.
@@ -387,6 +389,7 @@ extension PracticePlayer {
     public func startRecording(channel: InputChannel) throws(RecordingFailure) {
         takeSince = PublishedAnchor.Moment(
             seek: seekGeneration, hostSeconds: RenderShared.hostNow())
+        takePitch = pitch
         guard output == .speakers else {
             offlineTakeStart = position
             return
@@ -428,11 +431,12 @@ extension PracticePlayer {
             let frames = Int(Double(stop - start) / speed)
             return Recording(
                 samples: [Float](repeating: 0, count: frames), sampleRate: sampleRate,
-                songRate: sampleRate, sourceStart: start, speed: speed)
+                songRate: sampleRate, sourceStart: start, speed: speed, pitch: takePitch)
         }
         let recording = recorder.stop(
             anchor: anchor, inputLatency: engine.inputNode.presentationLatency,
-            outputLatency: engine.outputNode.presentationLatency, songRate: sampleRate)
+            outputLatency: engine.outputNode.presentationLatency, songRate: sampleRate,
+            pitch: takePitch)
         guard let end else { return recording }
         return recording?.ending(at: end)
     }
@@ -449,7 +453,7 @@ extension PracticePlayer {
             return .none
         }
         return CountedIn(
-            countIn, to: seek.frame, atSpeed: speed,
+            countIn, to: seek.frame, atSpeed: speed, transpose: control.transpose,
             alongWith: keptTakes.last?.list ?? TakeList([]))
     }
 

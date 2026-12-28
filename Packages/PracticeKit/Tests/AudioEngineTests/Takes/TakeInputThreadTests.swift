@@ -39,7 +39,8 @@ struct TakeInputThreadTests {
         // Assert: recorded, from the song's first frame heard then
         let heardThen = TakeAnchor(hostSeconds: 100, source: 0, speed: 1, sampleRate: 48_000)
         let recording = recorder.stop(
-            anchor: heardThen, inputLatency: 0, outputLatency: 0, songRate: 48_000)
+            anchor: heardThen, inputLatency: 0, outputLatency: 0, songRate: 48_000,
+            pitch: .asRecorded)
         let take = try #require(recording).take()
         #expect(take.samples.count == played.count)
         #expect(take.samples[played.count / 2] == 0.5)
@@ -74,7 +75,8 @@ struct TakeInputThreadTests {
         // Assert: the sides' average
         let heardThen = TakeAnchor(hostSeconds: 100, source: 0, speed: 1, sampleRate: 48_000)
         let recording = recorder.stop(
-            anchor: heardThen, inputLatency: 0, outputLatency: 0, songRate: 48_000)
+            anchor: heardThen, inputLatency: 0, outputLatency: 0, songRate: 48_000,
+            pitch: .asRecorded)
         let take = try #require(recording).take()
         #expect(take.samples.count == frames)
         #expect(abs(take.samples[frames / 2] - 0.35) < 0.000_1)

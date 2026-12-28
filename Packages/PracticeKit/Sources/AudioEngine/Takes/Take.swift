@@ -1,9 +1,11 @@
 @preconcurrency import AVFoundation
+import Audio
 import Foundation
+import PracticeVocabulary
 
 /// A recording of the person playing along: mono samples at the song's
 /// rate, placed by the song frame its first sample answers, and the speed
-/// the song played at, since the take is in real time.
+/// and pitch the song played at, since the take is in real time.
 public final class Take: Sendable, Identifiable {
     /// The identity, for keeping and naming takes.
     public let id: UUID
@@ -13,6 +15,9 @@ public final class Take: Sendable, Identifiable {
     public let sourceStart: Int
     /// The speed the song played at while recording; 1 is as recorded.
     public let speed: Double
+    /// The pitch the song played at while recording: its Key, and Match
+    /// Your Tuner's pull.
+    public let pitch: PlayedPitch
 
     /// A take of `samples`, recorded at `speed` from song frame
     /// `sourceStart`. One begun before the song, as one recorded from a
@@ -21,8 +26,8 @@ public final class Take: Sendable, Identifiable {
     /// over `fadeFrames`, so a string still ringing there doesn't start
     /// it with a click.
     public init(
-        samples: [Float], sourceStart: Int, speed: Double, fadingInOver fadeFrames: Int = 0,
-        id: UUID = UUID()
+        samples: [Float], sourceStart: Int, speed: Double, pitch: PlayedPitch = .asRecorded,
+        fadingInOver fadeFrames: Int = 0, id: UUID = UUID()
     ) {
         let early = sourceStart < 0 ? Int((Double(-sourceStart) / speed).rounded()) : 0
         self.id = id
@@ -30,6 +35,7 @@ public final class Take: Sendable, Identifiable {
         self.samples = early > 0 ? Self.fadedIn(kept, over: fadeFrames) : kept
         self.sourceStart = max(0, sourceStart)
         self.speed = speed
+        self.pitch = pitch
     }
 
     /// The song frames the take covers.
@@ -46,7 +52,7 @@ public final class Take: Sendable, Identifiable {
         guard kept < samples.count else { return self }
         return Take(
             samples: Self.fadedOut(Array(samples.prefix(kept)), over: fadeFrames),
-            sourceStart: sourceStart, speed: speed, id: id)
+            sourceStart: sourceStart, speed: speed, pitch: pitch, id: id)
     }
 
     /// The take from song frame `start` on, faded in from silence over
@@ -58,7 +64,7 @@ public final class Take: Sendable, Identifiable {
         guard early > 0 else { return self }
         return Take(
             samples: Self.fadedIn(Array(samples.dropFirst(early)), over: fadeFrames),
-            sourceStart: start, speed: speed, id: id)
+            sourceStart: start, speed: speed, pitch: pitch, id: id)
     }
 
     /// `samples` rising from silence over their first `frames`.
@@ -84,10 +90,11 @@ public final class Take: Sendable, Identifiable {
         Int((Double(source - sourceStart) / speed).rounded())
     }
 
-    /// Whether the take plays along at `speed`: a take is in real time, so
-    /// it fits the song only at the speed it was recorded at.
-    func fits(speed other: Double) -> Bool {
-        abs(other - speed) < 0.0005
+    /// Whether the take plays along with the song at `speed`, moved
+    /// `transpose`: a take is in real time, so it fits the song only at
+    /// the speed and pitch it was recorded at.
+    func fits(speed other: Double, transpose: Semitones) -> Bool {
+        abs(other - speed) < 0.0005 && abs(transpose.value - pitch.semitones) < 0.0005
     }
 }
 
@@ -143,12 +150,14 @@ public final class TakeList: Sendable {
         self.takes = takes
     }
 
-    /// The take heard at song frame `source` at `speed`, if any, and its
-    /// frame there.
-    func take(at source: Int, speed: Double) -> (index: Int, frame: Int)? {
+    /// The take heard at song frame `source` at `speed`, moved
+    /// `transpose`, if any, and its frame there.
+    func take(
+        at source: Int, speed: Double, transpose: Semitones
+    ) -> (index: Int, frame: Int)? {
         for index in takes.indices.reversed() {
             let take = takes[index]
-            if take.fits(speed: speed), take.sourceRange.contains(source) {
+            if take.fits(speed: speed, transpose: transpose), take.sourceRange.contains(source) {
                 return (index, take.frame(answering: source))
             }
         }

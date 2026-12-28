@@ -1,3 +1,5 @@
+import Audio
+
 /// Plays takes along with the song on the render thread, in the same
 /// callback and output timeline as the song: one take frame per output
 /// frame, so a take cannot drift. It only re-finds its place where the song
@@ -20,6 +22,7 @@ struct TakeVoice {
     private var cursor = 0
     private var expectedSource = -1
     private var lastSpeed = 0.0
+    private var lastTranspose = Semitones(0)
 
     /// Plays from `takes` from now on. What was playing and what was due
     /// name takes by their place in the old list, which a deleted or muted
@@ -38,17 +41,20 @@ struct TakeVoice {
     }
 
     /// Schedules what the song read this block, `source` from
-    /// `inputOffset` into the block's input, becomes at the output.
+    /// `inputOffset` into the block's input, becomes at the output: the
+    /// takes that fit the speed and pitch `control` plays at.
     mutating func schedule(
-        source: Range<Int>, inputOffset: Int, block: SongClick.Block, delay: Int, speed: Double
+        source: Range<Int>, inputOffset: Int, block: SongClick.Block, delay: Int,
+        control: PlaybackControl
     ) {
         guard let takes, block.inputFrames > 0, !source.isEmpty else { return }
+        let (speed, transpose) = (control.speed, control.transpose)
         let scale = Double(block.outputFrames) / Double(block.inputFrames)
         func output(at frame: Int) -> Int {
             Int(Double(inputOffset + frame - source.lowerBound) * scale) + delay
         }
-        if source.lowerBound != expectedSource || speed != lastSpeed {
-            let found = takes.take(at: source.lowerBound, speed: speed)
+        if source.lowerBound != expectedSource || speed != lastSpeed || transpose != lastTranspose {
+            let found = takes.take(at: source.lowerBound, speed: speed, transpose: transpose)
             add(
                 Change(
                     framesFromNow: output(at: source.lowerBound), take: found?.index ?? -1,
@@ -56,7 +62,7 @@ struct TakeVoice {
         }
         for index in takes.takes.indices {
             let take = takes.takes[index]
-            if take.fits(speed: speed), take.sourceStart > source.lowerBound,
+            if take.fits(speed: speed, transpose: transpose), take.sourceStart > source.lowerBound,
                 source.contains(take.sourceStart)
             {
                 add(Change(framesFromNow: output(at: take.sourceStart), take: index, frame: 0))
@@ -64,6 +70,7 @@ struct TakeVoice {
         }
         expectedSource = source.upperBound
         lastSpeed = speed
+        lastTranspose = transpose
     }
 
     /// Mixes the takes due in the next `frames` into `destination`.

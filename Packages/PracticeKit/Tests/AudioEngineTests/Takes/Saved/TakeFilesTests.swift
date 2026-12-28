@@ -49,6 +49,23 @@ struct TakeFilesTests {
         #expect(zip(loaded.take.samples, take.samples).allSatisfy { abs($0 - $1) < 0.0001 })
     }
 
+    @Test func aSavedTakeKeepsThePitchItWasRecordedAt() throws {
+        // Arrange: recorded at Key -3, 12 cents toward the tuner
+        let song = try Self.folder()
+        defer { try? FileManager.default.removeItem(at: song) }
+        let pitch = PlayedPitch(keyShift: .down(3), tuningCorrectionSemitones: -0.12)
+        let take = Take(samples: Self.tone, sourceStart: 0, speed: 1, pitch: pitch)
+
+        // Act
+        let row = try TakeFiles.save(take, recordedBy: Self.sam, in: song, sampleRate: 44_100)
+        let loaded = try #require(
+            TakeFiles.load([row], recordedBy: Self.sam, from: song, sampleRate: 44_100).kept.first)
+
+        // Assert
+        #expect(row.pitch == pitch)
+        #expect(loaded.take.pitch == pitch)
+    }
+
     /// A take's sound is dated as it stopped, not as its save ended, so a
     /// take of someone removed as it was saved goes with the rest of
     /// theirs.

@@ -1,4 +1,6 @@
+import Audio
 import Foundation
+import PracticeVocabulary
 
 /// Where a take begun in a count-in answers the song: where the song
 /// comes in, and where the take is kept from.
@@ -16,10 +18,10 @@ public struct CountedIn: Equatable, Sendable {
     public static let none = CountedIn(songComesIn: 0, keptFrom: 0)
 
     /// A take begun in `countIn`, counting in to song frame `entry` at
-    /// `speed`, with `takes` played along: kept from the count-in's last
-    /// click, on the song's grid, but never from after the song came in,
-    /// nor from before the end of an earlier take that plays along at
-    /// `speed` and ends in that beat.
+    /// `speed`, moved `transpose`, with `takes` played along: kept from
+    /// the count-in's last click, on the song's grid, but never from after
+    /// the song came in, nor from before the end of an earlier take that
+    /// plays along there and ends in that beat.
     ///
     /// A count-in counts in to the first beat found at or after the
     /// entry, so where that beat is more than one away (an intro with no
@@ -29,11 +31,13 @@ public struct CountedIn: Equatable, Sendable {
     /// last beat would cover an earlier one's last strum, ringing into
     /// that beat, with what the input heard over the click.
     public init(
-        _ countIn: CountIn, to entry: Int, atSpeed speed: Double, alongWith takes: TakeList
+        _ countIn: CountIn, to entry: Int, atSpeed speed: Double,
+        transpose: Semitones = Semitones(0), alongWith takes: TakeList
     ) {
         let lastBeat = countIn.songFrame(ofLastClickCountingInTo: entry, atSpeed: speed)
         let beatBefore = max(0, min(entry, lastBeat))
-        let earlierEnd = takes.latestEnd(atSpeed: speed, within: beatBefore..<entry)
+        let earlierEnd = takes.latestEnd(
+            atSpeed: speed, transpose: transpose, within: beatBefore..<entry)
         self.init(
             songComesIn: entry, keptFrom: min(entry, max(beatBefore, earlierEnd ?? beatBefore)))
     }
@@ -52,6 +56,7 @@ public struct Recording: Sendable {
     private let songRate: Double
     private let sourceStart: Int
     private let speed: Double
+    private let pitch: PlayedPitch
     /// Where a take begun in a count-in answers the song: what it heard
     /// before it is kept from answers none of it.
     private let countedIn: CountedIn
@@ -59,12 +64,13 @@ public struct Recording: Sendable {
     private var end: Int?
 
     /// `samples` the input heard at `sampleRate`, the first played against
-    /// song frame `sourceStart` of a song at `songRate`, playing at `speed`,
-    /// begun in the count-in `countedIn` says. Nil where it holds none of
-    /// the song: nothing was heard, or it stopped before the song came in.
+    /// song frame `sourceStart` of a song at `songRate`, playing at `speed`
+    /// and `pitch`, begun in the count-in `countedIn` says. Nil where it
+    /// holds none of the song: nothing was heard, or it stopped before the
+    /// song came in.
     public init?(
         samples: [Float], sampleRate: Double, songRate: Double, sourceStart: Int, speed: Double,
-        countedIn: CountedIn = .none
+        pitch: PlayedPitch = .asRecorded, countedIn: CountedIn = .none
     ) {
         let songFrames = Double(samples.count) * songRate / sampleRate * speed
         guard !samples.isEmpty, Double(sourceStart) + songFrames > Double(countedIn.songComesIn)
@@ -74,6 +80,7 @@ public struct Recording: Sendable {
         self.songRate = songRate
         self.sourceStart = sourceStart
         self.speed = speed
+        self.pitch = pitch
         self.countedIn = countedIn
     }
 
@@ -103,17 +110,21 @@ public struct Recording: Sendable {
         let fade = Int((songRate * Self.fadeSeconds).rounded())
         let take = Take(
             samples: Take.resampled(samples, from: sampleRate, to: songRate),
-            sourceStart: sourceStart, speed: speed, fadingInOver: fade, id: id
+            sourceStart: sourceStart, speed: speed, pitch: pitch, fadingInOver: fade, id: id
         ).starting(at: countedIn.keptFrom, fadingInOver: fade)
         return end.map { take.ending(at: $0, fadingOutOver: fade) } ?? take
     }
 }
 
 extension TakeList {
-    /// The latest end among the takes that play along at `speed` and
-    /// cover some of `frames`; nil where none does.
-    fileprivate func latestEnd(atSpeed speed: Double, within frames: Range<Int>) -> Int? {
-        takes.filter { $0.fits(speed: speed) && $0.sourceRange.overlaps(frames) }
-            .map(\.sourceRange.upperBound).max()
+    /// The latest end among the takes that play along at `speed`, moved
+    /// `transpose`, and cover some of `frames`; nil where none does.
+    fileprivate func latestEnd(
+        atSpeed speed: Double, transpose: Semitones, within frames: Range<Int>
+    ) -> Int? {
+        takes.filter {
+            $0.fits(speed: speed, transpose: transpose) && $0.sourceRange.overlaps(frames)
+        }
+        .map(\.sourceRange.upperBound).max()
     }
 }

@@ -19,6 +19,7 @@ extension Journal {
             .face("key", of: SongSetup.self, setupKeyBroken),
             .face("volume", of: StemStrip.self, stripVolumeBroken),
             .face("place", of: TakeRecord.self, takePlaceBroken),
+            .face("key", of: TakeRecord.self, takeKeyBroken),
             lyricsRemovedRule,
             chordsRule,
         ]
@@ -162,6 +163,14 @@ extension Journal {
             #Predicate { $0.sourceStartStemFrame < 0 },
             #Predicate { $0.speed <= 0 },
         ]
+    }
+
+    /// A take was recorded in a Key the player plays: an octave either
+    /// way at most.
+    private static var takeKeyBroken: [Predicate<TakeRecord>] {
+        let lowest = KeyShift.playable.lowerBound.semitones
+        let highest = KeyShift.playable.upperBound.semitones
+        return [#Predicate { $0.keyShiftSemitones < lowest || $0.keyShiftSemitones > highest }]
     }
 
     /// Each key, heard or chosen, is a home from 0 to 11 with a mode's

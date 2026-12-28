@@ -107,7 +107,8 @@ public enum TakeFiles {
         return .played(
             Take(
                 samples: Take.resampled(samples, from: audio.sampleRate, to: sampleRate),
-                sourceStart: row.sourceStartStemFrame, speed: row.speed, id: row.id))
+                sourceStart: row.sourceStartStemFrame, speed: row.speed, pitch: row.pitch,
+                id: row.id))
     }
 
     /// Why a take wasn't saved: its song's folder, or the library, gone,
@@ -193,7 +194,7 @@ public enum TakeFiles {
             [.modificationDate: recordedAt], ofItemAtPath: file.path(percentEncoded: false))
         return TakeFacts(
             id: take.id, sourceStartStemFrame: take.sourceStart, speed: take.speed,
-            recordedAt: recordedAt)
+            pitch: take.pitch, recordedAt: recordedAt)
     }
 
     /// Deletes the sound of the person `person`'s take `id`, before its row
