@@ -11,15 +11,22 @@ public struct OwnReference: Equatable, Sendable {
     /// Until when the input may hear it; nil while it can't.
     private let heardUntil: ContinuousClock.Instant?
 
-    /// None heard: the reference silent, or where the input can't hear it.
-    public init() {
-        heardUntil = nil
+    /// Before the first string is plucked: nothing heard is the reference.
+    public static let notPlucked = OwnReference(soundingUntil: nil, inputHearsTheOutput: false)
+
+    /// The reference plucked, sounding until `end` (nil: it didn't
+    /// sound), out of an output the input hears or not
+    /// (`SoundPath.inputHearsTheOutput`): heard until it stops sounding,
+    /// and a little after, where the input hears it; else never.
+    public init(soundingUntil end: ContinuousClock.Instant?, inputHearsTheOutput: Bool) {
+        heardUntil = inputHearsTheOutput ? end.map { $0 + Self.echo } : nil
     }
 
-    /// The reference, heard by the input until it stops sounding at
-    /// `end`, and a little after; nil, it didn't sound.
-    public init(soundingUntil end: ContinuousClock.Instant?) {
-        heardUntil = end.map { $0 + Self.echo }
+    /// Whether what the input hears at `now` may be the reference: the
+    /// tuner says it listens again once the reference has ended.
+    public func isHeard(at now: ContinuousClock.Instant) -> Bool {
+        guard let heardUntil else { return false }
+        return now < heardUntil
     }
 
     /// The guitar in `reading`, heard at `now`: none while the reference
@@ -27,8 +34,7 @@ public struct OwnReference: Equatable, Sendable {
     public func guitar(
         in reading: TunerReading?, at now: ContinuousClock.Instant
     ) -> TunerReading? {
-        guard let heardUntil, now < heardUntil else { return reading }
-        return nil
+        isHeard(at: now) ? nil : reading
     }
 
     /// How long after the reference stops a reading may still hold it:
