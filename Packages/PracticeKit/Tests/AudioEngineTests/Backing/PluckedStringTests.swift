@@ -57,6 +57,21 @@ struct PluckedStringTests {
         #expect(abs(samples[frames - 1]) < 1e-5)
     }
 
+    /// A pluck shorter than 100 ms is damped over its last half, so it
+    /// ends silent too, down to two samples. One sample is too short to
+    /// damp, and no caller makes one.
+    @Test(arguments: [2_400, 100, 2])
+    func aShortPluckEndsSilentToo(frames: Int) throws {
+        // Act
+        let samples = PluckedString.samples(
+            hertz: 110, sampleRate: 48_000, frames: frames, seed: frames)
+
+        // Assert
+        let last = try #require(samples.last)
+        #expect(samples.count == frames)
+        #expect(abs(last) < 1e-6, "\(last)")
+    }
+
     private static func rms(_ samples: ArraySlice<Float>) -> Float {
         (samples.reduce(0) { $0 + $1 * $1 } / Float(max(samples.count, 1))).squareRoot()
     }
