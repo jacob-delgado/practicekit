@@ -378,8 +378,10 @@ extension PlayerModel {
             SavedTake(
                 person: person, song: song.id, songName: song.name, facts: row,
                 sound: TakeFiles.sound(of: row.id, recordedBy: person, in: song.folder)))
-        if let notKept = notKept(outcome) {
-            sayTakeNotSaved(notKept, recordedWith: song.name)
+        do {
+            try settle(outcome)
+        } catch {
+            sayTakeNotSaved(error, recordedWith: song.name)
         }
     }
 
@@ -412,7 +414,7 @@ extension PlayerModel {
             SavedTake(
                 person: person, song: song.id, songName: song.name, facts: row,
                 sound: TakeFiles.sound(of: row.id, recordedBy: person, in: song.folder)))
-        if let notKept = Self.notKept(outcome) { throw notKept }
+        try Self.settle(outcome)
     }
 
     /// Whose a take being kept is, by ID: the person practicing's, as
@@ -440,30 +442,6 @@ extension PlayerModel {
         return true
     }
 
-    /// Says in an alert that the take recorded along with the song `name`
-    /// couldn't be saved, for `error`, its screen gone: with what to do,
-    /// and a button that does the first of it, when there is one.
-    private static func sayTakeNotSaved(_ error: any Error, recordedWith name: String) {
-        let failure = error as? LibraryProblems.TakeFolderFailure ?? .other
-        let alert = NSAlert()
-        alert.messageText = "Couldn't Save the Take"
-        alert.informativeText =
-            "The take recorded along with \(name) couldn't be saved. "
-            + failure.whatToDo(song: name, then: "record it again")
-        alert.addButton(withTitle: "OK")
-        if failure.folderToShow != nil {
-            alert.addButton(withTitle: "Show in Finder")
-        } else if let disk = failure.spaceToFree {
-            alert.addButton(withTitle: FreeUpSpaceButton.title(disk))
-        }
-        guard alert.runModal() == .alertSecondButtonReturn else { return }
-        if let folder = failure.folderToShow {
-            NSWorkspace.shared.activateFileViewerSelecting([folder])
-        } else {
-            FreeUpSpaceButton.open(failure.spaceToFree)
-        }
-    }
-
     /// Stops recording at once, the take having ended where the song is,
     /// then keeps it. Returns whether there was one to keep.
     @discardableResult
@@ -489,23 +467,23 @@ extension PlayerModel {
         return true
     }
 
-    /// Why a take's row wasn't kept, where the person is to hear it: its
-    /// song gone to the Trash as it was saved. Nil for a row kept, one
-    /// waiting for the journal, which Quit names, one of someone
-    /// removed, whose recordings go with them, and one a journal opened
-    /// since let go, as Start Over's or another library's doesn't know
-    /// its recorder: told in the notice of the library open now, as the
-    /// takes a journal opened lets go are (``WhileJournalOpen``), with
-    /// Show in Finder.
-    private static func notKept(
-        _ outcome: TakeRows.Outcome
-    ) -> LibraryProblems.TakeFolderFailure? {
+    /// Settles what became of a take's row, each where it is told: a row
+    /// refused as its song went to the Trash as it was saved throws, its
+    /// sound saved into the folder first and gone with it, for the person
+    /// to hear where the take was; one a journal opened since
+    /// let go, as Start Over's or another library's doesn't know its
+    /// recorder, goes in the notice of the library open now, as the takes
+    /// a journal opened lets go do (``WhileJournalOpen``), with Show in
+    /// Finder; one refused for what the app rules out is a mistake. A row
+    /// kept, one waiting for the journal, which Quit names, and one of
+    /// someone removed, whose recordings go with them, need nothing.
+    private static func settle(_ outcome: TakeRows.Outcome) throws(TakeGoneWithItsSong) {
         switch outcome {
-        case .kept, .waiting, .recorderRemoved: return nil
-        case .songGone: return .songFolderGone
+        case .kept, .waiting, .recorderRemoved: return
+        case .songGone: throw TakeGoneWithItsSong()
         case .notKept(let unlisted):
             OpenLibrary.current().problems.tell(unlisted.sentence, showing: unlisted.sounds)
-            return nil
+        case .refused(let failure): TakeRows.report(failure)
         }
     }
 

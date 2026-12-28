@@ -24,7 +24,8 @@ struct WhileJournalOpen<Content: View>: View {
                 // Once a window shows the journal, not before: a removal
                 // the last open left unfinished never holds up the next.
                 .task(id: host.generation) {
-                    if let unlisted = opened.takeRows.writeWaiting() {
+                    let rows = opened.takeRows
+                    if let unlisted = rows.writeWaiting(reportingRefusal: TakeRows.report) {
                         OpenLibrary.current().problems.tell(
                             unlisted.sentence, showing: unlisted.sounds)
                     }
