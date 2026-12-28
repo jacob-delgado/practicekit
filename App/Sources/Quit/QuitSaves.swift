@@ -191,7 +191,6 @@ final class QuitSaves {
         return LeavingQuestion(
             leaving,
             notSaved: problems.lost(by: leaving),
-            keptUntilLeft: problems.keptUntilLeft(by: leaving),
             takesSaving: takesSaving,
             takesWaiting: Set(takeRows?.waiting.map(\.facts.id) ?? []),
             replies: open.compactMap(\.lostAtQuitByReply),

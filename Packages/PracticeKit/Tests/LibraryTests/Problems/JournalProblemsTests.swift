@@ -218,25 +218,6 @@ struct JournalProblemsTests {
         #expect(problems.wouldLoseSaves)
     }
 
-    /// A screen opened on the subject again in the next journal saves
-    /// with work of its own, made with that journal: what the journal
-    /// refuses of it is said.
-    @Test func aWaitingSaveRedoneByAScreenOfTheNextJournalIsSaidWhenRefused() {
-        // Arrange
-        let problems = Self.problems()
-        problems.attempt(
-            .notSaved("speed", ofSong: "Harbor Road", subject: Self.speed), keeping: 0.75
-        ) { throw DiskFull() }
-        problems.journalClosed()
-        problems.journalOpened()
-
-        // Act
-        problems.redoWaitingSave(of: Self.speed, keeping: 0.75) { throw RefusedAsInvalid() }
-
-        // Assert: never "Still", as nothing tries it again
-        #expect(problems.message == Self.refused("Couldn't save Harbor Road's speed"))
-    }
-
     /// A read Try Again began anew on a screen of the journal that closed
     /// isn't the read of the journal opened again, whose failure is new.
     @Test func aReadBegunAgainBeforeTheJournalClosedIsNotTheNextOnes() {
@@ -407,21 +388,5 @@ struct JournalProblemsTests {
         // Assert
         #expect(problems.message == nil)
         #expect(!problems.wouldLoseSaves)
-    }
-
-    /// A screen opened on a subject whose change was refused shows what
-    /// was saved, as nothing waits to save over it.
-    @Test func aChangeRefusedAsInvalidIsNoSaveWaiting() {
-        // Arrange
-        let problems = Self.problems()
-
-        // Act
-        problems.attempt(
-            .notSaved("speed", ofSong: "Harbor Road", subject: Self.speed), keeping: 0.75
-        ) { throw RefusedAsInvalid() }
-
-        // Assert
-        #expect(!problems.isSaveWaiting(of: Self.speed))
-        #expect(problems.unsaved(of: Self.speed) == nil)
     }
 }

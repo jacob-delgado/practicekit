@@ -55,8 +55,8 @@ established Swift practice, change the rule. Departures worth naming:
   strings. Units in names otherwise (`durationSeconds`).
 - **Errors**: each module throws its own error enum, with cases a caller can
   act on. A failure every module meets alike is one shared enum, so the app
-  handles it once: reading a file kept beside a song throws
-  `SongFile.Failure` from Library, AudioEngine and Tabs. Typed throws
+  handles it once: a write through the journal throws `Journal.Failure`
+  whichever module makes it, SongTempo's or the app's. Typed throws
   (`throws(SomeError)`) only where callers switch over every case, as
   Swift's guidance advises; untyped `throws` otherwise. No `try!`, no
   `fatalError` for anything a user can cause.

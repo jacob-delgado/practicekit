@@ -20,17 +20,16 @@ extension LibraryProblems {
     }
 
     /// Whether leaving the library now would lose a change: a save that
-    /// failed and waits for Try Again, anyone's, or a change kept only
-    /// until its song is left. A read that failed loses nothing, as the
-    /// next launch reads again; nor does a change refused and not made, or
-    /// work that isn't a save, which Try Again would only begin again.
-    public var wouldLoseSaves: Bool { failed.contains(where: \.isLostOnLeaving) }
+    /// failed and waits for Try Again, anyone's. A read that failed loses
+    /// nothing, as the next launch reads again; nor does a change refused
+    /// and not made, or work that isn't a save, which Try Again would only
+    /// begin again.
+    public var wouldLoseSaves: Bool { failed.contains(where: \.isFailedSave) }
 
     /// Tries every save that failed again, anyone's, put away or not, as
     /// leaving does before it asks: one that fails again is said again,
     /// beginning "Still", as the question names it, or waits on for its
-    /// owner. Returns whether nothing would be lost now: a change kept
-    /// until its song is left still would be.
+    /// owner. Returns whether nothing would be lost now.
     public func saveBeforeLeaving() -> Bool {
         let unsaved = failed.filter(\.isFailedSave)
         failed.removeAll(where: \.isFailedSave)
@@ -40,7 +39,7 @@ extension LibraryProblems {
                 keep(item)
                 continue
             }
-            if attempt(item.problem, work, retrying: item, keeping: item.unsaved) {
+            if attempt(item.problem, work, retrying: item) {
                 worked = true
             } else if item.hearing == .waitsForOwner,
                 let again = failed.firstIndex(where: { $0.id == item.id })
@@ -69,30 +68,6 @@ extension LibraryProblems {
                 + " \(leaving.ifNow), \(Self.whatIsLost(of: unsaved)). \(Problem.freeSpace) "
                 + "Then click Try Again.",
             ids: Set(unsaved.map(\.id)))
-    }
-
-    /// The changes kept only until their song is left, which `leaving` now
-    /// would lose and nothing can save, as what was saved before couldn't
-    /// be read. Nil with none.
-    public func keptUntilLeft(by leaving: Leaving) -> LeavingQuestion.Lost? {
-        let kept = failed.filter(\.isKeptUntilLeft)
-        guard !kept.isEmpty else { return nil }
-        let (changes, lost) = kept.count == 1 ? ("change", "it's") : ("changes", "they're")
-        let what = kept.map(\.problem.what).formatted(.list(type: .and))
-        return LeavingQuestion.Lost(
-            "Your \(changes) to \(what) couldn't be saved, as what was saved before couldn't "
-                + "be read. \(leaving.ifNow), \(lost) lost.",
-            ids: Set(kept.map(\.id)))
-    }
-
-    /// Stops keeping the changes over `files` that lasted until their song
-    /// was left: it was, and they went with it.
-    func forgetChangesKept(over files: [URL]) {
-        let isGone = { (failed: Failed) in
-            failed.isKeptUntilLeft
-                && files.contains { AnyHashable($0) == failed.problem.subject }
-        }
-        if failed.contains(where: isGone) { failed.removeAll(where: isGone) }
     }
 
     /// What leaving loses of `unsaved`: the song as it was, when each is a

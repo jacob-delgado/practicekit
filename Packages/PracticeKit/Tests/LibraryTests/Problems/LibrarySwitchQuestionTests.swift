@@ -130,23 +130,6 @@ struct LibrarySwitchQuestionTests {
         #expect(!question.needsAsking)
     }
 
-    @Test func aChangeKeptOnlyUntilItsSongIsLeftKeepsReturnForStaying() {
-        // Arrange
-        let kept = LeavingQuestion.Lost(
-            "Your change to Song A's chords is kept only until you leave Song A.",
-            ids: [UUID()])
-        let question = LeavingQuestion(
-            .choosingAnotherLibrary, keptUntilLeft: kept, goingOn: [Self.session],
-            everythingElseIsSaved: true)
-
-        // Act
-        let titles = question.choices.map(\.title)
-
-        // Assert
-        #expect(titles == ["Cancel", "Choose Anyway"])
-        #expect(question.escapeChoice?.title == "Cancel")
-    }
-
     /// What the person accepted losing before the switch ended what it
     /// ends isn't asked about again, as Quit doesn't.
     @Test func aLossAcceptedBeforeTheSwitchEndedThingsIsntAskedAgain() {

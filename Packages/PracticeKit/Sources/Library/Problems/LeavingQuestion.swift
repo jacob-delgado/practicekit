@@ -19,9 +19,6 @@ public struct LeavingQuestion: Equatable, Sendable {
     /// The saves that failed, said as the window's notice says them
     /// (``LibraryProblems/lost(by:)``); nil with none.
     public var notSaved: Lost?
-    /// The changes kept only until their song is left, which nothing can
-    /// save (``LibraryProblems/keptUntilLeft(by:)``); nil with none.
-    public var keptUntilLeft: Lost?
     /// The takes still being saved, past leaving's wait for them, each
     /// by its save's ID (``TakeSaves``), which one that then fails keeps
     /// (``LibraryProblems/say(_:as:failedWith:retry:)``).
@@ -50,7 +47,7 @@ public struct LeavingQuestion: Equatable, Sendable {
     /// `leaving` losing what is given, `everythingElseIsSaved` or not, and
     /// ending what is `goingOn`, in `phase`.
     public init(
-        _ leaving: Leaving, notSaved: Lost? = nil, keptUntilLeft: Lost? = nil,
+        _ leaving: Leaving, notSaved: Lost? = nil,
         takesSaving: Set<UUID> = [], takesWaiting: Set<UUID> = [], replies: [Lost] = [],
         songsImporting: [String] = [],
         songsWaiting: [String] = [], export: Export? = nil, goingOn: [String] = [],
@@ -59,7 +56,6 @@ public struct LeavingQuestion: Equatable, Sendable {
         self.leaving = leaving
         self.phase = phase
         self.notSaved = notSaved
-        self.keptUntilLeft = keptUntilLeft
         self.takesSaving = takesSaving
         self.takesWaiting = takesWaiting
         self.replies = replies
@@ -146,10 +142,9 @@ public struct LeavingQuestion: Equatable, Sendable {
 
     /// One thing leaving would lose, known whatever it is said as.
     private enum Known: Hashable {
-        /// A save that failed, a change kept until its song is left, a
-        /// reply (``Lost/ids``), a take still being saved, by its save's
-        /// ID, which it keeps should the save fail, or a take whose row
-        /// waits, by its own.
+        /// A save that failed, a reply (``Lost/ids``), a take still being
+        /// saved, by its save's ID, which it keeps should the save fail,
+        /// or a take whose row waits, by its own.
         case lost(UUID)
         /// A song still to import, importing or waiting to.
         case toImport(String)
@@ -158,7 +153,7 @@ public struct LeavingQuestion: Equatable, Sendable {
 
     /// Each thing leaving would lose, whatever it is said as.
     private var known: Set<Known> {
-        let lost = [notSaved, keptUntilLeft].compactMap(\.self) + repliesLost
+        let lost = (notSaved.map { [$0] } ?? []) + repliesLost
         var known = Set((lost.flatMap(\.ids) + takesSaving + takesWaitingLost).map(Known.lost))
         known.formUnion((songsImporting + songsWaiting).map(Known.toImport))
         if exportCutShort { known.insert(.export) }
@@ -274,9 +269,7 @@ public struct LeavingQuestion: Equatable, Sendable {
     /// put right first, then what is being saved, then what was written.
     private var savesLost: [Loss] {
         let changes = "Some changes couldn't be saved"
-        var losses = [notSaved, keptUntilLeft].compactMap(\.self).map {
-            Loss(title: changes, said: $0.said)
-        }
+        var losses = notSaved.map { [Loss(title: changes, said: $0.said)] } ?? []
         if !takesSaving.isEmpty {
             let (title, lost) = (takesSavingTitle, leaving.takesLost(takesSaving.count))
             losses.append(Loss(title: title, followingTitle: lost, inFull: "\(title). \(lost)"))
