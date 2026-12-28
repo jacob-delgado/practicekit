@@ -1,6 +1,7 @@
 import AppKit
 import AudioEngine
 import Library
+import PracticeVocabulary
 import SwiftUI
 
 /// The takes recorded along with the song: each heard or not, or deleted.
@@ -36,16 +37,12 @@ struct TakesList: View {
         if !model.takes.isEmpty || !model.unplayableTakes.isEmpty {
             VStack(alignment: .leading, spacing: 6) {
                 ForEach(Array(model.takes.enumerated()), id: \.element.take.id) { index, kept in
-                    HStack {
-                        Toggle(
-                            model.describe(kept, number: index + 1),
-                            isOn: Binding(
-                                get: { kept.isHeard },
-                                set: { model.setHeard($0, take: kept.take.id) }))
-                        TrashButton(
-                            "Delete Take \(index + 1)", help: TrashButton.movesToTheTrash
-                        ) { model.deleteTake(kept.take.id) }
-                    }
+                    KeptTakeRow(
+                        number: index + 1, line: model.describe(kept, number: index + 1),
+                        playsAlongOnly: model.playsAlongOnly(kept),
+                        isHeard: Binding(
+                            get: { kept.isHeard }, set: { model.setHeard($0, take: kept.take.id) }),
+                        delete: { model.deleteTake(kept.take.id) })
                 }
                 ForEach(model.unplayableTakes) { take in
                     UnplayableTakeRow(
@@ -58,6 +55,36 @@ struct TakesList: View {
             }
             .accessibilityElement(children: .contain)
             .accessibilityLabel("Takes")
+        }
+    }
+}
+
+/// A take kept: heard along with the song or not, said with what the
+/// song must play at for it to play along where the player holds it
+/// out, and its Delete.
+private struct KeptTakeRow: View {
+    /// Its place in the list, from 1, which names it: "Take 2".
+    let number: Int
+    /// "Take 2, from 0:12 at 75%".
+    let line: String
+    /// What the song must play at for it to play along, as the player
+    /// holds it out at any other; nil while it plays along.
+    let playsAlongOnly: String?
+    let isHeard: Binding<Bool>
+    let delete: () -> Void
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline) {
+            // The second text is the checkbox's description, under its
+            // title, which the Mac draws small and gray unless told.
+            Toggle(isOn: isHeard) {
+                Text(line)
+                if let playsAlongOnly {
+                    Text(playsAlongOnly).font(.body).foregroundStyle(.primary)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            TrashButton("Delete Take \(number)", help: TrashButton.movesToTheTrash, action: delete)
         }
     }
 }
@@ -170,6 +197,18 @@ private struct TrashButton: View {
         .padding()
 }
 
+#Preview("Takes: one playing along, one held out at the speed and Key it was recorded at") {
+    TakesList(model: .previewWithTakes())
+        .frame(width: 720)
+        .padding()
+}
+
+#Preview("Takes: one playing along, one held out, at the session's width") {
+    TakesList(model: .previewWithTakes())
+        .frame(width: 260)
+        .padding()
+}
+
 #Preview("Takes: nothing to record from") {
     let model = PlayerModel.preview()
     model.recordingProblem = .noInput
@@ -201,4 +240,27 @@ private struct TrashButton: View {
     return TakesList(model: model)
         .frame(width: 260)
         .padding()
+}
+
+extension PlayerModel {
+    /// The sample song with two takes kept, both heard: one from 0:12 as
+    /// the song plays, and one from 1:05 recorded at 75% and Key up 2
+    /// frets, which the player holds out. For previews.
+    fileprivate static func previewWithTakes() -> PlayerModel {
+        let model = PlayerModel.preview()
+        let rate = model.player?.sampleRate ?? 1
+        let monday = Date(timeIntervalSince1970: 1_796_040_000)
+        let samples = [Float](repeating: 0, count: 10)
+        model.takes = [
+            TakeFiles.Kept(
+                take: Take(samples: samples, sourceStart: Int(12 * rate), speed: 1),
+                isHeard: true, recordedAt: monday),
+            TakeFiles.Kept(
+                take: Take(
+                    samples: samples, sourceStart: Int(65 * rate), speed: 0.75,
+                    pitch: PlayedPitch(keyShift: .up(2))),
+                isHeard: true, recordedAt: monday + 600),
+        ]
+        return model
+    }
 }

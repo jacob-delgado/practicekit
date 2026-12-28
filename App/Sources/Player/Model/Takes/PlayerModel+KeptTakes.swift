@@ -173,14 +173,21 @@ extension PlayerModel {
         }
     }
 
-    /// "Take 2, from 0:12 at 75%, Key up 2 frets": the speed and Key it
-    /// plays along at.
+    /// "Take 2, from 0:12 at 75%, Key up 2 frets (B minor)": the speed
+    /// and Key it plays along at, the key heard named as the Key control
+    /// names it where the song's is known.
     func describe(_ kept: TakeFiles.Kept, number: Int) -> String {
         let from = WaveformView.clock(
             Double(kept.take.sourceStart) / max(1, player?.sampleRate ?? 1))
         let speed = Int((kept.take.speed * 100).rounded())
         let key = kept.take.pitch.keyShift
         return "Take \(number), from \(from)" + (speed == 100 ? "" : " at \(speed)%")
-            + (key == .none ? "" : ", Key " + HeardKey(recorded: nil, shift: key).move)
+            + (key == .none ? "" : ", Key " + key.saidAsMoved(recorded: likelyKey))
+    }
+
+    /// What the song must play at for `kept` to play along, said, as the
+    /// player holds it out at any other; nil while it plays along.
+    func playsAlongOnly(_ kept: TakeFiles.Kept) -> String? {
+        kept.take.needs(toPlayAlongWith: songPlaying)?.said(recordedIn: likelyKey)
     }
 }

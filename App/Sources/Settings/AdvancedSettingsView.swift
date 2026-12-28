@@ -15,7 +15,7 @@ struct AdvancedSettingsView: View {
             Section("Pitch of A") {
                 LabeledContent("Tune to") {
                     PlusMinus(
-                        "Tune to", value: $pitch, in: AppSettings.tuningPitches,
+                        "Tune to", value: $pitch, in: PitchOfA.offered,
                         names: .init(fewer: "Lower A", more: "Raise A"),
                         text: "A = \(PitchOfA(hertz: pitch).shownHertz) Hz", minWidth: 88)
                 }

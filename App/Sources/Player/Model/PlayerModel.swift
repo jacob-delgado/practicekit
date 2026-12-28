@@ -311,6 +311,10 @@ final class PlayerModel {
     /// person changes a control that ends part of it.
     @ObservationIgnored var testSetUpChanged: ((TestSetUp) -> Void)?
 
+    /// The A this Mac's tuner tunes to, as ``applyPitch()`` last read it
+    /// from Settings › Advanced.
+    private(set) var tunersA = AppSettings.tuningPitchOfA
+
     /// Whether a recording that is off the tuner's pitch of A is pulled to
     /// it.
     var correctsTuning = true {
@@ -468,12 +472,16 @@ extension PlayerModel {
     /// that changes. A recording not yet measured isn't moved, as the
     /// mixer says.
     func applyPitch() {
-        let tuner = Semitones(AppSettings.tuningPitchOfA.semitonesFromStandard)
-        let measured = song.tuningOffset.map {
-            RecordingPitch(offset: $0).correction(toTunerAt: tuner).value
-        }
-        let correction = correctsTuning ? measured ?? 0 : 0
-        player?.pitch = PlayedPitch(keyShift: keyShift, tuningCorrectionSemitones: correction)
+        tunersA = AppSettings.tuningPitchOfA
+        player?.pitch = songPlaying.pitch
+    }
+
+    /// How the song plays now, which a take must match to play along,
+    /// for the player and the takes' list alike.
+    var songPlaying: SongPlaying {
+        SongPlaying(
+            speed: speed, keyShift: keyShift, matchesTuner: correctsTuning, tuner: tunersA,
+            recordingOffset: song.tuningOffset)
     }
 }
 

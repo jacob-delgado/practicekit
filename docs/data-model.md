@@ -552,7 +552,10 @@ real time, so it plays along only with the song at the speed it was
 recorded at, and within what a tuner calls in tune (3 cents) of its
 pitch, so Import Again measuring the recording a cent apart leaves it
 playing; the player holds out any other, and its list says the speed
-and Key. A take is only ever its own
+and Key, and what one held out plays along at
+(`Take.needs(toPlayAlongWith:)`): with Match Your Tuner on, the tuner's
+A it was recorded with is the take's pull added to the recording's
+measure, so no column keeps it. A take is only ever its own
 person's: only they list, hear, change or delete it
 (`takes(of:recordedBy:)`, `addTake(_:of:recordedBy:)`,
 `setHeard(_:ofTake:recordedBy:)`, `deleteTake(_:recordedBy:)`), and

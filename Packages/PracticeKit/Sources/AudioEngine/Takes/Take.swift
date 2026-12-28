@@ -98,8 +98,12 @@ public final class Take: Sendable, Identifiable {
     /// it matches exactly; the pitch carries a measure, which Import
     /// Again of another copy of the recording may find a cent apart.
     func fits(speed other: Double, transpose: Semitones) -> Bool {
+        isAt(speed: other) && abs(transpose.value - pitch.semitones) * 100 < InTune.cents
+    }
+
+    /// Whether the take was recorded at `other`, the speed a person sets.
+    func isAt(speed other: Double) -> Bool {
         abs(other - speed) < 0.0005
-            && abs(transpose.value - pitch.semitones) * 100 < InTune.cents
     }
 }
 
