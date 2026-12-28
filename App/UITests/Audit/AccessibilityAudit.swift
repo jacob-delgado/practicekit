@@ -105,9 +105,11 @@ extension XCUIApplication {
         activate()
         let pausedHere = pauseSession()
         defer { if pausedHere { toggleSessionPause(awaiting: "Pause Session") } }
-        let picture = pictureOfStillWindow()
-        let scale = try scale(of: picture)
         let front = windows.firstMatch.frame
+        guard let picture = WindowPicture(png: pictureOfStillWindow(), window: front) else {
+            throw AuditFailure.pictureUnreadable
+        }
+        let scale = try scale(of: picture)
         // The windows are read once, and each issue judged against the
         // read: looking up each issue's element took a query of its own,
         // about twenty an audit, and asking a sheet about each of its
@@ -115,8 +117,7 @@ extension XCUIApplication {
         // to read than the windows.
         let filter = AuditFilter(
             windows: try windows.allElementsBoundByIndex.map { try $0.snapshot() },
-            lowResolution: scale < 2,
-            picture: { WindowPicture(png: picture, window: front, scale: scale) })
+            lowResolution: scale < 2, picture: picture)
         try audit(filter)
     }
 
@@ -154,9 +155,9 @@ extension XCUIApplication {
         /// The sheet's elements, when one is up.
         private let sheet: Set<Identity>?
         private let lowResolution: Bool
-        /// The front window as drawn, to measure a text the audit misjudges,
-        /// read only for one: reading it takes a quarter of a second.
-        private let picture: () -> WindowPicture?
+        /// The front window as drawn, to measure a text the audit
+        /// misjudges: decoded as the first is measured, and only then.
+        private let picture: WindowPicture
         /// The charts' elements.
         private let charts: Set<Identity>
         private let elements: [Read]
@@ -166,7 +167,7 @@ extension XCUIApplication {
         @MainActor
         init(
             windows: [any XCUIElementSnapshot], lowResolution: Bool,
-            picture: @escaping () -> WindowPicture?
+            picture: WindowPicture
         ) {
             var elements: [Read] = []
             func add(_ element: any XCUIElementSnapshot, isOnSheet: Bool, isInChart: Bool) {
@@ -327,11 +328,10 @@ extension XCUIApplication {
         /// Whether a text framed `frame` is one the audit misjudges that
         /// `picture`, the window's, draws at 4.5:1 or more. No for a text
         /// on a whole point, or one the picture can't measure: the audit's
-        /// verdict stands. The picture is read only for a misjudged text.
-        static func isMisjudgedText(
-            framed frame: CGRect, in picture: () -> WindowPicture?
-        ) -> Bool {
-            guard misjudges(frame), let contrast = picture()?.contrast(of: frame) else {
+        /// verdict stands. The picture is measured only for a misjudged
+        /// text.
+        static func isMisjudgedText(framed frame: CGRect, in picture: WindowPicture) -> Bool {
+            guard misjudges(frame), let contrast = picture.contrast(of: frame) else {
                 return false
             }
             return contrast >= readable
@@ -373,6 +373,8 @@ extension XCUIApplication {
     enum AuditFailure: Error, CustomStringConvertible {
         /// The element an issue named changed or went before it could be read.
         case elementChanged(String)
+        /// The window's picture couldn't be read.
+        case pictureUnreadable
         /// The scale read from the window's picture isn't its display's.
         case scaleMisread(read: Double, display: WindowDisplay)
         /// No display AppKit lists holds the window.
@@ -383,10 +385,13 @@ extension XCUIApplication {
             case .elementChanged(let issue):
                 "The element flagged \"\(issue)\" changed before it could be checked: "
                     + "hold the screen still (pause, stop or step) before the audit."
+            case .pictureUnreadable:
+                "The window's picture couldn't be read, so the scale to judge its contrast "
+                    + "at can't be told."
             case .scaleMisread(let read, let display):
                 "The audit read the window at \(read)x, but it is on \(display), so contrast "
                     + "would be judged at the wrong scale or not at all: fix "
-                    + "pixelsPerPoint(in:) in WindowDisplay.swift."
+                    + "WindowPicture.scale."
             case .noDisplay(let window, let displays):
                 "No display holds the window at \(window) (the displays: "
                     + "\(displays.map(\.description).joined(separator: "; "))), so the scale "
