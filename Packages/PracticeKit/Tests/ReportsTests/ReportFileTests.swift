@@ -308,7 +308,11 @@ struct ReportFileTests {
             try PracticeReport.read(from: package)
         }
     }
+}
 
+/// What a file another version of PracticeKit wrote says, and what to
+/// do next.
+struct ReportOtherVersionTests {
     /// A refusal, whether the app can check for updates, and what it says.
     struct Refusal: Sendable, CustomTestStringConvertible {
         let otherVersion: PracticeReport.OtherVersion
@@ -322,7 +326,7 @@ struct ReportFileTests {
     /// starts its person's practice history afresh: a new report holds
     /// what they practice from then on. An older reply's comments, goals
     /// and marks never arrive, so the person asks for what they need.
-    nonisolated private static let otherVersions: [Refusal] = [
+    private static let otherVersions: [Refusal] = [
         Refusal(
             otherVersion: .older(personName: "Sam"), canCheckForUpdates: true,
             said: "This report was made by an earlier PracticeKit, which this one can't read, "
