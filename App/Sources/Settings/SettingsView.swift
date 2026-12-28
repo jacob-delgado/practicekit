@@ -69,19 +69,20 @@ struct GeneralSettingsView: View {
     /// changes; a preview without one shows none.
     @Environment(ChosenInput.self) private var chosenInput: ChosenInput?
 
-    /// The input the guitar is plugged into, what hears it, and where
-    /// another device is chosen.
+    /// The input the guitar is plugged into, what uses it, and where
+    /// another device is chosen, in three lines at most: Stereo Pedal said
+    /// to be for a stereo pedal, not a guitar and a microphone.
     private var guitarInputLine: String {
         guard let inputName = chosenInput?.reading.name else {
             return "No sound input is chosen in System Settings › Sound."
         }
-        let heardBy =
-            "The tuner, the amp with its meter and looper, and your takes hear it. "
-            + "Choose another device in System Settings › Sound."
+        let usedBy =
+            "The tuner, the amp and your takes use it. Choose another device in "
+            + "System Settings › Sound."
         return chosenInput?.offersAChoice == true
-            ? "The input on \(inputName) your guitar is plugged into, or Stereo 1 & 2 for a "
-                + "stereo pedal in both. \(heardBy)"
-            : "\(inputName). \(heardBy)"
+            ? "The input on \(inputName) your guitar is in, or Stereo Pedal for a stereo "
+                + "pedal or modeler in both, not a guitar and a mic. \(usedBy)"
+            : "\(inputName). \(usedBy)"
     }
 
     var body: some View {
@@ -104,14 +105,12 @@ struct GeneralSettingsView: View {
             // for recording: a tuner that hears nothing sends a person
             // looking for their guitar's input.
             LabeledContent {
-                if let chosenInput, chosenInput.offersAChoice {
+                if chosenInput?.offersAChoice == true {
                     Picker("Guitar input", selection: $guitarInput) { GuitarInputChoices() }
                         .pickerStyle(.segmented)
                         .labelsHidden()
                         .fixedSize()
-                        .help(
-                            "The input on \(chosenInput.reading.name ?? "your device") your "
-                                + "guitar is plugged into")
+                        .help(GuitarInputPicker.help)
                 }
             } label: {
                 Text("Guitar input")

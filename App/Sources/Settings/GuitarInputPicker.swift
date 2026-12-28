@@ -19,10 +19,16 @@ struct GuitarInputPicker: View {
             Picker("Guitar input", selection: $guitarInput) { GuitarInputChoices() }
                 .pickerStyle(.segmented)
                 .fixedSize()
-                .help("The input your guitar is plugged into, as in Settings › General")
+                .help(Self.help)
         }
     }
 
+}
+
+extension GuitarInputPicker {
+    /// What the choice is for, the pair's above all: a stereo pedal's two
+    /// sides, never a guitar and a microphone, which it would mix.
+    static let help = "Your guitar's input, or Stereo Pedal for a stereo pedal or modeler in both"
 }
 
 extension ChosenInput {
@@ -46,14 +52,16 @@ extension ChosenInput {
 
 /// The inputs to choose from, as Settings and the screens beside the
 /// guitar list them: each of an interface's first two, and the two
-/// together, a stereo pedal's or modeler's left and right. Segments are
-/// as wide as the widest, so the pair's name is short: "Inputs 1 & 2
-/// (stereo)" made the control wider than Play's narrowest window.
+/// together, a stereo pedal's or modeler's left and right. The pair is
+/// named for who it's for, as My Pedal's Sound is: "Stereo 1 & 2" read
+/// as the better choice to a person with no pedal, who would mix a
+/// microphone in input 2 into the guitar. Segments are as wide as the
+/// widest, so its name is short enough for Play's narrowest window.
 struct GuitarInputChoices: View {
     var body: some View {
         Text("Input 1").tag(InputChannel.single(0))
         Text("Input 2").tag(InputChannel.single(1))
-        Text("Stereo 1 & 2").tag(InputChannel.stereoPair)
+        Text("Stereo Pedal").tag(InputChannel.stereoPair)
     }
 }
 

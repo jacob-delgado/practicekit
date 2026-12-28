@@ -799,7 +799,7 @@ Three tabs.
   on the board.
 - The rig plays the input chosen in Settings (an interface's input 2, say)
   alone, centered, as a guitar amp is mono. A stereo pedal or modeler in
-  inputs 1 and 2, chosen as *Stereo 1 & 2*, keeps its stereo
+  inputs 1 and 2, chosen as *Stereo Pedal*, keeps its stereo
   through *My Pedal's Sound*, its left and right as it sends them; the amp, its
   meter and looper, the tuner and takes hear its two sides folded to
   one, their average.
@@ -4595,10 +4595,12 @@ A report is one `.practicekit` file sent by AirDrop, Messages, Mail or Files.
 - **General:** appearance (System, Light, Dark) for the whole app; step
   chime; break reminder; *Guitar input*, the input of the Mac's sound
   input the guitar is plugged into (an interface's Input 1 or Input 2,
-  or *Stereo 1 & 2* for a stereo pedal or modeler, offered only for a
-  device with more than one), which the tuner, the amp with its meter
-  and looper, and takes hear, its line saying so, and which the Tuner
-  and Play's amp offer too, beside what they hear; and
+  or *Stereo Pedal* for a stereo pedal or modeler in both, named for who
+  it's for so a guitar and a microphone are never mixed, offered only
+  for a device with more than one, read again as an interface is plugged
+  in), which the tuner, the amp with its meter and looper, and takes
+  use, its line saying so, and which the Tuner and Play's amp offer
+  too, beside what they hear; and
   Online, the lookups of the person practicing (*Online lookups*).
 - **Library and storage:** library folder (choose, show in Finder;
   choosing another takes Quit's two steps, as the other library's
