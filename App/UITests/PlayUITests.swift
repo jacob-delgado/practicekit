@@ -233,7 +233,7 @@ final class PlayUITests: UITestCase {
         app.sheets.textFields.firstMatch.click()
         app.typeText("Chorus")
         app.sheets.buttons["Save"].click()
-        XCTAssertTrue(app.sheets.firstMatch.disappears(within: 5))
+        XCTAssertTrue(app.sheets.firstMatch.disappears(within: 5), "the section saved")
         app.buttons["Stop the Song"].click()
         XCTAssertTrue(app.buttons["Play"].appears(within: 10), "stopped in the section")
         let chorus = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Chorus, '"))

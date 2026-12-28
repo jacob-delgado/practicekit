@@ -90,7 +90,7 @@ final class AccessibilityAuditUITests: UITestCase {
         let display = WindowDisplay.holding(window, among: [laptop, beside])
 
         // Assert
-        XCTAssertEqual(display, beside)
+        XCTAssertEqual(display, beside, "the monitor beside, three quarters of the window on it")
     }
 
     func testAWindowOnNoDisplayHasNoneToBeMeasuredOn() {
@@ -99,7 +99,7 @@ final class AccessibilityAuditUITests: UITestCase {
             CGRect(x: 5000, y: 100, width: 800, height: 600), among: [laptop, beside])
 
         // Assert
-        XCTAssertNil(display)
+        XCTAssertNil(display, "no display holds the window")
     }
 
     /// A window at (100, 100), 20 by 10 points drawn at 2x: every fifth
