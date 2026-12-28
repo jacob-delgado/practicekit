@@ -241,9 +241,11 @@ public struct LeavingQuestion: Equatable, Sendable {
     /// another library leaves them open, with their replies.
     private var repliesLost: [Lost] { leaving == .quitting ? replies : [] }
 
-    /// The takes whose rows quitting loses: choosing another library
-    /// leaves them waiting, as the app keeps them, for the journal opened
-    /// next.
+    /// The takes whose rows quitting loses. Choosing another library
+    /// asks about none, though it loses them too: their rows wait on, and
+    /// the journal opened next, which doesn't know their songs, lets them
+    /// go, their sounds kept in their songs' folders and said in its
+    /// notice, with Show in Finder.
     private var takesWaitingLost: [UUID: String] { leaving == .quitting ? takesWaiting : [:] }
 
     /// One thing leaving would lose: its title, said when it comes first,

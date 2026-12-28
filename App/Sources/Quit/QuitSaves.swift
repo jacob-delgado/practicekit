@@ -171,8 +171,10 @@ final class QuitSaves {
     }
 
     /// Waits a while for takes being saved, then tries every failed save
-    /// again, and every reply sent but not kept, once the library's drive
-    /// answers: a save tried on a drive that hangs would hang the app.
+    /// again, every reply sent but not kept, and the rows of takes
+    /// waiting, once the library's drive answers: a save tried on a drive
+    /// that hangs would hang the app, and a row let go looks there for
+    /// its take's sound.
     /// The saves run here, on the main actor, where the models they save
     /// live; only the drive's answer is waited for off it. Returns what
     /// `leaving` in `phase` would still lose, the work going on among it,
@@ -186,13 +188,14 @@ final class QuitSaves {
         let open = reviews.all
         let notKept = open.filter(\.isNotKept)
         let drive = library.location.folder
-        let isRetried = problems.wouldLoseSaves || !notKept.isEmpty
+        let takesWait = !(takeRows?.waiting.isEmpty ?? true)
+        let isRetried = problems.wouldLoseSaves || !notKept.isEmpty || takesWait
         let driveAnswers = isRetried ? await LibraryDrive.answers(at: drive) : true
         if isRetried, driveAnswers {
             _ = problems.saveBeforeLeaving()
             for review in notKept { review.retry() }
+            listTakesWaiting(problems)
         }
-        listTakesWaiting(problems)
         let songs = songsToImport()
         return LeavingQuestion(
             leaving,
