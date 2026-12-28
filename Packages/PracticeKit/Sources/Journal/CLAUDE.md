@@ -23,8 +23,9 @@ maps the rest.
   stored enum loses or renames a raw value, at a version on main, put
   back main's entry, and run `just journal-shape` again. A column that
   stores an enum's raw value is a string named `…Value` and goes in
-  `storedEnums`, so the listing shows its values (`JournalShapeTests`
-  finds one left out). A rank kept as its number (`QuizAnswer.rank`,
+  `storedEnumColumns` by its key path and enum, so the listing shows its
+  values and an open checks them (`JournalShapeTests` finds one left
+  out). A rank kept as its number (`QuizAnswer.rank`,
   `QuizDayStanding.best`) goes there too, each number listed with its
   case (`1=beginner`), so a case renumbered is a raw value lost.
 - **A column is a plain value**: `Bool`, `Int`, `Double`, `String`,
@@ -148,7 +149,11 @@ maps the rest.
   `journal.version` (`Store/VersionFile.swift`), so a newer journal is
   refused before anything else of it is touched, then the store's files
   checked, then a read-only open, which SwiftData refuses rather than
-  migrate before 1.0, and only then the open that saves. Of this
+  migrate before 1.0, and in it a count of the rows holding a stored
+  enum's raw value this build has no case for, refused as `newer` (only
+  a newer build writes one, and Start Over would set aside a journal it
+  reads; the quiz's topics and ranks, read unnamed, are let through;
+  `NewerValueTests`), and only then the open that saves. Of this
   version, the read-only open decides, not the fingerprint, which is SwiftData's
   description of the schema on this Mac: one it reads as it is opens,
   and its version file is put right. Each refusal is a

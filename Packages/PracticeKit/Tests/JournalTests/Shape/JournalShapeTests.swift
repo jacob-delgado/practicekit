@@ -98,7 +98,7 @@ struct JournalShapeTests {
 
     /// A column that keeps an enum's raw value is named for it, `…Value`,
     /// a string, and every such column lists its enum's values, so one
-    /// left out of `storedEnums`, whose raw value renamed would then go
+    /// left out of `storedEnumColumns`, whose raw value renamed would then go
     /// unseen by the version rule, is found.
     @Test func everyColumnOfAnEnumsRawValueListsItsValues() {
         // Arrange

@@ -34,7 +34,7 @@ extension Journal {
     public static var shape: JournalShape {
         JournalShape(
             schema: schema, version: schemaVersion, owners: owners, naturalKeys: naturalKeys,
-            enums: storedEnums)
+            enums: storedEnumColumns.map(\.listed))
     }
 
     /// Whose each model's rows are: only a person, and who was removed,
@@ -56,39 +56,41 @@ extension Journal {
     }
 
     /// Every column that stores an enum's raw value, a rank's number
-    /// among them.
-    private static let storedEnums: [JournalShape.StoredEnum] = [
-        .init("Goal.itemKindValue", PracticeItemKind.self),
-        .init("Goal.kindValue", Goal.Kind.self),
-        .init("Goal.sourceValue", Goal.Source.self),
-        .init("HelpShown.reasonValue", HelpReason.self),
-        .init("HelpTaken.suggestionValue", CoachSuggestion.self),
-        .init("LessonDay.feelingValue", PracticeSession.Feeling.self),
-        .init("Person.roleValue", Person.Role.self),
-        .init("PracticeSession.endingValue", PracticeSession.Ending.self),
-        .init("PracticeSession.feelingValue", PracticeSession.Feeling.self),
-        .init("QuizAnswer.outcomeValue", QuizOutcome.self),
-        .init("QuizAnswer.rank", QuizRank.self),
-        .init("QuizDayStanding.best", QuizRank.self),
-        .init("QuizDayStanding.topicValue", QuizTopic.self),
-        .init("QuizQuestionSummary.outcomeValue", QuizOutcome.self),
-        .init("ReportSuggestion.answerValue", SuggestionAnswer.self),
-        .init("ReportSuggestion.goalKindValue", Goal.Kind.self),
-        .init("ReportSuggestion.itemKindValue", PracticeItemKind.self),
-        .init("ReportSuggestion.kindValue", ReportSuggestion.Kind.self),
-        .init("ReportSuggestion.statusValue", SongProgress.Status.self),
-        .init("RepRecord.coverageValue", RepCoverage.Kind.self),
-        .init("RunThroughRecord.kindValue", ReviewRun.Kind.self),
-        .init("RunThroughRecord.missValue", ReviewRun.Ending.self),
-        .init("SectionRig.slotValue", RigSlot.self),
-        .init("SessionStep.stepValue", MethodStep.self),
-        .init("SongProgress.statusValue", SongProgress.Status.self),
-        .init("SongRecord.chosenKeyModeValue", Mode.self),
-        .init("SongRecord.guitarTuningValue", GuitarTuning.self),
-        .init("SongRecord.heardKeyModeValue", Mode.self),
-        .init("SongRecord.stateValue", SongRecord.State.Kind.self),
-        .init("SongSetup.rigSwitchingValue", SectionRigs.RigSwitching.self),
-        .init("StemStrip.placementValue", Placement.self),
-        .init("StemStrip.stemValue", Stem.self),
+    /// among them, each once: the listing names their values, and an open
+    /// refuses a journal holding one no case has (docs/data-model.md, *How
+    /// the shape changes*).
+    nonisolated static let storedEnumColumns: [StoredEnumColumn] = [
+        .init(\Goal.itemKindValue, PracticeItemKind.self),
+        .init(\Goal.kindValue, Goal.Kind.self),
+        .init(\Goal.sourceValue, Goal.Source.self),
+        .init(\HelpShown.reasonValue, HelpReason.self),
+        .init(\HelpTaken.suggestionValue, CoachSuggestion.self),
+        .init(\LessonDay.feelingValue, PracticeSession.Feeling.self),
+        .init(\Person.roleValue, Person.Role.self),
+        .init(\PracticeSession.endingValue, PracticeSession.Ending.self),
+        .init(\PracticeSession.feelingValue, PracticeSession.Feeling.self),
+        .init(\QuizAnswer.outcomeValue, QuizOutcome.self),
+        .init(\QuizAnswer.rank, QuizRank.self, unnamed: .read),
+        .init(\QuizDayStanding.best, QuizRank.self, unnamed: .read),
+        .init(\QuizDayStanding.topicValue, QuizTopic.self, unnamed: .read),
+        .init(\QuizQuestionSummary.outcomeValue, QuizOutcome.self),
+        .init(\ReportSuggestion.answerValue, SuggestionAnswer.self),
+        .init(\ReportSuggestion.goalKindValue, Goal.Kind.self),
+        .init(\ReportSuggestion.itemKindValue, PracticeItemKind.self),
+        .init(\ReportSuggestion.kindValue, ReportSuggestion.Kind.self),
+        .init(\ReportSuggestion.statusValue, SongProgress.Status.self),
+        .init(\RepRecord.coverageValue, RepCoverage.Kind.self),
+        .init(\RunThroughRecord.kindValue, ReviewRun.Kind.self),
+        .init(\RunThroughRecord.missValue, ReviewRun.Ending.self),
+        .init(\SectionRig.slotValue, RigSlot.self),
+        .init(\SessionStep.stepValue, MethodStep.self),
+        .init(\SongProgress.statusValue, SongProgress.Status.self),
+        .init(\SongRecord.chosenKeyModeValue, Mode.self),
+        .init(\SongRecord.guitarTuningValue, GuitarTuning.self),
+        .init(\SongRecord.heardKeyModeValue, Mode.self),
+        .init(\SongRecord.stateValue, SongRecord.State.Kind.self),
+        .init(\SongSetup.rigSwitchingValue, SectionRigs.RigSwitching.self),
+        .init(\StemStrip.placementValue, Placement.self),
+        .init(\StemStrip.stemValue, Stem.self),
     ]
 }

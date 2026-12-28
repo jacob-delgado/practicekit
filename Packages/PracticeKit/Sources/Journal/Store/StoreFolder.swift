@@ -29,7 +29,8 @@ struct StoreFolder {
 
     /// Opens the store, for a build whose journal is `current`: its
     /// version file read, a newer one refused before anything else of it
-    /// is touched; checked; opened read-only, then opened to save; and its
+    /// is touched; checked; opened read-only, and refused as newer if it
+    /// holds a value only a newer build writes; then opened to save; and its
     /// version file written if it had none, or put right if it named
     /// another shape of this version that SwiftData reads as it is. One of
     /// an earlier version, or of this version and another shape SwiftData
@@ -50,12 +51,14 @@ struct StoreFolder {
         // A fingerprint is SwiftData's description of the schema, on this
         // Mac: of this version, the read-only open decides.
         if exists(store) {
+            let readOnly: ModelContainer
             do {
-                try openReadOnly(schema)
+                readOnly = try openReadOnly(schema)
             } catch {
                 guard let found, found != current else { throw error }
                 return try setAsideAsEarlier(schema, as: current, at: now)
             }
+            try refuseValuesOfANewerBuild(in: readOnly)
         }
         let container: ModelContainer
         do {
@@ -145,17 +148,33 @@ struct StoreFolder {
         return found
     }
 
-    /// Opens the store read-only and lets it go: SwiftData throws rather
-    /// than migrate it, and leaves it as it was.
-    private func openReadOnly(_ schema: Schema) throws(Journal.OpenFailure) {
+    /// Opens the store read-only, for the open to read before it saves:
+    /// SwiftData throws rather than migrate it, and leaves it as it was.
+    private func openReadOnly(_ schema: Schema) throws(Journal.OpenFailure) -> ModelContainer {
         do {
-            _ = try ModelContainer(
+            return try ModelContainer(
                 for: schema,
                 configurations: ModelConfiguration(
                     schema: schema, url: store, allowsSave: false, cloudKitDatabase: .none))
         } catch {
             throw .couldNotOpen
         }
+    }
+
+    /// Refuses, as newer, a store holding a raw value no case of its enum
+    /// has: only a newer PracticeKit writes one, as a raw value added
+    /// raises no version. Start Over, which `couldNotOpen` offers, would
+    /// set aside a journal the newer build still reads.
+    private func refuseValuesOfANewerBuild(
+        in container: ModelContainer
+    ) throws(Journal.OpenFailure) {
+        let holdsThem: Bool
+        do {
+            holdsThem = try Journal.holdsValuesOfANewerBuild(in: container)
+        } catch {
+            throw .couldNotOpen
+        }
+        if holdsThem { throw .newer }
     }
 
     /// Writes `version` as the folder's version file, whole or not at all.
