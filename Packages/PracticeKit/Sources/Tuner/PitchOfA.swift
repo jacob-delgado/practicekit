@@ -18,6 +18,11 @@ public struct PitchOfA: Equatable, Sendable {
     /// The standard pitch, A4 at 440 Hz.
     public static let standard = PitchOfA(hertz: 440)
 
+    /// The pitches of A Settings › Advanced offers, in hertz: 440, the
+    /// standard, and a little either side of it, as bands and recordings
+    /// tune.
+    public static let offered = 430.0...450.0
+
     /// Its hertz as Settings and the tuner show it, whole: 440.
     public var shownHertz: Int { Int(hertz) }
 

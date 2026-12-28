@@ -18,6 +18,14 @@ public enum TakeFiles {
         public let isHeard: Bool
         /// When it was recorded.
         public let recordedAt: Date
+
+        /// `take`, recorded at `recordedAt`, played along as `isHeard`
+        /// says.
+        public init(take: Take, isHeard: Bool, recordedAt: Date) {
+            self.take = take
+            self.isHeard = isHeard
+            self.recordedAt = recordedAt
+        }
     }
 
     /// A take the journal keeps whose sound can't be played: listed so the

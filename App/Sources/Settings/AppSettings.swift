@@ -37,9 +37,6 @@ enum AppSettings {
     /// Tune to): the tuner, every note it plucks and songs with Match Your
     /// Tuner on follow it; exported mixes are tuned to A = 440 Hz.
     static let tuningPitch = "tuningPitch"
-    /// The pitches of A offered: 440 Hz, the standard, and a little either
-    /// side of it, as bands and recordings tune.
-    static let tuningPitches = 430.0...450.0
 
     /// Where the settings kept here are: the app's own, or a UI test's or
     /// a preview's own (``UserDefaults/uiTests``, ``UserDefaults/previews``),
@@ -67,7 +64,7 @@ enum AppSettings {
 
     /// The pitch of A at `hertz` as kept, within the pitches offered.
     static func pitchOfA(hertz: Double) -> PitchOfA {
-        PitchOfA(hertz: min(max(hertz, tuningPitches.lowerBound), tuningPitches.upperBound))
+        PitchOfA(hertz: min(max(hertz, PitchOfA.offered.lowerBound), PitchOfA.offered.upperBound))
     }
 
     /// The method's rules with the person's choices applied.
