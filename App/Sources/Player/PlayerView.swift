@@ -447,7 +447,7 @@ private struct FollowsPitchOfA: ViewModifier {
         PitchOfA.standard.hertz
 
     func body(content: Content) -> some View {
-        content.onChange(of: pitchOfA) { model.applyPitch() }
+        content.onChange(of: pitchOfA) { model.followTunersA() }
     }
 }
 

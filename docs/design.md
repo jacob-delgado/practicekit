@@ -3173,10 +3173,14 @@ suggestion the user takes is recorded.
   inside it, a loop dragged, a part's Loop), and where the song is
   moved elsewhere by anything but Play or Record (a click on the
   waveform, a section), as the rest of it would play against the wrong
-  place, and VoiceOver hears why: "Recording stopped as the loop
+  place, and where the person changes the speed or the pitch (Slower or
+  Faster, Key, Match Your Tuner, the tuner's A), as a take plays along
+  only at the speed and pitch it was recorded at (in the count-in, none
+  of the song heard yet, the song counts in again at the change), and
+  VoiceOver hears why: "Recording stopped as the loop
   changed. Your take is kept." ([ and ] in one announcement with the
   loop's own), "Recording stopped as the song moved. Your take is
-  kept."; fewer times chosen than the loop has played counts them again,
+  kept.", "Recording stopped as the Key changed. Your take is kept."; fewer times chosen than the loop has played counts them again,
   the time playing its first; instruments on/off ("Off: you play
   this"), with *No guitar* first in the mixer (and Playback › No Guitar,
   on G, where a pedal reaches it), which turns off Guitar &

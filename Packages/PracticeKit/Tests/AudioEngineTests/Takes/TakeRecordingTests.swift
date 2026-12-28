@@ -154,31 +154,6 @@ struct TakeRecordingTests {
         #expect(take.speed == 1)
     }
 
-    /// A take keeps the pitch the song played at as it began, Key and
-    /// tuning correction apart: one played along a Key away would be out
-    /// of tune with the song.
-    @Test func aTakeKeepsThePitchItBeganAt() throws {
-        // Arrange: offline, the song up 2, pulled 17 cents toward the tuner
-        let silence = [Float](repeating: 0, count: 44_100 * 2)
-        var stems: [Stem: AudioSamples] = [:]
-        for stem in Stem.allCases {
-            stems[stem] = AudioSamples(channels: [silence, silence], sampleRate: 44_100)
-        }
-        let player = try PracticePlayer(stems: stems, output: .offline)
-        let pitch = PlayedPitch(keyShift: .up(2), tuningCorrectionSemitones: 0.17)
-        player.pitch = pitch
-        player.play()
-
-        // Act: recorded for a second, the Key moved meanwhile
-        try player.startRecording(channel: 0)
-        player.pitch = .asRecorded
-        _ = try player.renderOffline(frames: 44_100)
-        let take = try #require(player.stopRecording()).take()
-
-        // Assert
-        #expect(take.pitch == pitch)
-    }
-
     /// Record where Play first jumps, as at the song's end: the input
     /// starts, then Play jumps the song back. The take is placed where the
     /// song plays from after the jump, as on a device the first block
