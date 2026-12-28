@@ -707,13 +707,21 @@ Two strips stay visible on every screen, and the bar holds the click:
   be changed, named ("Harbor Road's takes folder"), with Show in Finder
   and the steps the practice history's screen gives: Get Info, click
   the lock, give yourself Read & Write, Apply to enclosed items. A take
-  that can't be deleted says the same, beside the takes. A take's sound is
-  saved, then its row in the practice history, and deleted the same
-  way round: a row whose sound has since gone from the song's folder
-  is listed as "Recording missing: the take from Dec 28, 2026 at 9:41
-  AM isn't in the song's folder.", and one whose sound can't be read as
-  "The take from … can't be played: its sound couldn't be read.", each
-  with Delete. A take saved as the practice history closed, on a failed
+  that can't be deleted says the same, beside the takes. A take's
+  recording is saved, then its row in the practice history, and
+  deleted the same way round: Delete (the trash icon, drawn in the
+  text's color) moves the recording to the Trash, then removes the row,
+  and Edit › Undo puts both back. A take that can't be played says so
+  in one shape, as the app's problems look, with what to do: one whose
+  recording has gone from the song's folder ("The take from Dec 28,
+  2026 at 9:41 AM can't be played: its recording isn't in Harbor Road's
+  folder. It may be in another copy of your library, or still being
+  copied or synced."), with Show in Finder, which shows the song's
+  folder; one whose recording can't be read ("…its recording can't be
+  read. If it's still being copied or synced, click Try Again once
+  that's done."), with Try Again and Show in Finder, which selects the
+  recording. Each has Delete; a missing one's only removes it from the
+  list, as its help says, there being no recording to move. A take saved as the practice history closed, on a failed
   save, waits to be listed until it opens again: Quit asks first ("A
   take isn't in your practice history yet", "If you quit now, its
   recording stays in its song's folder but isn't listed. Cancel, then

@@ -87,6 +87,8 @@ final class PlayerModel {
     let sectionLane: SectionLane
     /// The song's lyrics.
     let lyricsLane: LyricsLane
+    /// Edit › Undo of a take's Delete, which puts it back.
+    @ObservationIgnored let takesUndo = UndoOffers()
     private(set) var durationSeconds = 0.0
     private(set) var positionSeconds = 0.0 {
         // A jump while paused starts the click played on again there.
