@@ -1,16 +1,43 @@
 @preconcurrency import AVFoundation
 
 /// A rig as a chain of Apple's audio units in an engine: the input the
-/// guitar comes in on, alone, as an amp plays one input; then gate, drive,
-/// amp (gain and a three-band EQ), cabinet, then echo and room after the
-/// amp, whatever their place on the board (docs/design.md, *Play*). The
-/// room plays it in both ears. Knob values 0 to 10 are mapped to each
-/// unit's own range here.
+/// guitar comes in on, alone, or a stereo pedal's two folded to one, as a
+/// mono amp hears them; then gate, drive, amp (gain and a three-band EQ),
+/// cabinet, then echo and room after the amp, whatever their place on the
+/// board (docs/design.md, *Play*). The room plays it centered, in both
+/// ears. Passing a stereo pedal's sound through, it plays each side in its
+/// own ear. Knob values 0 to 10 are mapped to each unit's own range here.
 @MainActor
 public final class RigChain {
-    /// Takes the guitar's input alone: a converter, whose channel map
-    /// reads that input. It refuses to render a map of one input to two
-    /// sides, so the chain is mono up to the room.
+    /// How the chain plays the input it hears.
+    public enum Route: Equatable, Sendable {
+        /// One input alone, centered, as a mono amp plays it: 0 for
+        /// input 1.
+        case alone(Int)
+        /// A stereo pedal's two sides, inputs 1 and 2, folded to one,
+        /// their average, for the amp, then centered.
+        case folded
+        /// A stereo pedal's two sides, each in its own ear, through units
+        /// that pass them as they come: the pedal's own sound.
+        case stereo
+
+        /// How `channel` is played among the `count` inputs there are,
+        /// through the rig, or passed through as it comes in
+        /// (`passingThrough`).
+        public init(_ channel: InputChannel, among count: Int, passingThrough: Bool) {
+            let inputs = channel.inputs(among: count)
+            if inputs.second == nil {
+                self = .alone(inputs.first)
+            } else {
+                self = passingThrough ? .stereo : .folded
+            }
+        }
+    }
+
+    /// Takes the guitar's input alone, or a pair's two: a converter,
+    /// whose channel map reads them. It refuses to render a map of one
+    /// input to two sides, and sums none, so the chain is mono up to the
+    /// room, but for a pair passed through.
     private let pick = AVAudioUnitTimeEffect(
         audioComponentDescription: AudioComponentDescription(
             componentType: kAudioUnitType_FormatConverter,
@@ -25,6 +52,13 @@ public final class RigChain {
     private let cabinet = AVAudioUnitEQ(numberOfBands: 2)
     private let echo = AVAudioUnitDelay()
     private let room = AVAudioUnitReverb()
+    /// Folds a pair to one: a mixer folds two channels to one at −3 dB
+    /// each, their sum over √2 (``foldedVolume``).
+    private let fold = AVAudioMixerNode()
+    /// The volume the fold plays at, their average, as loud as one side
+    /// when both play the same: set as it's connected, as a volume set
+    /// before it's in the engine isn't kept.
+    private static let foldedVolume = 1 / Float(2).squareRoot()
 
     /// The chain's units, first to last, after the guitar's input is
     /// taken alone.
@@ -35,7 +69,7 @@ public final class RigChain {
     var entry: AVAudioNode { pick }
 
     /// A chain; nothing is connected until
-    /// ``connect(from:heardOn:to:in:format:)``.
+    /// ``connect(from:playing:to:in:format:)``.
     public init() {
         gate = AVAudioUnitEffect(
             audioComponentDescription: AudioComponentDescription(
@@ -53,30 +87,41 @@ public final class RigChain {
     }
 
     /// Attaches the units to `engine`, if they aren't, and connects
-    /// `source`, at `format`, through them to `destination`, its input
-    /// `channel` alone, as an amp plays one input, breaking the
-    /// connections made before: again, at another format or input, as the
-    /// devices or Settings change. Throws when the engine refuses a connection, as
-    /// for a source or a destination it doesn't hold.
+    /// `source`, at `format`, through them to `destination`, played as
+    /// `route` says, breaking the connections made before: again, at
+    /// another format or input, as the devices or Settings change, or as
+    /// a stereo pedal's sound is passed through or not. Throws when the
+    /// engine refuses a connection, as for a source or a destination it
+    /// doesn't hold.
     public func connect(
-        from source: AVAudioNode, heardOn channel: InputChannel, to destination: AVAudioNode,
+        from source: AVAudioNode, playing route: Route, to destination: AVAudioNode,
         in engine: AVAudioEngine, format: AVAudioFormat
     ) throws {
-        for unit in [pick] + units where unit.engine == nil { engine.attach(unit) }
+        for unit in [pick, fold] + units where unit.engine == nil { engine.attach(unit) }
         try engine.connectNode(source, to: pick, format: format)
-        let heard = NSNumber(value: channel.index(among: Int(format.channelCount)))
-        pick.withAUAudioUnit { $0.channelMap = [heard] }
-        let alone = Self.format(format.sampleRate, kAudioChannelLayoutTag_Mono)
+        let mono = Self.format(format.sampleRate, kAudioChannelLayoutTag_Mono)
+        let stereo = Self.format(format.sampleRate, kAudioChannelLayoutTag_Stereo)
         var previous: AVAudioNode = pick
+        var through = mono
+        switch route {
+        case .alone(let input):
+            pick.withAUAudioUnit { $0.channelMap = [NSNumber(value: input)] }
+        case .folded:
+            pick.withAUAudioUnit { $0.channelMap = [0, 1] }
+            try engine.connectNode(pick, to: fold, fromBus: 0, toBus: 0, format: stereo)
+            fold.outputVolume = Self.foldedVolume
+            previous = fold
+        case .stereo:
+            pick.withAUAudioUnit { $0.channelMap = [0, 1] }
+            through = stereo
+        }
         for unit in units {
-            try engine.connectNode(previous, to: unit, format: alone)
+            try engine.connectNode(previous, to: unit, format: through)
             previous = unit
         }
         // The room, last, plays the guitar in both ears: Apple's reverb
         // renders silence from one channel to one, even bypassed.
-        try engine.connectNode(
-            previous, to: destination,
-            format: Self.format(format.sampleRate, kAudioChannelLayoutTag_Stereo))
+        try engine.connectNode(previous, to: destination, format: stereo)
     }
 
     /// Samples at `rate` in the channels `layout` names.

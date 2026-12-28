@@ -16,22 +16,24 @@ public final class RigPlayer {
     private let engine: AVAudioEngine
     private let chain = RigChain()
     private let meter = LevelMeter()
-    /// The input's format and the input the rig is connected at, and
-    /// plays.
+    /// The input's format the rig is connected at, and how it plays what
+    /// it hears.
     private struct Connection: Equatable {
         let format: AVAudioFormat
-        let channel: InputChannel
+        let route: RigChain.Route
     }
 
     /// How the rig is connected; nil until its first start, and after the
     /// engine refused a change to its connections. Connections keep their
-    /// formats as the devices change, so a start at another format, or
-    /// with another input chosen, connects anew.
+    /// formats as the devices change, so a start at another format, with
+    /// another input chosen, or a stereo pedal's sound passed through or
+    /// not since, connects anew.
     private var connected: Connection?
     private var devices: DeviceChangeObserver?
 
     /// The input the guitar comes in on, as Settings chose: the rig plays
-    /// it, and its meter and looper hear it.
+    /// it, and its meter and looper hear it, a stereo pedal's two sides
+    /// folded to one.
     public private(set) var inputChannel = InputChannel.first
 
     /// Hears the guitar on `channel` from now on, as Settings chose:
@@ -61,9 +63,27 @@ public final class RigPlayer {
     }
 
     /// Whether the guitar is heard as it comes in (a hardware modeler's own
-    /// sound) instead of through the rig.
-    public var passesThrough = false {
-        didSet { chain.passThrough(passesThrough, otherwise: rig) }
+    /// sound) instead of through the rig (``passThrough(_:)``).
+    public private(set) var passesThrough = false
+
+    /// Hears the guitar as it comes in (a hardware modeler's own sound),
+    /// or through the rig. A stereo pedal's two sides, passed through, are
+    /// played each in its own ear, and through the rig, folded to one:
+    /// playing, the rig is connected anew at once for the change. Throws
+    /// ``Failure/noInput``, and stops, when the engine refuses it or can't
+    /// start again; connected anew as it next starts.
+    public func passThrough(_ isOn: Bool) throws {
+        passesThrough = isOn
+        chain.passThrough(isOn, otherwise: rig)
+        let format = engine.inputNode.outputFormat(forBus: 0)
+        guard isRunning, connected?.route != route(at: format) else { return }
+        try rewire { try connect(engine.inputNode, at: format) }
+    }
+
+    /// How the rig plays the input chosen, among those `format` holds.
+    private func route(at format: AVAudioFormat) -> RigChain.Route {
+        RigChain.Route(
+            inputChannel, among: Int(format.channelCount), passingThrough: passesThrough)
     }
 
     /// Whether the guitar is being played through it.
@@ -109,7 +129,7 @@ public final class RigPlayer {
         let input = engine.inputNode
         let format = input.outputFormat(forBus: 0)
         guard format.channelCount > 0, format.sampleRate > 0 else { throw Failure.noInput }
-        if Connection(format: format, channel: inputChannel) != connected {
+        if Connection(format: format, route: route(at: format)) != connected {
             do { try connect(input, at: format) } catch { throw Failure.noInput }
         } else {
             // Started again with a looper paused in it, as the amp comes back
@@ -135,9 +155,9 @@ public final class RigPlayer {
     /// left to be connected anew, when the engine refuses.
     private func connect(_ input: AVAudioInputNode, at format: AVAudioFormat) throws {
         connected = nil
+        let route = route(at: format)
         try chain.connect(
-            from: input, heardOn: inputChannel, to: engine.mainMixerNode, in: engine,
-            format: format)
+            from: input, playing: route, to: engine.mainMixerNode, in: engine, format: format)
         // The meter tapped at the format before, if any: one tap a bus.
         input.removeTap(onBus: 0)
         try input.installAudioTap(
@@ -147,7 +167,7 @@ public final class RigPlayer {
         if let looperSource {
             try engine.connectToMainMixerIfUnconnected(looperSource, format: nil)
         }
-        connected = Connection(format: format, channel: inputChannel)
+        connected = Connection(format: format, route: route)
         guard looper != nil else { return }
         do {
             try disconnectCapture()
@@ -266,10 +286,12 @@ public final class RigPlayer {
         let format = input.outputFormat(forBus: 0)
         guard format.channelCount > 0 else { return }
         if looperWet, let last = chain.units.last {
-            // The rig plays the guitar's input alone: its first side
-            // holds it, after the room.
+            // The rig plays one input centered, after the room, on its
+            // first side as on its second; a stereo pedal passed through,
+            // each side its own, folded to one as the looper records.
+            let played: InputChannel = connected?.route == .stereo ? .stereoPair : .first
             try last.installAudioTap(
-                onBus: 0, bufferSize: 512, format: nil, tapProvider: looper.tapBlock(of: .first))
+                onBus: 0, bufferSize: 512, format: nil, tapProvider: looper.tapBlock(of: played))
             looperTapped = true
         } else {
             let sink = looper.sinkNode(of: inputChannel)
@@ -346,9 +368,9 @@ private final class LevelMeter: Sendable {
     /// The tap: each block's peak, of `channel`.
     func tap(of channel: InputChannel) -> AudioTap {
         { [self] buffer, _ in
-            let peak = buffer.withChannel(channel) { samples, stride, frames in
+            let peak = buffer.withHeard(channel) { heard in
                 var peak: Float = 0
-                for frame in 0..<frames { peak = max(peak, abs(samples[frame * stride])) }
+                for frame in 0..<heard.frames { peak = max(peak, abs(heard[frame])) }
                 return peak
             }
             guard let peak else { return }

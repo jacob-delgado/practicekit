@@ -43,7 +43,7 @@ final class PlayModel {
         didSet { player.rig = rigs[slot] }
     }
     var passesThrough = false {
-        didSet { player.passesThrough = passesThrough }
+        didSet { rewire { try $0.passThrough(passesThrough) } }
     }
     private(set) var level: Float = 0
     @ObservationIgnored private let player = RigPlayer()

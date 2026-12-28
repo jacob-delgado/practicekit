@@ -28,7 +28,7 @@ struct LiveInputTests {
         // Arrange: a two-input interface, the guitar in one input, Settings
         // choosing it
         let interface = try TwoInputInterface(guitarIn: guitarIn)
-        let input = LiveInput(engine: interface.engine) { InputChannel(index: guitarIn) }
+        let input = LiveInput(engine: interface.engine) { .single(guitarIn) }
         let heard = Heard()
         try input.start(receive: { samples, _ in heard.add(samples) }, deviceChanged: {})
 
@@ -44,6 +44,28 @@ struct LiveInputTests {
         // Assert: the guitar heard, not the silent input
         #expect(heard.blocks > 0)
         #expect(heard.peak > 0.4)
+        input.stop()
+    }
+
+    @Test func theTunerHearsAStereoPairFoldedToOne() async throws {
+        // Arrange: a stereo pedal's sides at 0.5 in input 1 and 0.2 in
+        // input 2, Settings choosing the pair
+        let interface = try TwoInputInterface(input1: 0.5, input2: 0.2)
+        let input = LiveInput(engine: interface.engine) { .stereoPair }
+        let heard = Heard()
+        try input.start(receive: { samples, _ in heard.add(samples) }, deviceChanged: {})
+
+        // Act: played, then a minute at most for the input's tap, as
+        // above
+        try interface.play()
+        let limit = ContinuousClock.now + .seconds(60)
+        while heard.blocks == 0, ContinuousClock.now < limit {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+
+        // Assert: one note, the sides' average
+        #expect(heard.blocks > 0)
+        #expect(abs(heard.peak - 0.35) < 0.02, "peak \(heard.peak)")
         input.stop()
     }
 }

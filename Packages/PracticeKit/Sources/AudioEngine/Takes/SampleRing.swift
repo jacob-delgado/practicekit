@@ -29,11 +29,24 @@ public final class SampleRing: @unchecked Sendable {
     /// channel of interleaved audio). Returns how many fit. Real-time safe.
     @discardableResult
     public func write(from source: UnsafePointer<Float>, count: Int, stride: Int = 1) -> Int {
+        write(count: count) { source[$0 * stride] }
+    }
+
+    /// Writes the guitar's samples one input block holds, as `heard` reads
+    /// them. Returns how many fit. Real-time safe.
+    @discardableResult
+    func write(_ heard: HeardInput) -> Int {
+        write(count: heard.frames) { heard[$0] }
+    }
+
+    /// Writes `count` samples, each `sample(index)` gives. Returns how many
+    /// fit. Real-time safe while `sample` is.
+    private func write(count: Int, sample: (Int) -> Float) -> Int {
         let head = written.load(ordering: .relaxed)
         let free = storage.count - (head - consumed.load(ordering: .acquiring))
         let fitting = min(count, free)
         for index in 0..<fitting {
-            storage[(head + index) % storage.count] = source[index * stride]
+            storage[(head + index) % storage.count] = sample(index)
         }
         written.store(head + fitting, ordering: .releasing)
         if fitting < count { droppedCount.add(count - fitting, ordering: .relaxed) }

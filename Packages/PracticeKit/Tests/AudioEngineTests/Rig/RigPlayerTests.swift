@@ -48,7 +48,7 @@ struct RigPlayerTests {
         // choosing it
         let interface = try TwoInputInterface(guitarIn: guitarIn)
         let rig = RigPlayer(engine: interface.engine)
-        try rig.listen(on: InputChannel(index: guitarIn))
+        try rig.listen(on: .single(guitarIn))
         try rig.start()
 
         // Act: played, then a minute at most for the meter's tap, which
@@ -71,8 +71,8 @@ struct RigPlayerTests {
         // choosing it; the rig passing the guitar through as it comes in
         let interface = try TwoInputInterface(guitarIn: guitarIn)
         let rig = RigPlayer(engine: interface.engine)
-        try rig.listen(on: InputChannel(index: guitarIn))
-        rig.passesThrough = true
+        try rig.listen(on: .single(guitarIn))
+        try rig.passThrough(true)
         try rig.start()
 
         // Act
@@ -90,8 +90,8 @@ struct RigPlayerTests {
         // recording it as it comes in beside the rig
         let interface = try TwoInputInterface(guitarIn: 1)
         let rig = RigPlayer(engine: interface.engine)
-        try rig.listen(on: InputChannel(index: 1))
-        rig.passesThrough = true
+        try rig.listen(on: .single(1))
+        try rig.passThrough(true)
         try rig.start()
         try rig.attach(RigLooper(sampleRate: Self.rate), wet: false)
 
@@ -109,11 +109,11 @@ struct RigPlayerTests {
         // Arrange: the guitar in input 2, the amp on, hearing input 1
         let interface = try TwoInputInterface(guitarIn: 1)
         let rig = RigPlayer(engine: interface.engine)
-        rig.passesThrough = true
+        try rig.passThrough(true)
         try rig.start()
 
         // Act: Settings choosing input 2, then played
-        try rig.listen(on: InputChannel(index: 1))
+        try rig.listen(on: .single(1))
         let played = try interface.play()
 
         // Assert: still on, the guitar played, its level read, within a

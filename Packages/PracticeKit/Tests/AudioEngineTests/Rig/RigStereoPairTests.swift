@@ -1,0 +1,129 @@
+import AVFAudio
+import AudioEngine
+import Testing
+
+/// A stereo pedal or modeler in an interface's inputs 1 and 2, Settings
+/// choosing them together: My Pedal's Sound plays its two sides as they
+/// are, and the amp and its meter hear them folded to one, their average,
+/// as a mono amp would.
+@MainActor
+struct RigStereoPairTests {
+    /// A rig that changes nothing it hears: every pedal off, the amp
+    /// clean and flat, no cabinet. What it plays is what it heard.
+    private static var flat: Rig {
+        var rig = Rig(name: "Flat")
+        rig.room.isOn = false
+        rig.amp.gain = 0
+        rig.cabinet = .direct
+        return rig
+    }
+
+    @Test func myPedalsSoundPlaysThePairInStereo() throws {
+        // Arrange: the pedal's left side at 0.5 in input 1 and its right
+        // at 0.2 in input 2, the pair chosen, the rig passing it through
+        let interface = try TwoInputInterface(input1: 0.5, input2: 0.2)
+        let rig = RigPlayer(engine: interface.engine)
+        try rig.listen(on: .stereoPair)
+        try rig.passThrough(true)
+        try rig.start()
+
+        // Act
+        let played = try interface.play()
+
+        // Assert: each side in its own ear
+        #expect(abs(played.left - 0.5) < 0.02, "left \(played.left)")
+        #expect(abs(played.right - 0.2) < 0.02, "right \(played.right)")
+        rig.stop()
+    }
+
+    @Test func theAmpHearsThePairFoldedToOne() throws {
+        // Arrange: the pedal's sides at 0.5 and 0.2, the pair chosen,
+        // played through the flat rig
+        let interface = try TwoInputInterface(input1: 0.5, input2: 0.2)
+        let rig = RigPlayer(engine: interface.engine)
+        rig.rig = Self.flat
+        try rig.listen(on: .stereoPair)
+        try rig.start()
+
+        // Act
+        let played = try interface.play()
+
+        // Assert: their average, 0.35, in both ears alike
+        #expect(abs(played.left - 0.35) < 0.02, "left \(played.left)")
+        #expect(
+            abs(played.left - played.right) < 0.01, "left \(played.left), right \(played.right)")
+        rig.stop()
+    }
+
+    @Test func switchingSoundsWhilePlayingTakesThePairInStereoOrFoldedAtOnce() throws {
+        // Arrange: the pedal's sides at 0.5 and 0.2, the pair chosen,
+        // playing through the flat rig
+        let interface = try TwoInputInterface(input1: 0.5, input2: 0.2)
+        let rig = RigPlayer(engine: interface.engine)
+        rig.rig = Self.flat
+        try rig.listen(on: .stereoPair)
+        try rig.start()
+        try interface.play()
+
+        // Act: My Pedal's Sound chosen
+        try rig.passThrough(true)
+        let pedals = try interface.play()
+
+        // Assert: still on, in stereo
+        #expect(rig.isRunning, "still on")
+        #expect(abs(pedals.left - 0.5) < 0.02, "left \(pedals.left)")
+        #expect(abs(pedals.right - 0.2) < 0.02, "right \(pedals.right)")
+
+        // Act: the rig chosen again
+        try rig.passThrough(false)
+        let amps = try interface.play()
+
+        // Assert: still on, folded to one
+        #expect(rig.isRunning, "still on")
+        #expect(abs(amps.left - 0.35) < 0.02, "left \(amps.left)")
+        #expect(abs(amps.left - amps.right) < 0.01, "left \(amps.left), right \(amps.right)")
+        rig.stop()
+    }
+
+    @Test func theMeterReadsThePairFolded() async throws {
+        // Arrange: the pedal's sides at 0.5 and 0.2, the pair chosen
+        let interface = try TwoInputInterface(input1: 0.5, input2: 0.2)
+        let rig = RigPlayer(engine: interface.engine)
+        try rig.listen(on: .stereoPair)
+        try rig.start()
+
+        // Act: played, then a minute at most for the meter's tap, which
+        // its own thread is handed: counted from here, as the test may
+        // start long after the target's run did
+        try interface.play()
+        let limit = ContinuousClock.now + .seconds(60)
+        while rig.inputLevel == 0, ContinuousClock.now < limit {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+
+        // Assert: their average's level
+        #expect(abs(rig.inputLevel - 0.35) < 0.02, "level \(rig.inputLevel)")
+        rig.stop()
+    }
+
+    @Test(arguments: [0, 1])
+    func oneInputChosenBesideAPedalIsPlayedAloneInBothEars(input: Int) throws {
+        // Arrange: the pedal's sides at 0.5 and 0.2, one input chosen,
+        // the rig passing it through
+        let interface = try TwoInputInterface(input1: 0.5, input2: 0.2)
+        let rig = RigPlayer(engine: interface.engine)
+        try rig.listen(on: .single(input))
+        try rig.passThrough(true)
+        try rig.start()
+
+        // Act
+        let played = try interface.play()
+
+        // Assert: that input's level alone, in both ears alike
+        let level: Float = input == 0 ? 0.5 : 0.2
+        #expect(abs(played.left - level) < 0.02, "left \(played.left)")
+        #expect(
+            abs(played.left - played.right) < 0.01, "left \(played.left), right \(played.right)")
+        rig.stop()
+    }
+}

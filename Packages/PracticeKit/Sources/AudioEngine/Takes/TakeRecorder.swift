@@ -46,11 +46,11 @@ package final class TakeRecorder {
         begin(channel: channel, sampleRate: format.sampleRate, countedIn: countedIn)
     }
 
-    /// Starts a take of one channel heard at `sampleRate` with nothing
-    /// connected: for tests, which open no input, and hand it blocks
-    /// through ``inputReceiver()``.
-    package func startOffline(sampleRate: Double) {
-        begin(channel: .first, sampleRate: sampleRate, countedIn: .none)
+    /// Starts a take of input `channel` heard at `sampleRate` with
+    /// nothing connected: for tests, which open no input, and hand it
+    /// blocks through ``inputReceiver()``.
+    package func startOffline(sampleRate: Double, channel: InputChannel = .first) {
+        begin(channel: channel, sampleRate: sampleRate, countedIn: .none)
     }
 
     /// What the input's sink is given, which the input thread calls with
@@ -162,10 +162,10 @@ private final class Capture: @unchecked Sendable {
     ) {
         guard isOn.load(ordering: .relaxed) else { return }
         let buffers = UnsafeMutableAudioBufferListPointer(UnsafeMutablePointer(mutating: list))
-        guard let heard = buffers.floats(ofChannel: channel) else { return }
+        guard let heard = buffers.heard(channel, frames: Int(frames)) else { return }
         if firstHost.load(ordering: .relaxed) == 0, time.pointee.mFlags.contains(.hostTimeValid) {
             firstHost.store(time.pointee.mHostTime, ordering: .releasing)
         }
-        ring.write(from: heard.samples, count: Int(frames), stride: heard.stride)
+        ring.write(heard)
     }
 }

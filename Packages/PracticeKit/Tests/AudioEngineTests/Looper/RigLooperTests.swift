@@ -162,7 +162,7 @@ struct RigLooperTests {
             let seconds = Double(index) / 2
             let inputs = [silence, Self.guitar(from: index * Self.block)]
             capture.hand(
-                inputs, to: looper, heardOn: InputChannel(index: 1), atHostTime: Self.host(seconds))
+                inputs, to: looper, heardOn: .single(1), atHostTime: Self.host(seconds))
             heard += looper.renderOffline(frames: Self.block, atHostTime: Self.host(seconds))
         }
 
@@ -170,5 +170,35 @@ struct RigLooperTests {
         // holds input 2's guitar from 4,000, sample for sample
         #expect(looper.layerCount == 2)
         #expect(heard[6_000..<8_000].elementsEqual((4_000..<6_000).map { Float($0) / 10_000 }))
+    }
+
+    @Test(arguments: Capture.allCases)
+    func anOverdubRecordsAStereoPairFoldedToOne(capture: Capture) {
+        // Arrange: a stereo pedal in inputs 1 and 2, Settings choosing
+        // the pair; a one-bar loop of silence recorded from the clock's
+        // start
+        let looper = Self.looper()
+        let silence = [Float](repeating: 0, count: Self.block)
+        looper.control.record += 1
+        var heard: [Float] = []
+        for index in 0..<5 {
+            heard += Self.play(looper, silence, at: Double(index) / 2)
+        }
+
+        // Act: an overdub from the next loop start (4,000), the pedal's
+        // left side playing the guitar from there on, its right silent
+        looper.control.record += 1
+        for index in 5..<16 {
+            let seconds = Double(index) / 2
+            let inputs = [Self.guitar(from: index * Self.block), silence]
+            capture.hand(inputs, to: looper, heardOn: .stereoPair, atHostTime: Self.host(seconds))
+            heard += looper.renderOffline(frames: Self.block, atHostTime: Self.host(seconds))
+        }
+
+        // Assert: the overdub holds the two sides' average, half the
+        // guitar, sample for sample
+        #expect(looper.layerCount == 2)
+        #expect(
+            heard[6_000..<8_000].elementsEqual((4_000..<6_000).map { Float($0) / 10_000 / 2 }))
     }
 }

@@ -286,35 +286,28 @@ final class LooperShared: @unchecked Sendable {
     }
 
     /// Notes the first block's time and where it begins in the ring, then
-    /// queues the samples, `stride` apart.
-    private func receive(_ samples: UnsafePointer<Float>, count: Int, stride: Int, host: UInt64) {
+    /// queues the guitar `heard`.
+    private func receive(_ heard: HeardInput, host: UInt64) {
         if firstHost.load(ordering: .relaxed) == 0, host != 0 {
             firstSample.store(ring.writtenCount, ordering: .relaxed)
             firstHost.store(host, ordering: .releasing)
         }
-        ring.write(from: samples, count: count, stride: stride)
+        ring.write(heard)
     }
 
     nonisolated func receiverBlock(of channel: InputChannel) -> AVAudioSinkNodeReceiverBlock {
         { [self] timestamp, frameCount, bufferList in
             let buffers = UnsafeMutableAudioBufferListPointer(
                 UnsafeMutablePointer(mutating: bufferList))
-            guard let heard = buffers.floats(ofChannel: channel) else { return noErr }
-            receive(
-                heard.samples, count: Int(frameCount), stride: heard.stride,
-                host: timestamp.pointee.mHostTime)
+            guard let heard = buffers.heard(channel, frames: Int(frameCount)) else { return noErr }
+            receive(heard, host: timestamp.pointee.mHostTime)
             return noErr
         }
     }
 
     func tapBlock(of channel: InputChannel) -> AudioTap {
         { [self] buffer, time in
-            buffer.withChannel(channel) { samples, stride, frames in
-                samples.withUnsafeBufferPointer { pointer in
-                    guard let data = pointer.baseAddress else { return }
-                    receive(data, count: frames, stride: stride, host: time.hostTime)
-                }
-            }
+            buffer.withHeard(channel) { heard in receive(heard, host: time.hostTime) }
         }
     }
 }
