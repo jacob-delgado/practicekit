@@ -605,8 +605,12 @@ The root's binding references apply; these are the decisions already made:
   So the filter judges a text off a whole point by the audited
   window's picture instead (`WindowPicture`): the color most of its
   frame shows, its ground, against the color most of its glyphs show,
-  kept as a failure under 4.5:1. A faint text there still fails; on a
-  whole point, the audit decides. A text that fails though its picture
+  kept as a failure under 4.5:1. The picture measures a frame only when
+  its pixels are one text's colors, the glyphs' and their mixes with
+  the ground, none of the mixes drawn solid; an icon, a cover or a badge
+  beside a faint name would otherwise be measured for it. So a faint
+  text there still fails, and so does one the picture can't measure; on
+  a whole point, the audit decides. A text that fails though its picture
   reads well, on a whole point: find what the audit misjudges, and
   leave it out only on the same evidence, its pixels alike where it
   passes and where it fails.

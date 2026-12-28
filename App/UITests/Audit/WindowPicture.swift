@@ -4,8 +4,9 @@ import ImageIO
 
 /// A picture of the audited window, in which a text's contrast is
 /// measured as drawn: the color most of its frame shows, its ground,
-/// against the color most of its glyphs show. The filter judges by it a
-/// text Apple's audit misjudges (`AuditFilter.misjudges(_:)`).
+/// against the color most of its glyphs show, when nothing else is drawn
+/// there. The filter judges by it a text Apple's audit misjudges
+/// (`AuditFilter.misjudges(_:)`).
 struct WindowPicture {
     /// Pixels closer to the ground than this are the ground: a material's
     /// dither and the faintest edges of the glyphs.
@@ -43,17 +44,67 @@ struct WindowPicture {
     }
 
     /// The contrast of the text framed `frame`, on the screen, as drawn:
-    /// its ground, the color most of its pixels show, against the color
-    /// most of the rest show. 1 when nothing but the ground is drawn; nil
-    /// when the frame isn't all in the picture.
+    /// its ground, the color most of its pixels show, against its glyphs',
+    /// the color most of the rest show. 1 when nothing but the ground is
+    /// drawn. Nil when the frame isn't all in the picture, or holds more
+    /// than one text's colors (``isOneText(_:ground:glyph:)``): an icon, a
+    /// cover or a badge beside a faint name, taken for its glyphs, would
+    /// measure itself.
     func contrast(of frame: CGRect) -> Double? {
         guard let pixels = pixels(in: frame) else { return nil }
-        var counts: [UInt32: Int] = [:]
-        for color in pixels { counts[color, default: 0] += 1 }
-        guard let ground = counts.max(by: { $0.value < $1.value })?.key else { return nil }
-        let glyphs = counts.filter { Self.contrast($0.key, ground) >= Self.groundLike }
-        guard let glyph = glyphs.max(by: { $0.value < $1.value })?.key else { return 1 }
+        let counts = pixels.reduce(into: [UInt32: Int]()) { $0[$1, default: 0] += 1 }
+        guard let ground = Self.commonest(in: counts) else { return nil }
+        let drawn = counts.filter { Self.contrast($0.key, ground) >= Self.groundLike }
+        guard let glyph = Self.commonest(in: drawn) else { return 1 }
+        guard Self.isOneText(drawn, ground: ground, glyph: glyph) else { return nil }
         return Self.contrast(glyph, ground)
+    }
+
+    /// The color most pixels show, by `counts`, the higher of two that
+    /// tie, so a frame measures alike every time: a dictionary's order
+    /// changes with each process.
+    private static func commonest(in counts: [UInt32: Int]) -> UInt32? {
+        counts.max { ($0.value, $0.key) < ($1.value, $1.key) }?.key
+    }
+
+    /// Whether the colors `drawn`, with how many pixels show each, are one
+    /// text's, in `glyph` on `ground`: nearly all of them, 98 in 100, the
+    /// glyph's color or a mix of it with the ground, as a glyph's edges
+    /// blend into it; and none of the mixes drawn solid, as a fainter text
+    /// beside a darker square of the same hue would be, every pixel of it
+    /// a mix by its color. A glyph's edges cover pixels by every share, so
+    /// its mixes spread over many colors: the commonest held 10 of the
+    /// step's countdown's 250, and none here may hold a quarter of them.
+    private static func isOneText(_ drawn: [UInt32: Int], ground: UInt32, glyph: UInt32) -> Bool {
+        let mixes = drawn.filter { isMix($0.key, of: ground, and: glyph) }
+        guard mixes.values.reduce(0, +) * 100 >= drawn.values.reduce(0, +) * 98 else {
+            return false
+        }
+        let edges = mixes.filter { contrast($0.key, glyph) >= groundLike }.values
+        return (edges.max() ?? 0) * 4 <= edges.reduce(0, +)
+    }
+
+    /// How far, in sRGB levels, a mix of two colors may lie from the line
+    /// between them: a dither moves a pixel a level or two each way, and
+    /// the glyphs' edges measured lay within two and a half of it.
+    private static let mixTolerance = 6.0
+
+    /// Whether `color` is a mix of `ground` and `glyph`: on the line
+    /// between them, in sRGB levels, within ``mixTolerance``.
+    private static func isMix(_ color: UInt32, of ground: UInt32, and glyph: UInt32) -> Bool {
+        let (point, start, end) = (levels(color), levels(ground), levels(glyph))
+        let along = zip(end, start).map(-)
+        let toPoint = zip(point, start).map(-)
+        let length = along.map { $0 * $0 }.reduce(0, +)
+        let share =
+            length > 0 ? min(max(zip(toPoint, along).map(*).reduce(0, +) / length, 0), 1) : 0
+        let away = zip(toPoint, along).map { $0 - share * $1 }
+        return away.map { $0 * $0 }.reduce(0, +) <= mixTolerance * mixTolerance
+    }
+
+    /// The red, green and blue levels of an sRGB color, 0 to 255.
+    private static func levels(_ color: UInt32) -> [Double] {
+        [color >> 16, color >> 8, color].map { Double($0 & 0xFF) }
     }
 
     /// The colors of the pixels `frame`, on the screen, covers, or nil

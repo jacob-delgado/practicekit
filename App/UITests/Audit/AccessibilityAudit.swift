@@ -44,10 +44,13 @@ extension XCUIApplication {
     /// - Contrast on a text whose frame's top is off a whole point down
     ///   the screen, where the audit misjudges it, when the window's
     ///   picture draws it at 4.5:1 or more (`AuditFilter.misjudges(_:)`
-    ///   says what was found). A text drawn too faint there is still a
-    ///   failure; on a whole point, the audit's verdict stands. A scrolled
-    ///   page and the layout above it place a text, so no view keeps every
-    ///   text on whole points.
+    ///   says what was found). The picture measures a frame only when
+    ///   its pixels are one text's colors, its glyphs' and their mixes
+    ///   with the ground (``WindowPicture``), so a faint text measures
+    ///   faint, and one beside an icon or a cover isn't measured: both stay
+    ///   failures, as does any text on a whole point, where the audit's
+    ///   verdict stands. A scrolled page and the layout above it place a
+    ///   text, so no view keeps every text on whole points.
     /// - Anything behind a sheet: while a sheet is up, macOS dims the window
     ///   behind it and VoiceOver cannot reach it until the sheet closes, so
     ///   only the sheet is audited.
