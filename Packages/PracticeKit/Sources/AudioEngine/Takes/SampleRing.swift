@@ -25,13 +25,6 @@ public final class SampleRing: @unchecked Sendable {
     /// Samples dropped because the reader fell behind.
     public var dropped: Int { droppedCount.load(ordering: .relaxed) }
 
-    /// Writes `count` samples from `source`, each `stride` apart (to take one
-    /// channel of interleaved audio). Returns how many fit. Real-time safe.
-    @discardableResult
-    public func write(from source: UnsafePointer<Float>, count: Int, stride: Int = 1) -> Int {
-        write(count: count) { source[$0 * stride] }
-    }
-
     /// Writes the guitar's samples one input block holds, as `heard` reads
     /// them. Returns how many fit. Real-time safe.
     @discardableResult
@@ -57,8 +50,7 @@ public final class SampleRing: @unchecked Sendable {
     @discardableResult
     public func write(_ samples: [Float]) -> Int {
         samples.withUnsafeBufferPointer { buffer in
-            guard let base = buffer.baseAddress else { return 0 }
-            return write(from: base, count: buffer.count)
+            write(count: buffer.count) { buffer[$0] }
         }
     }
 
