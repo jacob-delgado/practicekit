@@ -34,7 +34,7 @@ extension LibraryProblems {
             "Saved \(saved), but \(again ? "still couldn't" : "couldn't") \(notDone)."
         }
 
-        func advice(for problem: Problem) -> String { problem.advice }
+        func advice(for problem: Problem) -> String { problem.advice(after: .other) }
 
         var urls: [URL] { [] }
     }

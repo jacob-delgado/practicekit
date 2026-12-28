@@ -52,6 +52,8 @@ public final class LibraryProblems {
         /// How its work failed in the journal, as what it threw says; nil
         /// when it didn't.
         var journalFailure: JournalFailure?
+        /// Why its work failed, as far as a write's error says.
+        var cause = FileWriteFailure.other
         /// The journal's opening its work was made under, counted, as work
         /// holds the journal it was given (``journalClosed()``).
         var opening: Int
@@ -71,7 +73,16 @@ public final class LibraryProblems {
 
         var advice: String {
             if isRefused { return "Everything saved before it is safe." }
-            return worded?.advice(for: problem) ?? problem.advice
+            return worded?.advice(for: problem) ?? problem.advice(after: cause)
+        }
+
+        /// Why each of `saves` failed, when they failed alike; else
+        /// unknown, for every check.
+        static func cause(sharedBy saves: [Failed]) -> FileWriteFailure {
+            guard let first = saves.first?.cause, saves.allSatisfy({ $0.cause == first }) else {
+                return .other
+            }
+            return first
         }
 
         /// Whether its work went through the journal: a read of it, or work
@@ -186,7 +197,9 @@ public final class LibraryProblems {
             return latest.sentence(practicing: practicing) + " " + latest.advice
         }
         // Every save Try Again makes, as Quit names them.
-        return sentence(naming: said.filter(\.isPlainSave)) + " " + latest.advice
+        let saves = said.filter(\.isPlainSave)
+        return sentence(naming: saves) + " "
+            + latest.problem.advice(after: Failed.cause(sharedBy: saves))
     }
 
     /// Failed `saves` in a sentence, beginning "Still" when each failed
@@ -294,7 +307,8 @@ public final class LibraryProblems {
             Failed(
                 id: begun.id, firstFailed: earlier?.firstFailed ?? countFailure(),
                 problem: problem, work: work, worded: error as? any WordedFailure,
-                isAgain: earlier != nil, journalFailure: journalFailure, opening: begun.opening))
+                isAgain: earlier != nil, journalFailure: journalFailure,
+                cause: FileWriteFailure(error), opening: begun.opening))
     }
 
     /// The journal closed on a failed save: forgets its reads and the
