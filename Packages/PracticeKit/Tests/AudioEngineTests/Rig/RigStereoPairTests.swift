@@ -18,6 +18,12 @@ struct RigStereoPairTests {
         return rig
     }
 
+    /// A pedal's sides, one at 0.6 and the other silent, each way round:
+    /// their average, 0.3, is told apart from either side alone, at 0.6 or
+    /// none, or turned down, which (0.5, 0.2)'s 0.35 was not, being the
+    /// left at -3 dB too.
+    private nonisolated static let oneSideSilent: [(Float, Float)] = [(0.6, 0), (0, 0.6)]
+
     @Test func myPedalsSoundPlaysThePairInStereo() throws {
         // Arrange: the pedal's left side at 0.5 in input 1 and its right
         // at 0.2 in input 2, the pair chosen, the rig passing it through
@@ -36,10 +42,11 @@ struct RigStereoPairTests {
         rig.stop()
     }
 
-    @Test func theAmpHearsThePairFoldedToOne() throws {
-        // Arrange: the pedal's sides at 0.5 and 0.2, the pair chosen,
-        // played through the flat rig
-        let interface = try TwoInputInterface(input1: 0.5, input2: 0.2)
+    @Test(arguments: oneSideSilent)
+    func theAmpHearsThePairFoldedToOne(input1: Float, input2: Float) throws {
+        // Arrange: the pedal's sides, one silent, the pair chosen, played
+        // through the flat rig
+        let interface = try TwoInputInterface(input1: input1, input2: input2)
         let rig = RigPlayer(engine: interface.engine)
         rig.rig = Self.flat
         try rig.listen(on: .stereoPair)
@@ -48,17 +55,20 @@ struct RigStereoPairTests {
         // Act
         let played = try interface.play()
 
-        // Assert: their average, 0.35, centered, both sides alike
-        #expect(abs(played.left - 0.35) < 0.02, "left \(played.left)")
+        // Assert: their average, 0.3, centered, both sides alike
+        #expect(abs(played.left - 0.3) < 0.02, "left \(played.left)")
         #expect(
             abs(played.left - played.right) < 0.01, "left \(played.left), right \(played.right)")
         rig.stop()
     }
 
-    @Test func switchingSoundsWhilePlayingTakesThePairInStereoOrFoldedAtOnce() throws {
-        // Arrange: the pedal's sides at 0.5 and 0.2, the pair chosen,
-        // playing through the flat rig
-        let interface = try TwoInputInterface(input1: 0.5, input2: 0.2)
+    @Test(arguments: oneSideSilent)
+    func switchingSoundsWhilePlayingTakesThePairInStereoOrFoldedAtOnce(
+        input1: Float, input2: Float
+    ) throws {
+        // Arrange: the pedal's sides, one silent, the pair chosen, playing
+        // through the flat rig
+        let interface = try TwoInputInterface(input1: input1, input2: input2)
         let rig = RigPlayer(engine: interface.engine)
         rig.rig = Self.flat
         try rig.listen(on: .stereoPair)
@@ -71,8 +81,8 @@ struct RigStereoPairTests {
 
         // Assert: still on, in stereo
         #expect(rig.isRunning, "still on")
-        #expect(abs(pedals.left - 0.5) < 0.02, "left \(pedals.left)")
-        #expect(abs(pedals.right - 0.2) < 0.02, "right \(pedals.right)")
+        #expect(abs(pedals.left - input1) < 0.02, "left \(pedals.left)")
+        #expect(abs(pedals.right - input2) < 0.02, "right \(pedals.right)")
 
         // Act: the rig chosen again
         try rig.passThrough(false)
@@ -80,7 +90,7 @@ struct RigStereoPairTests {
 
         // Assert: still on, folded to one
         #expect(rig.isRunning, "still on")
-        #expect(abs(amps.left - 0.35) < 0.02, "left \(amps.left)")
+        #expect(abs(amps.left - 0.3) < 0.02, "left \(amps.left)")
         #expect(abs(amps.left - amps.right) < 0.01, "left \(amps.left), right \(amps.right)")
         rig.stop()
     }
