@@ -122,7 +122,27 @@ struct RigLooperTests {
         #expect(looper.phase == .looping)
     }
 
-    @Test func anOverdubRecordsTheInputSettingsChose() {
+    /// The looper's two captures of the guitar: as it comes in, or after
+    /// the rig, as the person chose (``RigPlayer/attach(_:wet:)``).
+    enum Capture: CaseIterable {
+        case asItComesIn, afterTheRig
+
+        /// Hands `looper` an interface's `inputs`, the guitar heard on
+        /// input `channel`, at host time `hostTime`.
+        @MainActor
+        func hand(
+            _ inputs: [[Float]], to looper: RigLooper, heardOn channel: Int,
+            atHostTime hostTime: UInt64
+        ) {
+            switch self {
+            case .asItComesIn: looper.receiveOffline(inputs, heardOn: channel, atHostTime: hostTime)
+            case .afterTheRig: looper.tapOffline(inputs, heardOn: channel, atHostTime: hostTime)
+            }
+        }
+    }
+
+    @Test(arguments: Capture.allCases)
+    func anOverdubRecordsTheInputSettingsChose(capture: Capture) {
         // Arrange: a two-input interface, the guitar in input 2, Settings
         // choosing it; a one-bar loop of silence recorded from the clock's
         // start
@@ -141,7 +161,7 @@ struct RigLooperTests {
         for index in 5..<16 {
             let seconds = Double(index) / 2
             let inputs = [silence, Self.guitar(from: index * Self.block)]
-            looper.receiveOffline(inputs, heardOn: 1, atHostTime: Self.host(seconds))
+            capture.hand(inputs, to: looper, heardOn: 1, atHostTime: Self.host(seconds))
             heard += looper.renderOffline(frames: Self.block, atHostTime: Self.host(seconds))
         }
 
