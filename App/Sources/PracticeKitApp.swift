@@ -13,6 +13,8 @@ struct PracticeKitApp: App {
     @AppStorage(AppSettings.libraryFolder, store: AppSettings.store) private var libraryFolder = ""
     @AppStorage(AppSettings.tuningPitch, store: AppSettings.store) private var tuningPitch =
         PitchOfA.standard.hertz
+    @AppStorage(AppSettings.recordingInput, store: AppSettings.store) private var recordingInput =
+        0
     @State private var pedals: PedalsModel
     /// The app's journal, open or not, for every window, Settings and the
     /// menu bar.
@@ -76,6 +78,8 @@ struct PracticeKitApp: App {
         // The tuner, in every window, tunes to the pitch of A set in
         // Settings › Advanced as soon as it changes.
         .onChange(of: tuningPitch) { tuner.pitchOfA = AppSettings.tuningPitchOfA }
+        // A tuner listening hears the input chosen in Settings at once.
+        .onChange(of: recordingInput) { tuner.inputChannelChanged() }
         .onChange(of: libraryFolder) { host.libraryChanged() }
         .commands {
             UpdateCommands(updates: updates)

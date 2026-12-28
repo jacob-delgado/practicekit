@@ -89,6 +89,12 @@ final class TunerModel {
         }
     }
 
+    /// Settings chose another input: listening, the tuner hears it at
+    /// once.
+    func inputChannelChanged() {
+        input.inputChannelChanged()
+    }
+
     /// A screen showing the tuner closed: listening stops with the last,
     /// so the Tuner window keeps hearing as a Tune step ends.
     func close() {

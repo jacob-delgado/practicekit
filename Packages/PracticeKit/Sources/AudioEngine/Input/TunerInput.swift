@@ -4,9 +4,10 @@ import Tuner
 /// The input the tuner's screens share, as ``TunerListening`` counts
 /// them: started once, for the first screen to open, once the microphone
 /// may be heard, and stopped as the last closes, or as its start fails;
-/// started again as its device changes under it. Started twice without a
-/// stop, ``LiveInput`` would tap its input over its tap, which the input
-/// refuses: the tuner would say no input is connected.
+/// started again as its device changes under it, or Settings chooses
+/// another of its inputs. Started twice without a stop, ``LiveInput``
+/// would tap its input over its tap, which the input refuses: the tuner
+/// would say no input is connected.
 @MainActor
 @Observable
 public final class TunerInput {
@@ -59,7 +60,7 @@ public final class TunerInput {
         receive: @escaping @Sendable ([Float], Double) -> Void
     ) throws(TunerListening.Refusal) {
         do {
-            try source.start(receive: receive) { [weak self] in self?.deviceChanged() }
+            try source.start(receive: receive) { [weak self] in self?.startAgain() }
         } catch {
             // What the start began goes with it: the next start would tap
             // the input over its tap.
@@ -69,10 +70,11 @@ public final class TunerInput {
         try listening.inputStarted()
     }
 
-    /// The source's device changed under it, and it stopped: heard, or
-    /// with no input to hear, it starts again on the device there is now,
-    /// or says there is none.
-    private func deviceChanged() {
+    /// The source's device changed under it, and it stopped, or Settings
+    /// chose another of its inputs: heard, or with no input to hear, it
+    /// starts again on the device and input there are now, or says there
+    /// is none.
+    private func startAgain() {
         guard listening.deviceChanged() == .restartsTheInput, let receive else { return }
         source.stop()
         do {
@@ -81,6 +83,13 @@ public final class TunerInput {
             // Can't come: the change left a start going on, and nothing
             // ran between to answer it.
         }
+    }
+
+    /// Settings chose another input (an audio interface's input 2): heard,
+    /// or with no input to hear, it starts again on that one, as after a
+    /// device change; else the next start hears it.
+    public func inputChannelChanged() {
+        startAgain()
     }
 
     /// A screen closed: the input stops with the last. Refused with none
