@@ -43,7 +43,10 @@ struct SpokenCountRenderTests {
         metronome.start()
         let samples = try metronome.renderOffline(frames: 4_800)
 
-        // Assert: "one" heard from the beat, trimmed to start on it
-        #expect(samples.prefix(480).contains { abs($0) > 0.01 })
+        // Assert: "one" heard from the beat, trimmed to start on it, and
+        // after a click would have died away: a word lasts longer
+        #expect(samples.prefix(480).contains { abs($0) > 0.01 }, "heard from the beat")
+        #expect(
+            samples[2_400..<4_800].contains { abs($0) > 0.01 }, "a word, past a click's tail")
     }
 }
