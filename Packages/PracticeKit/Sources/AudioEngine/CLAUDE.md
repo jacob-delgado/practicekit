@@ -348,7 +348,7 @@ it.
 | Who | What can fail | Throws | Said by, as |
 | --- | --- | --- | --- |
 | `PracticePlayer` | connecting the song, starting | `Failure.noOutput`, from its initializer | `PlayerModel.LoadFailure.soundUnavailable`: the song can't reach the speakers, with Try Again and Open Sound Settings |
-| `MetronomePlayer` | connecting the click, starting | `Failure.noOutput`, from its initializer | `MetronomeModel.problem`: the metronome can't reach the speakers, with Try Again, which makes the player anew |
+| `MetronomePlayer` | connecting the click, starting | `Failure.noOutput`, from its initializer | `MetronomeModel.problem`: the Metronome window says the metronome can't reach the speakers, with Try Again, which makes the player anew; the bar's click shows Click Can't Play, which, as ⌘K does, opens that window |
 | `BackingPlayer` | connecting, starting, playing | `Failure.noOutput`, from `loop`, playing nothing | `PlayAlongModel.problem` (`PlayAlongState.couldNotStart`) and `ScaleListener.problem`: can't reach the speakers; a scale's sound gives back the click it took |
 | `TakeRecorder` | connecting the input, starting again | `RecordingFailure.noInput`, from `PracticePlayer.startRecording` | `PlayerModel.recordingProblem`: no input is connected. A refused connection is taken out and the song plays on; an engine that won't start again leaves the song unheard |
 | `LiveInput` | tapping the input, starting | `Failure.noInput`, from `start` | `TunerInput`, as `TunerListening.couldNotListen(.noInput)`: no input is connected |

@@ -1,3 +1,4 @@
+import AudioEngine
 import Metronome
 import SwiftUI
 
@@ -202,11 +203,16 @@ struct ClickControls: View {
         }
     }
 
-    /// The button beside the tempo, which says the rest.
-    private var toggle: some View {
-        toggleButton
-            .help(offInStep ?? Self.toggleHelp)
-            .accessibilityValue(offInStep ?? offUntilPlay ?? "")
+    /// The button beside the tempo, which says the rest; or, while the
+    /// click can't reach the speakers, the sign that says so.
+    @ViewBuilder private var toggle: some View {
+        if let why = click.whyUnheard {
+            ClickUnheard(why: why)
+        } else {
+            toggleButton
+                .help(offInStep ?? Self.toggleHelp)
+                .accessibilityValue(offInStep ?? offUntilPlay ?? "")
+        }
     }
 
     /// The button with no tempo beside it, where the bar has no room for
@@ -215,10 +221,14 @@ struct ClickControls: View {
     /// else in the bar says; over a paused song whose click is on, its
     /// title, "Click at Play: about 92 BPM", says what "Off until Play"
     /// would, and the tempo.
-    private var toggleInPlaceOfTheTempo: some View {
-        toggleButton
-            .help(offInStep ?? "\(tempoInFull). \(Self.toggleHelp)")
-            .accessibilityValue(offInStep ?? tempoInFull)
+    @ViewBuilder private var toggleInPlaceOfTheTempo: some View {
+        if let why = click.whyUnheard {
+            ClickUnheard(why: why)
+        } else {
+            toggleButton
+                .help(offInStep ?? "\(tempoInFull). \(Self.toggleHelp)")
+                .accessibilityValue(offInStep ?? tempoInFull)
+        }
     }
 
     private static let toggleHelp = "Start or stop the click (⌘K)"
@@ -522,6 +532,16 @@ private func songWithBeats(clicking on: Bool, for preview: String) -> PlayerMode
 
 #Preview("Off") {
     clickPreview(metronome: MetronomeModel(offline: true))
+}
+
+#Preview("Couldn't reach the speakers, light and dark") {
+    let unheard = MetronomeModel(makePlayer: { throw MetronomePlayer.Failure.noOutput })
+    VStack(alignment: .leading, spacing: 0) {
+        clickPreview(metronome: unheard)
+        clickPreview(metronome: unheard)
+            .background(.background)
+            .environment(\.colorScheme, .dark)
+    }
 }
 
 #Preview("A step's click, off") {

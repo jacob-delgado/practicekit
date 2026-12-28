@@ -23,6 +23,7 @@ struct PlaybackCommands: Commands {
     @FocusedValue(\.mixerShown) private var mixerShown
     @FocusedValue(\.theory) private var theory
     @FocusedValue(\.scaleListener) private var scaleListener
+    @Environment(\.openWindow) private var openWindow
     @AppStorage(PlayerModel.LoopSetting.leadIn, store: AppSettings.store) private var leadIn = false
     @AppStorage(PlayerModel.LoopSetting.rest, store: AppSettings.store) private var rest = 0.0
 
@@ -118,9 +119,13 @@ struct PlaybackCommands: Commands {
         CommandMenu("Playback") {
             // The window in front's song, or with the Metronome window in
             // front, the song beside the click: never a second click.
+            // A click that can't reach the speakers opens the Metronome
+            // window, which says why and tries again.
             let click = Click(metronome: metronome, focused: player)
-            Button(click.isRunning ? "Stop the Click" : "Start the Click") { click.toggle() }
-                .keyboardShortcut("k", modifiers: .command)
+            Button(click.isRunning ? "Stop the Click" : "Start the Click") {
+                if click.whyUnheard == nil { click.toggle() } else { openWindow(id: "metronome") }
+            }
+            .keyboardShortcut("k", modifiers: .command)
             Button("Move Accent") { playerWithoutASheet?.moveAccent() }
                 .disabled(
                     playerWithoutASheet?.hasBeats != true
