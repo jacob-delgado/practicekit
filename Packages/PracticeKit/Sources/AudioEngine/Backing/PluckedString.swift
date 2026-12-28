@@ -13,9 +13,14 @@ import Foundation
 /// off, so the loop is tuned to the fraction left over with a first-order
 /// allpass filter (Jaffe and Smith, 1983), whose delay at the note's
 /// frequency is set exactly.
+///
+/// A pluck ends damped, as a hand mutes a string: over its last 50 ms
+/// it dies away to silence. Cut while it rang, every reference, lesson
+/// and scale note ended with a click.
 package enum PluckedString {
     /// `frames` of a string plucked at `hertz`, its noise seeded by `seed`
-    /// so the same pluck sounds the same each time it is made.
+    /// so the same pluck sounds the same each time it is made, damped
+    /// over its last 50 ms (half, if shorter than 100 ms).
     package static func samples(
         hertz: Double, sampleRate: Double, frames: Int, seed: Int
     ) -> [Float] {
@@ -35,7 +40,20 @@ package enum PluckedString {
             allpass = (softened, tuned)
             ring[index] = 0.996 * tuned
         }
+        damp(&samples, over: min(Int(sampleRate / 20), samples.count / 2))
         return samples
+    }
+
+    /// Fades the last `frames` of `samples` to silence along a raised
+    /// cosine, which starts and ends with no corner a click could come
+    /// from.
+    private static func damp(_ samples: inout [Float], over frames: Int) {
+        guard frames > 0 else { return }
+        let start = samples.count - frames
+        for step in 1...frames {
+            let gain = 0.5 * (1 + cos(Double.pi * Double(step) / Double(frames)))
+            samples[start + step - 1] *= Float(gain)
+        }
     }
 
     /// `count` samples of noise between -0.5 and 0.5, the same for the same

@@ -30,4 +30,34 @@ struct PluckedStringTests {
         let cents = 1_200 * log2(heard.hertz / hertz)
         #expect(abs(cents) <= 0.5, "\(cents) cents")
     }
+
+    /// A pluck ends as a hand mutes the string, over its last 50 ms, and is
+    /// the same as a longer pluck until then: cut while it rang, a low E
+    /// stepped from about 0.009 to silence at the end of every reference,
+    /// lesson and scale note, a click.
+    @Test(arguments: [40, 64])
+    func aPluckEndsDampedNotCut(note: Int) {
+        // Arrange: two seconds, and the same pluck a second longer
+        let rate = 48_000.0
+        let hertz = PitchOfA.standard.hertz(ofMIDI: note)
+        let frames = Int(rate * 2)
+        let damping = Int(rate / 20)
+
+        // Act
+        let samples = PluckedString.samples(
+            hertz: hertz, sampleRate: rate, frames: frames, seed: note)
+        let longer = PluckedString.samples(
+            hertz: hertz, sampleRate: rate, frames: frames + Int(rate), seed: note)
+
+        // Assert: rings as the longer one, then dies away to silence
+        #expect(samples[..<(frames - damping)] == longer[..<(frames - damping)])
+        let ringing = Self.rms(samples[(frames - damping - 240)..<(frames - damping)])
+        let lastMillisecond = Self.rms(samples[(frames - 48)...])
+        #expect(lastMillisecond < ringing / 100, "\(lastMillisecond) against \(ringing)")
+        #expect(abs(samples[frames - 1]) < 1e-5)
+    }
+
+    private static func rms(_ samples: ArraySlice<Float>) -> Float {
+        (samples.reduce(0) { $0 + $1 * $1 } / Float(max(samples.count, 1))).squareRoot()
+    }
 }
