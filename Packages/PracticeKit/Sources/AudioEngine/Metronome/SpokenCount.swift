@@ -13,18 +13,24 @@ public enum SpokenCount {
     /// synthesis is not available.
     public static func render(sampleRate: Double) async -> SpokenWords? {
         let synthesizer = AVSpeechSynthesizer()
+        let ends = WordEnds()
+        synthesizer.delegate = ends
         var rendered: [[Float]] = []
         for word in words {
-            guard let samples = await speak(word, with: synthesizer, sampleRate: sampleRate) else {
-                return nil
-            }
+            guard
+                let samples = await speak(
+                    word, with: synthesizer, endingBy: ends, sampleRate: sampleRate)
+            else { return nil }
             rendered.append(SpokenWords.trimmed(samples))
         }
+        // The synthesizer holds its delegate weakly.
+        withExtendedLifetime(ends) {}
         return SpokenWords(rendered)
     }
 
     private static func speak(
-        _ word: String, with synthesizer: AVSpeechSynthesizer, sampleRate: Double
+        _ word: String, with synthesizer: AVSpeechSynthesizer, endingBy ends: WordEnds,
+        sampleRate: Double
     ) async -> [Float]? {
         let utterance = AVSpeechUtterance(string: word)
         utterance.voice = AVSpeechSynthesisVoice(language: "en-US")
@@ -32,6 +38,7 @@ public enum SpokenCount {
         let collected = Collected()
         return await withCheckedContinuation { continuation in
             collected.onFinish = { continuation.resume(returning: $0) }
+            ends.expect(utterance, collected)
             synthesizer.write(
                 utterance, toBufferCallback: Self.collecting(into: collected, at: sampleRate))
             // A synthesizer that never answers must not stall the metronome.
@@ -87,8 +94,30 @@ public enum SpokenCount {
     }
 }
 
+/// Finishes each word as the synthesizer says it finished speaking it.
+/// On macOS 27 no empty buffer ends a word written to buffers: its last
+/// holds a frame, and the delegate's `didFinish` follows it, on the
+/// synthesizer's thread, which is why nothing here is the main actor's.
+/// The words it waits for are locked, which is why the
+/// `@unchecked Sendable` is sound.
+private final class WordEnds: NSObject, AVSpeechSynthesizerDelegate, @unchecked Sendable {
+    private let waiting = Mutex<[ObjectIdentifier: Collected]>([:])
+
+    /// Finishes `collected` as `utterance` finishes.
+    func expect(_ utterance: AVSpeechUtterance, _ collected: Collected) {
+        waiting.withLock { $0[ObjectIdentifier(utterance)] = collected }
+    }
+
+    func speechSynthesizer(
+        _ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance
+    ) {
+        waiting.withLock { $0.removeValue(forKey: ObjectIdentifier(utterance)) }?.finish()
+    }
+}
+
 /// The samples of one word as the synthesizer hands them over, finished
-/// once: by its last, empty buffer or by the time limit.
+/// once: as the synthesizer says it finished, by an empty buffer, or by
+/// the time limit.
 private final class Collected: @unchecked Sendable {
     private let state = Mutex<(samples: [Float], done: Bool)>(([], false))
     var onFinish: (@Sendable ([Float]?) -> Void)?

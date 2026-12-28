@@ -24,3 +24,26 @@ struct SpokenWordsInThePlayerTests {
         #expect(abs(samples[0] - 0.1) < 1e-6)
     }
 }
+
+/// The words rendered by the system's speech synthesizer, as the spoken
+/// count is first chosen.
+@MainActor
+struct SpokenCountRenderTests {
+    @Test func theWordsAreRenderedAndSpokenOnTheBeat() async throws {
+        // Arrange
+        let metronome = try MetronomePlayer(output: .offline)
+        var settings = MetronomeSettings()
+        settings.sound = .spoken
+        settings.volume = 1
+        metronome.settings = settings
+
+        // Act
+        let words = try #require(await SpokenCount.render(sampleRate: metronome.sampleRate))
+        metronome.use(words)
+        metronome.start()
+        let samples = try metronome.renderOffline(frames: 4_800)
+
+        // Assert: "one" heard from the beat, trimmed to start on it
+        #expect(samples.prefix(480).contains { abs($0) > 0.01 })
+    }
+}
