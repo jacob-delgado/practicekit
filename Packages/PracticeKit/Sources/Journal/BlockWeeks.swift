@@ -252,8 +252,8 @@ extension BlockWeek {
     /// figure; by ID on a tie, so the same week always names the same
     /// song. Only songs whose every step counted no time tie in practice
     /// (passed through, or in a session the app crashed in), and their
-    /// time gives
-    /// no reason to prefer one, so a fixed order is as good as any.
+    /// time gives no reason to prefer one, so a fixed order is as good as
+    /// any.
     public var songWorkedOnLongest: SongID? {
         songs.max {
             ($0.value.seconds, $1.key.folderName) < ($1.value.seconds, $0.key.folderName)
