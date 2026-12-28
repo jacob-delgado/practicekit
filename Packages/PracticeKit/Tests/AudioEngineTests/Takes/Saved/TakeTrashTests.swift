@@ -148,6 +148,8 @@ struct TakeTrashTests {
         #expect(try Self.sounds(in: song) == ["\(take.id.uuidString).flac"])
     }
 
+    /// A recording gone already, its song's folder there, counts as
+    /// deleted, with nothing to trash.
     @Test func aTakeWhoseSoundIsGoneIsDeletedWithNothingToTrash() throws {
         // Arrange
         let (song, bin) = (try Self.folder(), try Self.folder())
@@ -165,6 +167,78 @@ struct TakeTrashTests {
 
         // Assert
         #expect(trashed == nil)
+    }
+
+    /// What goes, as a song's folder moved in Finder takes it, or a
+    /// drive disconnected takes the library's songs with it: the song's
+    /// folder, or the library's folder of songs it was in.
+    enum Gone: Sendable {
+        case songFolder, songs
+    }
+
+    /// A song's folder in a library's songs folder of its own, for a test
+    /// to take either away: the library's folder, then the song's.
+    private static func songInALibrary() throws -> (library: URL, song: URL) {
+        let library = try Self.folder()
+        let song = library.appending(
+            path: "Songs/\(UUID().uuidString)", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: song, withIntermediateDirectories: true)
+        return (library, song)
+    }
+
+    /// Takes `gone` away from the library `library` holding `song`.
+    private static func take(_ gone: Gone, from library: URL, holding song: URL) throws {
+        let folder = gone == .songFolder ? song : library.appending(path: "Songs")
+        try FileManager.default.removeItem(at: folder)
+    }
+
+    /// A take whose song's folder is gone, as its drive is, isn't missing
+    /// its recording: the recording may come back with the folder, so its
+    /// Delete says what to do, never counts it deleted and leaves the
+    /// recording unlisted.
+    @Test(arguments: [
+        (Gone.songFolder, LibraryProblems.TakeFolderFailure.songFolderGone),
+        (Gone.songs, .libraryGone),
+    ])
+    func aTakeWhoseSongsFolderIsGoneIsntTrashed(
+        _ gone: Gone, saying failure: LibraryProblems.TakeFolderFailure
+    ) throws {
+        // Arrange
+        let ((library, song), bin) = (try Self.songInALibrary(), try Self.folder())
+        defer {
+            try? FileManager.default.removeItem(at: library)
+            try? FileManager.default.removeItem(at: bin)
+        }
+        let take = Take(samples: Self.tone, sourceStart: 0, speed: 1)
+        _ = try TakeFiles.save(take, recordedBy: Self.sam, in: song, sampleRate: 44_100)
+        try Self.take(gone, from: library, holding: song)
+
+        // Act & Assert
+        #expect(throws: failure) {
+            try TakeFiles.trash(take.id, recordedBy: Self.sam, in: song, by: Self.trash(into: bin))
+        }
+    }
+
+    /// The same on a drive with no Trash: a take whose song's folder is
+    /// gone isn't deleted for good unseen.
+    @Test(arguments: [
+        (Gone.songFolder, LibraryProblems.TakeFolderFailure.songFolderGone),
+        (Gone.songs, .libraryGone),
+    ])
+    func aTakeWhoseSongsFolderIsGoneIsntDeletedForGood(
+        _ gone: Gone, saying failure: LibraryProblems.TakeFolderFailure
+    ) throws {
+        // Arrange
+        let (library, song) = try Self.songInALibrary()
+        defer { try? FileManager.default.removeItem(at: library) }
+        let take = Take(samples: Self.tone, sourceStart: 0, speed: 1)
+        _ = try TakeFiles.save(take, recordedBy: Self.sam, in: song, sampleRate: 44_100)
+        try Self.take(gone, from: library, holding: song)
+
+        // Act & Assert
+        #expect(throws: failure) {
+            try TakeFiles.delete(take.id, recordedBy: Self.sam, in: song)
+        }
     }
 
     /// A drive with no Trash, as a network drive may be, refuses the
@@ -221,7 +295,8 @@ struct TakeTrashTests {
         #expect(try Self.sounds(in: song) == ["\(take.id.uuidString).flac"])
     }
 
-    /// A recording gone already counts as deleted.
+    /// A recording gone already, its song's folder there, counts as
+    /// deleted.
     @Test func aTakeWhoseSoundIsGoneIsDeletedForGoodAllTheSame() throws {
         // Arrange
         let song = try Self.folder()

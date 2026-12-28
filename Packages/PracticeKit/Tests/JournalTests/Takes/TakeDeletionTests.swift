@@ -211,4 +211,20 @@ struct TakeDeletionTests {
         #expect(!recording.isInSong)
         #expect(try !recording.listed())
     }
+
+    /// A recording that can't be deleted for good, as its song's folder
+    /// went with its drive, keeps its take listed, and says why.
+    @Test func aRecordingThatCantBeDeletedForGoodKeepsItsTakeListed() throws {
+        // Arrange
+        struct FolderGone: Error {}
+        let journal = try Journal.inMemory()
+        let kept = try Self.keepTake(in: journal)
+        let (take, deletion, recording) = (kept.take, kept.deletion, kept.recording)
+
+        // Act & Assert
+        #expect(throws: FolderGone.self) {
+            try deletion.delete(take) { throw FolderGone() }
+        }
+        #expect(try recording.listed())
+    }
 }

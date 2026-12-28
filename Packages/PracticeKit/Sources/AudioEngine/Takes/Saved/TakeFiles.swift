@@ -185,10 +185,12 @@ public enum TakeFiles {
     /// stays listed, rather than its sound staying on the disk where no
     /// one can see it. Returns where it went, for Edit › Undo to put it
     /// back (``putBack(_:as:recordedBy:in:)``); nil for a sound gone
-    /// already, which counts as deleted. Throws why it failed
-    /// (``LibraryProblems/TakeFolderFailure``), `noTrash` on a drive
-    /// without one, where ``delete(_:recordedBy:in:)`` deletes it for
-    /// good.
+    /// already from the song's folder, which counts as deleted. Throws
+    /// why it failed (``LibraryProblems/TakeFolderFailure``):
+    /// `songFolderGone` or `libraryGone` when the song's folder is gone,
+    /// as its drive is, which may bring the sound back; `noTrash` on a
+    /// drive without one, where ``delete(_:recordedBy:in:)`` deletes it
+    /// for good.
     public static func trash(
         _ id: UUID, recordedBy person: UUID, in songFolder: URL,
         by moveToTrash: (URL) throws -> URL
@@ -197,7 +199,7 @@ public enum TakeFiles {
         do {
             return try moveToTrash(file)
         } catch let error as CocoaError where error.code == .fileNoSuchFile {
-            // Gone already: only its row is left.
+            try goneAlready(from: songFolder)
             return nil
         } catch let error as CocoaError where error.code == .featureUnsupported {
             // What the Mac's Trash throws on a drive that has none.
@@ -238,11 +240,17 @@ public enum TakeFiles {
     }
 
     /// Deletes the sound of the person `person`'s take `id` for good, on
-    /// a drive with no Trash; one gone already counts as deleted. Throws
-    /// why it failed (``LibraryProblems/TakeFolderFailure``).
+    /// a drive with no Trash; one gone already from the song's folder
+    /// counts as deleted. Throws why it failed
+    /// (``LibraryProblems/TakeFolderFailure``), `songFolderGone` or
+    /// `libraryGone` when the song's folder is gone, as
+    /// ``trash(_:recordedBy:in:by:)`` does.
     public static func delete(_ id: UUID, recordedBy person: UUID, in songFolder: URL) throws {
+        let file = sound(of: id, recordedBy: person, in: songFolder)
         do {
-            try deleteSound(at: sound(of: id, recordedBy: person, in: songFolder))
+            try FileManager.default.removeItem(at: file)
+        } catch let error as CocoaError where error.code == .fileNoSuchFile {
+            try goneAlready(from: songFolder)
         } catch {
             throw failure(of: error, in: songFolder)
         }
@@ -256,14 +264,6 @@ public enum TakeFiles {
         } catch let error as CocoaError where error.code == .fileNoSuchFile {
             // Gone already: only its row is left.
         }
-    }
-
-    /// Why the song's folder `songFolder` is gone: alone, or with the
-    /// library's folder of songs it was in, as a drive disconnected takes
-    /// them.
-    private static func whyGone(_ songFolder: URL) -> LibraryProblems.TakeFolderFailure {
-        let songs = songFolder.deletingLastPathComponent().path(percentEncoded: false)
-        return FileManager.default.fileExists(atPath: songs) ? .songFolderGone : .libraryGone
     }
 
     /// Makes the song's takes folder and the person's `folder` in it,
@@ -382,6 +382,29 @@ public enum TakeFiles {
             return []
         }
         return names.compactMap(UUID.init(uuidString:))
+    }
+}
+
+/// A take's song's folder gone, as its drive is: a take's files say so,
+/// never count a sound in it gone.
+extension TakeFiles {
+    /// Takes a take's sound not found as gone already from the song's
+    /// folder `songFolder`, only its row left, while the folder is
+    /// there. Throws why the folder is gone when it isn't: a sound in a
+    /// folder moved, or on a drive disconnected, comes back with it,
+    /// and would then be listed for no one.
+    private static func goneAlready(from songFolder: URL) throws {
+        guard FileManager.default.fileExists(atPath: songFolder.path(percentEncoded: false)) else {
+            throw whyGone(songFolder)
+        }
+    }
+
+    /// Why the song's folder `songFolder` is gone: alone, or with the
+    /// library's folder of songs it was in, as a drive disconnected takes
+    /// them.
+    private static func whyGone(_ songFolder: URL) -> LibraryProblems.TakeFolderFailure {
+        let songs = songFolder.deletingLastPathComponent().path(percentEncoded: false)
+        return FileManager.default.fileExists(atPath: songs) ? .songFolderGone : .libraryGone
     }
 }
 
