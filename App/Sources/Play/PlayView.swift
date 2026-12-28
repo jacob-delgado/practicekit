@@ -108,31 +108,15 @@ struct PlayView: View {
     }
 
     /// Two rows, so they fit a 13-inch laptop's window: playing and the
-    /// level, then where the sound comes from.
+    /// level, then where the sound comes from. The guitar's input, where
+    /// there's one to choose, goes beside the level where the window holds
+    /// both, else under it: a person finds the jack the guitar is in by
+    /// choosing one and watching the level move.
     private var controls: some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 16) {
-                playButton
-                // Named on screen, where a bare bar said nothing.
-                HStack(spacing: 6) {
-                    Text("Guitar in").fixedSize().accessibilityHidden(true)
-                    ProgressView(value: Double(model.level))
-                        .frame(width: 120)
-                        .tint(model.level > 0.9 ? .yellow : .green)
-                        .accessibilityLabel("Guitar input level")
-                }
-                // The same assignments as Settings › Pedals, here where the
-                // pedals are played. In this row, not the next: beside
-                // "Sound comes from" and Sliders it made Play wider than the
-                // smallest window on a 1x screen.
-                if let pedals {
-                    Button("Pedals…") { showsPedals = true }
-                        .sheet(isPresented: $showsPedals) {
-                            PedalsSheet(model: pedals)
-                                .onAppear { pedals.start() }
-                                .onDisappear { pedals.cancelLearning() }
-                        }
-                }
+            BesideOrUnder(besideSpacing: 24, underSpacing: 12) {
+                levelRow
+                GuitarInputPicker()
             }
             // Under the row, not in it: beside the button, the meter and
             // Pedals… it had a sliver of the smallest window, a word to a
@@ -141,17 +125,39 @@ struct PlayView: View {
             // Under the button that stopped the playing, where the eye is,
             // not at the foot of the page past the amp.
             played
-            // The input beside where its sound goes, under it where the
-            // window is too narrow for both.
-            BesideOrUnder(besideSpacing: 24, underSpacing: 12) {
-                Picker("Sound comes from", selection: $model.passesThrough) {
-                    Text("PracticeKit's Rig").tag(false)
-                    Text("My Pedal's Sound").tag(true)
-                }
-                .pickerStyle(.radioGroup)
-                .horizontalRadioGroupLayout()
-                .fixedSize()
-                GuitarInputPicker()
+            Picker("Sound comes from", selection: $model.passesThrough) {
+                Text("PracticeKit's Rig").tag(false)
+                Text("My Pedal's Sound").tag(true)
+            }
+            .pickerStyle(.radioGroup)
+            .horizontalRadioGroupLayout()
+            .fixedSize()
+        }
+    }
+
+    /// Playing, the level, and Pedals….
+    private var levelRow: some View {
+        HStack(spacing: 16) {
+            playButton
+            // Named on screen, where a bare bar said nothing.
+            HStack(spacing: 6) {
+                Text("Guitar in").fixedSize().accessibilityHidden(true)
+                ProgressView(value: Double(model.level))
+                    .frame(width: 120)
+                    .tint(model.level > 0.9 ? .yellow : .green)
+                    .accessibilityLabel("Guitar input level")
+            }
+            // The same assignments as Settings › Pedals, here where the
+            // pedals are played. In this row, not the next: beside
+            // "Sound comes from" and Sliders it made Play wider than the
+            // smallest window on a 1x screen.
+            if let pedals {
+                Button("Pedals…") { showsPedals = true }
+                    .sheet(isPresented: $showsPedals) {
+                        PedalsSheet(model: pedals)
+                            .onAppear { pedals.start() }
+                            .onDisappear { pedals.cancelLearning() }
+                    }
             }
         }
     }
@@ -319,6 +325,10 @@ private func playPreview(
 
 #Preview("A two-input interface, the narrowest window") {
     playPreview(width: 472, input: .aTwoInputInterface)
+}
+
+#Preview("A two-input interface, a wide window, its input beside the level") {
+    playPreview(width: 1_280, input: .aTwoInputInterface)
 }
 
 #Preview("My pedal's sound") {
