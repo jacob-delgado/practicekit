@@ -62,7 +62,7 @@ final class PlayAlongModel {
 
     /// The drone's root in the guitar's low octave (C2 to B2, 65 to 123 Hz).
     var droneHertz: Double {
-        440 * pow(2, Double(36 + droneKey.value - 69) / 12)
+        AppSettings.tuningPitchOfA.hertz(ofMIDI: 36 + droneKey.value)
     }
 
     func toggle() {

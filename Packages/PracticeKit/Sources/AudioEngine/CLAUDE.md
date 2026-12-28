@@ -452,7 +452,10 @@ recorded, never listed, played, changed or sent for anyone else.
   `MetronomePlayerTests`). The tuner's input does too
   (`LiveInput(engine:channel:)`), and it and the rig's meter hear a
   two-input interface fed offline (`TwoInputInterface`), the guitar in
-  either input (`LiveInputTests`, `RigPlayerTests`).
+  either input (`LiveInputTests`, `RigPlayerTests`). So does the
+  reference tone (`ReferenceTone(engine:)`). The tuner's pitch detector
+  measures the notes the app plucks: each in tune to half a cent
+  (`PluckedStringTests`), at the person's pitch of A (`PitchOfATests`).
   A take's receiver is handed a block on a thread of the test's own, as
   the input thread would, and what it recorded is read back
   (`TakeRecorder(engine:)`, `TakeInputThreadTests`); the receiver's

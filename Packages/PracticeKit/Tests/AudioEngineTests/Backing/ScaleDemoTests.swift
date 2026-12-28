@@ -1,6 +1,7 @@
 import AudioEngine
 import Foundation
 import Testing
+import Tuner
 
 struct ScaleDemoTests {
     /// G major, G3 to G4.
@@ -23,9 +24,11 @@ struct ScaleDemoTests {
 
     @Test func upAndDownFillsWholeBarsOfFour() {
         // Act: eight notes up, seven down, at 80 BPM
-        let seven = ScaleDemo.samples(scales: [Self.major], tempoBPM: 80, sampleRate: Self.rate)
+        let seven = ScaleDemo.samples(
+            scales: [Self.major], tempoBPM: 80, sampleRate: Self.rate, pitchOfA: .standard)
         let five = ScaleDemo.samples(
-            scales: [[55, 58, 60, 62, 65, 67]], tempoBPM: 80, sampleRate: Self.rate)
+            scales: [[55, 58, 60, 62, 65, 67]], tempoBPM: 80, sampleRate: Self.rate,
+            pitchOfA: .standard)
 
         // Assert: 15 beats rest out to 16, 11 to 12; at 80 BPM a beat is 36,000 frames
         #expect(seven.count == 16 * 36_000)
@@ -34,7 +37,8 @@ struct ScaleDemoTests {
 
     @Test func eachBeatSoundsItsNoteUpAndBackDown() {
         // Act
-        let samples = ScaleDemo.samples(scales: [Self.major], tempoBPM: 80, sampleRate: Self.rate)
+        let samples = ScaleDemo.samples(
+            scales: [Self.major], tempoBPM: 80, sampleRate: Self.rate, pitchOfA: .standard)
 
         // Assert: past each beat's click, its note rings far stronger than a
         // quarter tone beside it
@@ -50,7 +54,8 @@ struct ScaleDemoTests {
 
     @Test func itStaysWithinFullScale() {
         // Act
-        let samples = ScaleDemo.samples(scales: [Self.major], tempoBPM: 120, sampleRate: Self.rate)
+        let samples = ScaleDemo.samples(
+            scales: [Self.major], tempoBPM: 120, sampleRate: Self.rate, pitchOfA: .standard)
 
         // Assert
         #expect((samples.map(abs).max() ?? 1) <= 0.9)
@@ -62,7 +67,8 @@ struct ScaleDemoTests {
 
         // Act
         let samples = ScaleDemo.samples(
-            scales: [Self.major, mixolydian], tempoBPM: 80, sampleRate: Self.rate)
+            scales: [Self.major, mixolydian], tempoBPM: 80, sampleRate: Self.rate,
+            pitchOfA: .standard)
 
         // Assert: 32 beats; beat 7 of each sounds its own 7th
         let beat = 36_000

@@ -263,7 +263,7 @@ final class ChordStepModel {
 
     /// Plays `chord` the way `voicing` does, and remembers it for the song.
     func choose(_ voicing: Voicing, for chord: Chord) {
-        tone.strum(hertz: voicing.hertz)
+        tone.strum(voicing.soundingMIDI, at: AppSettings.tuningPitchOfA)
         guard mayChangeShapes, changeChords({ $0.choose(voicing.id, for: chord) }) else { return }
         saveShapes()
     }
@@ -302,16 +302,6 @@ final class ChordStepModel {
     func useCapo(_ fret: Int) {
         guard mayChangeShapes, changeChords({ $0.useCapo(fret) }) else { return }
         saveShapes()
-    }
-
-    /// Strums `change`'s first chord, then its second.
-    func hear(_ change: ChordChange) {
-        guard let first = voicing(for: change.from), let second = voicing(for: change.to)
-        else { return }
-        sounds.play([
-            SoundSequence.Step { [tone] in tone.strum(hertz: first.hertz) },
-            SoundSequence.Step(after: .seconds(1.2)) { [tone] in tone.strum(hertz: second.hertz) },
-        ])
     }
 
     /// Starts a minute on the chosen change after `countIn` seconds of
@@ -400,6 +390,23 @@ final class ChordStepModel {
         reads.save("chord shapes", ofSong: song.name, file: ChosenChordShapes.url(in: folder)) {
             try shapes.save(to: folder)
         }
+    }
+}
+
+/// A change heard, as the drill plays it.
+extension ChordStepModel {
+    /// Strums `change`'s first chord, then its second, at the person's
+    /// pitch of A.
+    func hear(_ change: ChordChange) {
+        guard let first = voicing(for: change.from), let second = voicing(for: change.to)
+        else { return }
+        let pitchOfA = AppSettings.tuningPitchOfA
+        sounds.play([
+            SoundSequence.Step { [tone] in tone.strum(first.soundingMIDI, at: pitchOfA) },
+            SoundSequence.Step(after: .seconds(1.2)) { [tone] in
+                tone.strum(second.soundingMIDI, at: pitchOfA)
+            },
+        ])
     }
 }
 

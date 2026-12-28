@@ -1,11 +1,9 @@
 import Foundation
+import Tuner
 
 /// The sounds backing loops are made of, synthesized so no recorded audio
 /// is needed, and mixed into one buffer so they keep time sample for sample.
 enum Synth {
-    /// A MIDI note's frequency at A = 440 Hz.
-    static func hertz(_ midi: Int) -> Double { 440 * pow(2, Double(midi - 69) / 12) }
-
     /// Adds `sound` at `level` into `mix` from frame `start`, cut at its end.
     static func add(_ sound: [Float], into mix: inout [Float], at start: Int, level: Float) {
         for (offset, sample) in sound.enumerated() where start + offset < mix.count {

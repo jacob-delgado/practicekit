@@ -147,10 +147,10 @@ public struct Voicing: Hashable, Sendable, Identifiable {
         Set(frets.enumerated().filter { $0.element == nil }.map { 6 - $0.offset })
     }
 
-    /// The sounding pitches in hertz, low string first, for hearing it.
-    public var hertz: [Double] {
+    /// The sounding notes, as MIDI, low string first, for hearing it.
+    public var soundingMIDI: [Int] {
         zip(Fretboard.openStrings.reversed(), frets).compactMap { open, fret in
-            fret.map { 440 * pow(2, Double(open + $0 + capo - 69) / 12) }
+            fret.map { open + $0 + capo }
         }
     }
 }

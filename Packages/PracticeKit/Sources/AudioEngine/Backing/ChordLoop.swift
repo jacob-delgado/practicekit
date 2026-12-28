@@ -1,4 +1,5 @@
 import Foundation
+import Tuner
 
 /// Backing chords to play a scale over: each chord strummed on beats 1 and
 /// 3 over a bass note on 1, with the beat clicked and, if asked, a drone,
@@ -23,7 +24,7 @@ public enum ChordLoop {
     }
 
     /// Which of `chords` sounds `frame` frames into their loop at
-    /// `tempoBPM`, as ``samples(chords:tempoBPM:sampleRate:droneMIDI:)``
+    /// `tempoBPM`, as ``samples(chords:tempoBPM:sampleRate:droneMIDI:pitchOfA:)``
     /// lays them out; nil for no chords.
     public static func index(
         atFrame frame: Int, in chords: [Chord], tempoBPM: Double, sampleRate: Double
@@ -41,9 +42,11 @@ public enum ChordLoop {
         return nil
     }
 
-    /// The loop of `chords` at `tempoBPM`, over a drone on `droneMIDI` when given.
+    /// The loop of `chords` at `tempoBPM`, over a drone on `droneMIDI` when
+    /// given, with A4 at `pitchOfA`, the person's.
     public static func samples(
-        chords: [Chord], tempoBPM: Double, sampleRate: Double, droneMIDI: Int? = nil
+        chords: [Chord], tempoBPM: Double, sampleRate: Double, droneMIDI: Int? = nil,
+        pitchOfA: PitchOfA
     ) -> [Float] {
         guard tempoBPM > 0, !chords.isEmpty else { return [] }
         let beat = Int((sampleRate * 60 / tempoBPM).rounded())
@@ -51,7 +54,7 @@ public enum ChordLoop {
         var mix =
             droneMIDI.map {
                 Drone.samples(
-                    rootHertz: Synth.hertz($0), sampleRate: sampleRate,
+                    rootHertz: pitchOfA.hertz(ofMIDI: $0), sampleRate: sampleRate,
                     seconds: Double(beats * beat) / sampleRate
                 )
                 .map { $0 * 0.35 }
@@ -62,14 +65,15 @@ public enum ChordLoop {
                 let downbeat = start + bar * 4
                 Synth.add(
                     Synth.pluck(
-                        hertz: Synth.hertz(chord.bassMIDI), sampleRate: sampleRate,
+                        hertz: pitchOfA.hertz(ofMIDI: chord.bassMIDI), sampleRate: sampleRate,
                         frames: beat * 4,
                         seed: downbeat),
                     into: &mix, at: downbeat * beat, level: 0.6)
                 for strum in [downbeat, downbeat + 2] {
                     Synth.add(
                         self.strum(
-                            chord.tonesMIDI, sampleRate: sampleRate, frames: beat * 2, seed: strum),
+                            chord.tonesMIDI.map(pitchOfA.hertz(ofMIDI:)), sampleRate: sampleRate,
+                            frames: beat * 2, seed: strum),
                         into: &mix, at: strum * beat, level: 0.5)
                 }
             }
@@ -79,18 +83,19 @@ public enum ChordLoop {
         return Synth.limited(mix)
     }
 
-    /// The chord's strings plucked 15 ms apart, low to high.
-    private static func strum(_ tones: [Int], sampleRate: Double, frames: Int, seed: Int) -> [Float]
-    {
+    /// The chord's strings, at `hertz`, plucked 15 ms apart, low to high.
+    private static func strum(
+        _ hertz: [Double], sampleRate: Double, frames: Int, seed: Int
+    ) -> [Float] {
         let spread = Int(sampleRate * 0.015)
         var mix = [Float](repeating: 0, count: frames)
-        for (index, tone) in tones.enumerated() {
+        for (index, tone) in hertz.enumerated() {
             Synth.add(
                 Synth.pluck(
-                    hertz: Synth.hertz(tone), sampleRate: sampleRate,
+                    hertz: tone, sampleRate: sampleRate,
                     frames: frames - index * spread,
                     seed: seed * 8 + index),
-                into: &mix, at: index * spread, level: 1 / Float(tones.count).squareRoot())
+                into: &mix, at: index * spread, level: 1 / Float(hertz.count).squareRoot())
         }
         return mix
     }
