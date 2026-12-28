@@ -213,6 +213,9 @@ public struct TempoTrend: Equatable, Sendable {
 
     /// The song.
     public let song: PracticeReport.Song
+    /// What the review calls it (``PracticeReport/name(of:)``): "Basket
+    /// Case by Green Day" where another of its title is practiced.
+    public let name: String
     /// The days it held a tempo, oldest first.
     public let days: [Day]
     /// Its tempo at full speed, if known.
@@ -221,7 +224,8 @@ public struct TempoTrend: Equatable, Sendable {
     let calendar: Calendar
 
     /// "Basket Case (full speed 92 BPM): 64 BPM on Dec 7 (70%), 72 BPM on
-    /// Dec 9 (78%)"; without a full speed, "Basket Case: 64 BPM on Dec 7".
+    /// Dec 9 (78%)"; without a full speed, "Basket Case: 64 BPM on Dec 7",
+    /// the song as the review names it.
     public var line: String {
         let style = Date.FormatStyle(
             locale: calendar.locale ?? .current, calendar: calendar, timeZone: calendar.timeZone
@@ -232,7 +236,7 @@ public struct TempoTrend: Equatable, Sendable {
                     FullSpeedShare(bpm: day.bpm, fullSpeedBPM: $0).map { " (\($0.said))" } ?? ""
                 } ?? "")
         }
-        let song = fullSpeedBPM.map { "\(song.name) (full speed \($0) BPM)" } ?? song.name
+        let song = fullSpeedBPM.map { "\(name) (full speed \($0) BPM)" } ?? name
         return "\(song): " + days.joined(separator: ", ")
     }
 }
@@ -259,7 +263,7 @@ extension PracticeReport {
             }
             guard !held.isEmpty else { return nil }
             return TempoTrend(
-                song: song, days: held,
+                song: song, name: name(of: song), days: held,
                 fullSpeedBPM: sessions.compactMap(\.fullSpeedBPM).last { $0 > 0 },
                 calendar: calendar)
         }

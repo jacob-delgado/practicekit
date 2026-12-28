@@ -13,21 +13,44 @@ extension PracticeReport {
         /// Who it's by, as its tags say: "Green Day"; nil when they say
         /// no one.
         public let artist: String?
+        /// How long its recording lasts, in seconds; nil for a song gone
+        /// from the library.
+        public let lengthSeconds: Double?
 
-        /// The song `id`, called `name`, by `artist`, or no one known.
-        public init(id: SongID, name: String, artist: String? = nil) {
+        /// The song `id`, called `name`, by `artist`, or no one known,
+        /// `lengthSeconds` long, if known.
+        public init(
+            id: SongID, name: String, artist: String? = nil, lengthSeconds: Double? = nil
+        ) {
             self.id = id
             self.name = name
             let artist = artist?.trimmingCharacters(in: .whitespaces)
             self.artist = artist?.isEmpty == false ? artist : nil
+            self.lengthSeconds = lengthSeconds
         }
 
-        /// Whether it comes before `other` in a list: by name, A to Z, and
-        /// two of one name by their identities, so the order is the same
-        /// each time.
+        /// Whether it comes before `other` in a list: by name, A to Z,
+        /// whatever the case; two of one name by artist, one by no one
+        /// first, then by their identities, so the order is the same each
+        /// time.
         func precedes(_ other: Song) -> Bool {
-            guard name == other.name else { return name < other.name }
+            let byName = name.localizedCaseInsensitiveCompare(other.name)
+            guard byName == .orderedSame else { return byName == .orderedAscending }
+            switch (artist, other.artist) {
+            case (nil, .some): return true
+            case (.some, nil): return false
+            case (let artist?, let otherArtist?):
+                let byArtist = artist.localizedCaseInsensitiveCompare(otherArtist)
+                if byArtist != .orderedSame { return byArtist == .orderedAscending }
+            case (nil, nil): break
+            }
             return id.uuid.uuidString < other.id.uuid.uuidString
+        }
+
+        /// Whether it's called what `other` is, whatever the case: "Basket
+        /// Case" and "basket case" read as one title.
+        func isCalled(as other: Song) -> Bool {
+            name.localizedCaseInsensitiveCompare(other.name) == .orderedSame
         }
     }
 
@@ -46,14 +69,53 @@ extension PracticeReport {
         }
     }
 
-    /// What the review calls `song`: its title, and who it's by where
-    /// another song the report names shares that title, "Basket Case by
-    /// Green Day", so the two are told apart.
+    /// What the review calls `song`: its title, and, where another song
+    /// the report names shares that title, whatever the case, what tells
+    /// them apart. Who it's by, "Basket Case by Green Day"; and where
+    /// that's another's of the title too, or it's by no one, its length,
+    /// "Wonderwall by Oasis (4:18)", "Basket Case (3:10)", where it isn't
+    /// theirs as well. Its artist and length are found by its identity
+    /// among the songs the report names, as a take's or a mark's may
+    /// name it by title alone.
     public func name(of song: Song) -> String {
-        guard let artist = song.artist,
-            songsNamed.contains(where: { $0.name == song.name && $0.id != song.id })
-        else { return song.name }
-        return "\(song.name) by \(artist)"
+        let known = songsNamed
+        let song = Self.fullest(song, among: known)
+        let namesakes = known.filter { $0.id != song.id && $0.isCalled(as: song) }
+            .map { Self.fullest($0, among: known) }
+        guard !namesakes.isEmpty else { return song.name }
+        let by = song.artist.map { " by \($0)" } ?? ""
+        // No artist tells a song by no one apart, even from one by someone.
+        let alike =
+            song.artist == nil ? namesakes : namesakes.filter { Self.byTheSameArtist($0, as: song) }
+        guard !alike.isEmpty, let length = Self.length(of: song),
+            !alike.contains(where: { Self.length(of: $0) == length })
+        else { return song.name + by }
+        return "\(song.name)\(by) (\(length))"
+    }
+
+    /// Whether `one` and `other` are by the same artist, whatever the
+    /// case; false where either is by no one.
+    private static func byTheSameArtist(_ one: Song, as other: Song) -> Bool {
+        guard let artist = one.artist, let otherArtist = other.artist else { return false }
+        return artist.localizedCaseInsensitiveCompare(otherArtist) == .orderedSame
+    }
+
+    /// How long `song` lasts as the review says it, "4:18"; nil where
+    /// unknown.
+    private static func length(of song: Song) -> String? {
+        song.lengthSeconds.map {
+            Duration.seconds($0.rounded(.down)).formatted(.time(pattern: .minuteSecond))
+        }
+    }
+
+    /// `song` with whatever the report knows of it, by its identity, from
+    /// any of `known`: who it's by and how long it lasts.
+    private static func fullest(_ song: Song, among known: [Song]) -> Song {
+        let same = known.filter { $0.id == song.id }
+        return Song(
+            id: song.id, name: song.name,
+            artist: song.artist ?? same.lazy.compactMap(\.artist).first,
+            lengthSeconds: song.lengthSeconds ?? same.lazy.compactMap(\.lengthSeconds).first)
     }
 
     /// Every song the report or its reply names: practiced, at a status,
@@ -144,6 +206,37 @@ extension PracticeReport.SuggestedGoal.Target {
         switch self {
         case .tempo(_, _, let part), .cleanStreak(_, _, let part): part
         case .minutes: nil
+        }
+    }
+}
+
+extension PracticeReport {
+    /// The songs a report can name, as the journal keeps them, read at
+    /// once: each one's title, who it's by and how long it lasts, which
+    /// tell two songs of one title apart wherever the review names them
+    /// (``PracticeReport/name(of:)``). A take shared with the report
+    /// names its song through it, as its sessions do.
+    public struct SongLookup: Sendable {
+        private let credits: [SongID: SongCredits]
+
+        /// The songs `journal` holds, ready or in the Trash.
+        @MainActor
+        public init(_ journal: Journal) throws {
+            credits = try journal.songCredits()
+        }
+
+        /// The song `id` as a report names it; one the journal no longer
+        /// holds is called ``SongNames/noneKept``.
+        public subscript(id: SongID) -> Song {
+            guard let song = credits[id] else { return Song(id: id, name: SongNames.noneKept) }
+            return Song(
+                id: id, name: song.title, artist: song.artist,
+                lengthSeconds: song.recordingSeconds)
+        }
+
+        /// What each song is called, for a step's title.
+        var names: SongNames {
+            SongNames(credits.mapValues(\.title))
         }
     }
 }

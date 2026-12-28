@@ -386,9 +386,9 @@ public struct PracticeReport: Codable, Equatable, Sendable {
             historyBeganOn: calendar.startOfDay(for: person.createdAt))
         report.timeZone = calendar.timeZone.identifier
         report.cleanInARow = cleanInARow
-        let names = SongNames(try journal.songTitles())
-        let artists = try journal.songArtists()
-        let song = { (id: SongID) in Song(id: id, name: names[id], artist: artists[id]) }
+        let songsKept = try SongLookup(journal)
+        let names = songsKept.names
+        let song = { (id: SongID) in songsKept[id] }
         let sessions = try journal.sessions(for: person, onDaysIn: interval, calendar: calendar)
         let songs = Set(sessions.compactMap(\.songID))
         let tempos = try journal.songs(withIDs: songs).mapValues(\.tempo)

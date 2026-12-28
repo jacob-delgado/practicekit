@@ -315,17 +315,20 @@ struct ReportDraft {
     /// `person`'s takes of `songs` recorded in `interval`, oldest first,
     /// as `journal` keeps them: their own alone, as no one else's is theirs
     /// to share, and only those whose sound is beside the song to send.
+    /// Each names its song as the report's sessions do, with who it's by
+    /// and how long it lasts, so two of one title are told apart.
     @MainActor
     static func takes(
         of songs: [Song], recordedBy person: Person, in interval: DateInterval,
         from journal: Journal
     ) throws -> [Take] {
         let byID = Dictionary(songs.map { ($0.id, $0) }) { first, _ in first }
+        let songsKept = try PracticeReport.SongLookup(journal)
         return try journal.takes(recordedBy: person, in: interval).compactMap { song, row in
             guard let song = byID[song] else { return nil }
             return (
                 recording: PracticeReport.Recording(
-                    id: row.id, song: .init(id: song.id, name: song.name),
+                    id: row.id, song: songsKept[song.id],
                     recordedAt: row.recordedAt, speed: row.speed, keyShift: row.pitch.keyShift),
                 file: TakeFiles.sound(of: row.id, recordedBy: person.id, in: song.folder)
             )

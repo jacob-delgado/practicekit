@@ -490,9 +490,10 @@ func previewReport(
         report.historyBeganOn = Calendar.current.startOfDay(
             for: Calendar.current.date(byAdding: .day, value: -historyDaysAgo, to: end) ?? end)
         let songs = PreviewLibrary.playableSongs.prefix(takes)
+        let songsKept = try PracticeReport.SongLookup(journal)
         report.recordings = songs.enumerated().map { index, song in
             PracticeReport.Recording(
-                song: .init(id: song.id, name: song.name),
+                song: songsKept[song.id],
                 recordedAt: end.addingTimeInterval(-Double(index + 1) * 86_400),
                 speed: index == 0 ? 0.8 : 1)
         }

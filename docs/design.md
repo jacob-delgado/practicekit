@@ -5007,7 +5007,7 @@ for that range, each with its
 UUID, the person's time zone, which names its days, each session's day,
 the day it began where it began, at its start in that time zone, each
 session's end, which holds the takes recorded while it ran, each
-session's song, by identity, name and artist, and that song's confirmed
+session's song, by identity, name, artist and length, and that song's confirmed
 sections, by identity and name) and
 `recordings/`, each take with the speed and Key it was recorded at. A reply is the same format holding `Comment`
 (on a session, a day, or with neither, all the report's days), `Goal`
@@ -5040,10 +5040,14 @@ anything from this reply you still need." A file naming no one says
 "the person who sent it" or "the person who wrote it". Within a version, a field added since
 a report was made reads as absent.
 
-The review names a song by its title, and by who it's by too where
-another song the report names shares that title ("Basket Case by Green
-Day", "Basket Case by Sam"): in the goal chooser, the progress marks,
-the takes, and a goal's words sent back, which Today shows. Where the
+The review names a song by its title, and where another song the
+report names shares that title, whatever the case, by who it's by too
+("Basket Case by Green Day", "Basket Case by Sam"), and by its length
+where that's another's of the title as well, or it's by no one
+("Wonderwall by Oasis (4:18)", "Basket Case (3:10)"): in each session's
+heading, the tempo lines, the goal chooser, the progress marks, the
+takes, and a goal's words sent back, which Today shows. Songs of one
+title are listed by artist, one by no one first. Where the
 days a report covers start before the person's history began, as for
 someone added after an update started a new one, the review's header
 says "Sam's practice history began on Dec 3, 2026, so the days before

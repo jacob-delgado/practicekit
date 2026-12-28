@@ -76,18 +76,144 @@ struct TwoSongsOfOneTitleTests {
     /// Sam's week of Basket Case by Green Day, at 10:00, the cover by Sam,
     /// at 11:00, and Harbor Road by The Tides, at 12:00, ten minutes each.
     private static func reportWithArtists() throws -> PracticeReport {
-        let journal = try Journal(storage: .inMemory)
+        try reportWithArtists(in: Journal(storage: .inMemory))
+    }
+
+    /// The week ``reportWithArtists()`` reads, kept in `journal`.
+    private static func reportWithArtists(in journal: Journal) throws -> PracticeReport {
         try journal.know(basketCase, titled: "Basket Case", by: "Green Day")
         try journal.know(cover, titled: "Basket Case", by: "Sam")
         try journal.know(harborRoad, titled: "Harbor Road", by: "The Tides")
+        return try week(of: [basketCase, cover, harborRoad], in: journal)
+    }
+
+    /// Sam's week of `songs`, known to `journal`, an hour apart from
+    /// 10:00, ten minutes each, each held at 80 BPM of 100.
+    private static func week(of songs: [SongID], in journal: Journal) throws -> PracticeReport {
         let sam = try journal.addPerson(named: "Sam", role: .student)
-        for (offset, song) in [basketCase, cover, harborRoad].enumerated() {
+        for (offset, song) in songs.enumerated() {
             let start = monday + Double(offset) * 3_600
             let session = try journal.startSession(
                 for: sam, song: song, steps: [(.song, 10)], at: start)
             try journal.finish(session, at: start + 600, pausedSeconds: 0)
         }
-        return try PracticeReport.make(from: journal, for: sam, in: week)
+        var report = try PracticeReport.make(from: journal, for: sam, in: week)
+        for index in report.sessions.indices {
+            report.sessions[index].heldBPM = 80
+            report.sessions[index].fullSpeedBPM = 100
+        }
+        return report
+    }
+
+    /// What the review calls each song the report practiced, by its
+    /// identity.
+    private static func names(in report: PracticeReport) -> [SongID: String] {
+        Dictionary(
+            uniqueKeysWithValues: report.songsPracticed.map { ($0.id, report.name(of: $0)) })
+    }
+
+    /// A take shared with the report names its song as the report does:
+    /// built as the app builds it, from the journal's songs, and named
+    /// by its identity among the songs the report names.
+    @Test func aTakeOfOneIsNamedWithItsArtist() throws {
+        // Arrange
+        let journal = try Journal(storage: .inMemory)
+        var report = try Self.reportWithArtists(in: journal)
+        let songs = try PracticeReport.SongLookup(journal)
+
+        // Act
+        report.recordings = [
+            PracticeReport.Recording(song: songs[cover], recordedAt: Self.monday, speed: 1)
+        ]
+
+        // Assert
+        #expect(
+            songs[cover]
+                == PracticeReport.Song(
+                    id: cover, name: "Basket Case", artist: "Sam", lengthSeconds: 180))
+        #expect(report.recordings.map { report.name(of: $0.song) } == ["Basket Case by Sam"])
+        #expect(report.name(of: .init(id: cover, name: "Basket Case")) == "Basket Case by Sam")
+    }
+
+    @Test func eachSessionsHeadingNamesItsSongApart() throws {
+        // Arrange
+        let report = try Self.reportWithArtists()
+
+        // Act
+        let headings = report.sessions.map(report.heading(of:))
+
+        // Assert
+        #expect(headings[0].contains(", Basket Case by Green Day (full speed 100 BPM)"))
+        #expect(headings[1].contains(", Basket Case by Sam (full speed 100 BPM)"))
+        #expect(headings[2].contains(", Harbor Road (full speed 100 BPM)"))
+    }
+
+    @Test func eachTempoLineNamesItsSongApart() throws {
+        // Arrange
+        let report = try Self.reportWithArtists()
+
+        // Act
+        let lines = report.tempoTrends().map(\.line)
+
+        // Assert
+        #expect(lines.count == 3)
+        #expect(lines[0].hasPrefix("Basket Case by Green Day (full speed 100 BPM): 80 BPM on "))
+        #expect(lines[1].hasPrefix("Basket Case by Sam (full speed 100 BPM): 80 BPM on "))
+        #expect(lines[2].hasPrefix("Harbor Road (full speed 100 BPM): 80 BPM on "))
+    }
+
+    /// One artist's two recordings of a title, the second written in
+    /// capitals, as tags can be: the same title, told apart by length.
+    @Test func oneArtistsTwoOfATitleAreToldApartByLength() throws {
+        // Arrange
+        let (studio, live) = (SongID(), SongID())
+        let journal = try Journal(storage: .inMemory)
+        try journal.know(studio, titled: "Wonderwall", by: "Oasis", lasting: 258)
+        try journal.know(live, titled: "WONDERWALL", by: "oasis", lasting: 302.4)
+
+        // Act
+        let report = try Self.week(of: [studio, live], in: journal)
+
+        // Assert
+        #expect(
+            Self.names(in: report) == [
+                studio: "Wonderwall by Oasis (4:18)", live: "WONDERWALL by oasis (5:02)",
+            ])
+    }
+
+    /// A song whose tags name no one is told from its namesake by its
+    /// length, the other by its artist.
+    @Test func oneByNoOneIsToldApartByLength() throws {
+        // Arrange
+        let journal = try Journal(storage: .inMemory)
+        try journal.know(basketCase, titled: "Basket Case", by: "Green Day")
+        try journal.know(cover, titled: "Basket Case", lasting: 190)
+
+        // Act
+        let report = try Self.week(of: [basketCase, cover], in: journal)
+
+        // Assert
+        #expect(
+            Self.names(in: report) == [
+                basketCase: "Basket Case by Green Day", cover: "Basket Case (3:10)",
+            ])
+    }
+
+    /// Songs of one title are listed by artist, one by no one first,
+    /// then by identity, so the list reads the same each time.
+    @Test func songsOfOneTitleAreListedByArtist() throws {
+        // Arrange
+        let original = SongID()
+        let journal = try Journal(storage: .inMemory)
+        try journal.know(cover, titled: "Basket Case", by: "Sam")
+        try journal.know(original, titled: "Basket Case", by: "Green Day")
+        try journal.know(basketCase, titled: "basket case")
+
+        // Act
+        let report = try Self.week(of: [cover, original, basketCase], in: journal)
+
+        // Assert
+        #expect(report.songsPracticed.map(\.id) == [basketCase, original, cover])
     }
 
     @Test func eachIsNamedWithItsArtistWhereAnotherSharesItsTitle() throws {

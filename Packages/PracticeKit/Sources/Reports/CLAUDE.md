@@ -14,8 +14,10 @@ file (`PracticeReport.OtherVersion`): one newer than this, of any kind,
 before the rest is decoded; and one older than version 3, of either
 kind, which names its songs by title alone, which two songs can share.
 Since version 3 a report and its reply name each song by its
-`SongID`, its name and its artist (`PracticeReport.Song`; the review
-tells two of one title apart by artist, `name(of:)`), and a reply's
+`SongID`, its name, its artist and its length (`PracticeReport.Song`,
+read from the journal at once by `SongLookup`, as a shared take's is
+too; the review tells two of one title apart by artist, then length,
+`name(of:)`), and a reply's
 goal or mark is on that song only while the library has it
 (`takeIn(to:songs:at:)`). A version 3 report carries the day the
 person's history began (`historyBeganOn`), required. Each refusal says what to do next
