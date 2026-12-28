@@ -43,11 +43,11 @@ extension XCUIApplication {
     ///   before. Decided by where the element sits, never by its words.
     /// - Contrast on a text whose frame's top is off a whole point down
     ///   the screen, where the audit misjudges it, when the window's
-    ///   picture draws it at 4.5:1 or more (``WindowPicture``, which says
-    ///   what was found). A text drawn too faint there is still a failure;
-    ///   on a whole point, the audit's verdict stands. A scrolled page and
-    ///   the layout above it place a text, so no view keeps every text on
-    ///   whole points.
+    ///   picture draws it at 4.5:1 or more (`AuditFilter.misjudges(_:)`
+    ///   says what was found). A text drawn too faint there is still a
+    ///   failure; on a whole point, the audit's verdict stands. A scrolled
+    ///   page and the layout above it place a text, so no view keeps every
+    ///   text on whole points.
     /// - Anything behind a sheet: while a sheet is up, macOS dims the window
     ///   behind it and VoiceOver cannot reach it until the sheet closes, so
     ///   only the sheet is audited.
@@ -122,7 +122,7 @@ extension XCUIApplication {
 
     /// The issues ``auditAccessibility()`` ignores, as its documentation
     /// lists them.
-    private struct AuditFilter {
+    struct AuditFilter {
         /// An element of a window as read, and whether a sheet or a chart
         /// holds it.
         private struct Read {
@@ -306,14 +306,43 @@ extension XCUIApplication {
             ) { _ in }
         }
 
-        /// Whether `element` is a text off a whole point, whose contrast the
-        /// audit misjudges, that the window's picture draws readably.
-        @MainActor
-        private func isMisjudgedText(_ element: any XCUIElementSnapshot) -> Bool {
-            guard element.elementType == .staticText, WindowPicture.misjudges(element.frame) else {
+        /// The contrast WCAG asks of body text, asked of every text the
+        /// audit misjudges.
+        static let readable = 4.5
+
+        /// Whether the audit misjudges a text framed `frame`: its top off a
+        /// whole point down the screen.
+        ///
+        /// The audit fails such a text, and passes it on a whole point,
+        /// though its pixels are the same: the Journal calendar's caption
+        /// in some forty placings (2026-12-26), and a step's countdown, at
+        /// body size, in eighteen audits (2026-12-27): at 332.5 and 333.5
+        /// it failed every time, at 333.0 it passed every time, its glyphs
+        /// #DFDFDF on #2B2C2E, 10.5:1, a pixel lower each time. Where its
+        /// frame stood across the screen made no difference.
+        static func misjudges(_ frame: CGRect) -> Bool {
+            frame.minY != frame.minY.rounded()
+        }
+
+        /// Whether a text framed `frame` is one the audit misjudges that
+        /// `picture`, the window's, draws at 4.5:1 or more. No for a text
+        /// on a whole point, or one the picture can't measure: the audit's
+        /// verdict stands. The picture is read only for a misjudged text.
+        static func isMisjudgedText(
+            framed frame: CGRect, in picture: () -> WindowPicture?
+        ) -> Bool {
+            guard misjudges(frame), let contrast = picture()?.contrast(of: frame) else {
                 return false
             }
-            return picture()?.readsWell(element.frame) == true
+            return contrast >= readable
+        }
+
+        /// Whether `element` is a text the audit misjudges that the window's
+        /// picture draws readably.
+        @MainActor
+        private func isMisjudgedText(_ element: any XCUIElementSnapshot) -> Bool {
+            element.elementType == .staticText
+                && Self.isMisjudgedText(framed: element.frame, in: picture)
         }
 
         /// The chart marks, unlabeled layout groups, slider thumbs and
