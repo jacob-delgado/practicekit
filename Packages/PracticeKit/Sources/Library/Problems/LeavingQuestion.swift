@@ -5,9 +5,9 @@ import Foundation
 /// whose notice starts afresh. Both ask in two phases (``Phase``): first
 /// as things are, then, once leaving has ended what it ends (a session
 /// under way, a take being recorded), again should that have lost more.
-/// What can be lost: saves that failed, a take still being saved,
-/// replies this Mac couldn't keep, songs still importing or waiting to,
-/// and an export making mixes.
+/// What can be lost: saves that failed, a take still being saved, takes
+/// whose rows wait for the journal, replies this Mac couldn't keep, songs
+/// still importing or waiting to, and an export making mixes.
 public struct LeavingQuestion: Equatable, Sendable {
     /// Quitting, or choosing another library.
     public typealias Leaving = LibraryProblems.Leaving
@@ -26,6 +26,9 @@ public struct LeavingQuestion: Equatable, Sendable {
     /// by its save's ID (``TakeSaves``), which one that then fails keeps
     /// (``LibraryProblems/say(_:as:failedWith:retry:)``).
     public var takesSaving: Set<UUID>
+    /// The takes whose rows wait for the journal to open again, by take
+    /// ID: quitting loses their rows.
+    public var takesWaiting: Set<UUID>
     /// What each review window would lose of its reply, which this Mac
     /// couldn't keep and Try Again may, known by the report it answers.
     public var replies: [Lost]
@@ -48,7 +51,8 @@ public struct LeavingQuestion: Equatable, Sendable {
     /// ending what is `goingOn`, in `phase`.
     public init(
         _ leaving: Leaving, notSaved: Lost? = nil, keptUntilLeft: Lost? = nil,
-        takesSaving: Set<UUID> = [], replies: [Lost] = [], songsImporting: [String] = [],
+        takesSaving: Set<UUID> = [], takesWaiting: Set<UUID> = [], replies: [Lost] = [],
+        songsImporting: [String] = [],
         songsWaiting: [String] = [], export: Export? = nil, goingOn: [String] = [],
         everythingElseIsSaved: Bool, phase: Phase = .beforeEnding
     ) {
@@ -57,6 +61,7 @@ public struct LeavingQuestion: Equatable, Sendable {
         self.notSaved = notSaved
         self.keptUntilLeft = keptUntilLeft
         self.takesSaving = takesSaving
+        self.takesWaiting = takesWaiting
         self.replies = replies
         self.songsImporting = songsImporting
         self.songsWaiting = songsWaiting
@@ -142,8 +147,9 @@ public struct LeavingQuestion: Equatable, Sendable {
     /// One thing leaving would lose, known whatever it is said as.
     private enum Known: Hashable {
         /// A save that failed, a change kept until its song is left, a
-        /// reply (``Lost/ids``), or a take still being saved, by its save's
-        /// ID, which it keeps should the save fail.
+        /// reply (``Lost/ids``), a take still being saved, by its save's
+        /// ID, which it keeps should the save fail, or a take whose row
+        /// waits, by its own.
         case lost(UUID)
         /// A song still to import, importing or waiting to.
         case toImport(String)
@@ -153,7 +159,7 @@ public struct LeavingQuestion: Equatable, Sendable {
     /// Each thing leaving would lose, whatever it is said as.
     private var known: Set<Known> {
         let lost = [notSaved, keptUntilLeft].compactMap(\.self) + repliesLost
-        var known = Set((lost.flatMap(\.ids) + takesSaving).map(Known.lost))
+        var known = Set((lost.flatMap(\.ids) + takesSaving + takesWaitingLost).map(Known.lost))
         known.formUnion((songsImporting + songsWaiting).map(Known.toImport))
         if exportCutShort { known.insert(.export) }
         return known
@@ -234,6 +240,11 @@ public struct LeavingQuestion: Equatable, Sendable {
     /// another library leaves them open, with their replies.
     private var repliesLost: [Lost] { leaving == .quitting ? replies : [] }
 
+    /// The takes whose rows quitting loses: choosing another library
+    /// leaves them waiting, as the app keeps them, for the journal opened
+    /// next.
+    private var takesWaitingLost: Set<UUID> { leaving == .quitting ? takesWaiting : [] }
+
     /// One thing leaving would lose: its title, said when it comes first,
     /// what follows that, the whole of it, said after another's title, and
     /// what staying does about it, when it comes first.
@@ -270,6 +281,7 @@ public struct LeavingQuestion: Equatable, Sendable {
             let (title, lost) = (takesSavingTitle, leaving.takesLost(takesSaving.count))
             losses.append(Loss(title: title, followingTitle: lost, inFull: "\(title). \(lost)"))
         }
+        if !takesWaitingLost.isEmpty { losses.append(takesUnlisted) }
         if !repliesLost.isEmpty {
             let title =
                 repliesLost.count == 1
@@ -292,6 +304,25 @@ public struct LeavingQuestion: Equatable, Sendable {
             !takesSaving.isSubset(of: accepted.takesSaving)
         else { return "A take is still being saved" }
         return "Another take is still being saved"
+    }
+
+    /// The takes whose rows wait for the journal, which leaving loses,
+    /// their recordings kept in their songs' folders, unlisted: only the
+    /// practice history opened again lists them.
+    private var takesUnlisted: Loss {
+        let one = takesWaitingLost.count == 1
+        let title =
+            one
+            ? "A take isn't in your practice history yet"
+            : "\(takesWaitingLost.count) takes aren't in your practice history yet"
+        let kept =
+            one
+            ? "its recording stays in its song's folder but isn't listed"
+            : "their recordings stay in their songs' folders but aren't listed"
+        let lost =
+            "\(leaving.ifNow), \(kept). Cancel, then click Try Again where PracticeKit says it "
+            + "can't save, to list \(one ? "it" : "them")."
+        return Loss(title: title, followingTitle: lost, inFull: "\(title). \(lost)")
     }
 
     /// The work going on that leaving would stop: songs importing, songs

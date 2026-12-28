@@ -1,5 +1,6 @@
 import AppKit
 import AudioEngine
+import Journal
 import Library
 import Pipeline
 import Reports
@@ -27,12 +28,21 @@ final class QuitSaves {
     /// The takes quitting ended, each saved off the main actor, then its
     /// failure said on it: awaited once every take is saved.
     @ObservationIgnored private var takesEnded: [Task<Void, Never>] = []
+    /// Where take rows wait while the journal is closed, which quitting
+    /// loses: the journal host's.
+    @ObservationIgnored private weak var takeRows: TakeRows?
 
     private struct Weak<Part: AnyObject> {
         weak var part: Part?
     }
 
     private init() {}
+
+    /// The rows of takes waiting in `takeRows` for the journal are asked
+    /// about at Quit.
+    func join(_ takeRows: TakeRows) {
+        self.takeRows = takeRows
+    }
 
     /// `window` takes part in Quit while it is open.
     func join(_ window: WindowModels) {
@@ -183,6 +193,7 @@ final class QuitSaves {
             notSaved: problems.lost(by: leaving),
             keptUntilLeft: problems.keptUntilLeft(by: leaving),
             takesSaving: takesSaving,
+            takesWaiting: Set(takeRows?.waiting.map(\.facts.id) ?? []),
             replies: open.compactMap(\.lostAtQuitByReply),
             songsImporting: songs.importing,
             songsWaiting: songs.waiting,
