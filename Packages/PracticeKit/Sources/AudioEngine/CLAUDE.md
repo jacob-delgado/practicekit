@@ -322,17 +322,16 @@ thread, and throw only what it throws. Never the deprecated ones.
 
 Each failure but the reference tone's is said where the person next
 meets it, in words the app already has, with what to do; the
-metronome's can't be tried again until the app opens again (#578). A
-new player declares a `Failure` with the case its caller acts on
-(`noOutput`, `noInput`) and maps every engine error to it, as
-`BackingPlayer` does, the package's rule. `PracticePlayer` and
-`MetronomePlayer` pass the engine's error through today, which breaks
-it (#583). `RigChain.connect` passes it to `RigPlayer`, which maps it.
+metronome's can't be tried again until the app opens again (#578).
+Every player declares a `Failure` with the case its caller acts on
+(`noOutput`, `noInput`) and maps every engine error to it, the
+package's rule. `RigChain.connect` passes it to `RigPlayer`, which maps
+it.
 
 | Who | What can fail | Throws | Said by, as |
 | --- | --- | --- | --- |
-| `PracticePlayer` | connecting the song, starting | the engine's error, from its initializer | `PlayerModel.LoadFailure.soundUnavailable`: the song can't reach the speakers, with Try Again and Open Sound Settings |
-| `MetronomePlayer` | connecting the click, starting | the engine's error, from its initializer | `MetronomeModel.problem`: the metronome can't reach the speakers. Made once for the app, it has no Try Again (#578) |
+| `PracticePlayer` | connecting the song, starting | `Failure.noOutput`, from its initializer | `PlayerModel.LoadFailure.soundUnavailable`: the song can't reach the speakers, with Try Again and Open Sound Settings |
+| `MetronomePlayer` | connecting the click, starting | `Failure.noOutput`, from its initializer | `MetronomeModel.problem`: the metronome can't reach the speakers. Made once for the app, it has no Try Again (#578) |
 | `BackingPlayer` | connecting, starting, playing | `Failure.noOutput`, from `loop`, playing nothing | `PlayAlongModel.problem` (`PlayAlongState.couldNotStart`) and `ScaleListener.problem`: can't reach the speakers |
 | `TakeRecorder` | connecting the input, starting again | `RecordingFailure.noInput`, from `PracticePlayer.startRecording` | `PlayerModel.recordingProblem`: no input is connected. A refused connection is taken out and the song plays on; an engine that won't start again leaves the song unheard |
 | `LiveInput` | tapping the input, starting | `Failure.noInput`, from `start` | `TunerInput`, as `TunerListening.couldNotListen(.noInput)`: no input is connected |
