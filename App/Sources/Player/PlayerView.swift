@@ -33,49 +33,27 @@ struct PlayerView: View {
     /// beside more of its own; nil where the player keeps it.
     private let ownersMixer: Binding<Bool>?
 
-    /// The player for `song`, from its separated tracks, `stems`, set up as
-    /// `person`, the person practicing, keeps it, its takes those of
-    /// `practicing`, the same person, among `people`, the people now.
-    /// Outside a session,
-    /// playing it is recorded as just playing and `practice` (when given)
-    /// plans a session with it; in a session it is practice, recorded by
-    /// the session, and a step on one part, `part`, loops it once the song
-    /// is ready, as every part's loop is set (``PlayerModel/loop(_:)``).
-    /// Its mixer shows as `mixerShown` says, where its owner lays it out
-    /// beside more (a session, whose window puts its sidebar away for
-    /// it), else as it keeps it itself.
+    /// The player for `model`'s song, made once for as long as it shows
+    /// (``SongPlayer``); a model already loaded (a preview's sample) is
+    /// shown as it is. It takes `librarySong` as the library reads it
+    /// again, when given. Outside a session, playing it is recorded as
+    /// just playing and `practice` (when given) plans a session with it;
+    /// in a session it is practice, recorded by the session, and a step on
+    /// one part, `part`, loops it once the song is ready, as every part's
+    /// loop is set (``PlayerModel/loop(_:)``). Its mixer shows as
+    /// `mixerShown` says, where its owner lays it out beside more (a
+    /// session, whose window puts its sidebar away for it), else as it
+    /// keeps it itself.
     init(
-        song: Song, stems: StemFiles, journal: Journal, problems: LibraryProblems,
-        person: Person?, practicing: LibraryProblems.Owner?,
-        people: @escaping @MainActor () -> Set<UUID>, recordsPlaying: Bool = true,
-        guitarOff: Bool = false, part: SongFocus.Part? = nil,
-        mixerShown: Binding<Bool>? = nil,
-        importAgain: ((_ songName: String) -> Void)? = nil,
-        loaded: ((PlayerModel.Phase) -> Void)? = nil,
-        closing: ((PlayerModel) -> Void)? = nil,
-        learn: ((ModalScale) -> Void)? = nil, practice: (() -> Void)? = nil
-    ) {
-        self.init(
-            model: PlayerModel(
-                song: song, stems: stems, journal: journal, problems: problems,
-                person: person, practicing: practicing, people: people),
-            recordsPlaying: recordsPlaying,
-            guitarOff: guitarOff, part: part, mixerShown: mixerShown, importAgain: importAgain,
-            loaded: loaded, closing: closing, learn: learn, practice: practice)
-        librarySong = song
-    }
-
-    /// The player for `model`'s song, as above. A model already loaded (a
-    /// preview's sample) is shown as it is.
-    init(
-        model: PlayerModel, recordsPlaying: Bool = true, guitarOff: Bool = false,
-        part: SongFocus.Part? = nil, mixerShown: Binding<Bool>? = nil,
+        model: PlayerModel, librarySong: Song? = nil, recordsPlaying: Bool = true,
+        guitarOff: Bool = false, part: SongFocus.Part? = nil, mixerShown: Binding<Bool>? = nil,
         importAgain: ((_ songName: String) -> Void)? = nil,
         loaded: ((PlayerModel.Phase) -> Void)? = nil,
         closing: ((PlayerModel) -> Void)? = nil,
         learn: ((ModalScale) -> Void)? = nil, practice: (() -> Void)? = nil
     ) {
         _model = State(initialValue: model)
+        self.librarySong = librarySong
         ownersMixer = mixerShown
         self.loaded = loaded
         self.closing = closing
@@ -107,7 +85,7 @@ struct PlayerView: View {
     private let loopedPart: SongFocus.Part?
     /// The song as the library last read it, which the player takes when it
     /// changes: its tempo corrected in another window, say.
-    private var librarySong: Song?
+    private let librarySong: Song?
 
     var body: some View {
         content
