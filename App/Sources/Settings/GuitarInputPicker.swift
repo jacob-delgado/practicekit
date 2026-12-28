@@ -5,15 +5,15 @@ import SwiftUI
 /// shown too where the guitar is heard (the Tuner, Play's amp), so a
 /// tuner that hears nothing shows the input it listens to beside it.
 /// Offered only for a sound input with more than one, as the app's
-/// ``ChosenInput`` reads it, again as an interface is plugged in; a view
+/// ``MacInput`` reads it, again as an interface is plugged in; a view
 /// without one, a preview's, offers none.
 struct GuitarInputPicker: View {
-    @Environment(ChosenInput.self) private var chosenInput: ChosenInput?
+    @Environment(MacInput.self) private var macInput: MacInput?
     @AppStorage(AppSettings.guitarInput, store: AppSettings.store) private var guitarInput =
         InputChannel.first
 
     var body: some View {
-        if chosenInput?.offersAChoice == true {
+        if macInput?.offersAChoice == true {
             // Segments, as in Settings: a pop-up fails the audit
             // (App/CLAUDE.md, *Accessibility is enforced*).
             Picker("Guitar input", selection: $guitarInput) { GuitarInputChoices() }
@@ -31,19 +31,19 @@ extension GuitarInputPicker {
     static let help = "Your guitar's input, or Stereo Pedal for a stereo pedal or modeler in both"
 }
 
-extension ChosenInput {
+extension MacInput {
     /// The app's: the Mac's input, but under UI test the two inputs of an
     /// interface when the test asks for one.
-    static func forApp() -> ChosenInput {
+    static func forApp() -> MacInput {
         #if DEBUG
             if UITestLibrary.inputHasTwo { return .aTwoInputInterface }
         #endif
-        return ChosenInput()
+        return MacInput()
     }
 
     /// A two-input interface, for a preview or a UI test.
-    static var aTwoInputInterface: ChosenInput {
-        ChosenInput(fixed: .init(name: "USB Audio Interface", inputCount: 2))
+    static var aTwoInputInterface: MacInput {
+        MacInput(fixed: .init(name: "USB Audio Interface", inputCount: 2))
     }
 
     /// Whether the input has more than one to choose from.
@@ -75,7 +75,7 @@ struct GuitarInputChoices: View {
         }
         // One input: nothing to choose, nothing shown.
         GuitarInputPicker()
-            .environment(ChosenInput(fixed: .init(name: "Microphone", inputCount: 1)))
+            .environment(MacInput(fixed: .init(name: "Microphone", inputCount: 1)))
     }
-    .environment(ChosenInput.aTwoInputInterface)
+    .environment(MacInput.aTwoInputInterface)
 }

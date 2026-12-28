@@ -287,7 +287,7 @@ private struct PedalsSheet: View {
 /// done, its sound input `input`'s, or with none, none.
 @MainActor
 private func playPreview(
-    width: CGFloat = 960, state: PlayModel.State = .stopped, input: ChosenInput? = nil,
+    width: CGFloat = 960, state: PlayModel.State = .stopped, input: MacInput? = nil,
     setUp: (PlayModel) -> Void = { _ in }
 ) -> some View {
     let library = PreviewLibrary.practiced()

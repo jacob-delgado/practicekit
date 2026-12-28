@@ -5,18 +5,18 @@ import Testing
 /// once as a screen appeared, an interface plugged in with the Tuner open
 /// offered no choice of its inputs until the Tuner was opened again.
 @MainActor
-struct ChosenInputTests {
+struct MacInputTests {
     /// What the Mac's chosen input reads as, changed by the test as a
     /// person plugs in an interface, and the change Core Audio would tell.
     private final class Mac {
-        var reading = ChosenInput.Reading(name: "MacBook Pro Microphone", inputCount: 1)
+        var reading = MacInput.Reading(name: "MacBook Pro Microphone", inputCount: 1)
         var tell: (@MainActor @Sendable () -> Void)?
     }
 
     @Test func anInterfacePluggedInIsReadAsTheMacsInputChanges() throws {
         // Arrange: the Mac's microphone, read as the app opens
         let mac = Mac()
-        let input = ChosenInput(
+        let input = MacInput(
             read: { mac.reading },
             watch: { changed in
                 mac.tell = changed
@@ -38,7 +38,7 @@ struct ChosenInputTests {
         struct Refused: Error {}
 
         // Act
-        let input = ChosenInput(
+        let input = MacInput(
             read: { .init(name: "USB Audio Interface", inputCount: 2) },
             watch: { _ in throw Refused() })
 

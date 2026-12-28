@@ -1,13 +1,15 @@
 import Observation
 
-/// The sound input chosen in System Settings, as the screens beside the
-/// guitar show it: its name and how many inputs it has, read as the app
-/// opens and again each time the Mac's default input changes, as an
-/// audio interface is plugged in or out. One app-wide, so a Tuner or
-/// Play already open offers an interface's inputs as it is plugged in.
+/// The input the Mac uses, chosen in System Settings, as the screens
+/// beside the guitar show it: its name and how many inputs it has, read
+/// as the app opens and again each time the Mac's default input changes,
+/// as an audio interface is plugged in or out. Which of its inputs the
+/// guitar is in is the app's own choice, an ``InputChannel``. One
+/// app-wide, so a Tuner or Play already open offers an interface's inputs
+/// as it is plugged in.
 @MainActor
 @Observable
-public final class ChosenInput {
+public final class MacInput {
     /// What a reading of the chosen input found.
     public struct Reading: Equatable, Sendable {
         /// Its name ("Scarlett 2i2 USB", "MacBook Pro Microphone"); nil
