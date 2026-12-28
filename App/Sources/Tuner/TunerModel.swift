@@ -125,13 +125,16 @@ final class TunerModel {
     }
 
     /// A screen showing the tuner closed: listening stops with the last,
-    /// so the Tuner window keeps hearing as a Tune step ends.
+    /// so the Tuner window keeps hearing as a Tune step ends. With the
+    /// last, it waits out nothing: no block comes to end the waiting, and
+    /// one reopening later would say it until its first block.
     func close() {
         do {
             try input.close()
         } catch {
             Mistake.report("A tuner screen closed with none open: \(error)")
         }
+        if case .closed = listening, waitsOutItsReference != nil { waitsOutItsReference = nil }
     }
 
     /// The person clicked `string`: its note plays, and it alone is
