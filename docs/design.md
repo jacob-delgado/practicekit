@@ -1628,7 +1628,10 @@ through once more.", "Once more: clean. Go on with Next Step (⌘→).");
 a scale's run from memory by how it went, as the step shows
 it ("Clean from memory: A minor pentatonic (box 1) stays passed.", or
 the day it comes back), or, when it couldn't be saved, "That could not
-be saved. Try again.", never a mark that wasn't kept. What the mark brings comes in the same
+be saved. Try again.", never a mark that wasn't kept, and where it
+leads into free play, the coach's free-play line after it, as Clean
+and Miss go ("… No runs to mark. When the minute is up, go on with
+Next Step (⌘→)."). What the mark brings comes in the same
 announcement, as two in a row cut each other off, as the coach shows
 it: a cold run's day counted, or a missed one's "That's normal for a
 cold run: it shows what to work on today." with what the miss does to
