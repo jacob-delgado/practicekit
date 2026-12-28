@@ -16,6 +16,12 @@ extension LibraryProblems {
         /// The drive to free space on, as the advice asks; nil when it
         /// doesn't.
         var spaceToFree: LibraryLocation.Disk? { get }
+        /// What to do, then Try Again, for the work attempted as
+        /// `problem`, as leaving says it.
+        func whatToDo(for problem: Problem) -> String
+        /// What the work threw that this stands for, when it stands for
+        /// one: read for how it failed in the journal.
+        var underlyingError: (any Error)? { get }
     }
 
     /// Work that saved one thing but couldn't do what goes with it, nor
@@ -39,6 +45,40 @@ extension LibraryProblems {
         }
 
         func advice(for problem: Problem) -> String { problem.advice(after: .other) }
+
+        var urls: [URL] { [] }
+    }
+
+    /// A change to a person's setup of a song that couldn't be saved, as
+    /// what was saved before couldn't be read, and saving would have
+    /// erased it: thrown by the save, which reads what was saved first.
+    /// Kept for Try Again, which reads it again and saves the change over
+    /// it, and asked about by Quit.
+    public struct NotReadToChange: WordedFailure {
+        /// What was changed: "Harbor Road's speed".
+        public let changed: String
+        /// What the read threw, which says whether the journal closed.
+        public let underlyingError: (any Error)?
+
+        /// A change to `changed` couldn't be saved over what couldn't be
+        /// read, as the read threw `readError`.
+        public init(changed: String, readError: any Error) {
+            self.changed = changed
+            self.underlyingError = readError
+        }
+
+        func sentence(again: Bool) -> String? {
+            "\(again ? "Still couldn't" : "Couldn't") save your change to \(changed): what was "
+                + "saved before couldn't be read, and saving would have erased it."
+        }
+
+        func advice(for problem: Problem) -> String {
+            "\(whatToDo(for: problem)) \(Problem.keptMeanwhile)"
+        }
+
+        func whatToDo(for problem: Problem) -> String {
+            "Click Try Again to read it again and save your change."
+        }
 
         var urls: [URL] { [] }
     }
@@ -184,4 +224,10 @@ extension LibraryProblems {
 
 extension LibraryProblems.WordedFailure {
     var spaceToFree: LibraryLocation.Disk? { nil }
+
+    var underlyingError: (any Error)? { nil }
+
+    func whatToDo(for problem: LibraryProblems.Problem) -> String {
+        LibraryProblems.Problem.whatToDo(after: .other)
+    }
 }

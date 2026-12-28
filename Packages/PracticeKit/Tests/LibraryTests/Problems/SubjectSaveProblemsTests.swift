@@ -61,6 +61,54 @@ struct SubjectSaveProblemsTests {
         #expect(problems.message == nil)
     }
 
+    /// A change made while the setup couldn't be read is said at once,
+    /// kept for Try Again, which reads it again and saves the change, and
+    /// asked about by Quit.
+    @Test func aChangeMadeWhileTheSetupWasntReadIsSaidAndAskedAboutAtQuit() {
+        // Arrange
+        let problems = LibraryProblems()
+
+        // Act: Slower moved, and what was saved before still can't be read
+        problems.attempt(Self.speed) {
+            throw LibraryProblems.NotReadToChange(changed: "Song A's speed", readError: DiskFull())
+        }
+
+        // Assert
+        #expect(
+            problems.message
+                == "Couldn't save your change to Song A's speed: what was saved before couldn't "
+                + "be read, and saving would have erased it. Click Try Again to read it again "
+                + "and save your change. Until then, PracticeKit keeps what wasn't saved while "
+                + "it's open.")
+        #expect(problems.wouldLoseSaves)
+        #expect(
+            problems.lost(by: .quitting)?.said
+                == "Couldn't save your change to Song A's speed: what was saved before couldn't "
+                + "be read, and saving would have erased it. If you quit now, Song A opens next "
+                + "time as it was before this change. Click Try Again to read it again and save "
+                + "your change.")
+    }
+
+    /// The read failed as the journal closed: the change goes with what
+    /// the journal's notice says it lost, as its work holds the journal
+    /// that closed.
+    @Test func aChangeNotSavedOverAReadOfAClosedJournalIsntKept() {
+        // Arrange
+        struct JournalClosed: Error {}
+        let problems = LibraryProblems(journalFailure: { $0 is JournalClosed ? .other : nil })
+        problems.journalClosed()
+
+        // Act
+        problems.attempt(Self.speed) {
+            throw LibraryProblems.NotReadToChange(
+                changed: "Song A's speed", readError: JournalClosed())
+        }
+
+        // Assert
+        #expect(problems.message == nil)
+        #expect(!problems.wouldLoseSaves)
+    }
+
     private static let session = UUID()
 
     @Test func twoValuesOfOneRecordThatFailAreBothSaidAndEachRedone() {

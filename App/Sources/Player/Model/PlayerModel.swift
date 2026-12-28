@@ -339,9 +339,9 @@ final class PlayerModel {
     /// Whether the setup kept in the journal is being applied: not a
     /// change to save back.
     @ObservationIgnored var isApplyingSavedSettings = false
-    /// The person's setup as the journal last kept it, read or saved: none
-    /// is saved over one unread, and a save that fails names what changed
-    /// since.
+    /// The person's setup as the journal last kept it, read or saved: a
+    /// change is saved over one unread only once it's read, and a save
+    /// that fails names what changed since.
     @ObservationIgnored var keptSetup = KeptSetup.unread
     /// The saved speed while a setlist plays the song at full speed, saved
     /// in its place: a speed changed during the run is for the run.

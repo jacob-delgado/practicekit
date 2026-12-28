@@ -79,8 +79,7 @@ public final class LibraryProblems {
         /// What to do, then Try Again, as leaving says it: a take's names
         /// its folder or drive.
         var whatToDo: String {
-            (worded as? TakeFolderFailure)?.whatToDo(for: problem)
-                ?? Problem.whatToDo(after: cause)
+            worded?.whatToDo(for: problem) ?? Problem.whatToDo(after: cause)
         }
 
         /// The drive to free space on: the one a take filled, or the Mac's
@@ -330,7 +329,7 @@ public final class LibraryProblems {
         // A read for someone not practicing read into screens nobody sees.
         if problem.isRead, let owner = problem.owner, owner != practicing { return }
         if let owner = problem.owner, removedOwners.contains(owner.id) { return }
-        let journalFailure = journalFailure(error)
+        let journalFailure = journalFailure((error as? any WordedFailure)?.underlyingError ?? error)
         // Nothing failed: a read waits for the journal's update, as its
         // page does, and reads again as the page shows once more. Work
         // that saves is said, as nothing redoes it.
