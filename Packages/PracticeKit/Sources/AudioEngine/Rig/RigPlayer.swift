@@ -76,8 +76,10 @@ public final class RigPlayer {
     public func passThrough(_ isOn: Bool) throws {
         passesThrough = isOn
         chain.passThrough(isOn, otherwise: rig)
+        // Off, it touches no input: the next start connects it.
+        guard isRunning else { return }
         let format = engine.inputNode.outputFormat(forBus: 0)
-        guard isRunning, connected?.route != route(at: format) else { return }
+        guard connected?.route != route(at: format) else { return }
         try rewire { try connect(engine.inputNode, at: format) }
     }
 
