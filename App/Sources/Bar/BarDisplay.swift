@@ -244,10 +244,19 @@ private struct Figure: View {
 /// What is behind, the steps done and a song's played part, filled in
 /// the label color; what is to come outlined in it, so the part played
 /// stands out against the display itself; the step on in the accent
-/// color, as the Mac marks a selection. Each part meets the 3:1 a
-/// graphic that carries meaning needs against the display, measured in
-/// renders (light, dark): the fill 7.9:1 and 10.9:1, the outline 3.9:1
-/// and 5.8:1, the step on 5.3:1 and 3.9:1. The quaternary gray the empty
+/// color, as the Mac marks a selection, and taller and outlined in the
+/// label color, so it stands out by its shape whatever the accent.
+///
+/// Each part meets the 3:1 a graphic that carries meaning needs against
+/// the display's own ground, #F3F3F3 light and #292929 dark, measured in
+/// Retina renders of the previews "A session's step" and "The cold run,
+/// then the count" (2026-12-28): the fill and the outline 13.8:1 and
+/// 10.8:1; the step on's fill, the blue accent, 5.3:1 and 4.3:1, and its
+/// outline 17.2:1 and 12.4:1; with the yellow accent ("A session's
+/// step, a yellow accent") its fill 1.4:1, its outline 14.8:1. At 1x a
+/// 1-point line set off half a point drew two rows of pixels at 3.0:1
+/// (an `ImageRenderer` render at scale 1), so there a line is a point
+/// and a half, one row whole at 13.8:1. The quaternary gray the empty
 /// track was drawn in measured 1.8:1, the secondary gray 2.4:1 in the
 /// light, and the step on, at half the accent, about 2:1.
 private struct Strip: View {
@@ -257,6 +266,7 @@ private struct Strip: View {
     }
 
     let segments: [Segment]
+    @Environment(\.displayScale) private var displayScale
 
     var body: some View {
         GeometryReader { geometry in
@@ -264,7 +274,7 @@ private struct Strip: View {
                 ForEach(Array(segments.enumerated()), id: \.offset) { _, segment in
                     switch segment {
                     case .done: Capsule().fill(.primary)
-                    case .current: Capsule().fill(.tint)
+                    case .current: current
                     case .later: toCome
                     case .fraction(let value):
                         ZStack(alignment: .leading) {
@@ -278,9 +288,25 @@ private struct Strip: View {
         }
     }
 
-    private var toCome: some View {
-        Capsule().strokeBorder(.primary, lineWidth: 1)
+    /// The step on, taller than the rest and outlined in the label
+    /// color, so it stands out by its shape, in grayscale too, and its
+    /// edge holds 3:1 whatever the accent: a yellow or graphite accent
+    /// fills it all but as light as the display. Into the lines' spacing,
+    /// so the strip keeps its height.
+    private var current: some View {
+        Capsule().fill(.tint)
+            .overlay(Capsule().strokeBorder(.primary, lineWidth: lineWidth))
+            .padding(.vertical, -2)
     }
+
+    private var toCome: some View {
+        Capsule().strokeBorder(.primary, lineWidth: lineWidth)
+    }
+
+    /// A point's line on a 1x screen falls across two pixels at half
+    /// strength where the bar sets the strip off a whole point; a point
+    /// and a half always covers one pixel whole.
+    private var lineWidth: CGFloat { displayScale > 1 ? 1 : 1.5 }
 }
 
 #Preview("A song open") {
@@ -303,6 +329,17 @@ private struct Strip: View {
         .environment(MetronomeModel(offline: true))
         .frame(width: 400)
         .padding()
+}
+
+#Preview("A session's step, a yellow accent") {
+    let flow = SessionFlow.preview(PreviewLibrary.practiced(), song: PreviewLibrary.typicalSong)
+    return BarDisplay(player: .preview(), session: flow.session)
+        .environment(MetronomeModel(offline: true))
+        .frame(width: 400)
+        .padding()
+        // The Mac's yellow accent, all but as light as the display: the
+        // step on stands out by its shape and outline.
+        .tint(.yellow)
 }
 
 #Preview("The cold run, then the count: the song's, a review's loop") {
