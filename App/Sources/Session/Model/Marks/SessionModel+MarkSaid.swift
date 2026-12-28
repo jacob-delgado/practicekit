@@ -25,13 +25,15 @@ extension SessionModel {
             ]).compactMap(\.self).joined(separator: " ")
     }
 
-    /// What the coach shows after `count`: a pass's meaning and the tempo
-    /// for next time, or the line in the count's place: the run once more
-    /// a review's slip held asks for, or what clean in a row over a loop
-    /// or another section are worth.
+    /// What the coach shows after `count`: a pass's meaning, the tempo
+    /// for next time and what to do with the rest of the step, or the
+    /// line in the count's place: the run once more a review's slip held
+    /// asks for, or what clean in a row over a loop or another section
+    /// are worth.
     private func lineSaid(after count: CoachStage.CountSaid) -> String? {
         switch count {
-        case .passed: ladder.map { "\($0.meaning) \($0.nextTime)" } ?? Rep.passedMeans
+        case .passed:
+            ladder.map { "\($0.meaning) \($0.nextTime) \($0.restOfStep)" } ?? Rep.passedMeans
         case .inTheLineShown: onceMoreAsked ?? heldPassageLine
         case .notCounted, .inARow: nil
         }
