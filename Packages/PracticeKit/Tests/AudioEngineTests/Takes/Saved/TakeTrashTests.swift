@@ -84,6 +84,30 @@ struct TakeTrashTests {
         #expect(try Self.sounds(in: song) == ["\(take.id.uuidString).flac"])
     }
 
+    /// Finder's Put Back returned the recording before Edit › Undo: it is
+    /// back where it was, so it counts as put back, for the take to stay
+    /// listed, never its row taken out over a recording that is there.
+    @Test func aTakeFinderPutBackFirstCountsAsPutBack() throws {
+        // Arrange: deleted, then put back by Finder
+        let (song, bin) = (try Self.folder(), try Self.folder())
+        defer {
+            try? FileManager.default.removeItem(at: song)
+            try? FileManager.default.removeItem(at: bin)
+        }
+        let take = Take(samples: Self.tone, sourceStart: 0, speed: 1)
+        _ = try TakeFiles.save(take, recordedBy: Self.sam, in: song, sampleRate: 44_100)
+        let trashed = try #require(
+            try TakeFiles.trash(take.id, recordedBy: Self.sam, in: song, by: Self.trash(into: bin)))
+        try FileManager.default.moveItem(at: trashed, to: Self.sound(of: take, in: song))
+
+        // Act
+        let cameBack = try TakeFiles.putBack(trashed, as: take.id, recordedBy: Self.sam, in: song)
+
+        // Assert
+        #expect(cameBack)
+        #expect(try Self.sounds(in: song) == ["\(take.id.uuidString).flac"])
+    }
+
     /// The Trash emptied meanwhile: nothing comes back, and it says so,
     /// for the take not to be listed again, missing for good.
     @Test func aTakeWhoseSoundLeftTheTrashSaysNothingCameBack() throws {

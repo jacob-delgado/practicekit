@@ -210,16 +210,24 @@ public enum TakeFiles {
     /// Puts the sound of the person `person`'s take `id` back from
     /// `trashed`, where ``trash(_:recordedBy:in:by:)`` moved it, as Edit ›
     /// Undo of its Delete, making its folders again if they went. Returns
-    /// whether it came back: false for one that left the Trash
-    /// meanwhile, emptied, whose take is gone for good. Throws why it
-    /// failed (``LibraryProblems/TakeFolderFailure``).
+    /// whether it came back: true for one Finder's Put Back returned
+    /// first, false for one that left the Trash meanwhile, emptied, whose
+    /// take is gone for good. Throws why it failed
+    /// (``LibraryProblems/TakeFolderFailure``).
     public static func putBack(
         _ trashed: URL, as id: UUID, recordedBy person: UUID, in songFolder: URL
     ) throws -> Bool {
         let folder = folder(recordedBy: person, in: songFolder)
+        let home = sound(of: id, in: folder)
+        let files = FileManager.default
+        if !files.fileExists(atPath: trashed.path(percentEncoded: false)),
+            files.fileExists(atPath: home.path(percentEncoded: false))
+        {
+            return true
+        }
         do {
             try makeFolders(folder, in: songFolder)
-            try FileManager.default.moveItem(at: trashed, to: sound(of: id, in: folder))
+            try files.moveItem(at: trashed, to: home)
             return true
         } catch let error as CocoaError where error.code == .fileNoSuchFile {
             // The Trash emptied meanwhile: nothing is left to put back.
