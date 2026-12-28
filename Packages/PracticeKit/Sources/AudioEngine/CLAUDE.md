@@ -491,7 +491,8 @@ recorded, never listed, played, changed or sent for anyone else.
   next opening tries again. A take is dated as it stopped, not as its
   save ends. Once every take of theirs
   went, the journal forgets their name (`forgetName(ofRemoved:)`), and
-  one found after that can't be deleted is said as someone removed's.
+  one found after that can't be deleted is said as a person removed's,
+  unnamed.
 - **Something new about a take** (a name, a mark) goes in its row,
   `TakeRecord`, through the journal, never in a file beside its sound.
 

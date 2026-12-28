@@ -31,6 +31,9 @@ final class QuitSaves {
     /// Where take rows wait while the journal is closed, which quitting
     /// loses: the journal host's.
     @ObservationIgnored private weak var takeRows: TakeRows?
+    /// Opens the journal, if it isn't, as the journal screen's Try Again
+    /// does: the journal host's.
+    @ObservationIgnored private var openJournal: (@MainActor () -> Void)?
 
     private struct Weak<Part: AnyObject> {
         weak var part: Part?
@@ -39,9 +42,11 @@ final class QuitSaves {
     private init() {}
 
     /// The rows of takes waiting in `takeRows` for the journal are asked
-    /// about at Quit.
-    func join(_ takeRows: TakeRows) {
+    /// about at Quit, and written by Try Again once `openJournal` opens
+    /// it.
+    func join(_ takeRows: TakeRows, openJournal: @escaping @MainActor () -> Void) {
         self.takeRows = takeRows
+        self.openJournal = openJournal
     }
 
     /// `window` takes part in Quit while it is open.
@@ -187,12 +192,15 @@ final class QuitSaves {
             _ = problems.saveBeforeLeaving()
             for review in notKept { review.retry() }
         }
+        listTakesWaiting(problems)
         let songs = songsToImport()
         return LeavingQuestion(
             leaving,
             notSaved: problems.lost(by: leaving),
             takesSaving: takesSaving,
-            takesWaiting: Set(takeRows?.waiting.map(\.facts.id) ?? []),
+            takesWaiting: Dictionary(
+                (takeRows?.waiting ?? []).map { ($0.facts.id, $0.songName) },
+                uniquingKeysWith: { first, _ in first }),
             replies: open.compactMap(\.lostAtQuitByReply),
             songsImporting: songs.importing,
             songsWaiting: songs.waiting,
@@ -203,6 +211,17 @@ final class QuitSaves {
             // written to it.
             everythingElseIsSaved: driveAnswers,
             phase: phase)
+    }
+
+    /// Opens the journal, if it isn't, and writes the rows of takes
+    /// waiting for it, saying in the notice any it let go, as the window
+    /// does once it shows the journal.
+    private func listTakesWaiting(_ problems: LibraryProblems) {
+        guard let takeRows, !takeRows.waiting.isEmpty else { return }
+        openJournal?()
+        if let unlisted = takeRows.writeWaiting() {
+            problems.tell(unlisted.sentence, showing: unlisted.sounds)
+        }
     }
 
     /// The songs still to import, by name: those importing, or waiting

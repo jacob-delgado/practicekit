@@ -1,4 +1,5 @@
 import Foundation
+import PracticeVocabulary
 
 /// What leaving the library now would lose, asked before it does, with
 /// what can be done about it: quitting, or choosing another library,
@@ -24,8 +25,9 @@ public struct LeavingQuestion: Equatable, Sendable {
     /// (``LibraryProblems/say(_:as:failedWith:retry:)``).
     public var takesSaving: Set<UUID>
     /// The takes whose rows wait for the journal to open again, by take
-    /// ID: quitting loses their rows.
-    public var takesWaiting: Set<UUID>
+    /// ID, each with the title of the song it was recorded along with:
+    /// quitting loses their rows.
+    public var takesWaiting: [UUID: String]
     /// What each review window would lose of its reply, which this Mac
     /// couldn't keep and Try Again may, known by the report it answers.
     public var replies: [Lost]
@@ -48,7 +50,7 @@ public struct LeavingQuestion: Equatable, Sendable {
     /// ending what is `goingOn`, in `phase`.
     public init(
         _ leaving: Leaving, notSaved: Lost? = nil,
-        takesSaving: Set<UUID> = [], takesWaiting: Set<UUID> = [], replies: [Lost] = [],
+        takesSaving: Set<UUID> = [], takesWaiting: [UUID: String] = [:], replies: [Lost] = [],
         songsImporting: [String] = [],
         songsWaiting: [String] = [], export: Export? = nil, goingOn: [String] = [],
         everythingElseIsSaved: Bool, phase: Phase = .beforeEnding
@@ -154,7 +156,8 @@ public struct LeavingQuestion: Equatable, Sendable {
     /// Each thing leaving would lose, whatever it is said as.
     private var known: Set<Known> {
         let lost = (notSaved.map { [$0] } ?? []) + repliesLost
-        var known = Set((lost.flatMap(\.ids) + takesSaving + takesWaitingLost).map(Known.lost))
+        var known = Set(
+            (lost.flatMap(\.ids) + takesSaving + takesWaitingLost.keys).map(Known.lost))
         known.formUnion((songsImporting + songsWaiting).map(Known.toImport))
         if exportCutShort { known.insert(.export) }
         return known
@@ -220,8 +223,11 @@ public struct LeavingQuestion: Equatable, Sendable {
     /// Whether leaving has ended what it ends.
     private var hasEnded: Bool { phase != .beforeEnding }
 
-    /// Whether Try Again could save some of it.
-    private var canTryAgain: Bool { notSaved != nil || !repliesLost.isEmpty }
+    /// Whether Try Again could save some of it: a take waiting, by
+    /// opening the practice history.
+    private var canTryAgain: Bool {
+        notSaved != nil || !repliesLost.isEmpty || !takesWaitingLost.isEmpty
+    }
 
     /// What leaving ends that is said: what is going on, before it ends,
     /// as choosing another library asks; nothing in the window says the
@@ -238,7 +244,7 @@ public struct LeavingQuestion: Equatable, Sendable {
     /// The takes whose rows quitting loses: choosing another library
     /// leaves them waiting, as the app keeps them, for the journal opened
     /// next.
-    private var takesWaitingLost: Set<UUID> { leaving == .quitting ? takesWaiting : [] }
+    private var takesWaitingLost: [UUID: String] { leaving == .quitting ? takesWaiting : [:] }
 
     /// One thing leaving would lose: its title, said when it comes first,
     /// what follows that, the whole of it, said after another's title, and
@@ -299,22 +305,32 @@ public struct LeavingQuestion: Equatable, Sendable {
         return "Another take is still being saved"
     }
 
-    /// The takes whose rows wait for the journal, which leaving loses,
-    /// their recordings kept in their songs' folders, unlisted: only the
-    /// practice history opened again lists them.
+    /// The takes whose rows wait for the journal, which leaving loses for
+    /// good, their recordings kept in their songs' folders, unlisted, by
+    /// their songs: only the practice history opened again, as Try Again
+    /// opens it, lists them.
     private var takesUnlisted: Loss {
         let one = takesWaitingLost.count == 1
+        let count = takesWaitingLost.count.spelledOut
         let title =
             one
             ? "A take isn't in your practice history yet"
-            : "\(takesWaitingLost.count) takes aren't in your practice history yet"
-        let kept =
+            : "\(count.prefix(1).uppercased() + count.dropFirst()) takes aren't in your "
+                + "practice history yet"
+        var songs: [String] = []
+        for song in takesWaitingLost.values.sorted() where !songs.contains(song) {
+            songs.append(song)
+        }
+        let along = "recorded along with \(songs.formatted(.list(type: .and)))"
+        let leaves =
             one
-            ? "its recording stays in its song's folder but isn't listed"
-            : "their recordings stay in their songs' folders but aren't listed"
+            ? "the take \(along) leaves PracticeKit for good: its recording stays in the song's "
+                + "folder"
+            : "the takes \(along) leave PracticeKit for good: their recordings stay in their "
+                + "songs' folders"
         let lost =
-            "\(leaving.ifNow), \(kept). Cancel, then click Try Again where PracticeKit says it "
-            + "can't save, to list \(one ? "it" : "them")."
+            "\(leaving.ifNow), \(leaves), but can't be listed again. Click Try Again to open "
+            + "your practice history and list \(one ? "it" : "them")."
         return Loss(title: title, followingTitle: lost, inFull: "\(title). \(lost)")
     }
 

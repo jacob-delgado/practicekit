@@ -1,4 +1,5 @@
 import Foundation
+import PracticeVocabulary
 
 /// Failures work throws to be said in words of their own, in place of the
 /// problem it was attempted as.
@@ -165,50 +166,52 @@ extension LibraryProblems {
             self.cause = cause
         }
 
+        /// Said in two lines at most, as a banner is read at a glance:
+        /// what wasn't deleted, and what to do. Every other song's were,
+        /// and the library tries again as it next opens, both unsaid.
         func sentence(again: Bool) -> String? {
             let couldnt = again ? "still couldn't" : "couldn't"
-            guard let person else { return sentenceOfSomeoneRemoved(couldnt: couldnt) }
+            guard let person else { return sentenceOfAPersonRemoved(couldnt: couldnt) }
             switch cause {
             case .libraryNotReached:
                 return "\(person) is removed, but PracticeKit \(couldnt) reach your library to "
-                    + "delete \(person)'s recorded takes."
+                    + "delete their recordings."
             case .foldersLeft(let left):
                 let named = left.count > 1 ? "\(Self.songs(left))," : Self.songs(left)
-                return "\(person) is removed, but \(person)'s recorded takes of \(named) "
-                    + "\(couldnt) be deleted. Those of every other song are deleted."
+                return "\(person) is removed, but their recordings of \(named) \(couldnt) be "
+                    + "deleted."
             }
         }
 
-        /// The sentence of someone removed whose name the journal forgot,
+        /// The sentence of a person removed whose name the journal forgot,
         /// once every take of theirs was deleted: one found since, as in a
         /// song put back from the Trash.
-        private func sentenceOfSomeoneRemoved(couldnt: String) -> String {
+        private func sentenceOfAPersonRemoved(couldnt: String) -> String {
             switch cause {
             case .libraryNotReached:
-                "PracticeKit \(couldnt) reach your library to delete the recorded takes of "
-                    + "someone removed."
+                return "PracticeKit \(couldnt) reach your library to delete a removed person's "
+                    + "recordings."
             case .foldersLeft(let left):
-                "The recorded takes of someone removed \(couldnt) be deleted from "
-                    + "\(Self.songs(left)). Those of every other song are deleted."
+                let named = left.count > 1 ? "\(Self.songs(left))," : Self.songs(left)
+                return "A removed person's recordings of \(named) \(couldnt) be deleted."
             }
         }
 
-        /// The songs `left`, by title: "“Harbor Road”", or "2 songs,
+        /// The songs `left`, by title: "“Harbor Road”", or "two songs,
         /// “Harbor Road” and “Night Drive”".
         private static func songs(_ left: [Left]) -> String {
             let titles = left.map { "“\($0.song)”" }
             guard left.count > 1 else { return titles.joined() }
-            return "\(left.count) songs, \(titles.formatted(.list(type: .and)))"
+            return "\(left.count.spelledOut) songs, \(titles.formatted(.list(type: .and)))"
         }
 
         func advice(for problem: Problem) -> String {
             switch cause {
             case .libraryNotReached:
-                return "\(LibraryLocation.checkTheFolder) Then click Try Again. "
-                    + Problem.triedAsItOpens
-            case .foldersLeft:
-                return "\(LibraryProblems.readAndWriteSteps) Then click Try Again. "
-                    + Problem.triedAsItOpens
+                "Connect its drive, or put its folder back, then click Try Again."
+            case .foldersLeft(let left):
+                "Click Show in Finder, unlock the \(left.count > 1 ? "folders" : "folder") with "
+                    + "File › Get Info, then Try Again."
             }
         }
 

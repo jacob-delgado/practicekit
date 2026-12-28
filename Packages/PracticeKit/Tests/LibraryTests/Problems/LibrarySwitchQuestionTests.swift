@@ -124,7 +124,8 @@ struct LibrarySwitchQuestionTests {
     @Test func takesWaitingForThePracticeHistoryArentAskedAbout() {
         // Arrange
         let question = LeavingQuestion(
-            .choosingAnotherLibrary, takesWaiting: [UUID()], everythingElseIsSaved: true)
+            .choosingAnotherLibrary, takesWaiting: [UUID(): "Harbor Road"],
+            everythingElseIsSaved: true)
 
         // Act & Assert
         #expect(!question.needsAsking)

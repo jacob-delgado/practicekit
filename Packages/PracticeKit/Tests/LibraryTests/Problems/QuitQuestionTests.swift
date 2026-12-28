@@ -79,28 +79,39 @@ struct QuitQuestionTests {
         #expect(choices.map(\.answer) == [.tryAgain, .leave, .stay])
     }
 
+    /// Takes waiting, by their songs, with the question's title and
+    /// text.
+    struct TakesWaiting: Sendable {
+        let songs: [String]
+        let title: String
+        let said: String
+    }
+
+    private static let takesWaitingSaid = [
+        TakesWaiting(
+            songs: ["Harbor Road"], title: "A take isn't in your practice history yet",
+            said: "If you quit now, the take recorded along with Harbor Road leaves PracticeKit "
+                + "for good: its recording stays in the song's folder, but can't be listed "
+                + "again. Click Try Again to open your practice history and list it."),
+        TakesWaiting(
+            songs: ["Harbor Road", "Night Drive"],
+            title: "Two takes aren't in your practice history yet",
+            said: "If you quit now, the takes recorded along with Harbor Road and Night Drive "
+                + "leave PracticeKit for good: their recordings stay in their songs' folders, "
+                + "but can't be listed again. Click Try Again to open your practice history and "
+                + "list them."),
+    ]
+
     /// A take recorded as the journal closed waits outside it for its row
-    /// until the journal opens again: quitting loses the row, its
-    /// recording kept unlisted, so Quit asks, Cancel first, as only
-    /// opening the practice history again lists it.
-    @Test(arguments: [
-        (
-            1, "A take isn't in your practice history yet",
-            "If you quit now, its recording stays in its song's folder but isn't listed. "
-                + "Cancel, then click Try Again where PracticeKit says it can't save, to list it."
-        ),
-        (
-            2, "2 takes aren't in your practice history yet",
-            "If you quit now, their recordings stay in their songs' folders but aren't listed. "
-                + "Cancel, then click Try Again where PracticeKit says it can't save, to list them."
-        ),
-    ])
-    func takesWaitingForThePracticeHistoryAreAskedWithCancelFirst(
-        count: Int, title: String, said: String
-    ) {
+    /// until the journal opens again: quitting loses the row for good,
+    /// its recording kept unlisted, so Quit asks, naming the song, with
+    /// Try Again first, which opens the practice history and lists it.
+    @Test(arguments: takesWaitingSaid)
+    func takesWaitingForThePracticeHistoryAreAskedWithTryAgainFirst(waiting: TakesWaiting) {
         // Arrange
         let question = LeavingQuestion(
-            .quitting, takesWaiting: Set((0..<count).map { _ in UUID() }),
+            .quitting,
+            takesWaiting: Dictionary(uniqueKeysWithValues: waiting.songs.map { (UUID(), $0) }),
             everythingElseIsSaved: true)
 
         // Act
@@ -108,9 +119,24 @@ struct QuitQuestionTests {
 
         // Assert
         #expect(question.needsAsking)
-        #expect(question.title == title)
-        #expect(question.text == said + "\n\nEverything else is saved.")
-        #expect(choices.map(\.title) == ["Cancel", "Quit Anyway"])
+        #expect(question.title == waiting.title)
+        #expect(question.text == waiting.said + "\n\nEverything else is saved.")
+        #expect(choices.map(\.title) == ["Try Again", "Quit Anyway", "Cancel"])
+        #expect(choices.map(\.answer) == [.tryAgain, .leave, .stay])
+    }
+
+    /// Two takes of one song name it once.
+    @Test func takesWaitingOfOneSongNameItOnce() {
+        // Arrange
+        let question = LeavingQuestion(
+            .quitting, takesWaiting: [UUID(): "Harbor Road", UUID(): "Harbor Road"],
+            everythingElseIsSaved: true)
+
+        // Act
+        let text = question.text
+
+        // Assert
+        #expect(text.hasPrefix("If you quit now, the takes recorded along with Harbor Road leave"))
     }
 
     /// A take that came to wait as quitting ended the take being recorded
@@ -119,16 +145,17 @@ struct QuitQuestionTests {
         // Arrange
         let waiting = UUID()
         let accepted = LeavingQuestion(
-            .quitting, takesWaiting: [waiting], everythingElseIsSaved: true)
+            .quitting, takesWaiting: [waiting: "Harbor Road"], everythingElseIsSaved: true)
 
         // Act
         let after = LeavingQuestion(
-            .quitting, takesWaiting: [waiting, UUID()], everythingElseIsSaved: true,
-            phase: .afterEnding(accepted: accepted))
+            .quitting, takesWaiting: [waiting: "Harbor Road", UUID(): "Night Drive"],
+            everythingElseIsSaved: true, phase: .afterEnding(accepted: accepted))
 
-        // Assert
+        // Assert: staying isn't offered, nor said
         #expect(after.needsAsking)
-        #expect(after.choices.map(\.title) == ["Quit Anyway"])
+        #expect(after.choices.map(\.title) == ["Try Again", "Quit Anyway"])
+        #expect(!after.text.contains("Cancel"))
     }
 
     @Test func aReplyNotKeptIsAskedWithTryAgainFirst() {

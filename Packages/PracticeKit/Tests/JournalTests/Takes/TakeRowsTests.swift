@@ -38,7 +38,8 @@ struct TakeRowsTests {
         let facts = TakeFacts(sourceStartStemFrame: 44_100, speed: 0.75, recordedAt: .now)
         let sound = URL(filePath: "/Users/sam/Music/PracticeKit/Songs/A/takes/\(facts.id).flac")
         sounds.present.insert(sound)
-        return SavedTake(person: person.id, song: songA, facts: facts, sound: sound)
+        return SavedTake(
+            person: person.id, song: songA, songName: "Song A", facts: facts, sound: sound)
     }
 
     @Test func aTakeSavedWithTheJournalOpenIsKept() throws {
@@ -198,7 +199,7 @@ struct TakeRowsTests {
             return
         }
         #expect(unlisted.sounds == [take.sound])
-        #expect(unlisted.sentence.hasPrefix("A take recorded just before isn't listed"))
+        #expect(unlisted.sentence.hasPrefix("A take you recorded before starting over"))
         #expect(sounds.present.contains(take.sound))
     }
 
@@ -279,15 +280,15 @@ struct TakeRowsTests {
     @Test(arguments: [
         (
             1,
-            "A take recorded just before isn't listed, as the practice history open now "
-                + "doesn't know its song or who recorded it. Its recording is kept in its song's "
-                + "folder."
+            "A take you recorded before starting over or choosing another library won't be "
+                + "listed. Its recording is still in its song's folder: click Show in Finder to "
+                + "see it, then press Space to listen."
         ),
         (
             2,
-            "2 takes recorded just before aren't listed, as the practice history open now "
-                + "doesn't know their songs or who recorded them. Their recordings are kept in "
-                + "their songs' folders."
+            "Two takes you recorded before starting over or choosing another library won't be "
+                + "listed. Their recordings are still in their songs' folders: click Show in "
+                + "Finder to see them, then press Space to listen to one."
         ),
     ])
     func takesANewJournalLetsGoAreNamedTheirSoundsKept(count: Int, said: String) throws {

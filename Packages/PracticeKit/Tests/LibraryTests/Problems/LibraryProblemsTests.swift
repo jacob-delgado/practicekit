@@ -445,10 +445,8 @@ extension LibraryProblemsTests {
         #expect(
             problems.message
                 == "Sam is removed, but PracticeKit couldn't reach your library to delete "
-                + "Sam's recorded takes. Check that your library's folder opens in Finder "
-                + "(Settings › Library › Show in Finder). If it's on an external drive, check "
-                + "that the drive is connected. Then click Try Again. Otherwise, PracticeKit "
-                + "tries again the next time it opens.")
+                + "their recordings. Connect its drive, or put its folder back, then click Try "
+                + "Again.")
     }
 
     /// The folder of a removed person's takes of a song that couldn't be
@@ -468,12 +466,8 @@ extension LibraryProblemsTests {
         // Assert
         #expect(
             problems.message
-                == "Sam is removed, but Sam's recorded takes of “Harbor Road” couldn't be "
-                + "deleted. Those of every other song are deleted. Click Show in Finder, choose "
-                + "File › Get Info and click the lock. Give yourself Read & Write under Sharing "
-                + "& Permissions, then choose Apply to enclosed items from the menu at the "
-                + "bottom. Then click Try Again. Otherwise, PracticeKit tries again the next "
-                + "time it opens.")
+                == "Sam is removed, but their recordings of “Harbor Road” couldn't be deleted. "
+                + "Click Show in Finder, unlock the folder with File › Get Info, then Try Again.")
         #expect(problems.toShowInFinder == [theirs])
     }
 
@@ -495,10 +489,9 @@ extension LibraryProblemsTests {
         // Assert
         #expect(
             problems.message?.hasPrefix(
-                "Sam is removed, but Sam's recorded takes of 2 songs, “Old/Night Drive” and "
-                    + "“Harbor Road”, still couldn't be deleted. Those of every other song are "
-                    + "deleted. Click Show in Finder, choose File › Get Info and click the "
-                    + "lock.") == true)
+                "Sam is removed, but their recordings of two songs, “Old/Night Drive” and "
+                    + "“Harbor Road”, still couldn't be deleted. Click Show in Finder, unlock the "
+                    + "folders with File › Get Info") == true)
         #expect(problems.toShowInFinder == left.map(\.folder))
     }
 
@@ -511,21 +504,19 @@ extension LibraryProblemsTests {
     @Test(arguments: [
         (
             LibraryProblems.TakesNotDeleted.Cause.libraryNotReached,
-            "PracticeKit couldn't reach your library to delete the recorded takes of someone "
-                + "removed."
+            "PracticeKit couldn't reach your library to delete a removed person's recordings."
         ),
         (
             .foldersLeft([.init(song: "Harbor Road", folder: LibraryProblemsTests.takesFolder)]),
-            "The recorded takes of someone removed couldn't be deleted from “Harbor Road”. "
-                + "Those of every other song are deleted."
+            "A removed person's recordings of “Harbor Road” couldn't be deleted."
         ),
         (
             .foldersLeft([
                 .init(song: "Harbor Road", folder: LibraryProblemsTests.takesFolder),
                 .init(song: "Night Drive", folder: LibraryProblemsTests.takesFolder),
             ]),
-            "The recorded takes of someone removed couldn't be deleted from 2 songs, “Harbor "
-                + "Road” and “Night Drive”. Those of every other song are deleted."
+            "A removed person's recordings of two songs, “Harbor Road” and “Night Drive”, "
+                + "couldn't be deleted."
         ),
     ])
     func takesOfSomeoneRemovedWhoseNameIsGoneSayNoName(
