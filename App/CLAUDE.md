@@ -204,12 +204,14 @@ Where a failure is said:
   their name once someone else practices (`personSwitched(to:)`).
 - **A note in the banner** (`LibraryProblems.tell`), for what was done,
   or couldn't be, with nothing to try again: what the sweep of earlier
-  imports put in the Trash (`SweptTracks`), and a song a drop couldn't
-  give (`DroppedSongs.Taken.notice`), each with what to do. A note waits
-  behind a failure the banner shows, said once that is put away
-  (`LibraryProblems.dismiss()`), so it is never lost to one.
+  imports put in the Trash (`SweptTracks`), a song a drop couldn't
+  give (`DroppedSongs.Taken.notice`), and takes a journal opened
+  couldn't list (`TakeRows.writeWaiting()`), each with what to do. A
+  note waits behind a failure the banner shows, said once that is put
+  away (`LibraryProblems.dismiss()`), so it is never lost to one.
 - **The model's own sentence**, shown where it happened, for what can
-  be put right there: `PlayerModel.takeProblem`, `SessionFlow.problem`,
+  be put right there: `PlayerModel.takeProblem` (a take's
+  `TakeFiles.SaveFailure.explanation`), `SessionFlow.problem`,
   Play's `.unavailable`; an import's (`ImportFailure.explanation`, the
   queue row's text and what VoiceOver says as the import ends), and an
   export's (`ExportFailure.explanation(for:)`, each song's line in
@@ -220,8 +222,9 @@ Where a failure is said:
   the banner, Try Again saving it); and at Quit (`QuitSaves`, which
   the app delegate asks however Quit came: ⌘Q, the Dock or a logout),
   once every save waiting is made, for a save the banner still holds
-  (`LibraryProblems.lost(by:)`) and a reply a review window would
-  lose (`ReviewModel.lostAtQuit`). A sheet whose export or copy is
+  (`LibraryProblems.lost(by:)`), a take's row waiting for the journal
+  (`TakeRows.waiting`), and a reply a review window would lose
+  (`ReviewModel.lostAtQuit`). A sheet whose export or copy is
   still working blocks Quit before it asks, as a sheet does on any Mac
   (`ExportRun.isWorking`), so the work is never asked about there.
   Every other window's export sheet blocks it too meanwhile

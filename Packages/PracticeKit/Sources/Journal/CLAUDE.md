@@ -57,12 +57,16 @@ maps the rest.
   each person's progress; `Songs/Facts/` holds its facts, the columns'
   writes and the facts with rows of their own (sections, chords,
   lyrics), so a new song fact goes there.
-- **Everything a person owns links to them one way** (songs' progress,
-  play time, change drills, setlists, sessions, goals, card reviews, quiz
-  days, scale progress, lesson days, Theory lessons done, reviewers'
-  replies, day summaries and quiz questions' latest answers;
-  `person: Person`, no inverse). They are found by a predicate
-  on that link (`$0.person.persistentModelID == personID`). A new model
+- **Everything a person owns links to them one way** (songs' progress
+  and setups, takes, play time, change drills, setlists, sessions, goals,
+  card reviews, quiz days, scale progress, lesson days, Theory lessons
+  done, reviewers' replies, day summaries and quiz questions' latest
+  answers; `person: Person`, no inverse). They are found by a predicate
+  on that link (`$0.person.persistentModelID == personID`). A one-way
+  link to a song or a section is a record of what happened (`history`)
+  or someone's current choice (`choice`: a rig's link to its section),
+  and a song or section either names is retired, never deleted, but
+  with a person removed (`OneWayLink.Role`). A new model
   linked so joins `Journal.oneWayLinks` (`People/OneWayLink.swift`), which
   the removal reads, and is a `PersonsRow` (`People/PersonsRow.swift`),
   which the refusal of a row for someone being removed reads.
@@ -210,6 +214,17 @@ maps the rest.
   journal afresh. Nothing is reloaded in place. `FullDiskTests` proves
   it on a real disk image (`just test-disk-images`, which `just check`
   runs).
+- **A take's row waits for a journal that can't take it**
+  (`Takes/TakeRows.swift`). Its sound is saved first, then its row,
+  through `TakeRows`, which the app's host keeps across journals:
+  while the journal is closed, or closes as it fails to save the row,
+  the row waits there, outside `JournalState`, and is written once
+  another opens, one a write, for each sound still there. One for
+  someone removed is refused and its sound deleted; one whose song or
+  recorder the journal opened doesn't know, as a new journal knows
+  neither, is let go, its sound kept, and named for the banner to say
+  (`writeWaiting()`). Quit asks about the rows still waiting. Tests:
+  `TakeRowsTests`.
 - **A write rolled back fetches the parents of its child rows**
   (`rollBack()`, `ChildRow.swift`). On macOS 27.0.x, SwiftData's
   rollback leaves a row the write inserted in the list of the row it
@@ -217,7 +232,8 @@ maps the rest.
   session's steps and help, a step's reps, a rep's run through, a
   setlist's entries, a quiz's answers and standings, a card review's
   answers, a scale's passes and cold runs, a song's sections, chords,
-  timeline and lyrics), in no context, or, for a rep's run through, as
+  timeline and lyrics, a setup's strips, chord shapes and section
+  rigs), in no context, or, for a rep's run through, as
   another instance in this one, where 27.3's takes it out. A read of
   the list in hand finds it, and the next save that changes the parent
   stores it, its values reset where each has a default, or is refused

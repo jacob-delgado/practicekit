@@ -383,8 +383,9 @@ person typed in the chord changes step, in the order they come, repeats
 included, each at its `position` from 0, spelled as `Chord(symbol:)`
 spells it. The changes between neighbors are what the drill practices,
 and the progression weighs most in the song's likely key. Kept in place
-by position (`setProgression(_:of:)`). The shape chosen to play each
-chord is kept beside the song (*Files beside the store*).
+by position (`setProgression(_:of:)`). The shape each person chose to
+play each chord is theirs, in their setup of the song
+(`ChordShapeChoice`).
 
 ### `TimelineChord`
 
@@ -525,8 +526,8 @@ not a record of what happened: the one `choice` link to a section in
 everyone's, as it keeps the history that names it: it is retired, not
 deleted, while a rig names it, and its rigs are read past
 (`sectionRigs(of:for:)` gives none for it) until it comes back, as with
-Undo, when each person's rig plays again, as sections.json kept them,
-and as a chord gone from the progression keeps its shape. A rig is
+Undo, when each person's rig plays again as they chose it, and as a
+chord gone from the progression keeps its shape. A rig is
 only ever chosen for a section of the setup's song that isn't retired
 (`Failure.sectionUnknown` otherwise). Its link to the section has no
 inverse: with one, the removal's statement on a person's setups failed
@@ -1114,10 +1115,12 @@ person being removed.
   journal opens (`HistoryTrimTests`): nothing reads it, and kept whole it
   would outgrow the journal.
 - **Takes**: each take's sound is a file in its song's folder, under
-  `takes/<person's ID>/`, named for its `TakeRecord`'s `id`. Until the
-  player keeps its takes in the journal, it lists them in that folder's
-  `takes.json` (ARCHITECTURE.md, *The library on disk*); they go with
-  their person.
+  `takes/<person's ID>/`, named for its `TakeRecord`'s `id`
+  (ARCHITECTURE.md, *The library on disk*): written before its row, and
+  deleted before it, so no row names a sound the app took away
+  (AudioEngine's `CLAUDE.md`, *Takes on disk*). A row whose sound went
+  outside the app is listed as missing, to delete. They go with their
+  person.
 - **Songs** are folders of the library, `Songs/<SongID>/`, named in the
   journal by their `SongRecord`, whose `id` is the folder's name: renaming
   a song changes neither. The folder holds the song's tracks and what is
@@ -1125,15 +1128,13 @@ person being removed.
   tracks play are in its record, its sections are `SectionRecord`s, its
   chords `SongChord`s and `TimelineChord`s, and its lyrics `LyricLine`s.
   Its tab file, `tab-<tabID>.<ext>`, is named by the record's `tabID`, so
-  no column names the file; its format is the file's extension. Its
-  `sections.json` keeps
-  only which rig each section plays and how the song switches rigs, by
-  section identity, its `chords.json` only the shape chosen to play
-  each chord, by chord symbol, and its `tab.json` only the part of the
-  tab chosen, with the `tabID` it was chosen from, so a tab adopted since
-  shows its first part. Each track keeps the gain it was stored at in its
-  own FLAC tags, a comment `PRACTICEKIT_STORED_GAIN=-1.234 dB` set as the
-  track is written (`StemFiles.tag(_:storedAt:)`), which a scan reads:
+  no column names the file; its format is the file's extension. Nothing
+  of a person's is kept in it but their takes' sounds: how each plays
+  the song (mix, speed, Key, chord shapes, section rigs, the part of
+  the tab shown) is their `SongSetup`. Each track keeps the gain it was
+  stored at in its own FLAC tags, a comment
+  `PRACTICEKIT_STORED_GAIN=-1.234 dB` set as the track is written
+  (`StemFiles.tag(_:storedAt:)`), which a scan reads:
   it goes wherever the tracks go, so a song added again after its
   journal was set aside plays as loud as before. Tracks written before
   schema 26 have no such tag and play a little quieter, said where Add
