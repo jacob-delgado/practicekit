@@ -118,6 +118,18 @@ struct LibrarySwitchQuestionTests {
         #expect(question.escapeChoice?.title == "Cancel")
     }
 
+    /// Takes waiting for the practice history stay waiting as another
+    /// library is chosen, as the app keeps them, not the library's
+    /// window: nothing to ask.
+    @Test func takesWaitingForThePracticeHistoryArentAskedAbout() {
+        // Arrange
+        let question = LeavingQuestion(
+            .choosingAnotherLibrary, takesWaiting: [UUID()], everythingElseIsSaved: true)
+
+        // Act & Assert
+        #expect(!question.needsAsking)
+    }
+
     @Test func aChangeKeptOnlyUntilItsSongIsLeftKeepsReturnForStaying() {
         // Arrange
         let kept = LeavingQuestion.Lost(

@@ -50,6 +50,7 @@ final class JournalHost {
     init(appWideParts: [any PersonSwitchParticipant]) {
         folder = Self.appFolder()
         self.appWideParts = appWideParts
+        QuitSaves.shared.join(takeRows)
         state = .launch(in: folder) { open(lockingIn: $0) }
     }
 

@@ -98,6 +98,58 @@ struct QuitQuestionTests {
         #expect(choices.map(\.answer) == [.tryAgain, .leave, .stay])
     }
 
+    /// A take recorded as the journal closed waits outside it for its row
+    /// until the journal opens again: quitting loses the row, its
+    /// recording kept unlisted, so Quit asks, Cancel first, as only
+    /// opening the practice history again lists it.
+    @Test(arguments: [
+        (
+            1, "A take isn't in your practice history yet",
+            "If you quit now, its recording stays in its song's folder but isn't listed. "
+                + "Cancel, then click Try Again where PracticeKit says it can't save, to list it."
+        ),
+        (
+            2, "2 takes aren't in your practice history yet",
+            "If you quit now, their recordings stay in their songs' folders but aren't listed. "
+                + "Cancel, then click Try Again where PracticeKit says it can't save, to list them."
+        ),
+    ])
+    func takesWaitingForThePracticeHistoryAreAskedWithCancelFirst(
+        count: Int, title: String, said: String
+    ) {
+        // Arrange
+        let question = LeavingQuestion(
+            .quitting, takesWaiting: Set((0..<count).map { _ in UUID() }),
+            everythingElseIsSaved: true)
+
+        // Act
+        let choices = question.choices
+
+        // Assert
+        #expect(question.needsAsking)
+        #expect(question.title == title)
+        #expect(question.text == said + "\n\nEverything else is saved.")
+        #expect(choices.map(\.title) == ["Cancel", "Quit Anyway"])
+    }
+
+    /// A take that came to wait as quitting ended the take being recorded
+    /// is asked about, as more is lost than was accepted.
+    @Test func aTakeThatCameToWaitAsQuittingEndedThingsIsAsked() {
+        // Arrange
+        let waiting = UUID()
+        let accepted = LeavingQuestion(
+            .quitting, takesWaiting: [waiting], everythingElseIsSaved: true)
+
+        // Act
+        let after = LeavingQuestion(
+            .quitting, takesWaiting: [waiting, UUID()], everythingElseIsSaved: true,
+            phase: .afterEnding(accepted: accepted))
+
+        // Assert
+        #expect(after.needsAsking)
+        #expect(after.choices.map(\.title) == ["Quit Anyway"])
+    }
+
     @Test func aReplyNotKeptIsAskedWithTryAgainFirst() {
         // Arrange
         let reply = LeavingQuestion.Lost(

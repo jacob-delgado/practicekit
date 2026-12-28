@@ -84,30 +84,49 @@ public final class TakeRows {
         }
     }
 
+    /// Takes whose rows were let go as the journal opened doesn't know
+    /// their songs or who recorded them, their sounds kept: a new
+    /// journal's, after Start Over, or one opened for another library.
+    public struct Unlisted: Equatable, Sendable {
+        /// Their sounds, oldest first.
+        public let sounds: [URL]
+
+        /// What happened to them, to say.
+        public var sentence: String {
+            sounds.count == 1
+                ? "A take recorded just before isn't listed, as the practice history open now "
+                    + "doesn't know its song or who recorded it. Its recording is kept in its "
+                    + "song's folder."
+                : "\(sounds.count) takes recorded just before aren't listed, as the practice "
+                    + "history open now doesn't know their songs or who recorded them. Their "
+                    + "recordings are kept in their songs' folders."
+        }
+    }
+
     /// Writes the rows waiting, each in a write of its own, through the
     /// journal open; one whose sound is gone is let go, as is one the
     /// journal refuses. They stop at the first the journal can't take
-    /// now, which waits on with those after it.
-    public func writeWaiting() {
-        guard let journal else { return }
-        while let take = waiting.first {
+    /// now, which waits on with those after it. Returns those let go
+    /// whose sounds stay, unlisted, to say so; nil with none.
+    @discardableResult
+    public func writeWaiting() -> Unlisted? {
+        guard let journal else { return nil }
+        var unlisted: [URL] = []
+        writing: while let take = waiting.first {
             if soundExists(take.sound) {
                 do {
-                    _ = try write(take, in: journal)
+                    switch try write(take, in: journal) {
+                    case .notKept, .songGone: unlisted.append(take.sound)
+                    case .kept, .waiting, .recorderRemoved: break
+                    }
                 } catch {
                     // Closed again: it waits for the next journal.
-                    return
+                    break writing
                 }
             }
             waiting.removeFirst()
         }
-    }
-
-    /// Lets go of the rows waiting, as a new journal starts that won't
-    /// list them: their sounds stay. Returns how many there were.
-    public func letGo() -> Int {
-        defer { waiting = [] }
-        return waiting.count
+        return unlisted.isEmpty ? nil : Unlisted(sounds: unlisted)
     }
 
     /// Writes `take`'s row through `journal`, saying how it went; throws

@@ -191,10 +191,11 @@ struct TakeRowsTests {
 
         // Act
         rows.opened(opened)
-        rows.writeWaiting()
+        let unlisted = rows.writeWaiting()
 
         // Assert
         #expect(rows.waiting.isEmpty)
+        #expect(unlisted?.sounds == [take.sound])
         #expect(sounds.deleted.isEmpty)
         #expect(sounds.present.contains(take.sound))
     }
@@ -211,29 +212,47 @@ struct TakeRowsTests {
 
         // Act
         rows.opened(journal)
-        rows.writeWaiting()
+        let unlisted = rows.writeWaiting()
 
-        // Assert
+        // Assert: nothing to list, nothing to name
         #expect(rows.waiting.isEmpty)
+        #expect(unlisted == nil)
         #expect(try journal.takes(of: songA, recordedBy: sam).isEmpty)
     }
 
-    /// Start Over: the takes waiting are let go, their sounds kept, and
-    /// counted to say so.
-    @Test func takesLetGoAreCountedTheirSoundsKept() throws {
+    /// Start Over: a new journal, which knows no one and no song, lets
+    /// the takes waiting go, their sounds kept, and names them, for the
+    /// window to say so with Show in Finder.
+    @Test(arguments: [
+        (
+            1,
+            "A take recorded just before isn't listed, as the practice history open now "
+                + "doesn't know its song or who recorded it. Its recording is kept in its song's "
+                + "folder."
+        ),
+        (
+            2,
+            "2 takes recorded just before aren't listed, as the practice history open now "
+                + "doesn't know their songs or who recorded them. Their recordings are kept in "
+                + "their songs' folders."
+        ),
+    ])
+    func takesANewJournalLetsGoAreNamedTheirSoundsKept(count: Int, said: String) throws {
         // Arrange
-        let journal = try Journal.inMemory(knowing: songA)
-        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let recordedUnder = try Journal.inMemory(knowing: songA)
+        let sam = try recordedUnder.addPerson(named: "Sam", role: .student)
         let sounds = Sounds()
         let rows = sounds.rows()
-        let takes = [Self.take(of: sam, in: sounds), Self.take(of: sam, in: sounds)]
+        let takes = (0..<count).map { _ in Self.take(of: sam, in: sounds) }
         for take in takes { _ = rows.save(take) }
 
         // Act
-        let letGo = rows.letGo()
+        rows.opened(try Journal(storage: .inMemory))
+        let unlisted = rows.writeWaiting()
 
         // Assert
-        #expect(letGo == 2)
+        #expect(unlisted?.sounds == takes.map(\.sound))
+        #expect(unlisted?.sentence == said)
         #expect(rows.waiting.isEmpty)
         #expect(sounds.deleted.isEmpty)
     }
