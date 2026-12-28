@@ -59,7 +59,8 @@ extension Journal {
     }
 
     /// Makes `person`'s take `id` play along, or not; another's take, or
-    /// one not kept, is left as it is.
+    /// one not kept, is left as it is. Not refused for someone being
+    /// removed: the removal deletes the row anyway.
     public func setHeard(_ isHeard: Bool, ofTake id: UUID, recordedBy person: Person) throws {
         try write {
             try takeRecord(id, recordedBy: person)?.isHeard = isHeard
@@ -67,7 +68,9 @@ extension Journal {
     }
 
     /// Deletes `person`'s take `id`; another's take, or one not kept, is
-    /// left as it is.
+    /// left as it is. Not refused for someone being removed: a delete
+    /// refused would put its recording back after the removal deleted
+    /// their folder, leaving a file no one is listed for.
     public func deleteTake(_ id: UUID, recordedBy person: Person) throws {
         try write {
             if let row = try takeRecord(id, recordedBy: person) { context.delete(row) }
