@@ -98,6 +98,43 @@ final class TunerUITests: UITestCase {
         XCTAssertTrue(tuner.buttons["1st string, high E♭"].exists)
     }
 
+    /// Through the Mac's microphone and speakers, a string clicked is
+    /// waited out while its note rings: the reading clears at once, the
+    /// advice names the tuner's note, nothing is read while it rings, and
+    /// the guitar is read again once it ends.
+    ///
+    /// The only check that a click reaches the waiting (`TunerModel.pick`,
+    /// its clear and `show`'s mask) and that the advice says it;
+    /// OwnReferenceTests pins the rule.
+    @MainActor
+    func testAStringClickedIsWaitedOutWhereTheMicrophoneHearsIt() throws {
+        // Arrange: the test input plays the A string; the reference, silent,
+        // is heard for four seconds from each click
+        var library = FixtureLibrary(songs: ["Song A"])
+        library.tunerHearsItsReference = true
+        let app = library.launch()
+        XCTAssertTrue(app.windows.firstMatch.appears(within: 10))
+        app.typeKey("t", modifierFlags: [.command, .shift])
+        let tuner = app.windows["Tuner"]
+        let guitarRead =
+            tuner.staticTexts["Sharp: loosen it a little below A, then tighten up to it"]
+        XCTAssertTrue(guitarRead.appears(within: 10), "the A string read")
+
+        // Act: click the A string
+        tuner.buttons["5th string, A"].click()
+        let clicked = ContinuousClock.now
+
+        // Assert: at once, the A string's reading gone and the note named
+        XCTAssertTrue(tuner.staticTexts["No note"].exists, "the reading cleared at once")
+        XCTAssertTrue(
+            tuner.staticTexts["Listening again when the tuner's A ends"].exists,
+            "the advice names the tuner's note at once")
+
+        // Assert: nothing read while it rings, then the guitar again
+        XCTAssertTrue(guitarRead.staysAway(for: 2, since: clicked), "nothing read while it rings")
+        XCTAssertTrue(guitarRead.appears(within: 6), "the guitar read once it ends")
+    }
+
     /// Audits the tuner, then again with its list of tunings open: a
     /// popover, which the audit reaches only while it shows.
     @MainActor
