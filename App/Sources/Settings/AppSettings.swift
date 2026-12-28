@@ -18,10 +18,11 @@ enum AppSettings {
     static let libraryFolder = "libraryFolder"
     /// The song's volume against the guitar, kept from song to song.
     static let songVolume = "songVolume"
-    /// The guitar's input (Settings › General › Guitar input): 0 for input
-    /// 1 of the Mac's sound input. The tuner, the amp with its meter and
-    /// looper, and takes hear it.
-    static let recordingInput = "recordingInput"
+    /// The guitar's input (Settings › General › Guitar input), an
+    /// `InputChannel`'s raw value: "1" for input 1 of the Mac's sound
+    /// input, "1+2" for a stereo pedal in its first two. The tuner, the amp
+    /// with its meter and looper, and takes hear it.
+    static let guitarInput = "guitarInput"
     /// The Settings pane last shown, which Settings opens on again.
     static let settingsPane = "settingsPane"
     /// Today's second sittings waiting, by person (``SecondSittings``).
@@ -54,7 +55,7 @@ enum AppSettings {
     @MainActor static var playsStepChime: Bool { flag(stepChime) }
     /// The guitar's input, as Settings › General › Guitar input chose.
     @MainActor static var inputChannel: InputChannel {
-        InputChannel(index: store.integer(forKey: recordingInput))
+        store.string(forKey: guitarInput).flatMap(InputChannel.init(rawValue:)) ?? .first
     }
     @MainActor static var opensOnTunerAtLaunch: Bool { flag(opensOnTuner) }
     /// The pitch of A the tuner tunes to and every note the app plays

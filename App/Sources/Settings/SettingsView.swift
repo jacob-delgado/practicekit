@@ -63,7 +63,8 @@ struct GeneralSettingsView: View {
     @AppStorage(AppSettings.stepChime, store: AppSettings.store) private var playsStepChime = true
     @AppStorage(AppSettings.breakReminder, store: AppSettings.store) private var plansBreaks = true
     @AppStorage(AppSettings.opensOnTuner, store: AppSettings.store) private var opensOnTuner = true
-    @AppStorage(AppSettings.recordingInput, store: AppSettings.store) private var recordingInput = 0
+    @AppStorage(AppSettings.guitarInput, store: AppSettings.store) private var guitarInput =
+        InputChannel.first
     /// The sound input chosen in System Settings, read as the pane opens.
     @State private var inputName: String?
     @State private var inputCount: Int?
@@ -101,9 +102,10 @@ struct GeneralSettingsView: View {
             // looking for their guitar's input.
             LabeledContent {
                 if (inputCount ?? 0) > 1 {
-                    Picker("Guitar input", selection: $recordingInput) {
-                        Text("Input 1").tag(0)
-                        Text("Input 2").tag(1)
+                    Picker("Guitar input", selection: $guitarInput) {
+                        Text("Input 1").tag(InputChannel.single(0))
+                        Text("Input 2").tag(InputChannel.single(1))
+                        Text("Inputs 1 & 2 (stereo)").tag(InputChannel.stereoPair)
                     }
                     .pickerStyle(.segmented)
                     .labelsHidden()
@@ -149,7 +151,7 @@ struct GeneralSettingsView: View {
 private func settingsPreview() -> some View {
     let shown = [
         AppSettings.settingsPane, AppSettings.appearance, AppSettings.stepChime,
-        AppSettings.breakReminder, AppSettings.opensOnTuner, AppSettings.recordingInput,
+        AppSettings.breakReminder, AppSettings.opensOnTuner, AppSettings.guitarInput,
     ]
     shown.forEach(UserDefaults.previews.removeObject(forKey:))
     let library = PreviewLibrary.practiced()

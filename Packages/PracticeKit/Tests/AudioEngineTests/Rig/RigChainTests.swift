@@ -20,7 +20,7 @@ struct RigChainTests {
         engine.attach(player)
         let chain = RigChain()
         try chain.connect(
-            from: player, heardOn: .first, to: engine.mainMixerNode, in: engine, format: format)
+            from: player, playing: .alone(0), to: engine.mainMixerNode, in: engine, format: format)
         chain.apply(rig)
         let tone = try #require(
             AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(rate / 2)))
@@ -133,7 +133,7 @@ struct RigChainTests {
         // Act & Assert
         #expect(throws: (any Error).self) {
             try RigChain().connect(
-                from: outside, heardOn: .first, to: engine.mainMixerNode, in: engine,
+                from: outside, playing: .alone(0), to: engine.mainMixerNode, in: engine,
                 format: format)
         }
     }
