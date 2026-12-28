@@ -51,9 +51,14 @@ struct RigPlayerTests {
         rig.inputChannel = guitarIn
         try rig.start()
 
-        // Act
+        // Act: played, then a minute at most for the meter's tap, which
+        // its own thread is handed: counted from here, as the test may
+        // start long after the target's run did
         try interface.play()
-        for _ in 0..<200 where rig.inputLevel == 0 { try await Task.sleep(for: .milliseconds(10)) }
+        let limit = ContinuousClock.now + .seconds(60)
+        while rig.inputLevel == 0, ContinuousClock.now < limit {
+            try await Task.sleep(for: .milliseconds(10))
+        }
 
         // Assert: the guitar's level, not the silent input's
         #expect(rig.inputLevel > 0.4)
