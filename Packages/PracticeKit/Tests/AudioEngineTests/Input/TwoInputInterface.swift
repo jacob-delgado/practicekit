@@ -28,10 +28,28 @@ final class TwoInputInterface {
         try engine.connectNode(engine.inputNode, to: engine.mainMixerNode, format: format)
     }
 
-    /// Half a second of the guitar played, a block at a time.
-    func play() throws {
+    /// The loudest sample the engine played on each side.
+    struct Played {
+        let left: Float
+        let right: Float
+    }
+
+    /// Half a second of the guitar played, a block at a time: the loudest
+    /// the engine played of it on each side.
+    @discardableResult
+    func play() throws -> Played {
         let rendered = try #require(
             AVAudioPCMBuffer(pcmFormat: engine.manualRenderingFormat, frameCapacity: Self.frames))
-        for _ in 0..<5 { _ = try engine.renderOffline(Self.frames, to: rendered) }
+        var left: Float = 0
+        var right: Float = 0
+        for _ in 0..<5 {
+            _ = try engine.renderOffline(Self.frames, to: rendered)
+            let sides = try #require(rendered.floatChannelData)
+            for frame in 0..<Int(rendered.frameLength) {
+                left = max(left, abs(sides[0][frame]))
+                right = max(right, abs(sides[1][frame]))
+            }
+        }
+        return Played(left: left, right: right)
     }
 }

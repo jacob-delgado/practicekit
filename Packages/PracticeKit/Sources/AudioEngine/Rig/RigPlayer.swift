@@ -117,7 +117,9 @@ public final class RigPlayer {
     /// left to be connected anew, when the engine refuses.
     private func connect(_ input: AVAudioInputNode, at format: AVAudioFormat) throws {
         connectedFormat = nil
-        try chain.connect(from: input, to: engine.mainMixerNode, in: engine, format: format)
+        try chain.connect(
+            from: input, heardOn: inputChannel, to: engine.mainMixerNode, in: engine,
+            format: format)
         // The meter tapped at the format before, if any: one tap a bus.
         input.removeTap(onBus: 0)
         try input.installAudioTap(
@@ -244,11 +246,12 @@ public final class RigPlayer {
         looper.restartCapture()
         let input = engine.inputNode
         let format = input.outputFormat(forBus: 0)
-        guard format.channelCount > 0, let first = chain.units.first else { return }
+        guard format.channelCount > 0 else { return }
         if looperWet, let last = chain.units.last {
+            // The rig plays the guitar's input alone: its first side
+            // holds it, after the room.
             try last.installAudioTap(
-                onBus: 0, bufferSize: 512, format: nil,
-                tapProvider: looper.tapBlock(of: inputChannel))
+                onBus: 0, bufferSize: 512, format: nil, tapProvider: looper.tapBlock(of: .first))
             looperTapped = true
         } else {
             let sink = looper.sinkNode(of: inputChannel)
@@ -258,7 +261,7 @@ public final class RigPlayer {
             try engine.connectNode(
                 input,
                 to: [
-                    AVAudioConnectionPoint(node: first, bus: 0),
+                    AVAudioConnectionPoint(node: chain.entry, bus: 0),
                     AVAudioConnectionPoint(node: sink, bus: 0),
                 ], fromBus: 0, format: format)
         }
@@ -284,12 +287,11 @@ public final class RigPlayer {
         return true
     }
 
-    /// Connects the input to the rig's first unit alone, as after a dry
-    /// capture fanned it out to the looper too.
+    /// Connects the input to the rig alone, as after a dry capture fanned
+    /// it out to the looper too.
     private func reconnectInput() throws {
-        guard let first = chain.units.first else { return }
         let format = engine.inputNode.outputFormat(forBus: 0)
-        try engine.connectNode(engine.inputNode, to: first, format: format)
+        try engine.connectNode(engine.inputNode, to: chain.entry, format: format)
     }
 
     /// Stops the input and the rig, and tells the looper in it, if any,

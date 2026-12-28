@@ -65,6 +65,46 @@ struct RigPlayerTests {
         rig.stop()
     }
 
+    @Test(arguments: [0, 1])
+    func theAmpPlaysTheChosenInputInBothEars(guitarIn: Int) throws {
+        // Arrange: a two-input interface, the guitar in one input, Settings
+        // choosing it; the rig passing the guitar through as it comes in
+        let interface = try TwoInputInterface(guitarIn: guitarIn)
+        let rig = RigPlayer(engine: interface.engine)
+        rig.inputChannel = InputChannel(index: guitarIn)
+        rig.passesThrough = true
+        try rig.start()
+
+        // Act
+        let played = try interface.play()
+
+        // Assert: the guitar in both ears alike, as an amp plays one input
+        #expect(played.left > 0.4, "the guitar in the left ear")
+        #expect(
+            abs(played.left - played.right) < 0.01, "left \(played.left), right \(played.right)")
+        rig.stop()
+    }
+
+    @Test func theAmpPlaysBothEarsAsTheLooperRecordsTheGuitarAsItComesIn() throws {
+        // Arrange: the guitar in input 2, Settings choosing it, a looper
+        // recording it as it comes in beside the rig
+        let interface = try TwoInputInterface(guitarIn: 1)
+        let rig = RigPlayer(engine: interface.engine)
+        rig.inputChannel = InputChannel(index: 1)
+        rig.passesThrough = true
+        try rig.start()
+        try rig.attach(RigLooper(sampleRate: Self.rate), wet: false)
+
+        // Act
+        let played = try interface.play()
+
+        // Assert
+        #expect(played.left > 0.4, "the guitar in the left ear")
+        #expect(
+            abs(played.left - played.right) < 0.01, "left \(played.left), right \(played.right)")
+        rig.stop()
+    }
+
     @Test func aDeviceChangeStopsTheRigAndSaysSo() async throws {
         // Arrange: playing
         let engine = try Self.engineWithNoDevice()
@@ -131,17 +171,16 @@ struct RigPlayerRefusalTests {
 
     @Test func aLooperSwitchedAsTheEngineRefusesRecordsAsLastChosenOnceStarted() throws {
         // Arrange: stopped, the looper recording the guitar as it comes in,
-        // and the rig's first unit, the gate, out of the engine, so the
-        // guitar can't go back to it alone
+        // and the rig's first node, which takes the guitar's input alone,
+        // out of the engine, so the guitar can't go back to it alone
         let engine = try Self.engineWithNoDevice()
         let rig = RigPlayer(engine: engine)
         try rig.start()
         let looper = RigLooper(sampleRate: Self.rate)
         try rig.attach(looper, wet: false)
         rig.stop()
-        let gate = try #require(
-            engine.attachedNodes.first { type(of: $0) == AVAudioUnitEffect.self })
-        engine.detach(gate)
+        let entry = try #require(engine.attachedNodes.first { $0 is AVAudioUnitTimeEffect })
+        engine.detach(entry)
 
         // Act & Assert: switched to record through the rig, refused
         #expect(throws: RigPlayer.Failure.noInput) { try rig.captureLooper(wet: true) }
