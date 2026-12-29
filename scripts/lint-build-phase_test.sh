@@ -84,7 +84,7 @@ project() {
 run_phase() {
   local root="$1" configuration="$2"
   shift 2
-  env -u MISE CONFIGURATION="${configuration}" SRCROOT="${root}" \
+  env -u MISE -u CI CONFIGURATION="${configuration}" SRCROOT="${root}" \
     SCRIPT_INPUT_FILE_LIST_0="${root}/swift-files.xcfilelist" \
     SCRIPT_OUTPUT_FILE_0="${root}/derived/lint.stamp" TMPDIR="${root}/tmp" \
     TOOL_LOG="${root}/tool.log" SWIFT_FORMAT="${tools}/swift-format" "$@" "${phase}"
@@ -114,6 +114,14 @@ expect_log() {
 release="$(project release)"
 expect_exit pass "a release build" lint "${release}" Release
 expect_exit 1 "a release build runs no tool" grep -q . "${release}/tool.log"
+
+# CI lints with just lint, strict, and a UI part installs no SwiftLint: a
+# Debug build there lints nothing and says nothing.
+ci="$(project ci)"
+printf 'VIOLATION\n' >"${ci}/A.swift"
+expect_exit pass "a Debug build on CI" lint "${ci}" Debug CI=true
+expect_exit 1 "a Debug build on CI says nothing" grep -q . "${case_output}"
+expect_exit 1 "a Debug build on CI runs no tool" grep -q . "${ci}/tool.log"
 
 # The first Debug build lints every file, as just lint does.
 first="$(project first)"
