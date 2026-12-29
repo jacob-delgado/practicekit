@@ -35,11 +35,16 @@ struct DayWithoutPracticeRow: View {
                     Spacer()
                     Text("No practice")
                 }
+                .alignmentGuide(.firstLineCenter) { $0[VerticalAlignment.center] }
                 if let quiz {
                     Label(quiz.journalLine, systemImage: "checklist")
                         .font(.caption)
                 }
             }
+            // The disclosure triangle centers on its label: on the day's
+            // line, as a day with practice has it, not between it and the
+            // quiz's line under it.
+            .alignmentGuide(VerticalAlignment.center) { $0[.firstLineCenter] }
         }
     }
 }
@@ -82,8 +87,9 @@ extension QuizScoring.Day {
     }
 
     #Preview("A Daily Quiz, closed") {
+        let day = Calendar.current.date(byAdding: .day, value: -5, to: .now) ?? .now
         previewRow(
             .notMarked,
-            quiz: QuizScoring.Day(day: .now, score: 8, points: 260, seconds: 170), open: false)
+            quiz: QuizScoring.Day(day: day, score: 8, points: 260, seconds: 170), open: false)
     }
 #endif

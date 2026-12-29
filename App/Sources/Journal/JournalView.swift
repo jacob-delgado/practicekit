@@ -566,12 +566,12 @@ private func addCommentOnTwoWeeks(to library: PreviewLibrary) {
 
 extension VerticalAlignment {
     /// The middle of a label's first line, which a disclosure triangle
-    /// lines up with.
+    /// lines up with: a day's row, with practice or without.
     private enum FirstLineCenter: AlignmentID {
         static func defaultValue(in dimensions: ViewDimensions) -> CGFloat {
             dimensions[VerticalAlignment.center]
         }
     }
 
-    fileprivate static let firstLineCenter = VerticalAlignment(FirstLineCenter.self)
+    static let firstLineCenter = VerticalAlignment(FirstLineCenter.self)
 }
