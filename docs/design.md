@@ -1120,8 +1120,9 @@ up does nothing for the person practicing, so its press is said, once
 each time someone is chosen, in the window's notice: "That pedal is set
 up for Ana, not for Sam. Choose what it does for Sam in Settings ›
 Pedals.", or, for a page turner's key, "Page Down is a pedal set up
-for…". A key pressed with ⌘, ⌥ or ⌃ is the keyboard's, and says
-nothing.
+for…". MIDI is listened to from the start whenever anyone's pedal is
+a MIDI one, so a press of someone else's is heard too. A key pressed
+with ⌘, ⌥ or ⌃ is the keyboard's, and says nothing.
 How to assign one comes first too, above the list:
 "Press Assign…, then the pedal. A page turner's key works too; Escape
 cancels." Each action's row says its pedal under its name ("CC 64,
