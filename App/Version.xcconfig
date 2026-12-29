@@ -2,4 +2,4 @@
 // request (release-please-config.json), and the release build sets it
 // again from the tag. Every configuration of the project is based on
 // this file, so a value set in the project or a target would override it.
-MARKETING_VERSION = 0.4.0 // x-release-please-version
+MARKETING_VERSION = 0.5.0 // x-release-please-version
