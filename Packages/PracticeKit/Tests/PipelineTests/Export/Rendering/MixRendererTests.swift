@@ -46,6 +46,20 @@ struct MixRendererTests {
         #expect(abs(measured.value + 16) < 0.5)
     }
 
+    /// Stems loud enough together to pass full scale make a mix limited
+    /// to -1 dBTP, the headroom an AAC or MP3 encoder's own peaks need.
+    @Test func aMixsTruePeakStaysUnderMinusOneDBTP() throws {
+        // Act
+        let mix = try MixRenderer.render(
+            Self.stems(amplitude: 0.5), storedGain: Decibels(0),
+            variant: try Self.variant("drums+bass+vocals (no guitar)"), tuningOffset: nil,
+            loudness: nil)
+
+        // Assert
+        let peak = try #require(TruePeak(of: mix))
+        #expect(peak <= TruePeak(-1))
+    }
+
     @Test func theSplitMixPutsTheGuitarLeftAndTheBandRight() throws {
         // Act
         let mix = try MixRenderer.render(

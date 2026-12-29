@@ -6,10 +6,11 @@ import PracticeVocabulary
 import Stretch
 
 /// Renders one practice mix from a song's stems: sum the recipe's stems, change speed and key (with tuning
-/// correction), match the loudness, and limit the peaks.
+/// correction), match the loudness, and limit the true peak.
 public enum MixRenderer {
-    /// The peak ceiling, about half a decibel below full scale.
-    public static let ceiling: Float = 0.94
+    /// The true-peak ceiling, -1 dBTP: the headroom an AAC or MP3
+    /// encoder needs, as its own peaks rise past the mix's.
+    public static let ceiling = TruePeak(-1)
     /// The largest loudness change applied, down and up, so a near-silent
     /// mix is not blown up into noise.
     static let loudnessRange = -20.0...15.0
