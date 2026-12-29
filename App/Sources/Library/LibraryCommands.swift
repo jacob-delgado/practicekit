@@ -57,12 +57,15 @@ struct LibraryCommands: Commands {
         // stands alone, and nothing placed beside Save shows. What follows
         // Close goes before `.importExport`, where the player's tab and
         // lyrics go after it (`GuideCommands`), and what goes out before
-        // `.printItem`.
+        // `.printItem`. Groups placed before and after one placement meet
+        // with no separator: the library's imports end with their own, so
+        // Import Tab… doesn't read as one of them.
         CommandGroup(after: .newItem) { newAndOpen }
         CommandGroup(before: .importExport) {
             songCommands
             Divider()
             imports
+            Divider()
         }
         CommandGroup(before: .printItem) { exports }
         #if DEBUG
