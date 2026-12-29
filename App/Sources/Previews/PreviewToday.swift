@@ -11,7 +11,8 @@ extension TodayModel {
     ) -> TodayModel {
         let model = TodayModel(
             for: library.person, journal: library.journal,
-            problems: library.problems.owned(by: nil), defaults: .previews)
+            problems: library.problems.owned(by: nil), preferences: .preview(library),
+            defaults: .previews)
         #if DEBUG
             model.readAtOnce()
         #endif

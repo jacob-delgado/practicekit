@@ -36,7 +36,8 @@ struct OnlineLookupToggles: View {
 }
 
 /// Settings › General's Online section: what the person practicing now
-/// lets PracticeKit look up. Each person chooses their own.
+/// lets PracticeKit look up. Each person chooses their own, as General's
+/// first section says.
 struct OnlineLookupsSection: View {
     /// Who's practicing, shared with every window: Settings follows them.
     let people: PeopleModel
@@ -51,17 +52,10 @@ struct OnlineLookupsSection: View {
                 // Named when there is someone else, whose choice this isn't.
                 Text(people.people.count > 1 ? "Online, for \(current.name)" : "Online")
             } footer: {
-                Text(footer).foregroundStyle(.primary)
+                Text("No name or account is sent, only the song's details.")
+                    .foregroundStyle(.primary)
             }
         }
-    }
-
-    /// What is sent, and with more than one person, how to change another's.
-    private var footer: String {
-        let sent = "No name or account is sent, only the song's details."
-        guard people.people.count > 1 else { return sent }
-        return
-            "Each person chooses their own: choose someone else in Who's Practicing to change theirs. \(sent)"
     }
 }
 

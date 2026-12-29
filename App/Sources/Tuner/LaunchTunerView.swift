@@ -1,3 +1,4 @@
+import Journal
 import SwiftUI
 import Tuner
 
@@ -11,7 +12,8 @@ struct LaunchTunerView: View {
     /// Showing, or saying where to turn it back on; each button moves it
     /// on, and the window does what leaving it asks.
     @Binding var screen: LaunchTunerScreen
-    @AppStorage(AppSettings.opensOnTuner, store: AppSettings.store) private var opensOnTuner = true
+    /// Whose "Open on the tuner" "I'll Use My Own Tuner" turns off.
+    @Environment(PreferencesModel.self) private var preferences: PreferencesModel?
 
     /// What "I'll Use My Own Tuner" says before going on to Play.
     static let whereToTurnItBackOn = (
@@ -25,7 +27,7 @@ struct LaunchTunerView: View {
             TunerView(model: model) {
                 do throws(LaunchTunerScreen.Refusal) {
                     try screen.usingOwnTuner()
-                    opensOnTuner = false
+                    preferences?.set(\.opensOnTuner, to: false)
                 } catch {
                     Self.staysAsItIs(refusing: error)
                 }

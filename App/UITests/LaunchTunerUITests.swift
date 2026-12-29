@@ -101,8 +101,8 @@ final class LaunchTunerUITests: UITestCase {
         XCTAssertTrue(tile("Tune", in: app).exists)
     }
 
-    /// The setting it turns off is kept apart from the person's under UI
-    /// test (`AppSettings.store`), so this never changes theirs.
+    /// The setting it turns off is the person practicing's, kept in the
+    /// test's own journal, so this never changes the Mac user's.
     @MainActor
     func testYourOwnTunerAtLaunchSaysWhereToTurnTheTunerBackOn() throws {
         // Arrange

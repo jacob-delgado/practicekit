@@ -14,7 +14,10 @@ import Theory
 /// detail column is built anew for them.
 struct SongPlayer: View {
     @State private var model: PlayerModel?
-    private let makeModel: @MainActor () -> PlayerModel
+    /// The preferences of whoever practices, which the player follows; a
+    /// preview without them plays as the defaults are.
+    @Environment(PreferencesModel.self) private var preferences: PreferencesModel?
+    private let makeModel: @MainActor (PreferencesModel) -> PlayerModel
     private let player: @MainActor (PlayerModel) -> PlayerView
     private let title: String
 
@@ -34,10 +37,11 @@ struct SongPlayer: View {
         learn: ((ModalScale) -> Void)? = nil, practice: (() -> Void)? = nil
     ) {
         title = song.name
-        makeModel = {
+        makeModel = { preferences in
             PlayerModel(
                 song: song, stems: stems, journal: journal, problems: problems,
-                person: person, practicing: practicing, takeRows: takeRows)
+                person: person, practicing: practicing, takeRows: takeRows,
+                preferences: preferences)
         }
         player = { model in
             PlayerView(
@@ -56,7 +60,7 @@ struct SongPlayer: View {
             // player will be, so the window's name doesn't change twice.
             Color.clear
                 .navigationTitle(title)
-                .onAppear { model = makeModel() }
+                .onAppear { model = makeModel(preferences ?? PreferencesModel()) }
         }
     }
 }

@@ -37,9 +37,12 @@ final class WindowModels: PersonSwitchParticipant {
         self.journal = journal
         self.offline = offline
         personal = PersonModels(
-            for: journal.people.current, on: library, journal: journal.journal, offline: offline)
-        sessions = SessionFlow(journal: journal.journal)
-        let play = PlayModel(journal: journal.journal, problems: library.problems, offline: offline)
+            for: journal.people.current, on: library, journal: journal.journal,
+            preferences: journal.preferences, offline: offline)
+        sessions = SessionFlow(journal: journal.journal, preferences: journal.preferences)
+        let play = PlayModel(
+            journal: journal.journal, problems: library.problems, offline: offline,
+            guitarInput: { [preferences = journal.preferences] in preferences.guitarInput })
         self.play = play
         looper = LooperModel(play: play, offline: offline)
         playAlong = PlayAlongModel(offline: offline)
@@ -170,7 +173,8 @@ final class WindowModels: PersonSwitchParticipant {
             // The launch tuning was someone else's: the tuner says if it
             // is this person's too.
             personal = PersonModels(
-                for: person, on: library, journal: journal.journal, offline: offline)
+                for: person, on: library, journal: journal.journal,
+                preferences: journal.preferences, offline: offline)
         }
         personal.read()
         play.follow(person)

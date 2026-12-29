@@ -167,6 +167,15 @@ builds anew for the one chosen (`PersonSwitchParticipant.take`).
   and leaves as it goes (`ReviewTakes`). A part is held weakly, so keep
   it; a stage runs synchronously and never posts a notification or runs
   a modal.
+- **A person's own settings are the preferences' model**
+  (`PreferencesModel`, one for the app, in every scene's environment):
+  the host binds it to each journal and joins it first, so it reads the
+  person chosen before any part reads a setting of theirs. A reader
+  reads it as it uses the value (the tuner's input, Play's amp, a
+  take, a step's chime), never a copy made at init, and a control
+  writes through `set(_:to:)`, disabled while `canChange` is false.
+  Its failures are said through `PreferencesSaying`, with the person's
+  name once someone else practices.
 - **A session holds who's practicing** until its summary closes
   (`SessionHold`): a choice meanwhile is refused, and the person menu
   and File › Who's Practicing say what's left to do.
@@ -248,6 +257,15 @@ an unstructured `Task`, which it doesn't? And is its failure saved
 through `PersonProblems` or `LibraryProblems`?
 
 ## Settings
+
+A person's own settings, everything in Settings › General but the
+update check, are kept with them in the journal (*Who's practicing*,
+`PreferencesModel`), never in `UserDefaults`: someone else chosen finds
+theirs. A UI test sets one by launch argument (`-opensOnTuner NO`),
+which `UITestPreferences` reads over whatever each person kept, as
+`UserDefaults` reads a launch argument over the app's settings. What
+follows is the Mac's own settings: the library's place, windows'
+state, what import keeps.
 
 macOS keeps an app's settings by its bundle identifier. Where a setting
 lives is three layers deep, each for a reason:

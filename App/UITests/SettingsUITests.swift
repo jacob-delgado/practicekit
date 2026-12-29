@@ -172,6 +172,29 @@ final class SettingsUITests: UITestCase {
         XCTAssertTrue(app.staticTexts["Can't Play “Song B”"].appears(within: 10))
     }
 
+    /// General is the person practicing's: with someone else to choose,
+    /// it says whose, and where someone else's are changed.
+    @MainActor
+    func testGeneralSaysWhoseSettingsTheyAre() throws {
+        // Arrange: two people, Sam practicing
+        let app = openSettings(songs: ["Song A"], people: ["Sam"])
+        // The first bound, not `firstMatch`, which never finds a section's
+        // header though the query counts it.
+        let says = { (start: String) in
+            app.staticTexts.matching(
+                NSPredicate(format: "label BEGINSWITH %@ OR value BEGINSWITH %@", start, start)
+            ).element(boundBy: 0)
+        }
+
+        // Act
+        app.toolbars.buttons["General"].click()
+
+        // Assert
+        XCTAssertTrue(says("For Sam").appears(within: 5), "says whose")
+        XCTAssertTrue(says("Each person has their own").exists, "and where another's change")
+        XCTAssertTrue(says("Online, for Sam").exists, "Online says whose too")
+    }
+
     @MainActor
     func testTurningOffTheBreakTakesItOutOfLongSessions() throws {
         // Arrange

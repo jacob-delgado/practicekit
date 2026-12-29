@@ -125,7 +125,13 @@ final class TodayModel {
     /// The start of today, which the week strip rings.
     private(set) var today = Date.now
     /// The method with the person's Settings applied (a break or not).
-    var rules: PracticeRules { AppSettings.rules }
+    var rules: PracticeRules {
+        var rules = PracticeRules()
+        rules.takesBreaks = preferences.plansBreaks
+        return rules
+    }
+    /// The preferences of whoever practices, whose break reminder plans.
+    let preferences: PreferencesModel
     /// The journal, or nil when it couldn't be opened.
     let journal: Journal
     /// Where journal work that fails is said.
@@ -137,11 +143,12 @@ final class TodayModel {
 
     init(
         for person: Person?, journal: Journal, problems: PersonProblems,
-        defaults: UserDefaults = AppSettings.store
+        preferences: PreferencesModel, defaults: UserDefaults = AppSettings.store
     ) {
         self.person = person
         self.journal = journal
         self.problems = problems
+        self.preferences = preferences
         secondSittings = SecondSittings(defaults: defaults)
     }
 

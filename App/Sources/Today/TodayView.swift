@@ -12,8 +12,6 @@ struct TodayView: View {
     let start: () -> Void
     /// Opens the import panel, for a library with no song to work on.
     let importSongs: () -> Void
-    /// Read so the planned steps redraw when Settings turns the break on or off.
-    @AppStorage(AppSettings.breakReminder, store: AppSettings.store) private var plansBreaks = true
     @State private var isAddingGoal = false
 
     var body: some View {
@@ -60,7 +58,8 @@ struct TodayView: View {
             model.readChosenPart()
         }
         .task(id: model.launchTunedAt) { await model.replanWhenTuningIsDue() }
-        .onChange(of: plansBreaks) { model.replan() }
+        // The planned steps redraw when Settings turns the break on or off.
+        .onChange(of: model.rules.takesBreaks) { model.replan() }
         .onChange(of: songs.map(\.id), initial: true) { model.check(songs) }
         // On appearing too, as the key may have been confirmed elsewhere.
         .task(id: SongScaleSource(song: model.songID, passed: model.scalesPassed)) {

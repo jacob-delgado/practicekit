@@ -40,8 +40,8 @@ struct MainWindow: View {
     @Environment(TunerModel.self) private var tuner: TunerModel?
     @Environment(\.openWindow) private var openWindow
     @Environment(MetronomeModel.self) private var metronome
-    @AppStorage(AppSettings.guitarInput, store: AppSettings.store) private var guitarInput =
-        InputChannel.first
+    /// The preferences of whoever practices: the app's one model.
+    private let preferences: PreferencesModel
     private let journal: Journal
     /// Where each take's row is kept as its sound is saved.
     private let takeRows: TakeRows
@@ -58,7 +58,7 @@ struct MainWindow: View {
         _launchTuner = State(
             initialValue: LaunchTunerScreen(
                 firstWindowThisLaunch: !Self.tunedThisLaunch,
-                opensOnTuner: AppSettings.opensOnTunerAtLaunch))
+                opensOnTuner: opened.preferences.opensOnTuner))
         Self.tunedThisLaunch = true
         let problems = open.problems
         self.problems = problems
@@ -73,6 +73,7 @@ struct MainWindow: View {
             )
         )
         journal = opened.journal
+        preferences = opened.preferences
         takeRows = opened.takeRows
         _rename = State(initialValue: SongRename(journal: opened.journal))
         tempoCorrector = opened.tempoCorrector
@@ -202,7 +203,7 @@ struct MainWindow: View {
             if let slot, play.isPlaying { play.slot = slot.rawValue }
         }
         // The amp, on, plays the input chosen in Settings at once.
-        .onChange(of: guitarInput) { play.inputChannelChanged() }
+        .onChange(of: preferences.guitarInput) { play.inputChannelChanged() }
         // Tuned at launch in any window, this window's plan replans.
         .onChange(of: tuner?.launchTunedAt, initial: true) { models.launchTunedAt = $1 }
         .focusedSceneValue(\.library, library)

@@ -64,16 +64,22 @@ final class PlayModel {
     /// Under UI test: plays nothing and opens no input, so a test never
     /// waits on the microphone or hears the Mac's speakers.
     @ObservationIgnored private let offline: Bool
+    /// The input the guitar is in, as the person practicing chose it,
+    /// read each time the amp listens.
+    @ObservationIgnored private let guitarInput: @MainActor () -> InputChannel
 
-    /// A rig for `journal`; `state` other than stopped shows it so with
-    /// nothing started, for previews.
+    /// A rig for `journal`, hearing the guitar on `guitarInput`, Input 1
+    /// for a preview; `state` other than stopped shows it so with nothing
+    /// started, for previews.
     init(
         journal: Journal, problems: LibraryProblems, offline: Bool = false,
-        state: State = .stopped
+        state: State = .stopped,
+        guitarInput: @escaping @MainActor () -> InputChannel = { .first }
     ) {
         self.journal = journal
         self.problems = problems
         self.offline = offline
+        self.guitarInput = guitarInput
         self.state = state
         player.stoppedByDeviceChange = { [weak self] in self?.devicesChanged() }
     }
@@ -157,7 +163,7 @@ final class PlayModel {
     /// Settings chose another input: the amp, on, plays it at once, its
     /// meter and looper hearing it too; off, Turn Amp On hears it.
     func inputChannelChanged() {
-        rewire { try $0.listen(on: AppSettings.inputChannel) }
+        rewire { try $0.listen(on: guitarInput()) }
     }
 
     func detachLooper() {
@@ -245,7 +251,7 @@ final class PlayModel {
             return
         }
         do {
-            try player.listen(on: AppSettings.inputChannel)
+            try player.listen(on: guitarInput())
             try player.start()
             begin()
         } catch {

@@ -121,9 +121,11 @@ final class SessionModel {
         journal: Journal, problems: PersonProblems, person: Person,
         plan: ApprovedPlan, songID: SongID?, songName: String?, details: [String?],
         targets: PlanTargets, rules: PracticeRules, playableSongs: Set<SongID>,
-        stepClick: any StepClick, at date: Date = .now
+        stepClick: any StepClick, chimes: @escaping @MainActor () -> Bool,
+        at date: Date = .now
     ) throws {
         self.stepClick = stepClick
+        self.chimes = chimes
         self.journal = journal
         self.problems = problems
         songsPlayable = SongsPlayable(playable: playableSongs)
@@ -267,12 +269,15 @@ final class SessionModel {
         // views (and the song's player) aren't redrawn every second.
         guard run.isChimeDue(at: date) else { return }
         _ = run.tick(at: date)
-        if AppSettings.playsStepChime { NSSound(named: "Glass")?.play() }
+        if chimes() { NSSound(named: "Glass")?.play() }
     }
 
     /// The click, told as each step begins, as its tempo changes within
     /// it, and as the steps end (``StepClick``).
     let stepClick: any StepClick
+    /// Whether a step's time up chimes, as the person practicing chose,
+    /// read as it is up.
+    private let chimes: @MainActor () -> Bool
     /// How the step's song plays, as the players and the click showing it
     /// say, and as the last of them to close showed it
     /// (``StepPlaying``): a run marked on any screen is credited from it.

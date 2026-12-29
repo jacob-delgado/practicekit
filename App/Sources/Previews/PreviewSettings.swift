@@ -1,4 +1,5 @@
 import Foundation
+import Journal
 import PracticeVocabulary
 
 extension UserDefaults {
@@ -36,6 +37,25 @@ extension PedalsModel {
         }
         model.bind(to: library.journal, problems: library.problems)
         model.use(person: library.person)
+        return model
+    }
+}
+
+extension PreferencesModel {
+    /// The preferences of `library`'s person, as `changing` leaves the
+    /// defaults, kept in its journal in memory.
+    static func preview(
+        _ library: PreviewLibrary,
+        changing change: @escaping (inout Person.Preferences) -> Void = { _ in }
+    ) -> PreferencesModel {
+        let model = PreferencesModel()
+        if let person = library.person {
+            library.problems.attempt(.notSaved("the preview's settings")) {
+                try library.journal.updatePreferences(of: person, at: .now, change)
+            }
+        }
+        model.bind(to: library.journal, problems: PreferencesSaying(problems: library.problems))
+        model.take(.building, toward: library.person)
         return model
     }
 }

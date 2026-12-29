@@ -1,4 +1,5 @@
 import AudioEngine
+import Journal
 import PracticeVocabulary
 import SwiftUI
 
@@ -7,20 +8,26 @@ import SwiftUI
 /// tuner that hears nothing shows the input it listens to beside it.
 /// Offered only for a sound input with more than one, as the app's
 /// ``MacInput`` reads it, again as an interface is plugged in; a view
-/// without one, a preview's, offers none.
+/// without one, a preview's, offers none. The choice is the person
+/// practicing's, unavailable while no journal is open to keep it in.
 struct GuitarInputPicker: View {
     @Environment(MacInput.self) private var macInput: MacInput?
-    @AppStorage(AppSettings.guitarInput, store: AppSettings.store) private var guitarInput =
-        InputChannel.first
+    @Environment(PreferencesModel.self) private var preferences: PreferencesModel?
 
     var body: some View {
-        if macInput?.reading.offersAChoice == true {
+        if macInput?.reading.offersAChoice == true, let preferences {
             // Segments, as in Settings: a pop-up fails the audit
             // (App/CLAUDE.md, *Accessibility is enforced*).
-            Picker("Guitar input", selection: $guitarInput) { GuitarInputChoices() }
-                .pickerStyle(.segmented)
-                .fixedSize()
-                .help(Self.help)
+            Picker(
+                "Guitar input",
+                selection: Binding(
+                    get: { preferences.guitarInput },
+                    set: { preferences.set(\.guitarInput, to: $0) })
+            ) { GuitarInputChoices() }
+            .pickerStyle(.segmented)
+            .fixedSize()
+            .help(Self.help)
+            .disabled(!preferences.canChange)
         }
     }
 }
@@ -84,4 +91,5 @@ struct GuitarInputChoices: View {
             .environment(MacInput(fixed: .init(name: "Microphone", inputCount: 1)))
     }
     .environment(MacInput.aTwoInputInterface)
+    .environment(PreferencesModel.preview(.empty()) { $0.guitarInput = .stereoPair })
 }
