@@ -15,6 +15,21 @@ final class LearnUITests: UITestCase {
         XCTAssertTrue(app.buttons["7: C sharp diminished"].appears(within: 5))
         XCTAssertTrue(app.buttons["4: G major"].exists)
         XCTAssertTrue(app.buttons["Hear D major, G major, A major, D major"].exists)
+
+        // Assert: the circle shades the same seven, each said by what it
+        // is to D major, C♯dim beside F♯m; F major isn't one of them
+        XCTAssertTrue(
+            (app.buttons["A major"].value as? String)?.hasPrefix("the 5 chord of D major")
+                ?? false, "A, the V, shaded")
+        XCTAssertTrue(
+            (app.buttons["B minor, relative of D major"].value as? String)?
+                .hasPrefix("the 6 chord of D major") ?? false, "Bm, the vi, shaded")
+        XCTAssertTrue(
+            app.staticTexts["C sharp diminished, the 7 chord of D major"].exists,
+            "C♯dim, the vii°, innermost")
+        XCTAssertFalse(
+            (app.buttons["F major"].value as? String)?.contains("chord of") ?? true,
+            "F major, outside the key, not shaded")
     }
 
     /// The inner ring's minor key is chosen as itself, not as the major

@@ -5,7 +5,9 @@ import Theory
 /// is a button that chooses its key, major or minor, and plays its chord.
 /// Outside each, its count of sharps or flats, which its relative minor
 /// shares; where the notes are written both ways, both counts, in the
-/// names' order.
+/// names' order. The chosen key's seven chords are shaded where they sit,
+/// one wedge: I, IV and V outside, ii, iii and vi inside them, and vii°
+/// innermost.
 struct CircleOfFifths: View {
     let selected: Key
     /// The ring the chosen key is on: its major, or its relative minor.
@@ -16,13 +18,17 @@ struct CircleOfFifths: View {
         GeometryReader { geometry in
             let size = min(geometry.size.width, geometry.size.height)
             let center = CGPoint(x: geometry.size.width / 2, y: geometry.size.height / 2)
+            let chords = selected.circleChords(on: ring)
             ZStack {
                 Circle().strokeBorder(.quaternary, lineWidth: 1)
                 Circle().strokeBorder(.quaternary, lineWidth: 1).padding(size * 0.2)
+                ForEach(chords.filter { $0.ring == .innermost }, id: \.place) { chord in
+                    diminished(chord)
+                        .position(point(center, radius: size * 0.12, angle(of: chord.place)))
+                }
                 ForEach(Array(Key.circle.enumerated()), id: \.offset) { index, circleKey in
-                    let angle = Angle.degrees(Double(index) * 30 - 90)
+                    let angle = angle(of: index)
                     let (key, other) = spelled(circleKey)
-                    let count = Self.count(of: key, other: other)
                     let marks = [key.signatureMark, other?.signatureMark].compactMap(\.self)
                     if !marks.isEmpty {
                         VStack(spacing: -2) {
@@ -33,14 +39,13 @@ struct CircleOfFifths: View {
                         .position(point(center, radius: size * 0.47, angle))
                     }
                     keyButton(
-                        key, label: key.tonicName, also: other?.tonicName, count: count,
-                        on: .major
+                        key, other: other, on: .major,
+                        inKey: chords.first { $0.place == index && $0.ring == .outer }
                     )
                     .position(point(center, radius: size * 0.38, angle))
                     keyButton(
-                        key, label: key.relativeMinorName + "m",
-                        also: other.map { $0.relativeMinorName + "m" }, count: count,
-                        on: .relativeMinor
+                        key, other: other, on: .relativeMinor,
+                        inKey: chords.first { $0.place == index && $0.ring == .inner }
                     )
                     .position(point(center, radius: size * 0.25, angle))
                 }
@@ -67,17 +72,40 @@ struct CircleOfFifths: View {
                 .joined(separator: "; "))
     }
 
+    /// Where `place` is round the circle, C at the top.
+    private func angle(of place: Int) -> Angle { .degrees(Double(place) * 30 - 90) }
+
+    /// The chosen key's diminished chord, innermost beside the minor on
+    /// its root, as players draw the wedge: not a key, so not a button,
+    /// and shaded as the key's other chords are.
+    private func diminished(_ chord: CircleChord) -> some View {
+        Text(chord.chord.name)
+            .font(.caption2.weight(.medium))
+            .padding(.horizontal, 4)
+            .frame(height: 18)
+            .modifier(InKey(isInKey: true))
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(
+                Spelling.spoken(chord: chord.chord.chord, as: chord.chord.name) + ", " + chord.role
+            )
+            .accessibilityAddTraits(.isStaticText)
+    }
+
     private func point(_ center: CGPoint, radius: CGFloat, _ angle: Angle) -> CGPoint {
         CGPoint(
             x: center.x + radius * cos(angle.radians), y: center.y + radius * sin(angle.radians))
     }
 
     /// A key on the circle's `ring`; where the same notes are also written
-    /// the other way (F♯ and G♭), that spelling sits small beneath it.
+    /// the other way, `other` (F♯ and G♭), that spelling sits small
+    /// beneath it. Shaded where it is `chord`, one of the chosen key's.
     private func keyButton(
-        _ key: Key, label: String, also: String?, count: String, on ring: Key.Ring
+        _ key: Key, other: Key?, on ring: Key.Ring, inKey chord: CircleChord?
     ) -> some View {
         let minor = ring == .relativeMinor
+        let label = minor ? key.relativeMinorName + "m" : key.tonicName
+        let also = other.map { minor ? $0.relativeMinorName + "m" : $0.tonicName }
+        let count = Self.count(of: key, other: other)
         // By its notes: C♯ major is chosen on the button that writes it D♭.
         let isSelected = key.tonic == selected.tonic && ring == self.ring
         return Button {
@@ -97,6 +125,7 @@ struct CircleOfFifths: View {
             )
             // A selected row's colors, which keep white text readable in
             // Dark Mode, where the accent is too light for it.
+            .modifier(InKey(isInKey: chord != nil))
             .background(
                 isSelected
                     ? AnyShapeStyle(Color(nsColor: .selectedContentBackgroundColor))
@@ -118,8 +147,27 @@ struct CircleOfFifths: View {
                         + (also.map { ", also written \($0.dropLast()) minor" } ?? "")
                     : key.name + (also.map { ", also written \($0) major" } ?? ""))
         )
-        .accessibilityValue(count)
+        // What it is to the chosen key first, as the shading shows it.
+        .accessibilityValue(chord.map { "\($0.role); \(count)" } ?? count)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+}
+
+/// One of the chosen key's chords, shaded and outlined, so the wedge is
+/// told by its outline as well as its color: the accent's outline
+/// measured 5.9:1 against the window in the light appearance and 4.9:1 in
+/// the dark, over the 3:1 a mark needs.
+private struct InKey: ViewModifier {
+    let isInKey: Bool
+
+    func body(content: Content) -> some View {
+        content
+            .background(
+                isInKey ? AnyShapeStyle(.tint.opacity(0.15)) : AnyShapeStyle(.clear), in: .capsule
+            )
+            .overlay {
+                if isInKey { Capsule().strokeBorder(.tint, lineWidth: 1.5) }
+            }
     }
 }
 
