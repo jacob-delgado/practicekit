@@ -22,17 +22,7 @@ struct NotesPanel: View {
                 .labelsHidden()
                 .fixedSize()
                 Spacer()
-                if let notes = notesNow {
-                    let now = said(notes)
-                    // "Now: G B", as the chord lane says its chord: a
-                    // guitarist plays a note in any octave, so the octave
-                    // and where to play each are in the help; one alone
-                    // says where, as a riff picked note by note wants.
-                    Text(notes.isEmpty ? now : "Now: \(now)")
-                        .accessibilityLabel("Notes now")
-                        .accessibilityValue(now)
-                        .help(places(of: notes))
-                }
+                NotesNow(model: model)
             }
             if let roll = model.noteRoll {
                 NoteRollCanvas(model: model, roll: roll)
@@ -55,6 +45,26 @@ struct NotesPanel: View {
                     + "Shaded rows are sharps and flats."
             )
             .font(.caption)
+        }
+    }
+}
+
+/// The notes sounding at the play position, named: "Now: G B", as the
+/// chord lane says its chord. A guitarist plays a note in any octave, so
+/// the octave and where to play each are in the help; one alone says
+/// where, as a riff picked note by note wants. A view of its own, as the
+/// position it reads moves about thirty times a second: only this line is
+/// drawn again as it does, not the panel and its part picker.
+private struct NotesNow: View {
+    let model: PlayerModel
+
+    var body: some View {
+        if let notes = notesNow {
+            let now = said(notes)
+            Text(notes.isEmpty ? now : "Now: \(now)")
+                .accessibilityLabel("Notes now")
+                .accessibilityValue(now)
+                .help(places(of: notes))
         }
     }
 
