@@ -58,8 +58,9 @@ disagree, fix one of them in the same change.
 1. **Tuner** fills the window: the built-in tuner (note, flat/sharp needle,
    six strings, "I'll use my own tuner"). Buttons: *Skip* and *I'm in tune,
    start playing*. *I'll use my own tuner* stops opening on the tuner, says
-   where to turn it back on (*Open on the tuner*, Settings › General), and
-   goes on as *Skip* does. While it shows, the sidebar has nothing
+   where to turn it back on (*Open on the tuner*, Settings › General),
+   naming whose it turned off where someone else practices too
+   ("PracticeKit Will Open on Play for Sam"), and goes on as *Skip* does. While it shows, the sidebar has nothing
    chosen, as the tuner is none of its screens: choosing one there,
    Today's too, *Start a Session…* in the bottom bar, or dropping songs
    on the window leaves the tuner for that screen. Left that way, the
@@ -2152,7 +2153,10 @@ suggestion the user takes is recorded.
   tightened up to pitch holds it; "Flat: tighten up to E"), Auto and the
   strings, then *Tuning: Standard*, which lists the ten tunings to choose
   one from, beside the pitch of A when it isn't 440 Hz (set in Settings ›
-  Advanced), and *I'll use my own tuner*. The Tuner window (⇧⌘T), the
+  Advanced), the guitar input on an interface with more than one, then,
+  where someone else practices too, whose they are ("Using Sam's guitar
+  input and pitch of A.", on the page, as the tuner open as someone else
+  is chosen tunes with theirs), and *I'll use my own tuner*. The Tuner window (⇧⌘T), the
   tuner the app opens on and the Tune step are one tuner, hearing the
   guitar while any of them shows: closing one never leaves another deaf,
   and the microphone goes off as the last closes, even one closed while

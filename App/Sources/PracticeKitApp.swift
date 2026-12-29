@@ -155,6 +155,7 @@ struct PracticeKitApp: App {
             TunerView(model: tuner)
                 .environment(preferences)
                 .environment(macInput)
+                .environment(host.opened?.people)
         }
         .keyboardShortcut("t", modifiers: [.command, .shift])
         .defaultWindowPlacement { _, context in

@@ -83,6 +83,35 @@ final class WhoseSettingsUITests: UITestCase {
         XCTAssertTrue(said.stays(for: 2), "said once")
     }
 
+    /// The Tuner window says whose guitar input and pitch of A it tunes
+    /// with, as someone else is chosen too.
+    @MainActor
+    func testTheTunerSaysWhoseInputAndPitchItUses() throws {
+        // Arrange: Sam and Ana, Ana practicing
+        let app = FixtureLibrary(songs: ["Song A"], people: ["Sam", "Ana"]).launch()
+        let menu = personMenu(in: app)
+        waitUntil(menu, reads: "Who's practicing: Ana")
+
+        // Act: the Tuner
+        app.typeKey("t", modifierFlags: [.command, .shift])
+
+        // Assert: Ana's
+        let tuner = app.windows["Tuner"]
+        XCTAssertTrue(
+            Self.text("Using Ana's guitar input and pitch of A.", in: tuner).appears(within: 10),
+            "Ana's")
+
+        // Act: Sam chosen
+        menu.click()
+        app.popovers.buttons["Sam"].click()
+        waitUntil(menu, reads: "Who's practicing: Sam")
+
+        // Assert: Sam's
+        XCTAssertTrue(
+            Self.text("Using Sam's guitar input and pitch of A.", in: tuner).appears(within: 10),
+            "Sam's")
+    }
+
     /// The text `words` in `element`, read as its label or, as macOS 27.0
     /// reads some, its value.
     @MainActor
