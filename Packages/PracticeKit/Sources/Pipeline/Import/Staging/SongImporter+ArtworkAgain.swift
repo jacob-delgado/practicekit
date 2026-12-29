@@ -9,7 +9,8 @@ extension SongImporter {
         case missing
         /// The file couldn't be read, which may not happen twice.
         case unreadable
-        /// The file, read, has no artwork.
+        /// The file, read, has no artwork: the song stays as it is, but
+        /// for a cover looked up online.
         case noArtwork
         /// The library couldn't be reached: its disk disconnected, most
         /// likely.
@@ -51,7 +52,7 @@ extension SongImporter {
             case .unreadable:
                 "This file couldn't be read just now. Choose Save Artwork Again to try once more."
             case .noArtwork:
-                "This file has no artwork PracticeKit can read now, so there's none to save."
+                "This file has no artwork PracticeKit can read. The song plays as it is, and Clear Finished takes it off this list. To look for a cover online, turn on Look up missing cover art in Settings › General."
             case .libraryGone:
                 "PracticeKit can't reach your library. If it's on an external drive, connect the drive, then choose Save Artwork Again."
             case .songInTheTrash:
