@@ -124,7 +124,7 @@ struct FlashCard: View {
             }
         }
         .font(.caption)
-        if let advice = model.whichModeAdvice {
+        if let advice = model.deckAdvice {
             Text(advice).font(.callout).fixedSize(horizontal: false, vertical: true)
         }
         Text(card.prompt).font(.title3.weight(.semibold))
