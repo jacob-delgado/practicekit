@@ -82,7 +82,7 @@ struct FretboardView: View {
             showsFingers ? .finger : nil,
             lifted.isEmpty ? nil : .lifted,
             marked.isEmpty
-                ? nil : .makesTheMode(markedAre ?? "The note that makes the mode"),
+                ? nil : .diamond(markedAre ?? "The note that makes the mode"),
             squared.isEmpty ? nil : .added(to: pentatonic),
             litAre.map(FretboardKey.Mark.lit),
             blanksAre.map(FretboardKey.Mark.blank),
