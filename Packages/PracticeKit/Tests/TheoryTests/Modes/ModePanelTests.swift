@@ -186,7 +186,7 @@ struct ModePanelTests {
         )
         #expect(
             locrian
-                == "The diamond marks home, Bm7♭5: F, the ♭5, makes the home chord diminished, and no other mode’s home chord is."
+                == "The diamond marks home, Bm7♭5: F, the ♭5, makes the home chord half-diminished, and no other mode’s home chord is."
         )
     }
 

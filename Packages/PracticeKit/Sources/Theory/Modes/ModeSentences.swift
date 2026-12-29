@@ -258,8 +258,10 @@ extension ModeGuide {
         if giveaway.isHome {
             let degrees = giveaway.held.map { "\(giveaway.played($0)), the \($0.said)," }
                 .joined(separator: " and ")
+            // Bm7♭5, the row's chord with Sevenths on, is half-diminished.
+            let kind = shown == nil ? "diminished" : "half-diminished"
             return
-                "The diamond marks home, \(Spelling.played(shown ?? giveaway.name)): \(degrees) makes the home chord diminished, and no other mode’s home chord is."
+                "The diamond marks home, \(Spelling.played(shown ?? giveaway.name)): \(degrees) makes the home chord \(kind), and no other mode’s home chord is."
         }
         // Other chords of the mode hold its notes too (Dm holds Mixolydian's
         // F): what gives it away is the backing playing this one against
