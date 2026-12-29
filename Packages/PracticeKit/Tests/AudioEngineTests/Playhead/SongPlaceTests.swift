@@ -64,15 +64,17 @@ struct SongPlaceTests {
         #expect(place.section == Self.verse)
     }
 
-    @Test func aPositionTooFarToCountCountsTheMostWholeSeconds() {
+    @Test func aPositionTooFarToCountCountsWholeSecondsAClockReadsBack() {
         // Arrange
         let place = SongPlace()
 
         // Act
         place.move(to: 1e300)
 
-        // Assert
-        #expect(place.wholeSeconds == .max)
+        // Assert: counted, and read back through a Double, as the
+        // waveform's slider reads it, unchanged rather than past Int
+        #expect(place.wholeSeconds > 0)
+        #expect(Int(exactly: Double(place.wholeSeconds)) == place.wholeSeconds)
     }
 
     @Test func theSectionPlayingIsTheOneTheSongIsIn() {
