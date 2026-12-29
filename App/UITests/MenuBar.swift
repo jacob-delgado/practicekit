@@ -24,4 +24,16 @@ extension XCUIApplication {
         typeKey(.escape, modifierFlags: [])
         return enabled
     }
+
+    /// The titles of the menu bar's `menu`, in order, read with it open:
+    /// its own items, a separator's title empty, never a submenu's items.
+    @MainActor
+    func titles(inMenu menu: String) -> [String] {
+        let item = menuBars.menuBarItems[menu]
+        item.click()
+        let titles = item.menus.firstMatch.children(matching: .menuItem)
+            .allElementsBoundByIndex.map(\.title)
+        typeKey(.escape, modifierFlags: [])
+        return titles
+    }
 }

@@ -90,7 +90,7 @@ struct PracticeKitApp: App {
         .onChange(of: libraryFolder) { host.libraryChanged() }
         .commands {
             UpdateCommands(updates: updates)
-            // First after New Window, before the library's commands.
+            // At File's end, before the UI tests' own commands.
             PeopleCommands(people: host.opened?.people)
             LibraryCommands(
                 journal: host.opened,
