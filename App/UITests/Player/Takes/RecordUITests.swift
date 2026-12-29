@@ -35,8 +35,9 @@ final class RecordUITests: UITestCase {
         let waveform = app.sliders["Song position"]
         waveform.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).click()
         app.buttons["Play"].click()
+        // The slider reads whole seconds, so the song's end is 64.
         XCTAssertTrue(
-            waveform.satisfies(within: 15) { ($0.value as? Double ?? 0) >= 63.9 }, "at its end")
+            waveform.satisfies(within: 15) { ($0.value as? Double ?? 0) >= 64 }, "at its end")
         XCTAssertTrue(app.buttons["Play"].appears(within: 5), "stopped there by itself")
         let stopRecording = app.buttons["Stop Recording"]
 

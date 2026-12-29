@@ -24,8 +24,8 @@ final class PersonSwitchUITests: UITestCase {
         XCTAssertTrue(clock(reading: "0:(3[1-9]|[45][0-9])", in: app).appears(within: 45))
     }
 
-    /// The player's clock, reading a time `pattern` matches: the song
-    /// position slider's value didn't follow the song as it played.
+    /// The player's clock, reading a time `pattern` matches, as a person
+    /// reads it.
     @MainActor
     private func clock(reading pattern: String, in app: XCUIApplication) -> XCUIElement {
         app.staticTexts.matching(
