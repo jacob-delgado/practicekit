@@ -11,7 +11,7 @@ public struct Card: Hashable, Sendable, Identifiable {
         case minorChords = "ii, iii and vi in each key"
         case majorChordNotes = "Notes in major chords"
         case minorChordNotes = "Notes in minor chords"
-        case seventhChordNotes = "Notes in seventh chords"
+        case seventhChordNotes = "Notes in 7 chords (E7, A7…)"
         case intervalsByEar = "Intervals by ear"
         case intervalSizes = "Interval sizes"
         case majorScales = "Major scales"

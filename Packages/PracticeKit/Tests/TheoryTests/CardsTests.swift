@@ -185,6 +185,19 @@ struct CardsTests {
         #expect(rest.allSatisfy { $0.explanation == nil })
     }
 
+    /// The seventh chords asked are the dominant sevenths a beginner
+    /// meets first, as the Keys row's Sevenths shows four kinds; the
+    /// deck is named for them, its cards' IDs unchanged.
+    @Test func theSeventhChordsDeckIsNamedForTheChordsItAsks() throws {
+        // Act
+        let sevenths = Cards.all.filter { $0.deck == .seventhChordNotes }
+
+        // Assert
+        #expect(Card.Deck.seventhChordNotes.rawValue == "Notes in 7 chords (E7, A7…)")
+        #expect(sevenths.allSatisfy { $0.id.hasPrefix("seventhChordNotes-") })
+        #expect(sevenths.allSatisfy { $0.prompt.hasSuffix("7 chord?") })
+    }
+
     /// A Chord Notes card plays what it asks, the root, 3rd and 5th one by
     /// one, then the chord they make, as a teacher plays it.
     @Test(arguments: [("D", [62, 66, 69]), ("Am", [69, 72, 76])])
