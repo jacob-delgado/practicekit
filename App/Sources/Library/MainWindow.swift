@@ -95,9 +95,6 @@ struct MainWindow: View {
     // whole chain in time.
     var body: some View {
         #if DEBUG
-            // A view builder takes no `_ =`: `let _` is how a body
-            // calls a function for what it does.
-            // swiftlint:disable:next redundant_discardable_let
             let _ = UITestBodyRuns.windowBuilt()
         #endif
         presenting
