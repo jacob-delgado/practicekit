@@ -287,7 +287,8 @@ private struct TrashButton: View {
     private func deleteWords(_ reason: TakeQuestion.Reason, named: String) -> some View {
         let question = TakeQuestion(take: UUID(), named: named, reason: reason)
         return AlertWords(
-            title: question.title, message: question.message, buttons: ["Delete", "Cancel"])
+            title: question.title, message: question.message, buttons: ["Delete", "Cancel"],
+            destructive: "Delete", hasDefault: false)
     }
 
     #Preview("Delete a take, on a drive with no Trash") {

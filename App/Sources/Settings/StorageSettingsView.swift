@@ -280,7 +280,8 @@ private func storagePreview(_ model: StorageModel) -> some View {
         return AlertWords(
             title: StorageSettingsView.question(deletion),
             message: StorageSettingsView.consequence(of: deletion),
-            buttons: [StorageSettingsView.confirmation(of: deletion), "Cancel"])
+            buttons: [StorageSettingsView.confirmation(of: deletion), "Cancel"],
+            destructive: StorageSettingsView.confirmation(of: deletion), hasDefault: false)
     }
 
     #Preview("Delete a song's separated tracks") {

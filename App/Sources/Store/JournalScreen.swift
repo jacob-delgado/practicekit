@@ -298,6 +298,6 @@ extension Journal.Unavailability {
     #Preview("Start over?") {
         AlertWords(
             title: JournalScreen.startOverQuestion, message: JournalScreen.startOverSentence,
-            buttons: ["Start Over", "Cancel"])
+            buttons: ["Start Over", "Cancel"], destructive: "Start Over")
     }
 #endif

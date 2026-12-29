@@ -54,7 +54,8 @@ enum AlertQuestion {
     @MainActor
     private func leavingWords(_ question: LeavingQuestion) -> some View {
         AlertWords(
-            title: question.title, message: question.text, buttons: question.choices.map(\.title))
+            title: question.title, message: question.text, buttons: question.choices.map(\.title),
+            destructive: question.choices.first(where: \.isDestructive)?.title)
     }
 
     #Preview("Quit while a song imports") {

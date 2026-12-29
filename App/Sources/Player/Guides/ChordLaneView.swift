@@ -504,7 +504,8 @@ extension ReplaceQuestion {
     @MainActor
     private func replaceWords(_ asked: ReplaceQuestion) -> some View {
         AlertWords(
-            title: asked.question, message: asked.message, buttons: [asked.answer, "Cancel"])
+            title: asked.question, message: asked.message, buttons: [asked.answer, "Cancel"],
+            destructive: asked.answer, hasDefault: false)
     }
 
     #Preview("Find Chords, replacing chords added by hand") {
