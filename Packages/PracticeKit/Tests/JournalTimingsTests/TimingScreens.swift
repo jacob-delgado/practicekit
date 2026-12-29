@@ -143,12 +143,14 @@ struct TimingScreens {
 /// What choosing someone reads of their settings as the switch builds,
 /// beside Today's refresh, timed on its own: their preferences
 /// (`PreferencesModel`), with the sound devices they chose, their pedals
-/// (App/Sources/Pedals/PedalsModel.swift, `use(person:)`) and their rigs
+/// and everyone else's, to say whose a press is
+/// (App/Sources/Pedals/PedalsModel.swift, `use(person:)`), and their rigs
 /// (App/Sources/Play/PlayModel.swift).
 extension TimingScreens {
     func choosingSomeone() throws {
         _ = try journal.preferences(of: person)
         _ = try journal.pedals(of: person)
+        _ = try journal.othersPedals(besides: person)
         _ = try journal.rigs(of: person)
     }
 }
