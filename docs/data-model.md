@@ -122,7 +122,7 @@ The journal is in third normal form, and each change keeps it there:
 Someone who practices or teaches on this Mac. Each person's practice is
 their own, and nothing of one person's points at another's; the library of
 songs is shared. Their sessions, songs' progress, play time, change
-drills, setlists, song setups, takes, goals, card reviews, quiz days,
+drills, setlists, song setups, rigs, takes, goals, card reviews, quiz days,
 scale progress, lesson days, Theory lessons done, reviewers' replies, and what
 is derived of
 them (day summaries, quiz questions' latest answers) link to them one
@@ -171,6 +171,21 @@ couldn't be deleted. Their name goes once the sweep has deleted every
 take of theirs (`forgetName(ofRemoved:)`), as it is kept only to say
 whose takes couldn't be: one found after, in a song put back from the
 Trash, is said as a person removed's, unnamed.
+
+### `SavedRig`
+
+One of a person's four rigs on Play, A to D (`slotValue`, a `RigSlot`'s
+raw value), as they set it: its name, each pedal's switch and knobs,
+the amp's knobs, the cabinet (`cabinetValue`, a `Rig.Cabinet`'s raw
+value) and the guitar's volume, a column each. Someone who never
+changed a rig has none and plays the starters (`Rig.starters`); their
+first change of any rig keeps all four, the other three as the
+starters, so a person has none or one of each (`rigs(of:)`,
+`updateRig(in:of:with:)`). A change writes only the settings it
+changed (`RigEdit`), so two windows turning different knobs of one rig
+both keep theirs. The four starters are the defaults, so a later build
+that changes a starter leaves a rig kept as it was set. They go with
+the person.
 
 ### `PracticeSession`
 
@@ -895,6 +910,8 @@ insert, and no model declares `#Unique`. The shape listing notes each.
   `key ChordShapeChoice (setup, chordSymbol)`: one shape for each of
   its chords, and `key SectionRig (setup, section)`: one rig for each
   of its sections.
+- `key SavedRig (person, slotValue)`: one rig in each of a person's
+  slots.
 - `key TakeRecord (id)`: one row for each take, which names its sound.
 - `key CardReview (person, cardID)`: one standing for a person's card.
 - `key ScaleProgress (person, scaleID)`: one progress for a person's
@@ -938,6 +955,7 @@ once the person is gone.
   `link LessonDay.person`, `link CardReview.person`,
   `link ScaleProgress.person`, `link Setlist.person`,
   `link SongProgress.person`, `link SongSetup.person`,
+  `link SavedRig.person`,
   `link TheoryLessonDone.person`,
   `link ReportComment.person`, `link ReportSuggestion.person`,
   `link TakenBackReplyItem.person`, `link SongDaySummary.person` and
@@ -1092,6 +1110,11 @@ person being removed.
 - `derived QuizQuestionSummary`: a question's latest answer, the last of
   its person's answers to it in the ended quiz days, one row a question
   answered so.
+
+**Rigs.** A person's rigs are none, or one in each of A to D.
+
+- `rigs SavedRig A to D`: a person with a rig kept has one in each slot,
+  A to D written out, so a slot added changes the rule too.
 
 **People.** A row about another row of the journal is its person's.
 

@@ -68,3 +68,40 @@ enum SongRecord.stateValue: importing, ready, inTrash
 enum SongSetup.rigSwitchingValue: bySection, withPedal
 enum StemStrip.placementValue: center, left, right
 enum StemStrip.stemValue: drums, bass, other, vocals
+
+version 28
+fingerprint a3cc63893ddcd8a5b60ca0ef3ea036c6521f25b634a21a978e909e46016ccd55
+enum Goal.itemKindValue: song, section, scale, change
+enum Goal.kindValue: tempo, streak, time, text
+enum Goal.sourceValue: person, teacher, suggested
+enum HelpShown.reasonValue: missesInARow, stuck, tense
+enum HelpTaken.suggestionValue: slowDownBy, slowDownUntilClean, smallerLoop, justTheHardPart, hearItFirst, findWhatBreaks, leastPressure, dropYourShoulders, slowDown, stopForPain
+enum LessonDay.feelingValue: tooHard, aboutRight, tooEasy
+enum Person.roleValue: student, teacher
+enum PracticeSession.endingValue: finished, stopped, interrupted
+enum PracticeSession.feelingValue: tooHard, aboutRight, tooEasy
+enum QuizAnswer.outcomeValue: right, wrong, unanswered
+enum QuizAnswer.rank: 1=beginner, 2=developing, 3=intermediate, 4=advanced, 5=expert
+enum QuizDayStanding.best: 1=beginner, 2=developing, 3=intermediate, 4=advanced, 5=expert
+enum QuizDayStanding.topicValue: fretboard, keysAndScales, circleOfFifths, chords, earTraining
+enum QuizQuestionSummary.outcomeValue: right, wrong, unanswered
+enum RepRecord.coverageValue: song, section, loop, click
+enum ReportSuggestion.answerValue: pending, accepted, declined
+enum ReportSuggestion.goalKindValue: tempo, streak, time, text
+enum ReportSuggestion.itemKindValue: song, section, scale, change
+enum ReportSuggestion.kindValue: goal, status
+enum ReportSuggestion.statusValue: wantToLearn, workingOn, ableToPlay, fullyLearned
+enum RunThroughRecord.kindValue: review, playThrough
+enum RunThroughRecord.missValue: clean, missed, keptGoing, stopped
+enum SavedRig.cabinetValue: open1x12, closed4x12, direct
+enum SavedRig.slotValue: 0=rigA, 1=rigB, 2=rigC, 3=rigD
+enum SectionRig.slotValue: 0=rigA, 1=rigB, 2=rigC, 3=rigD
+enum SessionStep.stepValue: tune, hearIt, coldRun, song, putBackTogether, partMissedMost, review, eyesClosed, warmUp, scale, scaleFromMemory, chordChanges, rest
+enum SongProgress.statusValue: wantToLearn, workingOn, ableToPlay, fullyLearned
+enum SongRecord.chosenKeyModeValue: lydian, ionian, mixolydian, dorian, aeolian, phrygian, locrian
+enum SongRecord.guitarTuningValue: standard, halfStepDown, wholeStepDown, cSharpStandard, bStandard, dropD, dropCSharp, dropC, openG, openD, openE, openA, openC, dadgad
+enum SongRecord.heardKeyModeValue: lydian, ionian, mixolydian, dorian, aeolian, phrygian, locrian
+enum SongRecord.stateValue: importing, ready, inTrash
+enum SongSetup.rigSwitchingValue: bySection, withPedal
+enum StemStrip.placementValue: center, left, right
+enum StemStrip.stemValue: drums, bass, other, vocals

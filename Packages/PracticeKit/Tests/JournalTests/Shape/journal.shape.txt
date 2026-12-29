@@ -1,4 +1,4 @@
-schema version 27
+schema version 28
 
 model CardAnswer
   -- owner: person's own
@@ -301,6 +301,34 @@ model RunThroughRecord
   kindValue: String
   missValue: String?
 
+model SavedRig
+  -- owner: person's own
+  -- natural key: (person, slotValue)
+  person -> Person, to-one, one way, required
+  -- delete rule: nullify
+  ampBass: Double
+  ampGain: Double
+  ampMiddle: Double
+  ampTreble: Double
+  cabinetValue: String
+  drive: Double
+  driveIsOn: Bool
+  driveLevel: Double
+  driveTone: Double
+  echoFeedback: Double
+  echoIsOn: Bool
+  echoMix: Double
+  echoTime: Double
+  gateIsOn: Bool
+  gateThreshold: Double
+  guitarVolume: Double
+  id: UUID
+  name: String
+  roomIsOn: Bool
+  roomMix: Double
+  roomSize: Double
+  slotValue: Int
+
 model ScaleColdRun
   -- owner: person's own
   progress -> ScaleProgress, to-one, inverse coldRuns, required
@@ -593,6 +621,8 @@ enum ReportSuggestion.kindValue: goal, status
 enum ReportSuggestion.statusValue: wantToLearn, workingOn, ableToPlay, fullyLearned
 enum RunThroughRecord.kindValue: review, playThrough
 enum RunThroughRecord.missValue: clean, missed, keptGoing, stopped
+enum SavedRig.cabinetValue: open1x12, closed4x12, direct
+enum SavedRig.slotValue: 0=rigA, 1=rigB, 2=rigC, 3=rigD
 enum SectionRig.slotValue: 0=rigA, 1=rigB, 2=rigC, 3=rigD
 enum SessionStep.stepValue: tune, hearIt, coldRun, song, putBackTogether, partMissedMost, review, eyesClosed, warmUp, scale, scaleFromMemory, chordChanges, rest
 enum SongProgress.statusValue: wantToLearn, workingOn, ableToPlay, fullyLearned

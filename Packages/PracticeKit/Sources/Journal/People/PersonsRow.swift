@@ -22,6 +22,7 @@ extension QuizDay: PersonsRow {}
 extension QuizQuestionSummary: PersonsRow {}
 extension ReportComment: PersonsRow {}
 extension ReportSuggestion: PersonsRow {}
+extension SavedRig: PersonsRow {}
 extension ScaleProgress: PersonsRow {}
 extension SectionDaySummary: PersonsRow {}
 extension Setlist: PersonsRow {}

@@ -1,11 +1,9 @@
-import Foundation
-
 /// A guitar rig (docs/design.md, *Play*): a pedalboard of Gate, Drive, Echo
 /// and Room into an amp and cabinet. Knobs go from 0 (off) to 10, as on
 /// hardware; a rig is a value the app saves and recalls.
-public struct Rig: Codable, Equatable, Sendable, Identifiable {
+public struct Rig: Equatable, Sendable {
     /// A noise gate: quiets the hum between notes.
-    public struct Gate: Codable, Equatable, Sendable {
+    public struct Gate: Equatable, Sendable {
         /// Whether the pedal is on.
         public var isOn = false
         /// How quiet a sound must be to be shut off.
@@ -13,7 +11,7 @@ public struct Rig: Codable, Equatable, Sendable, Identifiable {
     }
 
     /// An overdrive pedal before the amp.
-    public struct Drive: Codable, Equatable, Sendable {
+    public struct Drive: Equatable, Sendable {
         /// Whether the pedal is on.
         public var isOn = false
         /// How hard it drives, how bright, and how loud.
@@ -21,13 +19,13 @@ public struct Rig: Codable, Equatable, Sendable, Identifiable {
     }
 
     /// The amp head's controls.
-    public struct Amp: Codable, Equatable, Sendable {
+    public struct Amp: Equatable, Sendable {
         /// How hard the amp is pushed, and its three tone controls.
         public var gain = 3.0, bass = 5.0, middle = 5.0, treble = 5.0
     }
 
     /// The speaker cabinet the amp plays through.
-    public enum Cabinet: String, Codable, CaseIterable, Sendable {
+    public enum Cabinet: String, CaseIterable, Sendable {
         /// A small open-back 1×12: bright and loose.
         case open1x12
         /// A closed 4×12: tight lows, rolled-off highs.
@@ -37,7 +35,7 @@ public struct Rig: Codable, Equatable, Sendable, Identifiable {
     }
 
     /// A delay pedal.
-    public struct Echo: Codable, Equatable, Sendable {
+    public struct Echo: Equatable, Sendable {
         /// Whether the pedal is on.
         public var isOn = false
         /// How long between repeats, how many repeats, and how loud.
@@ -45,15 +43,13 @@ public struct Rig: Codable, Equatable, Sendable, Identifiable {
     }
 
     /// A reverb pedal.
-    public struct Room: Codable, Equatable, Sendable {
+    public struct Room: Equatable, Sendable {
         /// Whether the pedal is on.
         public var isOn = true
         /// How big the room sounds, and how much of it.
         public var size = 3.0, mix = 2.0
     }
 
-    /// Its identity, for saving.
-    public var id = UUID()
     /// Its name ("Clean", "Crunch").
     public var name: String
     /// The pedals.

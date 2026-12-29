@@ -732,9 +732,9 @@ Two strips stay visible on every screen, and the bar holds the click:
   ("Couldn't save whether Alex finished the lesson."), Try Again saves
   it for them, and nobody else's save of the same lesson or day
   replaces it. A read that failed for them goes with the switch, and
-  all that failed for someone goes when they're removed, with what the
-  app's settings keep for them: rigs, pedals, a second sitting waiting
-  and the choice of Keys or Modes.
+  all that failed for someone goes when they're removed, with their
+  rigs, and what the app's settings keep for them: pedals, a second
+  sitting waiting and the choice of Keys or Modes.
 - **Takes are each person's own** (#406, decided 2026-12-15): a take
   recorded along with a song is kept for the person practicing, beside
   the song in a folder of their own (`takes/<their ID>/`). A take is in

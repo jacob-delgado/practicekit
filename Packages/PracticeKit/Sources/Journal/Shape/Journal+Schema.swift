@@ -17,8 +17,8 @@ extension Journal {
         PracticeSession.self, QuizAnswer.self, QuizDay.self, QuizDayStanding.self,
         QuizQuestionSummary.self, RemovedPerson.self,
         ReportComment.self, ReportSuggestion.self, RepRecord.self, RunThroughRecord.self,
-        ScaleColdRun.self, ScaleProgress.self, SectionDaySummary.self, SectionRecord.self,
-        SectionRig.self, TakeRecord.self,
+        SavedRig.self, ScaleColdRun.self, ScaleProgress.self, SectionDaySummary.self,
+        SectionRecord.self, SectionRig.self, TakeRecord.self,
         SessionStep.self, Setlist.self, SetlistEntry.self, SongChord.self, SongDaySummary.self,
         SongProgress.self, SongRecord.self, SongSetup.self, StemStrip.self,
         TakenBackReplyItem.self, TheoryLessonDone.self, TimelineChord.self,
@@ -28,7 +28,7 @@ extension Journal {
     /// must not read the journals before it: its layout's fingerprint
     /// changed, or a stored enum lost a raw value. `just journal-shape`
     /// records each in `Tests/JournalTests/Shape/journal.versions.txt`.
-    public static let schemaVersion = 27
+    public static let schemaVersion = 28
 
     /// The journal's shape, as `just journal-shape` lists it.
     public static var shape: JournalShape {
@@ -82,6 +82,8 @@ extension Journal {
         .init(\RepRecord.coverageValue, RepCoverage.Kind.self),
         .init(\RunThroughRecord.kindValue, ReviewRun.Kind.self),
         .init(\RunThroughRecord.missValue, ReviewRun.Ending.self),
+        .init(\SavedRig.cabinetValue, Rig.Cabinet.self),
+        .init(\SavedRig.slotValue, RigSlot.self),
         .init(\SectionRig.slotValue, RigSlot.self),
         .init(\SessionStep.stepValue, MethodStep.self),
         .init(\SongProgress.statusValue, SongProgress.Status.self),

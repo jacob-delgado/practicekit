@@ -48,10 +48,11 @@ final class WindowModels: PersonSwitchParticipant {
     }
 
     /// Saves for Quit what waits to be saved (``QuitSaves``): the song
-    /// open's change waiting its half second. Nothing the person sees
-    /// changes, as Quit may yet be cancelled.
+    /// open's change and Play's rig change waiting their half second.
+    /// Nothing the person sees changes, as Quit may yet be cancelled.
     func saveForQuit() {
         player?.saveNow()
+        play.saveRigsNow()
     }
 
     /// Ends for Quit what quitting ends, saving it: the take being
@@ -140,13 +141,15 @@ final class WindowModels: PersonSwitchParticipant {
         personal.stopSounds()
     }
 
-    /// The song open keeps what was played for whoever played it, and the
-    /// quiz left part-way is kept as theirs.
+    /// The song open keeps what was played for whoever played it, Play's
+    /// rig change waiting its half second is saved as theirs, and the quiz
+    /// left part-way is kept as theirs.
     private func save() {
         if let player {
             player.reportPlaying()
             player.saveNow()
         }
+        play.saveRigsNow()
         personal.quiz.leave()
     }
 

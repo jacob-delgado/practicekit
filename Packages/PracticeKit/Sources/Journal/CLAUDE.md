@@ -59,7 +59,7 @@ maps the rest.
   writes and the facts with rows of their own (sections, chords,
   lyrics), so a new song fact goes there.
 - **Everything a person owns links to them one way** (songs' progress
-  and setups, takes, play time, change drills, setlists, sessions, goals,
+  and setups, rigs, takes, play time, change drills, setlists, sessions, goals,
   card reviews, quiz days, scale progress, lesson days, Theory lessons
   done, reviewers' replies, day summaries and quiz questions' latest
   answers; `person: Person`, no inverse). They are found by a predicate

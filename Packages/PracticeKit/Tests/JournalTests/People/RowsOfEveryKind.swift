@@ -44,6 +44,9 @@ enum RowsOfEveryKind {
         try journal.setChordShapes(["G": "G-open"], of: song, for: person)
         try journal.setRig(.rigB, of: verse.id, ofSong: song, for: person)
         try journal.setTabPart(1, ofTab: UUID(), of: song, for: person)
+        var rig = RigEdit(of: Rig.starters[1])
+        rig.record(Rig(name: "Mine"))
+        try journal.updateRig(in: .rigB, of: person, with: rig)
         try journal.addTake(
             TakeFacts(sourceStartStemFrame: 0, speed: 1, recordedAt: date), of: song,
             recordedBy: person)

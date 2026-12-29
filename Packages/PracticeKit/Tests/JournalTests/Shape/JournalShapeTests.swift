@@ -97,9 +97,11 @@ struct JournalShapeTests {
     }
 
     /// A column that keeps an enum's raw value is named for it, `…Value`,
-    /// a string, and every such column lists its enum's values, so one
-    /// left out of `storedEnumColumns`, whose raw value renamed would then go
-    /// unseen by the version rule, is found.
+    /// a string or a number, and every such column lists its enum's
+    /// values, so one left out of `storedEnumColumns`, whose raw value
+    /// renamed would then go unseen by the version rule and the open's
+    /// check, is found. A day's number (`dayValue`, `lastDayValue`) is a
+    /// count, not an enum's raw value.
     @Test func everyColumnOfAnEnumsRawValueListsItsValues() {
         // Arrange
         let listed = Set(
@@ -116,7 +118,8 @@ struct JournalShapeTests {
     }
 
     /// The columns of `shape`, as "Model.column", named `…Value` and
-    /// keeping a string: an enum's raw value.
+    /// keeping a string or a number other than a day's: an enum's raw
+    /// value.
     private static func columnsOfRawValues(in shape: JournalShape) -> [String] {
         var model = ""
         var found: [String] = []
@@ -125,7 +128,9 @@ struct JournalShapeTests {
             guard line.hasPrefix("  "), !line.hasPrefix("  --") else { continue }
             let parts = line.dropFirst(2).split(separator: ": ", maxSplits: 1).map(String.init)
             guard parts.count == 2, parts[0].hasSuffix("Value"),
-                parts[1].trimmingCharacters(in: CharacterSet(charactersIn: "?")) == "String"
+                !parts[0].hasSuffix("dayValue"), !parts[0].hasSuffix("DayValue"),
+                ["String", "Int"].contains(
+                    parts[1].trimmingCharacters(in: CharacterSet(charactersIn: "?")))
             else { continue }
             found.append("\(model).\(parts[0])")
         }
