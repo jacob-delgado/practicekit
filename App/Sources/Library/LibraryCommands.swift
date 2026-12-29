@@ -27,9 +27,10 @@ extension FocusedValues {
 /// As…): New Setlist… and Open Report or Reply… beside New; after Close,
 /// for the song the window shows, Add to Setlist, Song Status, Rename
 /// Song… and Move to Trash… (Put Back for a song chosen in the Trash),
-/// then Import Songs… and Add Songs Again; then Export Practice Mixes…
-/// and Share Practice Report…. A song row's menu has the same, and the
-/// HIG asks a context menu's commands to be in the menu bar too.
+/// then Import Songs… and Add Songs Again; then Export Practice Mixes…,
+/// Share Practice Report…, and the review window's Send Reply…. A song
+/// row's menu has the same, and the HIG asks a context menu's commands
+/// to be in the menu bar too.
 struct LibraryCommands: Commands {
     /// The open journal, which a reply is taken into; nil while it isn't
     /// open.
@@ -45,6 +46,7 @@ struct LibraryCommands: Commands {
     @FocusedValue(\.setlists) private var setlists
     @FocusedValue(\.songStatus) private var songStatus
     @FocusedValue(\.songRename) private var songRename
+    @FocusedValue(\.sendReply) private var sendReply
     @Environment(\.openWindow) private var openWindow
 
     /// Whether the window in front shows a sheet: an export, a report
@@ -159,8 +161,11 @@ struct LibraryCommands: Commands {
         }
     }
 
-    /// File › Export Practice Mixes… and Share Practice Report…: what goes
-    /// out, as Export As… does.
+    /// File › Export Practice Mixes…, Share Practice Report… and Send
+    /// Reply…: what goes out, as Export As… does. One group: SwiftUI
+    /// doesn't say in what order two groups placed alike appear, and the
+    /// review window's group, placed before Print as this one is, came
+    /// first.
     @ViewBuilder private var exports: some View {
         Button("Export Practice Mixes…") {
             // While an export runs, its sheet shows it already.
@@ -172,6 +177,12 @@ struct LibraryCommands: Commands {
             SheetInFront.unlessShowing { reportSharing?.open() }
         }
         .disabled(reportSharing == nil || windowShowsASheet)
+        // ⌘Return, where its shortcut is said; not Return, which a
+        // comment field takes as it is typed, where the window's Return
+        // sent a reply half written.
+        Button("Send Reply…") { sendReply?.send() }
+            .keyboardShortcut(.return, modifiers: .command)
+            .disabled(sendReply == nil)
     }
 
     #if DEBUG
