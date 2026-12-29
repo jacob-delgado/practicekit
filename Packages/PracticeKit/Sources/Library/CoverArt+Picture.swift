@@ -17,34 +17,33 @@ extension CoverArt {
     static let mostPixels = 120_000_000
 
     /// `picture`, a picture a person chose, as a song's cover
-    /// (``cover(from:original:)``). Throws ``Unreadable`` when it isn't
-    /// a picture ImageIO reads whole.
+    /// (``cover(of:)``). Throws ``Unreadable`` when it isn't a picture
+    /// ImageIO reads whole.
     public static func cover(from picture: Data) throws(Unreadable) -> Data {
         guard let source = CGImageSourceCreateWithData(picture as CFData, nil) else {
             throw Unreadable()
         }
-        return try cover(from: source) { picture }
+        return try cover(of: source)
     }
 
     /// The picture at `file`, a person chose, as a song's cover
-    /// (``cover(from:original:)``), read from its disk only as far as
-    /// that needs. Throws ``Unreadable`` when it isn't a picture ImageIO
-    /// reads whole, or can't be read.
+    /// (``cover(of:)``), read from its disk only as far as that needs.
+    /// Throws ``Unreadable`` when it isn't a picture ImageIO reads whole,
+    /// or can't be read.
     public static func cover(at file: URL) throws(Unreadable) -> Data {
         guard let source = CGImageSourceCreateWithURL(file as CFURL, nil) else {
             throw Unreadable()
         }
-        return try cover(from: source) { try Data(contentsOf: file) }
+        return try cover(of: source)
     }
 
-    /// The picture `source` reads as a song's cover: its `original`
-    /// bytes where it is a JPEG or PNG, square, upright, no larger than
-    /// ``largestSide`` and saying nothing beside its pixels; otherwise
-    /// its middle square made so (``square(_:width:height:)``). Refused
-    /// past ``mostPixels``, unread.
-    private static func cover(
-        from source: CGImageSource, original: () throws -> Data
-    ) throws(Unreadable) -> Data {
+    /// The picture `source` reads as a song's cover: its middle square,
+    /// made again (``square(_:width:height:)``), never its own bytes,
+    /// whatever its tags say. A file carries more than ImageIO reads as
+    /// tags (a JPEG's comments, a PNG's text, bytes after the picture),
+    /// and every mix would carry it to whoever the mix is shared with.
+    /// Refused past ``mostPixels``, unread.
+    private static func cover(of source: CGImageSource) throws(Unreadable) -> Data {
         guard CGImageSourceGetStatus(source) == .statusComplete,
             let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil)
                 as? [CFString: Any],
@@ -52,17 +51,6 @@ extension CoverArt {
             let height = properties[kCGImagePropertyPixelHeight] as? Int,
             width > 0, height > 0, Double(width) * Double(height) <= Double(mostPixels)
         else { throw Unreadable() }
-        let isUpright = (properties[kCGImagePropertyOrientation] as? Int ?? 1) == 1
-        if let type = CGImageSourceGetType(source).flatMap({ UTType($0 as String) }),
-            type.conforms(to: .jpeg) || type.conforms(to: .png),
-            isUpright, width == height, width <= largestSide, saysNothingButItsPixels(source)
-        {
-            do {
-                return try original()
-            } catch {
-                throw Unreadable()
-            }
-        }
         return try square(source, width: width, height: height)
     }
 
@@ -92,23 +80,6 @@ extension CoverArt {
         guard let square = image.cropping(to: middle) else { throw Unreadable() }
         return try encoded(square, partlyClear: stored.isPartlyClear)
     }
-
-    /// Whether the picture `source` reads says nothing beside how its
-    /// pixels are stored: no place, time, camera or author, which a
-    /// photo carries and every mix would carry on to whoever it is
-    /// shared with.
-    private static func saysNothingButItsPixels(_ source: CGImageSource) -> Bool {
-        guard let metadata = CGImageSourceCopyMetadataAtIndex(source, 0, nil) else { return true }
-        let tags = CGImageMetadataCopyTags(metadata) as? [CGImageMetadataTag] ?? []
-        return tags.allSatisfy { tag in
-            CGImageMetadataTagCopyPrefix(tag) as String? == "exif"
-                && pixelTags.contains(CGImageMetadataTagCopyName(tag) as String? ?? "")
-        }
-    }
-
-    /// The EXIF tags ImageIO writes of every picture it saves, saying
-    /// only how its pixels are stored.
-    private static let pixelTags: Set = ["ColorSpace", "PixelXDimension", "PixelYDimension"]
 
     /// The picture `source` reads, as JPEG, or as PNG where it is partly
     /// clear, which JPEG can't keep: turned upright as it is stored to

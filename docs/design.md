@@ -352,10 +352,10 @@ picture's middle square is kept, upright and no larger than 1400
 pixels a side, as JPEG, or PNG where it's partly clear: a cover is
 drawn filling its square, centered, as Music draws one, and a player
 that fits rather than fills would otherwise letterbox it in every mix.
-A JPEG or PNG already square, upright and within the size is kept as
-it is, unless it says where, when or with what it was taken, which
-every mix would carry to whoever it is shared with; a picture of more
-than 120 million pixels is refused unread (`CoverArt.cover`). It is
+It is always made anew, never kept as the file has it: a file can
+carry what no tag shows (a place, a comment, bytes after the picture),
+which every mix would carry to whoever it is shared with. A picture of
+more than 120 million pixels is refused unread (`CoverArt.cover`). It is
 written in the song's turn, as an import writes a cover, and every
 window reads the library again, so the sidebar, the player and the
 pickers show it; VoiceOver hears "Artwork changed".

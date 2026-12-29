@@ -73,6 +73,12 @@ established Swift practice, change the rule. Departures worth naming:
   `@unchecked Sendable` without a comment proving why it is safe.
 - **No force unwraps** (`force_unwrapping` is lint-refused); use `guard let`
   or `#require` in tests.
+- **A picture a person brings in is re-encoded, never copied**
+  (`CoverArt.cover`, in `Sources/Library/CoverArt+Picture.swift`). Covers
+  end up in mixes shared with others, and a file can carry what ImageIO
+  doesn't show (location, comments, bytes after the image). Why: an
+  automated security review found a keep-the-original path that trusted
+  ImageIO's tags.
 
 ## Tests
 

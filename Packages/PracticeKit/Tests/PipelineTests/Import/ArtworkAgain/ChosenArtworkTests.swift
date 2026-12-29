@@ -1,4 +1,5 @@
 import Foundation
+import ImageIO
 import Library
 import Pipeline
 import PracticeVocabulary
@@ -20,7 +21,7 @@ struct ChosenArtworkTests {
         let cover = try await ChosenArtwork.cover(from: file)
 
         // Assert
-        #expect(cover == png)
+        #expect(try Self.size(of: cover) == CoverFixture.side)
     }
 
     @Test func aSongFilesArtworkIsTheCover() async throws {
@@ -35,7 +36,7 @@ struct ChosenArtworkTests {
         let cover = try await ChosenArtwork.cover(from: file)
 
         // Assert
-        #expect(cover == jpeg)
+        #expect(try Self.size(of: cover) == CoverFixture.side)
     }
 
     @Test func aPictureNamedAsNoKindOfFileIsReadAsOne() async throws {
@@ -50,7 +51,7 @@ struct ChosenArtworkTests {
         let cover = try await ChosenArtwork.cover(from: file)
 
         // Assert: read as a picture, not looked in for a song's tags
-        #expect(cover == png)
+        #expect(try Self.size(of: cover) == CoverFixture.side)
     }
 
     @Test func aSongFilesArtworkThatIsntAPictureIsSaidSo() async throws {
@@ -174,6 +175,17 @@ struct ChosenArtworkTests {
         // Assert
         #expect(!SongImporter.ArtworkFailure.songGone.canTryAgain)
         #expect(!sentence.contains("Try Again"))
+    }
+
+    /// The side of `cover`, a square picture, in pixels: made again from
+    /// what was chosen, never its bytes, so read for what it shows.
+    private static func size(of cover: Data) throws -> Int {
+        let source = try #require(CGImageSourceCreateWithData(cover as CFData, nil))
+        let properties = try #require(
+            CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any])
+        let width = try #require(properties[kCGImagePropertyPixelWidth] as? Int)
+        try #require(properties[kCGImagePropertyPixelHeight] as? Int == width)
+        return width
     }
 
     /// The covers in `song`'s folder, by name.
