@@ -52,7 +52,7 @@ extension SongImporter {
             case .unreadable:
                 "This file couldn't be read just now. Choose Save Artwork Again to try once more."
             case .noArtwork:
-                "This file has no artwork PracticeKit can read. The song plays as it is, and Clear Finished takes it off this list. To look for a cover online, turn on Look up missing cover art in Settings › General."
+                "This file has no artwork PracticeKit can read. The song plays as it is, and Clear Finished takes it off this list. To add some, choose Song › Choose Artwork…, or turn on Look up missing artwork in Settings › General."
             case .libraryGone:
                 "PracticeKit can't reach your library. If it's on an external drive, connect the drive, then choose Save Artwork Again."
             case .songInTheTrash:

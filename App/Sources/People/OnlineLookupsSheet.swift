@@ -13,7 +13,7 @@ struct OnlineLookupToggles: View {
 
     var body: some View {
         Toggle(isOn: $choice.coverArt) {
-            Text("Look up missing cover art")
+            Text("Look up missing artwork")
             // Body size and primary, not the small gray a switch gives its
             // description, which fails the contrast audit (App/CLAUDE.md).
             Text(
@@ -22,7 +22,7 @@ struct OnlineLookupToggles: View {
             .font(.body)
             .foregroundStyle(.primary)
         }
-        .accessibilityLabel("Look up missing cover art")
+        .accessibilityLabel("Look up missing artwork")
         Toggle(isOn: $choice.lyrics) {
             Text("Look up lyrics")
             Text(

@@ -34,7 +34,7 @@ final class OnlineLookupsUITests: UITestCase {
         XCTAssertTrue(
             app.staticTexts.matching(NSPredicate(format: "value CONTAINS 'lrclib.net'"))
                 .firstMatch.exists)
-        let art = app.toggle(named: "Look up missing cover art")
+        let art = app.toggle(named: "Look up missing artwork")
         let lyrics = app.toggle(named: "Look up lyrics")
         XCTAssertEqual(art.value as? Int, 0)
         XCTAssertEqual(lyrics.value as? Int, 0)
@@ -54,7 +54,7 @@ final class OnlineLookupsUITests: UITestCase {
         // Assert
         XCTAssertTrue(app.staticTexts["Look Things Up Online?"].disappears(within: 5))
         XCTAssertEqual(openGeneralSettings(in: app).value as? Int, 0)
-        XCTAssertEqual(app.toggle(named: "Look up missing cover art").value as? Int, 0)
+        XCTAssertEqual(app.toggle(named: "Look up missing artwork").value as? Int, 0)
     }
 
     @MainActor
@@ -70,15 +70,15 @@ final class OnlineLookupsUITests: UITestCase {
         XCTAssertTrue(offered)
         XCTAssertTrue(app.staticTexts["Look Things Up Online?"].disappears(within: 5))
         XCTAssertEqual(openGeneralSettings(in: app).value as? Int, 1)
-        XCTAssertEqual(app.toggle(named: "Look up missing cover art").value as? Int, 1)
+        XCTAssertEqual(app.toggle(named: "Look up missing artwork").value as? Int, 1)
     }
 
     @MainActor
     func testReturnKeepsBothOffOnceASwitchWasTurnedOff() throws {
         // Arrange: cover art turned on, then off again
         let app = launchAsked()
-        app.toggle(named: "Look up missing cover art").click()
-        app.toggle(named: "Look up missing cover art").click()
+        app.toggle(named: "Look up missing artwork").click()
+        app.toggle(named: "Look up missing artwork").click()
 
         // Act
         app.typeKey(.return, modifierFlags: [])
@@ -86,7 +86,7 @@ final class OnlineLookupsUITests: UITestCase {
         // Assert
         XCTAssertTrue(app.staticTexts["Look Things Up Online?"].disappears(within: 5))
         XCTAssertEqual(openGeneralSettings(in: app).value as? Int, 0)
-        XCTAssertEqual(app.toggle(named: "Look up missing cover art").value as? Int, 0)
+        XCTAssertEqual(app.toggle(named: "Look up missing artwork").value as? Int, 0)
     }
 
     @MainActor
@@ -102,7 +102,7 @@ final class OnlineLookupsUITests: UITestCase {
         XCTAssertTrue(app.staticTexts["Look Things Up Online?"].disappears(within: 5))
         let lyrics = openGeneralSettings(in: app)
         XCTAssertEqual(lyrics.value as? Int, 1)
-        XCTAssertEqual(app.toggle(named: "Look up missing cover art").value as? Int, 0)
+        XCTAssertEqual(app.toggle(named: "Look up missing artwork").value as? Int, 0)
     }
 
     @MainActor
