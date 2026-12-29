@@ -90,7 +90,9 @@ Prescriptive defaults. Override only when the user explicitly asks.
   are the baseline; `Packages/PracticeKit/CLAUDE.md` states only what this
   repository adds. `swift format` formats (`.swift-format`); SwiftLint
   (`.swiftlint.yml`, `--strict`) enforces the rest. **Read the numbers in
-  those files, never in prose.**
+  those files, never in prose.** A compiler warning fails CI, though
+  never a build here: `CI=true just check` holds a branch to that
+  (`.claude/rules/build-tooling.md`, *Warnings*).
 - **Shell** follows `scripts/CLAUDE.md`.
 - **Language: American English** everywhere (identifiers, comments, docs,
   commit messages, UI copy). `typos` (`locale = "en-us"`) enforces it.
@@ -331,8 +333,11 @@ down.
   does.
 - **The gate runs the same plan**: `just test` and `just test-cover`,
   and CI, build the `Unit` plan's tests with `xcodebuild` and run them,
-  as ⌘U does, its result bundle in `tmp/unit-tests.xcresult`.
-  `just test-cover` then holds the packages' code to the floors, from
+  as ⌘U does, its result bundle in `tmp/unit-tests.xcresult`: `-quiet`
+  says only that a test failed, and `xcrun xcresulttool get
+  test-results summary --path tmp/unit-tests.xcresult | jq
+  .testFailures` says why, as CI's *Show unit test failures* step does.
+  `just test-cover` then holds PracticeKit's code to the floors, from
   the run's profile, by llvm-cov, which counts regions as well as lines
   (`scripts/package-coverage.sh`). Only tools stay on `swift test`:
   TestShape, which no plan holds, `just journal-shape` and `just

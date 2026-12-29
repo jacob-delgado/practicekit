@@ -80,9 +80,9 @@ established Swift practice, change the rule. Departures worth naming:
 - Black-box through the public API, and the `package` seams made for
   tests; the test target imports the module plainly.
 - A rule is unit tested here, never left to a UI test, which takes CI
-  over half an hour and runs only on a pull request onto `main`; a UI
-  test checks what the app adds (`App/CLAUDE.md`, *What a UI test is
-  for*). A test double that copies the app's glue, as
+  over half an hour and runs only nightly or on a pull request labeled
+  `ui-tests`; a UI test checks what the app adds (`App/CLAUDE.md`,
+  *What a UI test is for*). A test double that copies the app's glue, as
   `ClickOwnersTwoWindowsTests`' `Owners` does, pins only this side of
   it.
 - **A test whose code crosses threads** runs each side on a thread of

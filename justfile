@@ -237,7 +237,7 @@ lint-swiftlint:
 lint-testshape:
     {{ testshape }} {{ test_files }}
 
-# The Unit test plan runs every test target of both packages, and nothing else
+# The Unit test plan runs every test target of both packages, whole; ThreadSanitizer some, whole, sanitized
 lint-testplan:
     scripts/check-test-plan.sh
 
