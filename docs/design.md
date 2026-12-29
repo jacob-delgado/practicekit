@@ -3970,8 +3970,9 @@ suggestion the user takes is recorded.
   without practice too (the HIG: no command only in a context menu): the
   day scrolls into view and VoiceOver says it opened; one without
   practice asks for its *Mark as Lesson Day* to take the keyboard's
-  focus, which a button takes only with Keyboard navigation on (a hand
-  check: UI tests can't turn it on). A day
+  focus with Keyboard navigation on, the only way a button takes it (a
+  hand check: UI tests can't turn it on); with it off the focus stays
+  on the calendar. A day
   without practice opened only to look leaves the list as it closes, or
   as the page is left; marked, it stays as a lesson day, and unmarked
   with its row open it stays too, *Mark as Lesson Day* where *Unmark*
@@ -3986,11 +3987,30 @@ suggestion the user takes is recorded.
   27 – Dec 11:" over what they said, the last day the one the report
   ended in, whether it ran to the next day's start or to when it was
   made.
+- **The calendar by keyboard**, as Calendar's month view: its days are
+  one control, which Tab reaches once whether Keyboard navigation is on
+  or off (each day's button takes no focus of its own). ← and → move a
+  day, ↑ and ↓ a week, Page Up and Page Down a month (the same day, or
+  the month's last; ⌘← and ⌘→ are the steps'), by date, so the month
+  shown follows, and a move scrolls the calendar back into view when a
+  day opened below scrolled it away. The day the keyboard is on starts
+  at today, moves with a click, and is drawn as chosen (the accent
+  behind it, its number and marks white, today's circle white) while
+  the days have the keyboard, never with a focus ring (the HIG: a
+  highlight in a collection, a ring for a field); VoiceOver follows it
+  and hears it as selected. Days still to come take it too, so ↓ never
+  jumps a week, but Space or Return on one plays the alert sound;
+  on any other day they open it as a click does. With Keyboard
+  navigation off a button takes no focus, so the open day's *Mark as
+  Lesson Day* can't be reached by Tab: Session's item does it instead.
 - A lesson day is marked from the open day, a calendar day's menu
-  (Control-click), or *Session › Mark Today as a Lesson Day* (*Unmark
-  Today as a Lesson Day*) on Today or the Journal, dimmed while Today
-  shows a sheet, as the week it changes is behind it; the calendar's
-  caption names all three. Each title is a verb, as the HIG asks of a button.
+  (Control-click), or the Session menu: *Mark Today as a Lesson Day*
+  (*Unmark Today as a Lesson Day*) on Today or the Journal, or, while
+  the Journal calendar's days have the keyboard, the day it's on ("Mark
+  Dec 12 as a Lesson Day"), dimmed on a day still to come not marked,
+  and dimmed while Today shows a sheet, as the week it changes is
+  behind it; the calendar's caption names all three. Each title is a
+  verb, as the HIG asks of a button.
 - *Share report…* and *Open a report…* in the toolbar.
 
 - **An empty month** says "No practice this month yet. Sessions you

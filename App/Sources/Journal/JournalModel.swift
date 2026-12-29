@@ -216,6 +216,14 @@ final class JournalModel {
         load(calendar.date(byAdding: .month, value: offset, to: asked) ?? asked)
     }
 
+    /// Shows the month `date` falls in, unless it is the one last asked
+    /// for.
+    func showMonth(of date: Date) {
+        guard let month = calendar.dateInterval(of: .month, for: date)?.start, month != asked
+        else { return }
+        load(month)
+    }
+
     func isLessonDay(_ date: Date) -> Bool {
         monthRead.lessonDays.contains(calendar.startOfDay(for: date))
     }

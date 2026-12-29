@@ -1,24 +1,25 @@
+import AppKit
 import Journal
 import SwiftUI
 
 /// The journal's month calendar: the month's name between Previous Month
 /// and Next Month, and its days, each opening below (docs/design.md,
-/// *Journal*).
+/// *Journal*). Its days are one control, as Calendar's month view is: Tab
+/// reaches it once, the arrow keys move a day or a week, Page Up and Page
+/// Down a month, and Space or Return opens the day the keyboard is on.
 struct JournalCalendar: View {
     @Bindable var model: JournalModel
-
-    @ViewBuilder
-    private func dayCell(_ date: Date?) -> some View {
-        if let date {
-            DayCell(
-                date: date, day: model.day(date), isLesson: model.isLessonDay(date),
-                historyBegan: model.historyBegan, quizTaken: model.quiz(date) != nil,
-                open: { model.open(date) },
-                toggleLesson: { model.toggleLesson(date) })
-        } else {
-            Color.clear.frame(maxWidth: .infinity, minHeight: 36).accessibilityHidden(true)
-        }
-    }
+    /// Brings the calendar back into view, as a move made with the page
+    /// scrolled to a day opened below would go unseen.
+    let bringIntoView: () -> Void
+    /// The start of the day the keyboard is on: today until moved, then
+    /// the day moved to or clicked.
+    @State private var keyboardDay = Calendar.current.startOfDay(for: .now)
+    /// Whether the days have the keyboard.
+    @FocusState private var hasKeys: Bool
+    /// The day VoiceOver is on, which follows the keyboard's day, and
+    /// which the keyboard's day follows.
+    @AccessibilityFocusState private var spokenDay: Date?
 
     var body: some View {
         VStack(spacing: 8) {
@@ -36,27 +37,9 @@ struct JournalCalendar: View {
                 .labelStyle(.iconOnly)
             }
             .buttonStyle(.borderless)
-            // Not lazy: a month is at most 42 cells, and a lazy grid drops
-            // the weeks scrolled out of view from the accessibility tree, so
-            // a day could not be found once the days below were opened.
-            Grid(horizontalSpacing: 4, verticalSpacing: 6) {
-                GridRow {
-                    ForEach(Array(model.weekdaySymbols.enumerated()), id: \.offset) { _, symbol in
-                        Text(symbol).font(.caption.bold()).accessibilityHidden(true)
-                    }
-                }
-                ForEach(Array(model.weeks.enumerated()), id: \.offset) { _, week in
-                    GridRow {
-                        ForEach(Array(week.enumerated()), id: \.offset) { _, date in
-                            dayCell(date)
-                        }
-                    }
-                }
-            }
-            .accessibilityElement(children: .contain)
-            .accessibilityLabel(model.month.formatted(.dateTime.month(.wide).year()))
+            days
             Text(
-                "Click a day, up to today, to open it. Mark a lesson day from an open day, by Control-clicking it, or for today from the Session menu."
+                "Click a day, up to today, to open it, or move to it with the arrow keys and press Return. Mark a lesson day from an open day, by Control-clicking it, or from the Session menu."
             )
             .font(.caption)
         }
@@ -64,6 +47,121 @@ struct JournalCalendar: View {
         .background(.quaternary.opacity(0.4), in: .rect(cornerRadius: 10))
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Calendar")
+    }
+
+    /// The month's days under their weekdays: one control the keyboard
+    /// moves through, drawing the day it is on as chosen rather than
+    /// ringing it (HIG, *Focus and selection*: a highlight in a
+    /// collection).
+    private var days: some View {
+        // Not lazy: a month is at most 42 cells, and a lazy grid drops
+        // the weeks scrolled out of view from the accessibility tree, so
+        // a day could not be found once the days below were opened.
+        Grid(horizontalSpacing: 4, verticalSpacing: 6) {
+            GridRow {
+                ForEach(Array(model.weekdaySymbols.enumerated()), id: \.offset) { _, symbol in
+                    Text(symbol).font(.caption.bold()).accessibilityHidden(true)
+                }
+            }
+            ForEach(Array(model.weeks.enumerated()), id: \.offset) { _, week in
+                GridRow {
+                    ForEach(Array(week.enumerated()), id: \.offset) { _, date in
+                        dayCell(date)
+                    }
+                }
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(model.month.formatted(.dateTime.month(.wide).year()))
+        // Reached by Tab with Keyboard navigation off too, as a list is.
+        .focusable(interactions: .edit)
+        .focused($hasKeys)
+        .focusEffectDisabled()
+        .onMoveCommand { direction in
+            switch direction {
+            case .left: move(.previousDay)
+            case .right: move(.nextDay)
+            case .up: move(.previousWeek)
+            case .down: move(.nextWeek)
+            @unknown default: break
+            }
+        }
+        .onKeyPress(keys: [.pageUp, .pageDown]) { press in
+            move(press.key == .pageUp ? .previousMonth : .nextMonth)
+            return .handled
+        }
+        .onKeyPress(keys: [.space, .return]) { _ in
+            openKeyboardDay()
+            return .handled
+        }
+        .onChange(of: model.month) { _, month in keepKeyboardDay(in: month) }
+        .onChange(of: hasKeys) { _, hasKeys in
+            if hasKeys { keepKeyboardDay(in: model.month) }
+        }
+        .onChange(of: spokenDay) { _, spoken in
+            if let spoken { keyboardDay = spoken }
+        }
+        .focusedValue(\.calendarLessonDay, keyboardDayCommand)
+    }
+
+    @ViewBuilder
+    private func dayCell(_ date: Date?) -> some View {
+        if let date {
+            DayCell(
+                date: date, day: model.day(date), isLesson: model.isLessonDay(date),
+                historyBegan: model.historyBegan, quizTaken: model.quiz(date) != nil,
+                isKeyboardDay: hasKeys && date == keyboardDay,
+                open: {
+                    keyboardDay = date
+                    model.open(date)
+                },
+                toggleLesson: { model.toggleLesson(date) }
+            )
+            .accessibilityFocused($spokenDay, equals: date)
+        } else {
+            Color.clear.frame(maxWidth: .infinity, minHeight: 36).accessibilityHidden(true)
+        }
+    }
+
+    /// Moves the keyboard's day, showing its month: by date, not by the
+    /// month shown, which a read under way may not have changed yet.
+    private func move(_ move: CalendarMove) {
+        keyboardDay = move.day(from: keyboardDay, in: .current)
+        model.showMonth(of: keyboardDay)
+        spokenDay = keyboardDay
+        bringIntoView()
+    }
+
+    /// Opens the keyboard's day as a click does; a day still to come
+    /// doesn't open, and says so with the alert sound, as a key that
+    /// can't act does on a Mac.
+    private func openKeyboardDay() {
+        guard keyboardDay <= Calendar.current.startOfDay(for: .now) else {
+            NSSound.beep()
+            return
+        }
+        model.open(keyboardDay)
+    }
+
+    /// Keeps the keyboard's day in `month`, the first of the month shown:
+    /// a month shown by Previous Month or Next Month starts the keyboard
+    /// on today in today's month, else on the 1st.
+    private func keepKeyboardDay(in month: Date) {
+        let calendar = Calendar.current
+        guard !calendar.isDate(keyboardDay, equalTo: month, toGranularity: .month) else { return }
+        let today = calendar.startOfDay(for: .now)
+        keyboardDay =
+            calendar.isDate(today, equalTo: month, toGranularity: .month) ? today : month
+    }
+
+    /// Session's Mark as Lesson Day, for the keyboard's day while the
+    /// days have the keyboard: the menu-bar twin of a day's Control-click
+    /// menu, which reaches any day with Keyboard navigation off.
+    private var keyboardDayCommand: LessonDayCommand? {
+        guard hasKeys else { return nil }
+        let day = keyboardDay
+        return LessonDayCommand(
+            day: day, isLesson: model.isLessonDay(day), toggle: { model.toggleLesson(day) })
     }
 }
 
@@ -79,6 +177,9 @@ private struct DayCell: View {
     let day: JournalDay?
     let isLesson: Bool
     let quizTaken: Bool
+    /// Whether the keyboard is on it, with the days having the keyboard:
+    /// drawn as chosen.
+    let isKeyboardDay: Bool
     let open: () -> Void
     let toggleLesson: () -> Void
     /// Where the day falls against today, and what its mark says.
@@ -92,12 +193,13 @@ private struct DayCell: View {
 
     init(
         date: Date, day: JournalDay?, isLesson: Bool, historyBegan: Date?, quizTaken: Bool,
-        open: @escaping () -> Void, toggleLesson: @escaping () -> Void
+        isKeyboardDay: Bool, open: @escaping () -> Void, toggleLesson: @escaping () -> Void
     ) {
         self.date = date
         self.day = day
         self.isLesson = isLesson
         self.quizTaken = quizTaken
+        self.isKeyboardDay = isKeyboardDay
         self.open = open
         self.toggleLesson = toggleLesson
         onTheCalendar = CalendarDay(
@@ -115,24 +217,37 @@ private struct DayCell: View {
                     // Hidden, not left out, so every row keeps its height.
                     Image(systemName: symbol)
                         .foregroundStyle(
-                            onTheCalendar.mark == .none
-                                ? AnyShapeStyle(.secondary) : AnyShapeStyle(.success)
+                            markStyle(
+                                onTheCalendar.mark == .none
+                                    ? AnyShapeStyle(.secondary) : AnyShapeStyle(.success))
                         )
                         .opacity(onTheCalendar.mark == .hidden ? 0 : 1)
                     if isLesson {
-                        Image(systemName: "graduationcap.fill").foregroundStyle(.purple)
+                        Image(systemName: "graduationcap.fill")
+                            .foregroundStyle(markStyle(AnyShapeStyle(.purple)))
                     }
                     if quizTaken {
-                        Image(systemName: "checklist").foregroundStyle(.tint)
+                        Image(systemName: "checklist")
+                            .foregroundStyle(markStyle(AnyShapeStyle(.tint)))
                     }
                 }
                 .font(.caption2)
                 .frame(height: Self.marksHeight)
             }
+            .foregroundStyle(isKeyboardDay ? AnyShapeStyle(.white) : AnyShapeStyle(.primary))
             .frame(maxWidth: .infinity, minHeight: 36)
+            .background {
+                if isKeyboardDay {
+                    RoundedRectangle(cornerRadius: 6).fill(Color.accentColor)
+                }
+            }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        // One stop for the whole calendar, not one a day, with Keyboard
+        // navigation on: the arrows move between the days.
+        .focusable(false)
+        .accessibilityAddTraits(isKeyboardDay ? .isSelected : [])
         .accessibilityLabel(
             "\(isToday ? "Today, " : "")\(date.formatted(.dateTime.month(.wide).day())): \(onTheCalendar.meaning)\(quizTaken ? ", daily quiz" : "")"
         )
@@ -151,9 +266,11 @@ private struct DayCell: View {
     @ViewBuilder private var number: some View {
         let text = Text(date.formatted(.dateTime.day()))
         if isToday {
-            text.fontWeight(.bold).foregroundStyle(.white)
+            // White on the keyboard's accent, so today stays marked there.
+            text.fontWeight(.bold)
+                .foregroundStyle(isKeyboardDay ? Color.accentColor : .white)
                 .frame(minWidth: 22, minHeight: 22)
-                .background(Circle().fill(Color.accentColor))
+                .background(Circle().fill(isKeyboardDay ? Color.white : .accentColor))
         } else {
             text.frame(minHeight: 22)
         }
@@ -173,6 +290,12 @@ private struct DayCell: View {
     }
 
     private var isToCome: Bool { onTheCalendar.when == .toCome }
+
+    /// A mark's `style`, or white on the keyboard's day, where the accent
+    /// behind it would hide a colored mark.
+    private func markStyle(_ style: AnyShapeStyle) -> AnyShapeStyle {
+        isKeyboardDay ? AnyShapeStyle(.white) : style
+    }
 
     private var symbol: String {
         switch onTheCalendar.mark {
