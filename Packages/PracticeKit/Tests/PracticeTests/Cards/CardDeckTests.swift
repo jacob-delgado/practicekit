@@ -118,6 +118,36 @@ struct CardDeckTests {
     /// A deck says how much of it is learned, a card learned once it has
     /// moved past the daily box; Due, the cards of every deck that come
     /// back today, has no set of its own to count.
+    /// A deck whose cards ask what a lesson teaches advises the lesson
+    /// first, never locking, until it's done: Chord Notes, Keys lesson
+    /// 7's, and Which Mode, the Modes lessons'.
+    @Test func aDeckAdvisesTheLessonItsCardsAskAbout() {
+        // Arrange
+        let modes = TheoryLesson.modes(home: PitchClass(0)).map(\.id)
+        let keys = TheoryLesson.keys.map(\.id)
+
+        // Act
+        let chordNotes = CardDeck.chordNotes.advice(done: [])
+        let chordNotesDone = CardDeck.chordNotes.advice(done: ["keys.chords"])
+        let whichMode = CardDeck.modes.advice(done: Set(keys))
+        let whichModeDone = CardDeck.modes.advice(done: Set(modes))
+        let others = [CardDeck.due, .fretboard, .intervals, .fifthUp].compactMap {
+            $0.advice(done: [])
+        }
+
+        // Assert
+        #expect(
+            chordNotes
+                == "Best after Keys lesson 7, “Chords that live in a key”. You can answer these now; this is only advice."
+        )
+        #expect(chordNotesDone == nil)
+        #expect(
+            whichMode
+                == "Best after the Modes lessons. You can answer these now; this is only advice.")
+        #expect(whichModeDone == nil)
+        #expect(others.isEmpty)
+    }
+
     /// A card is learned in the weekly box, as Progress counts it, not
     /// once it leaves the daily one.
     @Test func aDeckCountsItsCardsLearned() throws {

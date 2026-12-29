@@ -90,6 +90,29 @@ public enum CardDeck: CaseIterable, Hashable, Identifiable, Sendable {
         return (learned.count, cards.count)
     }
 
+    /// Over the deck's card: the lesson its cards ask about advised first,
+    /// never a lock, while it's still to do in `done`: Keys lesson 7's
+    /// chords for Chord Notes, which comes before it in the deck order,
+    /// and the Modes lessons for Which Mode. Nil for the other decks.
+    public func advice(done: Set<String>) -> String? {
+        switch self {
+        case .chordNotes: Self.chordNotesAdvice(done: done)
+        case .modes: TheoryLesson.whichModeAdvice(done: done)
+        case .due, .fretboard, .intervals, .fifthUp: nil
+        }
+    }
+
+    /// Keys lesson 7, "Chords that live in a key", advised over Chord
+    /// Notes until it's done.
+    private static func chordNotesAdvice(done: Set<String>) -> String? {
+        let lessons = TheoryLesson.keys
+        guard let index = lessons.firstIndex(where: { $0.id == "keys.chords" }),
+            !done.contains(lessons[index].id)
+        else { return nil }
+        return
+            "Best after Keys lesson \(index + 1), “\(lessons[index].title)”. You can answer these now; this is only advice."
+    }
+
     /// The Intervals deck's cards: by ear and by size, lesson 2's.
     private static let intervalCards = Cards.all.filter {
         [.intervalsByEar, .intervalSizes].contains($0.deck)
