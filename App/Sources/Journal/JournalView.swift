@@ -190,7 +190,7 @@ struct JournalView: View {
             .accessibilityElement(children: .contain)
             .accessibilityLabel(model.month.formatted(.dateTime.month(.wide).year()))
             Text(
-                "Click a day to open it. Mark a lesson day from an open day, by Control-clicking it, or for today from the Session menu."
+                "Click a day, up to today, to open it. Mark a lesson day from an open day, by Control-clicking it, or for today from the Session menu."
             )
             .font(.caption)
         }
