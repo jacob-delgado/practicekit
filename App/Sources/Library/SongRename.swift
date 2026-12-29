@@ -56,11 +56,11 @@ final class SongRename {
     /// where trying again can't help, that the song keeps its name.
     static func sentence(_ failed: Failed) -> String {
         let couldnt =
-            "PracticeKit couldn't save “\(failed.title)” as the title of “\(failed.song.name)"
+            "PracticeKit couldn't save “\(failed.title)” as the title of “\(failed.song.name)”"
         guard failed.canTryAgain else {
-            return "\(couldnt),” and trying again won't help. The song keeps its name."
+            return "\(couldnt), and trying again won't help. The song keeps its name."
         }
-        return "\(couldnt).” Click Try Again to save it."
+        return "\(couldnt). Click Try Again to save it."
     }
 }
 
