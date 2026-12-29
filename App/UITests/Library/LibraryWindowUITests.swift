@@ -130,6 +130,24 @@ final class LibraryWindowUITests: UITestCase {
             isOffered ? "offered under the sheet" : "dimmed under the sheet")
     }
 
+    /// ⌘O opens a report or a reply, as a Mac app's Open… does: its
+    /// panel asks which.
+    @MainActor
+    func testCommandOAsksForAReportOrReply() throws {
+        // Arrange
+        let app = FixtureLibrary(songs: ["Song A"]).launch()
+        XCTAssertTrue(app.outlines["Songs"].appears(within: 10))
+
+        // Act
+        app.typeKey("o", modifierFlags: .command)
+
+        // Assert
+        let panel = app.dialogs.firstMatch
+        XCTAssertTrue(panel.appears(within: 5), "the panel asks for a report or a reply")
+        app.typeKey(.escape, modifierFlags: [])
+        XCTAssertTrue(panel.disappears(within: 5), "Escape puts it away")
+    }
+
     /// The File menu keeps the HIG's order (*The menu bar*, File menu),
     /// every item and every separator ("") pinned: what makes something
     /// new, then Open, then Close; what renames or moves the song chosen;
