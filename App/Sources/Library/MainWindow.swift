@@ -386,7 +386,8 @@ extension MainWindow {
         }
         Divider()
         Button("Rename…") { rename.asked = song }
-        Button("Choose Artwork…") { artwork.asked = song }
+        Button("Choose Artwork…") { artwork.ask(for: song) }
+            .disabled(!artwork.canAsk)
         Divider()
         Button("Move to Trash…") { removal.ask(about: song) }
     }

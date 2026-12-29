@@ -67,14 +67,22 @@ public struct ChosenArtwork: Sendable {
         }
     }
 
+    /// What putting a cover in changed in its song's folder.
+    public struct Change: Equatable, Sendable {
+        /// The cover it replaced, if any, for Undo to put back.
+        public let replaced: Data?
+        /// The cover it wrote, as the library lists it; nil where it took
+        /// the cover away.
+        public let cover: CoverArtFile?
+    }
+
     /// Puts `cover` in as the cover of the song `song`, or takes its
     /// cover away for nil, in the song's turn (``SongSaves``), as an
-    /// import's save writes one; returns the cover it replaced, if any,
-    /// for Undo to put back. Never makes the song's folder: a song gone
-    /// stays gone.
+    /// import's save writes one. Never makes the song's folder: a song
+    /// gone stays gone.
     public func replaceCover(
         of song: SongID, with cover: Data?
-    ) async throws(SongImporter.ArtworkFailure) -> Data? {
+    ) async throws(SongImporter.ArtworkFailure) -> Change {
         let folder = SongFolder.folder(of: song, in: library)
         do {
             return try await SongSaves.shared.oneAtATime(.tracks(of: song)) {
@@ -82,6 +90,40 @@ public struct ChosenArtwork: Sendable {
             }
         } catch {
             throw .writing(error, in: folder, of: library, trashFolder: trashFolder)
+        }
+    }
+
+    /// Covers written one after another, each once the one asked before
+    /// it is written, in the order asked: a quick Undo and Redo of a
+    /// cover would otherwise race to the disk, and leave the one undone.
+    @MainActor
+    public final class Writes {
+        private let artwork: ChosenArtwork
+        private var last: Task<Result<Change, SongImporter.ArtworkFailure>, Never>?
+
+        /// Writes `artwork`'s covers in turn.
+        public init(_ artwork: ChosenArtwork) {
+            self.artwork = artwork
+        }
+
+        /// Puts `cover` in as the cover of `song`, or takes it away for
+        /// nil (``ChosenArtwork/replaceCover(of:with:)``), once every
+        /// write asked before is done, whether it worked or not.
+        public func replaceCover(
+            of song: SongID, with cover: Data?
+        ) -> Task<Result<Change, SongImporter.ArtworkFailure>, Never> {
+            let before = last
+            let artwork = artwork
+            let write = Task { () -> Result<Change, SongImporter.ArtworkFailure> in
+                _ = await before?.value
+                do throws(SongImporter.ArtworkFailure) {
+                    return .success(try await artwork.replaceCover(of: song, with: cover))
+                } catch {
+                    return .failure(error)
+                }
+            }
+            last = write
+            return write
         }
     }
 
@@ -104,16 +146,14 @@ public struct ChosenArtwork: Sendable {
         }
     }
 
-    private static func replaceCover(in folder: URL, with cover: Data?) throws -> Data? {
+    private static func replaceCover(in folder: URL, with cover: Data?) throws -> Change {
         guard FileManager.default.fileExists(atPath: folder.path(percentEncoded: false)) else {
             throw CocoaError(.fileNoSuchFile)
         }
         let old = try CoverArt.names.lazy.map { folder.appending(path: $0) }
             .first { FileManager.default.fileExists(atPath: $0.path(percentEncoded: false)) }
             .map { try Data(contentsOf: $0) }
-        if let cover {
-            try CoverArt.save(cover, in: folder)
-        } else {
+        guard let cover else {
             for name in CoverArt.names {
                 do {
                     try FileManager.default.removeItem(at: folder.appending(path: name))
@@ -121,7 +161,10 @@ public struct ChosenArtwork: Sendable {
                     // None under this name, as a song has one cover at most.
                 }
             }
+            return Change(replaced: old, cover: nil)
         }
-        return old
+        try CoverArt.save(cover, in: folder)
+        let written = folder.appending(path: CoverArt.fileName(for: cover))
+        return Change(replaced: old, cover: CoverArtFile(at: written))
     }
 }

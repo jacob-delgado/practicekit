@@ -356,16 +356,19 @@ It is always made anew, never kept as the file has it: a file can
 carry what no tag shows (a place, a comment, bytes after the picture),
 which every mix would carry to whoever it is shared with. A picture of
 more than 120 million pixels is refused unread (`CoverArt.cover`). It is
-written in the song's turn, as an import writes a cover, and every
-window reads the library again, so the sidebar, the player and the
-pickers show it; VoiceOver hears "Artwork changed".
+written in the song's turn, as an import writes a cover, after any
+cover asked before it, and every window reads the library again, so
+the sidebar, the player and the pickers show it; VoiceOver hears
+"Artwork changed". A second *Choose Artwork…* waits, dimmed, until the
+first is saved or said.
 
 *Edit › Undo Artwork Change* puts the old cover back, or none, and Redo
-the new; each shows the song. Undo is held while the window is open,
-and ends once the song's cover changes another way (*Save Artwork
-Again*, *Separate Again*), so it never puts an older cover over a newer
-one. There is no confirmation and no copy in the Trash: Undo is enough,
-and choosing the song's own file brings its artwork back.
+the new; each shows the song, and quick steps land in the order taken.
+Undo is held while the window is open, and ends once the song's cover
+changes another way (*Save Artwork Again*, *Separate Again*), so it
+never puts an older cover over a newer one. There is no confirmation
+and no copy in the Trash: Undo is enough, and choosing the song's own
+file brings its artwork back.
 
 What can't be used is said in an alert titled for the case, each with
 what to do: "“Harbor Road.m4a” Has No Artwork" ("Choose a picture, or a
