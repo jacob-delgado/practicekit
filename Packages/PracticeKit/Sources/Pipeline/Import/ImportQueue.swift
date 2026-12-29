@@ -113,7 +113,8 @@ public struct ImportQueue: Equatable, Sendable {
         case noSuchSong
         /// Stop, for a song not importing, or already stopping.
         case notImporting
-        /// Stop, for a song being saved, which saving can't stop partway.
+        /// Stop, for a song being saved, which saving can't stop partway;
+        /// Remove from List, for a song saving its artwork.
         case saving
         /// Don't Import or Remove from List, for the song importing.
         case importing
@@ -287,11 +288,16 @@ public struct ImportQueue: Equatable, Sendable {
 
     /// Takes the song `id` out of the queue: one waiting that the person
     /// doesn't want imported, or one finished with. A song in the library
-    /// stays there.
+    /// stays there. One saving its artwork waits the moment it takes, so
+    /// what the save comes to has a row to say it.
     public mutating func leaveOut(_ id: Item.ID) throws(Refusal) {
         let index = try existing(id)
-        guard items[index].status.progress == nil else { throw .importing }
-        items.remove(at: index)
+        switch items[index].status {
+        case .importing, .stopping: throw .importing
+        case .savingArtwork: throw .saving
+        case .waiting, .imported, .partlyImported, .alreadyInLibrary, .stopped, .failed:
+            items.remove(at: index)
+        }
     }
 
     /// Puts a settled song back in line to import again, even one the
