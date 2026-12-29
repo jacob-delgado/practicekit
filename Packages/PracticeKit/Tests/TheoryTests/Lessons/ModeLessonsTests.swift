@@ -48,7 +48,7 @@ struct ModeLessonsTests {
         // Assert
         #expect(
             Self.onG[1].text
-                == "G Mixolydian is G major with F♯ lowered to F: the notes of C major, with G as home. Without major’s leading tone, F♯, a half step under G and pulling up to it, it sounds relaxed and bluesy: rock, blues and folk, as in Lynyrd Skynyrd’s “Sweet Home Alabama”. Turn on Backing chords (Space): G – F/G, an F chord over G in the bass. Play G Mixolydian over them and lean on F over the G chord; end each phrase on G."
+                == "G Mixolydian is G major with F♯ lowered to F: the notes of C major, with G as home. Without major’s leading tone, F♯, a half step under G and pulling up to it, it sounds relaxed and bluesy: rock, blues and folk, as in Lynyrd Skynyrd’s “Sweet Home Alabama”, often heard as D Mixolydian. Turn on Backing chords (Space): G – F/G, an F chord over G in the bass. Play G Mixolydian over them and lean on F over the G chord; end each phrase on G."
         )
         #expect(
             onE[1].text.hasPrefix(
@@ -63,7 +63,7 @@ struct ModeLessonsTests {
         // Assert
         #expect(
             Self.onG[2].text
-                == "G Dorian is G minor with E♭ raised to E: the notes of F major, with G as home. Its raised 6th keeps it minor but warmer: funk and soul grooves between i and IV (Gm – C/G, a C chord over G in the bass), as in Santana’s “Oye Como Va”. Turn on Backing chords (Space), play G Dorian over them, and land on E over the C chord, where the raised 6th is the chord’s 3rd."
+                == "G Dorian is G minor with E♭ raised to E: the notes of F major, with G as home. Its raised 6th keeps it minor but warmer: Latin, funk and soul grooves between i and IV (Gm – C/G, a C chord over G in the bass), as in Santana’s “Oye Como Va”, in A Dorian. Turn on Backing chords (Space), play G Dorian over them, and land on E over the C chord, where the raised 6th is the chord’s 3rd."
         )
         #expect(
             onE[2].text.hasPrefix(
@@ -83,7 +83,7 @@ struct ModeLessonsTests {
                 "rubs a half step above B, the G chord’s 3rd; raised to C♯, it rings over the G chord instead"
             ))
         // and "Dreams" as a song often heard so, as it reads as A minor too
-        #expect(lydian.text.contains("Fleetwood Mac’s “Dreams” is often heard as Lydian"))
+        #expect(lydian.text.contains("Fleetwood Mac’s “Dreams” is often heard as F Lydian"))
         #expect(
             lydian.text.hasSuffix(
                 "Turn on Backing chords (Space): G – A/G, an A chord over G in the bass. Play G Lydian over them and lean on C♯ over the G chord."
@@ -115,23 +115,27 @@ struct ModeLessonsTests {
             phrygian.hear?.sound == .comparison(ModalScale(home: PitchClass(7), mode: .phrygian)))
     }
 
-    /// Each mode a student drills names a song to hear it in, as Lydian
-    /// names "Dreams".
-    @Test func eachDrilledModesLessonNamesASong() {
+    /// Each mode a student drills names a song to hear it in and the
+    /// song's own home, as the lesson is told on another, as Lydian names
+    /// "Dreams"; a song heard more than one way is hedged.
+    @Test func eachDrilledModesLessonNamesASongAndItsHome() {
         // Act
         let (mixolydian, dorian, phrygian) = (Self.onG[1], Self.onG[2], Self.onG[4])
 
         // Assert
-        #expect(mixolydian.text.contains("as in Lynyrd Skynyrd’s “Sweet Home Alabama”"))
-        #expect(dorian.text.contains("as in Santana’s “Oye Como Va”"))
-        #expect(phrygian.text.contains("as in Metallica’s “Wherever I May Roam”"))
+        #expect(
+            mixolydian.text.contains(
+                "as in Lynyrd Skynyrd’s “Sweet Home Alabama”, often heard as D Mixolydian"))
+        #expect(dorian.text.contains("Latin, funk and soul grooves"))
+        #expect(dorian.text.contains("as in Santana’s “Oye Como Va”, in A Dorian"))
+        #expect(phrygian.text.contains("as in Metallica’s “Wherever I May Roam”, in E Phrygian"))
     }
 
     @Test func theFamilyNamesTheParentKey() {
         // Act & Assert
         #expect(
             Self.onG[7].text.hasPrefix(
-                "A shortcut for spelling, not for the sound: G Mixolydian has the same notes as C major,"
+                "The key a mode shares its notes with is a shortcut for spelling, not for the sound: G Mixolydian has the same notes as C major,"
             ))
     }
 
@@ -157,7 +161,7 @@ struct ModeLessonsTests {
         // ♭VII too
         #expect(
             rules.text.contains(
-                "In a major song on G, an F major chord (♭VII, a whole step below home) means Mixolydian, and an A major chord (II, a whole step above, where major has Am) means Lydian when it rocks back to G; if it moves on to D, it’s only leading to V. In a minor song on G, a C major chord (IV, where minor has Cm) means Dorian, and an A♭ major chord (♭II, a half step above) means Phrygian; an E♭ major chord (♭VI) beside C minor (iv), with neither of those, is plain minor."
+                "In a major song on G, an F major chord (♭VII, a whole step below home) means Mixolydian, and an A major chord (II, a whole step above, where major has Am) means Lydian when it rocks back to G; if it moves on to D, it’s only leading to V. In a minor song on G, a C major chord (IV, where minor has Cm) means Dorian, and an A♭ major chord (♭II, a half step above) means Phrygian; an E♭ major chord (♭VI) beside a Cm chord (iv), with neither of those, is plain minor."
             ))
     }
 
