@@ -5079,14 +5079,20 @@ verdicts and charts are derived from them, never stored as the truth.
 | `TakeRecord` | a take: where in the song it starts, the speed and pitch it was recorded at (Key, and Match Your Tuner's pull), when it was recorded (as it stopped), and whether it plays along; its sound a file beside its song in the folder of the person who recorded it (`takes/<their ID>/`, ARCHITECTURE.md), written before the row and deleted before it; deleted with them | `Person`, `Song` |
 
 Each person's own settings are in the journal, with them
-(`PersonPreferences`, `SavedRig`, `PedalAssignment`; data-model.md):
+(data-model.md): their preferences (`PersonPreferences`), which are
 everything in Settings › General but the update check, the pitch of A,
 the song's volume, the loop's lead-in and rest, whether the looper and
-the journal's block key are open, knobs as sliders, Theory's Keys or
-Modes, and a long day's second sitting waiting (on `Person`). Someone else chosen finds theirs, and no report carries them, as
-none is a fact of practice. Settings that are this Mac's, whoever
-practices (library folder, keep awake, the Settings pane last shown,
-windows' state), live in `UserDefaults`.
+the journal's block key are open, knobs as sliders, and Theory's Keys
+or Modes; the sound devices they chose (`SoundDeviceRecord`); their
+four rigs (`SavedRig`); their pedals (`PedalAssignment`); and a long
+day's second sitting waiting (on `Person`). Someone else chosen finds
+theirs, a removal takes them, and no report carries them, as none is a
+fact of practice. Settings that are this Mac's, whoever practices (the
+library's folder, who practiced last, an import's keeping the Mac
+awake and notifying, asking about online lookups, the Settings pane
+last shown, the Trash shown, windows' state), live in `UserDefaults`
+(`AppSettings`), and only those: a lint rule keeps `@AppStorage` to
+`AppSettings`' keys.
 
 PracticeKit has no backup and no restore before 1.0: the journal's
 shape still changes, and a backup's format would change with it.
