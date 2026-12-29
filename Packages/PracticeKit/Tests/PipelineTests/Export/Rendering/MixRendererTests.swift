@@ -79,9 +79,9 @@ struct MixRendererTests {
     /// master's does with loudness matching off, is limited to -2 dBTP,
     /// as Spotify asks of a master that loud: an encoder overshoots more
     /// on dense, loud audio. Any other, to -1 dBTP as ITU-R BS.1770
-    /// measures it.
-    @Test(arguments: [(-13.5, -2.0), (-14.5, -1.0)])
-    func aMixLouderThanMinusFourteenLUFSIsLimitedToMinusTwoDBTP(
+    /// measures it. A tenth of a LU either side of -14 LUFS.
+    @Test(arguments: [(-13.9, -2.0), (-14.1, -1.0)])
+    func theCeilingFollowsTheMixsLoudnessAtMinusFourteenLUFS(
         loudness: Double, ceiling: Double
     ) throws {
         // Arrange: drums at `loudness`, their hits far over either ceiling
