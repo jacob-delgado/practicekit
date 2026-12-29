@@ -87,7 +87,7 @@ final class ReplyDraftUITests: UITestCase {
         // Arrange: the first reply sent goes where it can't be saved
         let app = writeACommentInReview(replySaveFails: true).app
         let notSaved =
-            "The reply couldn't be saved in that place. Choose another place to save it."
+            "The reply couldn't be saved in “Shared”. What you wrote is kept."
 
         // Act: send it
         app.typeKey(.return, modifierFlags: .command)
