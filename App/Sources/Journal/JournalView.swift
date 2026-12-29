@@ -34,6 +34,7 @@ struct JournalView: View {
                 }
         }
         .navigationTitle("Journal")
+        .onDisappear { model.forgetOpened() }
         .task { model.refresh() }
         .onReceive(NotificationCenter.default.publisher(for: .replyTakenIn)) { note in
             if note.object as? UUID == model.person?.id { model.refresh() }
@@ -77,13 +78,13 @@ struct JournalView: View {
         ForEach(model.periodComments, id: \.comment.id) {
             PeriodCommentCallout(heading: $0.heading(), text: $0.comment.text)
         }
-        if model.entryDates.isEmpty {
-            // An empty month says what fills it, and goes there.
+        if model.monthIsEmpty {
+            // An empty month says what fills it, and goes there, above a
+            // day opened to mark it a lesson day.
             Text("No practice this month yet. Sessions you finish appear here.")
             Button("Start Today's Session", action: startSession)
-        } else {
-            ForEach(model.entryDates, id: \.self, content: entry)
         }
+        ForEach(model.entryDates, id: \.self, content: entry)
     }
 
     /// The day `date`, opening to its sessions; a day without practice
@@ -125,7 +126,7 @@ struct JournalView: View {
                 if open {
                     model.expanded.insert(day)
                 } else {
-                    model.expanded.remove(day)
+                    model.close(day)
                 }
             })
     }
