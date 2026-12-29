@@ -29,7 +29,7 @@
 | --- | --- |
 | `just` | every recipe, with descriptions |
 | `just run` | build and open the app |
-| `just test` | unit tests (Swift Testing) and the gate scripts' tests |
+| `just test` | unit tests (the packages and TestShape) and the gate scripts' tests |
 | `just test-cover` | the packages' unit tests with the coverage floors |
 | `just test-ui` | UI tests, including Apple's accessibility audit |
 | `just test-ui-only LearnUITests` | the named UI test suites only |

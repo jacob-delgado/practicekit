@@ -68,9 +68,10 @@ paths:
   warning stays one, so work in progress builds and runs. `CI=true just
   check` holds a branch to CI's rule; each switch changes every
   target's flags, so the build after it builds everything again.
-  - The project's own targets set `SWIFT_TREAT_WARNINGS_AS_ERRORS` and
-    `GCC_TREAT_WARNINGS_AS_ERRORS` to `$(PRACTICEKIT_WARNINGS_AS_ERRORS)`,
-    `NO` in the project and `YES` from the justfile's `strict` on CI.
+  - The project sets `SWIFT_TREAT_WARNINGS_AS_ERRORS` and
+    `GCC_TREAT_WARNINGS_AS_ERRORS` to `$(PRACTICEKIT_WARNINGS_AS_ERRORS)`
+    for its own targets, `NO` there and `YES` from the justfile's
+    `strict` on CI.
     The two set on xcodebuild's command line would reach the remote
     packages too, which Xcode builds with `-suppress-warnings`, and
     `-warnings-as-errors` beside it stops the build (Xcode 27.3,
@@ -79,7 +80,9 @@ paths:
     `treatAllWarnings(as: .error)` to its own targets: Swift, and the C
     and C++ that is this project's (`AccelerateFFT`, `FFTComparison`,
     `CSignalsmith`). Xcode and `swift build` both read it, so
-    `release.yml`'s build is strict in the packages too.
+    `release.yml`'s build is strict in the packages, though not in the
+    app's targets: CI's `just build-release` has held the same code to
+    the rule before a release.
   - Vendored code shows none, so no warning in it hides one of ours:
     LAME's sources build with `-w`, and Signalsmith's headers are
     `-isystem` paths. A warning group kept as a warning goes by name
