@@ -30,16 +30,20 @@ struct CardsTests {
         #expect(order.count == 24)
     }
 
+    /// The low E's eight natural notes, then the A's, where root notes are
+    /// learned first; then the high e, the low E's notes again; then D and
+    /// G, where the octave shapes land; then B, the one tuned apart.
     @Test func theFretboardDeckStartsOnTheLowEThenTheAString() {
         // Act
         let order = Cards.fretboardInDailyOrder(on: Date(timeIntervalSince1970: 0))
 
-        // Assert: the low E's eight natural notes, then the A's, where root
-        // notes are learned first; then the rest
+        // Assert
         let strings = order.map { $0.id.split(separator: "-")[1] }
         #expect(strings.prefix(8).allSatisfy { $0 == "6" })
         #expect(strings.dropFirst(8).prefix(8).allSatisfy { $0 == "5" })
-        #expect(!strings.dropFirst(16).contains { $0 == "6" || $0 == "5" })
+        #expect(strings.dropFirst(16).prefix(8).allSatisfy { $0 == "1" })
+        #expect(Set(strings.dropFirst(24).prefix(16)) == ["4", "3"])
+        #expect(strings.dropFirst(40).allSatisfy { $0 == "2" })
         #expect(order.count == Cards.all.filter { $0.deck == .fretboard }.count)
     }
 
