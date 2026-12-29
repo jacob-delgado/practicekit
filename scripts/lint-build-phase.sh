@@ -15,9 +15,12 @@
 # finishes, on a configuration it can't read or Swift it can't parse, fails
 # the build; one that isn't installed is one warning saying how to install
 # it. Other configurations skip it: a release builds the app and nothing
-# else. SwiftLint walks the folders its configuration names, quick from its
-# cache; swift-format, which keeps none and takes seconds over every file,
-# lints the files changed since the last clean lint (the phase's stamp).
+# else. So does CI (CI=true): its test job runs `just lint`, strict, and
+# its UI parts install no SwiftLint, so the phase would only warn there
+# that it didn't run. SwiftLint walks the folders its configuration
+# names, quick from its cache; swift-format, which keeps none and takes
+# seconds over every file, lints the files changed since the last clean
+# lint (the phase's stamp).
 #
 # Xcode runs the phase in its script sandbox, which reads only what the
 # phase declares: the Swift files the scheme's build pre-action lists
@@ -38,7 +41,7 @@ if (($# != 0)); then
   exit 2
 fi
 
-if [[ "${CONFIGURATION:-}" != Debug ]]; then
+if [[ "${CONFIGURATION:-}" != Debug || "${CI:-}" == true ]]; then
   exit 0
 fi
 
