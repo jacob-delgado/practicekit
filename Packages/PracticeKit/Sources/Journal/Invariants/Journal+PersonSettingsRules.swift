@@ -3,9 +3,14 @@ import PracticeVocabulary
 import SwiftData
 
 extension Journal {
-    /// The rules a person's settings keep: their rigs and their pedals.
+    /// The rules a person's settings keep: their rigs, their pedals, their
+    /// preferences and the sound devices they chose.
     static var personSettingsRules: [InvariantRule] {
         [
+            .key(PersonPreferences.self, "(person)") { [$0.person.persistentModelID] },
+            .face("guitarInput", of: PersonPreferences.self, guitarInputBroken),
+            .key(SoundDeviceRecord.self, "(uid)") { [$0.uid] },
+            chosenSoundDeviceRule,
             .key(SavedRig.self, "(person, slotValue)") {
                 [$0.person.persistentModelID, $0.slotValue]
             },
@@ -16,6 +21,27 @@ extension Journal {
             pedalTriggerKey,
             .face("trigger", of: PedalAssignment.self, pedalTriggerBroken),
         ]
+    }
+
+    /// One input has its index, 0 or more; the pair has none.
+    private static var guitarInputBroken: [Predicate<PersonPreferences>] {
+        let single = PersonPreferences.GuitarInputKind.single.rawValue
+        let pair = PersonPreferences.GuitarInputKind.stereoPair.rawValue
+        return [
+            #Predicate { $0.guitarInputKindValue == single && $0.guitarInputIndex == nil },
+            #Predicate { $0.guitarInputKindValue == pair && $0.guitarInputIndex != nil },
+            #Predicate { ($0.guitarInputIndex ?? 0) < 0 },
+        ]
+    }
+
+    /// Every sound device kept is one someone chose: one no choice names
+    /// is deleted as the choice goes, so a person removed leaves no device
+    /// of theirs named behind.
+    private static var chosenSoundDeviceRule: InvariantRule {
+        InvariantRule(name: "chosen SoundDeviceRecord") { context in
+            try context.fetchIdentifiers(FetchDescriptor<SoundDeviceRecord>())
+                .count { try choicesNaming([$0], in: context) == 0 }
+        }
     }
 
     /// A person's rigs are none, or one in each of A to D: the first

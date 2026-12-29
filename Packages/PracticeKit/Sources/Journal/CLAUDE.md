@@ -59,7 +59,8 @@ maps the rest.
   writes and the facts with rows of their own (sections, chords,
   lyrics), so a new song fact goes there.
 - **Everything a person owns links to them one way** (songs' progress
-  and setups, rigs, takes, play time, change drills, setlists, sessions, goals,
+  and setups, preferences, rigs, pedals, takes, play time, change drills,
+  setlists, sessions, goals,
   card reviews, quiz days, scale progress, lesson days, Theory lessons
   done, reviewers' replies, day summaries and quiz questions' latest
   answers; `person: Person`, no inverse). They are found by a predicate
@@ -67,7 +68,10 @@ maps the rest.
   link to a song or a section is a record of what happened (`history`)
   or someone's current choice (`choice`: a rig's link to its section),
   and a song or section either names is retired, never deleted, but
-  with a person removed (`OneWayLink.Role`). A new model
+  with a person removed (`OneWayLink.Role`). A sound device a person's
+  preferences choose (`SoundDeviceRecord`) is the Mac's, kept only while
+  a choice names it: the write that takes the last away deletes it, and
+  so does a removal (`chooseSoundDevice`, `continueRemoval`). A new model
   linked so joins `Journal.oneWayLinks` (`People/OneWayLink.swift`), which
   the removal reads, and is a `PersonsRow` (`People/PersonsRow.swift`),
   which the refusal of a row for someone being removed reads.

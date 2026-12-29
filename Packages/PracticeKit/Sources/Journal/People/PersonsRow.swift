@@ -17,6 +17,7 @@ extension ChangeDrill: PersonsRow {}
 extension Goal: PersonsRow {}
 extension LessonDay: PersonsRow {}
 extension PedalAssignment: PersonsRow {}
+extension PersonPreferences: PersonsRow {}
 extension PlayTime: PersonsRow {}
 extension PracticeSession: PersonsRow {}
 extension QuizDay: PersonsRow {}

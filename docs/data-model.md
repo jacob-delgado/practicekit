@@ -122,7 +122,7 @@ The journal is in third normal form, and each change keeps it there:
 Someone who practices or teaches on this Mac. Each person's practice is
 their own, and nothing of one person's points at another's; the library of
 songs is shared. Their sessions, songs' progress, play time, change
-drills, setlists, song setups, rigs, pedals, takes, goals, card reviews, quiz days,
+drills, setlists, song setups, preferences, rigs, pedals, takes, goals, card reviews, quiz days,
 scale progress, lesson days, Theory lessons done, reviewers' replies, and what
 is derived of
 them (day summaries, quiz questions' latest answers) link to them one
@@ -200,6 +200,39 @@ either takes it from where it was (`pedals(of:)`,
 app reads it from the keyboard layout in use as it shows it, so a
 change of layout names it anew. Someone who assigned none has none.
 They go with the person.
+
+### `PersonPreferences`
+
+How a person set the app up, theirs on any Mac they practice at: the
+appearance (`appearanceValue`), the input that hears the guitar (below),
+the step's chime, breaks in a long plan, opening on the tuner, the
+song's volume, a loop's bar of clicks and rest, Play's looper and knobs,
+the pitch of A, the Journal page's key and the Theory chapter Learn
+opens on (`theoryViewValue`, nil for the one their path is in), a
+column each, and the sound devices they chose, each a link to its
+`SoundDeviceRecord`, nil for the Mac's own (`inputDevice`,
+`outputDevice`). Someone who changed nothing has no row and reads the
+defaults, `Person.Preferences()`, from which their first change makes
+it. A change writes the field it changed into the row as it is kept
+then, so two windows changing two fields keep both
+(`preferences(of:)`, `updatePreferences(of:at:_:)`); a device is chosen
+by its own write (`chooseSoundDevice(_:as:of:at:)`). `changedAt` is
+when they last changed one. The guitar input is a kind
+(`guitarInputKindValue`) and, for one input, its index from 0
+(`guitarInputIndex`), nil for a stereo pedal's pair. It goes with the
+person.
+
+### `SoundDeviceRecord`
+
+A sound device of this Mac's that someone chose, by Core Audio's UID
+(`uid`), with the name and model UID it had when last chosen
+(`name`, `modelUID`), so the app can say it while it isn't connected:
+the Mac's record, as a person is, as the device is the Mac's hardware
+and only the choice of it a person's. One row a device, however many
+chose it; a choice renames it for everyone. It is kept only while a
+choice names it: the write that takes its last choice away deletes it,
+and so does a person's removal for a device only they chose, so a
+device named for its owner ("Ana's headphones") goes with her.
 
 ### `PracticeSession`
 
@@ -930,6 +963,8 @@ insert, and no model declares `#Unique`. The shape listing notes each.
   `key PedalAssignment (person, trigger)`: one press for each of a
   person's actions, and one action for each press, a MIDI message by
   its kind, channel and number, a key by its code.
+- `key PersonPreferences (person)`: one row of preferences a person.
+- `key SoundDeviceRecord (uid)`: one row a device.
 - `key TakeRecord (id)`: one row for each take, which names its sound.
 - `key CardReview (person, cardID)`: one standing for a person's card.
 - `key ScaleProgress (person, scaleID)`: one progress for a person's
@@ -973,7 +1008,8 @@ once the person is gone.
   `link LessonDay.person`, `link CardReview.person`,
   `link ScaleProgress.person`, `link Setlist.person`,
   `link SongProgress.person`, `link SongSetup.person`,
-  `link SavedRig.person`, `link PedalAssignment.person`,
+  `link PersonPreferences.person`, `link SavedRig.person`,
+  `link PedalAssignment.person`,
   `link TheoryLessonDone.person`,
   `link ReportComment.person`, `link ReportSuggestion.person`,
   `link TakenBackReplyItem.person`, `link SongDaySummary.person` and
@@ -991,6 +1027,10 @@ once the person is gone.
   They are history, so a section one names is retired, never deleted;
   so is one `link SectionRig.section` names, a choice kept for the
   section to come back to.
+- To a sound device: `link PersonPreferences.inputDevice` and
+  `link PersonPreferences.outputDevice`, choices, which `nullify`: a
+  device one names is never deleted (`chosen SoundDeviceRecord`,
+  below).
 
 **Faces.** The columns that mean one thing together hold one of the
 combinations their face reads.
@@ -1031,6 +1071,8 @@ combinations their face reads.
   (`SongSettings.speedRange`), and `face SongSetup.key`: a key Key
   offers, an octave either way at most (`KeyShift.playable`).
 - `face StemStrip.volume`: a fader's gain, from silent, 0, up.
+- `face PersonPreferences.guitarInput`: one input has its index, 0 or
+  more, and the pair none.
 - `face PedalAssignment.trigger`: a MIDI message's channel, 1 to 16, and
   number, 0 to 127, and no key; a key's code and no channel or number.
 - `face TakeRecord.place`: a take starts at or after the song's first
@@ -1135,6 +1177,11 @@ person being removed.
 
 - `rigs SavedRig A to D`: a person with a rig kept has one in each slot,
   A to D written out, so a slot added changes the rule too.
+
+**Sound devices.** A device kept is one someone chose.
+
+- `chosen SoundDeviceRecord`: a choice names each device kept, counted
+  through every one-way link to a device.
 
 **People.** A row about another row of the journal is its person's.
 

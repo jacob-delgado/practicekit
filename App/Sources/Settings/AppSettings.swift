@@ -7,7 +7,7 @@ import Tuner
 /// The app's own settings. Settings that are not per person live in
 /// `UserDefaults`, not the journal (docs/design.md, *Data model*).
 enum AppSettings {
-    /// ``Appearance`` raw value.
+    /// A `Person.Preferences.Appearance` raw value.
     static let appearance = "appearance"
     /// Whether a session chimes when a step's time is up.
     static let stepChime = "playsStepChime"
@@ -79,36 +79,5 @@ enum AppSettings {
     @MainActor private static func flag(_ key: String) -> Bool {
         // bool(forKey:) also reads a launch argument's YES or NO.
         store.object(forKey: key) == nil || store.bool(forKey: key)
-    }
-}
-
-/// Light, Dark, or following the system, for every window.
-enum Appearance: String, CaseIterable, Identifiable {
-    case system, light, dark
-
-    var id: Self { self }
-
-    var title: String {
-        switch self {
-        case .system: "Match System"
-        case .light: "Light"
-        case .dark: "Dark"
-        }
-    }
-
-    @MainActor static var saved: Appearance {
-        AppSettings.store.string(forKey: AppSettings.appearance).flatMap(Appearance.init)
-            ?? .system
-    }
-
-    /// Applies the appearance to the whole app.
-    @MainActor
-    func apply() {
-        NSApp?.appearance =
-            switch self {
-            case .system: nil
-            case .light: NSAppearance(named: .aqua)
-            case .dark: NSAppearance(named: .darkAqua)
-            }
     }
 }

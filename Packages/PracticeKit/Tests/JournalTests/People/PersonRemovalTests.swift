@@ -10,7 +10,7 @@ struct PersonRemovalTests {
     /// The models whose rows are a person's own.
     private static let peoplesModels = Set(Journal.schema.entities.map(\.name)).subtracting([
         "Person", "RemovedPerson", "SongRecord", "SectionRecord", "SongChord", "TimelineChord",
-        "LyricLine",
+        "LyricLine", "SoundDeviceRecord",
     ])
 
     /// How many rows of each model a person owns the journal holds.
@@ -58,8 +58,8 @@ struct PersonRemovalTests {
         try await journal.continueRemoval()
 
         // Assert: Alex's alone are left, every song's record, its sections
-        // and chords, and the record of Sam's removal, and the journal holds
-        // together
+        // and chords, the speakers both chose, and the record of Sam's
+        // removal, and the journal holds together
         let after = try journal.rowCounts()
         #expect(before.filter { $0.value == 0 }.keys.sorted() == ["RemovedPerson"])
         #expect(
@@ -70,6 +70,7 @@ struct PersonRemovalTests {
         #expect(after["SongChord"] == before["SongChord"])
         #expect(after["TimelineChord"] == before["TimelineChord"])
         #expect(after["LyricLine"] == before["LyricLine"])
+        #expect(after["SoundDeviceRecord"] == 1)
         #expect(after["Person"] == 1)
         #expect(after["RemovedPerson"] == 1)
         #expect(try journal.people().map(\.name) == ["Alex"])

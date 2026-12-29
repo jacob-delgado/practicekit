@@ -139,6 +139,23 @@ struct OneWayLink {
             removal: nil)
     }
 
+    /// The link `link`, called `name`, from someone's current choice of a
+    /// sound device to the device, if any: a device no choice names is
+    /// deleted, never retired, as it is the Mac's, not a song's.
+    static func soundDeviceChoice<Row: PersistentModel>(
+        _ link: KeyPath<Row, SoundDeviceRecord?> & Sendable, named name: String
+    ) -> OneWayLink {
+        OneWayLink(
+            model: String(describing: Row.self), link: name, parent: "SoundDeviceRecord",
+            role: .choice,
+            danglingRows: { try dangling(link, among: SoundDeviceRecord.self, in: $0) },
+            rowsNaming: {
+                try $0.fetchCount(
+                    FetchDescriptor(predicate: LinkPredicate.rows(whose: link, isAmong: $1)))
+            },
+            removal: nil)
+    }
+
     private static func dangling<Row: PersistentModel, Parent: PersistentModel>(
         _ link: KeyPath<Row, Parent> & Sendable, among _: Parent.Type, in context: ModelContext
     ) throws -> Int {
@@ -178,6 +195,7 @@ extension Journal {
         .person(\SongSetup.person),
         .person(\SavedRig.person),
         .person(\PedalAssignment.person),
+        .person(\PersonPreferences.person),
         .person(\TheoryLessonDone.person),
         .person(\ReportComment.person),
         .person(\ReportSuggestion.person),
@@ -203,6 +221,8 @@ extension Journal {
         .section(\RunThroughRecord.slippedPart, named: "slippedPart"),
         .section(\SessionStep.itemSection, named: "itemSection"),
         .sectionChoice(\SectionRig.section, named: "section"),
+        .soundDeviceChoice(\PersonPreferences.inputDevice, named: "inputDevice"),
+        .soundDeviceChoice(\PersonPreferences.outputDevice, named: "outputDevice"),
     ]
 }
 

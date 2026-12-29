@@ -1,4 +1,5 @@
 import AudioEngine
+import Journal
 import Library
 import Practice
 import PracticeVocabulary
@@ -59,7 +60,7 @@ struct GeneralSettingsView: View {
     @Bindable var updates: AppUpdates
     let people: PeopleModel
     @AppStorage(AppSettings.appearance, store: AppSettings.store) private var appearance =
-        Appearance.system
+        Person.Preferences.Appearance.system
     @AppStorage(AppSettings.stepChime, store: AppSettings.store) private var playsStepChime = true
     @AppStorage(AppSettings.breakReminder, store: AppSettings.store) private var plansBreaks = true
     @AppStorage(AppSettings.opensOnTuner, store: AppSettings.store) private var opensOnTuner = true
@@ -88,7 +89,9 @@ struct GeneralSettingsView: View {
     var body: some View {
         Form {
             Picker("Appearance", selection: $appearance) {
-                ForEach(Appearance.allCases) { Text($0.title).tag($0) }
+                ForEach(Person.Preferences.Appearance.allCases, id: \.self) {
+                    Text($0.title).tag($0)
+                }
             }
             .pickerStyle(.radioGroup)
             .onChange(of: appearance) { _, new in new.apply() }
