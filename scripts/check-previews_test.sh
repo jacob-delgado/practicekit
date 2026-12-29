@@ -147,6 +147,78 @@ for index in "${!not_view_cases[@]}"; do
     "$(repository_with "not-view-${index}" App/Sources/Other.swift "${declaration}")"
 done
 
+# What presents an alert or a dialog needs a preview, View or not: the words
+# it presents are written there, and show in no other preview.
+presents_cases=(
+  'struct Asks: ViewModifier {
+    func body(content: Content) -> some View {
+        content
+            .alert("Stop?", isPresented: .constant(true)) {}
+    }
+}'
+  'struct Asks: ViewModifier {
+    func body(content: Content) -> some View {
+        content.alert("Stop?", isPresented: .constant(true)) {}
+    }
+}'
+  'struct Confirms: ViewModifier {
+    func body(content: Content) -> some View {
+        content
+            .confirmationDialog("Move?", isPresented: .constant(true)) {}
+    }
+}'
+  'extension View {
+    func asksToStop() -> some View { self.alert("Stop?", isPresented: .constant(true)) {} }
+}'
+)
+for index in "${!presents_cases[@]}"; do
+  expect_output fail "no preview for what presents: case ${index}" \
+    "App/Sources/Feature/Asks.swift: presents an alert or a dialog but has no #Preview" \
+    gate "$(repository_with "presents-${index}" App/Sources/Feature/Asks.swift \
+      "${presents_cases[${index}]}")"
+done
+expect pass "what presents an alert, with a preview" \
+  "$(repository_with presents-previewed App/Sources/Asks.swift 'struct Asks: ViewModifier {
+    func body(content: Content) -> some View {
+        content.alert("Stop?", isPresented: .constant(true)) {}
+    }
+}
+
+#Preview("Asked") {
+    Text("Stop?")
+}')"
+
+# A sheet, a popover or an inspector presents a View of its own file, which
+# has its own previews; an alert only named in a comment presents nothing.
+not_presenting_cases=(
+  'struct Presents: ViewModifier {
+    func body(content: Content) -> some View {
+        content.sheet(isPresented: .constant(true)) { Shown() }
+    }
+}'
+  'struct Presents: ViewModifier {
+    func body(content: Content) -> some View {
+        content.popover(isPresented: .constant(true)) { Shown() }
+    }
+}'
+  'struct Follows: ViewModifier {
+    // Not an .alert(: the sheet in front says it.
+    func body(content: Content) -> some View { content }
+}'
+  '/*
+content.alert("Stop?", isPresented: .constant(true)) {}
+*/'
+  'enum Opens {
+    static func open() { alert("Couldn'"'"'t open.") }
+    private static func alert(_ message: String) { NSAlert().runModal() }
+}'
+)
+for index in "${!not_presenting_cases[@]}"; do
+  expect pass "presents nothing of its own: case ${index}" \
+    "$(repository_with "not-presenting-${index}" App/Sources/Presents.swift \
+      "${not_presenting_cases[${index}]}")"
+done
+
 # A comment that mentions a preview is not one, nor a preview commented out.
 expect_output fail "a preview only in a comment" \
   "App/Sources/Row.swift: declares a View but has no #Preview" \

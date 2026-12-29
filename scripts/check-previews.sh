@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 #
-# Fail when an app Swift file declares a View and has no #Preview.
+# Fail when an app Swift file declares a View, or presents an alert or a
+# dialog, and has no #Preview.
 #
 # Usage:
 #   scripts/check-previews.sh           # every tracked Swift file under App/Sources
@@ -27,6 +28,17 @@
 #   or View in a generic constraint (`<Content: View>`) is not one: they draw
 #   nothing of their own. A declaration in a comment is not one either.
 #
+#   WHAT PRESENTS AN ALERT OR A DIALOG NEEDS ONE TOO, View or not: a file whose
+#   code calls SwiftUI's .alert( or .confirmationDialog(, outside a comment.
+#   Its title,
+#   message and buttons are written there and show in no other preview, so a
+#   ViewModifier that asks a question is previewed like a view. A modifier that
+#   presents a sheet, a popover or an inspector needs none: what it presents
+#   is a View of its own file, previewed there (PresentsExport's ExportSheet).
+#   Nor does one that presents nothing: it follows a value (FindsCoverArt,
+#   SharesTheClick, the window's followers), or arranges a UI test's fixture
+#   (ReviewsThisWeek), and draws nothing a preview could show.
+#
 #   A PREVIEW is a line that starts with #Preview, so a comment that mentions
 #   one does not count, nor a preview inside a /* */ comment.
 #
@@ -50,9 +62,13 @@ readonly sources="App/Sources"
 # slash, so a declaration in a comment does not count.
 readonly view_pattern='^[[:space:]]*([^[:space:]/][^[:space:]]*[[:space:]]+)*(struct|class|enum|extension)[[:space:]]+[A-Za-z_][A-Za-z0-9_.]*(<[^>]*>)?[[:space:]]*:[[:space:]]*([A-Za-z_][A-Za-z0-9_.]*[[:space:]]*,[[:space:]]*)*(SwiftUI\.)?(View|Shape|InsettableShape|NSViewRepresentable|NSViewControllerRepresentable)([[:space:]]*[,{]|[[:space:]]+where|[[:space:]]*$)'
 readonly preview_pattern='^[[:space:]]*#Preview([[:space:](]|$)'
+# SwiftUI's modifier presenting an alert or a dialog, before any // on its
+# line: `.alert(` chained, or `content.alert(`. Not a function of the app's
+# named alert, such as one running an NSAlert, which no preview can show.
+readonly presents_pattern='^[^/]*\.(alert|confirmationDialog)[[:space:]]*\('
 
 usage() {
-  sed -n '3,10p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//' >&2
+  sed -n '3,11p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//' >&2
 }
 
 # code_of prints a Swift file with its /* */ comments blanked, line for line.
@@ -123,16 +139,24 @@ fi
 
 checked=0
 views=0
+presenters=0
 missing=0
 for file in "${files[@]}"; do
   # A tracked file deleted in the working tree has nothing to check.
   [[ -f "${file}" ]] || continue
   checked=$((checked + 1))
   code="$(code_of "${file}")"
-  grep -Eq "${view_pattern}" <<<"${code}" || continue
-  views=$((views + 1))
+  if grep -Eq "${view_pattern}" <<<"${code}"; then
+    views=$((views + 1))
+    needs="declares a View"
+  elif grep -Eq "${presents_pattern}" <<<"${code}"; then
+    presenters=$((presenters + 1))
+    needs="presents an alert or a dialog"
+  else
+    continue
+  fi
   if ! grep -Eq "${preview_pattern}" <<<"${code}"; then
-    echo "${file}: declares a View but has no #Preview" >&2
+    echo "${file}: ${needs} but has no #Preview" >&2
     missing=$((missing + 1))
   fi
 done
@@ -149,9 +173,9 @@ fi
 
 if ((missing > 0)); then
   echo >&2
-  echo "check-previews: ${missing} file(s) declare a View with no #Preview." >&2
+  echo "check-previews: ${missing} file(s) declare a View, or present an alert or a dialog, with no #Preview." >&2
   echo "Add one named for each state a person reaches, from sample data (App/CLAUDE.md, Previews)." >&2
   exit 1
 fi
 
-echo "check-previews: all ${views} file(s) declaring a View have a #Preview."
+echo "check-previews: all ${views} file(s) declaring a View, and ${presenters} presenting an alert or a dialog, have a #Preview."
