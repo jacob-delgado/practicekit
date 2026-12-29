@@ -208,10 +208,14 @@ private struct QuestionList: View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Today's questions").font(.title3.weight(.semibold))
             ForEach(asked) { question in
-                // The badge beside the question's element, not in it: the
-                // audit measures an element's whole frame, and the badge's
-                // fill there outweighed a short answer's text.
-                HStack(alignment: .firstTextBaseline) {
+                VStack(alignment: .leading, spacing: 4) {
+                    // Above the question, as the question showed it, and
+                    // apart from its element: the audit measures an
+                    // element's whole frame, and the badge's fill there
+                    // outweighed a short answer's text. The element says
+                    // it first instead, so it is one stop, not a second
+                    // one heard as the next question's.
+                    rankAndTopic(question).accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 4) {
                         HStack(alignment: .firstTextBaseline) {
                             Image(
@@ -219,7 +223,6 @@ private struct QuestionList: View {
                                     ? "checkmark.circle.fill" : "xmark.circle.fill"
                             )
                             .foregroundStyle(question.outcome == .right ? .success : .red)
-                            .accessibilityHidden(true)
                             Text(question.item.question.prompt).fontWeight(.semibold)
                         }
                         Text(answerLine(question))
@@ -227,11 +230,31 @@ private struct QuestionList: View {
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .accessibilityElement(children: .combine)
-                    RankBadge(rank: question.item.question.rank, holder: .question)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(spoken(question))
+                    .accessibilityAddTraits(.isStaticText)
                 }
             }
         }
+    }
+
+    private func rankAndTopic(_ question: QuizRun.Asked) -> some View {
+        HStack(spacing: 8) {
+            RankBadge(rank: question.item.question.rank, holder: .question)
+            Text(question.item.question.topic.title).font(.caption)
+        }
+    }
+
+    /// The question as VoiceOver says it, in one: its rank and topic, then
+    /// what the row shows.
+    private func spoken(_ question: QuizRun.Asked) -> String {
+        let shown = question.item.question
+        return [
+            "\(shown.rank.title) question, \(shown.topic.title)", shown.prompt,
+            answerLine(question), shown.explanation,
+        ]
+        .map { $0.last.map { ".?!".contains($0) } == true ? $0 : $0 + "." }
+        .joined(separator: " ")
     }
 
     private func answerLine(_ question: QuizRun.Asked) -> String {
