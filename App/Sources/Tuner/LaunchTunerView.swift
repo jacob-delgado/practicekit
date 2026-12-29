@@ -21,8 +21,8 @@ struct LaunchTunerView: View {
     /// `whose` setting it turned off, where someone else practices too.
     static func whereToTurnItBackOn(for whose: String?) -> (title: String, message: String) {
         (
-            title: whose.map { "PracticeKit Will Open on Play for \($0)" }
-                ?? "PracticeKit Will Open on Play",
+            title: whose.map { "PracticeKit will open on Play for \($0)." }
+                ?? "PracticeKit will open on Play.",
             message:
                 "To open on the tuner again, turn on “Open on the tuner” in Settings › General."
         )

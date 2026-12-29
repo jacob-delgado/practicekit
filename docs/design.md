@@ -60,7 +60,7 @@ disagree, fix one of them in the same change.
    start playing*. *I'll use my own tuner* stops opening on the tuner, says
    where to turn it back on (*Open on the tuner*, Settings › General),
    naming whose it turned off where someone else practices too
-   ("PracticeKit Will Open on Play for Sam"), and goes on as *Skip* does. While it shows, the sidebar has nothing
+   ("PracticeKit will open on Play for Sam."), and goes on as *Skip* does. While it shows, the sidebar has nothing
    chosen, as the tuner is none of its screens: choosing one there,
    Today's too, *Start a Session…* in the bottom bar, or dropping songs
    on the window leaves the tuner for that screen. Left that way, the
