@@ -212,6 +212,30 @@ struct MixRendererTests {
         #expect(abs(Self.matchingGain(of: drums, in: mix)) < 0.01)
     }
 
+    /// A loud mix whose hits stand far over its loudness, lowered to
+    /// -16 LUFS, is lowered as far as keeps them within 3 dB of the
+    /// ceiling too, rather than have the limiter flatten them.
+    @Test func aLoudMixLoweredKeepsItsHitsWithinThreeDecibels() throws {
+        // Arrange: drums at -10 LUFS, their hits about 24 dB over it
+        var stems = Self.stems()
+        let loud = Self.drums(hit: 3)
+        let measured = try #require(Loudness.integrated(of: loud))
+        let drums = Self.gained(loud, by: -10 - measured.value)
+        stems[.drums] = drums
+        let hits = try #require(TruePeak(of: drums))
+
+        // Act
+        let mix = try MixRenderer.render(
+            stems, storedGain: Decibels(0), variant: try Self.variant("drums only"),
+            tuningOffset: nil, loudness: Loudness(-16))
+
+        // Assert: lowered to 3 dB past -1 dBTP, and the limiter took 3 dB
+        let lowered = hits.value + Self.matchingGain(of: drums, in: mix)
+        let limited = try #require(TruePeak(of: mix))
+        #expect(limited <= TruePeak(-1))
+        #expect(lowered - limited.value < 3.04)
+    }
+
     /// One moment far louder than the rest of a mix, as a rimshot, a
     /// count-in's click or a separation's artifact, doesn't hold the whole
     /// mix down: matching goes by the peaks its loud moments reach, and
