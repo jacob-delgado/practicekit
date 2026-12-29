@@ -244,7 +244,8 @@ final class JournalModel {
     }
 
     /// Marks `date` as a lesson day, or unmarks it, as the journal has it:
-    /// today can be changed with another month showing.
+    /// today can be changed with another month showing. A lesson with
+    /// notes is asked about first, as they go with it.
     func toggleLesson(_ date: Date) {
         lessonMarks.toggle(date)
     }

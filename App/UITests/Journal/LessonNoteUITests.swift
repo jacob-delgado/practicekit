@@ -18,11 +18,7 @@ final class LessonNoteUITests: UITestCase {
         app.menuBars.menuBarItems["Session"].click()
         app.menuItems["Mark Today as a Lesson Day"].click()
         app.outlines["Songs"].staticTexts["Journal"].click()
-        let today = app.buttons.matching(
-            NSPredicate(
-                format: "label BEGINSWITH %@",
-                "Today, \(Date.now.formatted(.dateTime.month(.wide).day())):")
-        ).firstMatch
+        let today = Self.todaysCell(in: app)
         XCTAssertTrue(today.appears(within: 10), "today is on the calendar")
         today.click()
         let note = app.textViews["Lesson notes"]
@@ -66,6 +62,61 @@ final class LessonNoteUITests: UITestCase {
             }, "both lines kept")
     }
 
+    /// Unmarking a lesson day with notes asks first, from its row, the
+    /// calendar's Control-click menu and the Session menu, on the
+    /// Journal and on Today: Return is Cancel, which keeps it; Unmark
+    /// unmarks it, its note with it.
+    @MainActor
+    func testUnmarkingALessonWithNotesAsksFirst() throws {
+        // Arrange
+        let open = openTodaysLesson()
+        let (app, note) = (open.app, open.note)
+        note.click()
+        app.typeText("Chorus at 80 BPM")
+        let question = app.staticTexts["Unmark this lesson day?"]
+
+        // Act: its row's Unmark Lesson Day, then Return
+        app.buttons["Unmark Lesson Day"].click()
+        let askedOnTheRow = question.appears(within: 5)
+        app.typeKey(.return, modifierFlags: [])
+
+        // Assert: asked, and Return kept it
+        XCTAssertTrue(askedOnTheRow, "the row's Unmark asks")
+        XCTAssertTrue(question.disappears(within: 5), "Return answers")
+        XCTAssertTrue(app.buttons["Unmark Lesson Day"].exists, "still a lesson day")
+        XCTAssertEqual(note.value as? String, "Chorus at 80 BPM", "its note kept")
+
+        // Act: the calendar's Control-click menu, then Cancel
+        Self.todaysCell(in: app).rightClick()
+        app.menuItems["Unmark Lesson Day"].click()
+        let askedByTheCalendar = question.appears(within: 5)
+        app.buttons["Cancel"].click()
+
+        // Assert
+        XCTAssertTrue(askedByTheCalendar, "the calendar's menu asks")
+        XCTAssertTrue(question.disappears(within: 5), "Cancel answers")
+
+        // Act: Session › Unmark Today as a Lesson Day on Today, then
+        // Unmark
+        app.outlines["Songs"].staticTexts["Today"].click()
+        XCTAssertTrue(
+            app.staticTexts["How long do you plan to practice?"].appears(within: 10))
+        app.menuBars.menuBarItems["Session"].click()
+        app.menuItems["Unmark Today as a Lesson Day"].click()
+        let askedOnToday = question.appears(within: 5)
+        app.buttons["Unmark"].click()
+
+        // Assert: unmarked, its note gone with it
+        XCTAssertTrue(askedOnToday, "the Session menu asks on Today")
+        app.menuBars.menuBarItems["Session"].click()
+        XCTAssertTrue(
+            app.menuItems["Mark Today as a Lesson Day"].appears(within: 5), "unmarked")
+        app.typeKey(.escape, modifierFlags: [])
+        app.outlines["Songs"].staticTexts["Journal"].click()
+        XCTAssertTrue(Self.todaysCell(in: app).appears(within: 10), "the calendar shows")
+        XCTAssertFalse(app.textViews["Lesson notes"].exists, "its note is gone")
+    }
+
     /// Unmarking a lesson day takes its rating and note with it; Edit ›
     /// Undo brings both back, and Edit › Redo unmarks it again.
     @MainActor
@@ -77,6 +128,10 @@ final class LessonNoteUITests: UITestCase {
         app.typeText("Chorus at 80 BPM")
         app.radioButtons["Too Easy"].click()
         app.buttons["Unmark Lesson Day"].click()
+        XCTAssertTrue(
+            app.staticTexts["Its rating and note will be deleted."].appears(within: 5),
+            "asked, naming the rating too")
+        app.buttons["Unmark"].click()
         let noteWent = note.disappears(within: 5)
 
         // Act: Edit › Undo
@@ -102,8 +157,19 @@ final class LessonNoteUITests: UITestCase {
         app.menuBars.menuBarItems["Edit"].click()
         app.menuItems["redo:"].click()
 
-        // Assert: unmarked again
+        // Assert: unmarked again, asking nothing
         XCTAssertTrue(note.disappears(within: 5), "the note goes again")
         XCTAssertTrue(app.buttons["Mark as Lesson Day"].appears(within: 5), "unmarked again")
+        XCTAssertFalse(app.staticTexts["Unmark this lesson day?"].exists, "Redo asks nothing")
+    }
+
+    /// The calendar's cell for today.
+    @MainActor
+    private static func todaysCell(in app: XCUIApplication) -> XCUIElement {
+        app.buttons.matching(
+            NSPredicate(
+                format: "label BEGINSWITH %@",
+                "Today, \(Date.now.formatted(.dateTime.month(.wide).day())):")
+        ).firstMatch
     }
 }
