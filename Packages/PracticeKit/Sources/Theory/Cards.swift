@@ -61,10 +61,12 @@ public struct Card: Hashable, Sendable, Identifiable {
     public let answer: String
     /// What *Play the sound* plays.
     public let sound: Sound?
-    /// How a Fretboard card's answer is counted out, up from the nearest
-    /// landmark: "From fret 7, B: C (8), C♯ (9), D (10)"; nil for an
-    /// open string, and for every other card.
-    public let counting: String?
+    /// How the answer is found, shown under it: a Fretboard card's count
+    /// up from the nearest landmark, "From fret 7, B: C (fret 8)"; a
+    /// chord's count up its key's scale, "D E F♯ G: the 4th note of D
+    /// major"; an interval's size and tune, "5 frets: the first two notes
+    /// of “Here Comes the Bride”". Nil where the answer says it all.
+    public let explanation: String?
 }
 
 /// The generated card set.
@@ -85,11 +87,11 @@ public enum Cards {
 
     static func card(
         _ deck: Card.Deck, _ id: String, _ prompt: String, _ answer: String, _ sound: Card.Sound?,
-        counting: String? = nil
+        explanation: String? = nil
     ) -> Card {
         Card(
             id: "\(deck)-\(id)", deck: deck, prompt: prompt, answer: answer, sound: sound,
-            counting: counting)
+            explanation: explanation)
     }
 
     /// `cards` in an order of the day: the same all day, another tomorrow,
@@ -170,8 +172,26 @@ public enum Cards {
                 return card(
                     deck, "\(key.name)-\(degree)",
                     "What is the \(Key.numerals[degree]) chord in \(key.name)?", key.symbol(chord),
-                    .chord(triad(chord.root, quality: chord.quality)))
+                    .chord(triad(chord.root, quality: chord.quality)),
+                    explanation: countedUp(key, to: degree))
             }
+        }
+    }
+
+    /// A chord's root counted up `key`'s scale, as a chord in a key is
+    /// found: "D E F♯ G: the 4th note of D major".
+    private static func countedUp(_ key: Key, to degree: Int) -> String {
+        let notes = Array(key.spelledScale.prefix(degree + 1))
+        return "\(listed(notes)): the \(ordinal(degree + 1)) note of \(key.name)"
+    }
+
+    /// "2nd", "3rd", "4th".
+    private static func ordinal(_ number: Int) -> String {
+        switch number {
+        case 1: "1st"
+        case 2: "2nd"
+        case 3: "3rd"
+        default: "\(number)th"
         }
     }
 
@@ -235,7 +255,8 @@ public enum Cards {
             [57, 64].map { low in
                 card(
                     .intervalsByEar, "\(size)-\(low)", "Which interval do you hear?",
-                    intervalNames[size - 1].capitalizedFirst, .melody([low, low + size]))
+                    intervalNames[size - 1].capitalizedFirst, .melody([low, low + size]),
+                    explanation: heard(size))
             }
         }
         let sizes = (1...12).map { size in
@@ -246,6 +267,21 @@ public enum Cards {
         }
         return byEar + sizes
     }
+
+    /// An interval's size in frets, and the start of the tune lesson 3
+    /// gives it: "5 frets: the first two notes of “Here Comes the Bride”".
+    private static func heard(_ size: Int) -> String {
+        let frets = size == 1 ? "1 fret" : "\(size) frets"
+        return tunes[size].map { "\(frets): \($0)" } ?? frets
+    }
+
+    /// Keys lesson 3's tune for each interval it names, by size.
+    private static let tunes = [
+        7: "the leap that starts “Twinkle, Twinkle, Little Star”",
+        5: "the first two notes of “Here Comes the Bride”",
+        4: "the first two notes of “When the Saints Go Marching In”",
+        3: "the first two notes of “Greensleeves”",
+    ]
 
     private static var scales: [Card] {
         Key.all.map { key in

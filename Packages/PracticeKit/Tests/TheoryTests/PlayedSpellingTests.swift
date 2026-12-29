@@ -83,7 +83,7 @@ struct PlayedSpellingTests {
     @Test func everyCardsAnswerSaysWhereItsOddNotesArePlayed() {
         // Act
         let unglossed = Cards.all.flatMap { card in
-            ([card.answer] + [card.counting].compactMap(\.self)).flatMap(Self.unglossed)
+            ([card.answer] + [card.explanation].compactMap(\.self)).flatMap(Self.unglossed)
                 .map { "\(card.id): \($0)" }
         }
 

@@ -87,32 +87,102 @@ struct CardsTests {
 
     /// A Fretboard card's answer counts up to it, a fret a half step,
     /// from the nearest landmark below with a natural note: the open
-    /// string or a dotted fret, as a teacher counts it. Fret 12 is the
-    /// open string's note again, and an open string counts nothing.
+    /// string or a dotted fret, as a teacher counts it, each note at its
+    /// fret, as a bare "(4)" read as a degree. Fret 12 is the open
+    /// string's note again, and an open string counts nothing.
     @Test(arguments: [
-        ("fret 3 on the low E string", "From the open string, E: F (1), F♯ (2), G (3)"),
-        ("fret 8 on the low E string", "From fret 7, B: C (8)"),
-        ("fret 10 on the low E string", "From fret 7, B: C (8), C♯ (9), D (10)"),
-        ("fret 2 on the G string", "From the open string, G: G♯ (1), A (2)"),
+        (
+            "fret 3 on the low E string",
+            "From the open string, E: F (fret 1), F♯ (fret 2), G (fret 3)"
+        ),
+        ("fret 8 on the low E string", "From fret 7, B: C (fret 8)"),
+        ("fret 10 on the low E string", "From fret 7, B: C (fret 8), C♯ (fret 9), D (fret 10)"),
+        ("fret 2 on the G string", "From the open string, G: G♯ (fret 1), A (fret 2)"),
         ("fret 12 on the A string", "Fret 12 is the open string's A, an octave up"),
     ])
-    func aFretboardCardsAnswerCountsUpFromALandmark(place: String, counting: String) throws {
+    func aFretboardCardsAnswerCountsUpFromALandmark(place: String, explanation: String) throws {
         // Act
         let card = try #require(Cards.all.first { $0.prompt == "Which note is \(place)?" })
 
         // Assert
-        #expect(card.counting == counting)
+        #expect(card.explanation == explanation)
     }
 
-    @Test func onlyAFrettedFretboardCardCounts() throws {
+    /// The note a string is tuned to, the next string's open note, says
+    /// so: fret 5, or fret 4 on the G string, under the B.
+    @Test(arguments: [
+        (
+            "fret 5 on the low E string",
+            "From fret 3, G: G♯ (fret 4), A (fret 5). It’s the next string’s open note, as you tune."
+        ),
+        (
+            "fret 4 on the G string",
+            "From the open string, G: G♯ (fret 1), A (fret 2), A♯ (fret 3), B (fret 4). It’s the next string’s open note, as you tune."
+        ),
+        (
+            "fret 5 on the high E string",
+            "From fret 3, G: G♯ (fret 4), A (fret 5). The same as the low E string, two octaves up."
+        ),
+    ])
+    func theNoteATuningMatchesIsSaid(place: String, explanation: String) throws {
+        // Act
+        let card = try #require(Cards.all.first { $0.prompt == "Which note is \(place)?" })
+
+        // Assert
+        #expect(card.explanation == explanation)
+    }
+
+    /// The high E string's notes are the low E string's, which the deck
+    /// asks first, and each of its cards says so.
+    @Test func theHighEStringsCardsSayTheyRepeatTheLowEStrings() throws {
+        // Arrange
+        let highE = Cards.all.filter { $0.deck == .fretboard && $0.id.hasPrefix("fretboard-1-") }
+        let open = try #require(highE.first { $0.id == "fretboard-1-0" })
+
+        // Act
+        let said = highE.compactMap(\.explanation)
+
+        // Assert
+        #expect(open.explanation == "The same as the low E string, two octaves up.")
+        #expect(said.count == highE.count)
+        #expect(said.allSatisfy { $0.hasSuffix("The same as the low E string, two octaves up.") })
+    }
+
+    /// A chord in a key is found by counting up its scale, so its card
+    /// counts up to the answer; by ear, an interval is the start of the
+    /// tune lesson 3 gives it, and its size in frets.
+    @Test(arguments: [
+        ("primaryChords-D major-3", "D E F♯ G: the 4th note of D major"),
+        ("primaryChords-D major-4", "D E F♯ G A: the 5th note of D major"),
+        ("minorChords-D major-5", "D E F♯ G A B: the 6th note of D major"),
+        ("intervalsByEar-7-57", "7 frets: the leap that starts “Twinkle, Twinkle, Little Star”"),
+        ("intervalsByEar-5-64", "5 frets: the first two notes of “Here Comes the Bride”"),
+        ("intervalsByEar-4-57", "4 frets: the first two notes of “When the Saints Go Marching In”"),
+        ("intervalsByEar-3-57", "3 frets: the first two notes of “Greensleeves”"),
+        ("intervalsByEar-8-57", "8 frets"),
+        ("intervalsByEar-1-57", "1 fret"),
+    ])
+    func aCardShowsHowItsAnswerIsFound(id: String, explanation: String) throws {
+        // Act
+        let card = try #require(Cards.all.first { $0.id == id })
+
+        // Assert
+        #expect(card.explanation == explanation)
+    }
+
+    /// The decks whose answer says it all show it alone.
+    @Test func onlyACardWithWorkingToShowExplainsItsAnswer() throws {
+        // Arrange
+        let explained: Set<Card.Deck> = [.fretboard, .primaryChords, .minorChords, .intervalsByEar]
+
         // Act
         let open = try #require(
             Cards.all.first { $0.prompt == "Which note is the open 5th string?" })
-        let notTheNeck = Cards.all.filter { $0.deck != .fretboard }
+        let rest = Cards.all.filter { !explained.contains($0.deck) }
 
         // Assert
-        #expect(open.counting == nil)
-        #expect(notTheNeck.allSatisfy { $0.counting == nil })
+        #expect(open.explanation == nil)
+        #expect(rest.allSatisfy { $0.explanation == nil })
     }
 
     /// A Chord Notes card plays what it asks, the root, 3rd and 5th one by
@@ -265,11 +335,15 @@ enum CardSetDocument {
         ]
         for deck in Card.Deck.allCases {
             let inDeck = cards.filter { $0.deck == deck }
-            lines += [
-                "", "## \(deck.rawValue) (\(inDeck.count))", "", "| Prompt | Answer |",
-                "| --- | --- |",
-            ]
-            lines += inDeck.map { "| \($0.prompt) | \($0.answer) |" }
+            lines += ["", "## \(deck.rawValue) (\(inDeck.count))", ""]
+            // A third column where the deck's cards explain their answers.
+            if inDeck.contains(where: { $0.explanation != nil }) {
+                lines += ["| Prompt | Answer | Under the answer |", "| --- | --- | --- |"]
+                lines += inDeck.map { "| \($0.prompt) | \($0.answer) | \($0.explanation ?? "") |" }
+            } else {
+                lines += ["| Prompt | Answer |", "| --- | --- |"]
+                lines += inDeck.map { "| \($0.prompt) | \($0.answer) |" }
+            }
         }
         return lines.joined(separator: "\n") + "\n"
     }

@@ -63,8 +63,8 @@ struct FlashCard: View {
             question(card)
             Text(card.answer).font(.title2.weight(.bold))
                 .accessibilityFocused($focus, equals: .answer)
-            if let counting = card.counting {
-                Text(counting).fixedSize(horizontal: false, vertical: true)
+            if let explanation = card.explanation {
+                Text(explanation).fixedSize(horizontal: false, vertical: true)
             }
             // The keys named where they fit, as symbols where they don't,
             // else one pair under the other.
