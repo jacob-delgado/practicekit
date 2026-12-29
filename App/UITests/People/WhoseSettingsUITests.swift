@@ -90,6 +90,37 @@ final class WhoseSettingsUITests: UITestCase {
         XCTAssertTrue(note.disappears(within: 5), "taken back for Ana")
     }
 
+    /// The note names whoever set the pedal up by the name they have as
+    /// it is pressed: Ana, renamed Bea after Sam was chosen, is Bea.
+    @MainActor
+    func testWhosePedalItIsNamesThemAsTheyAreNamedNow() throws {
+        // Arrange: Ana's Page Down, Sam chosen, then Ana renamed Bea
+        let app = pageDownSetUpForAnaThenSamChosen()
+        app.typeKey(",", modifierFlags: .command)
+        let settings = app.windows["com_apple_SwiftUI_Settings_window"]
+        XCTAssertTrue(settings.toolbars.buttons["People"].appears(within: 10))
+        settings.toolbars.buttons["People"].click()
+        XCTAssertTrue(settings.buttons["Edit Ana"].appears(within: 5))
+        settings.buttons["Edit Ana"].click()
+        let name = app.sheets.textFields.firstMatch
+        XCTAssertTrue(name.appears(within: 5))
+        name.click()
+        name.typeKey("a", modifierFlags: .command)
+        name.typeText("Bea")
+        app.sheets.buttons["Save"].click()
+        XCTAssertTrue(settings.buttons["Edit Bea"].appears(within: 5), "renamed")
+        settings.buttons[XCUIIdentifierCloseWindow].click()
+        let note =
+            "Page Down is Bea's pedal, not Sam's. Choose what it does for Sam in "
+            + "Settings › Pedals."
+
+        // Act
+        app.typeKey(.pageDown, modifierFlags: [])
+
+        // Assert
+        XCTAssertTrue(Self.text(note, in: app).appears(within: 5), "named as they are now")
+    }
+
     /// The Tuner window says whose guitar input and pitch of A it tunes
     /// with, as someone else is chosen too.
     @MainActor

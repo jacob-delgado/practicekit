@@ -1121,7 +1121,9 @@ each time someone is chosen, in the window's notice: "That pedal is
 Ana's, not Sam's. Choose what it does for Sam in Settings › Pedals.",
 or, for a page turner's key, named and said to be a pedal, as a
 keyboard's own key can't be told from a page turner's, "Page Down is
-Ana's pedal, not Sam's. …". The note is Sam's: choosing someone else
+Ana's pedal, not Sam's. …". It names whoever set it up as they are
+named when it is pressed, never someone removed since, nor by an
+earlier name. The note is Sam's: choosing someone else
 takes it back. MIDI is listened to from the start whenever anyone's
 pedal is a MIDI one, so a press of someone else's is heard too. A key
 pressed with ⌘, ⌥ or ⌃ is the keyboard's, and says nothing.
