@@ -260,8 +260,9 @@ The rules at the top are import's; export writes into each song's
   cover whole first: a JPEG or PNG goes in as it is; another picture,
   as HEIC or TIFF, is converted, to PNG where it is partly clear,
   turned upright as it is stored to show and no larger than 1400 pixels
-  a side (`CoverArt.converted`, `CoverArt.largestSide`, which says
-  why). LAME looks
+  a side (`CoverArt.converted`, `CoverArt.largestSide`, which says why),
+  the rule a cover a person chooses is saved by too (`CoverArt.cover`,
+  Song › Choose Artwork…). LAME looks
   only at a cover's first bytes, so a picture read whole never meets
   its refusal. A cover that isn't a picture ImageIO reads (only a
   JPEG's or a PNG's first bytes among them; one cut short further in
