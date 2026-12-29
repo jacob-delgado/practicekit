@@ -78,8 +78,9 @@ extension Journal {
         }
     }
 
-    /// Deletes every row of `person`'s, link by link, and then them, once a
-    /// count finds none of theirs left; false if it stopped as its task was
+    /// Deletes every row of `person`'s, link by link, then each sound
+    /// device no one else chose, and then them, once a count finds none of
+    /// theirs left; false if it stopped as its task was
     /// cancelled. A row left can only be one written since its link's last
     /// statement, which ``refuseRowsOfPeopleRemoved()`` refuses: the count
     /// is a guard, and the links go round again only if it finds one.
@@ -88,6 +89,7 @@ extension Journal {
             for removal in Self.removals {
                 guard try await removal.removeRows(self, person.row) else { return false }
             }
+            try write { try forgetSoundDevicesNoOneChose() }
             let isGone = try write {
                 guard try !Self.removals.contains(where: { try $0.hasRows(self, person.row) })
                 else {

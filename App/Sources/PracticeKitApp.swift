@@ -1,4 +1,5 @@
 import AudioEngine
+import Journal
 import Pipeline
 import PracticeVocabulary
 import Reports
@@ -70,7 +71,7 @@ struct PracticeKitApp: App {
             .environment(pedals)
             .environment(metronome)
             .environment(macInput)
-            .onAppear { Appearance.saved.apply() }
+            .onAppear { Person.Preferences.Appearance.saved.apply() }
         }
         .defaultWindowPlacement { _, context in
             WindowPlacement(size: Self.firstSize(1200, 800, on: context))

@@ -14,12 +14,12 @@ extension Journal {
         CardAnswer.self, CardReview.self, ChangeDrill.self, ChordShapeChoice.self,
         GatePartPass.self, Goal.self,
         HelpShown.self, HelpTaken.self, LessonDay.self, LyricLine.self, PedalAssignment.self,
-        Person.self, PlayTime.self,
+        Person.self, PersonPreferences.self, PlayTime.self,
         PracticeSession.self, QuizAnswer.self, QuizDay.self, QuizDayStanding.self,
         QuizQuestionSummary.self, RemovedPerson.self,
         ReportComment.self, ReportSuggestion.self, RepRecord.self, RunThroughRecord.self,
         SavedRig.self, ScaleColdRun.self, ScaleProgress.self, SectionDaySummary.self,
-        SectionRecord.self, SectionRig.self, TakeRecord.self,
+        SectionRecord.self, SectionRig.self, SoundDeviceRecord.self, TakeRecord.self,
         SessionStep.self, Setlist.self, SetlistEntry.self, SongChord.self, SongDaySummary.self,
         SongProgress.self, SongRecord.self, SongSetup.self, StemStrip.self,
         TakenBackReplyItem.self, TheoryLessonDone.self, TimelineChord.self,
@@ -38,8 +38,8 @@ extension Journal {
             enums: storedEnumColumns.map(\.listed))
     }
 
-    /// Whose each model's rows are: only a person, and who was removed,
-    /// are this Mac's record.
+    /// Whose each model's rows are: only a person, who was removed, and
+    /// the sound devices someone chose are this Mac's record.
     private static var owners: [String: JournalShape.Owner] {
         Dictionary(
             uniqueKeysWithValues: schema.entities.map {
@@ -50,7 +50,7 @@ extension Journal {
     /// Whose rows of the model `name` are.
     private static func owner(of name: String) -> JournalShape.Owner {
         switch name {
-        case "Person", "RemovedPerson": .macsRecord
+        case "Person", "RemovedPerson", "SoundDeviceRecord": .macsRecord
         case "SongRecord", "SectionRecord", "SongChord", "TimelineChord", "LyricLine": .songsFact
         default: .personsOwn
         }
@@ -70,6 +70,9 @@ extension Journal {
         .init(\PedalAssignment.actionValue, ControlAction.self),
         .init(\PedalAssignment.triggerKindValue, PedalAssignment.TriggerKind.self),
         .init(\Person.roleValue, Person.Role.self),
+        .init(\PersonPreferences.appearanceValue, Person.Preferences.Appearance.self),
+        .init(\PersonPreferences.guitarInputKindValue, PersonPreferences.GuitarInputKind.self),
+        .init(\PersonPreferences.theoryViewValue, TheoryLesson.Chapter.self),
         .init(\PracticeSession.endingValue, PracticeSession.Ending.self),
         .init(\PracticeSession.feelingValue, PracticeSession.Feeling.self),
         .init(\QuizAnswer.outcomeValue, QuizOutcome.self),

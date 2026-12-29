@@ -137,6 +137,32 @@ model Person
   name: String
   roleValue: String
 
+model PersonPreferences
+  -- owner: person's own
+  -- natural key: (person)
+  inputDevice -> SoundDeviceRecord, to-one, one way, optional
+  -- delete rule: nullify
+  outputDevice -> SoundDeviceRecord, to-one, one way, optional
+  -- delete rule: nullify
+  person -> Person, to-one, one way, required
+  -- delete rule: nullify
+  appearanceValue: String
+  changedAt: Date
+  guitarInputIndex: Int?
+  guitarInputKindValue: String
+  id: UUID
+  loopLeadInBar: Bool
+  loopRestSeconds: Double
+  opensOnTuner: Bool
+  pitchOfAHertz: Double
+  plansBreaks: Bool
+  playsStepChime: Bool
+  rigControlsAsSliders: Bool
+  showsBlockKey: Bool
+  showsLooper: Bool
+  songVolume: Double
+  theoryViewValue: String?
+
 model PlayTime
   -- owner: person's own
   index: (binary, person, dayValue)
@@ -552,6 +578,14 @@ model SongSetup
   tabID: UUID?
   tabPart: Int?
 
+model SoundDeviceRecord
+  -- owner: the Mac's record
+  -- natural key: (uid)
+  id: UUID
+  modelUID: String?
+  name: String
+  uid: String
+
 model StemStrip
   -- owner: person's own
   -- natural key: (setup, stemValue)
@@ -620,6 +654,9 @@ enum LessonDay.feelingValue: tooHard, aboutRight, tooEasy
 enum PedalAssignment.actionValue: playPause, markLoopStart, markLoopEnd, previousSection, nextSection, slower, faster, clean, miss, previousStep, nextStep, stopSession, previousRig, nextRig, rigA, rigB, rigC, rigD, tuner
 enum PedalAssignment.triggerKindValue: note, controlChange, programChange, key
 enum Person.roleValue: student, teacher
+enum PersonPreferences.appearanceValue: system, light, dark
+enum PersonPreferences.guitarInputKindValue: single, stereoPair
+enum PersonPreferences.theoryViewValue: keys, modes
 enum PracticeSession.endingValue: finished, stopped, interrupted
 enum PracticeSession.feelingValue: tooHard, aboutRight, tooEasy
 enum QuizAnswer.outcomeValue: right, wrong, unanswered

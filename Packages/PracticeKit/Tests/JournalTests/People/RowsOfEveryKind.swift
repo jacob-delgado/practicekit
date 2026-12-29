@@ -49,6 +49,10 @@ enum RowsOfEveryKind {
         try journal.updateRig(in: .rigB, of: person, with: rig)
         try journal.assign(
             MIDITrigger(kind: .controlChange, channel: 1, number: 64), to: .playPause, for: person)
+        try journal.updatePreferences(of: person, at: date) { $0.showsLooper = true }
+        try journal.chooseSoundDevice(
+            Person.ChosenSoundDevice(uid: "BuiltInSpeakerDevice", name: "Speakers", modelUID: nil),
+            as: .output, of: person, at: date)
         try journal.addTake(
             TakeFacts(sourceStartStemFrame: 0, speed: 1, recordedAt: date), of: song,
             recordedBy: person)
