@@ -118,6 +118,29 @@ struct PedalAssignmentTests {
         }
     }
 
+    /// Each kind of MIDI message is kept as a value the open's check
+    /// lists, so a journal holding one opens after another build's, and
+    /// reads it back.
+    @Test(arguments: MIDITrigger.Kind.allCases)
+    func aPedalOfEachKindOfMessageIsKeptAndReadBack(kind: MIDITrigger.Kind) throws {
+        // Arrange
+        let folder = try TemporaryFolder()
+        let trigger = MIDITrigger(kind: kind, channel: 2, number: 7)
+        do {
+            let journal = try Journal(storage: .folder(folder.journal))
+            let sam = try journal.addPerson(named: "Sam", role: .student)
+            try journal.assign(trigger, to: .clean, for: sam)
+        }
+        try folder.writeVersion(knowing: TemporaryFolder.anotherBuildsValues)
+
+        // Act
+        let reopened = try Journal(storage: .folder(folder.journal))
+
+        // Assert
+        let sam = try #require(try reopened.people().first)
+        #expect(try reopened.pedals(of: sam).action(for: trigger) == .clean)
+    }
+
     @Test func aMIDIPedalOnAChannelMIDIHasNotBreaksItsFace() throws {
         // Arrange: Sam's footswitch, its channel set to 17 from another
         // context, which no journal write would do
