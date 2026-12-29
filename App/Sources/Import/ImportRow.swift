@@ -141,9 +141,7 @@ struct ImportRow: View {
                 if item.status.isImported { separateAgain() } else { _ = importAgain() }
             }
         } message: {
-            Text(
-                Self.separateAgainQuestion(
-                    item.songInLibrary ?? name, mixesGoToTheTrash: mixesGoToTheTrash))
+            Text(Self.separateAgainQuestion(mixesGoToTheTrash: mixesGoToTheTrash))
         }
         .onGeometryChange(for: Bool.self) { geometry in
             geometry.size.width < Self.narrowestBesideBar
@@ -214,17 +212,17 @@ struct ImportRow: View {
         }
     }
 
-    /// What Separate Again does to `song`, as it asks: what lines up
-    /// after, and where the song's mixes go, made from the old tracks:
-    /// to the Trash, or aside where the disk has none, as
+    /// What Separate Again does, as it asks, the title naming the song:
+    /// what lines up after, and where the song's mixes go, made from the
+    /// old tracks: to the Trash, or aside where the disk has none, as
     /// `mixesGoToTheTrash` says.
-    static func separateAgainQuestion(_ song: String, mixesGoToTheTrash: Bool) -> String {
+    static func separateAgainQuestion(mixesGoToTheTrash: Bool) -> String {
         let mixes =
             mixesGoToTheTrash
-            ? "Any mixes of “\(song)” go to the Trash, as they were made from the old tracks."
-            : "This disk has no Trash, so any mixes of “\(song)” are moved into an “Earlier mixes” folder in the song's folder, as they were made from the old tracks. Settings › Library counts them with its mixes, and Delete Mixes deletes them."
+            ? "The song's mixes go to the Trash."
+            : "This disk has no Trash, so the song's mixes are set aside in its “Earlier mixes” folder, which Settings › Library counts and deletes with its mixes."
         return
-            "PracticeKit makes its instrument tracks again from this file, which takes a few minutes. Everything you've added stays at the same times, so it lines up only if this file is the same recording, starting at the same point. "
+            "PracticeKit makes the instrument tracks again from this file, in a few minutes. What you've added keeps its times, so it lines up only with the same recording, starting at the same point. "
             + mixes
     }
 
@@ -431,14 +429,14 @@ extension ImportRow {
     #Preview("Separate again?") {
         AlertWords(
             title: ImportRow.separateAgainTitle("Harbor Road"),
-            message: ImportRow.separateAgainQuestion("Harbor Road", mixesGoToTheTrash: true),
+            message: ImportRow.separateAgainQuestion(mixesGoToTheTrash: true),
             buttons: ["Separate Again", "Cancel"])
     }
 
     #Preview("Separate again, on a disk with no Trash?") {
         AlertWords(
             title: ImportRow.separateAgainTitle("Harbor Road"),
-            message: ImportRow.separateAgainQuestion("Harbor Road", mixesGoToTheTrash: false),
+            message: ImportRow.separateAgainQuestion(mixesGoToTheTrash: false),
             buttons: ["Separate Again", "Cancel"])
     }
 #endif
