@@ -322,8 +322,9 @@ struct PlayerView: View {
         }
     }
 
-    /// Follows the play position while playing; the waveform's playhead
-    /// reads it on every display frame itself.
+    /// Follows the play position while playing, which the whole song's
+    /// playhead moves with; zoomed in, the waveform reads the player's own
+    /// on every display frame.
     private func followPlayback() async {
         while model.isPlaying, !Task.isCancelled {
             model.refreshPosition()

@@ -93,9 +93,9 @@ final class PlayerModel {
     /// The play position, which moves about thirty times a second while
     /// the song plays: read only where the position itself shows (the
     /// bar's strip, the guides' now views and canvases, the rig coming
-    /// up), as each read draws its view again as often. The playhead reads
-    /// ``livePositionSeconds()``; a view showing the clock or the section
-    /// reads ``place``.
+    /// up, the whole song's playhead), as each read draws its view again
+    /// as often. A zoomed waveform reads ``livePositionSeconds()``; a view
+    /// showing the clock or the section reads ``place``.
     private(set) var positionSeconds = 0.0 {
         didSet {
             // A jump while paused starts the click played on again there.
@@ -631,13 +631,14 @@ extension PlayerModel {
         stretch.record?(stretch.since, Date.now.timeIntervalSince(stretch.since))
     }
 
-    /// Whether the playhead moves between the position's updates: while
-    /// playing on speakers. Offline (under UI test) the position moves only
-    /// as audio is rendered, so there is nothing to draw in between.
-    var animatesPlayhead: Bool { isPlaying && Self.output == .speakers }
+    /// Whether a zoomed waveform scrolls under the playhead on every
+    /// display frame: zoomed in, while playing on speakers. Offline (under
+    /// UI test) the position moves only as audio is rendered, so there is
+    /// nothing to draw in between.
+    var scrollsWaveform: Bool { zoom > 1 && isPlaying && Self.output == .speakers }
 
     /// The play position as heard at this moment, read from the player each
-    /// time: for drawing the playhead on every display frame.
+    /// time: for a zoomed waveform drawn on every display frame.
     /// ``positionSeconds`` follows it less often, for everything else.
     func livePositionSeconds() -> Double {
         guard isPlaying, let player else { return positionSeconds }
