@@ -112,6 +112,19 @@ struct BeatLight: View {
     }
 }
 
+/// The beat of the bar a song's own click last played, for its lights,
+/// as the view polling it a few dozen times a second last read it; nil
+/// while it isn't heard. An object of its own, which only the lights
+/// read, so a new beat draws them again and nothing around them, as the
+/// polling view's own state, read in its body, would: the bar's click,
+/// or the Metronome window's whole form.
+@MainActor
+@Observable
+final class ShownBeat {
+    /// The beat, 0 the accented one; nil while none is heard.
+    var beat: Int?
+}
+
 extension BeatEmphasis {
     /// A beat's light's color, the same in the bar and the Metronome
     /// window: amber for an accent, strong or not, blue for a plain beat;

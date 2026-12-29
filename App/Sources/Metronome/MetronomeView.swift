@@ -8,9 +8,9 @@ import SwiftUI
 /// with Try Again (``MetronomeProblem``).
 struct MetronomeView: View {
     @Bindable var model: MetronomeModel
-    /// The beat of the bar the song's own click last played, for the
-    /// lights; nil while it isn't heard.
-    @State private var songBeat: Int?
+    /// The beat of the bar the song's own click last played, which only
+    /// its lights read (``SongBeatLights``).
+    @State private var songBeat = ShownBeat()
     @AccessibilityFocusState private var focus: MetronomeFocus?
 
     /// The metronome, or the song's own click beside it while it has found
@@ -25,7 +25,7 @@ struct MetronomeView: View {
                 }
                 tempo
                 if let song = songWhoseClickShows {
-                    SongBeatLights(beats: song.bar.beats, beat: songBeat)
+                    SongBeatLights(beats: song.bar.beats, shown: songBeat)
                     Text(
                         "The song's click is set in the player, in its Click row: the settings "
                             + "below are the metronome's.")
@@ -157,7 +157,7 @@ struct MetronomeView: View {
         .task {
             while !Task.isCancelled {
                 model.pollBeat()
-                songBeat = songWhoseClickShows?.clickBeatHeard
+                songBeat.beat = songWhoseClickShows?.clickBeatHeard
                 try? await Task.sleep(for: .milliseconds(30))
             }
         }
@@ -426,15 +426,17 @@ private struct SongClickRow: View {
 }
 
 /// The lights for a song's own click: a light a click of its bar, the
-/// first accented, lit as each plays. Its bar is set in the player.
+/// first accented, lit as each plays. Its bar is set in the player. Only
+/// these read the beat `shown`, so the form around them isn't drawn
+/// again at each beat.
 private struct SongBeatLights: View {
     let beats: Int
-    let beat: Int?
+    let shown: ShownBeat
 
     var body: some View {
         HStack(spacing: 10) {
             ForEach(0..<beats, id: \.self) { index in
-                BeatLight(emphasis: index == 0 ? .accent : .normal, isLit: beat == index)
+                BeatLight(emphasis: index == 0 ? .accent : .normal, isLit: shown.beat == index)
             }
         }
         .frame(minHeight: BeatLight.largest)
