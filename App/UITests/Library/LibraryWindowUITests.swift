@@ -148,8 +148,8 @@ final class LibraryWindowUITests: UITestCase {
             "Import Songs…", "", "Import Tab…", "Import Lyrics File…", "Remove Tab",
             "Remove Lyrics", "", "Export Practice Mixes…", "Share Practice Report…",
             "Send Reply…", "", "Who's Practicing", "Review This Week’s Report",
-            "Review This Week’s Report From a Copy", "Let the Practice History Update",
-            "Pedal: Clean",
+            "Review This Week’s Report From a Copy", "Take In a Reply to This Week’s Report",
+            "Let the Practice History Update", "Pedal: Clean",
         ]
 
         // Act

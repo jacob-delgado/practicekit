@@ -73,6 +73,9 @@ enum ReportFiles {
             return alert(Self.songsUnread)
         }
         do {
+            #if DEBUG
+                try UITestJournal.refuseReplyIfAsked()
+            #endif
             let taken = try file.takeIn(to: journal.journal, songs: songs)
             journal.people.reload()
             if taken != .nothing {
@@ -82,7 +85,9 @@ enum ReportFiles {
         } catch PracticeReport.ReplyFailure.unknownPerson {
             alert(Self.notPracticingHere(file.personName))
         } catch {
-            alert(Self.notTakenIn)
+            // The history couldn't be read or saved: the file is read, so
+            // trying again needs nothing of the person but the click.
+            if askToTryAgain(Self.notTakenIn) { await takeIn(file, to: journal, from: location) }
         }
     }
 
@@ -115,6 +120,17 @@ enum ReportFiles {
         if alert.runModal() == .alertFirstButtonReturn { checkForUpdates() }
     }
 
+    /// Says `message`, offering Try Again, the default, and Cancel:
+    /// whether Try Again was clicked.
+    private static func askToTryAgain(_ message: String) -> Bool {
+        let alert = NSAlert()
+        alert.messageText = couldNotOpen
+        alert.informativeText = message
+        alert.addButton(withTitle: tryAgainTitle)
+        alert.addButton(withTitle: "Cancel")
+        return alert.runModal() == .alertFirstButtonReturn
+    }
+
     private static func alert(_ message: String, title: String = couldNotOpen) {
         let alert = NSAlert()
         alert.messageText = title
@@ -132,6 +148,8 @@ extension ReportFiles {
     static let replyReceived = "Reply Received"
     /// The button a newer version's file offers.
     static let checkForUpdatesTitle = "Check for Updates…"
+    /// The button a reply not taken in offers.
+    static let tryAgainTitle = "Try Again"
     /// A file that is no report or reply this version reads.
     static let unreadable = "This isn't a PracticeKit report this version can read."
     /// A reply opened while the journal is closed.
@@ -142,8 +160,10 @@ extension ReportFiles {
     static let songsUnread =
         "Your library's songs couldn't be read, so this reply wasn't taken in. "
         + "\(LibraryLocation.checkTheFolder) Then open the reply again."
-    /// A reply that failed to be taken in.
-    static let notTakenIn = "This reply could not be taken in."
+    /// A reply the practice history couldn't take in, and what to do.
+    static let notTakenIn =
+        "This reply wasn’t taken in: your practice history couldn’t be read or saved. "
+        + "Click Try Again to take it in."
 
     /// A reply for `person`, who isn't one of this Mac's.
     static func notPracticingHere(_ person: String) -> String {
@@ -179,6 +199,12 @@ extension ReportFiles {
             message: PracticeReport.OtherVersion.older(personName: "Sam")
                 .sentence(canCheckForUpdates: true),
             buttons: ["OK"])
+    }
+
+    #Preview("A reply the history couldn't take in") {
+        AlertWords(
+            title: ReportFiles.couldNotOpen, message: ReportFiles.notTakenIn,
+            buttons: [ReportFiles.tryAgainTitle, "Cancel"])
     }
 
     #Preview("A reply while the history is closed") {

@@ -363,6 +363,9 @@ enum JournalSetUp: String {
     /// The first new title of a song is refused as invalid, the journal
     /// carrying on.
     case renameRefused = "rename-refused"
+    /// The first reply taken in is refused as invalid, the journal
+    /// carrying on.
+    case replyRefused = "reply-refused"
     /// It was kept in an earlier version, which the launch sets aside.
     case earlierVersion = "earlier-version"
     /// The library keeps a journal of its own, as builds before kept it.
