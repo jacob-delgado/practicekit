@@ -20,7 +20,10 @@ struct CircleOfFifths: View {
             let center = CGPoint(x: geometry.size.width / 2, y: geometry.size.height / 2)
             let chords = selected.circleChords(on: ring)
             ZStack {
-                Circle().strokeBorder(.quaternary, lineWidth: 1)
+                // The outer outline inside the counts, as a clock's face
+                // inside its numerals, so a count never reads as a degree
+                // on the ring.
+                Circle().strokeBorder(.quaternary, lineWidth: 1).padding(size * 0.06)
                 Circle().strokeBorder(.quaternary, lineWidth: 1).padding(size * 0.2)
                 ForEach(chords.filter { $0.ring == .innermost }, id: \.place) { chord in
                     diminished(chord)
@@ -34,15 +37,15 @@ struct CircleOfFifths: View {
                         VStack(spacing: -2) {
                             ForEach(marks, id: \.self) { Text($0) }
                         }
-                        .font(.caption2.weight(.medium)).monospacedDigit()
+                        .font(.system(size: 11, weight: .medium)).monospacedDigit()
                         .accessibilityHidden(true)
-                        .position(point(center, radius: size * 0.47, angle))
+                        .position(point(center, radius: size * 0.48, angle))
                     }
                     keyButton(
                         key, other: other, on: .major,
                         inKey: chords.first { $0.place == index && $0.ring == .outer }
                     )
-                    .position(point(center, radius: size * 0.38, angle))
+                    .position(point(center, radius: size * 0.37, angle))
                     keyButton(
                         key, other: other, on: .relativeMinor,
                         inKey: chords.first { $0.place == index && $0.ring == .inner }
