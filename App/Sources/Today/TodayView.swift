@@ -72,7 +72,9 @@ struct TodayView: View {
         .focusedSceneValue(\.today, model)
         .focusedSceneValue(
             \.lessonToday,
-            LessonToday(isLesson: model.isLessonToday, toggle: model.toggleLessonToday)
+            LessonDayCommand(
+                day: Calendar.current.startOfDay(for: .now), isLesson: model.isLessonToday,
+                toggle: model.toggleLessonToday)
         )
         // Closed, the plan catches up with the hour after tuning, which
         // waits while it is being edited.

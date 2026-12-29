@@ -1,3 +1,4 @@
+import AppKit
 import Journal
 import Library
 import Practice
@@ -18,19 +19,24 @@ struct JournalView: View {
     /// focus: a day without practice opened from the calendar takes it,
     /// as it was opened to be marked.
     @FocusState private var focusedDay: Date?
+    /// The calendar's place on the page, to scroll back to.
+    private static let calendarID = "calendar"
 
     var body: some View {
         ScrollViewReader { scroller in
-            journal
+            journal(scroller)
                 // Once the opened day's row is laid out: a scroll in the
                 // turn that inserts it finds nothing to scroll to.
                 .onChange(of: model.revealed, initial: true) { _, revealed in
                     guard let revealed else { return }
                     withAnimation { scroller.scrollTo(revealed.day, anchor: .top) }
                     // A practiced day's row has nothing that takes the
-                    // focus: set to it, the focus would leave the calendar
-                    // for nowhere.
-                    if model.day(revealed.day) == nil { focusedDay = revealed.day }
+                    // focus, nor does a button with Keyboard navigation
+                    // off: set to either, the focus would leave the
+                    // calendar for nowhere.
+                    if model.day(revealed.day) == nil, NSApp.isFullKeyboardAccessEnabled {
+                        focusedDay = revealed.day
+                    }
                     AccessibilityNotification.Announcement(
                         "\(revealed.day.formatted(.dateTime.weekday(.wide).month(.wide).day())) opened"
                     ).post()
@@ -44,18 +50,18 @@ struct JournalView: View {
         }
         .focusedSceneValue(
             \.lessonToday,
-            LessonToday(
-                isLesson: model.isLessonToday, toggle: { model.toggleLesson(.now) }
-            ))
+            LessonDayCommand(
+                day: Calendar.current.startOfDay(for: .now), isLesson: model.isLessonToday,
+                toggle: { model.toggleLesson(.now) }))
     }
 
-    private var journal: some View {
+    private func journal(_ scroller: ScrollViewProxy) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 Text("Journal").pageTitleStyle()
                 // Before the month is read, the title alone: an empty
                 // month would say no practice to someone with a history.
-                if model.isRead { month }
+                if model.isRead { month(scroller) }
             }
             .padding(24)
             .frame(maxWidth: 680, alignment: .leading)
@@ -64,8 +70,11 @@ struct JournalView: View {
 
     /// The month read: its calendar, the block, and its days.
     @ViewBuilder
-    private var month: some View {
-        JournalCalendar(model: model)
+    private func month(_ scroller: ScrollViewProxy) -> some View {
+        JournalCalendar(model: model) {
+            withAnimation { scroller.scrollTo(Self.calendarID) }
+        }
+        .id(Self.calendarID)
         VStack(alignment: .leading, spacing: 8) {
             Text(blockText).font(.headline)
             if !model.blockWeeks.isEmpty {

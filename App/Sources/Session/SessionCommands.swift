@@ -12,14 +12,33 @@ extension FocusedValues {
     @Entry var metronome: MetronomeModel?
     /// Today's lesson day, as the screen in front that shows it has it
     /// (Today or the Journal), for Mark Today as a Lesson Day.
-    @Entry var lessonToday: LessonToday?
+    @Entry var lessonToday: LessonDayCommand?
+    /// The day the Journal's calendar has the keyboard on, while it has
+    /// it, which Session's Mark as Lesson Day marks in place of today.
+    @Entry var calendarLessonDay: LessonDayCommand?
 }
 
-/// Whether today is a lesson day, and the way to change it, from the
-/// screen in front, which shows the change.
-struct LessonToday {
+/// A day the Session menu marks or unmarks as a lesson day: whether it
+/// is one, and the way to change it, from the screen in front, which
+/// shows the change.
+struct LessonDayCommand {
+    /// The start of the day.
+    let day: Date
     let isLesson: Bool
     let toggle: () -> Void
+
+    /// "Mark Today as a Lesson Day", or for another day "Unmark Dec 12
+    /// as a Lesson Day".
+    var title: String {
+        let name =
+            Calendar.current.isDateInToday(day)
+            ? "Today" : day.formatted(.dateTime.month(.abbreviated).day())
+        return "\(isLesson ? "Unmark" : "Mark") \(name) as a Lesson Day"
+    }
+
+    /// Whether it can change: a day to come can't be marked, as no lesson
+    /// was had yet, though one marked can be unmarked.
+    var canChange: Bool { isLesson || day <= Calendar.current.startOfDay(for: .now) }
 }
 
 /// The Session menu: Clean and Miss on Return and Delete, so a page-turner
@@ -32,6 +51,7 @@ struct SessionCommands: Commands {
     @FocusedValue(\.today) private var today
     @FocusedValue(\.metronome) private var metronome
     @FocusedValue(\.lessonToday) private var lessonToday
+    @FocusedValue(\.calendarLessonDay) private var calendarLessonDay
 
     /// Whether Today shows a sheet, which a command opening another waits
     /// for.
@@ -50,12 +70,12 @@ struct SessionCommands: Commands {
             .disabled(
                 today?.daySittings == nil || today?.draft == nil || todayShowsASheet
                     || session != nil)
-            Button(
-                lessonToday?.isLesson == true
-                    ? "Unmark Today as a Lesson Day" : "Mark Today as a Lesson Day"
-            ) { lessonToday?.toggle() }
-            // It changes Today's week, which a sheet on Today hides.
-            .disabled(lessonToday == nil || todayShowsASheet)
+            // The Journal calendar's day while it has the keyboard, else
+            // today.
+            let lessonDay = calendarLessonDay ?? lessonToday
+            Button(lessonDay?.title ?? "Mark Today as a Lesson Day") { lessonDay?.toggle() }
+                // It changes Today's week, which a sheet on Today hides.
+                .disabled(lessonDay?.canChange != true || todayShowsASheet)
             Divider()
             // The step's own, in a session; else Today's.
             Button("Choose Scale…") {

@@ -458,6 +458,17 @@ The root's binding references apply; these are the decisions already made:
   Delete are Clean and Miss in a session, and no text field takes focus by
   default: a field opens from a button when the person asks for it. Every
   screen's UI test proves its keys.
+- **A grid of cells is one control**, as Calendar's month view and
+  Finder's icon view are (`JournalCalendar`). Tab reaches it once:
+  `focusable(interactions: .edit)`, which Tab reaches with Keyboard
+  navigation off too, and its cells' buttons `.focusable(false)`. The
+  arrow keys move within it (`onMoveCommand`), Space or Return acts on
+  the cell the keyboard is on, drawn as chosen while the grid has the
+  keyboard, never ringed (`focusEffectDisabled()`; the HIG's *Focus and
+  selection*: a highlight in a collection, a ring for a field), and
+  VoiceOver follows it (`@AccessibilityFocusState`). What a cell's
+  Control-click menu does, the menu bar does for the cell the keyboard
+  is on, as with Keyboard navigation off no button takes the focus.
 - **Space is a plain-key shortcut, and wins over Full Keyboard Access.**
   With Full Keyboard Access on, Space presses the focused control; a
   window or sheet whose Space plays (`.keyboardShortcut(.space,
