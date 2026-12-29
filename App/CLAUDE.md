@@ -260,12 +260,14 @@ through `PersonProblems` or `LibraryProblems`?
 
 ## Settings
 
-A person's own settings are kept with them in the journal (*Who's
-practicing*, `PreferencesModel`), never in `UserDefaults`: everything in
-Settings › General but the update check, the pitch of A, and what a
+A person's own settings are kept with them in the journal, never in
+`UserDefaults`: their preferences (*Who's practicing*,
+`PreferencesModel`), which are everything in Settings › General but the
+update check, the pitch of A, the sound devices they chose, and what a
 screen keeps for them (the song's volume, the loop's lead-in and rest,
-the looper and the block key open, knobs as sliders, Keys or Modes).
-Someone else chosen finds theirs. A UI test sets one by launch argument (`-opensOnTuner NO`),
+the looper and the block key open, knobs as sliders, Keys or Modes);
+their rigs and pedals; and Today's second sitting waiting. Someone else
+chosen finds theirs, and a removal takes them. A UI test sets one by launch argument (`-opensOnTuner NO`),
 which `UITestPreferences` reads over whatever each person kept, as
 `UserDefaults` reads a launch argument over the app's settings. What
 follows is the Mac's own settings: the library's place, windows'
