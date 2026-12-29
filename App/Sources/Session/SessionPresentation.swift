@@ -133,29 +133,36 @@ private struct SessionQuestions: ViewModifier {
     func body(content: Content) -> some View {
         content
             .alert(
-                "Stop the session?",
+                Self.stopQuestion,
                 isPresented: Binding(
                     get: { flow.session?.isAskingToStop == true },
                     set: {
                         if !$0, flow.session?.isAskingToStop == true { flow.session?.cancelStop() }
                     })
             ) {
-                Button("Stop") { flow.session?.stop() }
+                Button(Self.stop) { flow.session?.stop() }
                     .keyboardShortcut(.defaultAction)
-                Button("Keep Practicing", role: .cancel) { flow.session?.cancelStop() }
+                Button(Self.keepPracticing, role: .cancel) { flow.session?.cancelStop() }
             } message: {
-                Text("What you practiced is kept.")
+                Text(Self.whatStopKeeps)
             }
             .alert(
-                "The Session Didn't Start",
+                Self.notStarted,
                 isPresented: Binding(
                     get: { flow.problem != nil }, set: { if !$0 { flow.problem = nil } })
             ) {
-                Button("OK", role: .cancel) {}
+                Button(Self.okay, role: .cancel) {}
             } message: {
                 Text(flow.problem ?? "")
             }
     }
+
+    static let stopQuestion = "Stop the session?"
+    static let whatStopKeeps = "What you practiced is kept."
+    static let stop = "Stop"
+    static let keepPracticing = "Keep Practicing"
+    static let notStarted = "The Session Didn't Start"
+    static let okay = "OK"
 }
 
 /// Closing the window, removing the person or the Mac sleeping never
@@ -269,3 +276,19 @@ private struct LoadsTheLeftOffTempo: ViewModifier {
         }
     }
 }
+
+#if DEBUG
+    #Preview("Stop the session?") {
+        AlertWords(
+            title: SessionQuestions.stopQuestion, message: SessionQuestions.whatStopKeeps,
+            buttons: [SessionQuestions.stop, SessionQuestions.keepPracticing])
+    }
+
+    #Preview("A session that didn't start") {
+        // Nothing chosen to work on, so Start says what to do first.
+        let flow = SessionFlow.preview(.empty(), song: nil, drills: [])
+        return AlertWords(
+            title: SessionQuestions.notStarted, message: flow.problem ?? "",
+            buttons: [SessionQuestions.okay])
+    }
+#endif

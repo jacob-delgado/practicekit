@@ -1,3 +1,4 @@
+import Pipeline
 import SwiftUI
 
 /// The window's "Download the instrument separator?" question, asked once
@@ -13,21 +14,17 @@ struct AsksToDownload: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            // Named as Settings › Library names it: "separation model" was
-            // jargon. Never "a guitar track": Guitar & Other holds the rest.
-            .alert("Download the instrument separator?", isPresented: $isAsking) {
+            .alert(Self.question, isPresented: $isAsking) {
                 // Each answer puts the question away as it is pressed: the
                 // alert is a sheet in front until it has gone, and the
                 // question still asked as it went would come up again.
-                Button("Download \(imports.separation.downloadSize)") {
+                Button(Self.download(imports.separation.downloadSize)) {
                     imports.isAskingToDownload = false
                     imports.downloadModel()
                 }
-                Button("Not Now", role: .cancel) { imports.isAskingToDownload = false }
+                Button(Self.notNow, role: .cancel) { imports.isAskingToDownload = false }
             } message: {
-                Text(
-                    "The separator splits each song into drums, bass, vocals, and Guitar & Other, so you can turn each up or down. It downloads once, in a few minutes, and you can practice meanwhile. Songs are separated on this Mac: no song's audio is ever uploaded."
-                )
+                Text(Self.explanation)
             }
             .onChange(of: isDue, initial: true) { _, due in
                 if due { isAsking = true }
@@ -44,4 +41,32 @@ struct AsksToDownload: ViewModifier {
     private var isDue: Bool {
         imports.isAskingToDownload && !sheet.isShowing
     }
+
+    /// The question, naming the separator as Settings › Library names it:
+    /// "separation model" was jargon.
+    static let question = "Download the instrument separator?"
+
+    /// What the separator does and what downloading it costs. Never "a
+    /// guitar track": Guitar & Other holds the rest.
+    static let explanation =
+        "The separator splits each song into drums, bass, vocals, and Guitar & Other, so you "
+        + "can turn each up or down. It downloads once, in a few minutes, and you can practice "
+        + "meanwhile. Songs are separated on this Mac: no song's audio is ever uploaded."
+
+    /// The answer that downloads it, `size` in all.
+    static func download(_ size: String) -> String { "Download \(size)" }
+
+    /// The answer that leaves it for later.
+    static let notNow = "Not Now"
 }
+
+#if DEBUG
+    #Preview("The separator's download, asked") {
+        AlertWords(
+            title: AsksToDownload.question, message: AsksToDownload.explanation,
+            buttons: [
+                AsksToDownload.download(SeparationModel(showing: .missing).downloadSize),
+                AsksToDownload.notNow,
+            ])
+    }
+#endif
