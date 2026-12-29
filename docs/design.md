@@ -3656,8 +3656,11 @@ suggestion the user takes is recorded.
   5.3–7.4 dB. Matched in full, every hit would lose as much as it stood
   over, 5–9 dB on such a record, and it would still land short. Its peaks
   are those its loud moments reach: the true peaks of its 100 ms
-  stretches, a hit across two counted once, its loudest 1% set aside
-  (at least its loudest), so a count-in, a rimshot, a few hotter hits
+  stretches, a hit across two counted once, its loudest moments set
+  aside, as many as 1% of its length in stretches that sound, over
+  −70 dBFS as BS.1770 gates silence out (at least its loudest), so a
+  stem that plays a fill in a long song keeps its hits too, and a
+  count-in, a rimshot, a few hotter hits
   or a separation artifact doesn't hold the whole mix down: the
   limiter takes those. A share, read smoothly between moments, not a
   count, so a slower copy of a mix, longer, is matched as the mix is.
