@@ -57,8 +57,7 @@ struct KeyDetail: View {
                         .frame(maxWidth: .infinity)
                     }
                     .accessibilityLabel(chord.spoken)
-                    // A tile looks like a label; say it plays.
-                    .help("Hear \(chord.name)")
+                    .help(chord.help)
                 }
             }
             .accessibilityElement(children: .contain)

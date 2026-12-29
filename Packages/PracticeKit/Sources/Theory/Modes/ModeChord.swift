@@ -16,6 +16,11 @@ public struct ModeChord: Hashable, Sendable {
         "\(Spelling.spoken(numeral: numeral)): \(Spelling.spoken(chord: chord, as: name))"
     }
 
+    /// The chord tile's help tag, saying it plays, as a tile looks like a
+    /// label, and where a name has no fret of its own, where it's played:
+    /// "Hear F", "Hear C♭ (played as B)".
+    public var help: String { "Hear \(Spelling.played(name))" }
+
     init(scale: ModalScale, degree: Int, sevenths: Bool) {
         let count = sevenths ? 4 : 3
         tones = (0..<count).map { scale.notes[(degree + 2 * $0) % 7] }
