@@ -136,8 +136,9 @@ struct FixtureLibrary {
     /// and another in the bottom bar, for the test that the audit fails
     /// both (`UITestFaintText`).
     var showsFaintText = false
-    /// Whether a line under the columns counts the window's bodies built
-    /// and the player's (`UITestBodyRuns`).
+    /// Whether a line under the columns counts the bodies of the window,
+    /// the player and the bar built, and the waveform's peaks drawn
+    /// (`UITestBodyRuns`).
     var countsBodyRuns = false
     /// Whether another run of the UI tests launches as this one does,
     /// making a library of its own in the temporary folder they share,

@@ -89,7 +89,7 @@ struct PlayerView: View {
 
     var body: some View {
         #if DEBUG
-            let _ = UITestBodyRuns.playerBuilt()
+            let _ = UITestBodyRuns.count(.player)
         #endif
         content
             // No minimum size of its own: what fits inside (the status

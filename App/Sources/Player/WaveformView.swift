@@ -28,6 +28,9 @@ struct WaveformView: View {
             // over it in a view of its own, which a song playing moves;
             // the pointer over both.
             Canvas { context, size in
+                #if DEBUG
+                    UITestBodyRuns.count(.peaks)
+                #endif
                 drawLoop(in: &context, size: size)
                 drawPeaks(in: context, size: size)
             }
