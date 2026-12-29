@@ -139,17 +139,7 @@ struct ChordLaneView: View {
     /// draft found once it has closed is let go
     /// (`ChordLane.findDraftReplacingChanges`).
     private var replacing: ReplaceQuestion {
-        if lane.timeline?.source == .added {
-            ReplaceQuestion(
-                question: "Replace the chords you added?", answer: "Replace Chords",
-                message: "A first draft from the sound replaces the chords you added by hand. "
-                    + "While this song is open, Edit\u{00A0}›\u{00A0}Undo brings them back.")
-        } else {
-            ReplaceQuestion(
-                question: "Replace your corrected chords?", answer: "Find Chords Again",
-                message: "A new draft from the sound replaces the chords you've corrected. "
-                    + "While this song is open, Edit\u{00A0}›\u{00A0}Undo brings them back.")
-        }
+        lane.timeline?.source == .added ? .replacingAdded : .replacingCorrected
     }
 
     /// Saves a chord typed by its shape, as the recording names it.
@@ -495,3 +485,33 @@ struct ChordNameSheet: View {
         shapes: "Shapes for capo 2: type the shape you play. A G shape here sounds as A."
     ) { _ in }
 }
+
+extension ReplaceQuestion {
+    /// Before a draft replaces chords added by hand.
+    fileprivate static let replacingAdded = ReplaceQuestion(
+        question: "Replace the chords you added?", answer: "Replace Chords",
+        message: "A first draft from the sound replaces the chords you added by hand. "
+            + "While this song is open, Edit\u{00A0}›\u{00A0}Undo brings them back.")
+    /// Before a draft replaces chords found and corrected.
+    fileprivate static let replacingCorrected = ReplaceQuestion(
+        question: "Replace your corrected chords?", answer: "Find Chords Again",
+        message: "A new draft from the sound replaces the chords you've corrected. "
+            + "While this song is open, Edit\u{00A0}›\u{00A0}Undo brings them back.")
+}
+
+#if DEBUG
+    /// Find Chords' question, `asked` (``AlertWords``).
+    @MainActor
+    private func replaceWords(_ asked: ReplaceQuestion) -> some View {
+        AlertWords(
+            title: asked.question, message: asked.message, buttons: [asked.answer, "Cancel"])
+    }
+
+    #Preview("Find Chords, replacing chords added by hand") {
+        replaceWords(.replacingAdded)
+    }
+
+    #Preview("Find Chords Again, replacing corrected chords") {
+        replaceWords(.replacingCorrected)
+    }
+#endif

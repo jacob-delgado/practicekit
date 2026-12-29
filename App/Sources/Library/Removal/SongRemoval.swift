@@ -172,9 +172,8 @@ final class SongRemoval {
             trashed = try SongStorage.moveToTrash(id, in: location, trash: AppTrash.moveItem)
         } catch {
             problem = Problem(
-                title: "Couldn't Move to the Trash",
-                sentence: "“\(name)” couldn't be moved to the Trash. Check that you can open "
-                    + "its folder in Finder, then try again.", tryAgain: again, folder: folder)
+                title: Self.notMovedTitle, sentence: Self.notMoved(name), tryAgain: again,
+                folder: folder)
             return
         }
         do {
@@ -206,23 +205,42 @@ final class SongRemoval {
     private static func moveBack(
         _ trashed: URL, to folder: URL, of name: String, tryAgain: Attempt?
     ) -> Problem {
-        let title = "Couldn't Move to the Trash"
         do {
             try FileManager.default.moveItem(at: trashed, to: folder)
-            let sentence =
-                tryAgain == nil
-                ? "PracticeKit couldn't move “\(name)” to the Trash, and trying again won't help. "
-                    + "It's still in your library."
-                : "PracticeKit couldn't move “\(name)” to the Trash, so it's still in your library."
-            return Problem(title: title, sentence: sentence, tryAgain: tryAgain)
+            return Problem(
+                title: notMovedTitle, sentence: movedBack(name, canTryAgain: tryAgain != nil),
+                tryAgain: tryAgain)
         } catch {
             return Problem(
-                title: title,
-                sentence: "PracticeKit couldn't move “\(name)” to the Trash, and couldn't bring "
-                    + "its folder back: it's in the Trash, named “\(trashed.lastPathComponent)”. "
-                    + "Drag it into the Songs folder in your library to bring the song back.",
-                folder: trashed)
+                title: notMovedTitle,
+                sentence: leftInTrash(name, named: trashed.lastPathComponent), folder: trashed)
         }
+    }
+
+    /// The title of every alert a song not moved to the Trash shows.
+    static let notMovedTitle = "Couldn't Move to the Trash"
+
+    /// A folder that couldn't be moved to the Trash, `name` its song's.
+    static func notMoved(_ name: String) -> String {
+        "“\(name)” couldn't be moved to the Trash. Check that you can open its folder in "
+            + "Finder, then try again."
+    }
+
+    /// A song `name` moved back as its note failed: whether trying again
+    /// can help, as `canTryAgain` says.
+    static func movedBack(_ name: String, canTryAgain: Bool) -> String {
+        canTryAgain
+            ? "PracticeKit couldn't move “\(name)” to the Trash, so it's still in your library."
+            : "PracticeKit couldn't move “\(name)” to the Trash, and trying again won't help. "
+                + "It's still in your library."
+    }
+
+    /// A song `name` whose folder couldn't come back from the Trash,
+    /// where it is `named`.
+    static func leftInTrash(_ name: String, named: String) -> String {
+        "PracticeKit couldn't move “\(name)” to the Trash, and couldn't bring its folder back: "
+            + "it's in the Trash, named “\(named)”. Drag it into the Songs folder in your "
+            + "library to bring the song back."
     }
 
     /// Puts `song` back from the Trash into the library, notes it, then
@@ -284,8 +302,7 @@ final class SongRemoval {
     private static func problem(
         _ failure: PutBackFailure, puttingBack song: TrashedSong
     ) -> Problem {
-        var problem = Problem(
-            title: "Couldn't Put Back", sentence: sentence(failure, song.title))
+        var problem = Problem(title: notPutBackTitle, sentence: sentence(failure, song.title))
         switch failure {
         case .inLibraryAlready, .goneFromTrash: break
         case .driveNotConnected: problem.tryAgain = .putBack(song)
@@ -295,6 +312,9 @@ final class SongRemoval {
         }
         return problem
     }
+
+    /// The title of the alert a song not put back shows.
+    static let notPutBackTitle = "Couldn't Put Back"
 
     /// Why `title` couldn't be put back, and what to do.
     static func sentence(_ failure: PutBackFailure, _ title: String) -> String {
@@ -309,6 +329,9 @@ final class SongRemoval {
                 + "the Trash in Finder, then try again."
         }
     }
+
+    /// The button that moves the song.
+    static let moveAnswer = "Move to Trash"
 
     /// "Move “Harbor Road” to the Trash?"
     static func question(_ asked: Asked) -> String {
@@ -377,7 +400,7 @@ struct ConfirmsSongRemoval: ViewModifier {
                 removal.asked.map(SongRemoval.question) ?? "", isPresented: isAsking,
                 presenting: removal.asked
             ) { asked in
-                Button("Move to Trash", role: .destructive) {
+                Button(SongRemoval.moveAnswer, role: .destructive) {
                     removal.confirm(asked)
                 }
                 Button("Cancel", role: .cancel) {}
@@ -431,48 +454,78 @@ struct ConfirmsSongRemoval: ViewModifier {
     }
 }
 
-/// The dialog's words in a plain view: a dialog presented in a preview
-/// crashes the preview's host. Harbor Road with `takes` recorded, on a
-/// Mac `isShared` with others.
-@MainActor
-private func removalWords(
-    all: Int, yours: Int = 0, others: Int = 0, otherPeople: Int = 0, isShared: Bool = true
-) -> some View {
-    let asked = SongRemoval.Asked(
-        song: PreviewLibrary.typicalSong, bytes: 231_000_000,
-        takes: TakeCount(all: all, yours: yours, others: others, otherPeople: otherPeople),
-        isShared: isShared)
-    return VStack(spacing: 8) {
-        Text(SongRemoval.question(asked)).font(.headline)
-        Text(SongRemoval.consequence(asked))
-            .multilineTextAlignment(.center)
-            .fixedSize(horizontal: false, vertical: true)
+#if DEBUG
+    /// The dialog's words (``AlertWords``): Harbor Road with `takes`
+    /// recorded, on a Mac `isShared` with others.
+    @MainActor
+    private func removalWords(
+        all: Int, yours: Int = 0, others: Int = 0, otherPeople: Int = 0, isShared: Bool = true
+    ) -> some View {
+        let asked = SongRemoval.Asked(
+            song: PreviewLibrary.typicalSong, bytes: 231_000_000,
+            takes: TakeCount(all: all, yours: yours, others: others, otherPeople: otherPeople),
+            isShared: isShared)
+        return AlertWords(
+            title: SongRemoval.question(asked), message: SongRemoval.consequence(asked),
+            buttons: [SongRemoval.moveAnswer, "Cancel"])
     }
-    .frame(width: 260)
-    .padding(20)
-}
 
-#Preview("Move to the Trash, with 7 recorded takes, practicing alone") {
-    removalWords(all: 7, yours: 7, isShared: false)
-}
+    #Preview("Move to the Trash, with 7 recorded takes, practicing alone") {
+        removalWords(all: 7, yours: 7, isShared: false)
+    }
 
-#Preview("Move to the Trash, with takes of someone else's") {
-    removalWords(all: 10, yours: 7, others: 3, otherPeople: 1)
-}
+    #Preview("Move to the Trash, with takes of someone else's") {
+        removalWords(all: 10, yours: 7, others: 3, otherPeople: 1)
+    }
 
-#Preview("Move to the Trash, with takes of two other people's") {
-    removalWords(all: 10, yours: 7, others: 3, otherPeople: 2)
-}
+    #Preview("Move to the Trash, with takes of two other people's") {
+        removalWords(all: 10, yours: 7, others: 3, otherPeople: 2)
+    }
 
-#Preview("Move to the Trash, with only someone else's takes") {
-    removalWords(all: 3, others: 3, otherPeople: 1)
-}
+    #Preview("Move to the Trash, with only someone else's takes") {
+        removalWords(all: 3, others: 3, otherPeople: 1)
+    }
 
-#Preview("Move to the Trash, with nobody practicing") {
-    // Nobody practices only while the people aren't read: none are shared.
-    removalWords(all: 4, isShared: false)
-}
+    #Preview("Move to the Trash, with nobody practicing") {
+        // Nobody practices only while the people aren't read: none are shared.
+        removalWords(all: 4, isShared: false)
+    }
 
-#Preview("Move to the Trash, with no takes") {
-    removalWords(all: 0, isShared: false)
-}
+    #Preview("Move to the Trash, with no takes") {
+        removalWords(all: 0, isShared: false)
+    }
+
+    #Preview("Couldn't move to the Trash") {
+        AlertWords(
+            title: SongRemoval.notMovedTitle, message: SongRemoval.notMoved("Harbor Road"),
+            buttons: ["Try Again", "Show in Finder", "OK"])
+    }
+
+    #Preview("Couldn't note the move, the folder back") {
+        AlertWords(
+            title: SongRemoval.notMovedTitle,
+            message: SongRemoval.movedBack("Harbor Road", canTryAgain: true),
+            buttons: ["Try Again", "OK"])
+    }
+
+    #Preview("Couldn't note the move, nor bring the folder back") {
+        AlertWords(
+            title: SongRemoval.notMovedTitle,
+            message: SongRemoval.leftInTrash("Harbor Road", named: "Harbor Road 2"),
+            buttons: ["Show in Finder", "OK"])
+    }
+
+    #Preview("Couldn't put back, its drive not connected") {
+        AlertWords(
+            title: SongRemoval.notPutBackTitle,
+            message: SongRemoval.sentence(.driveNotConnected("Music Drive"), "Harbor Road"),
+            buttons: ["Try Again", "OK"])
+    }
+
+    #Preview("Couldn't put back, its folder not moved") {
+        AlertWords(
+            title: SongRemoval.notPutBackTitle,
+            message: SongRemoval.sentence(.couldNotMove, "Harbor Road"),
+            buttons: ["Try Again", "Show in Finder", "OK"])
+    }
+#endif

@@ -280,6 +280,25 @@ private struct TrashButton: View {
         .padding()
 }
 
+#if DEBUG
+    /// Delete's question for a take named `named` (``AlertWords``), as
+    /// `reason` asks it.
+    @MainActor
+    private func deleteWords(_ reason: TakeQuestion.Reason, named: String) -> some View {
+        let question = TakeQuestion(take: UUID(), named: named, reason: reason)
+        return AlertWords(
+            title: question.title, message: question.message, buttons: ["Delete", "Cancel"])
+    }
+
+    #Preview("Delete a take, on a drive with no Trash") {
+        deleteWords(.forGood, named: "“Take 3”")
+    }
+
+    #Preview("Delete a take whose recording is missing") {
+        deleteWords(.recordingMissing, named: "the take from Dec 14, 2026 at 9:41 AM")
+    }
+#endif
+
 extension PlayerModel {
     /// The sample song with two takes kept, both heard: one from 0:12 as
     /// the song plays, and one from 1:05 recorded at 75% and Key up 2

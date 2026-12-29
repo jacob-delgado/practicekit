@@ -260,12 +260,17 @@ extension ReviewView {
             try model.send(by: reviewer, to: url)
         } catch {
             let alert = NSAlert()
-            alert.messageText = "Couldn't Save the Reply"
-            alert.informativeText =
-                "The reply couldn't be saved there. Choose another place and try again."
+            alert.messageText = Self.replyNotSavedTitle
+            alert.informativeText = Self.replyNotSaved
             alert.runModal()
         }
     }
+
+    /// The title of the alert a reply that couldn't be saved shows.
+    static let replyNotSavedTitle = "Couldn't Save the Reply"
+    /// What that alert says.
+    static let replyNotSaved =
+        "The reply couldn't be saved there. Choose another place and try again."
 }
 
 /// The takes that came with the report: played, and commented on by moment.
@@ -447,6 +452,14 @@ private struct UnreadableReport: View {
     )
     .frame(width: 680, height: 800)
 }
+
+#if DEBUG
+    #Preview("A reply that couldn't be saved") {
+        AlertWords(
+            title: ReviewView.replyNotSavedTitle, message: ReviewView.replyNotSaved,
+            buttons: ["OK"])
+    }
+#endif
 
 /// The review window on a preview's report, read by `readReport`, Ms.
 /// Lee reviewing; it keeps no replies.

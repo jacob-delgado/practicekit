@@ -57,7 +57,7 @@ struct JournalScreen: View {
                         .joined(separator: " "),
                     actions: buttons(for: problem)
                 )
-                .alert("Start over with a new practice history?", isPresented: $asksToStartOver) {
+                .alert(Self.startOverQuestion, isPresented: $asksToStartOver) {
                     // The default, as the HIG's Empty Trash: the person
                     // chose Start Over… to get here, and nothing is
                     // deleted. Cancel takes Escape.
@@ -93,9 +93,12 @@ struct JournalScreen: View {
         return "\(problem.title). \(sentence(for: problem))"
     }
 
+    /// What Start Over… asks.
+    static let startOverQuestion = "Start over with a new practice history?"
+
     /// What Start Over does, then what it keeps: true of what the
     /// journal holds.
-    private static let startOverSentence =
+    static let startOverSentence =
         "Everyone starts again: the people who practice here and all their practice. Nothing "
         + "is deleted: your practice history so far is kept on this Mac, but PracticeKit can't "
         + "show it again. Your songs stay in your library."
@@ -290,3 +293,11 @@ extension Journal.Unavailability {
     JournalScreen(problem: nil, actions: .preview)
         .frame(width: 760, height: 560)
 }
+
+#if DEBUG
+    #Preview("Start over?") {
+        AlertWords(
+            title: JournalScreen.startOverQuestion, message: JournalScreen.startOverSentence,
+            buttons: ["Start Over", "Cancel"])
+    }
+#endif

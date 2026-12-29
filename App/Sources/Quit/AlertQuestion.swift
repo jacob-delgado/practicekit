@@ -1,4 +1,6 @@
 import AppKit
+import Library
+import SwiftUI
 
 /// A question asked in an alert, the app waiting on the answer, as Quit
 /// and choosing another library ask theirs: its buttons in order, the
@@ -45,3 +47,34 @@ enum AlertQuestion {
         }
     }
 }
+
+#if DEBUG
+    /// `question`'s words, as ``LeavingQuestion/ask()`` asks it
+    /// (``AlertWords``).
+    @MainActor
+    private func leavingWords(_ question: LeavingQuestion) -> some View {
+        AlertWords(
+            title: question.title, message: question.text, buttons: question.choices.map(\.title))
+    }
+
+    #Preview("Quit while a song imports") {
+        leavingWords(
+            LeavingQuestion(
+                .quitting, songsImporting: ["Harbor Road"], everythingElseIsSaved: true))
+    }
+
+    #Preview("Quit with a change not saved") {
+        let lost = "Couldn't save Harbor Road's speed. If you quit now, the change is lost."
+        leavingWords(
+            LeavingQuestion(
+                .quitting, notSaved: LeavingQuestion.Lost(lost, ids: [UUID()]),
+                everythingElseIsSaved: true))
+    }
+
+    #Preview("Choose another library mid-session") {
+        leavingWords(
+            LeavingQuestion(
+                .choosingAnotherLibrary, goingOn: ["your practice session"],
+                everythingElseIsSaved: true))
+    }
+#endif

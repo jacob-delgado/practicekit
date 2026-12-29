@@ -75,7 +75,7 @@ struct PeopleSettingsView: View {
         .confirmationDialog(
             removing.map(Self.question) ?? "", isPresented: isConfirming, presenting: removing
         ) { asked in
-            Button("Remove \(asked.person.name)", role: .destructive) {
+            Button(Self.answer(asked), role: .destructive) {
                 model.remove(asked.person)
             }
         } message: { asked in
@@ -88,6 +88,11 @@ struct PeopleSettingsView: View {
     /// "Remove Sam?"
     static func question(_ asked: Removing) -> String {
         "Remove \(asked.person.name)?"
+    }
+
+    /// The button that removes them: "Remove Sam".
+    static func answer(_ asked: Removing) -> String {
+        "Remove \(asked.person.name)"
     }
 
     /// What goes, and that it goes for good: their practice history,
@@ -137,33 +142,31 @@ private func peoplePreview(_ library: PreviewLibrary) -> some View {
     .settingsPane()
 }
 
-/// The Remove question's words in a plain view: a dialog presented in a
-/// preview crashes the preview's host. Sam, with `takes` recorded.
-@MainActor
-private func removeWords(takes: Int?) -> some View {
-    let asked = PeopleSettingsView.Removing(
-        person: Person(name: "Sam", role: .student, color: "blue"), takes: takes)
-    return VStack(spacing: 8) {
-        Text(PeopleSettingsView.question(asked)).font(.headline)
-        Text(PeopleSettingsView.consequence(asked))
-            .multilineTextAlignment(.center)
-            .fixedSize(horizontal: false, vertical: true)
+#if DEBUG
+    /// The Remove question's words (``AlertWords``): Sam, with `takes`
+    /// recorded.
+    @MainActor
+    private func removeWords(takes: Int?) -> some View {
+        let asked = PeopleSettingsView.Removing(
+            person: Person(name: "Sam", role: .student, color: "blue"), takes: takes)
+        return AlertWords(
+            title: PeopleSettingsView.question(asked),
+            message: PeopleSettingsView.consequence(asked),
+            buttons: [PeopleSettingsView.answer(asked), "Cancel"])
     }
-    .frame(width: 260)
-    .padding(20)
-}
 
-#Preview("Remove, with 12 recorded takes") {
-    removeWords(takes: 12)
-}
+    #Preview("Remove, with 12 recorded takes") {
+        removeWords(takes: 12)
+    }
 
-#Preview("Remove, with no takes") {
-    removeWords(takes: 0)
-}
+    #Preview("Remove, with no takes") {
+        removeWords(takes: 0)
+    }
 
-#Preview("Remove, the takes not counted") {
-    removeWords(takes: nil)
-}
+    #Preview("Remove, the takes not counted") {
+        removeWords(takes: nil)
+    }
+#endif
 
 #Preview("One student") {
     peoplePreview(PreviewLibrary.empty())
