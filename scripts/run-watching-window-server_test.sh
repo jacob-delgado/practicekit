@@ -289,7 +289,8 @@ expect_exit 143 "a stop as the script starts its command ends the command too" \
 expect_exit 143 "a stop before the script starts its command never starts it" \
   stopped_before_start
 expect_exit 0 "a Ctrl-C in a terminal ends the command and its child" ctrl_c
-expect_exit 2 "no command" watched true
+expect_output 2 "no command, which shows how to run it" "<command> [argument...]" \
+  watched true
 expect_output 2 "a time that is not a whole number" "is not a whole number" \
   env WINDOW_SERVER_EVERY=soon "${watch}" true
 expect_output 2 "a deadline of 0, which nothing could meet" "above 0" \
