@@ -31,7 +31,7 @@ final class LessonNoteUITests: UITestCase {
     }
 
     /// The note takes as many lines as it needs, Return starting the
-    /// next, and is kept as it's typed: the page left and come back to,
+    /// next, and is kept as it's typed: the app quit and opened again,
     /// it's there, and its first line shows on the closed day. Along the
     /// way, the field takes no key until clicked, so the page keeps
     /// Space.
@@ -43,12 +43,14 @@ final class LessonNoteUITests: UITestCase {
         app.typeKey(.space, modifierFlags: [])
         let tookNoKey = (note.value as? String)?.isEmpty == true
 
-        // Act: two lines, then the page left and come back to
+        // Act: two lines, then the app quit and opened on the Journal
         note.click()
         app.typeText("Chorus at 80 BPM")
         app.typeKey(.return, modifierFlags: [])
         app.typeText("Intro riff")
-        app.outlines["Songs"].staticTexts["Today"].click()
+        app.relaunch()
+        XCTAssertTrue(
+            app.staticTexts["How long do you plan to practice?"].appears(within: 10))
         app.outlines["Songs"].staticTexts["Journal"].click()
 
         // Assert: its first line on the closed day, both lines in it
@@ -61,7 +63,7 @@ final class LessonNoteUITests: UITestCase {
         XCTAssertTrue(firstLine.appears(within: 10), "the closed day shows its first line")
         app.buttons["Expand All"].click()
         XCTAssertTrue(
-            note.satisfies(within: 5) {
+            app.textViews["Lesson notes"].satisfies(within: 5) {
                 ($0.value as? String) == "Chorus at 80 BPM\nIntro riff"
             }, "both lines kept")
     }
