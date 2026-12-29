@@ -78,6 +78,22 @@ struct OneWayLink {
                 hasRows: { journal, person in try journal.hasRows(linkedBy: link, to: person) }))
     }
 
+    /// The link `link` from a person's preferences to them, whose
+    /// removal takes the sound devices only they chose in the same write
+    /// (``Journal/removePreferences(of:)``): a removal cut short there
+    /// leaves no device that no choice names.
+    static func preferences(
+        _ link: KeyPath<PersonPreferences, Person> & Sendable
+    ) -> OneWayLink {
+        let theirs = person(link)
+        return OneWayLink(
+            model: theirs.model, link: theirs.link, parent: theirs.parent, role: theirs.role,
+            danglingRows: theirs.danglingRows, rowsNaming: theirs.rowsNaming,
+            removal: Removal(
+                removeRows: { journal, person in try await journal.removePreferences(of: person) },
+                hasRows: { journal, person in try journal.hasRows(linkedBy: link, to: person) }))
+    }
+
     /// The link `link`, called `name`, from a row to the song it was of.
     static func song<Row: PersistentModel>(
         _ link: KeyPath<Row, SongRecord> & Sendable, named name: String
@@ -195,7 +211,7 @@ extension Journal {
         .person(\SongSetup.person),
         .person(\SavedRig.person),
         .person(\PedalAssignment.person),
-        .person(\PersonPreferences.person),
+        .preferences(\PersonPreferences.person),
         .person(\TheoryLessonDone.person),
         .person(\ReportComment.person),
         .person(\ReportSuggestion.person),

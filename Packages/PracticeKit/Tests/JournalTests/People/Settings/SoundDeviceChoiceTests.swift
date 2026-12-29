@@ -131,4 +131,32 @@ struct SoundDeviceChoiceTests {
         #expect(try journal.preferences(of: alex).outputDevice == Self.headphones)
         #expect(try journal.invariantViolations() == [])
     }
+
+    /// A removal cut short once their preferences are gone leaves no
+    /// device that no choice names, which the next open's rules would find
+    /// before the removal carries on: the devices only the person chose go
+    /// in the statement that deletes their preferences.
+    @Test func aRemovalCutShortAfterThePreferencesLeavesNoDeviceThatNoChoiceNames()
+        async throws
+    {
+        // Arrange: Sam's interface alone, the headphones Alex's too
+        let journal = try Journal.inMemory()
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let alex = try journal.addPerson(named: "Alex", role: .student)
+        try journal.chooseSoundDevice(Self.interface, as: .input, of: sam, at: Self.monday)
+        try journal.chooseSoundDevice(Self.headphones, as: .output, of: sam, at: Self.monday)
+        try journal.chooseSoundDevice(Self.headphones, as: .output, of: alex, at: Self.monday)
+        try journal.beginRemoving(sam)
+
+        // Act: cut short as the statement on preferences yields
+        let removal = Task { try await journal.continueRemoval() }
+        while try journal.rowCounts()["PersonPreferences"] == 2 { await Task.yield() }
+        removal.cancel()
+        try await removal.value
+
+        // Assert
+        #expect(try journal.rowCounts()["Person"] == 2, "cut short, Sam not yet gone")
+        #expect(try journal.openingInvariantViolations() == [])
+        #expect(try journal.rowCounts()["SoundDeviceRecord"] == 1)
+    }
 }

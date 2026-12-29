@@ -71,7 +71,8 @@ maps the rest.
   with a person removed (`OneWayLink.Role`). A sound device a person's
   preferences choose (`SoundDeviceRecord`) is the Mac's, kept only while
   a choice names it: the write that takes the last away deletes it, and
-  so does a removal (`chooseSoundDevice`, `continueRemoval`). A new model
+  so does the removal's statement on the person's preferences
+  (`chooseSoundDevice`, `removePreferences`). A new model
   linked so joins `Journal.oneWayLinks` (`People/OneWayLink.swift`), which
   the removal reads, and is a `PersonsRow` (`People/PersonsRow.swift`),
   which the refusal of a row for someone being removed reads.
