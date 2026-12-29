@@ -28,23 +28,63 @@ struct TruePeakTests {
 
     private static func decibels(_ amplitude: Double) -> Double { 20 * log10(amplitude) }
 
-    /// Its samples fall 45° either side of each crest, so they read 3 dB
-    /// under the waveform's peak, which only the points between them show.
-    @Test(arguments: [44_100.0, 48_000.0])
-    func aToneAtAQuarterOfTheRateReadsItsPeakBetweenSamples(sampleRate: Double) throws {
+    /// EBU Tech 3341's true-peak signals, cases 15 to 19: a sine at a
+    /// quarter, a sixth or an eighth of the rate, its samples falling where
+    /// each case puts them in its cycle, and its peak. Each case's peak is
+    /// read within the +0.2/-0.4 dB the EBU allows a meter, at both rates.
+    @Test(arguments: EBUCase.truePeak, [44_100.0, 48_000.0])
+    func eachOfEBUsTruePeakCasesReadsWithinItsTolerance(
+        ebuCase: EBUCase, sampleRate: Double
+    ) throws {
         // Arrange
         let tone = Self.tone(
-            sampleRate / 4, amplitude: 0.5, phaseDegrees: 45, sampleRate: sampleRate)
+            sampleRate / ebuCase.rateOver, amplitude: ebuCase.amplitude,
+            phaseDegrees: ebuCase.phaseDegrees, sampleRate: sampleRate)
 
         // Act
         let peak = try #require(TruePeak(of: tone))
 
-        // Assert: the samples' -9.03 dB would miss by 3 dB
-        #expect(abs(peak.value - Self.decibels(0.5)) <= 0.25)
+        // Assert
+        let error = peak.value - Self.decibels(ebuCase.amplitude)
+        #expect((-0.4...0.2).contains(error), "case \(ebuCase.number): \(error) dB")
     }
 
-    /// The standard's filter reads a tone within a third of a decibel of
-    /// its peak across the band, wherever the samples fall in its cycle.
+    /// A pulse whose waveform peaks an eighth, three eighths, five eighths
+    /// or seven eighths of a sample after a frame, where each of the
+    /// filter's four phases rebuilds a point, read as a direct convolution
+    /// in double precision with the standard's 48 taps reads it: every tap
+    /// of the phase it peaks on weighs in, so a digit mistyped in any of
+    /// them moves the reading past the tolerance.
+    @Test(arguments: [
+        (0.125, -6.132_217_794_794_583), (0.375, -6.617_208_294_947_282),
+        (0.625, -6.617_208_294_947_282), (0.875, -6.132_217_794_794_583),
+    ])
+    func aPulseBetweenSamplesReadsAsTheStandardsFilterRebuildsIt(
+        offset: Double, rebuilt: Double
+    ) throws {
+        // Arrange: a sinc at half scale, Hann-windowed over 13 frames
+        // either side, each sample held to a 1,024th so it is exact
+        var samples = [Float](repeating: 0, count: 80)
+        let center = 40 + offset
+        for frame in 27...53 {
+            let distance = Double(frame) - center
+            let sinc = sin(.pi * distance) / (.pi * distance)
+            let window = 0.5 + 0.5 * cos(.pi * distance / 14)
+            samples[frame] = Float((1_024 * 0.5 * sinc * window).rounded(.toNearestOrEven) / 1_024)
+        }
+        let pulse = AudioSamples(channels: [samples], sampleRate: 48_000)
+
+        // Act
+        let peak = try #require(TruePeak(of: pulse))
+
+        // Assert
+        #expect(abs(peak.value - rebuilt) <= 0.000_5)
+    }
+
+    /// The standard's filter reads a tone close to its peak across the
+    /// band, wherever the samples fall in its cycle: up to 0.23 dB high,
+    /// the ripple of its two middle phases near 3.75 and 11.25 kHz, and
+    /// within the 0.4 dB under the EBU allows.
     @Test(arguments: [
         (997.0, 0.0), (4_000.0, 30.0), (8_000.0, 80.0), (11_025.0, 22.5), (12_000.0, 60.0),
         (16_000.0, 10.0),
@@ -57,7 +97,7 @@ struct TruePeakTests {
         let peak = try #require(TruePeak(of: tone))
 
         // Assert
-        #expect(abs(peak.value - Self.decibels(0.25)) <= 0.33)
+        #expect((-0.4...0.23).contains(peak.value - Self.decibels(0.25)))
     }
 
     /// The filter's points fall between samples, and rebuild a lone sample
@@ -100,4 +140,24 @@ struct TruePeakTests {
         // Assert
         #expect(peak == nil)
     }
+}
+
+/// One of EBU Tech 3341's true-peak signals: a sine at the rate over
+/// `rateOver`, of `amplitude`, starting `phaseDegrees` into its cycle.
+struct EBUCase: Sendable, CustomTestStringConvertible {
+    let number: Int
+    let rateOver: Double
+    let amplitude: Double
+    let phaseDegrees: Double
+
+    var testDescription: String { "EBU Tech 3341 case \(number)" }
+
+    /// Table 1's cases 15 to 19.
+    static let truePeak = [
+        EBUCase(number: 15, rateOver: 4, amplitude: 0.5, phaseDegrees: 0),
+        EBUCase(number: 16, rateOver: 4, amplitude: 0.5, phaseDegrees: 45),
+        EBUCase(number: 17, rateOver: 6, amplitude: 0.5, phaseDegrees: 60),
+        EBUCase(number: 18, rateOver: 8, amplitude: 0.5, phaseDegrees: 67.5),
+        EBUCase(number: 19, rateOver: 4, amplitude: 1.41, phaseDegrees: 45),
+    ]
 }
