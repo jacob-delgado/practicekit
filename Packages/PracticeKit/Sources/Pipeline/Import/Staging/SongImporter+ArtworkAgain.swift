@@ -9,6 +9,9 @@ extension SongImporter {
         case missing
         /// The file has no artwork PracticeKit can read now.
         case noArtwork
+        /// The library couldn't be reached: its disk disconnected, most
+        /// likely.
+        case libraryGone
         /// The song's folder left the library: moved to the Trash, out of
         /// the library, or deleted.
         case songGone
@@ -22,7 +25,7 @@ extension SongImporter {
         public var canTryAgain: Bool {
             switch self {
             case .noArtwork: false
-            case .missing, .songGone, .diskFull, .unwritable: true
+            case .missing, .libraryGone, .songGone, .diskFull, .unwritable: true
             }
         }
 
@@ -35,6 +38,8 @@ extension SongImporter {
                 "PracticeKit can't find this file. If it's on a disk that was disconnected, connect it, then choose Save Artwork Again."
             case .noArtwork:
                 "This file has no artwork PracticeKit can read now, so there's none to save."
+            case .libraryGone:
+                "PracticeKit can't reach your library. If it's on an external drive, connect the drive, then choose Save Artwork Again."
             case .songGone:
                 "The song was moved to the Trash, out of your library or deleted. If you put it back in your library, choose Save Artwork Again."
             case .diskFull:
@@ -52,9 +57,7 @@ extension SongImporter {
     /// the song again. Never makes the song's folder: a song gone from
     /// the library stays gone.
     public func saveArtworkAgain(from file: URL, toSong song: SongID) async throws(ArtworkFailure) {
-        guard FileManager.default.fileExists(atPath: file.path(percentEncoded: false)) else {
-            throw .missing
-        }
+        guard Self.exists(file) else { throw .missing }
         guard let artwork = await SongTags.read(from: file).artwork else { throw .noArtwork }
         let folder = SongFolder.folder(of: song, in: library)
         do {
@@ -62,24 +65,27 @@ extension SongImporter {
                 try CoverArt.save(artwork, in: folder)
             }
         } catch {
-            throw ArtworkFailure(writing: error, in: folder)
+            throw artworkFailure(writing: error, in: folder)
         }
     }
 }
 
-extension SongImporter.ArtworkFailure {
+extension SongImporter {
     /// Why writing a cover in the song's `folder` threw `error`: the
-    /// folder gone, which the write never makes again, the disk full, or
-    /// anything else that stops a write.
-    init(writing error: any Error, in folder: URL) {
-        guard FileManager.default.fileExists(atPath: folder.path(percentEncoded: false)) else {
-            self = .songGone
-            return
-        }
+    /// library out of reach, asked first, as a disk disconnected takes
+    /// the song's folder with it; the folder gone, which the write never
+    /// makes again; the disk full; or anything else that stops a write.
+    func artworkFailure(writing error: any Error, in folder: URL) -> ArtworkFailure {
+        guard Self.exists(library.folder) else { return .libraryGone }
+        guard Self.exists(folder) else { return .songGone }
         switch error {
-        case let error as CocoaError where error.code == .fileWriteOutOfSpace: self = .diskFull
-        case let error as POSIXError where error.code == .ENOSPC: self = .diskFull
-        default: self = .unwritable
+        case let error as CocoaError where error.code == .fileWriteOutOfSpace: return .diskFull
+        case let error as POSIXError where error.code == .ENOSPC: return .diskFull
+        default: return .unwritable
         }
+    }
+
+    private static func exists(_ item: URL) -> Bool {
+        FileManager.default.fileExists(atPath: item.path(percentEncoded: false))
     }
 }
