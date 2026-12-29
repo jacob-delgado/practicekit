@@ -14,16 +14,18 @@ name: Rerun frozen UI parts
 # reusable workflow instead, but one runs inside the CI run, and a run
 # can't be rerun until it has ended.
 #
-# release-please's pull request is never rerun here: GitHub starts no
-# workflow for an event the GITHUB_TOKEN caused, and its CI runs are
-# github-actions[bot]'s, which opened the pull request, even once the
-# maintainer approves them. Run 52505311147's second attempt failed on
-# two frozen parts (2026-12-29) and started no run of this workflow, as
-# none of the four approvals' ends before it had; every run of CI a
-# person started, 31 of 31 since 2026-12-28, started one within seconds.
-# Its frozen parts are rerun by hand (App/CLAUDE.md, *When a UI test
-# fails*). Its approval is its first attempt, so the first that runs is
-# the second.
+# release-please's pull request is never rerun here. Its runs of CI are
+# github-actions[bot]'s, which opened it with the GITHUB_TOKEN, even once
+# the maintainer approves one, and such a run starts no workflow_run.
+# GitHub documents that the GITHUB_TOKEN's events start no run, except a
+# dispatch and a pull request's own runs, which wait for approval; its
+# docs don't say it of workflow_run, so this is what was seen: run
+# 52505311147's second attempt failed on two frozen parts (2026-12-29)
+# and started no run of this workflow, nor did the four runs before it
+# that ended waiting for approval, while each of the 31 runs of CI a
+# person started since 2026-12-28 started one within seconds. Its frozen
+# parts are rerun by hand (App/CLAUDE.md, *When a UI test fails*). Its
+# approval is its first attempt, so the first that runs is the second.
 
 on:
   workflow_run: # zizmor: ignore[dangerous-triggers] main's code only, and no fork's run; see above
