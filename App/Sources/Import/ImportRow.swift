@@ -132,7 +132,7 @@ struct ImportRow: View {
         }
         .padding(.vertical, 4)
         .confirmationDialog(
-            "Separate “\(item.songInLibrary ?? name)” again?",
+            Self.separateAgainTitle(item.songInLibrary ?? name),
             isPresented: $isAskingToReplace, titleVisibility: .visible
         ) {
             Button("Separate Again") {
@@ -141,7 +141,9 @@ struct ImportRow: View {
                 if item.status.isImported { separateAgain() } else { _ = importAgain() }
             }
         } message: {
-            Text(separateAgainQuestion)
+            Text(
+                Self.separateAgainQuestion(
+                    item.songInLibrary ?? name, mixesGoToTheTrash: mixesGoToTheTrash))
         }
         .onGeometryChange(for: Bool.self) { geometry in
             geometry.size.width < Self.narrowestBesideBar
@@ -212,11 +214,11 @@ struct ImportRow: View {
         }
     }
 
-    /// What Separate Again does, as it asks: what lines up after, and
-    /// where the song's mixes go, made from the old tracks, as the disk
-    /// allows.
-    private var separateAgainQuestion: String {
-        let song = item.songInLibrary ?? name
+    /// What Separate Again does to `song`, as it asks: what lines up
+    /// after, and where the song's mixes go, made from the old tracks:
+    /// to the Trash, or aside where the disk has none, as
+    /// `mixesGoToTheTrash` says.
+    static func separateAgainQuestion(_ song: String, mixesGoToTheTrash: Bool) -> String {
         let mixes =
             mixesGoToTheTrash
             ? "Any mixes of “\(song)” go to the Trash, as they were made from the old tracks."
@@ -417,3 +419,26 @@ private func artworkStillUnsaved(for reasons: [SongImporter.ArtworkFailure]) -> 
     .frame(width: 640)
     .padding()
 }
+
+extension ImportRow {
+    /// "Separate “Harbor Road” again?"
+    static func separateAgainTitle(_ song: String) -> String {
+        "Separate “\(song)” again?"
+    }
+}
+
+#if DEBUG
+    #Preview("Separate again?") {
+        AlertWords(
+            title: ImportRow.separateAgainTitle("Harbor Road"),
+            message: ImportRow.separateAgainQuestion("Harbor Road", mixesGoToTheTrash: true),
+            buttons: ["Separate Again", "Cancel"])
+    }
+
+    #Preview("Separate again, on a disk with no Trash?") {
+        AlertWords(
+            title: ImportRow.separateAgainTitle("Harbor Road"),
+            message: ImportRow.separateAgainQuestion("Harbor Road", mixesGoToTheTrash: false),
+            buttons: ["Separate Again", "Cancel"])
+    }
+#endif

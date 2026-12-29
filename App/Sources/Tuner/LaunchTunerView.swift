@@ -97,33 +97,18 @@ extension LaunchTunerView {
         .frame(width: 960, height: 760)
 }
 
-// The alert's words in a plain view: an alert presented in a preview
-// crashes the preview's host. Its UI test sees the alert itself.
-#Preview("Using my own tuner: where to turn it back on") {
-    let words = LaunchTunerView.whereToTurnItBackOn(for: nil)
-    return VStack(spacing: 8) {
-        Text(words.title).font(.headline)
-        Text(words.message)
-            .multilineTextAlignment(.center)
-            .fixedSize(horizontal: false, vertical: true)
+#if DEBUG
+    // The alert's words (``AlertWords``); its UI test sees the alert itself.
+    #Preview("Using my own tuner: where to turn it back on") {
+        let words = LaunchTunerView.whereToTurnItBackOn(for: nil)
+        AlertWords(title: words.title, message: words.message, buttons: ["OK"])
     }
-    .frame(width: 260)
-    .padding(20)
-}
 
-#Preview("Using my own tuner, Sam's, Ana practicing here too") {
-    let words = LaunchTunerView.whereToTurnItBackOn(for: "Sam")
-    return VStack(spacing: 8) {
-        Text(words.title).font(.headline)
-            .multilineTextAlignment(.center)
-            .fixedSize(horizontal: false, vertical: true)
-        Text(words.message)
-            .multilineTextAlignment(.center)
-            .fixedSize(horizontal: false, vertical: true)
+    #Preview("Using my own tuner, Sam's, Ana practicing here too") {
+        let words = LaunchTunerView.whereToTurnItBackOn(for: "Sam")
+        AlertWords(title: words.title, message: words.message, buttons: ["OK"])
     }
-    .frame(width: 260)
-    .padding(20)
-}
+#endif
 
 #Preview("Tuning up, Sam's, Ana practicing here too") {
     LaunchTunerView(model: .preview(.aString(cents: 8)), screen: .constant(.showing))

@@ -5,6 +5,7 @@ import Library
 import Observation
 import PracticeVocabulary
 import Reports
+import SwiftUI
 import UniformTypeIdentifiers
 
 /// Opening a .practicekit file: a report opens for review in its own
@@ -44,17 +45,13 @@ enum ReportFiles {
         } catch let otherVersion as PracticeReport.OtherVersion {
             return refuse(otherVersion, checkForUpdates: checkForUpdates)
         } catch {
-            return alert("This isn't a PracticeKit report this version can read.")
+            return alert(Self.unreadable)
         }
         switch file.kind {
         case .report:
             reviewReport(QuitSaves.shared.reviewedFile(of: file.id) ?? url)
         case .reply:
-            guard let journal else {
-                return alert(
-                    "Your practice history isn't open, so this reply wasn't taken in. Click Try Again in the PracticeKit window, then open the reply again."
-                )
-            }
+            guard let journal else { return alert(Self.journalClosed) }
             let location = OpenLibrary.current().location
             Task { await takeIn(file, to: journal, from: location) }
         }
@@ -73,9 +70,7 @@ enum ReportFiles {
         } catch {
             // Without the songs, suggestions would lose the song they
             // name: better not taken in than taken in wrong.
-            return alert(
-                "Your library's songs couldn't be read, so this reply wasn't taken in. \(LibraryLocation.checkTheFolder) Then open the reply again."
-            )
+            return alert(Self.songsUnread)
         }
         do {
             let taken = try file.takeIn(to: journal.journal, songs: songs)
@@ -83,16 +78,16 @@ enum ReportFiles {
             if taken != .nothing {
                 NotificationCenter.default.post(name: .replyTakenIn, object: file.personID)
             }
-            alert(Self.sentence(taken, from: file.reviewer), title: "Reply Received")
+            alert(Self.sentence(taken, from: file.reviewer), title: Self.replyReceived)
         } catch PracticeReport.ReplyFailure.unknownPerson {
-            alert("This reply is for \(file.personName), who doesn't practice on this Mac.")
+            alert(Self.notPracticingHere(file.personName))
         } catch {
-            alert("This reply could not be taken in.")
+            alert(Self.notTakenIn)
         }
     }
 
     /// What taking in a reply from `reviewer` did, `taken`, said plainly.
-    private static func sentence(_ taken: IncomingReply.TakenIn, from reviewer: String) -> String {
+    static func sentence(_ taken: IncomingReply.TakenIn, from reviewer: String) -> String {
         let brought =
             "comments are in your journal, and suggestions wait on Today for you to accept or decline"
         let tookBack = "what \(reviewer) took out since an earlier reply is gone"
@@ -113,20 +108,84 @@ enum ReportFiles {
         let sentence = otherVersion.sentence(canCheckForUpdates: checkForUpdates != nil)
         guard case .newer = otherVersion, let checkForUpdates else { return alert(sentence) }
         let alert = NSAlert()
-        alert.messageText = "Couldn't Open"
+        alert.messageText = couldNotOpen
         alert.informativeText = sentence
-        alert.addButton(withTitle: "Check for Updates…")
+        alert.addButton(withTitle: checkForUpdatesTitle)
         alert.addButton(withTitle: "Cancel")
         if alert.runModal() == .alertFirstButtonReturn { checkForUpdates() }
     }
 
-    private static func alert(_ message: String, title: String = "Couldn't Open") {
+    private static func alert(_ message: String, title: String = couldNotOpen) {
         let alert = NSAlert()
         alert.messageText = title
         alert.informativeText = message
         alert.runModal()
     }
 }
+
+/// What opening a report or a reply says, named for the alerts and their
+/// previews.
+extension ReportFiles {
+    /// The title of every alert but a reply's taken in.
+    static let couldNotOpen = "Couldn't Open"
+    /// The title of a reply's taken in.
+    static let replyReceived = "Reply Received"
+    /// The button a newer version's file offers.
+    static let checkForUpdatesTitle = "Check for Updates…"
+    /// A file that is no report or reply this version reads.
+    static let unreadable = "This isn't a PracticeKit report this version can read."
+    /// A reply opened while the journal is closed.
+    static let journalClosed =
+        "Your practice history isn't open, so this reply wasn't taken in. Click Try Again in "
+        + "the PracticeKit window, then open the reply again."
+    /// A reply whose songs couldn't be listed.
+    static let songsUnread =
+        "Your library's songs couldn't be read, so this reply wasn't taken in. "
+        + "\(LibraryLocation.checkTheFolder) Then open the reply again."
+    /// A reply that failed to be taken in.
+    static let notTakenIn = "This reply could not be taken in."
+
+    /// A reply for `person`, who isn't one of this Mac's.
+    static func notPracticingHere(_ person: String) -> String {
+        "This reply is for \(person), who doesn't practice on this Mac."
+    }
+}
+
+#if DEBUG
+    #Preview("A reply received, its comments and suggestions in") {
+        AlertWords(
+            title: ReportFiles.replyReceived,
+            message: ReportFiles.sentence(
+                IncomingReply.TakenIn(brought: 3, takenBack: 0), from: "Ms. Rivera"),
+            buttons: ["OK"])
+    }
+
+    #Preview("A reply received again, nothing new") {
+        AlertWords(
+            title: ReportFiles.replyReceived,
+            message: ReportFiles.sentence(.nothing, from: "Ms. Rivera"), buttons: ["OK"])
+    }
+
+    #Preview("A file from a newer version") {
+        AlertWords(
+            title: ReportFiles.couldNotOpen,
+            message: PracticeReport.OtherVersion.newer(.reply).sentence(canCheckForUpdates: true),
+            buttons: [ReportFiles.checkForUpdatesTitle, "Cancel"])
+    }
+
+    #Preview("A report from an earlier version") {
+        AlertWords(
+            title: ReportFiles.couldNotOpen,
+            message: PracticeReport.OtherVersion.older(personName: "Sam")
+                .sentence(canCheckForUpdates: true),
+            buttons: ["OK"])
+    }
+
+    #Preview("A reply while the history is closed") {
+        AlertWords(
+            title: ReportFiles.couldNotOpen, message: ReportFiles.journalClosed, buttons: ["OK"])
+    }
+#endif
 
 extension Notification.Name {
     /// A reply changed what its person has: its object is their identity.

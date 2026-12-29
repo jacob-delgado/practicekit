@@ -161,7 +161,7 @@ struct StorageSettingsView: View {
         }
     }
 
-    private static func question(_ deletion: StorageModel.Deletion) -> String {
+    static func question(_ deletion: StorageModel.Deletion) -> String {
         let name = deletion.row.song.name
         return switch deletion.part {
         case .stems: "Delete the separated tracks of \(name)?"
@@ -169,14 +169,14 @@ struct StorageSettingsView: View {
         }
     }
 
-    private static func confirmation(of deletion: StorageModel.Deletion) -> String {
+    static func confirmation(of deletion: StorageModel.Deletion) -> String {
         switch deletion.part {
         case .stems: "Delete Separated Tracks"
         case .mixes: "Delete Mixes"
         }
     }
 
-    private static func consequence(of deletion: StorageModel.Deletion) -> String {
+    static func consequence(of deletion: StorageModel.Deletion) -> String {
         let storage = deletion.row.storage
         return switch deletion.part {
         case .stems:
@@ -264,3 +264,34 @@ private func storagePreview(_ model: StorageModel) -> some View {
 #Preview("Library on a drive not connected") {
     storagePreview(.previewOnADriveNotConnected())
 }
+
+#if DEBUG
+    /// The Delete question's words (``AlertWords``): Harbor Road's
+    /// `part`, on a disk with a Trash or without, as `hasTrash` says.
+    @MainActor
+    private func deleteWords(
+        _ part: StorageModel.Deletion.Part, hasTrash: Bool = true
+    ) -> some View {
+        let deletion = StorageModel.Deletion(
+            row: StorageModel.Row(
+                song: PreviewLibrary.typicalSong,
+                storage: SongStorage(stems: 140_000_000, mixes: 48_000_000)),
+            part: part, hasTrash: hasTrash)
+        return AlertWords(
+            title: StorageSettingsView.question(deletion),
+            message: StorageSettingsView.consequence(of: deletion),
+            buttons: [StorageSettingsView.confirmation(of: deletion), "Cancel"])
+    }
+
+    #Preview("Delete a song's separated tracks") {
+        deleteWords(.stems)
+    }
+
+    #Preview("Delete a song's mixes") {
+        deleteWords(.mixes)
+    }
+
+    #Preview("Delete a song's mixes, on a disk with no Trash") {
+        deleteWords(.mixes, hasTrash: false)
+    }
+#endif

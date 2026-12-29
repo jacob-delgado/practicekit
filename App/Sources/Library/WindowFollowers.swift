@@ -194,7 +194,7 @@ struct ChoosesSongFiles: ViewModifier {
                 }
             }
             .fileDialogMessage(imports.panelMessage.map { Text($0) })
-            .alert("Couldn't Open the Files", isPresented: isSaying, presenting: notOpened) { _ in
+            .alert(Self.notOpenedTitle, isPresented: isSaying, presenting: notOpened) { _ in
                 Button("Choose Again…") {
                     // On the next turn, once the alert has closed, for the
                     // panel to open in its place.
@@ -240,3 +240,18 @@ struct DropHighlight: View {
     .frame(width: 760, height: 560)
     .overlay { DropHighlight() }
 }
+
+extension ChoosesSongFiles {
+    /// The title of the alert the Open panel's failure shows.
+    static let notOpenedTitle = "Couldn't Open the Files"
+}
+
+#if DEBUG
+    #Preview("Files the Open panel couldn't open") {
+        AlertWords(
+            title: ChoosesSongFiles.notOpenedTitle,
+            message: ChosenSongFiles.taken(.failure(CocoaError(.fileReadNoPermission))).sentence
+                ?? "",
+            buttons: ["Choose Again…", "Cancel"])
+    }
+#endif
