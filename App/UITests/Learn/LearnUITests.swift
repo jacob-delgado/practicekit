@@ -2,6 +2,7 @@ import XCTest
 
 /// Theory and Cards: the page, its keys, its lessons, and Space.
 final class LearnUITests: UITestCase {
+    /// Along the way, its chords switch to sevenths, as a mode's do.
     @MainActor
     func testChoosingAKeyShowsItsChords() throws {
         // Arrange
@@ -34,6 +35,12 @@ final class LearnUITests: UITestCase {
         XCTAssertFalse(
             (app.buttons["F major"].value as? String)?.contains("chord of") ?? true,
             "F major, outside the key, not shaded")
+
+        // Act: its chords as sevenths
+        app.radioButtons["Sevenths"].click()
+
+        // Assert: the V is A7
+        XCTAssertTrue(app.buttons["5: A seven"].appears(within: 5), "D major's V7, A7")
     }
 
     /// The inner ring's minor key is chosen as itself, not as the major

@@ -77,30 +77,10 @@ struct ModePanel: View {
         Text(ModeGuide.feel(of: modal.mode)).font(.title3)
     }
 
-    private var chordsAs: some View {
-        Picker("Chords as", selection: $model.sevenths) {
-            Text("Triads").tag(false)
-            Text("Sevenths").tag(true)
-        }
-        .pickerStyle(.segmented)
-        .labelsHidden()
-        .fixedSize()
-    }
-
     private var chords: some View {
         let giveaway = ModeGuide.giveawayChord(of: modal)
         return VStack(alignment: .leading, spacing: 8) {
-            ViewThatFits(in: .horizontal) {
-                HStack {
-                    Text("Its chords").font(.headline).fixedSize()
-                    Spacer()
-                    chordsAs
-                }
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("Its chords").font(.headline)
-                    chordsAs
-                }
-            }
+            ChordsHeading(sevenths: $model.sevenths)
             LazyVGrid(
                 columns: Array(repeating: GridItem(.flexible(minimum: 52)), count: 4), spacing: 8
             ) {
@@ -203,6 +183,37 @@ struct ModePanel: View {
 
     private func change(to next: StepSound) {
         listener.play(next, of: hearable, click: metronome)
+    }
+}
+
+/// "Its chords" over a key's or a mode's chord row, with the switch
+/// between triads and sevenths beside it, or under it where the panel is
+/// too narrow for both. One switch for the Keys and Modes views.
+struct ChordsHeading: View {
+    @Binding var sevenths: Bool
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack {
+                Text("Its chords").font(.headline).fixedSize()
+                Spacer()
+                chordsAs
+            }
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Its chords").font(.headline)
+                chordsAs
+            }
+        }
+    }
+
+    private var chordsAs: some View {
+        Picker("Chords as", selection: $sevenths) {
+            Text("Triads").tag(false)
+            Text("Sevenths").tag(true)
+        }
+        .pickerStyle(.segmented)
+        .labelsHidden()
+        .fixedSize()
     }
 }
 

@@ -6,7 +6,7 @@ import Theory
 /// The chosen key, major or minor: its signature, the key on the circle's
 /// other ring, its neighbors and its chords, all from its own home.
 struct KeyDetail: View {
-    let model: LearnModel
+    @Bindable var model: LearnModel
     /// The person's songs made of this key's notes, each with its own key:
     /// this key, its relative major or minor, or one of its modes.
     let songs: [(song: Song, key: ModalScale)]
@@ -42,11 +42,11 @@ struct KeyDetail: View {
             }
             Text(key.summary(on: model.ring))
                 .fixedSize(horizontal: false, vertical: true)
-            Text("Its chords").font(.headline)
+            ChordsHeading(sevenths: $model.sevenths)
             LazyVGrid(
                 columns: Array(repeating: GridItem(.flexible(minimum: 44)), count: 4), spacing: 8
             ) {
-                ForEach(shown.chords(), id: \.numeral) { chord in
+                ForEach(shown.chords(sevenths: model.sevenths), id: \.numeral) { chord in
                     Button {
                         model.play(chord: chord.chord)
                     } label: {
@@ -159,14 +159,15 @@ struct KeyDetail: View {
 
 /// The chosen key `key` on `ring` beside the circle, `width` wide (the
 /// panel's width in a medium window, unless said), with `songs` in it and
-/// `sound` already playing, silently.
+/// `sound` already playing, silently, its chords as sevenths if said.
 @MainActor
 private func keyDetailPreview(
     _ key: Key, on ring: Key.Ring = .major, songs: [(Song, ModalScale)] = [],
-    playing sound: StepSound = .silent, width: CGFloat = 420
+    playing sound: StepSound = .silent, sevenths: Bool = false, width: CGFloat = 420
 ) -> some View {
     let model = LearnModel.preview()
     model.choose(key, on: ring)
+    model.sevenths = sevenths
     let keyed = songs.map { (song: $0, key: $1) }
     let listener = ScaleListener(offline: true, pitchOfA: { .standard })
     let metronome = MetronomeModel(offline: true)
@@ -204,6 +205,10 @@ private func keyDetailPreview(
             (PreviewLibrary.typicalSong, ModalScale(home: PitchClass(4), mode: .aeolian)),
             (PreviewLibrary.lessFamiliarSong, ModalScale(home: PitchClass(4), mode: .dorian)),
         ])
+}
+
+#Preview("E minor, sevenths") {
+    keyDetailPreview(Key(PitchClass(7)), on: .relativeMinor, sevenths: true)
 }
 
 #Preview("D♯ minor: a neighbor written the other way") {
