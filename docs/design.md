@@ -2153,7 +2153,10 @@ suggestion the user takes is recorded.
   tightened up to pitch holds it; "Flat: tighten up to E"), Auto and the
   strings, then *Tuning: Standard*, which lists the ten tunings to choose
   one from, beside the pitch of A when it isn't 440 Hz (set in Settings ›
-  Advanced), the guitar input on an interface with more than one, then,
+  Advanced), the guitar input on an interface with more than one (where,
+  waiting for a string, the advice names the input it listens on, "Play
+  one string. Listening on Input 1.", as a guitar it doesn't hear may be
+  in the other), then,
   where someone else practices too, whose they are ("Using Sam's guitar
   input and pitch of A.", on the page, as the tuner open as someone else
   is chosen tunes with theirs), and *I'll use my own tuner*. The Tuner window (⇧⌘T), the
