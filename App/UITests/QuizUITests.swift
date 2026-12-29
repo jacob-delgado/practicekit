@@ -198,7 +198,8 @@ final class QuizUITests: UITestCase {
     /// The start, a question and its answer pass the audit; leaving after
     /// one question ends the day's quiz, the nine not reached counted as
     /// missed and no second start offered; the results list the questions
-    /// above the ratings, and a first day's charts say "Not enough yet"
+    /// above the ratings, each said in one with its rank and topic, and a
+    /// first day's charts say "Not enough yet"
     /// once a section; the results pass the audit. Along the way, the
     /// window is titled for the screen it shows.
     @MainActor
@@ -234,6 +235,19 @@ final class QuizUITests: UITestCase {
                 format: "value BEGINSWITH %@", "The 9 questions you didn't answer count as missed"))
         XCTAssertTrue(missed.firstMatch.exists)
         XCTAssertFalse(app.buttons["Start Today's Quiz"].exists)
+
+        // Assert: each question one stop, said from its rank and topic,
+        // its badge no stop of its own to be heard as the next one's
+        let rank = "(Beginner|Developing|Intermediate|Advanced|Expert) question"
+        let topic = "(Fretboard|Keys & Scales|Circle of Fifths|Chords|Ear Training)"
+        let saidWhole = "(?s)\(rank), \(topic)\\. .*Not reached.*"
+        let questionSaid = app.descendants(matching: .any).matching(
+            NSPredicate(format: "label MATCHES %@ OR value MATCHES %@", saidWhole, saidWhole))
+        XCTAssertTrue(
+            questionSaid.firstMatch.exists, "a question not reached, said from its rank and topic")
+        let badgeAlone = app.descendants(matching: .any).matching(
+            NSPredicate(format: "label MATCHES %@ OR value MATCHES %@", rank, rank))
+        XCTAssertEqual(badgeAlone.count, 0, "no question's badge said apart from it")
 
         // Assert: what to act on first, the ratings after
         let questions = app.staticTexts["Today's questions"]
