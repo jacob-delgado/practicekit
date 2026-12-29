@@ -42,11 +42,15 @@ final class ModesUITests: UITestCase {
         try app.auditAccessibility()
 
         // Act: the pointer over a chord, after the audit, which a help
-        // tag left showing would cover
-        app.buttons["flat 7: F major"].hover()
+        // tag left showing would cover, with the app active again: AppKit
+        // shows no help tag in an inactive app, and after the audit the
+        // pointer found none
+        app.activate()
+        let chord = chordTile("flat 7: F major", in: app)
+        chord.hover()
 
         // Assert: its help says it plays
-        XCTAssertTrue(app.helpTags["Hear F"].appears(within: 5), "the F chord's help tag")
+        XCTAssertTrue(app.showsHelpTag(of: chord, within: 5), "the F chord's help tag, Hear F")
 
         // Act: A Fifth Up's deck
         app.chooseDeck("D Mixolydian")
@@ -70,13 +74,12 @@ final class ModesUITests: UITestCase {
             app.staticTexts["G Mixolydian on the neck"].appears(within: 5))
 
         // Act: the pointer over a rung
-        ladderRung("G Dorian", in: app).hover()
+        let dorian = ladderRung("G Dorian", in: app)
+        dorian.hover()
 
         // Assert: its help names the keys
         XCTAssertTrue(
-            app.helpTags[
-                "Show G Dorian; ← and → step brighter or darker, Space plays the scale"
-            ].appears(within: 5), "the rung's help tag")
+            app.showsHelpTag(of: dorian, within: 5), "the rung's help tag, naming ←, → and Space")
 
         // Act: one step darker, back, then ↓ and ⌘→, which are the page's
         // and the app's
@@ -363,9 +366,25 @@ final class ModesUITests: UITestCase {
 
 /// The suite's steps, apart from its tests.
 extension ModesUITests {
+    /// The row of modes' rung for `name`, found within the row: the
+    /// circle's button for the same mode begins with its name too, "G
+    /// Mixolydian, which shares its notes with C major", and comes first.
     @MainActor
     private func ladderRung(_ name: String, in app: XCUIApplication) -> XCUIElement {
-        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", name + ",")).firstMatch
+        app.descendants(matching: .any)["Brighter to darker"].firstMatch
+            .buttons.matching(NSPredicate(format: "label BEGINSWITH %@", name + ",")).firstMatch
+    }
+
+    /// The chord tile whose name begins `spoken`, its row scrolled into
+    /// sight first: the row's grid is lazy, so a tile joins the tree only
+    /// once it's on screen, and the diamond's chord says more after its
+    /// name.
+    @MainActor
+    private func chordTile(_ spoken: String, in app: XCUIApplication) -> XCUIElement {
+        let row = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label BEGINSWITH %@", "Chords in ")).firstMatch
+        ColdRunUITests.scroll(app.scrollViews["Detail"], toShow: row)
+        return app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", spoken)).firstMatch
     }
 
     /// Text that starts with `start`: a query names at most 128 characters.

@@ -34,12 +34,13 @@ final class FlashCardUITests: UITestCase {
             "lesson 1's neck answers no card")
 
         // Act: the pointer over Show Answer
-        app.buttons["Show Answer"].hover()
+        let showAnswer = app.buttons["Show Answer"]
+        showAnswer.hover()
 
         // Assert: its help tag names its key, as the card does beside it
         XCTAssertTrue(
-            app.helpTags["Show Answer (Return)"].appears(within: 5),
-            "Show Answer's help tag names Return")
+            app.showsHelpTag(of: showAnswer, within: 5),
+            "Show Answer's help tag, Show Answer (Return)")
 
         // Act: Return shows the answer
         app.typeKey(.return, modifierFlags: [])
@@ -67,11 +68,12 @@ final class FlashCardUITests: UITestCase {
         XCTAssertTrue(neck("Fretboard: the natural notes, frets 0 to 12; E to F").exists)
 
         // Act: the pointer over Not Yet
-        app.buttons["Not Yet"].hover()
+        let notYet = app.buttons["Not Yet"]
+        notYet.hover()
 
         // Assert: its help tag names its key
         XCTAssertTrue(
-            app.helpTags["Not Yet (Delete)"].appears(within: 5), "Not Yet's help tag names Delete")
+            app.showsHelpTag(of: notYet, within: 5), "Not Yet's help tag, Not Yet (Delete)")
 
         // Act: Return means I knew it
         app.typeKey(.return, modifierFlags: [])
