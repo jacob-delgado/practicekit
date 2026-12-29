@@ -35,8 +35,13 @@ final class JournalModel {
     let rules = PracticeRules()
     private let journal: Journal
     private let problems: PersonProblems
-    /// Edit › Undo Unmark Lesson Day, while the page shows.
+    /// Edit › Undo and Redo marking and unmarking a lesson day, while the
+    /// page shows.
     let undo = UndoOffers()
+    /// The person's lesson days as the page marks and unmarks them.
+    @ObservationIgnored private(set) lazy var lessonMarks = LessonDayMarks(
+        for: person, journal: journal, problems: problems, calendar: calendar, undo: undo,
+        show: { [weak self] in self?.showLessonChange($0) })
     private let calendar = Calendar.current
     /// Whose it is, for good: nil while nobody practices.
     let person: Person?
@@ -239,39 +244,30 @@ final class JournalModel {
     }
 
     /// Marks `date` as a lesson day, or unmarks it, as the journal has it:
-    /// today can be changed with another month showing. Once saved it
-    /// shows at once; the month read again confirms it. Unmarking takes
-    /// the lesson's rating and note with it, so Edit › Undo Unmark Lesson
-    /// Day brings them back.
+    /// today can be changed with another month showing.
     func toggleLesson(_ date: Date) {
-        guard let person else { return }
-        let day = calendar.startOfDay(for: date)
-        problems.attempt(.notSaved("the lesson day", of: day)) { [self] in
-            let unmarked = try journal.lesson(on: date, for: person, calendar: calendar)
-            let isLesson = unmarked == nil
-            try journal.setLessonDay(isLesson, on: date, for: person, calendar: calendar)
-            if let unmarked {
-                let (feeling, note) = (unmarked.feeling, unmarked.note)
-                undo.offer(Self.unmarkName) { [weak self] in
-                    self?.putBackLesson(on: day, feeling: feeling, note: note)
-                }
-            }
-            let isToday = calendar.isDateInToday(day)
-            showSaved {
-                if isLesson {
-                    $0.markLesson(on: day, isToday: isToday)
-                } else {
-                    $0.unmarkLesson(on: day, isToday: isToday)
-                }
-            }
+        lessonMarks.toggle(date)
+    }
+
+    /// Shows a lesson day's change at once, as saved; the month read
+    /// again confirms it.
+    private func showLessonChange(_ change: LessonDayChange) {
+        switch change {
+        case .marked(let day):
+            showSaved { $0.markLesson(on: day, isToday: calendar.isDateInToday(day)) }
+        case .unmarked(let day):
+            showSaved { $0.unmarkLesson(on: day, isToday: calendar.isDateInToday(day)) }
             // Unmarked with its row open, a day without practice keeps
             // the row, Mark as Lesson Day under the pointer where Unmark
             // was, to put a click made by mistake right.
-            if !isLesson, self.day(day) == nil, expanded.contains(day) {
-                openedWithoutPractice.insert(day)
+            if self.day(day) == nil, expanded.contains(day) { openedWithoutPractice.insert(day) }
+        case .putBack(let day, let feeling, let note):
+            showSaved {
+                $0.putBackLesson(
+                    on: day, feeling: feeling, note: note, isToday: calendar.isDateInToday(day))
             }
-            refresh()
         }
+        refresh()
     }
 
     /// Saves how hard the lesson on `date` felt, keeping its note, which
@@ -299,25 +295,6 @@ final class JournalModel {
         problems.attempt(.notSaved("the lesson's notes", of: day)) { [self] in
             try journal.setLessonNote(note, on: date, for: person, calendar: calendar)
             showSaved { $0.lessonNotes[day] = note }
-        }
-    }
-
-    /// What Edit › Undo and Redo call unmarking a lesson day.
-    static let unmarkName = "Unmark Lesson Day"
-
-    /// Puts back the lesson on `day` as it was unmarked, how it felt and
-    /// its note, as Edit › Undo Unmark Lesson Day; Redo unmarks it again.
-    private func putBackLesson(on day: Date, feeling: PracticeSession.Feeling?, note: String) {
-        guard let person else { return }
-        problems.attempt(.notSaved("the lesson day", of: day)) { [self] in
-            try journal.rateLesson(
-                on: day, for: person, feeling: feeling, note: note, calendar: calendar)
-            undo.offer(Self.unmarkName) { [weak self] in self?.toggleLesson(day) }
-            showSaved {
-                $0.putBackLesson(
-                    on: day, feeling: feeling, note: note, isToday: calendar.isDateInToday(day))
-            }
-            refresh()
         }
     }
 

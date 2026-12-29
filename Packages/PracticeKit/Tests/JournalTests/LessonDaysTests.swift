@@ -98,6 +98,114 @@ struct LessonDaysTests {
         #expect(try journal.lessonDays(for: sam, in: week, calendar: Self.calendar).isEmpty)
     }
 
+    @Test func unmarkingALessonSaysWhatItRemoved() throws {
+        // Arrange
+        let journal = try Journal.inMemory()
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        try journal.rateLesson(
+            on: Self.tuesdayNoon, for: sam, feeling: .tooEasy, note: "Chorus at 80 BPM",
+            calendar: Self.calendar)
+
+        // Act
+        let unmarked = try journal.unmarkLesson(
+            on: Self.tuesdayNoon + 3_600, for: sam, calendar: Self.calendar)
+
+        // Assert
+        #expect(unmarked?.day == DayNumber(Self.tuesdayNoon, in: Self.calendar))
+        #expect(unmarked?.feeling == .tooEasy)
+        #expect(unmarked?.note == "Chorus at 80 BPM")
+        #expect(try journal.lesson(on: Self.tuesdayNoon, for: sam, calendar: Self.calendar) == nil)
+    }
+
+    @Test func unmarkingADayWithoutALessonRemovesNothing() throws {
+        // Arrange
+        let journal = try Journal.inMemory()
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+
+        // Act
+        let unmarked = try journal.unmarkLesson(
+            on: Self.tuesdayNoon, for: sam, calendar: Self.calendar)
+
+        // Assert
+        #expect(unmarked == nil)
+    }
+
+    @Test func anUnmarkedLessonIsPutBackAsItWas() throws {
+        // Arrange
+        let journal = try Journal.inMemory()
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        try journal.rateLesson(
+            on: Self.tuesdayNoon, for: sam, feeling: .tooHard, note: "Intro riff",
+            calendar: Self.calendar)
+        let unmarked = try #require(
+            try journal.unmarkLesson(on: Self.tuesdayNoon, for: sam, calendar: Self.calendar))
+
+        // Act
+        let isPutBack = try journal.putBack(unmarked, for: sam)
+
+        // Assert
+        #expect(isPutBack)
+        let lesson = try journal.lesson(on: Self.tuesdayNoon, for: sam, calendar: Self.calendar)
+        #expect(lesson?.feeling == .tooHard)
+        #expect(lesson?.note == "Intro riff")
+    }
+
+    @Test func aDayMarkedAgainKeepsWhatItHasNowOverAnUnmarkedLesson() throws {
+        // Arrange: unmarked, then marked again and rated in another window
+        let journal = try Journal.inMemory()
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        try journal.rateLesson(
+            on: Self.tuesdayNoon, for: sam, feeling: .tooEasy, note: "Intro riff",
+            calendar: Self.calendar)
+        let unmarked = try #require(
+            try journal.unmarkLesson(on: Self.tuesdayNoon, for: sam, calendar: Self.calendar))
+        try journal.rateLesson(
+            on: Self.tuesdayNoon, for: sam, feeling: .aboutRight, note: "Chorus at 80 BPM",
+            calendar: Self.calendar)
+
+        // Act
+        let isPutBack = try journal.putBack(unmarked, for: sam)
+
+        // Assert
+        #expect(!isPutBack)
+        let lesson = try journal.lesson(on: Self.tuesdayNoon, for: sam, calendar: Self.calendar)
+        #expect(lesson?.feeling == .aboutRight)
+        #expect(lesson?.note == "Chorus at 80 BPM")
+    }
+
+    @Test func markingALessonDayAgainKeepsItsRatingAndNote() throws {
+        // Arrange
+        let journal = try Journal.inMemory()
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        try journal.rateLesson(
+            on: Self.tuesdayNoon, for: sam, feeling: .tooEasy, note: "Intro riff",
+            calendar: Self.calendar)
+
+        // Act
+        let isMarkedNow = try journal.markLesson(
+            on: Self.tuesdayNoon, for: sam, calendar: Self.calendar)
+
+        // Assert
+        #expect(!isMarkedNow)
+        let lesson = try journal.lesson(on: Self.tuesdayNoon, for: sam, calendar: Self.calendar)
+        #expect(lesson?.feeling == .tooEasy)
+        #expect(lesson?.note == "Intro riff")
+    }
+
+    @Test func aDayMarkedNowSaysSo() throws {
+        // Arrange
+        let journal = try Journal.inMemory()
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+
+        // Act
+        let isMarkedNow = try journal.markLesson(
+            on: Self.tuesdayNoon, for: sam, calendar: Self.calendar)
+
+        // Assert
+        #expect(isMarkedNow)
+        #expect(try journal.lesson(on: Self.tuesdayNoon, for: sam, calendar: Self.calendar) != nil)
+    }
+
     @Test func lessonsComeOldestFirstWithHowEachFelt() throws {
         // Arrange: Thursday's rated, then Tuesday's marked
         let journal = try Journal.inMemory()

@@ -4057,9 +4057,13 @@ suggestion the user takes is recorded.
   keeps Space and Return. A day closed shows the note's first line with
   words ("Lesson notes: Chorus at 80 BPM"). Unmarking a lesson day
   removes the lesson, its rating and note with it (the journal keeps no
-  lesson for a day that isn't one), and *Edit › Undo Unmark Lesson
-  Day* brings all three back, on Today too, while the page shows. The
-  note stays in the
+  lesson for a day that isn't one). *Edit › Undo Unmark Lesson Day*
+  brings all three back, and Redo unmarks it again; *Undo Mark Lesson
+  Day* unmarks a day marked, a rating and note given since going with
+  it, and Redo puts them back. A step whose day changed since, in
+  another window, plays the alert sound and leaves it as it is. On
+  Today too, while the page shows; VoiceOver hears each change
+  ("December 12 marked as a lesson day"). The note stays in the
   journal: a report carries none yet (a report file change, for a
   later release). A day without practice is listed too when it is a lesson
   day, has a Daily Quiz, or was opened from the calendar. Where the
