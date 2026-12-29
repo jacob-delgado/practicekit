@@ -144,27 +144,36 @@ extension ModeGuide {
     }
 
     /// The circle's rule worked on `shown`'s home, each mode's sharps or
-    /// flats down the row, the kind named where it changes: "On G, darker
-    /// step by step: G Lydian has 2 sharps, G Ionian 1, G Mixolydian
-    /// none, G Dorian 1 flat, …".
+    /// flats down the row, each count with its kind: "On G, darker step by
+    /// step: G Lydian has 2 sharps, G Ionian 1 sharp, G Mixolydian none, G
+    /// Dorian 1 flat, …". Where home is written anew, the count the rule
+    /// gives beside it: "C♯ Dorian 5 sharps (as D♭ Dorian, 7 flats)".
     public static func signaturesAlongTheRow(from shown: ModalScale) -> String {
-        var lastKind: String?
-        let counts = ladder(from: shown).map { scale in
-            let marks = scale.parent.signature
-            guard let first = marks.first else {
-                lastKind = nil
-                return (scale.name, "none")
-            }
-            let kind = first.contains("♭") ? "flat" : "sharp"
-            let named = kind == lastKind ? "" : " \(kind)\(marks.count == 1 ? "" : "s")"
-            lastKind = kind
-            return (scale.name, "\(marks.count)\(named)")
+        let rungs = ladder(from: shown)
+        let counts = rungs.indices.map { index in
+            let scale = rungs[index]
+            let count = counted(scale.parent)
+            guard index > 0, scale.notes[0] != rungs[index - 1].notes[0],
+                let written = scale.parent.enharmonic
+            else { return (scale.name, count) }
+            return (
+                scale.name, "\(count) (as \(written.mode(scale.mode).name), \(counted(written)))"
+            )
         }
         guard let (firstName, firstCount) = counts.first, let (lastName, lastCount) = counts.last
         else { return "" }
         let middle = counts.dropFirst().dropLast().map { "\($0.0) \($0.1)" }
         let listed = (["\(firstName) has \(firstCount)"] + middle).joined(separator: ", ")
         return "On \(shown.notes[0]), darker step by step: \(listed) and \(lastName) \(lastCount)."
+    }
+
+    /// A key's sharps or flats, counted with their kind: "1 sharp", "4
+    /// flats", "none".
+    private static func counted(_ key: Key) -> String {
+        let marks = key.signature
+        guard let first = marks.first else { return "none" }
+        let kind = first.contains("♭") ? "flat" : "sharp"
+        return "\(marks.count) \(kind)\(marks.count == 1 ? "" : "s")"
     }
 
     /// Modes in ladder order, as a span where three or more are side by
