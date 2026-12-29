@@ -60,11 +60,12 @@ struct MixRendererLoudMomentsTests {
     /// doesn't hold the song down: it is matched as it would be without
     /// them, and the limiter takes the clicks.
     @Test func aCountInLouderThanTheSongDoesNotHoldItDown() throws {
-        // Arrange: a minute of drums whose hits stand about 20 dB over
-        // their loudness, with and without four clicks 6 dB louder first
+        // Arrange: 45 s of drums whose hits stand about 20 dB over their
+        // loudness, long enough that four moments are set aside, with
+        // and without four clicks 6 dB louder first
         let clicks = Dictionary(uniqueKeysWithValues: (0..<4).map { ($0, Float(2)) })
-        let counted = Self.drums(seconds: 60, hit: 1, louder: clicks)
-        let plain = Self.drums(seconds: 60, hit: 1)
+        let counted = Self.drums(seconds: 45, hit: 1, louder: clicks)
+        let plain = Self.drums(seconds: 45, hit: 1)
         let hits = try #require(TruePeak(of: plain))
 
         // Act
@@ -81,11 +82,11 @@ struct MixRendererLoudMomentsTests {
     /// of its 100 ms stretches: it is matched as the mix is, never from a
     /// different hit because it runs longer.
     @Test func aMixAndItsSlowerCopyAreMatchedAlike() throws {
-        // Arrange: 80 s of drums whose hits stand about 20 dB over their
+        // Arrange: 30 s of drums whose hits stand about 20 dB over their
         // loudness, two of them hotter, and the same hits at 75% speed
         let hotter: [Int: Float] = [10: 1.26, 20: 1.12]
-        let mix = Self.drums(seconds: 80, hit: 1, louder: hotter)
-        let slower = Self.drums(seconds: 80 / 0.75, hit: 1, spacing: 0.5 / 0.75, louder: hotter)
+        let mix = Self.drums(seconds: 30, hit: 1, louder: hotter)
+        let slower = Self.drums(seconds: 30 / 0.75, hit: 1, spacing: 0.5 / 0.75, louder: hotter)
         let hits = try #require(TruePeak(of: Self.drums(seconds: 1, hit: 1)))
 
         // Act
@@ -99,16 +100,16 @@ struct MixRendererLoudMomentsTests {
     }
 
     /// The loudest 1% of a mix's 100 ms stretches are set aside: in a
-    /// 100 s mix, ten. Eight hits 6 dB over the rest are set aside, and
-    /// the mix is matched in full; twelve are the mix's own loud moments,
-    /// and hold it down.
-    @Test(arguments: [(8, -0.01...0.01), (12, 1.0...6.0)])
+    /// 30 s mix, three. Two hits 6 dB over the rest are set aside, and
+    /// the mix is matched in full; four are the mix's own loud moments,
+    /// and hold it down: the share is over 0.67% and under 1.33%.
+    @Test(arguments: [(2, -0.01...0.01), (4, 1.0...6.0)])
     func aMixsLoudestOnePercentIsSetAside(louderHits: Int, short: ClosedRange<Double>) throws {
-        // Arrange: 100 s of drums matched in full alone, and every 15th
+        // Arrange: 30 s of drums matched in full alone, and every 15th
         // hit, as many as `louderHits`, 6 dB louder
         let louder = Dictionary(
             uniqueKeysWithValues: (0..<louderHits).map { (10 + 15 * $0, Float(1)) })
-        let drums = Self.drums(seconds: 100, hit: 0.5, louder: louder)
+        let drums = Self.drums(seconds: 30, hit: 0.5, louder: louder)
         let measured = try #require(Loudness.integrated(of: drums))
 
         // Act
