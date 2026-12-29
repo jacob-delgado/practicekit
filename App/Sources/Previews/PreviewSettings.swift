@@ -59,3 +59,23 @@ extension PreferencesModel {
         return model
     }
 }
+
+extension PeopleModel {
+    /// `library`'s people, `others` added after its person, kept in the
+    /// previews' settings: its person practicing, or the one named
+    /// `practicing`.
+    static func preview(
+        _ library: PreviewLibrary, adding others: [String] = [], practicing: String? = nil
+    ) -> PeopleModel {
+        library.problems.attempt(.notSaved("the preview's people")) {
+            for name in others { _ = try library.journal.addPerson(named: name, role: .student) }
+        }
+        let people = PeopleModel(
+            journal: library.journal, removedTakes: PreviewLibrary.removedTakes,
+            problems: library.problems, defaults: .previews)
+        if let chosen = people.people.first(where: { $0.name == practicing }) {
+            people.choose(chosen)
+        }
+        return people
+    }
+}

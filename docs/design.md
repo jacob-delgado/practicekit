@@ -1095,8 +1095,13 @@ rig is theirs, while the section itself is the song's, everyone's.
 footswitch) with status; what each footswitch does (previous/next rig, rig A–D,
 tuner, *Clean* or *Miss*, named as the session's buttons are, play/pause),
 headed "What each pedal does", here and in the sheet Play's *Pedals…*
-opens, titled "Pedals" as every sheet is.
-How to assign one comes first, above the list, not under its fifteen rows:
+opens, titled "Pedals" as every sheet is. They are the person
+practicing's own: with someone else practicing here, the header says
+whose ("What each pedal does, for Sam"), and the first line how to
+change another's ("Everyone chooses what their pedals do. To change
+someone else's, choose them in File › Who's Practicing."), above the
+list, not in a footer under its fifteen rows.
+How to assign one comes first too, above the list:
 "Press Assign…, then the pedal. A page turner's key works too; Escape
 cancels." Each action's row says its pedal under its name ("CC 64,
 channel 1", or *Not assigned*), beside *Assign…* (*Cancel* while waiting)
