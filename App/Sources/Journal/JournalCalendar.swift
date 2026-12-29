@@ -166,19 +166,20 @@ struct JournalCalendar: View {
 }
 
 /// A calendar day: its number, a mark for a full or short practice day, and
-/// a mark for a lesson. Today's number is in a filled circle, as a
-/// calendar marks it; a lesson day has a full day's mark, as it counts as
-/// one; a day still to come, or before the person's history began, has no
-/// practice mark, where an empty ring read as a day missed. Clicking a day, today or before,
-/// opens it below, one without practice to mark it a lesson day;
-/// Control-clicking marks or unmarks a lesson day.
+/// a mark for a lesson. Today's number is bold in a ring; a lesson day has
+/// a full day's mark, as it counts as one; a day still to come, or before
+/// the person's history began, has no practice mark, where an empty ring
+/// read as a day missed. Clicking a day, today or before, opens it below,
+/// one without practice to mark it a lesson day; Control-clicking marks or
+/// unmarks a lesson day.
 private struct DayCell: View {
     let date: Date
     let day: JournalDay?
     let isLesson: Bool
     let quizTaken: Bool
     /// Whether the keyboard is on it, with the days having the keyboard:
-    /// drawn as chosen.
+    /// drawn as the Mac draws a selection, in the accent the person
+    /// chose, gray in a window that isn't in front.
     let isKeyboardDay: Bool
     let open: () -> Void
     let toggleLesson: () -> Void
@@ -217,36 +218,36 @@ private struct DayCell: View {
                     // Hidden, not left out, so every row keeps its height.
                     Image(systemName: symbol)
                         .foregroundStyle(
-                            markStyle(
+                            DayMarkStyle(
                                 onTheCalendar.mark == .none
                                     ? AnyShapeStyle(.secondary) : AnyShapeStyle(.success))
                         )
                         .opacity(onTheCalendar.mark == .hidden ? 0 : 1)
                     if isLesson {
                         Image(systemName: "graduationcap.fill")
-                            .foregroundStyle(markStyle(AnyShapeStyle(.purple)))
+                            .foregroundStyle(DayMarkStyle(AnyShapeStyle(.purple)))
                     }
                     if quizTaken {
+                        // Blue, not the accent: the person picks the
+                        // accent, and a yellow one all but vanishes here.
                         Image(systemName: "checklist")
-                            .foregroundStyle(markStyle(AnyShapeStyle(.tint)))
+                            .foregroundStyle(DayMarkStyle(AnyShapeStyle(.blue)))
                     }
                 }
                 .font(.caption2)
                 .frame(height: Self.marksHeight)
             }
-            .foregroundStyle(isKeyboardDay ? AnyShapeStyle(.white) : AnyShapeStyle(.primary))
             .frame(maxWidth: .infinity, minHeight: 36)
-            .background {
-                if isKeyboardDay {
-                    RoundedRectangle(cornerRadius: 6).fill(Color.accentColor)
-                }
-            }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         // One stop for the whole calendar, not one a day, with Keyboard
         // navigation on: the arrows move between the days.
         .focusable(false)
+        // Behind the button, not in its label: there the selection takes
+        // the button's focus, never had, and is drawn gray as in a
+        // window not in front; here it takes the days'.
+        .background(selection, in: .rect(cornerRadius: 6))
         .accessibilityAddTraits(isKeyboardDay ? .isSelected : [])
         .accessibilityLabel(
             "\(isToday ? "Today, " : "")\(date.formatted(.dateTime.month(.wide).day())): \(onTheCalendar.meaning)\(quizTaken ? ", daily quiz" : "")"
@@ -266,14 +267,22 @@ private struct DayCell: View {
     @ViewBuilder private var number: some View {
         let text = Text(date.formatted(.dateTime.day()))
         if isToday {
-            // White on the keyboard's accent, so today stays marked there.
+            // Ringed in the label color, not filled with the accent: the
+            // person picks the accent, and white on a yellow one reads
+            // 1.5:1. On the keyboard's day the ring turns with the text.
             text.fontWeight(.bold)
-                .foregroundStyle(isKeyboardDay ? Color.accentColor : .white)
                 .frame(minWidth: 22, minHeight: 22)
-                .background(Circle().fill(isKeyboardDay ? Color.white : .accentColor))
+                .overlay(Circle().strokeBorder(.primary, lineWidth: 1.5))
         } else {
             text.frame(minHeight: 22)
         }
+    }
+
+    /// The keyboard's day's highlight: the Mac's selection, whose text
+    /// and marks the system turns to read on it, whatever the accent and
+    /// whether or not the window is in front; nothing on another day.
+    private var selection: AnyShapeStyle {
+        isKeyboardDay ? AnyShapeStyle(.selection) : AnyShapeStyle(.clear)
     }
 
     private var isToday: Bool { onTheCalendar.when == .today }
@@ -291,18 +300,28 @@ private struct DayCell: View {
 
     private var isToCome: Bool { onTheCalendar.when == .toCome }
 
-    /// A mark's `style`, or white on the keyboard's day, where the accent
-    /// behind it would hide a colored mark.
-    private func markStyle(_ style: AnyShapeStyle) -> AnyShapeStyle {
-        isKeyboardDay ? AnyShapeStyle(.white) : style
-    }
-
     private var symbol: String {
         switch onTheCalendar.mark {
         case .full: "circle.fill"
         case .short: "circle.lefthalf.filled"
         case .none, .hidden: "circle"
         }
+    }
+}
+
+/// A day mark's color, or the label color on a selection the system draws
+/// emphasized, where a colored mark would sink into the accent: one color
+/// there, as a selected row's symbols are, each mark told apart by its
+/// shape.
+private struct DayMarkStyle: ShapeStyle {
+    let color: AnyShapeStyle
+
+    init(_ color: AnyShapeStyle) {
+        self.color = color
+    }
+
+    func resolve(in environment: EnvironmentValues) -> AnyShapeStyle {
+        environment.backgroundProminence == .increased ? AnyShapeStyle(.primary) : color
     }
 }
 
@@ -314,22 +333,38 @@ private struct DayCell: View {
     }
 
     #Preview("Days, the keyboard on each") {
-        let calendar = Calendar.current
-        let today = calendar.startOfDay(for: .now)
-        let days = [-3, -1, 0, 2].compactMap { calendar.date(byAdding: .day, value: $0, to: today) }
-        return Grid(horizontalSpacing: 4, verticalSpacing: 4) {
-            ForEach([false, true], id: \.self) { isKeyboardDay in
-                GridRow {
-                    ForEach(Array(days.enumerated()), id: \.offset) { index, date in
-                        DayCell(
-                            date: date, day: nil, isLesson: index == 0, historyBegan: nil,
-                            quizTaken: index == 1, isKeyboardDay: isKeyboardDay, open: {},
-                            toggleLesson: {})
-                    }
-                }
-            }
+        VStack(alignment: .leading, spacing: 4) {
+            DayCellsPreview(isKeyboardDay: false)
+            // Focusable, as the days are, so the keyboard's day is drawn
+            // as they draw it with the keyboard: the window's first
+            // focus.
+            DayCellsPreview(isKeyboardDay: true).focusable(interactions: .edit)
+            // As the window draws it once another is in front.
+            DayCellsPreview(isKeyboardDay: true)
         }
         .padding()
         .frame(width: 360)
+    }
+
+    /// Four days, as the calendar draws them: a lesson day, one with a
+    /// quiz, today, and a day to come, each the keyboard's or not.
+    private struct DayCellsPreview: View {
+        let isKeyboardDay: Bool
+
+        var body: some View {
+            let calendar = Calendar.current
+            let today = calendar.startOfDay(for: .now)
+            let days = [-3, -1, 0, 2].compactMap {
+                calendar.date(byAdding: .day, value: $0, to: today)
+            }
+            HStack(spacing: 4) {
+                ForEach(Array(days.enumerated()), id: \.offset) { index, date in
+                    DayCell(
+                        date: date, day: nil, isLesson: index == 0, historyBegan: nil,
+                        quizTaken: index == 1, isKeyboardDay: isKeyboardDay, open: {},
+                        toggleLesson: {})
+                }
+            }
+        }
     }
 #endif
