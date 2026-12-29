@@ -99,6 +99,44 @@ struct SavedRigTests {
         }
     }
 
+    /// The clean rig with every setting changed, each knob to a value
+    /// none of the others holds.
+    private static var everythingChanged: Rig {
+        var rig = Rig.starters[0]
+        rig.name = "Everything changed"
+        rig.gate.isOn.toggle()
+        rig.drive.isOn.toggle()
+        rig.echo.isOn.toggle()
+        rig.room.isOn.toggle()
+        rig.gate.threshold = 0.25
+        (rig.drive.drive, rig.drive.tone, rig.drive.level) = (0.5, 0.75, 1.25)
+        (rig.amp.gain, rig.amp.bass, rig.amp.middle, rig.amp.treble) = (1.5, 1.75, 2.25, 2.5)
+        rig.cabinet = rig.cabinet == .direct ? .closed4x12 : .direct
+        (rig.echo.time, rig.echo.feedback, rig.echo.mix) = (2.75, 3.25, 3.5)
+        (rig.room.size, rig.room.mix) = (3.75, 4.25)
+        rig.guitarVolume = 4.5
+        return rig
+    }
+
+    /// Each setting is kept in a column of its own and read back from it.
+    @Test(arguments: Rig.Setting.allCases)
+    func eachSettingIsKeptAndReadBackAsItsOwn(_ setting: Rig.Setting) throws {
+        // Arrange
+        let journal = try Journal.inMemory()
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let clean = Rig.starters[0]
+        let changed = clean.taking([setting], from: Self.everythingChanged)
+        try #require(changed.settings(differingFrom: clean) == [setting])
+        var edit = RigEdit(of: clean)
+        edit.record(changed)
+
+        // Act
+        try journal.updateRig(in: .rigA, of: sam, with: edit)
+
+        // Assert
+        #expect(try journal.rigs(of: sam)[0] == changed)
+    }
+
     @Test func someoneMissingARigBreaksTheRuleOfAllFour() throws {
         // Arrange: Sam's rigs kept, and one deleted from another context,
         // which no journal write would do
