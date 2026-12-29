@@ -32,89 +32,6 @@ public struct ImportQueue: Equatable, Sendable {
         }
     }
 
-    /// What has happened to one song.
-    public enum Status: Equatable, Sendable {
-        /// In line behind the songs before it.
-        case waiting
-        /// Importing now, this far.
-        case importing(Progress)
-        /// Importing still, this far, after Stop was pressed: its work
-        /// stops at its next stage.
-        case stopping(Progress)
-        /// In the library, as `song`: the file's name, or a number after it
-        /// beside another song of the name; with what analysis found.
-        case imported(as: String, found: ImportFindings?)
-        /// In the library, as `song`, its new tracks in, but `unsaved` not
-        /// saved with them: said apart, as the song has changed.
-        case partlyImported(as: String, without: SongImporter.Unsaved, found: ImportFindings?)
-        /// Left alone because the library already has it, as `song`.
-        case alreadyInLibrary(as: String)
-        /// Stopped by the person before it finished.
-        case stopped
-        /// Could not be imported, for this reason.
-        case failed(ImportFailure)
-
-        /// Whether its import is over, one way or another.
-        public var isSettled: Bool {
-            switch self {
-            case .waiting, .importing, .stopping: false
-            case .imported, .partlyImported, .alreadyInLibrary, .stopped, .failed: true
-            }
-        }
-
-        /// Whether the person is finished with it: in the library, or
-        /// failed for good, or in it without what its command can't save.
-        /// A song stopped, or failed or partly imported where importing it
-        /// again may help, isn't: it waits for Import Again.
-        public var isFinished: Bool {
-            switch self {
-            case .imported, .alreadyInLibrary: true
-            case .failed(let failure): !failure.canTryAgain
-            case .partlyImported(_, let unsaved, _): !unsaved.canTryAgain
-            case .waiting, .importing, .stopping, .stopped: false
-            }
-        }
-
-        /// How far it has come, while it imports.
-        public var progress: Progress? {
-            switch self {
-            case .importing(let progress), .stopping(let progress): progress
-            case .waiting, .imported, .partlyImported, .alreadyInLibrary, .stopped, .failed: nil
-            }
-        }
-
-        /// Whether importing it again can help: a song in the library can
-        /// be repaired, a stopped one finished, a song separated again
-        /// given its artwork, and some failures may not happen twice. A
-        /// song just imported would only be made again the same.
-        public var canImportAgain: Bool {
-            switch self {
-            case .alreadyInLibrary, .stopped: true
-            case .partlyImported(_, let unsaved, _): unsaved.canTryAgain
-            case .failed(let failure): failure.canTryAgain
-            case .waiting, .importing, .stopping, .imported: false
-            }
-        }
-
-        /// Whether Stop can stop it: while it imports, before it is saved.
-        /// Saving takes seconds and isn't stopped partway, so a library
-        /// never keeps half a song.
-        public var canStop: Bool {
-            guard case .importing(let progress) = self else { return false }
-            if case .saving = progress.stage { return false }
-            return true
-        }
-
-        /// Whether it was imported here, not found in the library: its
-        /// tracks in, all else saved or not.
-        public var isImported: Bool {
-            switch self {
-            case .imported, .partlyImported: true
-            case .waiting, .importing, .stopping, .alreadyInLibrary, .stopped, .failed: false
-            }
-        }
-    }
-
     /// The command that imports a song again, named for what it does.
     public enum Again: Equatable, Sendable {
         /// Imports the file, for a song the library doesn't have.
@@ -417,6 +334,91 @@ public struct ImportQueue: Equatable, Sendable {
             change(&progress)
             items[index].status = .stopping(progress)
         case .waiting, .imported, .partlyImported, .alreadyInLibrary, .stopped, .failed: return
+        }
+    }
+}
+
+extension ImportQueue {
+    /// What has happened to one song.
+    public enum Status: Equatable, Sendable {
+        /// In line behind the songs before it.
+        case waiting
+        /// Importing now, this far.
+        case importing(Progress)
+        /// Importing still, this far, after Stop was pressed: its work
+        /// stops at its next stage.
+        case stopping(Progress)
+        /// In the library, as `song`: the file's name, or a number after it
+        /// beside another song of the name; with what analysis found.
+        case imported(as: String, found: ImportFindings?)
+        /// In the library, as `song`, its new tracks in, but `unsaved` not
+        /// saved with them: said apart, as the song has changed.
+        case partlyImported(as: String, without: SongImporter.Unsaved, found: ImportFindings?)
+        /// Left alone because the library already has it, as `song`.
+        case alreadyInLibrary(as: String)
+        /// Stopped by the person before it finished.
+        case stopped
+        /// Could not be imported, for this reason.
+        case failed(ImportFailure)
+
+        /// Whether its import is over, one way or another.
+        public var isSettled: Bool {
+            switch self {
+            case .waiting, .importing, .stopping: false
+            case .imported, .partlyImported, .alreadyInLibrary, .stopped, .failed: true
+            }
+        }
+
+        /// Whether the person is finished with it: in the library, or
+        /// failed for good, or in it without what its command can't save.
+        /// A song stopped, or failed or partly imported where importing it
+        /// again may help, isn't: it waits for Import Again.
+        public var isFinished: Bool {
+            switch self {
+            case .imported, .alreadyInLibrary: true
+            case .failed(let failure): !failure.canTryAgain
+            case .partlyImported(_, let unsaved, _): !unsaved.canTryAgain
+            case .waiting, .importing, .stopping, .stopped: false
+            }
+        }
+
+        /// How far it has come, while it imports.
+        public var progress: Progress? {
+            switch self {
+            case .importing(let progress), .stopping(let progress): progress
+            case .waiting, .imported, .partlyImported, .alreadyInLibrary, .stopped, .failed: nil
+            }
+        }
+
+        /// Whether importing it again can help: a song in the library can
+        /// be repaired, a stopped one finished, a song separated again
+        /// given its artwork, and some failures may not happen twice. A
+        /// song just imported would only be made again the same.
+        public var canImportAgain: Bool {
+            switch self {
+            case .alreadyInLibrary, .stopped: true
+            case .partlyImported(_, let unsaved, _): unsaved.canTryAgain
+            case .failed(let failure): failure.canTryAgain
+            case .waiting, .importing, .stopping, .imported: false
+            }
+        }
+
+        /// Whether Stop can stop it: while it imports, before it is saved.
+        /// Saving takes seconds and isn't stopped partway, so a library
+        /// never keeps half a song.
+        public var canStop: Bool {
+            guard case .importing(let progress) = self else { return false }
+            if case .saving = progress.stage { return false }
+            return true
+        }
+
+        /// Whether it was imported here, not found in the library: its
+        /// tracks in, all else saved or not.
+        public var isImported: Bool {
+            switch self {
+            case .imported, .partlyImported: true
+            case .waiting, .importing, .stopping, .alreadyInLibrary, .stopped, .failed: false
+            }
         }
     }
 }
