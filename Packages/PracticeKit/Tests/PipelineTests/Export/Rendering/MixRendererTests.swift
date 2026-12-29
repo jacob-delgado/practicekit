@@ -48,6 +48,15 @@ struct MixRendererTests {
         return AudioSamples(channels: [wave, wave], sampleRate: rate)
     }
 
+    /// The gain, in decibels, `mix` gave `drums` (``drums(hit:)``), read
+    /// off the tone before the first hit, which the limiter's look-ahead
+    /// doesn't reach.
+    private static func matchingGain(of drums: AudioSamples, in mix: AudioSamples) -> Double {
+        let beforeHits = Int(rate * 0.4)
+        let before = peak(Array(drums.channels[0][..<beforeHits]))
+        return 20 * log10(Double(peak(Array(mix.channels[0][..<beforeHits])) / before))
+    }
+
     /// `audio` `decibels` louder.
     private static func gained(_ audio: AudioSamples, by decibels: Double) -> AudioSamples {
         let factor = Float(pow(10, decibels / 20))
@@ -90,6 +99,51 @@ struct MixRendererTests {
         let peak = try #require(TruePeak(of: mix))
         #expect(peak <= TruePeak(ceiling))
         #expect(peak.value > ceiling - 0.1)
+    }
+
+    /// Matching a dynamic mix to -16 LUFS, as drums only from a lightly
+    /// compressed record, pushes its peaks at most 3 dB past the ceiling,
+    /// for the limiter to take off: the mix is left a little quieter,
+    /// rather than its hits flattened.
+    @Test func matchingPushesADynamicMixAtMostThreeDecibelsPastTheCeiling() throws {
+        // Arrange: drums whose hits stand about 20 dB over their loudness
+        var stems = Self.stems()
+        let drums = Self.drums(hit: 1)
+        stems[.drums] = drums
+        let hits = try #require(TruePeak(of: drums))
+
+        // Act
+        let mix = try MixRenderer.render(
+            stems, storedGain: Decibels(0), variant: try Self.variant("drums only"),
+            tuningOffset: nil, loudness: Loudness(-16))
+
+        // Assert: matching raised the hits 3 dB past -1 dBTP, as read off
+        // the tone before the first, and the limiter took those 3 dB off
+        let raised = hits.value + Self.matchingGain(of: drums, in: mix)
+        let limited = try #require(TruePeak(of: mix))
+        #expect(limited <= TruePeak(-1))
+        #expect(limited.value > -1.1)
+        #expect(raised - limited.value < 3.04)
+        #expect(raised > 1.9)
+    }
+
+    /// A mix whose peaks matching pushes less than 3 dB past the ceiling
+    /// is matched in full.
+    @Test func aMixWithinThreeDecibelsOfTheCeilingIsMatchedInFull() throws {
+        // Arrange: drums whose hits stand about 16 dB over their loudness
+        var stems = Self.stems()
+        let drums = Self.drums(hit: 0.5)
+        stems[.drums] = drums
+        let measured = try #require(Loudness.integrated(of: drums))
+
+        // Act
+        let mix = try MixRenderer.render(
+            stems, storedGain: Decibels(0), variant: try Self.variant("drums only"),
+            tuningOffset: nil, loudness: Loudness(-16))
+
+        // Assert: the gain, read off the tone before the first hit,
+        // brings the drums to -16 LUFS
+        #expect(abs(measured.value + Self.matchingGain(of: drums, in: mix) + 16) < 0.01)
     }
 
     @Test func theSplitMixPutsTheGuitarLeftAndTheBandRight() throws {
