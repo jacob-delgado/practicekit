@@ -40,20 +40,18 @@ enum TestMovie {
             outputSettings: [
                 AVVideoCodecKey: AVVideoCodecType.h264, AVVideoWidthKey: 64, AVVideoHeightKey: 64,
             ])
-        let adaptor = AVAssetWriterInputPixelBufferAdaptor(
-            assetWriterInput: input, sourcePixelBufferAttributes: nil)
-        writer.add(input)
-        writer.startWriting()
+        let pictures = writer.inputPixelBufferReceiver(for: input, pixelBufferAttributes: nil)
+        try writer.start()
         writer.startSession(atSourceTime: .zero)
         for frame in 0..<10 {
             var buffer: CVPixelBuffer?
             CVPixelBufferCreate(nil, 64, 64, kCVPixelFormatType_32BGRA, nil, &buffer)
             guard let buffer else { throw Failure() }
-            while !input.isReadyForMoreMediaData { try await Task.sleep(for: .milliseconds(5)) }
-            adaptor.append(
-                buffer, withPresentationTime: CMTime(value: CMTimeValue(frame), timescale: 10))
+            try await pictures.append(
+                CVReadOnlyPixelBuffer(unsafeBuffer: buffer),
+                with: CMTime(value: CMTimeValue(frame), timescale: 10))
         }
-        input.markAsFinished()
+        pictures.finish()
         await writer.finishWriting()
         guard writer.status == .completed else { throw Failure() }
     }
