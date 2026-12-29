@@ -95,7 +95,7 @@ extension StartedAgainView {
         .frame(width: 520, height: 520)
     }
 
-    #Preview("After both") {
+    #Preview("After both, dark") {
         StartedAgainView(
             host: JournalHost(
                 previewing: .unavailable(.saveFailed(nil), triedAgain: false),
