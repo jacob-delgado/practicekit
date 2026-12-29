@@ -192,6 +192,32 @@ final class TunerUITests: UITestCase {
         XCTAssertEqual(onPlay.value as? Int, 1, "the input chosen on the Tuner")
     }
 
+    /// A tuner that hears nothing, on an interface with two inputs, says
+    /// which it listens on, so a guitar in the other points to the choice
+    /// under it.
+    @MainActor
+    func testATunerHearingNothingSaysWhichInputItListensOn() throws {
+        // Arrange: two inputs, nothing heard, the Tuner open
+        var library = FixtureLibrary(songs: ["Song A"])
+        library.inputHasTwo = true
+        library.tunerHears = .nothing
+        let app = library.launch()
+        XCTAssertTrue(app.windows.firstMatch.appears(within: 10))
+        app.typeKey("t", modifierFlags: [.command, .shift])
+        let tuner = app.windows["Tuner"]
+        XCTAssertTrue(
+            tuner.staticTexts["Play one string. Listening on Input 1."].appears(within: 10),
+            "says input 1, the one chosen")
+
+        // Act: input 2 chosen
+        tuner.radioButtons["Input 2"].click()
+
+        // Assert
+        XCTAssertTrue(
+            tuner.staticTexts["Play one string. Listening on Input 2."].appears(within: 5),
+            "says input 2")
+    }
+
     @MainActor
     func testASessionsTuneStepCanUseYourOwnTuner() throws {
         // Arrange

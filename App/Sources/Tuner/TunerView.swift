@@ -18,6 +18,10 @@ struct TunerView: View {
     /// Who's practicing, whose input and pitch of A these are; none in a
     /// preview of one person's, or while no journal is open.
     @Environment(PeopleModel.self) private var people: PeopleModel?
+    /// The sound input, which says whether there are inputs to choose.
+    @Environment(MacInput.self) private var macInput: MacInput?
+    /// The person's preferences, the input chosen among them.
+    @Environment(PreferencesModel.self) private var preferences: PreferencesModel?
 
     var body: some View {
         VStack(spacing: 20) {
@@ -102,7 +106,18 @@ struct TunerView: View {
         switch model.waitsOutItsReference {
         case .string(let string): return "Listening again when the tuner's \(string.note) ends"
         case .note: return "Listening again when the tuner's note ends"
-        case nil: return "Play one string"
+        case nil:
+            return listeningOn.map { "Play one string. Listening on \($0)." } ?? "Play one string"
+        }
+    }
+
+    /// The input it listens on, where there are inputs to choose: hearing
+    /// nothing, the guitar may be plugged into the other.
+    private var listeningOn: String? {
+        guard macInput?.reading.offersAChoice == true, let preferences else { return nil }
+        switch preferences.guitarInput {
+        case .single(let index): return "Input \(index + 1)"
+        case .stereoPair: return "Inputs 1 and 2"
         }
     }
 
