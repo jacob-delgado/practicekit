@@ -100,6 +100,9 @@ struct LibraryCommands: Commands {
                 openWindow(id: "review", value: $0)
             }
         }
+        // ⌘O, a Mac app's Open…: the app's only Open, Import Songs… being
+        // ⇧⌘O.
+        .keyboardShortcut("o", modifiers: .command)
     }
 
     /// The song the window shows: Add to Setlist, Song Status, Rename
