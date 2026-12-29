@@ -12,8 +12,9 @@ struct OneWayLink {
         /// retired, never deleted, but for a person removed.
         case history
         /// Someone's current choice about the parent, which they change
-        /// as they choose: a parent such a row names is retired, as for
-        /// history, and the choice kept for the parent to come back to.
+        /// as they choose: a section such a row names is retired, as for
+        /// history, and the choice kept for it to come back to; a sound
+        /// device, the Mac's, is deleted once no choice names it.
         case choice
     }
 

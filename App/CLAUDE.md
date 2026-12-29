@@ -302,7 +302,7 @@ setting is read and written there:
   `.defaultAppStorage` wouldn't reach them.
 - A model reads and writes it. One a preview builds with settings of
   its own takes them as `defaults`, defaulting to `AppSettings.store`
-  (`PeopleModel`, `TodayModel`, `LearnModel`).
+  (`PeopleModel`).
 - SwiftLint refuses the rest, in the app and the package:
   `UserDefaults.standard` or `UserDefaults()`, `.standard` handed in as
   defaults or a store (`settings_in_store`), an `@AppStorage` without

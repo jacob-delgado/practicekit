@@ -2,7 +2,7 @@ import Journal
 import Library
 
 /// A part of the app that outlives each journal and keeps what is the
-/// person practicing's in the one open (the pedals, the preferences):
+/// person practicing's in the one open (the pedals):
 /// bound to each journal as it opens, before it joins the journal's
 /// people, and let go as it closes or another replaces it, so nothing is
 /// written to a journal closed.

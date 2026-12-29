@@ -212,7 +212,7 @@ They go with the person.
 
 ### `PersonPreferences`
 
-How a person set the app up, theirs on any Mac they practice at: the
+How a person set the app up, theirs alone rather than the Mac's: the
 appearance (`appearanceValue`), the input that hears the guitar (below),
 the step's chime, breaks in a long plan, opening on the tuner, the
 song's volume, a loop's bar of clicks and rest, Play's looper and knobs,
@@ -876,7 +876,7 @@ changes.
 | `SongSetup.tabID` | which tab the person's part was chosen from; the song's `tabID` moves on when a new tab is adopted, and a part of the old one means nothing in the new |
 | `PracticeSession.dayValue`, `PlayTime.dayValue` | the day it counts for, in the time zone it began in. Grouping by today's time zone would move old practice after travel. |
 | `TakeRecord.speed`, `keyShiftSemitones` | how the song played as the take was recorded, the same names as the person's `SongSetup`; their setup moves on, and the take plays along only at these |
-| `TakeRecord.tuningCorrectionSemitones` | how far Match Your Tuner moved the song under the take. It is worked out from the song's measured tuning (measured anew by Import Again), the person's Match Your Tuner and this Mac's tuner A (a setting outside the journal); each can change later, and the recording doesn't |
+| `TakeRecord.tuningCorrectionSemitones` | how far Match Your Tuner moved the song under the take. It is worked out from the song's measured tuning (measured anew by Import Again), the person's Match Your Tuner and their pitch of A (`PersonPreferences.pitchOfAHertz`); each can change later, and the recording doesn't |
 
 ## Derived data: copies kept current
 

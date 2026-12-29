@@ -80,8 +80,6 @@ struct PracticeKitApp: App {
         .defaultWindowPlacement { _, context in
             WindowPlacement(size: Self.firstSize(1200, 800, on: context))
         }
-        // The tuner, in every window, tunes to the pitch of A set in
-        // Settings › Advanced as soon as it changes.
         // A tuner listening hears the input chosen in Settings at once.
         .onChange(of: preferences.guitarInput) { tuner.inputChannelChanged() }
         // Every window takes the appearance of whoever practices, at
