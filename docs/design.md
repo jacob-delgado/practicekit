@@ -346,14 +346,18 @@ Practice Mixes…* (⌘E), *Share Practice Report…*, *Send Reply…* (⌘↩) 
 or a song file that has artwork, for “Harbor Road”.", its button
 *Choose*. It offers every picture ImageIO reads, so one it can't is
 never offered to be refused, and song files, as *Import Songs…* takes
-them, whose artwork is used. The picture is kept upright and no larger
-than 1400 pixels on its long side, as JPEG, or PNG where it's partly
-clear: the export's rule for a converted cover (`CoverArt.cover`); a
-JPEG or PNG already upright and within the size is kept as it is. It
-isn't cropped: a cover is drawn filling its square, centered, as Music
-draws one. It is written in the song's turn, as an import writes a
-cover, and every window reads the library again, so the sidebar, the
-player and the pickers show it; VoiceOver hears "Artwork changed".
+them, whose artwork is used. The picture's middle square is kept,
+upright and no larger than 1400 pixels a side, as JPEG, or PNG where
+it's partly clear: a cover is drawn filling its square, centered, as
+Music draws one, and a player that fits rather than fills would
+otherwise letterbox it in every mix. A JPEG or PNG already square,
+upright and within the size is kept as it is, unless it says where,
+when or with what it was taken, which every mix would carry to whoever
+it is shared with; a picture of more than 120 million pixels is refused
+unread (`CoverArt.cover`). It is written in the song's turn, as an
+import writes a cover, and every window reads the library again, so the
+sidebar, the player and the pickers show it; VoiceOver hears "Artwork
+changed".
 
 *Edit › Undo Artwork Change* puts the old cover back, or none, and Redo
 the new; each shows the song. Undo is held while the window is open,
