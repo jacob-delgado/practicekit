@@ -78,6 +78,21 @@ struct KeyDetail: View {
                     "Hear "
                         + cadence.map { Spelling.spoken(chord: $0.chord, as: $0.name) }
                         .joined(separator: ", "))
+                if let loop = model.modal.fourChordLoop {
+                    Button(
+                        "Hear \(loop.map(\.name).joined(separator: ", "))",
+                        systemImage: "play.fill"
+                    ) {
+                        model.play(chords: loop)
+                    }
+                    .help(
+                        "\(loop.map(\.numeral).joined(separator: ", ")): the loop of four chords so many songs ride"
+                    )
+                    .accessibilityLabel(
+                        "Hear "
+                            + loop.map { Spelling.spoken(chord: $0.chord, as: $0.name) }
+                            .joined(separator: ", "))
+                }
                 Button("Show Its Modes") { model.showView(.modes) }
             }
             songList("Your songs that use \(shown.everydayName)’s notes", songs) {

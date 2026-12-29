@@ -356,13 +356,16 @@ extension LearnModel {
     var cadence: [ModeChord] { modal.cadence }
 
     /// The cadence played: away from home and back.
-    func playCadence() {
-        let chords = cadence.map(\.chord)
+    func playCadence() { play(chords: cadence) }
+
+    /// `chords` strummed one after another, as the chord row shows them.
+    func play(chords: [ModeChord]) {
         let pitchOfA = preferences.pitchOfA
+        let strum: @MainActor (Chord) -> Void = { [tone] chord in
+            tone.strum(Self.triad(chord), at: pitchOfA)
+        }
         sounds.play(
-            SoundSequence.Step.each(of: chords, apart: .milliseconds(800)) { [tone] chord in
-                tone.strum(Self.triad(chord), at: pitchOfA)
-            })
+            SoundSequence.Step.each(of: chords.map(\.chord), apart: .milliseconds(800), strum))
     }
 
     func playCard() {

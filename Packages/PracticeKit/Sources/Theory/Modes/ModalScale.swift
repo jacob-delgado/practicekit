@@ -262,6 +262,20 @@ public struct ModalScale: Hashable, Sendable {
         return [chords[0], chords[3], five, chords[0]]
     }
 
+    /// The loop of four chords so many songs ride, home first: a major's
+    /// I, V, vi, IV ("G", "D", "Em", "C"), a minor's the same four from
+    /// its home, i, ♭VI, ♭III, ♭VII. Nil for the other modes.
+    public var fourChordLoop: [ModeChord]? {
+        let degrees: [Int]
+        switch mode {
+        case .ionian: degrees = [0, 4, 5, 3]
+        case .aeolian: degrees = [0, 5, 2, 6]
+        case .lydian, .mixolydian, .dorian, .phrygian, .locrian: return nil
+        }
+        let chords = chords()
+        return degrees.map { chords[$0] }
+    }
+
     /// The major on this scale's home, home written as it is here.
     var homeMajor: ModalScale { ModalScale(home: home, mode: .ionian, writtenAs: notes[0]) }
 }
