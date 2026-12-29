@@ -29,12 +29,14 @@ struct StoreFolder {
 
     /// Opens the store, for a build whose journal is `current`: its
     /// version file read, a newer one refused before anything else of it
-    /// is touched; checked; opened read-only, and refused as newer if it
-    /// holds a value only a newer build writes; then opened to save; and its
-    /// version file written if it had none, or put right if it named
-    /// another shape of this version that SwiftData reads as it is. One of
-    /// an earlier version, or of this version and another shape SwiftData
-    /// can't read as it is, is set aside at `now`, and a new one made.
+    /// is touched; checked; opened read-only, and, kept last by a build
+    /// whose raw values differ, refused as newer if it holds a value only
+    /// a newer build writes; then opened to save; and its version file
+    /// written, before any row of this build's, if it had none, or named
+    /// another shape of this version that SwiftData reads as it is, or
+    /// another build's values. One of an earlier version, or of this
+    /// version and another shape SwiftData can't read as it is, is set
+    /// aside at `now`, and a new one made.
     func open(
         _ schema: Schema, as current: VersionFile, at now: Date
     ) throws(Journal.OpenFailure) -> ModelContainer {
@@ -55,10 +57,13 @@ struct StoreFolder {
             do {
                 readOnly = try openReadOnly(schema)
             } catch {
-                guard let found, found != current else { throw error }
+                guard let found, found.shape != current.shape else { throw error }
                 return try setAsideAsEarlier(schema, as: current, at: now)
             }
-            try refuseValuesOfANewerBuild(in: readOnly)
+            // Each build writes only raw values it has, and names its own
+            // here before it writes any, while `journal.lock` keeps every
+            // other copy out: under this build's, the rows hold none other.
+            if found?.values != current.values { try refuseValuesOfANewerBuild(in: readOnly) }
         }
         let container: ModelContainer
         do {

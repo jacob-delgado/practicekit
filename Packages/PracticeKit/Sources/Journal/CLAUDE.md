@@ -157,7 +157,14 @@ maps the rest.
   enum's raw value this build has no case for, refused as `newer` (only
   a newer build writes one, and Start Over would set aside a journal it
   reads; the quiz's topics and ranks, read unnamed, are let through;
-  `NewerValueTests`), and only then the open that saves. Of this
+  `NewerValueTests`), and only then the open that saves. The count runs
+  only when the version file names another build's raw values, or none
+  (`Shape/Journal+KnownValues.swift`): an open writes this build's
+  fingerprint of them there before it returns, so before any row of
+  its own, and while `journal.lock` keeps other copies out only this
+  build writes under it, and only values it has. So a usual launch
+  counts nothing, and the first after an update or a downgrade counts
+  once (half a second on the timed decade, cold). Of this
   version, the read-only open decides, not the fingerprint, which is SwiftData's
   description of the schema on this Mac: one it reads as it is opens,
   and its version file is put right. Each refusal is a
@@ -327,8 +334,10 @@ maps the rest.
   reads in a release build, each run on a fresh APFS clone of the seed:
   cold (a fresh context on a cold file, as the day's first launch), then
   warm (the same context), with the write after it; the least and the
-  median, and the load. The open is timed too, cold, and its check for
-  values of a newer build alone, as both run at every launch. A
+  median, and the load. The open is timed too, cold: the first after
+  another build kept the journal, which counts each stored enum's
+  column for values of a newer build, every other, which doesn't, and
+  the count alone. A
   screen's main-actor waits, its longest turn and the write after it,
   each aim at 50 ms or less for that person; the table flags each over
   it. A screen whose reads change changes there too, so the table stays

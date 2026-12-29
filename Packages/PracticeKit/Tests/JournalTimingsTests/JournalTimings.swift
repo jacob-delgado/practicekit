@@ -143,6 +143,12 @@ struct JournalTimings {
         let clones = seeded.deletingLastPathComponent().appending(path: "clones")
         try removeIfThere(clones)
         let work = clones.appending(path: UUID().uuidString)
+        try clone(seeded, into: work)
+        return work
+    }
+
+    /// Clones each file of `seeded` into `work`, a new folder.
+    private static func clone(_ seeded: URL, into work: URL) throws {
         try FileManager.default.createDirectory(at: work, withIntermediateDirectories: true)
         let names = try FileManager.default.contentsOfDirectory(
             atPath: seeded.path(percentEncoded: false))
@@ -153,7 +159,6 @@ struct JournalTimings {
                 throw CloneFailed(file: name, code: errno)
             }
         }
-        return work
     }
 
     /// A file of the seed that couldn't be cloned, with `errno`.
@@ -188,10 +193,14 @@ struct JournalTimings {
             writeAfter: writes.min() ?? 0)
     }
 
-    /// The journal's open, as at the day's first launch: the whole open,
-    /// and its check for values of a newer build alone, each cold.
+    /// The journal's open, as at the day's first launch, each cold: the
+    /// first after another build kept the journal, as after an update,
+    /// which counts each stored enum's column for values of a newer
+    /// build; every other, after this build's own, which counts none; and
+    /// the count alone.
     struct OpenRow {
-        let open: [Double]
+        let afterAnotherBuild: [Double]
+        let afterThisBuild: [Double]
         let check: [Double]
         let foundValuesOfANewerBuild: Bool
 
@@ -201,28 +210,63 @@ struct JournalTimings {
                     format: "%.1f least, %.1f median", values.min() ?? 0,
                     JournalTimings.median(values))
             }
-            return "The journal's open, cold: \(figures(open)); of it, the check for values of "
-                + "a newer build, which counts the rows of each stored enum's column: "
-                + "\(figures(check))."
+            return "The journal's open, cold: the first after another build kept it, as after "
+                + "an update, which counts the rows of each stored enum's column for values of "
+                + "a newer build: \(figures(afterAnotherBuild)); every other, after this "
+                + "build's own: \(figures(afterThisBuild)); the count alone: \(figures(check))."
         }
     }
 
     /// The open's figures over ``runs`` runs, each on a fresh clone of
-    /// `seeded`, the check's on a clone of its own.
+    /// `seeded` once this build has kept it, its version file naming
+    /// another build's values for the first after another build; the
+    /// count's on a clone of its own.
     private static func timeTheOpen(on seeded: URL) throws -> OpenRow {
-        var (opens, checks) = ([Double](), [Double]())
+        let kept = seeded.deletingLastPathComponent().appending(path: "kept by this build")
+        try removeIfThere(kept)
+        try clone(seeded, into: kept)
+        _ = try Journal(storage: .folder(kept))
+        #expect(try version(in: kept).hasSuffix("values \(Journal.knownValuesFingerprint)\n"))
+        var (afterAnotherBuild, afterThisBuild, checks) = ([Double](), [Double](), [Double]())
         var found = false
         for _ in 0..<runs {
-            let folder = try clone(seeded)
-            opens.append(
-                milliseconds(
-                    try ContinuousClock().measure { _ = try Journal(storage: .folder(folder)) }))
+            let updated = try clone(kept)
+            try nameAnotherBuildsValues(in: updated)
+            afterAnotherBuild.append(try timeOpening(updated))
+            afterThisBuild.append(try timeOpening(try clone(kept)))
             let checked = try Journal.timedNewerValuesCheck(
                 inStoreAt: try clone(seeded).appending(path: "journal.store"))
             checks.append(milliseconds(checked.took))
             found = found || checked.holdsThem
         }
-        return OpenRow(open: opens, check: checks, foundValuesOfANewerBuild: found)
+        // A copy of the seed, which the next run would remove first.
+        try removeIfThere(kept)
+        return OpenRow(
+            afterAnotherBuild: afterAnotherBuild, afterThisBuild: afterThisBuild, check: checks,
+            foundValuesOfANewerBuild: found)
+    }
+
+    /// How long the journal in `folder` took to open, in milliseconds.
+    private static func timeOpening(_ folder: URL) throws -> Double {
+        milliseconds(try ContinuousClock().measure { _ = try Journal(storage: .folder(folder)) })
+    }
+
+    /// The text of the version file in `folder`.
+    private static func version(in folder: URL) throws -> String {
+        try String(contentsOf: folder.appending(path: "journal.version"), encoding: .utf8)
+    }
+
+    /// Rewrites the version file in `folder` as another build of this
+    /// version and shape would leave it, naming the values it knows.
+    private static func nameAnotherBuildsValues(in folder: URL) throws {
+        let lines = try version(in: folder).split(separator: "\n").filter {
+            !$0.hasPrefix("values ")
+        }
+        let text =
+            (lines + ["values \(String(repeating: "f", count: 64))"])
+            .joined(separator: "\n") + "\n"
+        try text.write(
+            to: folder.appending(path: "journal.version"), atomically: true, encoding: .utf8)
     }
 
     nonisolated static func median(_ values: [Double]) -> Double {

@@ -7,6 +7,13 @@ import Testing
 /// opened to save, so a store the journal can't read is left as it was.
 @MainActor
 struct JournalOpeningTests {
+    /// The version file this build writes: its version, its shape, and the
+    /// raw values it knows.
+    private static var thisBuildsVersion: String {
+        "version \(Journal.schemaVersion)\nshape \(Journal.shape.fingerprint)\n"
+            + "values \(Journal.knownValuesFingerprint)\n"
+    }
+
     @Test func aNewJournalWritesItsVersionBesideItsStore() throws {
         // Arrange
         let folder = try TemporaryFolder()
@@ -15,10 +22,26 @@ struct JournalOpeningTests {
         _ = try Journal(storage: .folder(folder.journal))
 
         // Assert
-        #expect(
-            try folder.text(of: "journal.version")
-                == "version \(Journal.schemaVersion)\nshape \(Journal.shape.fingerprint)\n")
+        #expect(try folder.text(of: "journal.version") == Self.thisBuildsVersion)
         #expect(folder.exists("journal.store"))
+    }
+
+    /// The values a version file names, another build's or none, are this
+    /// build's once it has opened the journal, before it writes a row: a
+    /// value it keeps is never under another build's.
+    @Test(arguments: [TemporaryFolder.anotherBuildsValues, nil])
+    func aJournalAnotherBuildKeptLastNamesThisBuildsValuesOnceOpened(values: String?) throws {
+        // Arrange
+        let folder = try TemporaryFolder()
+        try folder.keepJournal(holding: "Sam")
+        try folder.writeVersion(knowing: values)
+
+        // Act
+        let journal = try Journal(storage: .folder(folder.journal))
+
+        // Assert
+        #expect(try folder.text(of: "journal.version") == Self.thisBuildsVersion)
+        #expect(try journal.people().map(\.name) == ["Sam"])
     }
 
     @Test func aJournalOpensAgainWithWhatItKept() throws {
@@ -101,12 +124,13 @@ struct JournalOpeningTests {
 
         // Assert
         #expect(people.map(\.name) == ["Sam"])
-        #expect(
-            try folder.text(of: "journal.version")
-                == "version \(Journal.schemaVersion)\nshape \(Journal.shape.fingerprint)\n")
+        #expect(try folder.text(of: "journal.version") == Self.thisBuildsVersion)
     }
 
-    @Test(arguments: ["", "garbage", "version one\nshape 0000\n", "version 1\n", "shape 0000\n"])
+    @Test(arguments: [
+        "", "garbage", "version one\nshape 0000\n", "version 1\n", "shape 0000\n",
+        "version 1\nshape 0000\nvalues \n", "version 1\nshape 0000\nshape 0000\n",
+    ])
     func aVersionFileItCantReadCouldNotOpen(written: String) throws {
         // Arrange
         let folder = try TemporaryFolder()
@@ -121,12 +145,16 @@ struct JournalOpeningTests {
         #expect(try folder.asides().isEmpty)
     }
 
-    @Test func aStoreOfAnotherShapeIsRefusedUnchangedThoughItsVersionFileMatches() throws {
+    /// Whatever values its version file names: they say what was kept,
+    /// not the store's shape.
+    @Test(arguments: [Journal.knownValuesFingerprint, TemporaryFolder.anotherBuildsValues, nil])
+    func aStoreOfAnotherShapeIsRefusedUnchangedThoughItsVersionFileMatches(
+        values: String?
+    ) throws {
         // Arrange: a store of another shape, its version file the journal's
         let folder = try TemporaryFolder()
         try OtherShape.writeStore(in: folder.journal)
-        let version = "version \(Journal.schemaVersion)\nshape \(Journal.shape.fingerprint)\n"
-        try Data(version.utf8).write(to: folder.file("journal.version"))
+        try folder.writeVersion(knowing: values)
 
         // Act & Assert: refused, and still the store it was, not migrated
         #expect(throws: Journal.OpenFailure.couldNotOpen) {

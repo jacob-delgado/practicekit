@@ -87,7 +87,7 @@ journal.lock        held while the app runs, so a second copy is told apart (`Jo
 Journal/
   journal.store     the journal (SwiftData; docs/data-model.md, *Files beside the store*)
   journal.store-wal SQLite's log, and -shm its index
-  journal.version   the journal's version and the fingerprint of its shape
+  journal.version   the journal's version, and fingerprints of its shape and its last build's values
 Journal (set aside <when>)/                   a journal Start Over set aside, never deleted
 Journal (earlier version, set aside <when>)/  one of an earlier shape, set aside as this build opened
 ```
