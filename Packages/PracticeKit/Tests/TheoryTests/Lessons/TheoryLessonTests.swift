@@ -172,4 +172,17 @@ struct TheoryLessonTests {
         #expect(hear.sound == .melody([40, 47, 40, 44]))
         #expect(intervals.text.contains("2 frets up on the next thinner string"))
     }
+
+    /// Lesson 1 said nothing sits between E and F, so the sharps' lesson
+    /// says where E♯ is played before the circle shows it.
+    @Test func theSharpsLessonSaysWhereESharpIsPlayed() throws {
+        // Act
+        let sharps = try #require(TheoryLesson.keys.first { $0.id == "keys.sharps" })
+
+        // Assert
+        #expect(
+            sharps.text.contains(
+                "F♯ major’s sixth sharp is E♯, played at F’s fret: a key writes each letter once, so F♯ major’s 7th is E♯, not F."
+            ))
+    }
 }

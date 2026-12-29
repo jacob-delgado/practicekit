@@ -32,12 +32,22 @@ extension Key {
         switch ring {
         case .major:
             return
-                "\(signatureName). Relative minor: \(scale(on: .relativeMinor).everydayName). Beside it on the circle: \(below.named(on: ring)), a fifth below, and \(above.named(on: ring)), a fifth above. Their chords, \(neighborChords[0]) and \(neighborChords[1]), are its IV and V."
+                "\(signatureAsPlayed). Relative minor: \(scale(on: .relativeMinor).everydayName). Beside it on the circle: \(below.named(on: ring)), a fifth below, and \(above.named(on: ring)), a fifth above. Their chords, \(neighborChords[0]) and \(neighborChords[1]), are its IV and V."
         case .relativeMinor:
             let chords = minorNeighborChords
             return
-                "\(signatureName). Relative major: \(name). Beside it on the circle: \(below.named(on: ring)), a fifth below, and \(above.named(on: ring)), a fifth above. Their chords, \(chords[0]) and \(chords[1]), are its iv and v. \(majorFive)"
+                "\(signatureAsPlayed). Relative major: \(name). Beside it on the circle: \(below.named(on: ring)), a fifth below, and \(above.named(on: ring)), a fifth above. Their chords, \(chords[0]) and \(chords[1]), are its iv and v. \(majorFive)"
         }
+    }
+
+    /// Its sharps or flats, each on a letter with no fret between saying
+    /// where it is played, as lesson 1 taught that nothing sits between E
+    /// and F: "6 sharps: F♯, C♯, G♯, D♯, A♯, E♯ (played as F)".
+    private var signatureAsPlayed: String {
+        guard let first = signature.first else { return signatureName }
+        let kind = first.contains("♭") ? "flat" : "sharp"
+        let marks = signature.map(ModeGuide.played).joined(separator: ", ")
+        return "\(signature.count) \(kind)\(signature.count == 1 ? "" : "s"): \(marks)"
     }
 
     /// The relative minor's V, as most songs in it play it: "Many songs in

@@ -26,7 +26,7 @@ extension TheoryLesson {
         TheoryLesson(
             id: "keys.sharps", chapter: .keys, title: "Each step clockwise adds a sharp",
             text:
-                "Count five letter names starting on C (C D E F G) to reach G: G major is C major with F raised to F♯. The new sharp is always the new key’s 7th note, a fret below its home note: F♯ in G, C♯ in D, G♯ in A, so each sharp is a fifth above the last. The circle shows each key’s count. Choose C, G, D and A on the circle: each key’s line names its sharps, the newest last. After F♯’s six sharps the circle carries on in flats: D♭ major has five flats, the same sounds on the same frets as C♯ major’s seven sharps.",
+                "Count five letter names starting on C (C D E F G) to reach G: G major is C major with F raised to F♯. The new sharp is always the new key’s 7th note, a fret below its home note: F♯ in G, C♯ in D, G♯ in A, so each sharp is a fifth above the last. F♯ major’s sixth sharp is E♯, played at F’s fret: a key writes each letter once, so F♯ major’s 7th is E♯, not F. The circle shows each key’s count. Choose C, G, D and A on the circle: each key’s line names its sharps, the newest last. After F♯’s six sharps the circle carries on in flats: D♭ major has five flats, the same sounds on the same frets as C♯ major’s seven sharps.",
             hear: nil),
         TheoryLesson(
             id: "keys.flats", chapter: .keys, title: "Flat keys go the other way",
