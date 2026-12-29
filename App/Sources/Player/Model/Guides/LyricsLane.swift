@@ -55,6 +55,9 @@ final class LyricsLane {
     }
 
     /// The song's lyrics, if it has any and they were read.
+    ///
+    /// SongPlace follows this from `kept`'s didSet: a new input needs one
+    /// too.
     var lyrics: SongLyrics? { kept.value.flatMap(\.self) }
 
     /// Reads the song's lyrics from the journal; whether it could.
