@@ -216,7 +216,7 @@ private struct QuestionList: View {
                         HStack(alignment: .firstTextBaseline) {
                             Image(
                                 systemName: question.outcome == .right
-                                    ? "checkmark.circle.fill" : "xmark.circle"
+                                    ? "checkmark.circle.fill" : "xmark.circle.fill"
                             )
                             .foregroundStyle(question.outcome == .right ? .success : .red)
                             .accessibilityHidden(true)
