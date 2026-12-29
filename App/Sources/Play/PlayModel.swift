@@ -51,8 +51,7 @@ final class PlayModel {
     @ObservationIgnored private let player = RigPlayer()
     /// The rig changes waiting their half second, as theirs who made
     /// them.
-    @ObservationIgnored private var waiting: WaitingRigEdits?
-    @ObservationIgnored private var pendingSave: Task<Void, Never>?
+    @ObservationIgnored private let waiting: WaitingRigEdits
     @ObservationIgnored private let journal: Journal
     @ObservationIgnored private let problems: LibraryProblems
     @ObservationIgnored private var person: Person?
@@ -78,6 +77,10 @@ final class PlayModel {
     ) {
         self.journal = journal
         self.problems = problems
+        waiting = WaitingRigEdits(journal: journal) { slot, person, write in
+            problems.owned(by: LibraryProblems.Owner(person)).attempt(
+                .notSaved("your rig \(slot.name)", of: RigOf(person: person.id, slot: slot)), write)
+        }
         self.offline = offline
         self.guitarInput = guitarInput
         self.state = state
@@ -91,7 +94,9 @@ final class PlayModel {
             let kept = rigs[slot]
             rigs[slot] = newValue
             player.rig = newValue
-            keep(newValue, changedFrom: kept, in: slot)
+            if let person, let rigSlot = RigSlot(rawValue: slot) {
+                waiting.record(newValue, changedFrom: kept, in: rigSlot, of: person)
+            }
         }
     }
 
@@ -316,46 +321,11 @@ final class PlayModel {
         if isPlaying { toggle() }
     }
 
-    /// Keeps `changed`, the rig in `slot` changed from `kept`, for the
-    /// person practicing, half a second after the last change, so turning
-    /// a knob writes once.
-    private func keep(_ changed: Rig, changedFrom kept: Rig, in slot: Int) {
-        guard let person, let rigSlot = RigSlot(rawValue: slot) else { return }
-        var edits = waiting?.edits ?? [:]
-        edits[rigSlot, default: RigEdit(of: kept)].record(changed)
-        waiting = WaitingRigEdits(person: person, edits: edits)
-        pendingSave?.cancel()
-        pendingSave = Task { [weak self] in
-            try? await Task.sleep(for: .milliseconds(500))
-            guard !Task.isCancelled else { return }
-            self?.saveRigsNow()
-        }
-    }
-
     /// Saves the rig changes still waiting their half second, now, as
-    /// theirs who made them: someone else is about to practice, or the
-    /// app quits. Each rig writes only the settings changed in it, so a
-    /// change another window saved meanwhile stays.
+    /// theirs who made them: someone else is about to practice, the
+    /// window goes, or the app quits.
     func saveRigsNow() {
-        pendingSave?.cancel()
-        pendingSave = nil
-        guard let waiting else { return }
-        self.waiting = nil
-        let journal = journal
-        let theirs = problems.owned(by: LibraryProblems.Owner(waiting.person))
-        let person = waiting.person
-        for (slot, edit) in waiting.edits.sorted(by: { $0.key.rawValue < $1.key.rawValue }) {
-            let rig = RigOf(person: person.id, slot: slot)
-            theirs.attempt(.notSaved("your rig \(slot.name)", of: rig)) {
-                try journal.updateRig(in: slot, of: person, with: edit)
-            }
-        }
-    }
-
-    /// Rig changes made for `person`, waiting to be saved, by slot.
-    private struct WaitingRigEdits {
-        let person: Person
-        let edits: [RigSlot: RigEdit]
+        waiting.saveNow()
     }
 
     /// One of a person's rigs, as a failed save names it, so a later save
