@@ -28,8 +28,9 @@ final class JournalModel {
     /// row's insertion finds nothing to scroll to.
     private(set) var revealed: Revealed?
     /// The days without practice opened from the calendar, to mark as
-    /// lesson days: each listed in its month until it closes, or the page
-    /// is left. One marked stays listed as a lesson day.
+    /// lesson days, and those unmarked with their row open: each listed
+    /// in its month until it closes, or the page is left. One marked
+    /// stays listed as a lesson day.
     private var openedWithoutPractice: Set<Date> = []
     let rules = PracticeRules()
     private let journal: Journal
@@ -230,6 +231,12 @@ final class JournalModel {
                 } else {
                     $0.unmarkLesson(on: day, isToday: isToday)
                 }
+            }
+            // Unmarked with its row open, a day without practice keeps
+            // the row, Mark as Lesson Day under the pointer where Unmark
+            // was, to put a click made by mistake right.
+            if !isLesson, self.day(day) == nil, expanded.contains(day) {
+                openedWithoutPractice.insert(day)
             }
             refresh()
         }

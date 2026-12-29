@@ -3971,8 +3971,11 @@ suggestion the user takes is recorded.
   focus, which a button takes only with Keyboard navigation on (a hand
   check: UI tests can't turn it on). A day
   without practice opened only to look leaves the list as it closes, or
-  as the page is left; marked, it stays as a lesson day. A month with nothing of its own keeps "No practice this month
-  yet" and its Start button above such a day until one is marked. A day
+  as the page is left; marked, it stays as a lesson day, and unmarked
+  with its row open it stays too, *Mark as Lesson Day* where *Unmark*
+  was, so a click made by mistake is put right where it was made. A
+  month with nothing of its own keeps "No practice this month yet" and
+  its Start button above such a day until one is marked. A day
   still to come opens nothing, and its menu's *Mark as Lesson Day* is
   dimmed. Above the days, a reviewer's comment on all a report's days, in
   each month those days touch, set apart as a callout (tinted, with a

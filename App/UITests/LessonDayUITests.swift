@@ -261,6 +261,39 @@ final class LessonDayUITests: UITestCase {
             cell.label.hasSuffix(": short practice, lesson day, counts as a full day"), cell.label)
     }
 
+    /// Unmark Lesson Day on a day without practice leaves its row, with
+    /// Mark as Lesson Day under the pointer, so a click made by mistake
+    /// is put right where it was made.
+    @MainActor
+    func testUnmarkingADayWithoutPracticeKeepsItsRow() throws {
+        // Arrange: today marked from the Session menu, opened from the
+        // Journal's calendar, which brings its row into view
+        let app = FixtureLibrary(songs: ["Song A"]).launch()
+        XCTAssertTrue(
+            app.staticTexts["How long do you plan to practice?"].appears(within: 10))
+        app.menuBars.menuBarItems["Session"].click()
+        app.menuItems["Mark Today as a Lesson Day"].click()
+        app.outlines["Songs"].staticTexts["Journal"].click()
+        let today = app.buttons.matching(
+            NSPredicate(
+                format: "label BEGINSWITH %@",
+                "Today, \(Date.now.formatted(.dateTime.month(.wide).day())):")
+        ).firstMatch
+        XCTAssertTrue(today.appears(within: 10), "today is on the calendar")
+        today.click()
+        let title = app.staticTexts[Date.now.formatted(.dateTime.weekday(.wide).month().day())]
+        let unmark = app.buttons["Unmark Lesson Day"]
+        XCTAssertTrue(unmark.appears(within: 5), "its row opens")
+
+        // Act
+        unmark.click()
+
+        // Assert: the row stays, to mark it again
+        XCTAssertTrue(
+            app.buttons["Mark as Lesson Day"].appears(within: 5), "Mark as Lesson Day, in place")
+        XCTAssertTrue(title.exists, "the row stays")
+    }
+
     @MainActor
     func testTheSessionMenuMarksTodayAsALessonDay() throws {
         // Arrange: Today
