@@ -105,6 +105,23 @@ struct ReviewsThisWeek: ViewModifier {
             return written
         }
 
+        /// A reply from Ms. Lee to the report written this launch, with
+        /// nothing in it, written where the app can open it: nil before a
+        /// report is written, or if the reply couldn't be, which the test
+        /// reads as nothing said.
+        static func writeReply() -> URL? {
+            guard let written else { return nil }
+            let url = FileManager.default.temporaryDirectory.appending(
+                path: "UITestReply-\(UUID().uuidString).practicekit")
+            do {
+                try PracticeReport.read(from: written).reply(by: "Ms. Lee").write(to: url)
+                return url
+            } catch {
+                // No reply: the test sees nothing said, and fails there.
+                return nil
+            }
+        }
+
         /// A copy of the report at `url`, as another file of it: nil if
         /// it couldn't be made, which the test reads as no window.
         static func copy(of url: URL) -> URL? {

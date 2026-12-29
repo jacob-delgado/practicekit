@@ -114,6 +114,22 @@
             throw Journal.Failure.notSaved
         }
 
+        /// Whether the test asks for the first reply taken in to be
+        /// refused.
+        private static let replyRefused =
+            ProcessInfo.processInfo.environment["PRACTICEKIT_UI_TEST_JOURNAL"]
+            == "reply-refused"
+        private static var hasRefusedReply = false
+
+        /// Throws before the first reply is taken in, when the test asks,
+        /// as the store refuses a save as invalid: the journal carries
+        /// on, and the next try goes through.
+        static func refuseReplyIfAsked() throws {
+            guard replyRefused, !hasRefusedReply else { return }
+            hasRefusedReply = true
+            throw Journal.Failure.notSaved
+        }
+
         /// Whether the test asks for the practice history of whoever
         /// practices to be out of date at launch, as an earlier build's
         /// would be.

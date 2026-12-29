@@ -302,4 +302,40 @@ final class ReportReviewUITests: UITestCase {
             field.satisfies(within: 5) { ($0.value as? String) == "Lovely tone" },
             "what was written, still there")
     }
+
+    /// A reply the practice history couldn't take in says what to do
+    /// next, and Try Again takes it in.
+    @MainActor
+    func testAReplyNotTakenInIsTakenInOnTryAgain() throws {
+        // Arrange: this week's report reviewed, the first reply taken in
+        // to be refused
+        var library = FixtureLibrary(songs: ["Song A"])
+        library.journal = .replyRefused
+        let app = library.launch()
+        XCTAssertTrue(app.outlines["Songs"].appears(within: 10))
+        XCTAssertTrue(reviewThisWeek(in: app).appears(within: 10), "the report is written")
+        let notTakenIn =
+            "This reply wasn’t taken in: your practice history couldn’t be read or saved. "
+            + "Click Try Again to take it in."
+
+        // Act: take in Ms. Lee's reply
+        app.menuBars.menuBarItems["File"].click()
+        app.menuItems["Take In a Reply to This Week’s Report"].click()
+
+        // Assert: said, with Try Again
+        let tryAgain = app.buttons["Try Again"]
+        XCTAssertTrue(tryAgain.appears(within: 10), "it offers Try Again")
+        XCTAssertTrue(
+            app.staticTexts.matching(
+                NSPredicate(format: "label == %@ OR value == %@", notTakenIn, notTakenIn)
+            ).firstMatch.exists, "it says what went wrong, and what to do")
+
+        // Act
+        tryAgain.click()
+
+        // Assert: taken in
+        XCTAssertTrue(
+            app.staticTexts["Reply Received"].appears(within: 10), "Try Again takes it in")
+        app.buttons["OK"].click()
+    }
 }
