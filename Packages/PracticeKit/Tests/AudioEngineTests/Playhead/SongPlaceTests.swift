@@ -23,6 +23,20 @@ struct SongPlaceTests {
         return place
     }
 
+    /// The place of a song whose intro, on rig A, ends half a second in,
+    /// then a verse on rig B to 2 seconds, its first line of lyrics sung
+    /// throughout: a move can stay in a second and cross into the verse,
+    /// or stay in the verse and cross into the next second.
+    private static func shortIntroThenVerse() -> SongPlace {
+        let intro = SongSection(name: "Intro", start: 0, end: 0.5)
+        let verse = SongSection(name: "Verse", start: 0.5, end: 2)
+        let place = SongPlace()
+        let rigs = SectionRigs(slots: [intro.id: .rigA, verse.id: .rigB])
+        place.follow(SongSections([intro, verse]), rigs: rigs)
+        place.follow(lyrics)
+        return place
+    }
+
     @Test func theClockCountsTheWholeSecondsPlayed() {
         // Arrange
         let place = SongPlace()
@@ -84,19 +98,22 @@ struct SongPlaceTests {
 
     /// The play position moves about thirty times a second: a view
     /// showing the clock, the section, its rig or the lyrics' line is
-    /// drawn again only as what it shows changes.
+    /// drawn again only as what it shows changes, though the move changes
+    /// another of them.
     @Test(arguments: Shown.allCases)
     func aMoveWithinWhatAViewShowsLeavesItAlone(_ shown: Shown) {
         // Arrange
-        let place = Self.verseThenChorus()
-        place.move(to: 0.25)
+        let place = Self.shortIntroThenVerse()
+        let move = shown.moveWithin
+        place.move(to: move.from)
         let told = Self.tracking(shown, of: place)
 
         // Act
-        place.move(to: 0.75)
+        place.move(to: move.to)
 
         // Assert
         #expect(!told.wasTold)
+        #expect(shown.movedAnother(place))
     }
 
     @Test(arguments: Shown.allCases)
@@ -145,6 +162,24 @@ enum Shown: CaseIterable, Sendable {
         case .section: _ = place.section
         case .sectionRig: _ = place.sectionRig
         case .lyricsLine: _ = place.lyricsLine
+        }
+    }
+
+    /// A move in `shortIntroThenVerse()` within what this shows, across
+    /// what another shows: the clock's within a second, into the verse;
+    /// the others' within the verse, into the next second.
+    var moveWithin: (from: Double, to: Double) {
+        switch self {
+        case .clock: (0.1, 0.75)
+        case .section, .sectionRig, .lyricsLine: (0.75, 1.5)
+        }
+    }
+
+    /// Whether the move within changed what it crossed into.
+    @MainActor func movedAnother(_ place: SongPlace) -> Bool {
+        switch self {
+        case .clock: place.section?.name == "Verse"
+        case .section, .sectionRig, .lyricsLine: place.wholeSeconds == 1
         }
     }
 }

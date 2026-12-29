@@ -44,6 +44,7 @@ struct MixerStripsTests {
 
         // Assert
         #expect(!told.wasTold)
+        #expect(strips[other].volume == 0.6)
     }
 
     @Test(arguments: Stem.allCases)
