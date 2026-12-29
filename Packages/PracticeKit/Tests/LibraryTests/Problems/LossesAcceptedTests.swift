@@ -1,5 +1,6 @@
 import Foundation
 import Library
+import Synchronization
 import Testing
 
 /// What the person accepted losing, as leaving asks again once it has
@@ -67,15 +68,15 @@ struct LossesAcceptedTests {
     @Test func oneOfTwoAcceptedLossesSavingIsntAskedAgain() {
         // Arrange: two takes of a song lost, accepted
         let take = LibraryProblems.Problem.notSaved("your take recorded along with Song A")
-        var isFull = true
+        let isFull = Mutex(true)
         problems.say(take, failedWith: Failure()) { throw Failure() }
         problems.say(take, failedWith: Failure()) {
-            if isFull { throw Failure() }
+            if isFull.withLock({ $0 }) { throw Failure() }
         }
         let accepted = question()
 
         // Act: the second saves once tried again
-        isFull = false
+        isFull.withLock { $0 = false }
         _ = problems.saveBeforeLeaving()
         let again = question(after: accepted)
 

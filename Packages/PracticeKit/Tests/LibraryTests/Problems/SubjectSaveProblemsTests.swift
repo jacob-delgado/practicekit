@@ -41,19 +41,19 @@ struct SubjectSaveProblemsTests {
         // Arrange
         let problems = LibraryProblems()
         var tried: [String] = []
-        var isFull = true
+        let isFull = Mutex(true)
         problems.attempt(.notSaved("speed", ofSong: "Song A", subject: Self.setup)) {
             tried.append("speed")
-            if isFull { throw DiskFull() }
+            if isFull.withLock({ $0 }) { throw DiskFull() }
         }
 
         // Act: a second change fails too, then space is freed
         problems.attempt(.notSaved("mix and speed", ofSong: "Song A", subject: Self.setup)) {
             tried.append("mix and speed")
-            if isFull { throw DiskFull() }
+            if isFull.withLock({ $0 }) { throw DiskFull() }
         }
         let said = problems.message
-        isFull = false
+        isFull.withLock { $0 = false }
         problems.tryAgain()
 
         // Assert: said once, in the later words; only the later work redone
@@ -275,19 +275,19 @@ struct SubjectSaveProblemsTests {
         // Arrange: the disk full as the session's summary saves
         let problems = LibraryProblems()
         var tried: [String] = []
-        var isFull = true
+        let isFull = Mutex(true)
 
         // Act: how the session felt, then how its song felt, both fail
         problems.attempt(.notSaved("how the session felt", of: Self.session)) {
             tried.append("session")
-            if isFull { throw DiskFull() }
+            if isFull.withLock({ $0 }) { throw DiskFull() }
         }
         problems.attempt(.notSaved("how the song felt", of: Self.session)) {
             tried.append("song")
-            if isFull { throw DiskFull() }
+            if isFull.withLock({ $0 }) { throw DiskFull() }
         }
         let said = problems.message
-        isFull = false
+        isFull.withLock { $0 = false }
         problems.tryAgain()
 
         // Assert: both said, and Try Again redoes each

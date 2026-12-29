@@ -1,5 +1,6 @@
 import Foundation
 import Library
+import Synchronization
 import Testing
 
 /// What quitting would lose: the saves that failed and wait for Try
@@ -164,14 +165,14 @@ struct QuitProblemsTests {
 
     @Test func savingBeforeQuittingSavesWhatWasDismissed() {
         // Arrange
-        var isDriveBack = false
+        let isDriveBack = Mutex(false)
         var saved = 0
         problems.attempt(.notSaved("Harbor Road's mix and speed")) {
-            guard isDriveBack else { throw Failure() }
+            guard isDriveBack.withLock({ $0 }) else { throw Failure() }
             saved += 1
         }
         problems.dismiss()
-        isDriveBack = true
+        isDriveBack.withLock { $0 = true }
 
         // Act
         let isSaved = problems.saveBeforeLeaving()
@@ -199,14 +200,14 @@ struct QuitProblemsTests {
 
     @Test func aSaveThatFailedElsewhereIsLostAtQuitAndSavedBeforeIt() {
         // Arrange: a take that couldn't be saved off the main actor
-        var isDriveBack = false
+        let isDriveBack = Mutex(false)
         var saved = 0
         problems.say(.notSaved("your take recorded along with Song A"), failedWith: Failure()) {
-            guard isDriveBack else { throw Failure() }
+            guard isDriveBack.withLock({ $0 }) else { throw Failure() }
             saved += 1
         }
         let lost = problems.lost(by: .quitting)?.said
-        isDriveBack = true
+        isDriveBack.withLock { $0 = true }
 
         // Act
         let isSaved = problems.saveBeforeLeaving()
@@ -235,15 +236,15 @@ struct QuitProblemsTests {
     @Test func savingBeforeQuittingSavesWhatWaitsForSomeoneElse() {
         // Arrange: Alex's goal not saved, put away while Sam practices
         problems.personSwitched(to: alex)
-        var isDriveBack = false
+        let isDriveBack = Mutex(false)
         var saved = 0
         problems.owned(by: alex).attempt(.notSaved("your goal")) {
-            guard isDriveBack else { throw Failure() }
+            guard isDriveBack.withLock({ $0 }) else { throw Failure() }
             saved += 1
         }
         problems.personSwitched(to: sam)
         problems.dismiss()
-        isDriveBack = true
+        isDriveBack.withLock { $0 = true }
 
         // Act
         let isSaved = problems.saveBeforeLeaving()

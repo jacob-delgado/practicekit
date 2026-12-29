@@ -1,5 +1,6 @@
 import Foundation
 import Library
+import Synchronization
 import Testing
 
 /// What failed in the journal, as it closes on a failed save and opens
@@ -295,21 +296,23 @@ struct JournalProblemsTests {
         // Arrange
         let problems = Self.problems()
         var refusedTries = 0
-        var diskFull = true
+        let diskFull = Mutex(true)
 
         // Act: a change refused, then a save that failed
         problems.attempt(.notSaved("your goal")) {
             refusedTries += 1
             throw RefusedAsInvalid()
         }
-        problems.attempt(.notSaved("your rep")) { if diskFull { throw DiskFull() } }
+        problems.attempt(.notSaved("your rep")) {
+            if diskFull.withLock({ $0 }) { throw DiskFull() }
+        }
 
         // Assert: the save that failed said, with Try Again
         #expect(problems.message?.hasPrefix("Couldn't save your rep. ") == true)
         #expect(problems.canTryAgain)
 
         // Act: Try Again, the disk freed
-        diskFull = false
+        diskFull.withLock { $0 = false }
         problems.tryAgain()
 
         // Assert: the refused change said by name, so it doesn't read as
