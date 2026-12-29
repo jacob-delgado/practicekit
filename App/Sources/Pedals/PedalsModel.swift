@@ -28,6 +28,12 @@ final class PedalsModel {
     /// Whether a pedal can be assigned or cleared: only with a journal to
     /// keep it in, and someone practicing.
     var canAssign: Bool { binding.canChange }
+    /// Everyone else's pedals, to say whose a press is that does nothing
+    /// for the person practicing.
+    @ObservationIgnored private var others = OthersPedals.none
+    /// Whether such a press was said since this person was chosen: said
+    /// once, however often the pedal is pressed.
+    @ObservationIgnored private var hasSaidWhosePedalItIs = false
     @ObservationIgnored private let listener = MIDIListener()
     @ObservationIgnored private var keyMonitor: Any?
     @ObservationIgnored private var learnTimeout: Task<Void, Never>?
@@ -73,6 +79,7 @@ final class PedalsModel {
         cancelLearning()
         // The pedal that sent nothing was the last person's.
         learnProblem = nil
+        hasSaidWhosePedalItIs = false
         reload()
         if !map.actions.isEmpty { start() }
     }
@@ -121,6 +128,8 @@ final class PedalsModel {
             keep(action) { journal, person in try journal.assign(trigger, to: action, for: person) }
         } else if let action = map.action(for: trigger) {
             send(action)
+        } else {
+            sayWhosePedal(others.owners(of: trigger), is: "That pedal is")
         }
     }
 
@@ -138,9 +147,34 @@ final class PedalsModel {
             return true
         }
         let key = KeyTrigger(keyCode: event.keyCode)
-        guard let action = map.action(for: key), !TextFieldTyping.isTypingNow else { return false }
+        guard !TextFieldTyping.isTypingNow else { return false }
+        guard let action = map.action(for: key) else {
+            // A page turner sends plain keys; one with ⌘, ⌥ or ⌃ is the
+            // keyboard's, a shortcut.
+            if event.modifierFlags.isDisjoint(with: [.command, .option, .control]) {
+                let name = KeyNames.name(of: key.keyCode)
+                sayWhosePedal(others.owners(of: key), is: "\(name) is a pedal")
+            }
+            return false
+        }
         send(action)
         return true
+    }
+
+    /// Says, once for the person practicing, that a press which does
+    /// nothing for them is a pedal `owners` set up, and where to choose
+    /// what it does for them: a pedal someone else set up is otherwise
+    /// silent. Nothing for a press no one set up.
+    private func sayWhosePedal(_ owners: [String], is pedal: String) {
+        guard !owners.isEmpty, !hasSaidWhosePedalItIs,
+            case .practicing(let person, _, let problems) = binding
+        else { return }
+        hasSaidWhosePedalItIs = true
+        let name = person.name
+        problems.tell(
+            "\(pedal) set up for \(owners.formatted(.list(type: .and))), not for \(name). "
+                + "Choose what it does for \(name) in Settings › Pedals.",
+            showing: [])
     }
 
     private func finishLearning() {
@@ -166,18 +200,26 @@ final class PedalsModel {
         reload()
     }
 
-    /// Reads the person practicing's pedals; none while no journal is
-    /// bound or nobody practices. One that can't be read is said, with Try
-    /// Again, and leaves no pedal doing anything meanwhile.
+    /// Reads the person practicing's pedals, and everyone else's; none
+    /// while no journal is bound or nobody practices. Ones that can't be
+    /// read are said, with Try Again, and leave no pedal doing anything
+    /// meanwhile.
     private func reload() {
         guard case .practicing(let person, let journal, let problems) = binding else {
             map = ControllerMap()
+            others = .none
             return
         }
-        map =
-            problems.owned(by: LibraryProblems.Owner(person)).read(
-                .notRead("your pedals"), readAgain: { [weak self] in self?.reload() },
-                { try journal.pedals(of: person) }) ?? ControllerMap()
+        let read = problems.owned(by: LibraryProblems.Owner(person)).read(
+            .notRead("your pedals"), readAgain: { [weak self] in self?.reload() },
+            {
+                (
+                    theirs: try journal.pedals(of: person),
+                    others: try journal.othersPedals(besides: person)
+                )
+            })
+        map = read?.theirs ?? ControllerMap()
+        others = read?.others ?? .none
     }
 
     /// One of a person's pedals, as a failed save names it, so a later
