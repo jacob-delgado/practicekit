@@ -3879,8 +3879,10 @@ suggestion the user takes is recorded.
 - **Left:** a month calendar (dot size is minutes; today's number in a
   filled circle, as a calendar marks it; days still to come without a
   practice mark, where an empty ring read as a day missed; lesson days marked,
-  every row as tall whatever its days' marks, so marking one moves nothing;
-  *Add a lesson…*), then the **12-week block** (full and short days, a
+  every row as tall whatever its days' marks, so marking one moves no row
+  under it, though with scroll bars showing the calendar may shift
+  sideways as the days listed below grow past the window), then the
+  **12-week block** (full and short days, a
   lesson day counting as full, a day without practice a low gray mark,
   so each differs by shape as well as color, in the system's secondary
   gray, at least 3:1 against the window, where a fainter gray
@@ -3951,8 +3953,21 @@ suggestion the user takes is recorded.
   it"), teacher comments, and *Mark as Lesson Day* (or *Unmark Lesson
   Day*); on a lesson day, above it, "How was the lesson?" with the same
   Too Hard, About Right and Too Easy, and the badge then reads "Lesson:
-  Too Easy". *Expand all*, *Collapse all*. Choosing a calendar day opens
-  it. Above the days, a reviewer's comment on all a report's days, in
+  Too Easy". A day without practice is listed too when it is a lesson
+  day, has a Daily Quiz, or was opened from the calendar. Where the
+  minutes would be, a lesson day says "Counts as a full day", as the
+  block and the streak count it; today, "No practice yet"; any other day,
+  "No practice". It opens to the same question and *Mark as Lesson Day*,
+  so a lesson on a day without practice can be rated. *Expand all*,
+  *Collapse all*. Choosing a calendar day, today or before, opens it, one
+  without practice too (the HIG: no command only in a context menu): the
+  day scrolls into view and VoiceOver says it opened; one without
+  practice gives its *Mark as Lesson Day* the keyboard's focus. A day
+  without practice opened only to look leaves the list as it closes, or
+  as the page is left; marked, it stays as a lesson day. A month with nothing of its own keeps "No practice this month
+  yet" and its Start button above such a day until one is marked. A day
+  still to come opens nothing, and its menu's *Mark as Lesson Day* is
+  dimmed. Above the days, a reviewer's comment on all a report's days, in
   each month those days touch, set apart as a callout (tinted, with a
   comment symbol), so it doesn't read as one of the days: "Ms. Lee, Nov
   27 – Dec 11:" over what they said, the last day the one the report
