@@ -509,6 +509,12 @@ struct ConfirmsSongRemoval: ViewModifier {
             buttons: ["Try Again", "OK"])
     }
 
+    #Preview("Couldn't note the move, the folder back, trying again no help") {
+        AlertWords(
+            title: SongRemoval.notMovedTitle,
+            message: SongRemoval.movedBack("Harbor Road", canTryAgain: false), buttons: ["OK"])
+    }
+
     #Preview("Couldn't note the move, nor bring the folder back") {
         AlertWords(
             title: SongRemoval.notMovedTitle,
@@ -521,6 +527,18 @@ struct ConfirmsSongRemoval: ViewModifier {
             title: SongRemoval.notPutBackTitle,
             message: SongRemoval.sentence(.driveNotConnected("Music Drive"), "Harbor Road"),
             buttons: ["Try Again", "OK"])
+    }
+
+    #Preview("Couldn't put back, in the library already") {
+        AlertWords(
+            title: SongRemoval.notPutBackTitle,
+            message: SongRemoval.sentence(.inLibraryAlready, "Harbor Road"), buttons: ["OK"])
+    }
+
+    #Preview("Couldn't put back, gone from the Trash") {
+        AlertWords(
+            title: SongRemoval.notPutBackTitle,
+            message: SongRemoval.sentence(.goneFromTrash, "Harbor Road"), buttons: ["OK"])
     }
 
     #Preview("Couldn't put back, its folder not moved") {
