@@ -52,11 +52,15 @@ final class SongRename {
         NotificationCenter.default.post(name: .libraryChanged, object: nil)
     }
 
-    /// What a rename that couldn't be saved says.
+    /// What a rename that couldn't be saved says: both titles, and,
+    /// where trying again can't help, that the song keeps its name.
     static func sentence(_ failed: Failed) -> String {
-        let couldnt = "PracticeKit couldn't save the new title for “\(failed.song.name)”"
-        guard failed.canTryAgain else { return "\(couldnt), and trying again won't help." }
-        return "\(couldnt). Click Try Again to save it once more."
+        let couldnt =
+            "PracticeKit couldn’t save “\(failed.title)” as the title of “\(failed.song.name)"
+        guard failed.canTryAgain else {
+            return "\(couldnt),” and trying again won’t help. The song keeps its name."
+        }
+        return "\(couldnt).” Click Try Again to save it."
     }
 }
 
@@ -95,7 +99,7 @@ struct AsksForSongTitle: ViewModifier {
     }
 
     /// The title of what a rename that couldn't be saved says.
-    static let failureTitle = "Couldn't Rename the Song"
+    static let failureTitle = "Couldn’t Rename the Song"
 
     /// The buttons a rename that couldn't be saved offers, the default
     /// first: Try Again and Cancel, or OK alone where trying again can't
