@@ -86,15 +86,17 @@ struct ModePanelTests {
     }
 
     /// The circle's rule worked on the home shown: one sharp fewer or one
-    /// flat more each step darker, named again where the kind changes.
+    /// flat more each step darker, each count with its kind, as a bare
+    /// "Phrygian 3" read as a position; where home is written anew, the
+    /// rule's own count beside it, as 5 sharps seemed to break it.
     @Test(arguments: [
         (
             "G",
-            "On G, darker step by step: G Lydian has 2 sharps, G Ionian 1, G Mixolydian none, G Dorian 1 flat, G Aeolian 2, G Phrygian 3 and G Locrian 4."
+            "On G, darker step by step: G Lydian has 2 sharps, G Ionian 1 sharp, G Mixolydian none, G Dorian 1 flat, G Aeolian 2 flats, G Phrygian 3 flats and G Locrian 4 flats."
         ),
         (
             "D♭",
-            "On D♭, darker step by step: D♭ Lydian has 4 flats, D♭ Ionian 5, D♭ Mixolydian 6, C♯ Dorian 5 sharps, C♯ Aeolian 4, C♯ Phrygian 3 and C♯ Locrian 2."
+            "On D♭, darker step by step: D♭ Lydian has 4 flats, D♭ Ionian 5 flats, D♭ Mixolydian 6 flats, C♯ Dorian 5 sharps (as D♭ Dorian, 7 flats), C♯ Aeolian 4 sharps, C♯ Phrygian 3 sharps and C♯ Locrian 2 sharps."
         ),
     ])
     func theRowIsWorkedOnItsHomeByEachModesSharpsOrFlats(home: String, worked: String) throws {
