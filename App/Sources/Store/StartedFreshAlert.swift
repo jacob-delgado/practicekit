@@ -15,9 +15,9 @@ struct StartedFreshAlert: ViewModifier {
             host.notice?.title ?? "", isPresented: isPresented, presenting: host.notice
         ) { _ in
             // Return is OK's, as in any Mac alert that only tells.
-            Button("OK") {}
+            Button(Self.okay) {}
                 .keyboardShortcut(.defaultAction)
-            Button("Show in Finder") { host.showLibraryInFinder() }
+            Button(Self.showInFinder) { host.showLibraryInFinder() }
         } message: { notice in
             Text(notice.sentence)
         }
@@ -30,6 +30,9 @@ struct StartedFreshAlert: ViewModifier {
             if !isPresented { host.noticeShown() }
         }
     }
+
+    fileprivate static let okay = "OK"
+    fileprivate static let showInFinder = "Show in Finder"
 }
 
 /// A paragraph of what started again: words, or steps taken in turn.
@@ -165,19 +168,12 @@ extension StartedFreshNotices.Notice {
 }
 
 #if DEBUG
-    /// The notice's words in a plain view: an alert presented in a preview
-    /// crashes the preview's host.
+    /// The notice's words and buttons (``AlertWords``).
     @MainActor
     private func startedFreshWords(_ notice: StartedFreshNotices.Notice) -> some View {
-        VStack(spacing: 8) {
-            Text(notice.title).font(.headline)
-                .fixedSize(horizontal: false, vertical: true)
-            Text(notice.sentence)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .multilineTextAlignment(.center)
-        .frame(width: 260)
-        .padding(20)
+        AlertWords(
+            title: notice.title, message: notice.sentence,
+            buttons: [StartedFreshAlert.okay, StartedFreshAlert.showInFinder])
     }
 
     #Preview("After a change of shape") {
