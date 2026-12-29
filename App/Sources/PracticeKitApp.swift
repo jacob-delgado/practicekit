@@ -69,6 +69,7 @@ struct PracticeKitApp: App {
                 MainWindow(
                     open: .current(), journal: opened,
                     trash: SongTrash(journal: opened.journal, host: host), separation: separation)
+                    .environment(opened.people)
             }
             .modifier(StartedFreshAlert(host: host))
             .environment(preferences)
@@ -124,6 +125,7 @@ struct PracticeKitApp: App {
                     people: opened.people, trash: SongTrash(journal: opened.journal, host: host),
                     problems: open.problems, pedals: pedals, preferences: preferences,
                     updates: updates)
+                    .environment(opened.people)
             }
             .environment(preferences)
             .environment(macInput)
