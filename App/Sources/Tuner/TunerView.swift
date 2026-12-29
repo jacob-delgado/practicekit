@@ -10,10 +10,14 @@ import Tuner
 /// than one input, the guitar's input it hears. `ownTuner`, when given,
 /// offers "I'll use my own tuner". The pitch of A is set in Settings ›
 /// Advanced; it shows beside the tuning only when it isn't 440 Hz, so a
-/// pitch changed there is never forgotten.
+/// pitch changed there is never forgotten. With someone else practicing
+/// here, it says whose input and pitch of A it uses.
 struct TunerView: View {
     @Bindable var model: TunerModel
     var ownTuner: (() -> Void)?
+    /// Who's practicing, whose input and pitch of A these are; none in a
+    /// preview of one person's, or while no journal is open.
+    @Environment(PeopleModel.self) private var people: PeopleModel?
 
     var body: some View {
         VStack(spacing: 20) {
@@ -37,6 +41,12 @@ struct TunerView: View {
             // What it hears, on a row of its own: between the tuning and
             // its pitch of A, the pitch read as a note on the input.
             GuitarInputPicker()
+            // On the page, not as a subtitle (App/CLAUDE.md, *HIG*): the
+            // tuner open as someone else is chosen tunes with theirs.
+            if let whose = people?.whoseSettings {
+                Text("Using \(whose)'s guitar input and pitch of A.")
+                    .multilineTextAlignment(.center)
+            }
             if let ownTuner {
                 Button("I'll Use My Own Tuner", action: ownTuner)
             }
@@ -357,6 +367,22 @@ private struct Needle: View {
         .frame(width: 560, height: 480)
         .environment(MacInput.aTwoInputInterface)
         .environment(PreferencesModel.preview(.empty()))
+}
+
+#Preview("Waiting on a two-input interface, Sam's, Ana practicing here too") {
+    let library = PreviewLibrary.practiced()
+    return TunerView(model: .preview(.silence))
+        .frame(width: 560, height: 520)
+        .environment(MacInput.aTwoInputInterface)
+        .environment(PreferencesModel.preview(library) { $0.guitarInput = .single(1) })
+        .environment(PeopleModel.preview(library, adding: ["Ana"]))
+}
+
+#Preview("A long name, practicing beside Sam") {
+    let name = "Maria Fernanda Castellanos-Whitfield"
+    return TunerView(model: .preview(.aString(cents: 8)))
+        .frame(width: 560, height: 520)
+        .environment(PeopleModel.preview(.practiced(), adding: [name], practicing: name))
 }
 
 #Preview("C♯ standard, the low string chosen, still at E") {

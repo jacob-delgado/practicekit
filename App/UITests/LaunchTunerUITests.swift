@@ -154,6 +154,28 @@ final class LaunchTunerUITests: UITestCase {
         XCTAssertTrue(app.buttons["Turn Amp On"].exists)
     }
 
+    /// With someone else here too, the tuner the app opens on says whose
+    /// guitar input and pitch of A it tunes with, and using your own tuner
+    /// names whose setting it turns off.
+    @MainActor
+    func testTheTunerAtLaunchSaysWhoseSettingsItUses() throws {
+        // Arrange: Sam practicing, beside the first person
+        let app = launchOnTheTuner(hearing: .aStringSharp, people: ["Sam"])
+
+        // Assert: Sam's
+        XCTAssertTrue(
+            app.staticTexts["Using Sam's guitar input and pitch of A."].appears(within: 5),
+            "says whose")
+
+        // Act: your own tuner
+        app.buttons["I'll Use My Own Tuner"].click()
+
+        // Assert: the setting turned off is Sam's
+        XCTAssertTrue(
+            app.staticTexts["PracticeKit Will Open on Play for Sam"].appears(within: 5),
+            "names whose setting it turns off")
+    }
+
     /// The tuner the app opened on and the Tuner window hear through one
     /// input: closing the window leaves the other hearing.
     ///

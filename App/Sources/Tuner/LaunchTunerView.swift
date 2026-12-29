@@ -14,12 +14,19 @@ struct LaunchTunerView: View {
     @Binding var screen: LaunchTunerScreen
     /// Whose "Open on the tuner" "I'll Use My Own Tuner" turns off.
     @Environment(PreferencesModel.self) private var preferences: PreferencesModel?
+    /// Who's practicing, named where someone else practices here too.
+    @Environment(PeopleModel.self) private var people: PeopleModel?
 
-    /// What "I'll Use My Own Tuner" says before going on to Play.
-    static let whereToTurnItBackOn = (
-        title: "PracticeKit Will Open on Play",
-        message: "To open on the tuner again, turn on “Open on the tuner” in Settings › General."
-    )
+    /// What "I'll Use My Own Tuner" says before going on to Play, naming
+    /// `whose` setting it turned off, where someone else practices too.
+    static func whereToTurnItBackOn(for whose: String?) -> (title: String, message: String) {
+        (
+            title: whose.map { "PracticeKit Will Open on Play for \($0)" }
+                ?? "PracticeKit Will Open on Play",
+            message:
+                "To open on the tuner again, turn on “Open on the tuner” in Settings › General."
+        )
+    }
 
     var body: some View {
         VStack(spacing: 24) {
@@ -56,7 +63,7 @@ struct LaunchTunerView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         // However it is closed, on to Play: the tuner is the person's own.
         .alert(
-            Self.whereToTurnItBackOn.title,
+            Self.whereToTurnItBackOn(for: people?.whoseSettings).title,
             isPresented: Binding(
                 get: { screen == .sayingWhereToTurnItBackOn },
                 set: { showing in
@@ -70,7 +77,7 @@ struct LaunchTunerView: View {
         ) {
             Button("OK") {}
         } message: {
-            Text(Self.whereToTurnItBackOn.message)
+            Text(Self.whereToTurnItBackOn(for: people?.whoseSettings).message)
         }
     }
 }
@@ -93,14 +100,35 @@ extension LaunchTunerView {
 // The alert's words in a plain view: an alert presented in a preview
 // crashes the preview's host. Its UI test sees the alert itself.
 #Preview("Using my own tuner: where to turn it back on") {
-    VStack(spacing: 8) {
-        Text(LaunchTunerView.whereToTurnItBackOn.title).font(.headline)
-        Text(LaunchTunerView.whereToTurnItBackOn.message)
+    let words = LaunchTunerView.whereToTurnItBackOn(for: nil)
+    return VStack(spacing: 8) {
+        Text(words.title).font(.headline)
+        Text(words.message)
             .multilineTextAlignment(.center)
             .fixedSize(horizontal: false, vertical: true)
     }
     .frame(width: 260)
     .padding(20)
+}
+
+#Preview("Using my own tuner, Sam's, Ana practicing here too") {
+    let words = LaunchTunerView.whereToTurnItBackOn(for: "Sam")
+    return VStack(spacing: 8) {
+        Text(words.title).font(.headline)
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+        Text(words.message)
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+    .frame(width: 260)
+    .padding(20)
+}
+
+#Preview("Tuning up, Sam's, Ana practicing here too") {
+    LaunchTunerView(model: .preview(.aString(cents: 8)), screen: .constant(.showing))
+        .frame(width: 960, height: 760)
+        .environment(PeopleModel.preview(.practiced(), adding: ["Ana"]))
 }
 
 #Preview("Microphone not allowed") {
