@@ -2,7 +2,8 @@ import XCTest
 
 /// Theory and Cards: the page, its keys, its lessons, and Space.
 final class LearnUITests: UITestCase {
-    /// Along the way, its chords switch to sevenths, as a mode's do.
+    /// Along the way, the neck's key names its newest sharp, and its chords
+    /// switch to sevenths, as a mode's do.
     @MainActor
     func testChoosingAKeyShowsItsChords() throws {
         // Arrange
@@ -38,6 +39,14 @@ final class LearnUITests: UITestCase {
         XCTAssertFalse(
             (app.buttons["F major"].value as? String)?.contains("chord of") ?? true,
             "F major, outside the key, not shaded")
+
+        // Assert: the neck's diamond, D major's newest sharp
+        let key = app.descendants(matching: .any).matching(
+            NSPredicate(format: "label BEGINSWITH 'Marks:' OR value BEGINSWITH 'Marks:'")
+        ).firstMatch
+        XCTAssertTrue(key.appears(within: 5), "the key under the neck")
+        let marks = [key.label, key.value as? String ?? ""].joined(separator: " ")
+        XCTAssertTrue(marks.contains("C♯: the newest sharp"), marks)
 
         // Act: its chords as sevenths
         app.radioButtons["Sevenths"].click()

@@ -36,14 +36,52 @@ struct NeckChartTests {
         #expect(Self.lowE(5, in: dots)?.mark == .plain)
     }
 
-    @Test func aKeyMarksOnlyHome() {
+    /// C major has no sharp or flat to mark: only home is.
+    @Test func cMajorMarksOnlyHome() {
         // Act
-        let dots = NeckChart(Key(Self.gHome)).dots(.notes)
+        let dots = NeckChart(Key(PitchClass(0))).dots(.notes)
 
         // Assert
-        #expect(Self.lowE(2, in: dots)?.label == "F♯")
-        #expect(Self.lowE(2, in: dots)?.mark == .plain)
+        #expect(Self.lowE(1, in: dots)?.label == "F")
+        #expect(Self.lowE(1, in: dots)?.mark == .plain)
         #expect(!dots.contains { $0.mark == .changed })
+    }
+
+    /// A key marks the newest sharp or flat of its signature, the one its
+    /// step on the circle added, as the sharps' lesson writes it last.
+    @Test(arguments: [
+        (7, Key.Ring.major, 2, "F♯", "Diamond: F♯, the newest sharp in the key signature."),
+        (2, .major, 9, "C♯", "Diamond: C♯, the newest sharp in the key signature."),
+        (5, .major, 6, "B♭", "Diamond: B♭, the newest flat in the key signature."),
+        (7, .relativeMinor, 2, "F♯", "Diamond: F♯, the newest sharp in the key signature."),
+    ])
+    func aKeyMarksItsNewestSharpOrFlat(
+        tonic: Int, ring: Key.Ring, lowEFret: Int, newest: String, legend: String
+    ) {
+        // Arrange
+        let chart = NeckChart(Key(PitchClass(tonic)), on: ring)
+
+        // Act
+        let dots = chart.dots(.notes)
+
+        // Assert
+        #expect(Self.lowE(lowEFret, in: dots)?.label == newest)
+        #expect(Self.lowE(lowEFret, in: dots)?.mark == .changed)
+        #expect(Set(dots.filter { $0.mark == .changed }.map(\.label)) == [newest])
+        #expect(chart.legend(.notes) == legend)
+        #expect(
+            chart.markedAre == "\(newest): the newest \(newest.hasSuffix("♭") ? "flat" : "sharp")")
+    }
+
+    /// The home chord view shows the chord alone: the newest sharp isn't
+    /// one of its notes to lean on, as a mode's diamond is.
+    @Test func aKeysHomeChordLeavesItsNewestSharpOut() {
+        // Act
+        let dots = NeckChart(Key(Self.gHome)).dots(.homeChord)
+
+        // Assert
+        #expect(!dots.contains { $0.mark == .changed })
+        #expect(!dots.contains { $0.label == "F♯" })
     }
 
     @Test func aMinorKeyIsMarkedFromItsOwnHome() throws {
@@ -231,15 +269,33 @@ struct NeckChartTests {
         )
     }
 
-    /// The key under the neck already says orange is home, so a key's
-    /// notes need no sentence.
-    @Test func aKeysLegendsHaveNoDiamond() {
+    /// The key under the neck already says orange is home, so C major's
+    /// notes need no sentence; a key's degrees name its diamond, and its
+    /// home chord has none.
+    @Test func aKeysLegendsNameOnlyItsNewestSharp() {
         // Arrange
-        let key = NeckChart(Key(Self.gHome))
+        let cMajor = NeckChart(Key(PitchClass(0)))
+        let gMajor = NeckChart(Key(Self.gHome))
 
         // Act & Assert
-        #expect(key.legend(.notes) == nil)
-        #expect(key.legend(.homeChord) == "The home chord, G, where it sits.")
+        #expect(cMajor.legend(.notes) == nil)
+        #expect(cMajor.markedAre == nil)
+        #expect(
+            gMajor.legend(.degrees)
+                == "Degrees against major: 1 is home. The diamond is F♯, the newest sharp.")
+        #expect(gMajor.legend(.homeChord) == "The home chord, G, where it sits.")
+    }
+
+    /// A mode's diamond is the note that makes it, as its key says.
+    @Test func aModesMarkedNotesAreWhatMakeIt() {
+        // Arrange
+        let mixolydian = ModalScale(home: Self.gHome, mode: .mixolydian)
+
+        // Act
+        let markedAre = NeckChart(mixolydian).markedAre
+
+        // Assert
+        #expect(markedAre == mixolydian.whatMakesIt)
     }
 
     @Test func majorFromItsPentatonicAddsTwoSquares() {
