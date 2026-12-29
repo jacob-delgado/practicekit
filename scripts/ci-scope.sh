@@ -14,8 +14,8 @@
 #   that name), as its run is the app's last check before a release:
 #   either unless every file it changes is a document (needs-ui-tests.sh).
 #   Never a push.
-# nightly: main nightly, and a run started by hand, which is how a branch
-#   tries it.
+# nightly: main nightly, and a run started by hand, which runs the UI suite
+#   too (`just test-tsan` runs the plan alone, here).
 #
 # Usage:
 #   scripts/ci-scope.sh <<<"$(git diff --name-only --no-renames HEAD^1 HEAD)"
