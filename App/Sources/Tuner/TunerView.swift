@@ -1,4 +1,5 @@
 import AudioEngine
+import Journal
 import SwiftUI
 import Theory
 import Tuner
@@ -355,6 +356,7 @@ private struct Needle: View {
     TunerView(model: .preview(.aString(cents: 8), pitch: PitchOfA(hertz: 442)))
         .frame(width: 560, height: 480)
         .environment(MacInput.aTwoInputInterface)
+        .environment(PreferencesModel.preview(.empty()))
 }
 
 #Preview("C♯ standard, the low string chosen, still at E") {

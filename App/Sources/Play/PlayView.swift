@@ -312,6 +312,7 @@ private func playPreview(
     )
     .frame(width: width, height: 760)
     .environment(input)
+    .environment(PreferencesModel.preview(library))
 }
 
 #Preview("Rig A, stopped") {
