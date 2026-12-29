@@ -350,6 +350,7 @@ final class PlayerModel {
     var mix = MixSettings() {
         didSet {
             player?.mix = heardMix
+            mixerStrips.show(shownMix)
             saveSettings()
         }
     }
@@ -357,8 +358,14 @@ final class PlayerModel {
     /// the rest of the band brought back, this time only: the song's saved
     /// mix is unchanged (``RunMix``).
     var runMix = RunMix.saved {
-        didSet { player?.mix = heardMix }
+        didSet {
+            player?.mix = heardMix
+            mixerStrips.show(shownMix)
+        }
     }
+    /// The mixer's strips as it shows them (``shownMix``), a stem each, so
+    /// a fader dragged draws its own strip again and not the other three.
+    let mixerStrips = MixerStrips()
     /// The register heard on its own, this time only; nil is the whole song.
     var focus: FocusBand? {
         didSet { player?.focus = focus }

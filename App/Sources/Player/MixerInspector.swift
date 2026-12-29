@@ -35,7 +35,7 @@ struct MixerInspector: View {
                     StemStrip(
                         stem: stem,
                         settings: Binding(
-                            get: { model.shownMix[stem] },
+                            get: { model.mixerStrips[stem] },
                             set: { model.changeStrip(stem, to: $0) }))
                 } header: {
                     Text(stem.displayName)
