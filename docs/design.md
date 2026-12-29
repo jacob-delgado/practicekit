@@ -4053,7 +4053,8 @@ suggestion the user takes is recorded.
   field would end at Return and select it all, and the next key wiped
   it. The note is kept as it's typed, each change, as Session Saved's
   note is, so quitting, closing the window or choosing someone else
-  loses none of it; it never takes the focus by itself, so the page
+  loses none of it, and a month read landing as it's typed never puts
+  older text back; it never takes the focus by itself, so the page
   keeps Space and Return. A day closed shows the note's first line with
   words ("Lesson notes: Chorus at 80 BPM"). Unmarking a lesson day
   removes the lesson, its rating and note with it (the journal keeps no

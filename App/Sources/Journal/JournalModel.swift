@@ -55,6 +55,10 @@ final class JournalModel {
     /// read. A move steps from it and a refresh reads it, so a click
     /// during a read counts and a refresh can't undo it.
     @ObservationIgnored private var asked: Date
+    /// Each lesson's note as saved since the last read began, by day,
+    /// laid over that read as it shows: it read the notes before these
+    /// keys, and would put older text back in the field and the store.
+    @ObservationIgnored private var notesSavedSinceRead: [Date: String] = [:]
 
     /// `person`'s journal, showing the month of `now` once read, each part
     /// of a month's read in a turn of its own, ended by `between`.
@@ -206,6 +210,7 @@ final class JournalModel {
     private func load(_ month: Date) {
         asked = month
         loading?.cancel()
+        notesSavedSinceRead = [:]
         guard let person, let interval = calendar.dateInterval(of: .month, for: month)
         else {
             show(MonthRead(person: person?.id, month: month))
@@ -295,6 +300,7 @@ final class JournalModel {
         let day = calendar.startOfDay(for: date)
         problems.attempt(.notSaved("the lesson's notes", of: day)) { [self] in
             try journal.setLessonNote(note, on: date, for: person, calendar: calendar)
+            notesSavedSinceRead[day] = note
             showSaved { $0.lessonNotes[day] = note }
         }
     }
@@ -338,9 +344,14 @@ extension JournalModel {
         if !isRead, !Task.isCancelled { asked = self.month }
     }
 
-    /// Shows `read`, and says its month to VoiceOver when it is another
-    /// month than the one shown: the title changes silently.
+    /// Shows `read`, the notes saved since it began laid over it, and says
+    /// its month to VoiceOver when it is another month than the one
+    /// shown: the title changes silently.
     private func show(_ read: MonthRead) {
+        var read = read
+        for (day, note) in notesSavedSinceRead where read.lessonDays.contains(day) {
+            read.lessonNotes[day] = note
+        }
         let moved = read.month != month
         shown = .read(read)
         guard moved else { return }

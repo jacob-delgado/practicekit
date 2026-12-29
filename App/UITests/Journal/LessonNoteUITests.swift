@@ -10,9 +10,13 @@ final class LessonNoteUITests: UITestCase {
         let note: XCUIElement
     }
 
+    /// Launches, marks today a lesson day, and opens it in the Journal;
+    /// the month's read slow when `readsSlowly`.
     @MainActor
-    private func openTodaysLesson() -> OpenLesson {
-        let app = FixtureLibrary(songs: ["Song A"]).launch()
+    private func openTodaysLesson(readsSlowly: Bool = false) -> OpenLesson {
+        var library = FixtureLibrary(songs: ["Song A"])
+        library.journalReadsSlowly = readsSlowly
+        let app = library.launch()
         XCTAssertTrue(
             app.staticTexts["How long do you plan to practice?"].appears(within: 10))
         app.menuBars.menuBarItems["Session"].click()
@@ -60,6 +64,40 @@ final class LessonNoteUITests: UITestCase {
             note.satisfies(within: 5) {
                 ($0.value as? String) == "Chorus at 80 BPM\nIntro riff"
             }, "both lines kept")
+    }
+
+    /// Keys typed while the month is read again keep their place: a
+    /// rating reads the month, which lands as more is typed, and the
+    /// field never goes back to the words the read began with. Every
+    /// key is saved, the app quit and opened again.
+    @MainActor
+    func testKeysTypedAsTheMonthIsReadAreKept() throws {
+        // Arrange: reads of a second a part, a note begun
+        let open = openTodaysLesson(readsSlowly: true)
+        let (app, note) = (open.app, open.note)
+        note.click()
+        app.typeText("Chorus")
+
+        // Act: a rating, which reads the month again, then keys as it's
+        // read and after it lands
+        app.radioButtons["Too Easy"].click()
+        app.typeText(" at 80")
+        let keptThroughTheRead = note.keeps(for: 6) {
+            $0.exists && ($0.value as? String) == "Chorus at 80"
+        }
+        app.typeText(" BPM")
+        app.relaunch()
+        XCTAssertTrue(
+            app.staticTexts["How long do you plan to practice?"].appears(within: 10))
+        app.outlines["Songs"].staticTexts["Journal"].click()
+        app.buttons["Expand All"].click()
+
+        // Assert
+        XCTAssertTrue(keptThroughTheRead, "the field kept what was typed as the read landed")
+        XCTAssertTrue(
+            app.textViews["Lesson notes"].satisfies(within: 10) {
+                ($0.value as? String) == "Chorus at 80 BPM"
+            }, "every key saved")
     }
 
     /// Unmarking a lesson day with notes asks first, from its row, the
