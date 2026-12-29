@@ -113,7 +113,7 @@ public enum CardDeck: CaseIterable, Hashable, Identifiable, Sendable {
             "Best after Keys lesson \(index + 1), “\(lessons[index].title)”. You can answer these now; this is only advice."
     }
 
-    /// The Intervals deck's cards: by ear and by size, lesson 2's.
+    /// The Intervals deck's cards: by ear and by size, Keys lesson 3's.
     private static let intervalCards = Cards.all.filter {
         [.intervalsByEar, .intervalSizes].contains($0.deck)
     }
