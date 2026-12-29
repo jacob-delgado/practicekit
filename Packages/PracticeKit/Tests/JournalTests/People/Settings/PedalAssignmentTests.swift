@@ -162,4 +162,32 @@ struct PedalAssignmentTests {
         // Assert
         #expect(violations.map(\.rule) == ["face PedalAssignment.trigger"])
     }
+
+    @Test func twoPedalsOfOnePersonSendingOneMessageBreakTheKey() throws {
+        // Arrange: Sam's footswitch, and a second on channel 2 moved to
+        // channel 1 from another context, which no journal write would do
+        let folder = try TemporaryFolder()
+        let journal = try Journal(storage: .folder(folder.journal))
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        try journal.assign(Self.footswitch, to: .playPause, for: sam)
+        let onChannelTwo = MIDITrigger(
+            kind: Self.footswitch.kind, channel: 2, number: Self.footswitch.number)
+        try journal.assign(onChannelTwo, to: .clean, for: sam)
+        let other = ModelContext(
+            try ModelContainer(
+                for: Journal.schema,
+                configurations: ModelConfiguration(url: folder.file("journal.store"))))
+        let second = try #require(
+            try other.fetch(
+                FetchDescriptor<PedalAssignment>(predicate: #Predicate { $0.midiChannel == 2 })
+            ).first)
+        second.setValue(forKey: \.midiChannel, to: 1)
+        try other.save()
+
+        // Act
+        let violations = try journal.invariantViolations()
+
+        // Assert
+        #expect(violations.map(\.rule) == ["key PedalAssignment (person, trigger)"])
+    }
 }
