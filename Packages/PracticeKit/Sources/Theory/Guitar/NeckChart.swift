@@ -54,6 +54,9 @@ public struct NeckChart: Sendable {
     private let homeChord: String
     private let mode: Mode?
     private let changes: [ModalScale.Change]
+    /// A key's newest sharp or flat, as its signature writes it last.
+    private let newest: String?
+    private let whatMakesIt: String?
     private let pentatonic: PentatonicBase?
     /// The frets of the pentatonic's first box, the one a player knows.
     private let box: ClosedRange<Int>?
@@ -69,6 +72,8 @@ public struct NeckChart: Sendable {
         homeChord = scale.chords()[0].name
         mode = nil
         changes = []
+        newest = key.signature.last
+        whatMakesIt = nil
         pentatonic = nil
         box = nil
     }
@@ -82,8 +87,17 @@ public struct NeckChart: Sendable {
         homeChord = modal.chords()[0].name
         mode = modal.mode
         changes = modal.changes
+        newest = nil
+        whatMakesIt = modal.whatMakesIt
         pentatonic = modal.fromPentatonic
         box = pentatonic.map { Fretboard.frets(of: $0.pentatonic, in: .number(1)) }
+    }
+
+    /// What the diamonds are, as the key under the neck names them: the
+    /// notes that make a mode, or a key's newest sharp or flat ("F♯: the
+    /// newest sharp"); nil where nothing is marked.
+    public var markedAre: String? {
+        whatMakesIt ?? newest.map { "\($0): the newest \(newestKind)" }
     }
 
     /// The frets `view` draws: 0 to 12, or to the end of the pentatonic's
@@ -122,6 +136,9 @@ public struct NeckChart: Sendable {
     public func legend(_ view: View, over chord: ModeGuide.BackingChord? = nil) -> String? {
         switch view {
         case .notes:
+            if let newest {
+                return "Diamond: \(newest), the newest \(newestKind) in the key signature."
+            }
             guard !changes.isEmpty else { return nil }
             return changes.count > 1
                 ? "Diamonds: \(changedNamed), what make it \(modeName)."
@@ -139,7 +156,9 @@ public struct NeckChart: Sendable {
                 changes.count > 1
                 ? " The diamonds are \(changedNamed)\(marked)."
                 : " The diamond is \(changedNamed)\(marked)."
-            return "Degrees against major: 1 is home." + (changes.isEmpty ? "" : diamond)
+            let newestDiamond = newest.map { " The diamond is \($0), the newest \(newestKind)." }
+            return "Degrees against major: 1 is home."
+                + (changes.isEmpty ? newestDiamond ?? "" : diamond)
         case .homeChord:
             let start = "The home chord, \(homeChord), where it sits"
             guard !changes.isEmpty else { return start + "." }
@@ -163,6 +182,8 @@ public struct NeckChart: Sendable {
     private var changed: Set<PitchClass> {
         Set(changes.compactMap { PitchClass(name: $0.note) })
     }
+
+    private var newestKind: String { newest?.hasSuffix("♭") == true ? "flat" : "sharp" }
 
     private var modeName: String { mode?.name ?? "" }
 
@@ -216,7 +237,8 @@ public struct NeckChart: Sendable {
         let isChanged = changed.contains(pitch)
         switch view {
         case .notes, .degrees:
-            return degree == 0 ? .home : isChanged ? .changed : .plain
+            let isNewest = newest.flatMap(PitchClass.init(name:)) == pitch
+            return degree == 0 ? .home : isChanged || isNewest ? .changed : .plain
         case .homeChord:
             return isChanged ? .changed : degree == 0 ? .home : .target
         case .targets:

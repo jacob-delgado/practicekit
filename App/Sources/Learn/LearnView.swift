@@ -245,7 +245,7 @@ struct LearnView: View {
                 "Fretboard: the notes of \(model.pageName), frets 0 to \(frets.upperBound), showing \(model.neckView.rawValue.lowercased()); click a note to hear it",
             labels: Dictionary(
                 uniqueKeysWithValues: dots.map { ("\($0.note.string)-\($0.note.fret)", $0.label) }),
-            marked: places([.changed]), markedAre: model.modal.whatMakesIt,
+            marked: places([.changed]), markedAre: model.neckChart.markedAre,
             squared: places([.added]),
             pentatonic: model.modal.fromPentatonic?.name, showsKey: true,
             litAre: litAre,
