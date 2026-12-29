@@ -411,6 +411,19 @@ extension LearnModel {
             })
     }
 
+    /// Plays `scales`, MIDI from home to its octave, one after another,
+    /// each up and down over a drone on its own home, at the person's
+    /// pitch of A: the same notes heard over two homes.
+    func playOverDrones(_ scales: [[Int]]) {
+        sounds.stop()
+        let pitchOfA = preferences.pitchOfA
+        tone.play(
+            scales.flatMap {
+                ScaleDemo.samples(
+                    scales: [$0], tempoBPM: 100, sampleRate: tone.rate, pitchOfA: pitchOfA)
+            })
+    }
+
     /// Ends the sound playing, in turn or at once, a drone too: the page
     /// left, or its card answered.
     func stopSounds() {

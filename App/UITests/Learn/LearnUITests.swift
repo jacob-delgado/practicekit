@@ -189,6 +189,7 @@ final class LearnUITests: UITestCase {
         try app.auditAccessibility()
     }
 
+    /// Along the way, the relative minor's lesson has its button too.
     @MainActor
     func testTheIntervalsLessonHasItsSoundOnTheKeysPage() throws {
         // Arrange: lesson 1 chosen, which has no sound
@@ -200,8 +201,18 @@ final class LearnUITests: UITestCase {
         lesson.click()
 
         // Assert: lesson 3's button, which plucks its intervals
-        XCTAssertTrue(app.buttons["Hear a Fifth, Then a Major Third"].appears(within: 5))
+        XCTAssertTrue(
+            app.buttons["Hear a Fifth, Then a Major Third"].appears(within: 5),
+            "lesson 3's button")
         try app.auditAccessibility()
+
+        // Act: the relative minor's lesson
+        app.buttons["6. Every major key has a relative minor"].click()
+
+        // Assert: its button, the same notes over G, then over E
+        XCTAssertTrue(
+            app.buttons["Hear G Major’s Notes over G, Then over E"].appears(within: 5),
+            "the relative minor lesson's button")
     }
 
     @MainActor

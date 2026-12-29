@@ -38,7 +38,12 @@ extension TheoryLesson {
             title: "Every major key has a relative minor",
             text:
                 "Each major key shares its notes with a minor key, its relative minor, on the circle’s inner ring: the same seven notes with home on the 6th, 3 frets below the major’s home. E minor is G major’s notes from E to E: natural minor, the plain minor scale the Hear buttons name. The A minor pentatonic you know uses C major’s notes. On the circle each minor key sits inside its relative major, and choosing either shows those notes.",
-            hear: nil),
+            // G major's notes over G, then the same notes from E over E.
+            hear: Hear(
+                label: "Hear G Major’s Notes over G, Then over E",
+                sound: .overDrones([
+                    [55, 57, 59, 60, 62, 64, 66, 67], [52, 54, 55, 57, 59, 60, 62, 64],
+                ]))),
         TheoryLesson(
             id: "keys.chords", chapter: .keys, title: "Chords that live in a key",
             text:
