@@ -61,9 +61,10 @@ public final class SongPlace {
         settle()
     }
 
-    /// Sets each value from where the song is; each set to what it was
-    /// already tells no view (an `@Observable` property of an `Equatable`
-    /// type).
+    /// Sets each value from where the song is, assigned whole: one equal
+    /// to what it was tells no view (an `@Observable` property of an
+    /// `Equatable` type). A value changed in place would tell, equal or
+    /// not.
     private func settle() {
         // A position past what an Int counts, which no song reaches,
         // counts the most it can.
