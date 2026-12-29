@@ -48,17 +48,19 @@ public struct ExportReport: Equatable, Sendable {
     }
 
     /// Notes that `song`'s mixes were made without its artwork, and
-    /// `why`: for artwork that isn't a picture, how to choose some and
-    /// put it in the mixes made already; for artwork its disk wouldn't
-    /// give, only that, as it may be a picture choosing again wouldn't
-    /// change.
+    /// `why`: for artwork that isn't a picture, how to choose some, from
+    /// the song chosen in the sidebar, as the sheet's own song may not be
+    /// the window's once it closes, and put it in the mixes made already;
+    /// for artwork its disk wouldn't give, only that, as it may be a
+    /// picture choosing again wouldn't change.
     public mutating func add(coverLeftOutOf song: String, because why: CoverLeftOut) {
         switch why {
         case .notAPicture:
             notes.append(
                 "\(song)'s mixes have no artwork, as its saved artwork isn't a picture "
-                    + "PracticeKit can read. To add some, choose Song › Choose Artwork…, then "
-                    + "export again with “Replace mixes already made” on.")
+                    + "PracticeKit can read. To give it artwork, choose \(song) in the sidebar, "
+                    + "then Song › Choose Artwork…, and export again with “Replace mixes already "
+                    + "made” on.")
         case .fileUnreadable:
             notes.append(
                 "\(song)'s mixes have no artwork, as its artwork couldn't be read from your "
