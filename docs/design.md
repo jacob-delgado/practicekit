@@ -3955,12 +3955,27 @@ suggestion the user takes is recorded.
   30 min planned · 14 clean, 3 misses", and past the plan "40 min, 30
   planned", as "40 of 30" reads as a share: showing up is the habit a
   novice controls, and the 12-week block measures it), a colored dot and words
-  for how it felt, goals met, songs. Expanded: summary, key numbers, goals, what
+  for how it felt, goals met, songs, and on a lesson day with a note its
+  first line ("Lesson notes: Chorus at 80 BPM"), cut to one line, so the
+  week's homework is found without opening the day. Expanded: summary,
+  key numbers, goals, what
   happened (time-stamped), the person's notes ("What broke, and what fixed
   it"), teacher comments, and *Mark as Lesson Day* (or *Unmark Lesson
   Day*); on a lesson day, above it, "How was the lesson?" with the same
   Too Hard, About Right and Too Easy, and the badge then reads "Lesson:
-  Too Easy". A day without practice is listed too when it is a lesson
+  Too Easy"; under it, **Lesson notes**, a label over a text area whose
+  prompt asks "What did your teacher ask you to work on?". Homework is
+  a list, so Return starts a new line, as in a reply's comments: a
+  field would end at Return and select it all, and the next key wiped
+  it. The note is kept as it's typed, each change, as Session Saved's
+  note is, so quitting, closing the window or choosing someone else
+  loses none of it; it never takes the focus by itself, so the page
+  keeps Space and Return. Unmarking a lesson day removes the lesson,
+  its rating and note with it (the journal keeps no lesson for a day
+  that isn't one), and *Edit › Undo Unmark Lesson Day* brings all three
+  back, on Today too, while the page shows. The note stays in the
+  journal: a report carries none yet (a report file change, for a
+  later release). A day without practice is listed too when it is a lesson
   day, has a Daily Quiz, or was opened from the calendar. Where the
   minutes would be, a lesson day says "Counts as a full day", as the
   block and the streak count it; today, "No practice yet"; any other day,

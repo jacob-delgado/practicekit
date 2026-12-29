@@ -17,6 +17,8 @@ struct DayWithoutPracticeRow: View {
     let toggleLesson: () -> Void
     /// Saves how hard the day's lesson felt.
     let rateLesson: (PracticeSession.Feeling) -> Void
+    /// Keeps the lesson's note, as it's typed.
+    let keepNote: (String) -> Void
     @Binding var isExpanded: Bool
     /// The journal's focus, which the row's Mark as Lesson Day takes as
     /// the day opens from the calendar.
@@ -27,7 +29,7 @@ struct DayWithoutPracticeRow: View {
             VStack(alignment: .leading, spacing: 12) {
                 LessonDayControls(
                     lesson: lesson, toggleLesson: toggleLesson, rateLesson: rateLesson,
-                    focus: focus.map { DayFocus(focused: $0, day: date) })
+                    keepNote: keepNote, focus: focus.map { DayFocus(focused: $0, day: date) })
             }
             .padding(.top, 6)
         } label: {
@@ -35,7 +37,7 @@ struct DayWithoutPracticeRow: View {
                 HStack {
                     Text(date.formatted(.dateTime.weekday(.wide).month().day()))
                         .fontWeight(.medium)
-                    if case .marked(let feeling) = lesson { LessonBadge(feeling: feeling) }
+                    if case .marked(let feeling, _) = lesson { LessonBadge(feeling: feeling) }
                     Spacer()
                     // Primary, as body text is: the secondary gray here
                     // measured 3.95:1 on white, under the 4.5:1 body text
@@ -44,6 +46,9 @@ struct DayWithoutPracticeRow: View {
                     Text(standing)
                 }
                 .alignmentGuide(.firstLineCenter) { $0[VerticalAlignment.center] }
+                if let noteLine = lesson.noteLine {
+                    Text(noteLine).font(.caption).lineLimit(1)
+                }
                 if let quiz {
                     Label(quiz.journalLine, systemImage: "checklist")
                         .font(.caption)
@@ -86,7 +91,7 @@ extension QuizScoring.Day {
         let day = Calendar.current.date(byAdding: .day, value: -daysAgo, to: .now) ?? .now
         return DayWithoutPracticeRow(
             date: day, lesson: lesson, quiz: quiz, toggleLesson: {}, rateLesson: { _ in },
-            isExpanded: .constant(open)
+            keepNote: { _ in }, isExpanded: .constant(open)
         )
         .padding()
         .frame(width: 632)
@@ -106,6 +111,10 @@ extension QuizScoring.Day {
 
     #Preview("A lesson day, closed") {
         previewRow(.marked(nil), open: false)
+    }
+
+    #Preview("A lesson day with notes, closed") {
+        previewRow(.marked(.aboutRight, note: "Chorus at 80 BPM\nIntro riff"), open: false)
     }
 
     #Preview("A Daily Quiz, closed") {

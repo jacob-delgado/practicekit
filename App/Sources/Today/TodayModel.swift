@@ -136,6 +136,9 @@ final class TodayModel {
     let journal: Journal
     /// Where journal work that fails is said.
     let problems: PersonProblems
+    /// Edit › Undo Unmark Lesson Day, from the Session menu, while Today
+    /// shows.
+    let lessonUndo = UndoOffers()
     private let calendar = Calendar.current
     /// The reload under way, if any (``refresh()``).
     @ObservationIgnored private var loader: Task<Void, Never>?
@@ -600,11 +603,37 @@ extension TodayModel {
     /// Marks today as a lesson day, or unmarks it, as the journal has it
     /// now, even with Today open since before midnight; the week shows it.
     func toggleLessonToday() {
+        toggleLesson(on: calendar.startOfDay(for: .now))
+    }
+
+    /// Marks `day` as a lesson day, or unmarks it, taking the lesson's
+    /// rating and note with it, which Edit › Undo Unmark Lesson Day puts
+    /// back.
+    private func toggleLesson(on day: Date) {
         guard let person else { return }
-        let day = calendar.startOfDay(for: .now)
         problems.attempt(.notSaved("the lesson day", of: day)) { [self] in
-            let isLesson = try journal.lesson(on: day, for: person, calendar: calendar) == nil
-            try journal.setLessonDay(isLesson, on: day, for: person, calendar: calendar)
+            let unmarked = try journal.lesson(on: day, for: person, calendar: calendar)
+            try journal.setLessonDay(unmarked == nil, on: day, for: person, calendar: calendar)
+            if let unmarked {
+                let (feeling, note) = (unmarked.feeling, unmarked.note)
+                lessonUndo.offer(JournalModel.unmarkName) { [weak self] in
+                    self?.putBackLesson(on: day, feeling: feeling, note: note)
+                }
+            }
+            refresh()
+        }
+    }
+
+    /// Puts back the lesson on `day` as it was unmarked, as Edit › Undo
+    /// Unmark Lesson Day; Redo unmarks it again.
+    private func putBackLesson(on day: Date, feeling: PracticeSession.Feeling?, note: String) {
+        guard let person else { return }
+        problems.attempt(.notSaved("the lesson day", of: day)) { [self] in
+            try journal.rateLesson(
+                on: day, for: person, feeling: feeling, note: note, calendar: calendar)
+            lessonUndo.offer(JournalModel.unmarkName) { [weak self] in
+                self?.toggleLesson(on: day)
+            }
             refresh()
         }
     }

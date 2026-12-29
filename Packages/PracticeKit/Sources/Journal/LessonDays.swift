@@ -106,6 +106,18 @@ extension Journal {
             })
     }
 
+    /// Writes `note` as the note of `person`'s lesson on `date`'s day in
+    /// `calendar`, keeping how it felt. Nothing where the day isn't a
+    /// lesson day: a note marks no day, and one typed as the day was
+    /// unmarked elsewhere has no lesson left to go with.
+    public func setLessonNote(
+        _ note: String, on date: Date, for person: Person, calendar: Calendar = .current
+    ) throws {
+        try write {
+            try lesson(on: date, for: person, calendar: calendar)?.note = note
+        }
+    }
+
     /// Rates the lesson on `date`'s day, marking it a lesson day if needed.
     public func rateLesson(
         on date: Date, for person: Person, feeling: PracticeSession.Feeling?, note: String,

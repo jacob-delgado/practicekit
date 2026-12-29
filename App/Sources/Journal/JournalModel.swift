@@ -35,6 +35,8 @@ final class JournalModel {
     let rules = PracticeRules()
     private let journal: Journal
     private let problems: PersonProblems
+    /// Edit › Undo Unmark Lesson Day, while the page shows.
+    let undo = UndoOffers()
     private let calendar = Calendar.current
     /// Whose it is, for good: nil while nobody practices.
     let person: Person?
@@ -228,15 +230,32 @@ final class JournalModel {
         monthRead.lessonDays.contains(calendar.startOfDay(for: date))
     }
 
+    /// The lesson on `date`'s day as its row shows it: none, or how it
+    /// felt and its note.
+    func lesson(on date: Date) -> LessonMark {
+        let day = calendar.startOfDay(for: date)
+        guard monthRead.lessonDays.contains(day) else { return .notMarked }
+        return .marked(monthRead.lessonFeelings[day], note: monthRead.lessonNotes[day] ?? "")
+    }
+
     /// Marks `date` as a lesson day, or unmarks it, as the journal has it:
     /// today can be changed with another month showing. Once saved it
-    /// shows at once; the month read again confirms it.
+    /// shows at once; the month read again confirms it. Unmarking takes
+    /// the lesson's rating and note with it, so Edit › Undo Unmark Lesson
+    /// Day brings them back.
     func toggleLesson(_ date: Date) {
         guard let person else { return }
         let day = calendar.startOfDay(for: date)
         problems.attempt(.notSaved("the lesson day", of: day)) { [self] in
-            let isLesson = try journal.lesson(on: date, for: person, calendar: calendar) == nil
+            let unmarked = try journal.lesson(on: date, for: person, calendar: calendar)
+            let isLesson = unmarked == nil
             try journal.setLessonDay(isLesson, on: date, for: person, calendar: calendar)
+            if let unmarked {
+                let (feeling, note) = (unmarked.feeling, unmarked.note)
+                undo.offer(Self.unmarkName) { [weak self] in
+                    self?.putBackLesson(on: day, feeling: feeling, note: note)
+                }
+            }
             let isToday = calendar.isDateInToday(day)
             showSaved {
                 if isLesson {
@@ -270,6 +289,38 @@ final class JournalModel {
         }
     }
 
+    /// Keeps `note` as the note of the lesson on `date`, as it's typed:
+    /// each change saved at once, as Session Saved's note is, so quitting,
+    /// closing the window or choosing someone else loses none of it. It
+    /// marks no day, and shows at once with no month read after each key.
+    func keepLessonNote(_ date: Date, _ note: String) {
+        guard let person else { return }
+        let day = calendar.startOfDay(for: date)
+        problems.attempt(.notSaved("the lesson's notes", of: day)) { [self] in
+            try journal.setLessonNote(note, on: date, for: person, calendar: calendar)
+            showSaved { $0.lessonNotes[day] = note }
+        }
+    }
+
+    /// What Edit › Undo and Redo call unmarking a lesson day.
+    static let unmarkName = "Unmark Lesson Day"
+
+    /// Puts back the lesson on `day` as it was unmarked, how it felt and
+    /// its note, as Edit › Undo Unmark Lesson Day; Redo unmarks it again.
+    private func putBackLesson(on day: Date, feeling: PracticeSession.Feeling?, note: String) {
+        guard let person else { return }
+        problems.attempt(.notSaved("the lesson day", of: day)) { [self] in
+            try journal.rateLesson(
+                on: day, for: person, feeling: feeling, note: note, calendar: calendar)
+            undo.offer(Self.unmarkName) { [weak self] in self?.toggleLesson(day) }
+            showSaved {
+                $0.putBackLesson(
+                    on: day, feeling: feeling, note: note, isToday: calendar.isDateInToday(day))
+            }
+            refresh()
+        }
+    }
+
     /// Shows a change just saved in the month shown, with no wait for the
     /// month's read: a click answered at once. Before a first read there
     /// is no month shown to change.
@@ -277,11 +328,6 @@ final class JournalModel {
         guard case .read(var read) = shown else { return }
         change(&read)
         shown = .read(read)
-    }
-
-    /// How the lesson on `date` felt, if it was rated.
-    func lessonFeeling(_ date: Date) -> PracticeSession.Feeling? {
-        monthRead.lessonFeelings[calendar.startOfDay(for: date)]
     }
 
     func expandAll() { expanded = Set(entryDates) }
@@ -376,7 +422,9 @@ extension JournalModel {
         read.lessonDays = Set(lessons.map { $0.day.start(in: calendar) })
         read.isLessonToday = try journal.lesson(on: now, for: person, calendar: calendar) != nil
         for lesson in lessons {
-            read.lessonFeelings[lesson.day.start(in: calendar)] = lesson.feeling
+            let day = lesson.day.start(in: calendar)
+            read.lessonFeelings[day] = lesson.feeling
+            read.lessonNotes[day] = lesson.note
         }
         for comment in try journal.comments(for: person) {
             switch comment.subject {
@@ -438,6 +486,8 @@ struct MonthRead {
     var isLessonToday = false
     /// How each rated lesson went, by its day.
     var lessonFeelings: [Date: PracticeSession.Feeling] = [:]
+    /// Each lesson's note, by its day.
+    var lessonNotes: [Date: String] = [:]
     /// Reviewers' comments, by the session they are about.
     var comments: [UUID: [ReportComment]] = [:]
     /// Reviewers' comments on whole days, by the start of the day.
@@ -468,11 +518,23 @@ extension MonthRead {
     }
 
     /// `day`, the start of a day, no longer a lesson day, as saved: its
-    /// rating goes with it. `isToday` says whether it is today.
+    /// rating and note go with it. `isToday` says whether it is today.
     mutating func unmarkLesson(on day: Date, isToday: Bool) {
         lessonDays.remove(day)
         lessonFeelings[day] = nil
+        lessonNotes[day] = nil
         if isToday { isLessonToday = false }
+    }
+
+    /// The lesson on `day`, the start of a day, put back as it was
+    /// unmarked: how it felt, if rated, and its note. `isToday` says
+    /// whether it is today.
+    mutating func putBackLesson(
+        on day: Date, feeling: PracticeSession.Feeling?, note: String, isToday: Bool
+    ) {
+        markLesson(on: day, isToday: isToday)
+        lessonFeelings[day] = feeling
+        lessonNotes[day] = note
     }
 
     /// The lesson on `day`, the start of a day, rated `feeling`, as saved,
