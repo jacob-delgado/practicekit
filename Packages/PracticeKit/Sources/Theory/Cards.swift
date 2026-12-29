@@ -338,8 +338,8 @@ public enum Cards {
         let sizes = (1...12).map { size in
             card(
                 .intervalSizes, "\(size)",
-                "How many semitones are in \(article(intervalNames[size - 1])) \(intervalNames[size - 1])?",
-                "\(size)", .melody([60, 60 + size]))
+                "How many half steps (frets) are in \(article(intervalNames[size - 1])) \(intervalNames[size - 1])?",
+                "\(size) (\(size) \(size == 1 ? "fret" : "frets"))", .melody([60, 60 + size]))
         }
         return byEar + sizes
     }

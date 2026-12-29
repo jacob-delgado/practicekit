@@ -167,7 +167,8 @@ struct CardsTests {
         #expect(answer("Which notes are in the Am chord?") == "A C E (root, ♭3rd, 5th)")
         #expect(answer("Which notes are in the D chord?") == "D F♯ A (root, 3rd, 5th)")
         #expect(answer("Which notes are in the A major scale?") == "A B C♯ D E F♯ G♯")
-        #expect(answer("How many semitones are in a perfect fifth?") == "7")
+        #expect(answer("How many half steps (frets) are in a perfect fifth?") == "7 (7 frets)")
+        #expect(answer("How many half steps (frets) are in a minor second?") == "1 (1 fret)")
         #expect(answer("Which key is a fifth above D major?") == "A major")
     }
 
