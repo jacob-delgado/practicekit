@@ -320,10 +320,11 @@ short.
 
 ### The Song menu
 
-What acts on the song the window shows has a menu of its own, **Song**,
-after Go and before Playback (File · Edit · View · Go · Song · Playback
-· …), as Mail's Mailbox comes before Message; SwiftUI can't put a menu
-before View, where Music has its Song menu. In its groups:
+What acts on the song the window shows, the one chosen in the sidebar
+or the one a session plays, every item alike, has a menu of its own,
+**Song**, after Go and before Playback (File · Edit · View · Go · Song
+· Playback · …), as Mail's Mailbox comes before Message; SwiftUI can't
+put a menu before View, where Music has its Song menu. In its groups:
 
 1. *Rename…*, *Choose Artwork…*, *Song Tempo…* (⌥⌘B) and *Tuning and
    Capo…* (⌥⌘T): the recording's own facts, set once per song;
