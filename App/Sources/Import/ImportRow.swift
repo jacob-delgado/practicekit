@@ -72,6 +72,10 @@ struct ImportRow: View {
         if case .importing(let progress) = item.status { progress.stage } else { nil }
     }
 
+    /// Whether the row shows work under way: an import, or the moment
+    /// its artwork saves.
+    private var isWorking: Bool { item.status.progress != nil || isSavingArtwork }
+
     /// Whether its artwork is being saved: Save Artwork Again's moment.
     private var isSavingArtwork: Bool {
         if case .savingArtwork = item.status { true } else { false }
@@ -116,12 +120,12 @@ struct ImportRow: View {
                     }
                     .padding(.top, 4)
                 }
-                if isNarrow, item.status.progress != nil {
+                if isNarrow, isWorking {
                     progress.padding(.top, 4)
                 }
             }
             Spacer()
-            if !isNarrow, item.status.progress != nil {
+            if !isNarrow, isWorking {
                 progress.frame(width: 140)
             }
             actions
@@ -149,7 +153,7 @@ struct ImportRow: View {
     }
 
     /// How far it has come: a bar while it separates or saves, a spinner
-    /// otherwise, and as it stops.
+    /// otherwise, as it stops, and as its artwork saves.
     @ViewBuilder
     private var progress: some View {
         if case .separating(let fraction) = stage, separator == .separatingIt {
