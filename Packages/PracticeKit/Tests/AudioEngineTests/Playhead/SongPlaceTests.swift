@@ -48,6 +48,33 @@ struct SongPlaceTests {
         #expect(place.wholeSeconds == 12)
     }
 
+    /// A position that isn't a number counts as the song's start, where
+    /// a clock would count no whole seconds from it.
+    @Test(arguments: [Double.nan, .infinity, -.infinity])
+    func aPositionThatIsntANumberCountsAsTheStart(_ seconds: Double) {
+        // Arrange
+        let place = Self.verseThenChorus()
+        place.move(to: 2.5)
+
+        // Act
+        place.move(to: seconds)
+
+        // Assert
+        #expect(place.wholeSeconds == 0)
+        #expect(place.section == Self.verse)
+    }
+
+    @Test func aPositionTooFarToCountCountsTheMostWholeSeconds() {
+        // Arrange
+        let place = SongPlace()
+
+        // Act
+        place.move(to: 1e300)
+
+        // Assert
+        #expect(place.wholeSeconds == .max)
+    }
+
     @Test func theSectionPlayingIsTheOneTheSongIsIn() {
         // Arrange
         let place = Self.verseThenChorus()

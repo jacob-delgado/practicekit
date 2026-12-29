@@ -34,9 +34,10 @@ public final class SongPlace {
     /// The song's start, with no loop and no sections.
     public init() {}
 
-    /// Follows the song to `seconds` into it.
+    /// Follows the song to `seconds` into it; a position that isn't a
+    /// number (`nan`, an infinity) counts as the start.
     public func move(to seconds: Double) {
-        self.seconds = seconds
+        self.seconds = seconds.isFinite ? seconds : 0
         settle()
     }
 
@@ -64,7 +65,9 @@ public final class SongPlace {
     /// already tells no view (an `@Observable` property of an `Equatable`
     /// type).
     private func settle() {
-        wholeSeconds = Int(max(seconds, 0).rounded(.down))
+        // A position past what an Int counts, which no song reaches,
+        // counts the most it can.
+        wholeSeconds = Int(exactly: max(seconds, 0).rounded(.down)) ?? .max
         section = loop.section(playingAt: seconds, in: sections)
         sectionRig = rigs.slot(at: seconds, in: sections)
         lyricsLine = lyrics?.lineIndex(at: seconds)
