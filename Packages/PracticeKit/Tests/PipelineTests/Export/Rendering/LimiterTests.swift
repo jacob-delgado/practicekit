@@ -146,6 +146,33 @@ struct LimiterTests {
         #expect(limited.channels[0][after...] == wave[after...])
     }
 
+    /// A mix that opens on a moment over the ceiling is turned down in
+    /// time for its first frame, as if it had been looked ahead into from
+    /// before the start, and the rest plays as it was once the cut has
+    /// decayed: the whole mix isn't lowered for it.
+    @Test func aLoudFirstMomentIsMetInTime() throws {
+        // Arrange: three seconds of a quiet tone, and from its first frame
+        // 10 ms of a 1 kHz tone about 7 dB over the ceiling
+        var wave = Self.tone(220, amplitude: 0.1, seconds: 3)
+        for index in 0..<Int(Self.rate / 100) {
+            wave[index] += Float(2 * cos(2 * .pi * 1_000 * Double(index) / Self.rate))
+        }
+        let audio = AudioSamples(channels: [wave], sampleRate: Self.rate)
+        try #require(Self.framesOver(in: audio).lowerBound == 0)
+
+        // Act
+        let limited = Limiter.limit(audio, ceiling: Self.ceiling)
+
+        // Assert: the moment is at the ceiling; the quiet tone, once a
+        // 7 dB cut has decayed to nothing a float can hold (under 2 s),
+        // as it was
+        let peak = try #require(TruePeak(of: limited))
+        #expect(peak <= Self.ceiling)
+        #expect(peak.value > -1.05)
+        let after = Int(Self.rate / 100) + Int(Self.rate * 2)
+        #expect(limited.channels[0][after...] == wave[after...])
+    }
+
     /// A bass note held over the ceiling is turned down, not reshaped: a
     /// gain that swung within each cycle would add harmonics, heard as
     /// distortion.
