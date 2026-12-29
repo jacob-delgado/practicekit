@@ -8,7 +8,7 @@ extension XCTestCase {
     @MainActor
     func reviewThisWeek(in app: XCUIApplication) -> XCUIElement {
         app.menuBars.menuBarItems["File"].click()
-        app.menuItems["Review This Week’s Report"].click()
+        app.menuItems["Review This Week's Report"].click()
         return app.windows.matching(NSPredicate(format: "title BEGINSWITH 'Review'")).firstMatch
     }
 }

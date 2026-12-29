@@ -90,10 +90,10 @@ final class SessionFlow {
 
     /// Start with nobody practicing or nothing planned.
     static let nothingChosen =
-        "Choose who’s practicing, what to work on and how long, then click Start Session."
+        "Choose who's practicing, what to work on and how long, then click Start Session."
     /// A session that couldn't be saved as it started.
     static let notSaved =
-        "The session couldn’t be saved to your practice history. Click Start Session to try "
+        "The session couldn't be saved to your practice history. Click Start Session to try "
         + "again."
 
     /// A plan shorter than `minimum` minutes, and what to change.

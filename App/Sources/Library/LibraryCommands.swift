@@ -190,13 +190,13 @@ struct LibraryCommands: Commands {
         /// at the File menu's end, and only under UI test.
         @ViewBuilder private var uiTestCommands: some View {
             if UITestLibrary.isActive {
-                Button("Review This Week’s Report") { reportSharing?.reviewsThisWeek = true }
-                Button("Review This Week’s Report From a Copy") {
+                Button("Review This Week's Report") { reportSharing?.reviewsThisWeek = true }
+                Button("Review This Week's Report From a Copy") {
                     reportSharing?.reviewsThisWeekFromACopy = true
                 }
                 // What a reply from the reviewer would bring, opened as
                 // Open Report or Reply… opens it, without its panel.
-                Button("Take In a Reply to This Week’s Report") {
+                Button("Take In a Reply to This Week's Report") {
                     if let reply = UITestReview.writeReply() {
                         ReportFiles.open(reply, into: journal, checkForUpdates: nil) { _ in }
                     }

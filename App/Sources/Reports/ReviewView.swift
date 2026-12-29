@@ -280,10 +280,10 @@ extension ReviewView {
     }
 
     /// The title of the alert a reply that couldn't be saved shows.
-    static let replyNotSavedTitle = "Couldn’t Save the Reply"
+    static let replyNotSavedTitle = "Couldn't Save the Reply"
     /// What that alert says, and what to do.
     static let replyNotSaved =
-        "The reply couldn’t be saved in that place. Choose another place to save it."
+        "The reply couldn't be saved in that place. Choose another place to save it."
     /// That alert's default button, which asks where again.
     static let chooseAnotherPlace = "Choose Another Place…"
 }

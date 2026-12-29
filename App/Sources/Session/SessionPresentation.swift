@@ -164,7 +164,7 @@ private struct SessionQuestions: ViewModifier {
     static let keepPracticing = "Keep Practicing"
     /// A whole sentence, so in sentence case with its period (the HIG's
     /// *Alerts*), as "Stop the session?" is.
-    static let notStarted = "The session didn’t start."
+    static let notStarted = "The session didn't start."
     static let okay = "OK"
 }
 

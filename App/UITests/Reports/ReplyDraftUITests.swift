@@ -25,7 +25,7 @@ final class ReplyDraftUITests: UITestCase {
         let app = library.launch()
         XCTAssertTrue(app.outlines["Songs"].appears(within: 10))
         app.menuBars.menuBarItems["File"].click()
-        app.menuItems["Review This Week’s Report"].click()
+        app.menuItems["Review This Week's Report"].click()
         let review = app.windows.matching(NSPredicate(format: "title BEGINSWITH 'Review'"))
             .firstMatch
         let open = review.buttons["Comment on All These Days…"]
@@ -72,7 +72,7 @@ final class ReplyDraftUITests: UITestCase {
         app.typeKey("w", modifierFlags: .command)
         XCTAssertTrue(review.disappears(within: 5), "closed, nothing asked")
         app.menuBars.menuBarItems["File"].click()
-        app.menuItems["Review This Week’s Report"].click()
+        app.menuItems["Review This Week's Report"].click()
 
         // Assert: the draft
         XCTAssertTrue(
@@ -87,7 +87,7 @@ final class ReplyDraftUITests: UITestCase {
         // Arrange: the first reply sent goes where it can't be saved
         let app = writeACommentInReview(replySaveFails: true).app
         let notSaved =
-            "The reply couldn’t be saved in that place. Choose another place to save it."
+            "The reply couldn't be saved in that place. Choose another place to save it."
 
         // Act: send it
         app.typeKey(.return, modifierFlags: .command)
@@ -95,7 +95,7 @@ final class ReplyDraftUITests: UITestCase {
         // Assert: said, offering another place
         let another = app.buttons["Choose Another Place…"]
         XCTAssertTrue(another.appears(within: 10), "it offers Choose Another Place…")
-        XCTAssertTrue(app.staticTexts["Couldn’t Save the Reply"].exists, "titled for it")
+        XCTAssertTrue(app.staticTexts["Couldn't Save the Reply"].exists, "titled for it")
         XCTAssertTrue(
             app.staticTexts.matching(
                 NSPredicate(format: "label == %@ OR value == %@", notSaved, notSaved)
