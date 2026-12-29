@@ -1,0 +1,37 @@
+{
+  "configurations" : [
+    {
+      "id" : "AEAAC0C3-C646-482C-8A22-ADD7542E9E5C",
+      "name" : "Default",
+      "options" : {}
+    }
+  ],
+  "defaultOptions" : {
+    "codeCoverage" : false,
+    "threadSanitizerEnabled" : true
+  },
+  "testTargets" : [
+    {
+      "target" : {
+        "containerPath" : "container:Packages/PracticeKit",
+        "identifier" : "AudioEngineTests",
+        "name" : "AudioEngineTests"
+      }
+    },
+    {
+      "target" : {
+        "containerPath" : "container:Packages/PracticeKit",
+        "identifier" : "ControllersTests",
+        "name" : "ControllersTests"
+      }
+    },
+    {
+      "target" : {
+        "containerPath" : "container:Packages/PracticeKit",
+        "identifier" : "StretchTests",
+        "name" : "StretchTests"
+      }
+    }
+  ],
+  "version" : 1
+}

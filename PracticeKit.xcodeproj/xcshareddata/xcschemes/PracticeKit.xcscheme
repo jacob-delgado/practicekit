@@ -70,6 +70,9 @@
          <TestPlanReference
             reference = "container:TestPlans/UI.xctestplan">
          </TestPlanReference>
+         <TestPlanReference
+            reference = "container:TestPlans/ThreadSanitizer.xctestplan">
+         </TestPlanReference>
       </TestPlans>
       <MacroExpansion>
          <BuildableReference

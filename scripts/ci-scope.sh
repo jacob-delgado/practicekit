@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 #
 # Says which macOS jobs a CI run holds, for ci.yml's Scope job: prints
-# `full=true|false` (lint and the unit tests) and `ui=true|false` (the UI
-# suite), one a line, as $GITHUB_OUTPUT takes them.
+# `full=true|false` (lint and the unit tests), `ui=true|false` (the UI
+# suite) and `nightly=true|false` (the Thread Sanitizer run), one a line,
+# as $GITHUB_OUTPUT takes them.
 #
 # full: every run but a pull request's; of those, one onto main (a stack's
 #   bottom) and one labeled full-ci (its top, which holds every commit).
@@ -13,6 +14,8 @@
 #   that name), as its run is the app's last check before a release:
 #   either unless every file it changes is a document (needs-ui-tests.sh).
 #   Never a push.
+# nightly: main nightly, and a run started by hand, which is how a branch
+#   tries it.
 #
 # Usage:
 #   scripts/ci-scope.sh <<<"$(git diff --name-only --no-renames HEAD^1 HEAD)"
@@ -41,8 +44,12 @@ fi
 event="${EVENT:?EVENT is github.event_name}"
 full=true
 ui=false
+nightly=false
 case "${event}" in
-  schedule | workflow_dispatch) ui=true ;;
+  schedule | workflow_dispatch)
+    ui=true
+    nightly=true
+    ;;
   pull_request)
     if [[ "${BASE_REF:-}" != main && "${FULL_CI_LABEL:-}" != true ]]; then
       full=false
@@ -56,3 +63,4 @@ case "${event}" in
 esac
 echo "full=${full}"
 echo "ui=${ui}"
+echo "nightly=${nightly}"
