@@ -25,9 +25,6 @@ public enum MixRenderer {
     /// and loud enough to overshoot. Only a mix not matched to a
     /// loudness reaches it.
     static let loudMix = Loudness(-14)
-    /// The largest loudness change applied, down and up, so a near-silent
-    /// mix is not blown up into noise.
-    static let loudnessRange = -20.0...15.0
 
     /// Why a mix could not be rendered.
     public enum Failure: Error, Equatable {
@@ -38,7 +35,8 @@ public enum MixRenderer {
     /// The mix of `variant` from `stems`, which were stored scaled by
     /// `storedGain`. `tuningOffset` is how far the recording sits from A =
     /// 440 Hz;
-    /// `loudness` is the level to match, or nil to leave it.
+    /// `loudness` is the level to match, or nil to leave it; a dynamic mix
+    /// is matched only so far (``LoudnessMatch``).
     public static func render(
         _ stems: [Stem: AudioSamples], storedGain: Decibels, variant: ExportVariant,
         tuningOffset: Semitones?, loudness: Loudness?
@@ -50,7 +48,8 @@ public enum MixRenderer {
         }
         var level = Loudness.integrated(of: mix)
         if let loudness, let measured = level {
-            let change = (loudness.value - measured.value).clamped(to: loudnessRange)
+            let change = LoudnessMatch.change(
+                of: mix, measured: measured, to: loudness, ceiling: ceiling(forMixAt: loudness))
             let factor = Float(pow(10, change / 20))
             mix = AudioSamples(
                 channels: mix.channels.map { vDSP.multiply(factor, $0) }, sampleRate: mix.sampleRate
@@ -115,11 +114,5 @@ public enum MixRenderer {
 
     private static func add(_ source: [Float], times factor: Float, to destination: inout [Float]) {
         for index in source.indices { destination[index] += source[index] * factor }
-    }
-}
-
-extension Comparable {
-    fileprivate func clamped(to range: ClosedRange<Self>) -> Self {
-        min(max(self, range.lowerBound), range.upperBound)
     }
 }

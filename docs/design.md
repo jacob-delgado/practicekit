@@ -3636,7 +3636,14 @@ suggestion the user takes is recorded.
   lossy encoding overshoots more on dense, loud audio: −14 LUFS stands
   for that density. The same in every format, as a lossless mix is
   often made AAC later, by syncing it to an iPhone, and a mix should be
-  the same audio whichever format was chosen. The gain
+  the same audio whichever format was chosen. Matching −16 LUFS never
+  pushes a mix's peaks more than 3 dB past the ceiling: a mix whose
+  peaks stand far over its loudness, as drums only from a lightly
+  compressed record, is raised only that far and left a little
+  quieter, and the limiter takes at most 3 dB off its hits, as a
+  mastering engineer's does on a drum bus, so they keep their snap.
+  Matched in full, its hits would lose as much as they stood over,
+  5–9 dB on such a record, and it would still land short. The gain
   comes down over 5 ms before a peak and recovers with a 100 ms time
   constant, at any depth, so a bass note is turned down, not
   reshaped. Both sides of a mix take one gain, so its stereo image
