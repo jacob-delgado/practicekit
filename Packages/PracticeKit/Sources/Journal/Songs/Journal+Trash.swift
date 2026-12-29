@@ -1,5 +1,6 @@
 import Foundation
 import PracticeVocabulary
+import SwiftData
 
 /// A song in the Trash, as its section of the library lists it: one Put
 /// Back can bring back, its folder still where the Trash put it.
@@ -53,6 +54,27 @@ extension Journal {
             guard let record = try existingRecord(of: song) else { throw Failure.songUnknown }
             record.change(to: try record.state.trashed(to: folder), at: date)
         }
+    }
+
+    /// Notes each song of `found` in the Trash, at the folder it holds
+    /// of the song, as a move the journal never noted leaves one: a crash
+    /// between the move and its note, or a folder moved there in Finder.
+    /// Only a song ready and unchanged since a scan began at
+    /// `scanStartedAt` that didn't find its folder: a note since, of its
+    /// move or a Put Back, says where it is. Returns whether it noted any.
+    func noteFoundInTrash(_ found: [SongID: URL], scanStartedAt: Date) throws -> Bool {
+        guard !found.isEmpty else { return false }
+        let records = try context.fetch(FetchDescriptor<SongRecord>()).filter {
+            found[$0.songID] != nil && $0.state == .ready && $0.stateChangedAt < scanStartedAt
+        }
+        guard !records.isEmpty else { return false }
+        try write {
+            for record in records {
+                guard let folder = found[record.songID] else { continue }
+                record.change(to: try record.state.trashed(to: folder), at: .now)
+            }
+        }
+        return true
     }
 
     /// Notes that `song`'s folder is back in the library at `date`: it is

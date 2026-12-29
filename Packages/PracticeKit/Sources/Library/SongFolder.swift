@@ -48,6 +48,24 @@ public enum SongFolder {
         songs(in: library).appending(path: id.folderName, directoryHint: .isDirectory)
     }
 
+    /// Of `songs`, the folders the Trash `trash` holds, by song: each
+    /// under the name it had in `Songs/`, its song's ID, as the Trash
+    /// keeps the name of what goes there. Each is looked for by that name,
+    /// so the Trash is never listed. It reads the disk, so call it off
+    /// the main actor.
+    public static func folders(
+        of songs: Set<SongID>, inTrash trash: URL, fileManager: FileManager = .default
+    ) -> [SongID: URL] {
+        var found: [SongID: URL] = [:]
+        for song in songs {
+            let folder = trash.appending(path: song.folderName, directoryHint: .isDirectory)
+            if fileManager.fileExists(atPath: folder.path(percentEncoded: false)) {
+                found[song] = folder
+            }
+        }
+        return found
+    }
+
     /// A folder of a song's tracks, `stems-<uuid>/`, in its folder `song`.
     public static func stems(_ id: UUID, in song: URL) -> URL {
         song.appending(path: "\(stemsPrefix)\(id.uuidString)", directoryHint: .isDirectory)

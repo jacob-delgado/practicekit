@@ -20,18 +20,24 @@ public struct LibrarySongs: Equatable, Sendable {
     /// is ``TrashedSong/stillHeld(_:)``'s to say, away from the journal's
     /// actor.
     public let inTrash: [TrashedSong]
+    /// The songs ready whose folders the scan didn't find: listed
+    /// nowhere, unless the Trash holds their folders unnoted
+    /// (``Journal/songsListed(among:scanStartedAt:findingInTheTrashBy:lookingInTheTrashBy:)``).
+    public let notFound: Set<SongID>
 
     /// The songs `records` hold, with `folders` those a scan found.
     init(_ records: [SongRecord], folders: Set<SongID>) {
         var listed: [SongID: SongFacts] = [:]
         var titles: [SongID: String] = [:]
         var inTrash: [TrashedSong] = []
+        var notFound: Set<SongID> = []
         for record in records {
             let song = record.songID
             let kind = SongRecord.State.Kind(rawValue: record.stateValue)
             if kind == .ready, folders.contains(song), listed[song] == nil {
                 listed[song] = record.facts
             }
+            if kind == .ready, !folders.contains(song) { notFound.insert(song) }
             if case .inTrash(let folder) = record.state {
                 inTrash.append(
                     TrashedSong(
@@ -47,5 +53,6 @@ public struct LibrarySongs: Equatable, Sendable {
         withoutDetails = folders.subtracting(records.map(\.songID))
         names = SongNames(titles)
         self.inTrash = inTrash.sorted { $0.since > $1.since }
+        self.notFound = notFound
     }
 }
