@@ -57,6 +57,22 @@ extension View {
     }
 }
 
+/// With someone else practicing here, that each person's settings are
+/// their own, and where another's are changed: under a pane's own
+/// section, which its header names.
+struct EveryoneHasTheirOwnSettings: View {
+    let people: PeopleModel
+
+    var body: some View {
+        if people.whoseSettings != nil {
+            Text(
+                "Everyone has their own settings. To change someone else's, choose them in File › Who's Practicing."
+            )
+            .foregroundStyle(.primary)
+        }
+    }
+}
+
 /// The person practicing's appearance, guitar input, step chime and
 /// break reminder, and what they let PracticeKit look up online; and the
 /// Mac's update checks.
@@ -96,19 +112,19 @@ struct GeneralSettingsView: View {
                 }
             } footer: {
                 // Said once for this section and Online's, both theirs.
-                if people.whoseSettings != nil {
-                    Text(
-                        "Each person has their own settings here and online: choose someone else in Who's Practicing to change theirs."
-                    )
-                    .foregroundStyle(.primary)
-                }
+                EveryoneHasTheirOwnSettings(people: people)
             }
             OnlineLookupsSection(people: people)
-            // The Mac's, whoever practices: last, apart from theirs.
+            // The Mac's, whoever practices: last, apart from theirs, and
+            // said to be everyone's where the rest are someone's.
             if updates.isAvailable {
                 Section {
                     Toggle("Check for updates automatically", isOn: $updates.automaticChecks)
                         .accessibilityLabel("Check for updates automatically")
+                } header: {
+                    if people.whoseSettings != nil {
+                        Text("Updates, for everyone on this Mac")
+                    }
                 }
             }
         }
@@ -219,17 +235,24 @@ private func settingsPreview() -> some View {
 
 #Preview("General, two people, a two-input interface, its input to choose") {
     let library = PreviewLibrary.practiced()
-    library.problems.attempt(.notSaved("the preview's people")) {
-        _ = try library.journal.addPerson(named: "Ana", role: .student)
-    }
     return GeneralSettingsView(
         updates: AppUpdates(enabled: false),
-        people: PeopleModel(
-            journal: library.journal, removedTakes: PreviewLibrary.removedTakes,
-            problems: library.problems, defaults: .previews),
+        people: .preview(library, adding: ["Ana"]),
         preferences: .preview(library) { $0.guitarInput = .stereoPair }
     )
     .formStyle(.grouped)
     .frame(width: 560, height: 560)
     .environment(MacInput.aTwoInputInterface)
+}
+
+#Preview("General, two people, in a build that updates itself") {
+    let library = PreviewLibrary.practiced()
+    return GeneralSettingsView(
+        updates: .preview(),
+        people: .preview(library, adding: ["Ana"]),
+        preferences: .preview(library)
+    )
+    .formStyle(.grouped)
+    .frame(width: 560, height: 900)
+    .environment(MacInput.theMacsMicrophone)
 }

@@ -175,7 +175,7 @@ final class SettingsUITests: UITestCase {
     /// General is the person practicing's: with someone else to choose,
     /// it says whose, and where someone else's are changed.
     @MainActor
-    func testGeneralSaysWhoseSettingsTheyAre() throws {
+    func testGeneralAndAdvancedSayWhoseSettingsTheyAre() throws {
         // Arrange: two people, Sam practicing
         let app = openSettings(songs: ["Song A"], people: ["Sam"])
         // The first bound, not `firstMatch`, which never finds a section's
@@ -185,14 +185,24 @@ final class SettingsUITests: UITestCase {
                 NSPredicate(format: "label BEGINSWITH %@ OR value BEGINSWITH %@", start, start)
             ).element(boundBy: 0)
         }
+        let everyone =
+            "Everyone has their own settings. To change someone else's, choose them in File › "
+            + "Who's Practicing."
 
-        // Act
+        // Act: General
         app.toolbars.buttons["General"].click()
 
-        // Assert
+        // Assert: whose, and how to change another's
         XCTAssertTrue(says("For Sam").appears(within: 5), "says whose")
-        XCTAssertTrue(says("Each person has their own").exists, "and where another's change")
+        XCTAssertTrue(says(everyone).exists, "and how another's change")
         XCTAssertTrue(says("Online, for Sam").exists, "Online says whose too")
+
+        // Act: Advanced
+        app.toolbars.buttons["Advanced"].click()
+
+        // Assert: the pitch of A's, the same way
+        XCTAssertTrue(says("Pitch of A, for Sam").appears(within: 5), "says whose")
+        XCTAssertTrue(says(everyone).exists, "and how another's change")
     }
 
     @MainActor

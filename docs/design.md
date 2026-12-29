@@ -4786,7 +4786,8 @@ A report is one `.practicekit` file sent by AirDrop, Messages, Mail or Files.
   journal (`PreferencesModel`), each unavailable while no journal is
   open to keep it in: with more than one person, the first section
   says whose ("For Sam") and its footer that each person has their own
-  here and online, changed by choosing them in Who's Practicing.
+  and how another's are changed ("Everyone has their own settings. To
+  change someone else's, choose them in File › Who's Practicing.").
   Appearance (System, Light, Dark), the whole app's while they
   practice; *Open on the tuner*; step chime; break reminder; *Guitar input*, the input of the Mac's sound
   input the guitar is plugged into (an interface's Input 1 or Input 2,
@@ -4798,7 +4799,8 @@ A report is one `.practicekit` file sent by AirDrop, Messages, Mail or Files.
   too, beside what they hear; then
   Online, the lookups of the person practicing (*Online lookups*); and
   last the Mac's own, whoever practices: *Check for updates
-  automatically*.
+  automatically*, headed "Updates, for everyone on this Mac" with more
+  than one person, where the rest are someone's.
 - **Library and storage:** library folder (choose, show in Finder;
   choosing another takes Quit's two steps, as the other library's
   notice starts afresh: it tries a save that failed again first, then
@@ -4932,7 +4934,8 @@ A report is one `.practicekit` file sent by AirDrop, Messages, Mail or Files.
   tuned to A = 440 Hz, for other players. Its line, three at most, says
   so, and that most music today is tuned to A = 440 Hz. It is the person
   practicing's, kept with their preferences, named in the section's
-  header with someone else to choose ("Pitch of A, for Sam"): each of
+  header with someone else to choose ("Pitch of A, for Sam"), and its
+  footer says how another's is changed, as General's does: each of
   them reads it as it sounds or tunes, so the tuner open as someone else
   is chosen tunes to theirs at once, and the one the app opens on to
   the pitch the person chosen last set.
