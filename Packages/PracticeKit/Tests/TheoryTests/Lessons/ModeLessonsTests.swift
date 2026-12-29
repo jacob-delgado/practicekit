@@ -171,8 +171,9 @@ struct ModeLessonsTests {
         // Act
         let locrian = try #require(Self.onG.first { $0.id == "modes.locrian" })
 
-        // Assert
+        // Assert: and the half-diminished sign the chord row shows
         #expect(locrian.text.hasPrefix("Locrian is minor with its 2nd and 5th lowered,"))
+        #expect(locrian.text.contains("written m7♭5 or ø7 (half-diminished) in a chord chart"))
     }
 
     @Test func theFamilyIsSpelledAsItsKeyIs() {

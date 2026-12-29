@@ -14,7 +14,7 @@ extension TheoryLesson {
             TheoryLesson(
                 id: "modes.locrian", chapter: .modes, title: "Locrian, explained",
                 text:
-                    "Locrian is minor with its 2nd and 5th lowered, so its home chord is diminished and rarely feels like home. You meet it over the second chord of a minor key, written m7♭5 in a chord chart. It isn’t one of the scales to drill.",
+                    "Locrian is minor with its 2nd and 5th lowered, so its home chord is diminished and rarely feels like home. You meet it over the second chord of a minor key, written m7♭5 or ø7 (half-diminished) in a chord chart. It isn’t one of the scales to drill.",
                 hear: nil),
             family(mixolydian),
         ]

@@ -185,4 +185,20 @@ struct TheoryLessonTests {
                 "F♯ major’s sixth sharp is E♯, played at F’s fret: a key writes each letter once, so F♯ major’s 7th is E♯, not F."
             ))
     }
+
+    /// The Hear buttons say "Natural Minor" and the chord row "Triads" and
+    /// "Sevenths", so a lesson names each before the page leans on it.
+    @Test func theKeysLessonsNameNaturalMinorTriadsAndSevenths() throws {
+        // Arrange
+        let lessons = TheoryLesson.keys
+
+        // Act
+        let minor = try #require(lessons.first { $0.id == "keys.relative-minor" })
+        let chords = try #require(lessons.first { $0.id == "keys.chords" })
+
+        // Assert
+        #expect(minor.text.contains("E minor is G major’s notes from E to E: natural minor,"))
+        #expect(chords.text.contains("Three notes stacked so are a triad"))
+        #expect(chords.text.contains("stack one more, the 7, and it’s a seventh chord"))
+    }
 }
