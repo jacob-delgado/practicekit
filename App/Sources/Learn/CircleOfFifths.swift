@@ -5,9 +5,10 @@ import Theory
 /// is a button that chooses its key, major or minor, and plays its chord.
 /// Outside each, its count of sharps or flats, which its relative minor
 /// shares; where the notes are written both ways, both counts, in the
-/// names' order. The chosen key's seven chords are shaded where they sit,
-/// one wedge: I, IV and V outside, ii, iii and vi inside them, and vii°
-/// innermost.
+/// names' order. The chosen key's chords are marked where they sit: I, IV
+/// and V outside, ii, iii and vi inside them, one wedge, each written as
+/// its chord row writes it; and vii° innermost, beside the minor on its
+/// root.
 struct CircleOfFifths: View {
     let selected: Key
     /// The ring the chosen key is on: its major, or its relative minor.
@@ -18,39 +19,27 @@ struct CircleOfFifths: View {
         GeometryReader { geometry in
             let size = min(geometry.size.width, geometry.size.height)
             let center = CGPoint(x: geometry.size.width / 2, y: geometry.size.height / 2)
-            let chords = selected.circleChords(on: ring)
+            let keys = selected.circleKeys(on: ring)
             ZStack {
                 // The outer outline inside the counts, as a clock's face
                 // inside its numerals, so a count never reads as a degree
                 // on the ring.
                 Circle().strokeBorder(.quaternary, lineWidth: 1).padding(size * 0.06)
                 Circle().strokeBorder(.quaternary, lineWidth: 1).padding(size * 0.2)
-                ForEach(chords.filter { $0.ring == .innermost }, id: \.place) { chord in
+                ForEach(
+                    selected.circleChords(on: ring).filter { $0.ring == .innermost }, id: \.place
+                ) { chord in
                     diminished(chord)
                         .position(point(center, radius: size * 0.12, angle(of: chord.place)))
                 }
-                ForEach(Array(Key.circle.enumerated()), id: \.offset) { index, circleKey in
-                    let angle = angle(of: index)
-                    let (key, other) = spelled(circleKey)
-                    let marks = [key.signatureMark, other?.signatureMark].compactMap(\.self)
-                    if !marks.isEmpty {
-                        VStack(spacing: -2) {
-                            ForEach(marks, id: \.self) { Text($0) }
-                        }
-                        .font(.system(size: 11, weight: .medium)).monospacedDigit()
-                        .accessibilityHidden(true)
-                        .position(point(center, radius: size * 0.48, angle))
+                ForEach(keys, id: \.self) { circleKey in
+                    let angle = angle(of: circleKey.place)
+                    if circleKey.ring == .major {
+                        counts(circleKey).position(point(center, radius: size * 0.48, angle))
+                        keyButton(circleKey).position(point(center, radius: size * 0.37, angle))
+                    } else {
+                        keyButton(circleKey).position(point(center, radius: size * 0.25, angle))
                     }
-                    keyButton(
-                        key, other: other, on: .major,
-                        inKey: chords.first { $0.place == index && $0.ring == .outer }
-                    )
-                    .position(point(center, radius: size * 0.37, angle))
-                    keyButton(
-                        key, other: other, on: .relativeMinor,
-                        inKey: chords.first { $0.place == index && $0.ring == .inner }
-                    )
-                    .position(point(center, radius: size * 0.25, angle))
                 }
             }
         }
@@ -58,13 +47,19 @@ struct CircleOfFifths: View {
         .accessibilityLabel("Circle of fifths")
     }
 
-    /// The circle's key as the chosen key writes it, large, and its other
-    /// spelling, small: G♭ over F♯ once G♭ major is chosen.
-    private func spelled(_ circleKey: Key) -> (key: Key, other: Key?) {
-        guard let enharmonic = circleKey.enharmonic, enharmonic == selected else {
-            return (circleKey, circleKey.enharmonic)
+    /// A major key's sharps or flats, outside it, and its other
+    /// spelling's under them.
+    @ViewBuilder
+    private func counts(_ circleKey: CircleKey) -> some View {
+        let marks = [circleKey.key.signatureMark, circleKey.otherKey?.signatureMark]
+            .compactMap(\.self)
+        if !marks.isEmpty {
+            VStack(spacing: -2) {
+                ForEach(marks, id: \.self) { Text($0) }
+            }
+            .font(.system(size: 11, weight: .medium)).monospacedDigit()
+            .accessibilityHidden(true)
         }
-        return (enharmonic, circleKey)
     }
 
     /// What VoiceOver hears as a key's value: its sharps or flats, and the
@@ -99,23 +94,21 @@ struct CircleOfFifths: View {
             x: center.x + radius * cos(angle.radians), y: center.y + radius * sin(angle.radians))
     }
 
-    /// A key on the circle's `ring`; where the same notes are also written
-    /// the other way, `other` (F♯ and G♭), that spelling sits small
-    /// beneath it. Shaded where it is `chord`, one of the chosen key's.
-    private func keyButton(
-        _ key: Key, other: Key?, on ring: Key.Ring, inKey chord: CircleChord?
-    ) -> some View {
-        let minor = ring == .relativeMinor
-        let label = minor ? key.relativeMinorName + "m" : key.tonicName
-        let also = other.map { minor ? $0.relativeMinorName + "m" : $0.tonicName }
-        let count = Self.count(of: key, other: other)
+    /// A key on the circle; where the same notes are also written the
+    /// other way (F♯ and G♭), that name sits small beneath it. Marked
+    /// where it is one of the chosen key's chords.
+    private func keyButton(_ circleKey: CircleKey) -> some View {
+        let minor = circleKey.ring == .relativeMinor
+        let key = circleKey.key
+        let also = circleKey.otherName
+        let count = Self.count(of: key, other: circleKey.otherKey)
         // By its notes: C♯ major is chosen on the button that writes it D♭.
-        let isSelected = key.tonic == selected.tonic && ring == self.ring
+        let isSelected = key.tonic == selected.tonic && circleKey.ring == ring
         return Button {
-            choose(key, ring)
+            choose(key, circleKey.ring)
         } label: {
             VStack(spacing: -2) {
-                Text(label)
+                Text(circleKey.name)
                     .font(minor ? .caption.weight(.medium) : .callout.weight(.semibold))
                 if let also {
                     // The button's own color: secondary gray fails
@@ -126,9 +119,9 @@ struct CircleOfFifths: View {
             .frame(
                 width: minor ? 36 : 40, height: also == nil ? (minor ? 26 : 32) : (minor ? 32 : 40)
             )
+            .modifier(InKey(isInKey: circleKey.chord != nil))
             // A selected row's colors, which keep white text readable in
             // Dark Mode, where the accent is too light for it.
-            .modifier(InKey(isInKey: chord != nil))
             .background(
                 isSelected
                     ? AnyShapeStyle(Color(nsColor: .selectedContentBackgroundColor))
@@ -146,12 +139,12 @@ struct CircleOfFifths: View {
         .accessibilityLabel(
             Spelling.spoken(
                 minor
-                    ? "\(key.relativeMinorName) minor, relative of \(key.name)"
+                    ? "\(circleKey.name.dropLast()) minor, relative of \(key.name)"
                         + (also.map { ", also written \($0.dropLast()) minor" } ?? "")
-                    : key.name + (also.map { ", also written \($0) major" } ?? ""))
+                    : circleKey.name + " major" + (also.map { ", also written \($0) major" } ?? ""))
         )
-        // What it is to the chosen key first, as the shading shows it.
-        .accessibilityValue(chord.map { "\($0.role); \(count)" } ?? count)
+        // What it is to the chosen key first, as the marking shows it.
+        .accessibilityValue(circleKey.chord.map { "\($0.role); \(count)" } ?? count)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }
@@ -209,4 +202,8 @@ private func circlePreview(_ key: Key, on ring: Key.Ring = .major) -> some View 
 
 #Preview("G♭ chosen: written large on F♯'s button") {
     circlePreview(Key(named: "G♭") ?? Key(PitchClass(6)))
+}
+
+#Preview("C♭ chosen: F♭ and D♭m over E and C♯m") {
+    circlePreview(Key(named: "C♭") ?? Key(PitchClass(11)))
 }

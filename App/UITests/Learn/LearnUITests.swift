@@ -89,7 +89,7 @@ final class LearnUITests: UITestCase {
         // Act
         fSharp.click()
 
-        // Assert: a fifth above F♯ is C♯, which the circle writes as D♭
+        // Assert: a fifth above F♯ is C♯, the same notes as D♭
         let fifth = "C♯ major (the same notes as D♭ major), a fifth above"
         let neighbors = app.staticTexts.matching(
             NSPredicate(format: "value CONTAINS %@ OR label CONTAINS %@", fifth, fifth))
