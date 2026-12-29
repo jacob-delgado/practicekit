@@ -13,13 +13,14 @@ readonly script="${here}/package-coverage.sh"
 # shellcheck source=lib/testing.sh
 source "${here}/lib/testing.sh"
 
-mkdir -p "${workdir}/empty/codecov" "${workdir}/noprofile"
-touch "${workdir}/empty/codecov/default.profdata"
+mkdir -p "${workdir}/empty" "${workdir}/profile"
+touch "${workdir}/profile/Coverage.profdata"
 
-expect_exit 2 "no products directory given" "${script}"
-expect_output 2 "a directory with no coverage profile" "no ${workdir}/noprofile/codecov/default.profdata" \
-  "${script}" "${workdir}/noprofile"
+expect_output 2 "nothing given" "<products-dir> <profile>" "${script}"
+expect_output 2 "no profile given" "<products-dir> <profile>" "${script}" "${workdir}/empty"
+expect_output 2 "a profile that isn't there" "no coverage profile ${workdir}/profile/missing.profdata" \
+  "${script}" "${workdir}/empty" "${workdir}/profile/missing.profdata"
 expect_output 2 "a profile but no test bundles" "no test bundles in ${workdir}/empty" \
-  "${script}" "${workdir}/empty"
+  "${script}" "${workdir}/empty" "${workdir}/profile/Coverage.profdata"
 
 finish_tests

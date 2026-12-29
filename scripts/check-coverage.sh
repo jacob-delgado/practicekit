@@ -3,12 +3,13 @@
 # Fail if line or region coverage of the package's Sources is under its floor.
 #
 # Usage:
-#   scripts/check-coverage.sh <codecov.json> <min-lines> <min-regions>
+#   scripts/check-coverage.sh <coverage.json> <min-lines> <min-regions>
 #
-# The JSON is what `swift test --enable-code-coverage` writes (its path is
-# `swift test --show-codecov-path`). Only files under a Sources/ directory
-# count, and none under .build/ (a dependency's checkout has a Sources/ too):
-# tests and third-party code are not the code being measured. Regions are
+# The JSON is llvm-cov's export over the unit tests' profile
+# (scripts/package-coverage.sh). Only files under a Sources/ directory
+# count, and none under .build/ or SourcePackages/, where SwiftPM and
+# xcodebuild check out a dependency, which has a Sources/ too: tests and
+# third-party code are not the code being measured. Regions are
 # llvm-cov's closest thing to branch coverage for Swift: each arm of an `if`,
 # `guard` or `switch` is a region, so a never-taken error path shows up.
 #
@@ -34,7 +35,7 @@ done
 # covered and total for lines and regions, summed over Sources files.
 if ! totals="$(jq -r '
   [.data[0].files[] | select(.filename | test("/Sources/"))
-    | select(.filename | test("/[.]build/") | not)] as $files
+    | select(.filename | test("/([.]build|SourcePackages)/") | not)] as $files
   | if ($files | length) == 0 then error("no Sources files in the report") else . end
   | [($files | map(.summary.lines.covered) | add), ($files | map(.summary.lines.count) | add),
      ($files | map(.summary.regions.covered) | add), ($files | map(.summary.regions.count) | add)]
