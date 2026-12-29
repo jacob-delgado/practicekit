@@ -136,6 +136,9 @@ struct FixtureLibrary {
     /// and another in the bottom bar, for the test that the audit fails
     /// both (`UITestFaintText`).
     var showsFaintText = false
+    /// Whether a line under the columns counts the window's bodies built
+    /// and the player's (`UITestBodyRuns`).
+    var countsBodyRuns = false
     /// Whether another run of the UI tests launches as this one does,
     /// making a library of its own in the temporary folder they share,
     /// newer than this launch's.
@@ -269,6 +272,7 @@ struct FixtureLibrary {
             "PRACTICEKIT_UI_TEST_IMPORT_HOLDS": importHolds?.rawValue,
             "PRACTICEKIT_UI_TEST_EXPORT": heldExport?.rawValue,
             "PRACTICEKIT_UI_TEST_FAINT_TEXT": showsFaintText ? "YES" : nil,
+            "PRACTICEKIT_UI_TEST_BODY_RUNS": countsBodyRuns ? "YES" : nil,
             "PRACTICEKIT_UI_TEST_ANOTHER_RUN": anotherRunLaunches ? "YES" : nil,
             UITestQuitSignal.variable: UITestQuitSignal.runToken,
         ]
