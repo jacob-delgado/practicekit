@@ -11,9 +11,10 @@ struct FretboardKey: View {
         /// A dashed ring round a finger: the one that lifts a little off
         /// its fret, then goes back down.
         case lifted
-        /// A diamond: the note, or notes, a mode changes from its home's
-        /// major or minor.
-        case makesTheMode(String)
+        /// A diamond, saying what it marks: the note, or notes, a mode
+        /// changes from its home's major or minor, a key's newest sharp
+        /// or flat, or the half steps with no note between.
+        case diamond(String)
         /// A square: a note a mode adds to `pentatonic`, when it is named.
         case added(to: String?)
         /// The bright dots of a view that picks some notes out, saying
@@ -37,7 +38,7 @@ struct FretboardKey: View {
                 "Numbers in the dots are fingers, not scale degrees: 1 index, 2 middle, 3 ring, 4 pinky"
             case .lifted:
                 "Dashed ring: the finger that lifts a little off its fret, then goes back down"
-            case .makesTheMode(let words): words
+            case .diamond(let words): words
             // "Added to" read as added by it as well as to it.
             case .added(let pentatonic):
                 "Not in \(pentatonic ?? "the pentatonic"): the notes the full scale adds"
@@ -146,7 +147,7 @@ struct FretboardKey: View {
                     .frame(
                         width: 14 / FretboardLayout.homeRing, height: 14 / FretboardLayout.homeRing)
             }
-        case .makesTheMode: Diamond().fill(.purple)
+        case .diamond: Diamond().fill(.purple)
         case .added: RoundedRectangle(cornerRadius: 3).fill(Color.accentColor)
         case .lit: Circle().fill(Color.accentColor)
         case .blank: BlankFret()
@@ -212,7 +213,7 @@ private struct BlankFret: View {
     }
 }
 
-/// The diamond of the note that makes the mode, as the board draws it.
+/// The diamond the board draws round a marked note.
 private struct Diamond: Shape {
     func path(in rect: CGRect) -> Path {
         Path { path in
@@ -229,7 +230,7 @@ extension FretboardKey.Mark {
     /// Every mark, for the previews.
     fileprivate static let all: [Self] = [
         .home, .finger, .lifted,
-        .makesTheMode("F (♭7): the note that turns G major into G Mixolydian"),
+        .diamond("F (♭7): the note that turns G major into G Mixolydian"),
         .added(to: "G major pentatonic"),
         .lit("Bright: the chord's notes, to land on"),
         .blank("Blank fret: a sharp or flat, between two letters"), .openString,
