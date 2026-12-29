@@ -23,6 +23,9 @@ final class JournalModel {
 
     private(set) var shown = Shown.notRead
     var expanded: Set<Date> = []
+    /// The days without practice opened from the calendar, to mark as
+    /// lesson days: each listed in its month while the page shows.
+    private var openedWithoutPractice: Set<Date> = []
     let rules = PracticeRules()
     private let journal: Journal
     private let problems: PersonProblems
@@ -97,10 +100,23 @@ final class JournalModel {
         return Array(symbols[first...] + symbols[..<first])
     }
 
-    /// Every day with practice or a quiz, newest first: a practice day
-    /// as the journal counts it, at its start here.
+    /// Every day of the month shown with practice, a quiz or a lesson,
+    /// and each opened from the calendar, newest first: a practice day as
+    /// the journal counts it, at its start here.
     var entryDates: [Date] {
-        Set(monthRead.days.map(\.day) + monthRead.quizzes.keys).sorted(by: >)
+        let others = monthRead.lessonDays.union(openedWithoutPractice).filter {
+            calendar.isDate($0, equalTo: month, toGranularity: .month)
+        }
+        return Set(monthRead.days.map(\.day) + monthRead.quizzes.keys + others).sorted(by: >)
+    }
+
+    /// Opens `date`'s day in the list below the calendar: a day without
+    /// practice too, listed while the page shows, so it can be marked a
+    /// lesson day as a day with practice can.
+    func open(_ date: Date) {
+        let day = calendar.startOfDay(for: date)
+        if self.day(day) == nil { openedWithoutPractice.insert(day) }
+        expanded.insert(day)
     }
 
     /// The quiz taken on `date`'s day, if any.
@@ -195,7 +211,7 @@ final class JournalModel {
         monthRead.lessonFeelings[calendar.startOfDay(for: date)]
     }
 
-    func expandAll() { expanded = Set(monthRead.days.map(\.day)) }
+    func expandAll() { expanded = Set(entryDates) }
     func collapseAll() { expanded = [] }
 }
 

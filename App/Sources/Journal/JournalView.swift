@@ -72,7 +72,8 @@ struct JournalView: View {
         }
     }
 
-    /// The day `date`, opening to its sessions, or its Daily Quiz alone.
+    /// The day `date`, opening to its sessions; a day without practice
+    /// opens to mark it a lesson day.
     @ViewBuilder
     private func entry(_ date: Date) -> some View {
         if let day = model.day(date) {
@@ -86,20 +87,33 @@ struct JournalView: View {
                 quiz: model.quiz(date),
                 toggleLesson: { model.toggleLesson(day.day) },
                 rateLesson: { model.rateLesson(day.day, $0) },
-                isExpanded: Binding(
-                    get: { model.expanded.contains(day.day) },
-                    set: { open in
-                        if open {
-                            model.expanded.insert(day.day)
-                        } else {
-                            model.expanded.remove(day.day)
-                        }
-                    })
+                isExpanded: isExpanded(day.day)
             )
             .id(date)
-        } else if let quiz = model.quiz(date) {
-            QuizDayRow(quiz: quiz).id(date)
+        } else {
+            DayWithoutPracticeRow(
+                date: date,
+                lesson: model.isLessonDay(date) ? .marked(model.lessonFeeling(date)) : .notMarked,
+                quiz: model.quiz(date),
+                toggleLesson: { model.toggleLesson(date) },
+                rateLesson: { model.rateLesson(date, $0) },
+                isExpanded: isExpanded(date)
+            )
+            .id(date)
         }
+    }
+
+    /// Whether the day `day` is open in the list.
+    private func isExpanded(_ day: Date) -> Binding<Bool> {
+        Binding(
+            get: { model.expanded.contains(day) },
+            set: { open in
+                if open {
+                    model.expanded.insert(day)
+                } else {
+                    model.expanded.remove(day)
+                }
+            })
     }
 
     private var blockText: String {
@@ -116,8 +130,7 @@ struct JournalView: View {
                 date: date, day: model.day(date), isLesson: model.isLessonDay(date),
                 quizTaken: model.quiz(date) != nil,
                 open: {
-                    // A day with practice opens, below.
-                    model.expanded.insert(date)
+                    model.open(date)
                     withAnimation { scroller.scrollTo(date, anchor: .top) }
                 },
                 toggleLesson: { model.toggleLesson(date) })
@@ -162,7 +175,7 @@ struct JournalView: View {
             .accessibilityElement(children: .contain)
             .accessibilityLabel(model.month.formatted(.dateTime.month(.wide).year()))
             Text(
-                "Click a day with practice to open it. Mark a lesson day by Control-clicking it, from an open day, or for today from the Session menu."
+                "Click a day to open it. Mark a lesson day from an open day, by Control-clicking it, or for today from the Session menu."
             )
             .font(.caption)
         }
@@ -179,15 +192,16 @@ struct JournalView: View {
             Button("Expand All") { model.expandAll() }
             Button("Collapse All") { model.collapseAll() }
         }
-        .disabled(model.days.isEmpty)
+        .disabled(model.entryDates.isEmpty)
     }
 }
 
 /// A calendar day: its number, a mark for a full or short practice day, and
 /// a mark for a lesson. Today's number is in a filled circle, as a
 /// calendar marks it; a day still to come has no practice mark, where an
-/// empty ring read as a day missed. Clicking a day with practice opens it
-/// below; Control-clicking marks or unmarks a lesson day.
+/// empty ring read as a day missed. Clicking a day, today or before,
+/// opens it below, one without practice to mark it a lesson day;
+/// Control-clicking marks or unmarks a lesson day.
 private struct DayCell: View {
     let date: Date
     let day: JournalDay?
@@ -219,7 +233,7 @@ private struct DayCell: View {
 
     var body: some View {
         Button {
-            if day != nil || quizTaken { open() }
+            if !isToCome { open() }
         } label: {
             VStack(spacing: 2) {
                 number
@@ -247,7 +261,7 @@ private struct DayCell: View {
         .accessibilityLabel(
             "\(isToday ? "Today, " : "")\(date.formatted(.dateTime.month(.wide).day())): \(onTheCalendar.meaning)\(isLesson ? ", lesson day" : "")\(quizTaken ? ", daily quiz" : "")"
         )
-        .accessibilityHint(day == nil && !quizTaken ? "" : "Opens the day")
+        .accessibilityHint(isToCome ? "" : "Opens the day")
         .contextMenu {
             Button(isLesson ? "Unmark Lesson Day" : "Mark as Lesson Day", action: toggleLesson)
         }
@@ -341,7 +355,7 @@ private struct DayRow: View {
                     Text(details).font(.caption).lineLimit(1)
                 }
                 if let quiz {
-                    Label(QuizDayRow.text(quiz), systemImage: "checklist")
+                    Label(quiz.journalLine, systemImage: "checklist")
                         .font(.caption)
                 }
             }
@@ -457,27 +471,6 @@ private struct SessionSummary: View {
     }
 }
 
-/// A day with a Daily Quiz but no practice.
-private struct QuizDayRow: View {
-    let quiz: QuizScoring.Day
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(quiz.day.formatted(.dateTime.weekday(.wide).month().day())).fontWeight(.medium)
-            Label(Self.text(quiz), systemImage: "checklist")
-                .font(.caption)
-        }
-        .padding(.leading, 20)
-        .accessibilityElement(children: .combine)
-    }
-
-    /// "Daily Quiz: 8 of 10 right, 260 points, 3 min".
-    static func text(_ quiz: QuizScoring.Day) -> String {
-        let minutes = max(1, Int((quiz.seconds / 60).rounded()))
-        return "Daily Quiz: \(quiz.score) of 10 right, \(quiz.points) points, \(minutes) min"
-    }
-}
-
 #Preview("A month of practice") {
     JournalView(model: .preview(.practiced()), names: PreviewLibrary.names, startSession: {})
         .frame(width: 760, height: 900)
@@ -521,6 +514,24 @@ private struct QuizDayRow: View {
     }
     return JournalView(model: model, names: PreviewLibrary.names, startSession: {})
         .frame(width: 760, height: 900)
+}
+
+#Preview("A day without practice, opened") {
+    JournalView(
+        model: .preview(.practiced(), setUp: openLastDayWithoutPractice),
+        names: PreviewLibrary.names, startSession: {}
+    )
+    .frame(width: 760, height: 900)
+}
+
+/// Opens the last day of `model`'s month before today without practice,
+/// as a click on it in the calendar does.
+@MainActor
+private func openLastDayWithoutPractice(in model: JournalModel) {
+    let today = Calendar.current.startOfDay(for: .now)
+    let days: [Date] = model.weeks.flatMap { $0.compactMap(\.self) }
+    let empty = days.last { day in day < today && model.day(day) == nil }
+    if let empty { model.open(empty) }
 }
 
 #Preview("A teacher's comment on two weeks") {
