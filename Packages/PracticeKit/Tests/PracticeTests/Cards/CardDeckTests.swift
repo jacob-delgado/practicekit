@@ -14,6 +14,10 @@ struct CardDeckTests {
         (TheoryPage.keys(gPlace), "D major"),
         (.keys(gPlace, on: .relativeMinor), "D major"),
         (.modes(ModalScale(home: PitchClass(7), mode: .mixolydian)), "D Mixolydian"),
+        // C♯ Mixolydian is a fifth above F♯ Mixolydian, but its cards,
+        // one set for each home, write it D♭ Mixolydian.
+        (.modes(ModalScale(home: PitchClass(6), mode: .mixolydian)), "D♭ Mixolydian"),
+        (.modes(ModalScale(home: PitchClass(3), mode: .aeolian)), "B♭ Aeolian"),
     ])
     func aFifthUpIsNamedForWhatItsCardsAskAbout(_ page: TheoryPage, name: String) {
         // Act
@@ -25,6 +29,33 @@ struct CardDeckTests {
         #expect(named == name)
         #expect(!cards.isEmpty)
         #expect(cards.allSatisfy { $0.prompt.contains(name) || $0.answer.contains(name) })
+    }
+
+    /// A fifth up whose cards write it the other way, in part or all,
+    /// says how, so the deck's name and its cards don't seem to disagree;
+    /// none where every card writes it as the page does.
+    @Test(arguments: [
+        (
+            TheoryPage.keys(Key(named: "C♭") ?? gPlace),
+            String?("Some of these cards write it F♯ major: the same notes as G♭ major.")
+        ),
+        (
+            .keys(Key(PitchClass(6)), on: .relativeMinor),
+            "Some of these cards write it D♭ major: the same notes as C♯ major."
+        ),
+        (
+            .modes(ModalScale(home: PitchClass(6), mode: .mixolydian)),
+            "These cards write it D♭ Mixolydian: the same notes as C♯ Mixolydian."
+        ),
+        (.keys(gPlace), nil),
+        (.modes(ModalScale(home: PitchClass(7), mode: .mixolydian)), nil),
+    ])
+    func aFifthUpWrittenTheOtherWaySaysHowItsCardsWriteIt(_ page: TheoryPage, note: String?) {
+        // Act
+        let said = CardDeck.fifthUpSpelling(beside: page)
+
+        // Assert
+        #expect(said == note)
     }
 
     /// Beside E minor, D major is a fifth above its relative major, not

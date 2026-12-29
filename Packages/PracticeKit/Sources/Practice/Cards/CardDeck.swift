@@ -104,11 +104,35 @@ public enum CardDeck: CaseIterable, Hashable, Identifiable, Sendable {
 
     /// What A Fifth Up asks about beside `page`, which names it: "D major"
     /// beside G major and beside E minor at its place, as every key card
-    /// is about a major key; "D Mixolydian" beside G Mixolydian.
+    /// is about a major key; "D Mixolydian" beside G Mixolydian. A mode is
+    /// named as its cards write it, one set for each home: "D♭ Mixolydian"
+    /// beside F♯ Mixolydian, where the circle's next key writes it C♯.
     public static func fifthUpName(beside page: TheoryPage) -> String {
         switch page {
         case .keys(let key, _): key.neighbors.dominant.name
-        case .modes(let modal): modal.fifthUp.name
+        case .modes(let modal): ModalScale(home: modal.fifthUp.home, mode: modal.mode).name
+        }
+    }
+
+    /// How A Fifth Up's cards write the key or mode a fifth up beside
+    /// `page`, where that isn't as the page's circle does: "Some of these
+    /// cards write it F♯ major: the same notes as G♭ major." beside C♭
+    /// major, whose fifth up gets G♭ major's own cards and F♯ major's
+    /// chord and circle cards; "These cards write it D♭ Mixolydian: the
+    /// same notes as C♯ Mixolydian." beside F♯ Mixolydian. Nil where
+    /// every card writes it one way.
+    public static func fifthUpSpelling(beside page: TheoryPage) -> String? {
+        switch page {
+        case .keys(let key, _):
+            let up = key.neighbors.dominant
+            let circle = Key(up.tonic)
+            guard circle != up else { return nil }
+            return "Some of these cards write it \(circle.name): the same notes as \(up.name)."
+        case .modes(let modal):
+            let up = modal.fifthUp
+            let written = ModalScale(home: up.home, mode: up.mode)
+            guard written.name != up.name else { return nil }
+            return "These cards write it \(written.name): the same notes as \(up.name)."
         }
     }
 

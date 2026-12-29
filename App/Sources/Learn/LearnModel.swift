@@ -482,6 +482,13 @@ extension LearnModel {
     /// clockwise" (``CardDeck/fifthUpSaid(beside:)``).
     var fifthUpSaid: String { CardDeck.fifthUpSaid(beside: page) }
 
+    /// How A Fifth Up's cards write its key or mode, while it is the deck
+    /// chosen and they write it otherwise than the page's circle
+    /// (``CardDeck/fifthUpSpelling(beside:)``).
+    var fifthUpSpelling: String? {
+        deck == .fifthUp ? CardDeck.fifthUpSpelling(beside: page) : nil
+    }
+
     /// The deck the empty Due deck offers: the Fretboard, where a
     /// beginner starts, to someone who has answered no card, else the
     /// cards a fifth up.

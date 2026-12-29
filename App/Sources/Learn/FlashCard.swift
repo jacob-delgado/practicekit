@@ -35,6 +35,9 @@ struct FlashCard: View {
             if let learned = model.deckLearned {
                 Text(learned).font(.callout)
             }
+            if let spelling = model.fifthUpSpelling {
+                Text(spelling).font(.callout).fixedSize(horizontal: false, vertical: true)
+            }
             // The card on its panel, the decks above it on the page's own
             // background, where their circles show.
             VStack(alignment: .leading, spacing: 10) { content }
@@ -293,6 +296,15 @@ private func dueCardPreview(_ card: Card? = Cards.all.first) -> some View {
 
 #Preview("A fifth up: a question") {
     cardPreview(.fifthUp)
+}
+
+#Preview("A fifth up beside C♭ major: how its cards write G♭") {
+    let model = LearnModel.preview()
+    if let cFlat = Key(named: "C♭") { model.choose(cFlat, on: .major) }
+    model.deck = .fifthUp
+    return FlashCard(model: model)
+        .frame(width: 280)
+        .padding()
 }
 
 #Preview("A fifth up: the answer shown") {
