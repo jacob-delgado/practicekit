@@ -72,14 +72,19 @@ extension Journal {
         return try context.fetch(descriptor).first
     }
 
-    /// Keeps `strips` as `setup`'s, each stem's row found or made, and a
-    /// stem with none deleted. A row of a stem this build doesn't know is
-    /// kept as it is: a later build of the same journal version may add a
-    /// stem, a raw value added, and this build opening its journal must
-    /// not delete that stem's strip. No test writes one, as ``Stem`` is
-    /// closed and the strip internal.
+    /// Keeps `strips` as `setup`'s, each stem's row found, or made from
+    /// the row of a stem with none, and only the rest made or deleted:
+    /// this write sets the setup's columns first, and on macOS 27.0.1 the
+    /// rollback of a write that did that, then deleted a strip and
+    /// inserted one, trapped (the Journal guide, *Writes and reads*). A
+    /// row of a stem this build doesn't know is kept as it is: a later
+    /// build of the same journal version may add a stem, a raw value
+    /// added, and this build opening its journal must not delete that
+    /// stem's strip. No test writes one, as ``Stem`` is closed and the
+    /// strip internal.
     private func keepStrips(_ strips: [Stem: StemSettings], in setup: SongSetup) {
         var kept: [StemStrip] = []
+        var unwanted: [StemStrip] = []
         for row in setup.strips ?? [] {
             guard let stem = row.stem else {
                 kept.append(row)
@@ -89,16 +94,19 @@ extension Journal {
                 row.settings = strip
                 kept.append(row)
             } else {
-                context.delete(row)
+                unwanted.append(row)
             }
         }
         let held = Set(kept.compactMap(\.stem))
         for (stem, strip) in strips where !held.contains(stem) {
-            let row = StemStrip(setup: setup, stem: stem)
+            let reused = unwanted.popLast()
+            reused?.reset(to: stem)
+            let row = reused ?? StemStrip(setup: setup, stem: stem)
             row.settings = strip
-            context.insert(row)
+            if reused == nil { context.insert(row) }
             kept.append(row)
         }
+        for row in unwanted { context.delete(row) }
         // Through the setup's own setter, so a read of it in this
         // context finds its strips whatever SwiftData tells of the
         // inverse (``setSongs(_:of:)`` says why).

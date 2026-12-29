@@ -123,7 +123,8 @@ struct SongSetupTests {
 
     /// A refused write's strips are no strips: on macOS 27.0.x its
     /// rollback left them in the setup's list in hand, for the next
-    /// write to keep.
+    /// write to keep; on 27.0.1 it trapped putting the bass back, the
+    /// setup's columns set before a strip went and one came.
     @Test func stripsWhoseWriteWasRefusedAreNoStrips() throws {
         // Arrange
         let store = RefusingStore()
