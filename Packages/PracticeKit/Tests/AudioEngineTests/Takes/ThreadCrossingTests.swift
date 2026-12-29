@@ -121,8 +121,10 @@ struct ThreadCrossingTests {
             reads.add()
             await Task.yield()
         }
-        Self.read(ring, into: &read)
         let kept = await fitted
+        // What's left, once the writer has returned: its flag is relaxed,
+        // so the ring's last write may not show yet when the flag does.
+        Self.read(ring, into: &read)
 
         // Assert: what fit of each block, in order, and the rest dropped
         let expected = kept.enumerated().flatMap { block, count in
