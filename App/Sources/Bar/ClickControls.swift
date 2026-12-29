@@ -21,9 +21,9 @@ struct ClickControls: View {
     var stepsTempo = StepsTempo.kept
     @Environment(MetronomeModel.self) private var metronome
     @Environment(\.openWindow) private var openWindow
-    /// The beat of the bar the song's own click last played, for the
-    /// lights; nil while it isn't heard.
-    @State private var songBeat: Int?
+    /// The beat of the bar the song's own click last played, which only
+    /// the lights read (``ClickLights``).
+    @State private var songBeat = ShownBeat()
 
     private var click: Click { Click(metronome: metronome, focused: player) }
 
@@ -37,10 +37,10 @@ struct ClickControls: View {
             }
             .task(id: songsLightsMayTick) {
                 while songsLightsMayTick, !Task.isCancelled {
-                    songBeat = songWhoseClickShows?.clickBeatHeard
+                    songBeat.beat = songWhoseClickShows?.clickBeatHeard
                     try? await Task.sleep(for: .milliseconds(30))
                 }
-                songBeat = nil
+                songBeat.beat = nil
             }
             .accessibilityElement(children: .contain)
             .accessibilityLabel("Click")
@@ -194,15 +194,9 @@ struct ClickControls: View {
     }
 
     /// A light a beat of the bar, the metronome's or the song's own
-    /// click's, lit as each clicks.
-    @ViewBuilder
+    /// click's, lit as each clicks (``ClickLights``).
     private var lights: some View {
-        if let song = songWhoseClickShows {
-            BeatLights(songBar: song.bar.beats, beat: songBeat)
-        } else {
-            BeatLights(
-                settings: metronome.settings, beat: metronome.isRunning ? metronome.beat : nil)
-        }
+        ClickLights(songBar: songWhoseClickShows?.bar.beats, songBeat: songBeat)
     }
 
     /// The button beside the tempo, which says the rest; or, while the
@@ -468,6 +462,27 @@ extension MetronomeSettings {
         case .twiceABeat: bpm + ", twice a beat"
         case .threeTimesABeat: bpm + ", three times a beat"
         case .everyOtherBeat: bpm + ", every other beat"
+        }
+    }
+}
+
+/// The bar's beat lights, the song's own click's or the metronome's, lit
+/// as each clicks: a view of its own, which alone reads the beat, so a
+/// new beat, a few times a second, draws the lights again and not the
+/// click's controls around them.
+private struct ClickLights: View {
+    /// The beats in a bar of the song whose own click shows; nil while
+    /// the metronome's shows.
+    let songBar: Int?
+    let songBeat: ShownBeat
+    @Environment(MetronomeModel.self) private var metronome
+
+    var body: some View {
+        if let songBar {
+            BeatLights(songBar: songBar, beat: songBeat.beat)
+        } else {
+            BeatLights(
+                settings: metronome.settings, beat: metronome.isRunning ? metronome.beat : nil)
         }
     }
 }
