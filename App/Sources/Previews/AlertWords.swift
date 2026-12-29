@@ -21,23 +21,12 @@
                 }
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
-                // Two buttons side by side, the default on the right, as
-                // the Mac sets an alert's two; more, one under another,
-                // the default on top.
-                if buttons.count == 2 {
-                    HStack(spacing: 8) {
-                        button(buttons[1], isDefault: false)
-                        button(buttons[0], isDefault: true)
+                AlertButtons {
+                    ForEach(Array(buttons.enumerated()), id: \.offset) { index, title in
+                        button(title, isDefault: index == 0)
                     }
-                    .controlSize(.large)
-                } else {
-                    VStack(spacing: 6) {
-                        ForEach(Array(buttons.enumerated()), id: \.offset) { index, title in
-                            button(title, isDefault: index == 0)
-                        }
-                    }
-                    .controlSize(.large)
                 }
+                .controlSize(.large)
             }
             .frame(width: 260)
             .padding(20)
@@ -58,6 +47,59 @@
         }
     }
 
+    /// An alert's buttons, given the default first, as the Mac sets them:
+    /// two side by side, as wide as each other, the default on the right,
+    /// when the wider title fits in half the width; otherwise one under
+    /// another, the default on top.
+    private struct AlertButtons: Layout {
+        private let rowSpacing: CGFloat = 8
+        private let columnSpacing: CGFloat = 6
+
+        func sizeThatFits(
+            proposal: ProposedViewSize, subviews: Subviews, cache: inout ()
+        ) -> CGSize {
+            let width = proposal.width ?? 260
+            let heights = subviews.map { $0.sizeThatFits(.init(width: width, height: nil)).height }
+            let height =
+                sideBySide(subviews, in: width)
+                ? heights.max() ?? 0
+                : heights.reduce(0, +) + columnSpacing * CGFloat(max(subviews.count - 1, 0))
+            return CGSize(width: width, height: height)
+        }
+
+        func placeSubviews(
+            in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()
+        ) {
+            if sideBySide(subviews, in: bounds.width) {
+                let half = (bounds.width - rowSpacing) / 2
+                // The default, given first, on the right.
+                for (place, subview) in subviews.reversed().enumerated() {
+                    let left = bounds.minX + CGFloat(place) * (half + rowSpacing)
+                    subview.place(
+                        at: CGPoint(x: left, y: bounds.minY),
+                        proposal: .init(width: half, height: nil))
+                }
+                return
+            }
+            var top = bounds.minY
+            for subview in subviews {
+                let size = subview.sizeThatFits(.init(width: bounds.width, height: nil))
+                subview.place(
+                    at: CGPoint(x: bounds.minX, y: top),
+                    proposal: .init(width: bounds.width, height: nil))
+                top += size.height + columnSpacing
+            }
+        }
+
+        /// Whether two buttons sit side by side in `width`: each title
+        /// fits in half of it.
+        private func sideBySide(_ subviews: Subviews, in width: CGFloat) -> Bool {
+            let half = (width - rowSpacing) / 2
+            return subviews.count == 2
+                && subviews.allSatisfy { $0.sizeThatFits(.unspecified).width <= half }
+        }
+    }
+
     #Preview("A question with two answers") {
         AlertWords(
             title: "Stop the session?", message: "What you practiced is kept.",
@@ -70,5 +112,13 @@
             message: "“Harbor Road” couldn’t be moved to the Trash. Check that you can open "
                 + "its folder in Finder, then try again.",
             buttons: ["Try Again", "Show in Finder", "OK"])
+    }
+
+    #Preview("Two answers too long to sit side by side") {
+        AlertWords(
+            title: "Couldn't Open",
+            message: "This reply is from a newer version of PracticeKit. Check for updates, then "
+                + "open it again.",
+            buttons: ["Check for Updates…", "Cancel"])
     }
 #endif
