@@ -155,14 +155,14 @@ struct LearnView: View {
                     "Around the arc the notes stay and home moves: one place clockwise is one mode darker. Along the row of modes home stays and one note moves: each step darker lowers one note, so it shares its notes with the key one step counterclockwise, which has one sharp fewer or one flat more."
                 )
                 .font(.callout)
-                .frame(width: circleSize)
+                .frame(width: circleSize, alignment: .leading)
                 .fixedSize(horizontal: false, vertical: true)
                 // The rule worked on the home shown, so it can be checked
                 // against the row beside it.
                 let worked = ModeGuide.signaturesAlongTheRow(from: model.modal)
                 Text(worked)
                     .font(.callout)
-                    .frame(width: circleSize)
+                    .frame(width: circleSize, alignment: .leading)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityLabel(Spelling.spoken(worked))
             }
