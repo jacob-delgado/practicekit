@@ -156,10 +156,20 @@ extension Cards {
         let named =
             modal.mode == .ionian
             ? [changes, chordsCard(modal, id: id)] : [changes, parent, chordsCard(modal, id: id)]
+        let spelled = card(
+            .modesOnEveryHome, "\(id)-notes", "Which notes are in \(modal.name)?",
+            modal.notes.joined(separator: " "), sound)
+        // Locrian's ♭5 is in neither pentatonic: nothing to ask.
+        let grown = modal.fromPentatonic.map { base in
+            card(
+                .modesOnEveryHome, "\(id)-pentatonic",
+                "\(modal.name) grows from which pentatonic, adding which notes?",
+                "\(base.name), adding \(base.added.joined(separator: " and "))", sound)
+        }
         // The changed degrees, in the order `changes` lists them.
         let changed = zip(modal.mode.intervals, modal.mode.yardstick.intervals).enumerated()
             .filter { $0.element.0 != $0.element.1 }.map(\.offset)
-        return named
+        return named + [spelled] + (grown.map { [$0] } ?? [])
             + zip(modal.changes, changed).map { change, degree in
                 onTheNeck(change, at: modal.pitches[degree], of: modal, id: id)
             }
