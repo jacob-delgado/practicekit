@@ -56,10 +56,16 @@ final class SectionLane {
     }
 
     /// The song's named parts; none while they weren't read.
+    ///
+    /// SongPlace follows this from `kept`'s didSet: a new input needs
+    /// one too.
     var sections: SongSections { kept.value ?? SongSections() }
 
     /// Which rig each section plays, and how the rig changes: none, by
     /// section, while they weren't read.
+    ///
+    /// SongPlace follows this from `keptRigs`' didSet: a new input needs
+    /// one too.
     var rigs: SectionRigs { keptRigs.value ?? SectionRigs() }
 
     /// Reads the sections the journal keeps; whether it could.

@@ -91,9 +91,11 @@ final class PlayerModel {
     @ObservationIgnored let takesUndo = UndoOffers()
     private(set) var durationSeconds = 0.0
     /// The play position, which moves about thirty times a second while
-    /// the song plays: read only by a view that shows it, the playhead or
-    /// the bar's strip, as each read redraws its view as often. A view
-    /// showing the clock or the section reads ``place``.
+    /// the song plays: read only where the position itself shows (the
+    /// bar's strip, the guides' now views and canvases, the rig coming
+    /// up), as each read draws its view again as often. The playhead reads
+    /// ``livePositionSeconds()``; a view showing the clock or the section
+    /// reads ``place``.
     private(set) var positionSeconds = 0.0 {
         didSet {
             // A jump while paused starts the click played on again there.

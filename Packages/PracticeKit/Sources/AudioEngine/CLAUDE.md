@@ -15,6 +15,10 @@ the other three play a buffer on an `AVAudioPlayerNode` or tap the
 input. `RigLooper` owns no engine: it plays inside the rig's, through
 its `LooperShared`. `TakeRecorder` borrows `PracticePlayer`'s engine and
 hands its capture to the input thread through `Handoff<Capture>`.
+The playback state at the grain views show it lives here too, beside
+`LoopMarker` and `MixSettings`, so its unit tests reach it: `SongPlace`
+(the clock's whole seconds, the section playing, its rig and the lyric
+line) and `MixerStrips` (each stem's strip, told apart).
 These rules are the ones the code follows; breaking one is a glitch or a
 dropout under someone's hands, or a crash. The package's `CLAUDE.md` still
 applies.
