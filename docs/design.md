@@ -3958,8 +3958,10 @@ suggestion the user takes is recorded.
 
 ### Journal
 
-- **Left:** a month calendar (dot size is minutes; today's number in a
-  filled circle, as a calendar marks it; days still to come without a
+- **Left:** a month calendar (dot size is minutes; today's number bold
+  in a ring in the label color, not filled with the accent, as the
+  person picks the accent and white on a yellow one reads 1.5:1; a
+  day's quiz mark blue for the same reason; days still to come without a
   practice mark, where an empty ring read as a day missed, nor days
   before the person's history began, read out as "before you started", so
   a new person's first month isn't a month of days missed (the history
@@ -4089,15 +4091,17 @@ suggestion the user takes is recorded.
   the month's last; ⌘← and ⌘→ are the steps'), by date, so the month
   shown follows, and a move scrolls the calendar back into view when a
   day opened below scrolled it away. The day the keyboard is on starts
-  at today, moves with a click, and is drawn as chosen (the accent
-  behind it, its number and marks white, today's circle white) while
-  the days have the keyboard, never with a focus ring (the HIG: a
-  highlight in a collection, a ring for a field); VoiceOver follows it
-  and hears it as selected. Days still to come take it too, so ↓ never
-  jumps a week, but Space or Return on one plays the alert sound;
-  on any other day they open it as a click does. With Keyboard
-  navigation off a button takes no focus, so the open day's *Mark as
-  Lesson Day* can't be reached by Tab: Session's item does it instead.
+  at today, moves with a click, and is drawn as chosen while the days
+  have the keyboard, as the Mac draws a selection (`.selection`: the
+  accent the person chose, gray in a window not in front, its number
+  and marks in the colors the system gives text on it), never with a
+  focus ring (the HIG: a highlight in a collection, a ring for a field);
+  VoiceOver follows it and hears it as selected. Days still to come
+  take it too, so ↓ never jumps a week, but Space or Return on one
+  plays the alert sound; on any other day they open it as a click
+  does. With Keyboard navigation off a button takes no focus, so the
+  open day's *Mark as Lesson Day* can't be reached by Tab: Session's
+  item does it instead.
 - A lesson day is marked from the open day, a calendar day's menu
   (Control-click), or the Session menu: *Mark Today as a Lesson Day*
   (*Unmark Today as a Lesson Day*) on Today or the Journal, or, while
