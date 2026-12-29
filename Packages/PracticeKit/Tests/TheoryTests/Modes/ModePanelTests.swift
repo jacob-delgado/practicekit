@@ -39,6 +39,22 @@ struct ModePanelTests {
         #expect(!inParentheses.contains { $0.contains(" ") })
     }
 
+    /// A rung's help tag names the row's keys as they work: Space starts
+    /// the backing chords with nothing sounding and stops any sound.
+    @Test func aRungsHelpTagNamesTheRowsKeys() throws {
+        // Arrange
+        let dorian = try Self.scale("G", .dorian)
+
+        // Act
+        let help = ModeGuide.rungHelp(dorian)
+
+        // Assert
+        #expect(
+            help
+                == "Show G Dorian; ← and → step brighter or darker, and Space starts the backing chords or stops what’s playing"
+        )
+    }
+
     @Test(arguments: [
         (Mode.dorian, "G Dorian, warmer minor: E (raised 6th)"),
         (.mixolydian, "G Mixolydian, bluesy major: F (flat 7)"),

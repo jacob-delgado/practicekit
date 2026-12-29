@@ -304,8 +304,7 @@ private struct Ladder: View {
             // the seven read as one choice.
             .accessibilityValue("\(mode.brightness + 1) of \(Mode.allCases.count)")
             .accessibilityAddTraits(isShown ? .isSelected : [])
-            // The row's keys, which nothing on it shows.
-            .help("Show \(scale.name); ← and → step brighter or darker, Space plays the scale")
+            .help(ModeGuide.rungHelp(scale))
         }
     }
 
