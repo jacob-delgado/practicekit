@@ -4900,7 +4900,12 @@ A report is one `.practicekit` file sent by AirDrop, Messages, Mail or Files.
   journal took in before sends were timed counts as sent before any
   reply, so the first reply opened after the update stands, even an
   earlier one: when a comment came in says only that its reply was sent
-  by then, and a later reply may have been sent before that.
+  by then, and a later reply may have been sent before that. A reply
+  not added names its reviewer: for a read that failed, with *Try
+  Again*, saying the reply file is unchanged; refused by the practice
+  history, that trying again won't help and nothing changed, with only
+  *OK*; as its save closed the history, that the window's *Try Again*
+  opens it, then the reply opens again.
 
 ### Settings
 

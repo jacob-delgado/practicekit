@@ -121,16 +121,18 @@ struct ReviewsThisWeek: ViewModifier {
             return URL(filePath: "/dev/null/Reply.practicekit")
         }
 
-        /// A reply from Ms. Lee to the report written this launch, with
-        /// nothing in it, written where the app can open it: nil before a
-        /// report is written, or if the reply couldn't be, which the test
-        /// reads as nothing said.
+        /// A reply from Ms. Lee to the report written this launch, a
+        /// comment on all its days, so taking it in saves, written where
+        /// the app can open it: nil before a report is written, or if the
+        /// reply couldn't be, which the test reads as nothing said.
         static func writeReply() -> URL? {
             guard let written else { return nil }
             let url = FileManager.default.temporaryDirectory.appending(
                 path: "UITestReply-\(UUID().uuidString).practicekit")
             do {
-                try PracticeReport.read(from: written).reply(by: "Ms. Lee").write(to: url)
+                var reply = try PracticeReport.read(from: written).reply(by: "Ms. Lee")
+                reply.comments = [.init(sessionID: nil, day: nil, text: "Steady week.")]
+                try reply.write(to: url)
                 return url
             } catch {
                 // No reply: the test sees nothing said, and fails there.

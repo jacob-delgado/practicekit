@@ -367,9 +367,15 @@ enum JournalSetUp: String {
     /// The first new title of a song is refused as invalid, the journal
     /// carrying on.
     case renameRefused = "rename-refused"
-    /// The first reply taken in is refused as invalid, the journal
-    /// carrying on.
+    /// The practice history can't be read for the first reply taken in,
+    /// as a read that fails once; Try Again's read goes through.
+    case replyReadFails = "reply-read-fails"
+    /// Every reply taken in is refused as invalid, as the store would
+    /// refuse it again, the journal carrying on.
     case replyRefused = "reply-refused"
+    /// The save of the first reply taken in fails, as on a full disk,
+    /// closing the journal until the window's Try Again.
+    case replyClosesTheJournal = "reply-closes-the-journal"
     /// It was kept in an earlier version, which the launch sets aside.
     case earlierVersion = "earlier-version"
     /// The library keeps a journal of its own, as builds before kept it.
