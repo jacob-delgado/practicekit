@@ -189,11 +189,18 @@ final class FlashCardUITests: UITestCase {
         ).firstMatch
         XCTAssertTrue(first.appears(within: 5), "the deck's first card")
         let advice = "Best after the Modes lessons. You can answer these now; this is only advice."
-        XCTAssertTrue(
-            app.staticTexts.matching(
-                NSPredicate(format: "label == %@ OR value == %@", advice, advice)
-            ).firstMatch.exists,
-            "Which Mode advises the Modes lessons first")
+        let texts = app.groups["Flash card"].staticTexts.allElementsBoundByIndex.map {
+            $0.label.isEmpty ? $0.value as? String ?? "" : $0.label
+        }
+        let adviceAt = try XCTUnwrap(
+            texts.firstIndex(of: advice), "Which Mode advises the Modes lessons first")
+        let promptAt = try XCTUnwrap(
+            texts.firstIndex {
+                $0.hasPrefix("Listen: a drone on ") || $0.hasPrefix("Which mode is ")
+            },
+            "the card's prompt")
+        XCTAssertLessThan(
+            promptAt, adviceAt, "the advice after the prompt, where VoiceOver reads it next")
         let place = first.label.isEmpty ? first.value as? String ?? "" : first.label
         let count = try XCTUnwrap(place.split(separator: " ").last.flatMap { Int($0) })
 
