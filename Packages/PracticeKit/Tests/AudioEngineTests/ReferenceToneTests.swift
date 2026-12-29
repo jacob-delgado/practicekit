@@ -69,16 +69,17 @@ struct ReferenceToneTests {
         let format = try #require(AVAudioFormat(standardFormatWithSampleRate: 48_000, channels: 1))
         try engine.enableManualRenderingMode(.offline, format: format, maximumFrameCount: 4_800)
         let tone = ReferenceTone(engine: engine)
-        let plucked = ContinuousClock.now
+        let before = ContinuousClock.now
 
         // Act
         tone.pluck(40, at: .standard)
 
-        // Assert: four seconds on
+        // Assert: four seconds on from the pluck, however long making its
+        // sound took, as under the Thread Sanitizer
+        let after = ContinuousClock.now
         let until = try #require(tone.soundsUntil, "sounding")
-        #expect(
-            until - plucked > .seconds(3.9) && until - plucked < .seconds(4.5), "\(until - plucked)"
-        )
+        #expect(until >= before + .seconds(4), "\(until - before) from the pluck's start")
+        #expect(until <= after + .seconds(4.1), "\(until - after) from its end")
     }
 
     @MainActor
