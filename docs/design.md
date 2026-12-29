@@ -3649,10 +3649,13 @@ suggestion the user takes is recorded.
   mastering engineer's does on a drum bus, so they keep their snap.
   Matched in full, its hits would lose as much as they stood over,
   5–9 dB on such a record, and it would still land short. Its peaks
-  are those its loud moments reach, its loudest 0.1% set aside (at
-  least its loudest 100 ms), so one rimshot, count-in click or
-  separation artifact doesn't hold the whole mix down: the limiter
-  takes those. The gain
+  are those its loud moments reach: the true peaks of its 100 ms
+  stretches, a hit across two counted once, its loudest 1% set aside
+  (at least its loudest), so a count-in, a rimshot, a few hotter hits
+  or a separation artifact doesn't hold the whole mix down: the
+  limiter takes those. A share, read smoothly between moments, not a
+  count, so a slower copy of a mix, longer, is matched as the mix is.
+  The gain
   comes down over 5 ms before a peak and recovers with a 100 ms time
   constant, at any depth, so a bass note is turned down, not
   reshaped. Both sides of a mix take one gain, so its stereo image

@@ -25,10 +25,13 @@ enum LoudnessMatch {
     static let largestRaise = Decibels(15)
     /// The stretches a mix's loud moments are measured over.
     private static let stretchSeconds = 0.1
-    /// The share of a mix's stretches, its loudest, that its loud moments
-    /// are measured without: a rimshot, a count-in's click or a
-    /// separation's artifact, which the limiter takes instead.
-    private static let setAside = 0.001
+    /// The share of a mix's stretches its loudest moments, set aside, may
+    /// take: a count-in, a rimshot, a few hotter hits or a separation's
+    /// artifact, which the limiter takes instead. A share, not a count,
+    /// so a slower copy of a mix, longer, is matched as the mix is; 1%,
+    /// as 0.1% left a count-in of four clicks holding a three-minute song
+    /// down by as much as they stood over its hits.
+    private static let setAside = 0.01
 
     /// A part of a mix the limiter takes on its own, and its ceiling.
     struct Part {
@@ -57,19 +60,54 @@ enum LoudnessMatch {
         return Decibels(min(asked.value, max(0, room)))
     }
 
-    /// The true peak `mix`'s loud moments reach: the loudest of its 100 ms
-    /// stretches' true peaks once its loudest 0.1% of them, at least one,
-    /// are set aside; nil for silence.
-    private static func loudMomentsPeak(of mix: AudioSamples) -> TruePeak? {
-        let framePeaks = TruePeak.framePeaks(of: mix)
-        let stretch = max(1, Int((stretchSeconds * mix.sampleRate).rounded()))
-        let loudestFirst = stride(from: 0, to: framePeaks.count, by: stretch).map { start in
+    /// The true peak `audio`'s loud moments reach: its 100 ms stretches'
+    /// true peaks, one moment to a stretch louder than its neighbors, so
+    /// a hit across the line between two is one moment, its loudest set
+    /// aside, as many as 1% of its stretches and at least one, read
+    /// between the moments either side of that many, so the peak moves
+    /// smoothly as a mix grows longer; nil for silence. Metered here,
+    /// before the gain, as the limiter meters the audio only after it,
+    /// and takes audio, not these peaks.
+    private static func loudMomentsPeak(of audio: AudioSamples) -> TruePeak? {
+        let stretches = stretchPeaks(of: audio)
+        let moments = loudestMomentsFirst(of: stretches)
+        guard let loudest = moments.first, loudest > 0 else { return nil }
+        let rank = max(1, setAside * Double(stretches.count))
+        let below = min(Int(rank), moments.count - 1)
+        let above = min(below + 1, moments.count - 1)
+        let between = rank - rank.rounded(.down)
+        return TruePeak(
+            (1 - between) * decibels(moments[below]) + between * decibels(moments[above]))
+    }
+
+    /// The true peak of each 100 ms stretch of `audio`.
+    private static func stretchPeaks(of audio: AudioSamples) -> [Float] {
+        let framePeaks = TruePeak.framePeaks(of: audio)
+        let stretch = max(1, Int((stretchSeconds * audio.sampleRate).rounded()))
+        return stride(from: 0, to: framePeaks.count, by: stretch).map { start in
             vDSP.maximum(framePeaks[start..<min(framePeaks.count, start + stretch)])
         }
-        .sorted(by: >)
-        guard !loudestFirst.isEmpty else { return nil }
-        let setAsideCount = Int((Double(loudestFirst.count) * setAside).rounded(.up))
-        let peak = loudestFirst[min(setAsideCount, loudestFirst.count - 1)]
-        return peak > 0 ? TruePeak(20 * log10(Double(peak))) : nil
+    }
+
+    /// The moments of `stretches`, loudest first: each stretch but those
+    /// beside a louder one taken first, as a hit's peaks reach a little
+    /// way into the stretch before it, and a hit across the line between
+    /// two fills both.
+    private static func loudestMomentsFirst(of stretches: [Float]) -> [Float] {
+        var beside = [Bool](repeating: false, count: stretches.count)
+        var moments: [Float] = []
+        for index in stretches.indices.sorted(by: { stretches[$0] > stretches[$1] })
+        where !beside[index] {
+            moments.append(stretches[index])
+            for neighbor in max(0, index - 1)...min(stretches.count - 1, index + 1) {
+                beside[neighbor] = true
+            }
+        }
+        return moments
+    }
+
+    /// `peak` in decibels, silence as far down as any meter reads.
+    private static func decibels(_ peak: Float) -> Double {
+        20 * log10(max(Double(peak), 1e-10))
     }
 }
