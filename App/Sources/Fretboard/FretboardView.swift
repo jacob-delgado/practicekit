@@ -199,12 +199,13 @@ struct FretboardView: View {
 
     /// Each string's name at its left end: as tab names them, E A D G B e
     /// from the low string up, or by number where a letter would answer a
-    /// card.
+    /// card; in the label color, as a beginner tells e from E by it, where
+    /// the secondary gray measured 4.0:1.
     private func drawStringNames(in context: inout GraphicsContext, _ layout: FretboardLayout) {
         for string in 1...6 {
             let name = stringNames == .letters ? Fretboard.stringName(string) : "\(string)"
             context.draw(
-                Text(name).font(.caption).foregroundStyle(.secondary),
+                Text(name).font(.caption).foregroundStyle(.primary),
                 at: CGPoint(x: layout.stringNameX, y: layout.y(string: string)))
         }
     }
