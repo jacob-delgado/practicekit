@@ -117,7 +117,12 @@ paths:
   signing secret. The flow: `release-please.yml` keeps a release PR open
   from Conventional Commits on main; when the maintainer merges it, the gate
   runs and `scripts/release/push-release-tag.sh` tags the commit and
-  dispatches `release.yml`. The app's version lives in `App/Version.xcconfig`
+  dispatches `release.yml`. Its release page, which Sparkle's update
+  window shows, opens with what someone updating does first, for a
+  version that needs it (`scripts/release/before-you-update/<version>.md`,
+  the maintainer's words), then how to install
+  (`scripts/release/install-notes.md`), above the generated changes.
+  The app's version lives in `App/Version.xcconfig`
   (`MARKETING_VERSION`, annotated `x-release-please-version`), the base
   of the project's configurations, since Xcode drops comments from
   `project.xcproj` when it saves. Set it nowhere else: a value in the
