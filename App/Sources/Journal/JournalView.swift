@@ -279,14 +279,6 @@ private struct DayCell: View {
     }
 }
 
-/// Whether a day is a lesson day, and how the lesson went.
-enum LessonMark: Equatable {
-    /// Not a lesson day.
-    case notMarked
-    /// A lesson day: how the lesson felt, nil until it is rated.
-    case marked(PracticeSession.Feeling?)
-}
-
 /// A day that opens to show its sessions.
 private struct DayRow: View {
     let day: JournalDay
@@ -329,17 +321,8 @@ private struct DayRow: View {
                         "\(comment.author) on the day: \(comment.text)", systemImage: "text.bubble"
                     )
                 }
-                if case .marked(let feeling) = lesson {
-                    // Rated here, on its day, not after practice: a lesson
-                    // isn't a session, and is often had away from the Mac.
-                    FeelingChoice(
-                        question: "How was the lesson?",
-                        choice: Binding(get: { feeling }, set: { $0.map(rateLesson) }),
-                        aboutRightMeans: PracticeSession.Feeling.aboutRightLessonMeans)
-                }
-                Button(
-                    lesson == .notMarked ? "Mark as Lesson Day" : "Unmark Lesson Day",
-                    action: toggleLesson)
+                LessonDayControls(
+                    lesson: lesson, toggleLesson: toggleLesson, rateLesson: rateLesson)
             }
             .padding(.top, 6)
         } label: {
@@ -347,11 +330,7 @@ private struct DayRow: View {
                 HStack {
                     Text(day.day.formatted(.dateTime.weekday(.wide).month().day()))
                         .fontWeight(.medium)
-                    if case .marked(let feeling) = lesson {
-                        Label(
-                            feeling.map { "Lesson felt \($0.wordInSentence)." } ?? "Lesson",
-                            systemImage: "graduationcap.fill")
-                    }
+                    if case .marked(let feeling) = lesson { LessonBadge(feeling: feeling) }
                     Spacer()
                     Text(summary).monospacedDigit()
                 }
