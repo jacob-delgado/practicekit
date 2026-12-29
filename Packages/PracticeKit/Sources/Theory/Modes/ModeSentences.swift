@@ -9,11 +9,10 @@ extension ModeGuide {
             $0 > $1
         }
         let moves = zip(scale.changes, raises).map { change, raised in
-            "\(played(change.instead)) \(raised ? "raised" : "lowered") to \(played(change.note))"
+            "\(Spelling.played(change.instead)) \(raised ? "raised" : "lowered") to \(Spelling.played(change.note))"
         }
-        let yardstick = yardstick(of: scale)
         return
-            "\(scale.name) is \(yardstick) with \(moves.joined(separator: " and ")): the notes of \(scale.parent.name), with \(scale.notes[0]) as home."
+            "\(scale.name) is \(yardstick(of: scale)) with \(moves.joined(separator: " and ")): the notes of \(scale.parent.name), with \(Spelling.played(scale.notes[0])) as home."
     }
 
     /// The mode in one line, as a chooser lists it under its name: "G major
@@ -24,18 +23,11 @@ extension ModeGuide {
         case .ionian: return "The everyday bright scale."
         case .aeolian: return "The everyday dark scale."
         default:
-            let yardstick = yardstick(of: scale)
-            let changes = scale.changes.map { "\(played($0.note)), not \(played($0.instead))" }
-            return "\(yardstick) with \(changes.joined(separator: " and "))."
+            let changes = scale.changes.map {
+                "\(Spelling.played($0.note)), not \(Spelling.played($0.instead))"
+            }
+            return "\(yardstick(of: scale)) with \(changes.joined(separator: " and "))."
         }
-    }
-
-    /// A note as written, with the white key it is played on where it is
-    /// written with a sharp or flat: "E♯ (played as F)", "C♭ (played as B)".
-    public static func played(_ note: String) -> String {
-        guard note.count > 1, let pitch = PitchClass(name: note) else { return note }
-        let plain = pitch.name(flats: false)
-        return plain.count == 1 ? "\(note) (played as \(plain))" : note
     }
 
     /// The mode's major or minor, spelled as the mode spells home: "D♯
@@ -194,9 +186,10 @@ extension ModeGuide {
             let kept = rungs[index...].allSatisfy { $0.notes[0] == home }
             let rewrite =
                 step.rewritesHome
-                ? " Same home note, written \(home) \(kept ? "from here" : "here")." : ""
+                ? " Same home note, written \(Spelling.played(home)) \(kept ? "from here" : "here")."
+                : ""
             return
-                "One step darker than \(step.brighter): \(played(step.from)) becomes \(played(step.to)).\(rewrite)"
+                "One step darker than \(step.brighter): \(Spelling.played(step.from)) becomes \(Spelling.played(step.to)).\(rewrite)"
         }
     }
 
@@ -215,7 +208,7 @@ extension ModeGuide {
                 "The \(scale.mode.isMajor ? "major" : "natural minor") scale: the yardstick the other modes are heard against."
         }
         guard let giveaway = giveawayChord(of: scale) else { return nil }
-        let notes = giveaway.held.map(\.note).joined(separator: " and ")
+        let notes = giveaway.held.map(giveaway.played).joined(separator: " and ")
         // With Sevenths on, the row shows Fmaj7 and Bm7♭5, not F and Bdim.
         let shown =
             sevenths
@@ -231,17 +224,21 @@ extension ModeGuide {
         // The chord and the note can share a name (F and F): "the F chord"
         // keeps them apart.
         if giveaway.isHome {
-            let degrees = giveaway.held.map { "\($0.note), the \($0.said)," }.joined(
-                separator: " and ")
+            let degrees = giveaway.held.map { "\(giveaway.played($0)), the \($0.said)," }
+                .joined(separator: " and ")
             return
-                "The diamond marks home, \(shown ?? giveaway.name): \(degrees) makes the home chord diminished, and no other mode’s home chord is."
+                "The diamond marks home, \(Spelling.played(shown ?? giveaway.name)): \(degrees) makes the home chord diminished, and no other mode’s home chord is."
         }
         // Other chords of the mode hold its notes too (Dm holds Mixolydian's
         // F): what gives it away is the backing playing this one against
         // home, so the sentence says that, not that only it holds them.
-        let named = shown.map { " (\($0))" } ?? ""
+        let chord =
+            shown.map { seventh in
+                let played = Spelling.playedAs(seventh).map { ", played as \($0)" } ?? ""
+                return "\(giveaway.name) chord (\(seventh)\(played))"
+            } ?? Spelling.played(chord: giveaway.name)
         return
-            "The diamond marks the \(giveaway.name) chord\(named): the backing plays it against home because it holds \(notes), \(role)."
+            "The diamond marks the \(chord): the backing plays it against home because it holds \(notes), \(role)."
     }
 }
 

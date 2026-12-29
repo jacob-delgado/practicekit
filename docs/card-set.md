@@ -69,15 +69,15 @@ run the tests with `PRACTICEKIT_WRITE_CARD_SET=1`.
 | What is the key signature of A major? | 3 sharps: F♯, C♯, G♯ |
 | What is the key signature of E major? | 4 sharps: F♯, C♯, G♯, D♯ |
 | What is the key signature of B major? | 5 sharps: F♯, C♯, G♯, D♯, A♯ |
-| What is the key signature of F♯ major? | 6 sharps: F♯, C♯, G♯, D♯, A♯, E♯ |
+| What is the key signature of F♯ major? | 6 sharps: F♯, C♯, G♯, D♯, A♯, E♯ (played as F) |
 | What is the key signature of D♭ major? | 5 flats: B♭, E♭, A♭, D♭, G♭ |
 | What is the key signature of A♭ major? | 4 flats: B♭, E♭, A♭, D♭ |
 | What is the key signature of E♭ major? | 3 flats: B♭, E♭, A♭ |
 | What is the key signature of B♭ major? | 2 flats: B♭, E♭ |
 | What is the key signature of F major? | 1 flat: B♭ |
-| What is the key signature of G♭ major? | 6 flats: B♭, E♭, A♭, D♭, G♭, C♭ |
-| What is the key signature of C♯ major? | 7 sharps: F♯, C♯, G♯, D♯, A♯, E♯, B♯ |
-| What is the key signature of C♭ major? | 7 flats: B♭, E♭, A♭, D♭, G♭, C♭, F♭ |
+| What is the key signature of G♭ major? | 6 flats: B♭, E♭, A♭, D♭, G♭, C♭ (played as B) |
+| What is the key signature of C♯ major? | 7 sharps: F♯, C♯, G♯, D♯, A♯, E♯ (played as F), B♯ (played as C) |
+| What is the key signature of C♭ major? | 7 flats: B♭, E♭, A♭, D♭, G♭, C♭ (played as B), F♭ (played as E) |
 
 ## Relative minors (15)
 
@@ -214,7 +214,7 @@ run the tests with `PRACTICEKIT_WRITE_CARD_SET=1`.
 | Which notes are in the E7 chord? | E G♯ B D (root, 3rd, 5th, ♭7th) |
 | Which notes are in the B7 chord? | B D♯ F♯ A (root, 3rd, 5th, ♭7th) |
 | Which notes are in the F♯7 chord? | F♯ A♯ C♯ E (root, 3rd, 5th, ♭7th) |
-| Which notes are in the D♭7 chord? | D♭ F A♭ C♭ (root, 3rd, 5th, ♭7th) |
+| Which notes are in the D♭7 chord? | D♭ F A♭ C♭ (C♭ played as B; root, 3rd, 5th, ♭7th) |
 | Which notes are in the A♭7 chord? | A♭ C E♭ G♭ (root, 3rd, 5th, ♭7th) |
 | Which notes are in the E♭7 chord? | E♭ G B♭ D♭ (root, 3rd, 5th, ♭7th) |
 | Which notes are in the B♭7 chord? | B♭ D F A♭ (root, 3rd, 5th, ♭7th) |
@@ -276,15 +276,15 @@ run the tests with `PRACTICEKIT_WRITE_CARD_SET=1`.
 | Which notes are in the A major scale? | A B C♯ D E F♯ G♯ |
 | Which notes are in the E major scale? | E F♯ G♯ A B C♯ D♯ |
 | Which notes are in the B major scale? | B C♯ D♯ E F♯ G♯ A♯ |
-| Which notes are in the F♯ major scale? | F♯ G♯ A♯ B C♯ D♯ E♯ |
+| Which notes are in the F♯ major scale? | F♯ G♯ A♯ B C♯ D♯ E♯ (E♯ played as F) |
 | Which notes are in the D♭ major scale? | D♭ E♭ F G♭ A♭ B♭ C |
 | Which notes are in the A♭ major scale? | A♭ B♭ C D♭ E♭ F G |
 | Which notes are in the E♭ major scale? | E♭ F G A♭ B♭ C D |
 | Which notes are in the B♭ major scale? | B♭ C D E♭ F G A |
 | Which notes are in the F major scale? | F G A B♭ C D E |
-| Which notes are in the G♭ major scale? | G♭ A♭ B♭ C♭ D♭ E♭ F |
-| Which notes are in the C♯ major scale? | C♯ D♯ E♯ F♯ G♯ A♯ B♯ |
-| Which notes are in the C♭ major scale? | C♭ D♭ E♭ F♭ G♭ A♭ B♭ |
+| Which notes are in the G♭ major scale? | G♭ A♭ B♭ C♭ D♭ E♭ F (C♭ played as B) |
+| Which notes are in the C♯ major scale? | C♯ D♯ E♯ F♯ G♯ A♯ B♯ (E♯ played as F, B♯ played as C) |
+| Which notes are in the C♭ major scale? | C♭ D♭ E♭ F♭ G♭ A♭ B♭ (C♭ played as B, F♭ played as E) |
 
 ## Around the circle of fifths (24)
 
@@ -340,7 +340,7 @@ run the tests with `PRACTICEKIT_WRITE_CARD_SET=1`.
 
 | Prompt | Answer |
 | --- | --- |
-| Which note makes C Lydian different from C major? | F♯ instead of F (the ♯4) |
+| Which note makes C Lydian different from C major? | The ♯4: F♯ instead of F |
 | C Lydian has the same notes as which major key? | G major |
 | Home C, chords C – D. Which mode? | C Lydian: the D chord holds F♯, the ♯4. |
 | Which notes are in C Lydian? | C D E F♯ G A B |
@@ -350,13 +350,13 @@ run the tests with `PRACTICEKIT_WRITE_CARD_SET=1`.
 | Home C, chords C – F – G. Which mode? | C Ionian: plain major. |
 | Which notes are in C Ionian? | C D E F G A B |
 | C Ionian grows from which pentatonic, adding which notes? | C major pentatonic, adding F and B |
-| Which note makes C Mixolydian different from C major? | B♭ instead of B (the ♭7) |
+| Which note makes C Mixolydian different from C major? | The ♭7: B♭ instead of B |
 | C Mixolydian has the same notes as which major key? | F major |
 | Home C, chords C – B♭. Which mode? | C Mixolydian: the B♭ chord holds B♭, the ♭7. |
 | Which notes are in C Mixolydian? | C D E F G A B♭ |
 | C Mixolydian grows from which pentatonic, adding which notes? | C major pentatonic, adding F and B♭ |
 | On the low E string, C is at fret 8. Where is B♭, the ♭7 that makes C Mixolydian? | Fret 6, 2 frets below C |
-| Which note makes C Dorian different from C minor? | A instead of A♭ (the raised 6th) |
+| Which note makes C Dorian different from C minor? | The raised 6th: A instead of A♭ |
 | C Dorian has the same notes as which major key? | B♭ major |
 | Home C, chords Cm – F. Which mode? | C Dorian: the F chord holds A, the raised 6th. |
 | Which notes are in C Dorian? | C D E♭ F G A B♭ |
@@ -367,19 +367,19 @@ run the tests with `PRACTICEKIT_WRITE_CARD_SET=1`.
 | Home C, chords Cm – A♭ – B♭. Which mode? | C Aeolian: plain natural minor. |
 | Which notes are in C Aeolian? | C D E♭ F G A♭ B♭ |
 | C Aeolian grows from which pentatonic, adding which notes? | C minor pentatonic, adding D and A♭ |
-| Which note makes C Phrygian different from C minor? | D♭ instead of D (the ♭2) |
+| Which note makes C Phrygian different from C minor? | The ♭2: D♭ instead of D |
 | C Phrygian has the same notes as which major key? | A♭ major |
 | Home C, chords Cm – D♭. Which mode? | C Phrygian: the D♭ chord holds D♭, the ♭2. |
 | Which notes are in C Phrygian? | C D♭ E♭ F G A♭ B♭ |
 | C Phrygian grows from which pentatonic, adding which notes? | C minor pentatonic, adding D♭ and A♭ |
 | On the low E string, C is at fret 8. Where is D♭, the ♭2 that makes C Phrygian? | Fret 9, 1 fret above C |
-| Which notes make C Locrian different from C minor? | D♭ instead of D (the ♭2) and G♭ instead of G (the ♭5) |
+| Which notes make C Locrian different from C minor? | The ♭2: D♭ instead of D; the ♭5: G♭ instead of G |
 | C Locrian has the same notes as which major key? | D♭ major |
 | Home C, chords Cdim – D♭. Which mode? | C Locrian: its home chord, Cdim, is diminished. |
 | Which notes are in C Locrian? | C D♭ E♭ F G♭ A♭ B♭ |
 | On the low E string, C is at fret 8. Where is D♭, the ♭2 that makes C Locrian? | Fret 9, 1 fret above C |
 | On the low E string, C is at fret 8. Where is G♭, the ♭5 that makes C Locrian? | Fret 2, 6 frets below C |
-| Which note makes D♭ Lydian different from D♭ major? | G instead of G♭ (the ♯4) |
+| Which note makes D♭ Lydian different from D♭ major? | The ♯4: G instead of G♭ |
 | D♭ Lydian has the same notes as which major key? | A♭ major |
 | Home D♭, chords D♭ – E♭. Which mode? | D♭ Lydian: the E♭ chord holds G, the ♯4. |
 | Which notes are in D♭ Lydian? | D♭ E♭ F G A♭ B♭ C |
@@ -389,13 +389,13 @@ run the tests with `PRACTICEKIT_WRITE_CARD_SET=1`.
 | Home D♭, chords D♭ – G♭ – A♭. Which mode? | D♭ Ionian: plain major. |
 | Which notes are in D♭ Ionian? | D♭ E♭ F G♭ A♭ B♭ C |
 | D♭ Ionian grows from which pentatonic, adding which notes? | D♭ major pentatonic, adding G♭ and C |
-| Which note makes D♭ Mixolydian different from D♭ major? | C♭ instead of C (the ♭7) |
+| Which note makes D♭ Mixolydian different from D♭ major? | The ♭7: C♭ (played as B) instead of C |
 | D♭ Mixolydian has the same notes as which major key? | G♭ major |
-| Home D♭, chords D♭ – C♭. Which mode? | D♭ Mixolydian: the C♭ chord holds C♭, the ♭7. |
-| Which notes are in D♭ Mixolydian? | D♭ E♭ F G♭ A♭ B♭ C♭ |
-| D♭ Mixolydian grows from which pentatonic, adding which notes? | D♭ major pentatonic, adding G♭ and C♭ |
+| Home D♭, chords D♭ – C♭. Which mode? | D♭ Mixolydian: the C♭ chord (played as B) holds C♭, the ♭7. |
+| Which notes are in D♭ Mixolydian? | D♭ E♭ F G♭ A♭ B♭ C♭ (C♭ played as B) |
+| D♭ Mixolydian grows from which pentatonic, adding which notes? | D♭ major pentatonic, adding G♭ and C♭ (played as B) |
 | On the low E string, D♭ is at fret 9. Where is C♭, the ♭7 that makes D♭ Mixolydian? | Fret 7, 2 frets below D♭ |
-| Which note makes C♯ Dorian different from C♯ minor? | A♯ instead of A (the raised 6th) |
+| Which note makes C♯ Dorian different from C♯ minor? | The raised 6th: A♯ instead of A |
 | C♯ Dorian has the same notes as which major key? | B major |
 | Home C♯, chords C♯m – F♯. Which mode? | C♯ Dorian: the F♯ chord holds A♯, the raised 6th. |
 | Which notes are in C♯ Dorian? | C♯ D♯ E F♯ G♯ A♯ B |
@@ -406,19 +406,19 @@ run the tests with `PRACTICEKIT_WRITE_CARD_SET=1`.
 | Home C♯, chords C♯m – A – B. Which mode? | C♯ Aeolian: plain natural minor. |
 | Which notes are in C♯ Aeolian? | C♯ D♯ E F♯ G♯ A B |
 | C♯ Aeolian grows from which pentatonic, adding which notes? | C♯ minor pentatonic, adding D♯ and A |
-| Which note makes C♯ Phrygian different from C♯ minor? | D instead of D♯ (the ♭2) |
+| Which note makes C♯ Phrygian different from C♯ minor? | The ♭2: D instead of D♯ |
 | C♯ Phrygian has the same notes as which major key? | A major |
 | Home C♯, chords C♯m – D. Which mode? | C♯ Phrygian: the D chord holds D, the ♭2. |
 | Which notes are in C♯ Phrygian? | C♯ D E F♯ G♯ A B |
 | C♯ Phrygian grows from which pentatonic, adding which notes? | C♯ minor pentatonic, adding D and A |
 | On the low E string, C♯ is at fret 9. Where is D, the ♭2 that makes C♯ Phrygian? | Fret 10, 1 fret above C♯ |
-| Which notes make C♯ Locrian different from C♯ minor? | D instead of D♯ (the ♭2) and G instead of G♯ (the ♭5) |
+| Which notes make C♯ Locrian different from C♯ minor? | The ♭2: D instead of D♯; the ♭5: G instead of G♯ |
 | C♯ Locrian has the same notes as which major key? | D major |
 | Home C♯, chords C♯dim – D. Which mode? | C♯ Locrian: its home chord, C♯dim, is diminished. |
 | Which notes are in C♯ Locrian? | C♯ D E F♯ G A B |
 | On the low E string, C♯ is at fret 9. Where is D, the ♭2 that makes C♯ Locrian? | Fret 10, 1 fret above C♯ |
 | On the low E string, C♯ is at fret 9. Where is G, the ♭5 that makes C♯ Locrian? | Fret 3, 6 frets below C♯ |
-| Which note makes D Lydian different from D major? | G♯ instead of G (the ♯4) |
+| Which note makes D Lydian different from D major? | The ♯4: G♯ instead of G |
 | D Lydian has the same notes as which major key? | A major |
 | Home D, chords D – E. Which mode? | D Lydian: the E chord holds G♯, the ♯4. |
 | Which notes are in D Lydian? | D E F♯ G♯ A B C♯ |
@@ -428,13 +428,13 @@ run the tests with `PRACTICEKIT_WRITE_CARD_SET=1`.
 | Home D, chords D – G – A. Which mode? | D Ionian: plain major. |
 | Which notes are in D Ionian? | D E F♯ G A B C♯ |
 | D Ionian grows from which pentatonic, adding which notes? | D major pentatonic, adding G and C♯ |
-| Which note makes D Mixolydian different from D major? | C instead of C♯ (the ♭7) |
+| Which note makes D Mixolydian different from D major? | The ♭7: C instead of C♯ |
 | D Mixolydian has the same notes as which major key? | G major |
 | Home D, chords D – C. Which mode? | D Mixolydian: the C chord holds C, the ♭7. |
 | Which notes are in D Mixolydian? | D E F♯ G A B C |
 | D Mixolydian grows from which pentatonic, adding which notes? | D major pentatonic, adding G and C |
 | On the low E string, D is at fret 10. Where is C, the ♭7 that makes D Mixolydian? | Fret 8, 2 frets below D |
-| Which note makes D Dorian different from D minor? | B instead of B♭ (the raised 6th) |
+| Which note makes D Dorian different from D minor? | The raised 6th: B instead of B♭ |
 | D Dorian has the same notes as which major key? | C major |
 | Home D, chords Dm – G. Which mode? | D Dorian: the G chord holds B, the raised 6th. |
 | Which notes are in D Dorian? | D E F G A B C |
@@ -445,19 +445,19 @@ run the tests with `PRACTICEKIT_WRITE_CARD_SET=1`.
 | Home D, chords Dm – B♭ – C. Which mode? | D Aeolian: plain natural minor. |
 | Which notes are in D Aeolian? | D E F G A B♭ C |
 | D Aeolian grows from which pentatonic, adding which notes? | D minor pentatonic, adding E and B♭ |
-| Which note makes D Phrygian different from D minor? | E♭ instead of E (the ♭2) |
+| Which note makes D Phrygian different from D minor? | The ♭2: E♭ instead of E |
 | D Phrygian has the same notes as which major key? | B♭ major |
 | Home D, chords Dm – E♭. Which mode? | D Phrygian: the E♭ chord holds E♭, the ♭2. |
 | Which notes are in D Phrygian? | D E♭ F G A B♭ C |
 | D Phrygian grows from which pentatonic, adding which notes? | D minor pentatonic, adding E♭ and B♭ |
 | On the low E string, D is at fret 10. Where is E♭, the ♭2 that makes D Phrygian? | Fret 11, 1 fret above D |
-| Which notes make D Locrian different from D minor? | E♭ instead of E (the ♭2) and A♭ instead of A (the ♭5) |
+| Which notes make D Locrian different from D minor? | The ♭2: E♭ instead of E; the ♭5: A♭ instead of A |
 | D Locrian has the same notes as which major key? | E♭ major |
 | Home D, chords Ddim – E♭. Which mode? | D Locrian: its home chord, Ddim, is diminished. |
 | Which notes are in D Locrian? | D E♭ F G A♭ B♭ C |
 | On the low E string, D is at fret 10. Where is E♭, the ♭2 that makes D Locrian? | Fret 11, 1 fret above D |
 | On the low E string, D is at fret 10. Where is A♭, the ♭5 that makes D Locrian? | Fret 4, 6 frets below D |
-| Which note makes E♭ Lydian different from E♭ major? | A instead of A♭ (the ♯4) |
+| Which note makes E♭ Lydian different from E♭ major? | The ♯4: A instead of A♭ |
 | E♭ Lydian has the same notes as which major key? | B♭ major |
 | Home E♭, chords E♭ – F. Which mode? | E♭ Lydian: the F chord holds A, the ♯4. |
 | Which notes are in E♭ Lydian? | E♭ F G A B♭ C D |
@@ -467,13 +467,13 @@ run the tests with `PRACTICEKIT_WRITE_CARD_SET=1`.
 | Home E♭, chords E♭ – A♭ – B♭. Which mode? | E♭ Ionian: plain major. |
 | Which notes are in E♭ Ionian? | E♭ F G A♭ B♭ C D |
 | E♭ Ionian grows from which pentatonic, adding which notes? | E♭ major pentatonic, adding A♭ and D |
-| Which note makes E♭ Mixolydian different from E♭ major? | D♭ instead of D (the ♭7) |
+| Which note makes E♭ Mixolydian different from E♭ major? | The ♭7: D♭ instead of D |
 | E♭ Mixolydian has the same notes as which major key? | A♭ major |
 | Home E♭, chords E♭ – D♭. Which mode? | E♭ Mixolydian: the D♭ chord holds D♭, the ♭7. |
 | Which notes are in E♭ Mixolydian? | E♭ F G A♭ B♭ C D♭ |
 | E♭ Mixolydian grows from which pentatonic, adding which notes? | E♭ major pentatonic, adding A♭ and D♭ |
 | On the low E string, E♭ is at fret 11. Where is D♭, the ♭7 that makes E♭ Mixolydian? | Fret 9, 2 frets below E♭ |
-| Which note makes E♭ Dorian different from E♭ minor? | C instead of C♭ (the raised 6th) |
+| Which note makes E♭ Dorian different from E♭ minor? | The raised 6th: C instead of C♭ (played as B) |
 | E♭ Dorian has the same notes as which major key? | D♭ major |
 | Home E♭, chords E♭m – A♭. Which mode? | E♭ Dorian: the A♭ chord holds C, the raised 6th. |
 | Which notes are in E♭ Dorian? | E♭ F G♭ A♭ B♭ C D♭ |
@@ -482,21 +482,21 @@ run the tests with `PRACTICEKIT_WRITE_CARD_SET=1`.
 | What is E♭ Aeolian better known as? | E♭ natural minor |
 | E♭ Aeolian has the same notes as which major key? | G♭ major |
 | Home E♭, chords E♭m – C♭ – D♭. Which mode? | E♭ Aeolian: plain natural minor. |
-| Which notes are in E♭ Aeolian? | E♭ F G♭ A♭ B♭ C♭ D♭ |
-| E♭ Aeolian grows from which pentatonic, adding which notes? | E♭ minor pentatonic, adding F and C♭ |
-| Which note makes D♯ Phrygian different from D♯ minor? | E instead of E♯ (the ♭2) |
+| Which notes are in E♭ Aeolian? | E♭ F G♭ A♭ B♭ C♭ D♭ (C♭ played as B) |
+| E♭ Aeolian grows from which pentatonic, adding which notes? | E♭ minor pentatonic, adding F and C♭ (played as B) |
+| Which note makes D♯ Phrygian different from D♯ minor? | The ♭2: E instead of E♯ (played as F) |
 | D♯ Phrygian has the same notes as which major key? | B major |
 | Home D♯, chords D♯m – E. Which mode? | D♯ Phrygian: the E chord holds E, the ♭2. |
 | Which notes are in D♯ Phrygian? | D♯ E F♯ G♯ A♯ B C♯ |
 | D♯ Phrygian grows from which pentatonic, adding which notes? | D♯ minor pentatonic, adding E and B |
 | On the low E string, D♯ is at fret 11. Where is E, the ♭2 that makes D♯ Phrygian? | Fret 12, 1 fret above D♯ |
-| Which notes make D♯ Locrian different from D♯ minor? | E instead of E♯ (the ♭2) and A instead of A♯ (the ♭5) |
+| Which notes make D♯ Locrian different from D♯ minor? | The ♭2: E instead of E♯ (played as F); the ♭5: A instead of A♯ |
 | D♯ Locrian has the same notes as which major key? | E major |
 | Home D♯, chords D♯dim – E. Which mode? | D♯ Locrian: its home chord, D♯dim, is diminished. |
 | Which notes are in D♯ Locrian? | D♯ E F♯ G♯ A B C♯ |
 | On the low E string, D♯ is at fret 11. Where is E, the ♭2 that makes D♯ Locrian? | Fret 12, 1 fret above D♯ |
 | On the low E string, D♯ is at fret 11. Where is A, the ♭5 that makes D♯ Locrian? | Fret 5, 6 frets below D♯ |
-| Which note makes E Lydian different from E major? | A♯ instead of A (the ♯4) |
+| Which note makes E Lydian different from E major? | The ♯4: A♯ instead of A |
 | E Lydian has the same notes as which major key? | B major |
 | Home E, chords E – F♯. Which mode? | E Lydian: the F♯ chord holds A♯, the ♯4. |
 | Which notes are in E Lydian? | E F♯ G♯ A♯ B C♯ D♯ |
@@ -506,13 +506,13 @@ run the tests with `PRACTICEKIT_WRITE_CARD_SET=1`.
 | Home E, chords E – A – B. Which mode? | E Ionian: plain major. |
 | Which notes are in E Ionian? | E F♯ G♯ A B C♯ D♯ |
 | E Ionian grows from which pentatonic, adding which notes? | E major pentatonic, adding A and D♯ |
-| Which note makes E Mixolydian different from E major? | D instead of D♯ (the ♭7) |
+| Which note makes E Mixolydian different from E major? | The ♭7: D instead of D♯ |
 | E Mixolydian has the same notes as which major key? | A major |
 | Home E, chords E – D. Which mode? | E Mixolydian: the D chord holds D, the ♭7. |
 | Which notes are in E Mixolydian? | E F♯ G♯ A B C♯ D |
 | E Mixolydian grows from which pentatonic, adding which notes? | E major pentatonic, adding A and D |
 | On the low E string, E is at fret 12. Where is D, the ♭7 that makes E Mixolydian? | Fret 10, 2 frets below E |
-| Which note makes E Dorian different from E minor? | C♯ instead of C (the raised 6th) |
+| Which note makes E Dorian different from E minor? | The raised 6th: C♯ instead of C |
 | E Dorian has the same notes as which major key? | D major |
 | Home E, chords Em – A. Which mode? | E Dorian: the A chord holds C♯, the raised 6th. |
 | Which notes are in E Dorian? | E F♯ G A B C♯ D |
@@ -523,19 +523,19 @@ run the tests with `PRACTICEKIT_WRITE_CARD_SET=1`.
 | Home E, chords Em – C – D. Which mode? | E Aeolian: plain natural minor. |
 | Which notes are in E Aeolian? | E F♯ G A B C D |
 | E Aeolian grows from which pentatonic, adding which notes? | E minor pentatonic, adding F♯ and C |
-| Which note makes E Phrygian different from E minor? | F instead of F♯ (the ♭2) |
+| Which note makes E Phrygian different from E minor? | The ♭2: F instead of F♯ |
 | E Phrygian has the same notes as which major key? | C major |
 | Home E, chords Em – F. Which mode? | E Phrygian: the F chord holds F, the ♭2. |
 | Which notes are in E Phrygian? | E F G A B C D |
 | E Phrygian grows from which pentatonic, adding which notes? | E minor pentatonic, adding F and C |
 | On the low E string, E is the open string. Where is F, the ♭2 that makes E Phrygian? | Fret 1, 1 fret above E |
-| Which notes make E Locrian different from E minor? | F instead of F♯ (the ♭2) and B♭ instead of B (the ♭5) |
+| Which notes make E Locrian different from E minor? | The ♭2: F instead of F♯; the ♭5: B♭ instead of B |
 | E Locrian has the same notes as which major key? | F major |
 | Home E, chords Edim – F. Which mode? | E Locrian: its home chord, Edim, is diminished. |
 | Which notes are in E Locrian? | E F G A B♭ C D |
 | On the low E string, E is the open string. Where is F, the ♭2 that makes E Locrian? | Fret 1, 1 fret above E |
 | On the low E string, E is the open string. Where is B♭, the ♭5 that makes E Locrian? | Fret 6, 6 frets above E |
-| Which note makes F Lydian different from F major? | B instead of B♭ (the ♯4) |
+| Which note makes F Lydian different from F major? | The ♯4: B instead of B♭ |
 | F Lydian has the same notes as which major key? | C major |
 | Home F, chords F – G. Which mode? | F Lydian: the G chord holds B, the ♯4. |
 | Which notes are in F Lydian? | F G A B C D E |
@@ -545,13 +545,13 @@ run the tests with `PRACTICEKIT_WRITE_CARD_SET=1`.
 | Home F, chords F – B♭ – C. Which mode? | F Ionian: plain major. |
 | Which notes are in F Ionian? | F G A B♭ C D E |
 | F Ionian grows from which pentatonic, adding which notes? | F major pentatonic, adding B♭ and E |
-| Which note makes F Mixolydian different from F major? | E♭ instead of E (the ♭7) |
+| Which note makes F Mixolydian different from F major? | The ♭7: E♭ instead of E |
 | F Mixolydian has the same notes as which major key? | B♭ major |
 | Home F, chords F – E♭. Which mode? | F Mixolydian: the E♭ chord holds E♭, the ♭7. |
 | Which notes are in F Mixolydian? | F G A B♭ C D E♭ |
 | F Mixolydian grows from which pentatonic, adding which notes? | F major pentatonic, adding B♭ and E♭ |
 | On the low E string, F is at fret 1. Where is E♭, the ♭7 that makes F Mixolydian? | Fret 11, 10 frets above F |
-| Which note makes F Dorian different from F minor? | D instead of D♭ (the raised 6th) |
+| Which note makes F Dorian different from F minor? | The raised 6th: D instead of D♭ |
 | F Dorian has the same notes as which major key? | E♭ major |
 | Home F, chords Fm – B♭. Which mode? | F Dorian: the B♭ chord holds D, the raised 6th. |
 | Which notes are in F Dorian? | F G A♭ B♭ C D E♭ |
@@ -562,19 +562,19 @@ run the tests with `PRACTICEKIT_WRITE_CARD_SET=1`.
 | Home F, chords Fm – D♭ – E♭. Which mode? | F Aeolian: plain natural minor. |
 | Which notes are in F Aeolian? | F G A♭ B♭ C D♭ E♭ |
 | F Aeolian grows from which pentatonic, adding which notes? | F minor pentatonic, adding G and D♭ |
-| Which note makes F Phrygian different from F minor? | G♭ instead of G (the ♭2) |
+| Which note makes F Phrygian different from F minor? | The ♭2: G♭ instead of G |
 | F Phrygian has the same notes as which major key? | D♭ major |
 | Home F, chords Fm – G♭. Which mode? | F Phrygian: the G♭ chord holds G♭, the ♭2. |
 | Which notes are in F Phrygian? | F G♭ A♭ B♭ C D♭ E♭ |
 | F Phrygian grows from which pentatonic, adding which notes? | F minor pentatonic, adding G♭ and D♭ |
 | On the low E string, F is at fret 1. Where is G♭, the ♭2 that makes F Phrygian? | Fret 2, 1 fret above F |
-| Which notes make F Locrian different from F minor? | G♭ instead of G (the ♭2) and C♭ instead of C (the ♭5) |
+| Which notes make F Locrian different from F minor? | The ♭2: G♭ instead of G; the ♭5: C♭ (played as B) instead of C |
 | F Locrian has the same notes as which major key? | G♭ major |
 | Home F, chords Fdim – G♭. Which mode? | F Locrian: its home chord, Fdim, is diminished. |
-| Which notes are in F Locrian? | F G♭ A♭ B♭ C♭ D♭ E♭ |
+| Which notes are in F Locrian? | F G♭ A♭ B♭ C♭ D♭ E♭ (C♭ played as B) |
 | On the low E string, F is at fret 1. Where is G♭, the ♭2 that makes F Locrian? | Fret 2, 1 fret above F |
 | On the low E string, F is at fret 1. Where is C♭, the ♭5 that makes F Locrian? | Fret 7, 6 frets above F |
-| Which note makes G♭ Lydian different from G♭ major? | C instead of C♭ (the ♯4) |
+| Which note makes G♭ Lydian different from G♭ major? | The ♯4: C instead of C♭ (played as B) |
 | G♭ Lydian has the same notes as which major key? | D♭ major |
 | Home G♭, chords G♭ – A♭. Which mode? | G♭ Lydian: the A♭ chord holds C, the ♯4. |
 | Which notes are in G♭ Lydian? | G♭ A♭ B♭ C D♭ E♭ F |
@@ -582,15 +582,15 @@ run the tests with `PRACTICEKIT_WRITE_CARD_SET=1`.
 | On the low E string, G♭ is at fret 2. Where is C, the ♯4 that makes G♭ Lydian? | Fret 8, 6 frets above G♭ |
 | What is F♯ Ionian better known as? | F♯ major |
 | Home F♯, chords F♯ – B – C♯. Which mode? | F♯ Ionian: plain major. |
-| Which notes are in F♯ Ionian? | F♯ G♯ A♯ B C♯ D♯ E♯ |
-| F♯ Ionian grows from which pentatonic, adding which notes? | F♯ major pentatonic, adding B and E♯ |
-| Which note makes F♯ Mixolydian different from F♯ major? | E instead of E♯ (the ♭7) |
+| Which notes are in F♯ Ionian? | F♯ G♯ A♯ B C♯ D♯ E♯ (E♯ played as F) |
+| F♯ Ionian grows from which pentatonic, adding which notes? | F♯ major pentatonic, adding B and E♯ (played as F) |
+| Which note makes F♯ Mixolydian different from F♯ major? | The ♭7: E instead of E♯ (played as F) |
 | F♯ Mixolydian has the same notes as which major key? | B major |
 | Home F♯, chords F♯ – E. Which mode? | F♯ Mixolydian: the E chord holds E, the ♭7. |
 | Which notes are in F♯ Mixolydian? | F♯ G♯ A♯ B C♯ D♯ E |
 | F♯ Mixolydian grows from which pentatonic, adding which notes? | F♯ major pentatonic, adding B and E |
 | On the low E string, F♯ is at fret 2. Where is E, the ♭7 that makes F♯ Mixolydian? | Fret 0, 2 frets below F♯ |
-| Which note makes F♯ Dorian different from F♯ minor? | D♯ instead of D (the raised 6th) |
+| Which note makes F♯ Dorian different from F♯ minor? | The raised 6th: D♯ instead of D |
 | F♯ Dorian has the same notes as which major key? | E major |
 | Home F♯, chords F♯m – B. Which mode? | F♯ Dorian: the B chord holds D♯, the raised 6th. |
 | Which notes are in F♯ Dorian? | F♯ G♯ A B C♯ D♯ E |
@@ -601,19 +601,19 @@ run the tests with `PRACTICEKIT_WRITE_CARD_SET=1`.
 | Home F♯, chords F♯m – D – E. Which mode? | F♯ Aeolian: plain natural minor. |
 | Which notes are in F♯ Aeolian? | F♯ G♯ A B C♯ D E |
 | F♯ Aeolian grows from which pentatonic, adding which notes? | F♯ minor pentatonic, adding G♯ and D |
-| Which note makes F♯ Phrygian different from F♯ minor? | G instead of G♯ (the ♭2) |
+| Which note makes F♯ Phrygian different from F♯ minor? | The ♭2: G instead of G♯ |
 | F♯ Phrygian has the same notes as which major key? | D major |
 | Home F♯, chords F♯m – G. Which mode? | F♯ Phrygian: the G chord holds G, the ♭2. |
 | Which notes are in F♯ Phrygian? | F♯ G A B C♯ D E |
 | F♯ Phrygian grows from which pentatonic, adding which notes? | F♯ minor pentatonic, adding G and D |
 | On the low E string, F♯ is at fret 2. Where is G, the ♭2 that makes F♯ Phrygian? | Fret 3, 1 fret above F♯ |
-| Which notes make F♯ Locrian different from F♯ minor? | G instead of G♯ (the ♭2) and C instead of C♯ (the ♭5) |
+| Which notes make F♯ Locrian different from F♯ minor? | The ♭2: G instead of G♯; the ♭5: C instead of C♯ |
 | F♯ Locrian has the same notes as which major key? | G major |
 | Home F♯, chords F♯dim – G. Which mode? | F♯ Locrian: its home chord, F♯dim, is diminished. |
 | Which notes are in F♯ Locrian? | F♯ G A B C D E |
 | On the low E string, F♯ is at fret 2. Where is G, the ♭2 that makes F♯ Locrian? | Fret 3, 1 fret above F♯ |
 | On the low E string, F♯ is at fret 2. Where is C, the ♭5 that makes F♯ Locrian? | Fret 8, 6 frets above F♯ |
-| Which note makes G Lydian different from G major? | C♯ instead of C (the ♯4) |
+| Which note makes G Lydian different from G major? | The ♯4: C♯ instead of C |
 | G Lydian has the same notes as which major key? | D major |
 | Home G, chords G – A. Which mode? | G Lydian: the A chord holds C♯, the ♯4. |
 | Which notes are in G Lydian? | G A B C♯ D E F♯ |
@@ -623,13 +623,13 @@ run the tests with `PRACTICEKIT_WRITE_CARD_SET=1`.
 | Home G, chords G – C – D. Which mode? | G Ionian: plain major. |
 | Which notes are in G Ionian? | G A B C D E F♯ |
 | G Ionian grows from which pentatonic, adding which notes? | G major pentatonic, adding C and F♯ |
-| Which note makes G Mixolydian different from G major? | F instead of F♯ (the ♭7) |
+| Which note makes G Mixolydian different from G major? | The ♭7: F instead of F♯ |
 | G Mixolydian has the same notes as which major key? | C major |
 | Home G, chords G – F. Which mode? | G Mixolydian: the F chord holds F, the ♭7. |
 | Which notes are in G Mixolydian? | G A B C D E F |
 | G Mixolydian grows from which pentatonic, adding which notes? | G major pentatonic, adding C and F |
 | On the low E string, G is at fret 3. Where is F, the ♭7 that makes G Mixolydian? | Fret 1, 2 frets below G |
-| Which note makes G Dorian different from G minor? | E instead of E♭ (the raised 6th) |
+| Which note makes G Dorian different from G minor? | The raised 6th: E instead of E♭ |
 | G Dorian has the same notes as which major key? | F major |
 | Home G, chords Gm – C. Which mode? | G Dorian: the C chord holds E, the raised 6th. |
 | Which notes are in G Dorian? | G A B♭ C D E F |
@@ -640,19 +640,19 @@ run the tests with `PRACTICEKIT_WRITE_CARD_SET=1`.
 | Home G, chords Gm – E♭ – F. Which mode? | G Aeolian: plain natural minor. |
 | Which notes are in G Aeolian? | G A B♭ C D E♭ F |
 | G Aeolian grows from which pentatonic, adding which notes? | G minor pentatonic, adding A and E♭ |
-| Which note makes G Phrygian different from G minor? | A♭ instead of A (the ♭2) |
+| Which note makes G Phrygian different from G minor? | The ♭2: A♭ instead of A |
 | G Phrygian has the same notes as which major key? | E♭ major |
 | Home G, chords Gm – A♭. Which mode? | G Phrygian: the A♭ chord holds A♭, the ♭2. |
 | Which notes are in G Phrygian? | G A♭ B♭ C D E♭ F |
 | G Phrygian grows from which pentatonic, adding which notes? | G minor pentatonic, adding A♭ and E♭ |
 | On the low E string, G is at fret 3. Where is A♭, the ♭2 that makes G Phrygian? | Fret 4, 1 fret above G |
-| Which notes make G Locrian different from G minor? | A♭ instead of A (the ♭2) and D♭ instead of D (the ♭5) |
+| Which notes make G Locrian different from G minor? | The ♭2: A♭ instead of A; the ♭5: D♭ instead of D |
 | G Locrian has the same notes as which major key? | A♭ major |
 | Home G, chords Gdim – A♭. Which mode? | G Locrian: its home chord, Gdim, is diminished. |
 | Which notes are in G Locrian? | G A♭ B♭ C D♭ E♭ F |
 | On the low E string, G is at fret 3. Where is A♭, the ♭2 that makes G Locrian? | Fret 4, 1 fret above G |
 | On the low E string, G is at fret 3. Where is D♭, the ♭5 that makes G Locrian? | Fret 9, 6 frets above G |
-| Which note makes A♭ Lydian different from A♭ major? | D instead of D♭ (the ♯4) |
+| Which note makes A♭ Lydian different from A♭ major? | The ♯4: D instead of D♭ |
 | A♭ Lydian has the same notes as which major key? | E♭ major |
 | Home A♭, chords A♭ – B♭. Which mode? | A♭ Lydian: the B♭ chord holds D, the ♯4. |
 | Which notes are in A♭ Lydian? | A♭ B♭ C D E♭ F G |
@@ -662,36 +662,36 @@ run the tests with `PRACTICEKIT_WRITE_CARD_SET=1`.
 | Home A♭, chords A♭ – D♭ – E♭. Which mode? | A♭ Ionian: plain major. |
 | Which notes are in A♭ Ionian? | A♭ B♭ C D♭ E♭ F G |
 | A♭ Ionian grows from which pentatonic, adding which notes? | A♭ major pentatonic, adding D♭ and G |
-| Which note makes A♭ Mixolydian different from A♭ major? | G♭ instead of G (the ♭7) |
+| Which note makes A♭ Mixolydian different from A♭ major? | The ♭7: G♭ instead of G |
 | A♭ Mixolydian has the same notes as which major key? | D♭ major |
 | Home A♭, chords A♭ – G♭. Which mode? | A♭ Mixolydian: the G♭ chord holds G♭, the ♭7. |
 | Which notes are in A♭ Mixolydian? | A♭ B♭ C D♭ E♭ F G♭ |
 | A♭ Mixolydian grows from which pentatonic, adding which notes? | A♭ major pentatonic, adding D♭ and G♭ |
 | On the low E string, A♭ is at fret 4. Where is G♭, the ♭7 that makes A♭ Mixolydian? | Fret 2, 2 frets below A♭ |
-| Which note makes G♯ Dorian different from G♯ minor? | E♯ instead of E (the raised 6th) |
+| Which note makes G♯ Dorian different from G♯ minor? | The raised 6th: E♯ (played as F) instead of E |
 | G♯ Dorian has the same notes as which major key? | F♯ major |
-| Home G♯, chords G♯m – C♯. Which mode? | G♯ Dorian: the C♯ chord holds E♯, the raised 6th. |
-| Which notes are in G♯ Dorian? | G♯ A♯ B C♯ D♯ E♯ F♯ |
-| G♯ Dorian grows from which pentatonic, adding which notes? | G♯ minor pentatonic, adding A♯ and E♯ |
+| Home G♯, chords G♯m – C♯. Which mode? | G♯ Dorian: the C♯ chord holds E♯ (played as F), the raised 6th. |
+| Which notes are in G♯ Dorian? | G♯ A♯ B C♯ D♯ E♯ F♯ (E♯ played as F) |
+| G♯ Dorian grows from which pentatonic, adding which notes? | G♯ minor pentatonic, adding A♯ and E♯ (played as F) |
 | On the low E string, G♯ is at fret 4. Where is E♯, the raised 6th that makes G♯ Dorian? | Fret 1, 3 frets below G♯ |
 | What is G♯ Aeolian better known as? | G♯ natural minor |
 | G♯ Aeolian has the same notes as which major key? | B major |
 | Home G♯, chords G♯m – E – F♯. Which mode? | G♯ Aeolian: plain natural minor. |
 | Which notes are in G♯ Aeolian? | G♯ A♯ B C♯ D♯ E F♯ |
 | G♯ Aeolian grows from which pentatonic, adding which notes? | G♯ minor pentatonic, adding A♯ and E |
-| Which note makes G♯ Phrygian different from G♯ minor? | A instead of A♯ (the ♭2) |
+| Which note makes G♯ Phrygian different from G♯ minor? | The ♭2: A instead of A♯ |
 | G♯ Phrygian has the same notes as which major key? | E major |
 | Home G♯, chords G♯m – A. Which mode? | G♯ Phrygian: the A chord holds A, the ♭2. |
 | Which notes are in G♯ Phrygian? | G♯ A B C♯ D♯ E F♯ |
 | G♯ Phrygian grows from which pentatonic, adding which notes? | G♯ minor pentatonic, adding A and E |
 | On the low E string, G♯ is at fret 4. Where is A, the ♭2 that makes G♯ Phrygian? | Fret 5, 1 fret above G♯ |
-| Which notes make G♯ Locrian different from G♯ minor? | A instead of A♯ (the ♭2) and D instead of D♯ (the ♭5) |
+| Which notes make G♯ Locrian different from G♯ minor? | The ♭2: A instead of A♯; the ♭5: D instead of D♯ |
 | G♯ Locrian has the same notes as which major key? | A major |
 | Home G♯, chords G♯dim – A. Which mode? | G♯ Locrian: its home chord, G♯dim, is diminished. |
 | Which notes are in G♯ Locrian? | G♯ A B C♯ D E F♯ |
 | On the low E string, G♯ is at fret 4. Where is A, the ♭2 that makes G♯ Locrian? | Fret 5, 1 fret above G♯ |
 | On the low E string, G♯ is at fret 4. Where is D, the ♭5 that makes G♯ Locrian? | Fret 10, 6 frets above G♯ |
-| Which note makes A Lydian different from A major? | D♯ instead of D (the ♯4) |
+| Which note makes A Lydian different from A major? | The ♯4: D♯ instead of D |
 | A Lydian has the same notes as which major key? | E major |
 | Home A, chords A – B. Which mode? | A Lydian: the B chord holds D♯, the ♯4. |
 | Which notes are in A Lydian? | A B C♯ D♯ E F♯ G♯ |
@@ -701,13 +701,13 @@ run the tests with `PRACTICEKIT_WRITE_CARD_SET=1`.
 | Home A, chords A – D – E. Which mode? | A Ionian: plain major. |
 | Which notes are in A Ionian? | A B C♯ D E F♯ G♯ |
 | A Ionian grows from which pentatonic, adding which notes? | A major pentatonic, adding D and G♯ |
-| Which note makes A Mixolydian different from A major? | G instead of G♯ (the ♭7) |
+| Which note makes A Mixolydian different from A major? | The ♭7: G instead of G♯ |
 | A Mixolydian has the same notes as which major key? | D major |
 | Home A, chords A – G. Which mode? | A Mixolydian: the G chord holds G, the ♭7. |
 | Which notes are in A Mixolydian? | A B C♯ D E F♯ G |
 | A Mixolydian grows from which pentatonic, adding which notes? | A major pentatonic, adding D and G |
 | On the low E string, A is at fret 5. Where is G, the ♭7 that makes A Mixolydian? | Fret 3, 2 frets below A |
-| Which note makes A Dorian different from A minor? | F♯ instead of F (the raised 6th) |
+| Which note makes A Dorian different from A minor? | The raised 6th: F♯ instead of F |
 | A Dorian has the same notes as which major key? | G major |
 | Home A, chords Am – D. Which mode? | A Dorian: the D chord holds F♯, the raised 6th. |
 | Which notes are in A Dorian? | A B C D E F♯ G |
@@ -718,19 +718,19 @@ run the tests with `PRACTICEKIT_WRITE_CARD_SET=1`.
 | Home A, chords Am – F – G. Which mode? | A Aeolian: plain natural minor. |
 | Which notes are in A Aeolian? | A B C D E F G |
 | A Aeolian grows from which pentatonic, adding which notes? | A minor pentatonic, adding B and F |
-| Which note makes A Phrygian different from A minor? | B♭ instead of B (the ♭2) |
+| Which note makes A Phrygian different from A minor? | The ♭2: B♭ instead of B |
 | A Phrygian has the same notes as which major key? | F major |
 | Home A, chords Am – B♭. Which mode? | A Phrygian: the B♭ chord holds B♭, the ♭2. |
 | Which notes are in A Phrygian? | A B♭ C D E F G |
 | A Phrygian grows from which pentatonic, adding which notes? | A minor pentatonic, adding B♭ and F |
 | On the low E string, A is at fret 5. Where is B♭, the ♭2 that makes A Phrygian? | Fret 6, 1 fret above A |
-| Which notes make A Locrian different from A minor? | B♭ instead of B (the ♭2) and E♭ instead of E (the ♭5) |
+| Which notes make A Locrian different from A minor? | The ♭2: B♭ instead of B; the ♭5: E♭ instead of E |
 | A Locrian has the same notes as which major key? | B♭ major |
 | Home A, chords Adim – B♭. Which mode? | A Locrian: its home chord, Adim, is diminished. |
 | Which notes are in A Locrian? | A B♭ C D E♭ F G |
 | On the low E string, A is at fret 5. Where is B♭, the ♭2 that makes A Locrian? | Fret 6, 1 fret above A |
 | On the low E string, A is at fret 5. Where is E♭, the ♭5 that makes A Locrian? | Fret 11, 6 frets above A |
-| Which note makes B♭ Lydian different from B♭ major? | E instead of E♭ (the ♯4) |
+| Which note makes B♭ Lydian different from B♭ major? | The ♯4: E instead of E♭ |
 | B♭ Lydian has the same notes as which major key? | F major |
 | Home B♭, chords B♭ – C. Which mode? | B♭ Lydian: the C chord holds E, the ♯4. |
 | Which notes are in B♭ Lydian? | B♭ C D E F G A |
@@ -740,13 +740,13 @@ run the tests with `PRACTICEKIT_WRITE_CARD_SET=1`.
 | Home B♭, chords B♭ – E♭ – F. Which mode? | B♭ Ionian: plain major. |
 | Which notes are in B♭ Ionian? | B♭ C D E♭ F G A |
 | B♭ Ionian grows from which pentatonic, adding which notes? | B♭ major pentatonic, adding E♭ and A |
-| Which note makes B♭ Mixolydian different from B♭ major? | A♭ instead of A (the ♭7) |
+| Which note makes B♭ Mixolydian different from B♭ major? | The ♭7: A♭ instead of A |
 | B♭ Mixolydian has the same notes as which major key? | E♭ major |
 | Home B♭, chords B♭ – A♭. Which mode? | B♭ Mixolydian: the A♭ chord holds A♭, the ♭7. |
 | Which notes are in B♭ Mixolydian? | B♭ C D E♭ F G A♭ |
 | B♭ Mixolydian grows from which pentatonic, adding which notes? | B♭ major pentatonic, adding E♭ and A♭ |
 | On the low E string, B♭ is at fret 6. Where is A♭, the ♭7 that makes B♭ Mixolydian? | Fret 4, 2 frets below B♭ |
-| Which note makes B♭ Dorian different from B♭ minor? | G instead of G♭ (the raised 6th) |
+| Which note makes B♭ Dorian different from B♭ minor? | The raised 6th: G instead of G♭ |
 | B♭ Dorian has the same notes as which major key? | A♭ major |
 | Home B♭, chords B♭m – E♭. Which mode? | B♭ Dorian: the E♭ chord holds G, the raised 6th. |
 | Which notes are in B♭ Dorian? | B♭ C D♭ E♭ F G A♭ |
@@ -757,35 +757,35 @@ run the tests with `PRACTICEKIT_WRITE_CARD_SET=1`.
 | Home B♭, chords B♭m – G♭ – A♭. Which mode? | B♭ Aeolian: plain natural minor. |
 | Which notes are in B♭ Aeolian? | B♭ C D♭ E♭ F G♭ A♭ |
 | B♭ Aeolian grows from which pentatonic, adding which notes? | B♭ minor pentatonic, adding C and G♭ |
-| Which note makes B♭ Phrygian different from B♭ minor? | C♭ instead of C (the ♭2) |
+| Which note makes B♭ Phrygian different from B♭ minor? | The ♭2: C♭ (played as B) instead of C |
 | B♭ Phrygian has the same notes as which major key? | G♭ major |
-| Home B♭, chords B♭m – C♭. Which mode? | B♭ Phrygian: the C♭ chord holds C♭, the ♭2. |
-| Which notes are in B♭ Phrygian? | B♭ C♭ D♭ E♭ F G♭ A♭ |
-| B♭ Phrygian grows from which pentatonic, adding which notes? | B♭ minor pentatonic, adding C♭ and G♭ |
+| Home B♭, chords B♭m – C♭. Which mode? | B♭ Phrygian: the C♭ chord (played as B) holds C♭, the ♭2. |
+| Which notes are in B♭ Phrygian? | B♭ C♭ D♭ E♭ F G♭ A♭ (C♭ played as B) |
+| B♭ Phrygian grows from which pentatonic, adding which notes? | B♭ minor pentatonic, adding C♭ (played as B) and G♭ |
 | On the low E string, B♭ is at fret 6. Where is C♭, the ♭2 that makes B♭ Phrygian? | Fret 7, 1 fret above B♭ |
-| Which notes make A♯ Locrian different from A♯ minor? | B instead of B♯ (the ♭2) and E instead of E♯ (the ♭5) |
+| Which notes make A♯ Locrian different from A♯ minor? | The ♭2: B instead of B♯ (played as C); the ♭5: E instead of E♯ (played as F) |
 | A♯ Locrian has the same notes as which major key? | B major |
 | Home A♯, chords A♯dim – B. Which mode? | A♯ Locrian: its home chord, A♯dim, is diminished. |
 | Which notes are in A♯ Locrian? | A♯ B C♯ D♯ E F♯ G♯ |
 | On the low E string, A♯ is at fret 6. Where is B, the ♭2 that makes A♯ Locrian? | Fret 7, 1 fret above A♯ |
 | On the low E string, A♯ is at fret 6. Where is E, the ♭5 that makes A♯ Locrian? | Fret 0, 6 frets below A♯ |
-| Which note makes B Lydian different from B major? | E♯ instead of E (the ♯4) |
+| Which note makes B Lydian different from B major? | The ♯4: E♯ (played as F) instead of E |
 | B Lydian has the same notes as which major key? | F♯ major |
-| Home B, chords B – C♯. Which mode? | B Lydian: the C♯ chord holds E♯, the ♯4. |
-| Which notes are in B Lydian? | B C♯ D♯ E♯ F♯ G♯ A♯ |
-| B Lydian grows from which pentatonic, adding which notes? | B major pentatonic, adding E♯ and A♯ |
+| Home B, chords B – C♯. Which mode? | B Lydian: the C♯ chord holds E♯ (played as F), the ♯4. |
+| Which notes are in B Lydian? | B C♯ D♯ E♯ F♯ G♯ A♯ (E♯ played as F) |
+| B Lydian grows from which pentatonic, adding which notes? | B major pentatonic, adding E♯ (played as F) and A♯ |
 | On the low E string, B is at fret 7. Where is E♯, the ♯4 that makes B Lydian? | Fret 1, 6 frets below B |
 | What is B Ionian better known as? | B major |
 | Home B, chords B – E – F♯. Which mode? | B Ionian: plain major. |
 | Which notes are in B Ionian? | B C♯ D♯ E F♯ G♯ A♯ |
 | B Ionian grows from which pentatonic, adding which notes? | B major pentatonic, adding E and A♯ |
-| Which note makes B Mixolydian different from B major? | A instead of A♯ (the ♭7) |
+| Which note makes B Mixolydian different from B major? | The ♭7: A instead of A♯ |
 | B Mixolydian has the same notes as which major key? | E major |
 | Home B, chords B – A. Which mode? | B Mixolydian: the A chord holds A, the ♭7. |
 | Which notes are in B Mixolydian? | B C♯ D♯ E F♯ G♯ A |
 | B Mixolydian grows from which pentatonic, adding which notes? | B major pentatonic, adding E and A |
 | On the low E string, B is at fret 7. Where is A, the ♭7 that makes B Mixolydian? | Fret 5, 2 frets below B |
-| Which note makes B Dorian different from B minor? | G♯ instead of G (the raised 6th) |
+| Which note makes B Dorian different from B minor? | The raised 6th: G♯ instead of G |
 | B Dorian has the same notes as which major key? | A major |
 | Home B, chords Bm – E. Which mode? | B Dorian: the E chord holds G♯, the raised 6th. |
 | Which notes are in B Dorian? | B C♯ D E F♯ G♯ A |
@@ -796,13 +796,13 @@ run the tests with `PRACTICEKIT_WRITE_CARD_SET=1`.
 | Home B, chords Bm – G – A. Which mode? | B Aeolian: plain natural minor. |
 | Which notes are in B Aeolian? | B C♯ D E F♯ G A |
 | B Aeolian grows from which pentatonic, adding which notes? | B minor pentatonic, adding C♯ and G |
-| Which note makes B Phrygian different from B minor? | C instead of C♯ (the ♭2) |
+| Which note makes B Phrygian different from B minor? | The ♭2: C instead of C♯ |
 | B Phrygian has the same notes as which major key? | G major |
 | Home B, chords Bm – C. Which mode? | B Phrygian: the C chord holds C, the ♭2. |
 | Which notes are in B Phrygian? | B C D E F♯ G A |
 | B Phrygian grows from which pentatonic, adding which notes? | B minor pentatonic, adding C and G |
 | On the low E string, B is at fret 7. Where is C, the ♭2 that makes B Phrygian? | Fret 8, 1 fret above B |
-| Which notes make B Locrian different from B minor? | C instead of C♯ (the ♭2) and F instead of F♯ (the ♭5) |
+| Which notes make B Locrian different from B minor? | The ♭2: C instead of C♯; the ♭5: F instead of F♯ |
 | B Locrian has the same notes as which major key? | C major |
 | Home B, chords Bdim – C. Which mode? | B Locrian: its home chord, Bdim, is diminished. |
 | Which notes are in B Locrian? | B C D E F G A |

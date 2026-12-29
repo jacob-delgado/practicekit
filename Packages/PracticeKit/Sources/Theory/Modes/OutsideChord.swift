@@ -118,7 +118,7 @@ public struct OutsideChord: Equatable, Sendable {
             var frets = PitchClass(pitch.value - replaced.value).value
             if frets > 6 { frets -= 12 }
             return NoteChange(
-                played: Spelling.glossed(note), instead: instead, frets: frets, note: note)
+                played: Spelling.played(note), instead: instead, frets: frets, note: note)
         }
     }
 

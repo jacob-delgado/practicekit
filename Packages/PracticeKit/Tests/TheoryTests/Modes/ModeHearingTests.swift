@@ -47,7 +47,7 @@ struct ModeHearingTests {
         // Assert: the drone by both names; the answer as G♭ major spells it,
         // the scale rising from D♭3
         #expect(heard.prompt == "Listen: a drone on D♭/C♯, then a scale over it. Which mode?")
-        #expect(heard.answer == "D♭ Mixolydian: major with C♭, the ♭7")
+        #expect(heard.answer == "D♭ Mixolydian: major with C♭ (played as B), the ♭7")
         #expect(heard.sound == .overDrone([49, 51, 53, 54, 56, 58, 59, 61]))
     }
 

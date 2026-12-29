@@ -88,11 +88,11 @@ struct KeyTests {
         ),
         (
             "C♯", .relativeMinor,
-            "7 sharps: F♯, C♯, G♯, D♯, A♯, E♯ (played as F), B♯ (played as C). Relative major: C♯ major. Beside it on the circle: D♯ minor, a fifth below, and F minor, a fifth above. Their chords, D♯m and E♯m (the same as Fm), are its iv and v. Many songs in A♯ minor play E♯ or E♯7, the V, in place of E♯m: its G𝄪 leads up to A♯."
+            "7 sharps: F♯, C♯, G♯, D♯, A♯, E♯ (played as F), B♯ (played as C). Relative major: C♯ major. Beside it on the circle: D♯ minor, a fifth below, and F minor, a fifth above. Their chords, D♯m and E♯m (the same as Fm), are its iv and v. Many songs in A♯ minor play E♯ or E♯7 (played as F and F7), the V, in place of E♯m: its G𝄪 (played as A) leads up to A♯."
         ),
         (
             "F♯", .relativeMinor,
-            "6 sharps: F♯, C♯, G♯, D♯, A♯, E♯ (played as F). Relative major: F♯ major. Beside it on the circle: G♯ minor, a fifth below, and A♯ minor (the same notes as B♭ minor), a fifth above. Their chords, G♯m and A♯m, are its iv and v. Many songs in D♯ minor play A♯ or A♯7, the V, in place of A♯m: its C𝄪 leads up to D♯."
+            "6 sharps: F♯, C♯, G♯, D♯, A♯, E♯ (played as F). Relative major: F♯ major. Beside it on the circle: G♯ minor, a fifth below, and A♯ minor (the same notes as B♭ minor), a fifth above. Their chords, G♯m and A♯m, are its iv and v. Many songs in D♯ minor play A♯ or A♯7, the V, in place of A♯m: its C𝄪 (played as D) leads up to D♯."
         ),
     ])
     func theKeyBesideTheCircleIsSaidFromItsOwnHome(

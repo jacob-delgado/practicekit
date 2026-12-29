@@ -17,9 +17,10 @@ public enum ModeGuide {
         public let tonesMIDI: [Int]
 
         /// The symbol as a lesson says it, a slash chord explained: "F/G,
-        /// an F chord over G in the bass".
+        /// an F chord over G in the bass"; a root on a letter with no fret
+        /// of its own says where it is played: "C♭ (played as B)".
         public var explained: String {
-            slashExplained ?? symbol
+            slashExplained ?? Spelling.played(symbol)
         }
 
         /// A slash chord in words, which a beginner can't read: "F/G, an F
@@ -32,21 +33,7 @@ public enum ModeGuide {
             // A, E and F are said with a vowel first: "an F chord".
             let article = "AEF".contains(letter) ? "an" : "a"
             return
-                "\(symbol), \(article) \(Self.played(chord: parts[0])) over \(ModeGuide.played(String(parts[1]))) in the bass"
-        }
-
-        /// A chord symbol as said, its root's fret named where the root is
-        /// written on a letter with none of its own: "C♭ chord (played as
-        /// B)", "C♭m chord (played as Bm)".
-        private static func played(chord: Substring) -> String {
-            let root = chord.prefix(1) + chord.dropFirst().prefix { "♯♭𝄪𝄫".contains($0) }
-            let quality = chord.dropFirst(root.count)
-            guard root.count > 1, let pitch = PitchClass(name: String(root)) else {
-                return "\(chord) chord"
-            }
-            let plain = pitch.name(flats: false)
-            return plain.count == 1
-                ? "\(chord) chord (played as \(plain)\(quality))" : "\(chord) chord"
+                "\(symbol), \(article) \(Spelling.played(chord: String(parts[0]))) over \(Spelling.played(String(parts[1]))) in the bass"
         }
     }
 
@@ -92,6 +79,15 @@ public enum ModeGuide {
         public let held: [ModalScale.Change]
         /// Whether it is home, as Locrian's diminished home chord is.
         public let isHome: Bool
+
+        /// `change`'s note as a sentence naming the chord says it: where
+        /// it is played, unless it is the chord's root, whose fret the
+        /// chord's name already gives ("the C♭ chord (played as B) holds
+        /// C♭"): "E♯ (played as F)" in the C♯ chord.
+        public func played(_ change: ModalScale.Change) -> String {
+            PitchClass(name: change.note) == chord.chord.root
+                ? change.note : Spelling.played(change.note)
+        }
     }
 
     /// What gives `scale` away: the chord the backing plays against home,

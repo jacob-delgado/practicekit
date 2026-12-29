@@ -120,7 +120,7 @@ public struct ScaleHowTo: Sendable {
     /// "F♯ in place of each F", "E in place of each E♯ (played as F)".
     private func said(_ changes: [(note: String, instead: String)]) -> String {
         changes.map {
-            "\(ModeGuide.played($0.note)) in place of each \(ModeGuide.played($0.instead))"
+            "\(Spelling.played($0.note)) in place of each \(Spelling.played($0.instead))"
         }
         .joined(separator: " and ")
     }
@@ -283,7 +283,7 @@ public struct ScaleHowTo: Sendable {
     private var colorLine: String? {
         guard let mode = step.scale.type.mode else { return nil }
         let modal = ModalScale(home: step.scale.key, mode: mode)
-        let notes = modal.changes.map { ModeGuide.played($0.note) }
+        let notes = modal.changes.map { Spelling.played($0.note) }
         guard !notes.isEmpty else { return nil }
         let them = notes.count == 1 ? "it is the note that makes" : "they are the notes that make"
         return

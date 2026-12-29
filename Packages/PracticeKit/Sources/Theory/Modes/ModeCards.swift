@@ -39,6 +39,17 @@ extension Cards {
         return modesOnEveryHome.filter { $0.id.hasPrefix("\(Card.Deck.modesOnEveryHome)-\(id)-") }
     }
 
+    /// What makes a mode differ from major or minor, degree first, as each
+    /// changed note can need a gloss of its own: "The ♭7: F instead of F♯",
+    /// "The ♯4: C instead of C♭ (played as B)".
+    private static func insteadOf(_ changes: [ModalScale.Change]) -> String {
+        let said = changes.map { change in
+            "the \(change.said): \(Spelling.played(change.note)) instead of \(Spelling.played(change.instead))"
+        }
+        let joined = said.joined(separator: "; ")
+        return joined.prefix(1).uppercased() + joined.dropFirst()
+    }
+
     /// The scale from home in the guitar's middle octave to the octave above.
     private static func rising(_ modal: ModalScale) -> [Int] {
         let start = 48 + modal.home.value
@@ -52,7 +63,8 @@ extension Cards {
             return "plain \(modal.mode.isMajor ? "major" : "natural minor")"
         }
         return "\(yardstick) with "
-            + modal.changes.map { "\($0.note), the \($0.said)" }.joined(separator: " and ")
+            + modal.changes.map { "\(Spelling.played($0.note)), the \($0.said)" }
+            .joined(separator: " and ")
     }
 
     /// The modes a beginner drills or measures against, heard by ear.
@@ -147,8 +159,7 @@ extension Cards {
             : card(
                 .modesOnEveryHome, "\(id)-changes",
                 "Which \(modal.changes.count > 1 ? "notes make" : "note makes") \(modal.name) different from \(home) \(modal.mode.isMajor ? "major" : "minor")?",
-                modal.changes.map { "\($0.note) instead of \($0.instead) (the \($0.said))" }
-                    .joined(separator: " and "), sound)
+                insteadOf(modal.changes), sound)
         let parent = card(
             .modesOnEveryHome, "\(id)-parent",
             "\(modal.name) has the same notes as which major key?", modal.parent.name, sound)
@@ -158,13 +169,14 @@ extension Cards {
             ? [changes, chordsCard(modal, id: id)] : [changes, parent, chordsCard(modal, id: id)]
         let spelled = card(
             .modesOnEveryHome, "\(id)-notes", "Which notes are in \(modal.name)?",
-            modal.notes.joined(separator: " "), sound)
+            listed(modal.notes), sound)
         // Locrian's ♭5 is in neither pentatonic: nothing to ask.
         let grown = modal.fromPentatonic.map { base in
             card(
                 .modesOnEveryHome, "\(id)-pentatonic",
                 "\(modal.name) grows from which pentatonic, adding which notes?",
-                "\(base.name), adding \(base.added.joined(separator: " and "))", sound)
+                "\(base.name), adding \(base.added.map { Spelling.played($0) }.joined(separator: " and "))",
+                sound)
         }
         // The changed degrees, in the order `changes` lists them.
         let changed = zip(modal.mode.intervals, modal.mode.yardstick.intervals).enumerated()
@@ -225,8 +237,11 @@ extension Cards {
         guard let giveaway = ModeGuide.giveawayChord(of: modal) else {
             return color(of: modal) + "."
         }
-        if giveaway.isHome { return "its home chord, \(giveaway.name), is diminished." }
-        let notes = giveaway.held.map { "\($0.note), the \($0.said)" }.joined(separator: " and ")
-        return "the \(giveaway.name) chord holds \(notes)."
+        if giveaway.isHome {
+            return "its home chord, \(Spelling.played(giveaway.name)), is diminished."
+        }
+        let notes = giveaway.held.map { "\(giveaway.played($0)), the \($0.said)" }
+            .joined(separator: " and ")
+        return "the \(Spelling.played(chord: giveaway.name)) holds \(notes)."
     }
 }

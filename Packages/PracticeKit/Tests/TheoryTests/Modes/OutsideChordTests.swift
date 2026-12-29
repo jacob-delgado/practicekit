@@ -235,7 +235,7 @@ struct OutsideChordTests {
 
         // Assert: its 7th F♭, a fret under the key's F
         #expect(outside.label == "G♭7 (V of ♭VII)")
-        #expect(outside.changes.map(\.played) == ["F♭ (E)"])
+        #expect(outside.changes.map(\.played) == ["F♭ (played as E)"])
     }
 
     @Test func aChainOfDominantsEachLeadsToTheNext() throws {
@@ -292,9 +292,9 @@ struct OutsideChordTests {
         Example("D", .aeolian, ["E7", "D"], "G♯ for G, 1", "B for B♭, 1"),
         Example("D", .ionian, ["Ebdim", "Em"], "D♯ for D, 1"),
         Example("D", .ionian, ["Fdim", "Em"], "F for F♯, -1", "A♭ for A, -1"),
-        Example("Eb", .ionian, ["B", "Eb"], "C♭ (B) for C, -1", "G♭ for G, -1"),
-        Example("Eb", .aeolian, ["E", "Ebm"], "F♭ (E) for F, -1"),
-        Example("B", .ionian, ["D#7", "G#m"], "F𝄪 (G) for F♯, 1"),
+        Example("Eb", .ionian, ["B", "Eb"], "C♭ (played as B) for C, -1", "G♭ for G, -1"),
+        Example("Eb", .aeolian, ["E", "Ebm"], "F♭ (played as E) for F, -1"),
+        Example("B", .ionian, ["D#7", "G#m"], "F𝄪 (played as G) for F♯, 1"),
         Example("C", .ionian, ["Adim", "Ab"], "E♭ for E, -1"),
         Example("D", .ionian, ["Bdim", "Bb"], "F for F♯, -1"),
         Example("C", .ionian, ["Ddim", "Db"], "A♭ for A, -1"),

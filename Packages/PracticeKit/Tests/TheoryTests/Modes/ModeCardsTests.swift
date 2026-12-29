@@ -7,10 +7,10 @@ struct ModeCardsTests {
     }
 
     @Test(arguments: [
-        ("Which note makes D Mixolydian different from D major?", "C instead of C♯ (the ♭7)"),
+        ("Which note makes D Mixolydian different from D major?", "The ♭7: C instead of C♯"),
         (
             "Which notes make B Locrian different from B minor?",
-            "C instead of C♯ (the ♭2) and F instead of F♯ (the ♭5)"
+            "The ♭2: C instead of C♯; the ♭5: F instead of F♯"
         ),
         ("What is D Ionian better known as?", "D major"),
         ("What is B Aeolian better known as?", "B natural minor"),

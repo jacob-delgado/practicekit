@@ -108,7 +108,7 @@ extension OutsideChord {
                 }
                 if let landing {
                     return
-                        "\(change.played) steps \(step > 0 ? "up" : "down") to \(Spelling.glossed(landing))."
+                        "\(change.played) steps \(step > 0 ? "up" : "down") to \(Spelling.played(landing))."
                 }
             }
         }
@@ -151,10 +151,10 @@ extension OutsideChord {
         let numeral = say.numeral(named.numeral)
         guard let rootPitch = PitchClass(name: root), let notePitch = PitchClass(name: scaleNote),
             rootPitch != notePitch
-        else { return "\(numeral) is built on \(Spelling.glossed(root)), \(degree)." }
+        else { return "\(numeral) is built on \(Spelling.played(root)), \(degree)." }
         let below = PitchClass(notePitch.value - rootPitch.value).value < 6
-        return "\(numeral) is built on \(Spelling.glossed(root)), a fret "
-            + "\(below ? "below" : "above") \(Spelling.glossed(scaleNote)), \(degree)."
+        return "\(numeral) is built on \(Spelling.played(root)), a fret "
+            + "\(below ? "below" : "above") \(Spelling.played(scaleNote)), \(degree)."
     }
 
     /// Whether its root is below `target`'s, which it passes into.

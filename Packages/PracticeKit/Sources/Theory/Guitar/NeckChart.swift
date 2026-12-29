@@ -97,7 +97,7 @@ public struct NeckChart: Sendable {
     /// notes that make a mode, or a key's newest sharp or flat ("F♯: the
     /// newest sharp"); nil where nothing is marked.
     public var markedAre: String? {
-        whatMakesIt ?? newest.map { "\($0): the newest \(newestKind)" }
+        whatMakesIt ?? newest.map { "\(Spelling.played($0)): the newest \(newestKind)" }
     }
 
     /// The frets `view` draws: 0 to 12, or to the end of the pentatonic's
@@ -137,7 +137,8 @@ public struct NeckChart: Sendable {
         switch view {
         case .notes:
             if let newest {
-                return "Diamond: \(newest), the newest \(newestKind) in the key signature."
+                return
+                    "Diamond: \(Spelling.played(newest)), the newest \(newestKind) in the key signature."
             }
             guard !changes.isEmpty else { return nil }
             return changes.count > 1
@@ -156,19 +157,21 @@ public struct NeckChart: Sendable {
                 changes.count > 1
                 ? " The diamonds are \(changedNamed)\(marked)."
                 : " The diamond is \(changedNamed)\(marked)."
-            let newestDiamond = newest.map { " The diamond is \($0), the newest \(newestKind)." }
+            let newestDiamond = newest.map {
+                " The diamond is \(Spelling.played($0)), the newest \(newestKind)."
+            }
             return "Degrees against major: 1 is home."
                 + (changes.isEmpty ? newestDiamond ?? "" : diamond)
         case .homeChord:
-            let start = "The home chord, \(homeChord), where it sits"
+            let start = "The home chord, \(Spelling.played(homeChord)), where it sits"
             guard !changes.isEmpty else { return start + "." }
             return changes.count > 1
                 ? start + ", and the diamonds: \(changedNamed), the notes to lean on over it."
                 : start + ", and the diamond: \(changedNamed), the note to lean on over it."
         case .targets:
             let now =
-                chord.map { "Now \($0.symbol)" }
-                ?? "Start the backing chords and the targets follow each chord. Now the home chord, \(homeChord)"
+                chord.map { "Now \(Spelling.played($0.symbol))" }
+                ?? "Start the backing chords and the targets follow each chord. Now the home chord, \(Spelling.played(homeChord))"
             let diamond =
                 changes.isEmpty
                 ? "" : "; the \(changes.count > 1 ? "diamonds" : "diamond"), \(changedNamed)"
@@ -189,7 +192,7 @@ public struct NeckChart: Sendable {
 
     /// "F, the ♭7", "C, the ♭2 and F, the ♭5", or "E, the raised 6th".
     private var changedNamed: String {
-        changes.map { "\($0.note), the \($0.said)" }.joined(separator: " and ")
+        changes.map { "\(Spelling.played($0.note)), the \($0.said)" }.joined(separator: " and ")
     }
 
     /// Where the hand sits for the box, as a box of dots alone doesn't
@@ -206,7 +209,7 @@ public struct NeckChart: Sendable {
         }
         let changedNotes = changes.map(\.note)
         let squares = pentatonic.added.filter { !changedNotes.contains($0) }
-        let squaresNamed = squares.joined(separator: " and ")
+        let squaresNamed = squares.map { Spelling.played($0) }.joined(separator: " and ")
         // The shape is what the player knows, not that key's; a major
         // pentatonic's is named by its own position and the minor box it is.
         let first = ScalePosition.number(1)
@@ -214,7 +217,7 @@ public struct NeckChart: Sendable {
             pentatonic.pentatonic.type == .majorPentatonic
             ? "major pentatonic's \(first.name) (the minor pentatonic's box \(first.minorPentatonicBoxShape ?? 2) shape)"
             : "minor pentatonic's box 1"
-        let box = "The \(shape), moved to \(names[0]), bright." + hand
+        let box = "The \(shape), moved to \(Spelling.played(names[0])), bright." + hand
         let faded = " Faded: the rest of the scale."
         guard !changes.isEmpty else {
             return box + " It adds \(squaresNamed), the squares." + faded
@@ -225,7 +228,7 @@ public struct NeckChart: Sendable {
         return box
             // "Marked by squares": a note is drawn wherever the box
             // reaches it, so one note can be two squares.
-            + " It adds \(squaresNamed), marked by squares, and \(changedNotes.joined(separator: " and ")), \(diamonds): the \(degreesNamed) that \(makes) it \(modeName)."
+            + " It adds \(squaresNamed), marked by squares, and \(changedNotes.map { Spelling.played($0) }.joined(separator: " and ")), \(diamonds): the \(degreesNamed) that \(makes) it \(modeName)."
             + faded
     }
 

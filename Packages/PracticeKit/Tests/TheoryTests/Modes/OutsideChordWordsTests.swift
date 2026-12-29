@@ -189,7 +189,8 @@ struct OutsideChordWordsTests {
         let outside = try #require(gSharpMinor.outsideChords(of: chords).first)
 
         // Assert
-        #expect(outside.explanation.hasPrefix("♭vii is built on F♯, a fret below F𝄪 (G),"))
+        #expect(
+            outside.explanation.hasPrefix("♭vii is built on F♯, a fret below F𝄪 (played as G),"))
     }
 
     @Test func voiceOverHearsTheExplanationsNumeralAsADegree() throws {
