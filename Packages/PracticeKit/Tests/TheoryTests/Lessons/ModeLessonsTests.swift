@@ -102,6 +102,10 @@ struct ModeLessonsTests {
                 "G Phrygian is G minor with A lowered to A♭: the notes of E♭ major, with G as home."
             ))
         #expect(phrygian.text.contains("A♭, a half step above G"))
+        // Spanish through its chord, as flamenco's own scale is another
+        #expect(
+            phrygian.text.contains(
+                "and in Spanish-flavored guitar, from the A♭ chord a half step above home."))
         #expect(
             phrygian.text.hasSuffix(
                 "Turn on Backing chords (Space): Gm – A♭/G, an A♭ chord over G in the bass. Play G Phrygian over them and let A♭ fall to G."
