@@ -167,3 +167,19 @@ let package = Package(
     swiftLanguageModes: [.v6],
     cxxLanguageStandard: .cxx17
 )
+
+// On CI (CI=true, as GitHub Actions sets it) a warning in this package's
+// code fails the build, as in the app's; here it stays a warning, so work
+// in progress builds. It is set here, target by target, because the flag
+// on xcodebuild's command line reaches the remote packages too, where it
+// conflicts with the one that suppresses their warnings
+// (.claude/rules/build-tooling.md, *Warnings*).
+if Context.environment["CI"] == "true" {
+    for target in package.targets {
+        if target.name == "CSignalsmith" {
+            target.cxxSettings = (target.cxxSettings ?? []) + [.treatAllWarnings(as: .error)]
+        } else {
+            target.swiftSettings = (target.swiftSettings ?? []) + [.treatAllWarnings(as: .error)]
+        }
+    }
+}
