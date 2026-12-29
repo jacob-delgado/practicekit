@@ -16,6 +16,9 @@ struct PlayerBar: View {
     @State private var window: CGFloat = 0
 
     var body: some View {
+        #if DEBUG
+            let _ = UITestBodyRuns.count(.bar)
+        #endif
         VStack(spacing: 0) {
             // As wide as the window offers, read here rather than from
             // the bar, which a part past its floor would widen, feeding

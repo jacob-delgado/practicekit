@@ -95,7 +95,7 @@ struct MainWindow: View {
     // whole chain in time.
     var body: some View {
         #if DEBUG
-            let _ = UITestBodyRuns.windowBuilt()
+            let _ = UITestBodyRuns.count(.window)
         #endif
         presenting
             .modifier(

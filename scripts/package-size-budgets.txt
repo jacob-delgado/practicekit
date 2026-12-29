@@ -20,8 +20,8 @@ App/UITests 32 cohesive
 # each sets up the state a test starts from or stands in for what a test
 # can't reach (the library, the journal, the click's tempo, an export held
 # running, a helper window over a field, a text too faint to read, the
-# count of the window's bodies built). Every file is a hook; the folder
-# has no second reason to change.
+# count of the bodies built and the peaks drawn). Every file is a hook;
+# the folder has no second reason to change.
 App/Sources/Testing 16
 
 # One suite per type or behavior of the problems the library says and
