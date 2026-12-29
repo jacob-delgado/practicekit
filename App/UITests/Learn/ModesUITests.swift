@@ -29,6 +29,7 @@ final class ModesUITests: UITestCase {
         return app
     }
 
+    /// Along the way, a chord's help tag says it plays.
     @MainActor
     func testKeysComeFirstAndModesShowTheKeysFamily() throws {
         // Arrange
@@ -57,6 +58,13 @@ final class ModesUITests: UITestCase {
         // CardDealTests')
         XCTAssertTrue(app.radioButtons["D Mixolydian"].exists)
         try app.auditAccessibility()
+
+        // Act: the pointer over a chord, after the audit, which a help
+        // tag left showing would cover
+        app.buttons["flat 7: F major"].hover()
+
+        // Assert: its help says it plays
+        XCTAssertTrue(app.helpTags["Hear F"].appears(within: 5), "the F chord's help tag")
     }
 
     /// Along the way, Return still reaches the flash card while the row

@@ -122,6 +122,8 @@ struct ModePanel: View {
                         .frame(maxWidth: .infinity)
                     }
                     .accessibilityLabel(chord.spoken + (marked.map(said) ?? ""))
+                    // A tile looks like a label; say it plays.
+                    .help("Hear \(chord.name)")
                 }
             }
             .accessibilityElement(children: .contain)
