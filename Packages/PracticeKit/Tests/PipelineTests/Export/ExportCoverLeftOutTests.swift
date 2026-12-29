@@ -172,13 +172,10 @@ struct ExportCoverLeftOutTests {
         #expect(report.problems.isEmpty)
         #expect(
             report.notes == [
-                "Night Drive's mixes have no cover art, as its saved cover isn't a picture "
-                    + "PracticeKit can read. To add one, import a copy of the same recording "
-                    + "that has cover art and choose Separate Again. That takes a few minutes, "
-                    + "and the song's mixes, made from the old tracks, go to the Trash (on a "
-                    + "disk without one, into an “Earlier mixes” folder); its next export makes "
-                    + "them again, with the cover.",
-                "Morning Light's mixes have no cover art, as its cover couldn't be read "
+                "Night Drive's mixes have no artwork, as its saved artwork isn't a picture "
+                    + "PracticeKit can read. To add some, choose Song › Choose Artwork…, then "
+                    + "export again with “Replace mixes already made” on.",
+                "Morning Light's mixes have no artwork, as its artwork couldn't be read "
                     + "from your library's disk.",
             ])
         #expect(!runner.run.offersExportAgain)

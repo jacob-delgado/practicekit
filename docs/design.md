@@ -373,7 +373,9 @@ each with *Choose Another File…* (Return) and *Cancel*; and "Couldn't
 Save the Artwork", why in Choose Artwork's own words (the library out of
 reach, the song in the Trash or gone, the disk full, a folder that
 can't be written), with *Try Again* where trying again can work, else
-*OK*.
+*OK*. The words say "artwork" wherever a person reads them, as Music
+does: Settings' *Look up missing artwork*, the export's notes, an
+import's rows.
 
 ### Navigation
 
@@ -973,7 +975,7 @@ Two strips stay visible on every screen, and the bar holds the click:
   nothing. The line is as wide as the form, so nothing moves as the
   role changes.
 - **Online lookups** (#39, #10): each person chooses whether PracticeKit may
-  look up missing cover art (Apple's iTunes Search, itunes.apple.com) and
+  look up missing artwork (Apple's iTunes Search, itunes.apple.com) and
   lyrics (LRCLIB, lrclib.net). They're asked the first time they're chosen,
   with both off until they say yes (*Leave Both Off*, or *Turn On Both*, which
   once a switch is changed keeps what is set: *Turn On*, or *Done* with
@@ -3588,8 +3590,8 @@ suggestion the user takes is recorded.
   turns the row into *Import Again*, to import the file as a new song;
   a full disk; or a folder that can't be written in. A file with no
   artwork now has none to save: the song plays as it is, *Clear
-  Finished* takes it, and the row points to *Look up missing cover
-  art* in Settings › General.
+  Finished* takes it, and the row points to *Song › Choose Artwork…*
+  and to *Look up missing artwork* in Settings › General.
 - **A song's title** is its file's title tag, else the file's name, and
   *Rename…* in its row's menu changes it; its folder in the library's
   `Songs/` is named for its ID, so a rename moves nothing and its practice
@@ -3861,17 +3863,14 @@ suggestion the user takes is recorded.
   no larger than 1400 pixels a side), and a cover
   that can't be read as a picture is left out of them, the end saying
   so behind an information sign, as the mixes are made and Export Again
-  wouldn't change it. It says what brings a cover, and what that costs
-  ("Harbor Road's mixes have no cover art, as its saved cover isn't a
-  picture PracticeKit can read. To add one, import a copy of the same
-  recording that has cover art and choose Separate Again. That takes a
-  few minutes, and the song's mixes, made from the old tracks, go to the
-  Trash (on a disk without one, into an “Earlier mixes” folder); its
-  next export makes them again, with the cover."),
-  Separate Again's cover replacing the song's whatever its format; a
-  cover whose file the disk wouldn't give, which may be a picture, is
-  said apart, with no advice ("Harbor Road's mixes have no cover art,
-  as its cover couldn't be read from your library's disk.");
+  wouldn't change it. It says how to add artwork and put it in the
+  mixes made already ("Harbor Road's mixes have no artwork, as its
+  saved artwork isn't a picture PracticeKit can read. To add some,
+  choose Song › Choose Artwork…, then export again with “Replace mixes
+  already made” on."); a cover whose file the disk wouldn't give, which
+  may be a picture, is said apart, with no advice ("Harbor Road's mixes
+  have no artwork, as its artwork couldn't be read from your library's
+  disk.");
   Show in Finder is offered only where there are mixes to show: one
   song's, its mixes folder. Many songs' mixes are each in their own
   song's folder in the library, which Finder can't show together, so
