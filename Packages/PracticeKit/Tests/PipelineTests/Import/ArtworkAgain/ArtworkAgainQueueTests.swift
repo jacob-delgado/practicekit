@@ -18,7 +18,8 @@ struct ArtworkAgainQueueTests {
         var queue = ImportQueue(showing: [
             .init(
                 file: first,
-                status: .partlyImported(as: "First", without: .artwork(of: song), found: nil))
+                status: .partlyImported(
+                    as: "First", without: .artwork(of: song, because: .unwritable), found: nil))
         ])
         let item = queue.items[0]
         try queue.saveArtworkAgain(item.id)
@@ -35,7 +36,9 @@ struct ArtworkAgainQueueTests {
         var queue = ImportQueue(showing: [
             .init(
                 file: first,
-                status: .partlyImported(as: "First", without: .artwork(of: Self.song), found: nil))
+                status: .partlyImported(
+                    as: "First", without: .artwork(of: Self.song, because: .unwritable), found: nil)
+            )
         ])
         let item = queue.items[0]
         try queue.saveArtworkAgain(item.id)
@@ -54,7 +57,9 @@ struct ArtworkAgainQueueTests {
         var queue = ImportQueue(showing: [
             .init(
                 file: first,
-                status: .partlyImported(as: "First", without: .artwork(of: Self.song), found: nil))
+                status: .partlyImported(
+                    as: "First", without: .artwork(of: Self.song, because: .unwritable), found: nil)
+            )
         ])
         let item = queue.items[0]
 
@@ -76,7 +81,8 @@ struct ArtworkAgainQueueTests {
         var queue = ImportQueue(showing: [
             .init(
                 file: first,
-                status: .partlyImported(as: "First", without: .artwork(of: song), found: found))
+                status: .partlyImported(
+                    as: "First", without: .artwork(of: song, because: .unwritable), found: found))
         ])
         let item = queue.items[0]
 
@@ -96,7 +102,7 @@ struct ArtworkAgainQueueTests {
         (
             .diskFull,
             .partlyImported(
-                as: "First", without: .artwork(of: ArtworkAgainQueueTests.song, tried: .diskFull),
+                as: "First", without: .artwork(of: ArtworkAgainQueueTests.song, because: .diskFull),
                 found: nil)
         ),
     ])
@@ -108,7 +114,8 @@ struct ArtworkAgainQueueTests {
             .init(
                 file: first,
                 status: .partlyImported(
-                    as: "First", without: .artwork(of: Self.song), found: nil))
+                    as: "First", without: .artwork(of: Self.song, because: .unwritable), found: nil)
+            )
         ])
         let item = queue.items[0]
         try queue.saveArtworkAgain(item.id)
@@ -132,7 +139,7 @@ struct ArtworkAgainQueueTests {
         .imported(as: "First", found: nil), .alreadyInLibrary(as: "First"), .stopped,
         .failed(.unexpected), .partlyImported(as: "First", without: .details, found: nil),
         .partlyImported(
-            as: "First", without: .artwork(of: ArtworkAgainQueueTests.song, tried: .noArtwork),
+            as: "First", without: .artwork(of: ArtworkAgainQueueTests.song, because: .noArtwork),
             found: nil),
         .savingArtwork(as: "First", of: ArtworkAgainQueueTests.song, found: nil),
     ])
@@ -150,7 +157,7 @@ struct ArtworkAgainQueueTests {
     @Test func anArtworkSaveReportedForASongNotSavingItChangesNothing() {
         // Arrange
         let status = ImportQueue.Status.partlyImported(
-            as: "First", without: .artwork(of: Self.song), found: nil)
+            as: "First", without: .artwork(of: Self.song, because: .unwritable), found: nil)
         var queue = ImportQueue(showing: [.init(file: first, status: status)])
         let item = queue.items[0]
 

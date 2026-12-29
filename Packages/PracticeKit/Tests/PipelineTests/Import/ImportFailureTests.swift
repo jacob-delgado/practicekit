@@ -150,7 +150,7 @@ struct ImportFailureTests {
     /// sentence, where a long title can't push the words out of sight.
     @Test(arguments: [
         ImportEnding.imported(Self.harborRoad),
-        .partlyImported(Self.harborRoad, without: .artwork(of: SongID())),
+        .partlyImported(Self.harborRoad, without: .artwork(of: SongID(), because: .unwritable)),
     ])
     func aSongInTheLibraryIsNotifiedReady(ending: ImportEnding) {
         // Act
@@ -226,7 +226,7 @@ struct ImportFailureTests {
         failure: SongImporter.ArtworkFailure, sentence: String
     ) {
         // Act
-        let said = SongImporter.Unsaved.artwork(of: SongID(), tried: failure).explanation
+        let said = SongImporter.Unsaved.artwork(of: SongID(), because: failure).explanation
 
         // Assert
         #expect(said == sentence)
@@ -240,7 +240,7 @@ struct ImportFailureTests {
             "Harbor Road: its artwork is saved."
         ),
         (
-            .unsaved(song: "Harbor Road", .artwork(of: SongID(), tried: .diskFull)),
+            .unsaved(song: "Harbor Road", .artwork(of: SongID(), because: .diskFull)),
             "Harbor Road: The new tracks are in, but there isn't enough free space on your "
                 + "library's disk for its artwork. Make room, then choose Save Artwork Again."
         ),

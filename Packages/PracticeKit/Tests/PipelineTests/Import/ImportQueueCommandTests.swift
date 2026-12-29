@@ -213,7 +213,8 @@ struct ImportQueueCommandTests {
     /// again from its own file, the song it is in the library kept.
     @Test(arguments: [
         ImportQueue.Status.imported(as: "First", found: nil),
-        .partlyImported(as: "First", without: .artwork(of: SongID()), found: nil),
+        .partlyImported(
+            as: "First", without: .artwork(of: SongID(), because: .unwritable), found: nil),
     ])
     func separateAgainPutsASongImportedHereBackInLine(status: ImportQueue.Status) throws {
         // Arrange

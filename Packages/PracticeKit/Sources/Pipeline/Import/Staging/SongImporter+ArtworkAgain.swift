@@ -70,7 +70,7 @@ extension SongImporter.ArtworkFailure {
     /// Why writing a cover in the song's `folder` threw `error`: the
     /// folder gone, which the write never makes again, the disk full, or
     /// anything else that stops a write.
-    fileprivate init(writing error: any Error, in folder: URL) {
+    init(writing error: any Error, in folder: URL) {
         guard FileManager.default.fileExists(atPath: folder.path(percentEncoded: false)) else {
             self = .songGone
             return

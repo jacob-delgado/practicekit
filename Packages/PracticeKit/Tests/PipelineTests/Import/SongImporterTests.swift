@@ -603,9 +603,10 @@ struct SongImporterPlaceTests {
         separator.letGo()
         let result = await again.result
 
-        // Assert: the new tracks in, and what wasn't saved named
+        // Assert: the new tracks in, and what wasn't saved named, and why
         guard
-            case .tracksInWithout(.artwork(let unsaved, nil), let saved) = Self.failure(of: result)
+            case .tracksInWithout(.artwork(let unsaved, let why), let saved) =
+                Self.failure(of: result)
         else {
             Issue.record("said \(String(describing: Self.failure(of: result)))")
             return
@@ -613,6 +614,7 @@ struct SongImporterPlaceTests {
         let listed = try #require(workspace.listed().first)
         #expect(saved.folder == song)
         #expect(unsaved == listed.id)
+        #expect(why == .unwritable)
         #expect(saved.stems.folder.lastPathComponent == listed.stems?.folder.lastPathComponent)
         #expect(listed.isPlayable)
     }

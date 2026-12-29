@@ -359,7 +359,7 @@ struct ImportRow: View {
         item: ImportQueue.Item(
             file: URL(filePath: "/Previews/Harbor Road.m4a"),
             status: .partlyImported(
-                as: "Harbor Road", without: .artwork(of: SongID()),
+                as: "Harbor Road", without: .artwork(of: SongID(), because: .unwritable),
                 found: ImportFindings(tempoBPM: 92, tuningOffset: nil))),
         preview: nil, separator: .separatingIt, mixesGoToTheTrash: true,
         stop: {}, remove: {}, importAgain: { .nothing }, separateAgain: {}, saveArtworkAgain: {}
