@@ -76,13 +76,36 @@ extension Cards {
         return card(
             .fretboard, "\(string)-\(fret)", "Which note is \(place)?", name,
             .melody([Fretboard.openStrings[string - 1] + fret]),
-            counting: counting(string: string, fret: fret))
+            explanation: explanation(string: string, fret: fret))
+    }
+
+    /// How the note at `fret` on `string` is found: counted out, then,
+    /// where it's the next string's open note, that it's the note that
+    /// string is tuned to, and on the high E string, that its notes are
+    /// the low E string's, which the deck asks first.
+    private static func explanation(string: Int, fret: Int) -> String? {
+        let count = counting(string: string, fret: fret)
+        let asides = [
+            isTuningNote(string: string, fret: fret)
+                ? "It’s the next string’s open note, as you tune." : nil,
+            string == 1 ? "The same as the low E string, two octaves up." : nil,
+        ].compactMap(\.self)
+        guard !asides.isEmpty else { return count }
+        return ((count.map { [$0 + "."] } ?? []) + asides).joined(separator: " ")
+    }
+
+    /// Whether `fret` on `string` is the next thinner string's open note,
+    /// the note a guitarist tunes that string to: fret 5, or fret 4 on the
+    /// G string, under the B.
+    private static func isTuningNote(string: Int, fret: Int) -> Bool {
+        string > 1 && fret == (string == 3 ? 4 : 5)
     }
 
     /// How the note at `fret` on `string` is counted out, a fret a half
     /// step, up from the nearest landmark below it whose note is natural,
-    /// so known by name: "From fret 7, B: C (8), C♯ (9), D (10)". Fret 12
-    /// is the open string's note again; an open string counts nothing.
+    /// so known by name: "From fret 7, B: C (fret 8), C♯ (fret 9), D
+    /// (fret 10)". Fret 12 is the open string's note again; an open
+    /// string counts nothing.
     private static func counting(string: Int, fret: Int) -> String? {
         let open = Fretboard.pitch(string: string, fret: 0).name()
         guard fret != 12 else { return "Fret 12 is the open string's \(open), an octave up" }
@@ -96,7 +119,7 @@ extension Cards {
             ? "the open string, \(open)"
             : "fret \(from), \(Fretboard.pitch(string: string, fret: from).name())"
         let steps = (from + 1...fret).map {
-            "\(Fretboard.pitch(string: string, fret: $0).name()) (\($0))"
+            "\(Fretboard.pitch(string: string, fret: $0).name()) (fret \($0))"
         }
         return "From \(start): \(steps.joined(separator: ", "))"
     }

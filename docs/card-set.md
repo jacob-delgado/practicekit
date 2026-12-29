@@ -8,56 +8,56 @@ run the tests with `PRACTICEKIT_WRITE_CARD_SET=1`.
 
 ## Notes on the fretboard (48)
 
-| Prompt | Answer |
-| --- | --- |
-| Which note is the open 1st string (the thinnest)? | E |
-| Which note is fret 1 on the high E string? | F |
-| Which note is fret 3 on the high E string? | G |
-| Which note is fret 5 on the high E string? | A |
-| Which note is fret 7 on the high E string? | B |
-| Which note is fret 8 on the high E string? | C |
-| Which note is fret 10 on the high E string? | D |
-| Which note is fret 12 on the high E string? | E |
-| Which note is the open 2nd string? | B |
-| Which note is fret 1 on the B string? | C |
-| Which note is fret 3 on the B string? | D |
-| Which note is fret 5 on the B string? | E |
-| Which note is fret 6 on the B string? | F |
-| Which note is fret 8 on the B string? | G |
-| Which note is fret 10 on the B string? | A |
-| Which note is fret 12 on the B string? | B |
-| Which note is the open 3rd string? | G |
-| Which note is fret 2 on the G string? | A |
-| Which note is fret 4 on the G string? | B |
-| Which note is fret 5 on the G string? | C |
-| Which note is fret 7 on the G string? | D |
-| Which note is fret 9 on the G string? | E |
-| Which note is fret 10 on the G string? | F |
-| Which note is fret 12 on the G string? | G |
-| Which note is the open 4th string? | D |
-| Which note is fret 2 on the D string? | E |
-| Which note is fret 3 on the D string? | F |
-| Which note is fret 5 on the D string? | G |
-| Which note is fret 7 on the D string? | A |
-| Which note is fret 9 on the D string? | B |
-| Which note is fret 10 on the D string? | C |
-| Which note is fret 12 on the D string? | D |
-| Which note is the open 5th string? | A |
-| Which note is fret 2 on the A string? | B |
-| Which note is fret 3 on the A string? | C |
-| Which note is fret 5 on the A string? | D |
-| Which note is fret 7 on the A string? | E |
-| Which note is fret 8 on the A string? | F |
-| Which note is fret 10 on the A string? | G |
-| Which note is fret 12 on the A string? | A |
-| Which note is the open 6th string (the thickest)? | E |
-| Which note is fret 1 on the low E string? | F |
-| Which note is fret 3 on the low E string? | G |
-| Which note is fret 5 on the low E string? | A |
-| Which note is fret 7 on the low E string? | B |
-| Which note is fret 8 on the low E string? | C |
-| Which note is fret 10 on the low E string? | D |
-| Which note is fret 12 on the low E string? | E |
+| Prompt | Answer | Under the answer |
+| --- | --- | --- |
+| Which note is the open 1st string (the thinnest)? | E | The same as the low E string, two octaves up. |
+| Which note is fret 1 on the high E string? | F | From the open string, E: F (fret 1). The same as the low E string, two octaves up. |
+| Which note is fret 3 on the high E string? | G | From the open string, E: F (fret 1), F♯ (fret 2), G (fret 3). The same as the low E string, two octaves up. |
+| Which note is fret 5 on the high E string? | A | From fret 3, G: G♯ (fret 4), A (fret 5). The same as the low E string, two octaves up. |
+| Which note is fret 7 on the high E string? | B | From fret 5, A: A♯ (fret 6), B (fret 7). The same as the low E string, two octaves up. |
+| Which note is fret 8 on the high E string? | C | From fret 7, B: C (fret 8). The same as the low E string, two octaves up. |
+| Which note is fret 10 on the high E string? | D | From fret 7, B: C (fret 8), C♯ (fret 9), D (fret 10). The same as the low E string, two octaves up. |
+| Which note is fret 12 on the high E string? | E | Fret 12 is the open string's E, an octave up. The same as the low E string, two octaves up. |
+| Which note is the open 2nd string? | B |  |
+| Which note is fret 1 on the B string? | C | From the open string, B: C (fret 1) |
+| Which note is fret 3 on the B string? | D | From the open string, B: C (fret 1), C♯ (fret 2), D (fret 3) |
+| Which note is fret 5 on the B string? | E | From fret 3, D: D♯ (fret 4), E (fret 5). It’s the next string’s open note, as you tune. |
+| Which note is fret 6 on the B string? | F | From fret 5, E: F (fret 6) |
+| Which note is fret 8 on the B string? | G | From fret 5, E: F (fret 6), F♯ (fret 7), G (fret 8) |
+| Which note is fret 10 on the B string? | A | From fret 5, E: F (fret 6), F♯ (fret 7), G (fret 8), G♯ (fret 9), A (fret 10) |
+| Which note is fret 12 on the B string? | B | Fret 12 is the open string's B, an octave up |
+| Which note is the open 3rd string? | G |  |
+| Which note is fret 2 on the G string? | A | From the open string, G: G♯ (fret 1), A (fret 2) |
+| Which note is fret 4 on the G string? | B | From the open string, G: G♯ (fret 1), A (fret 2), A♯ (fret 3), B (fret 4). It’s the next string’s open note, as you tune. |
+| Which note is fret 5 on the G string? | C | From the open string, G: G♯ (fret 1), A (fret 2), A♯ (fret 3), B (fret 4), C (fret 5) |
+| Which note is fret 7 on the G string? | D | From fret 5, C: C♯ (fret 6), D (fret 7) |
+| Which note is fret 9 on the G string? | E | From fret 7, D: D♯ (fret 8), E (fret 9) |
+| Which note is fret 10 on the G string? | F | From fret 9, E: F (fret 10) |
+| Which note is fret 12 on the G string? | G | Fret 12 is the open string's G, an octave up |
+| Which note is the open 4th string? | D |  |
+| Which note is fret 2 on the D string? | E | From the open string, D: D♯ (fret 1), E (fret 2) |
+| Which note is fret 3 on the D string? | F | From the open string, D: D♯ (fret 1), E (fret 2), F (fret 3) |
+| Which note is fret 5 on the D string? | G | From fret 3, F: F♯ (fret 4), G (fret 5). It’s the next string’s open note, as you tune. |
+| Which note is fret 7 on the D string? | A | From fret 5, G: G♯ (fret 6), A (fret 7) |
+| Which note is fret 9 on the D string? | B | From fret 7, A: A♯ (fret 8), B (fret 9) |
+| Which note is fret 10 on the D string? | C | From fret 9, B: C (fret 10) |
+| Which note is fret 12 on the D string? | D | Fret 12 is the open string's D, an octave up |
+| Which note is the open 5th string? | A |  |
+| Which note is fret 2 on the A string? | B | From the open string, A: A♯ (fret 1), B (fret 2) |
+| Which note is fret 3 on the A string? | C | From the open string, A: A♯ (fret 1), B (fret 2), C (fret 3) |
+| Which note is fret 5 on the A string? | D | From fret 3, C: C♯ (fret 4), D (fret 5). It’s the next string’s open note, as you tune. |
+| Which note is fret 7 on the A string? | E | From fret 5, D: D♯ (fret 6), E (fret 7) |
+| Which note is fret 8 on the A string? | F | From fret 7, E: F (fret 8) |
+| Which note is fret 10 on the A string? | G | From fret 7, E: F (fret 8), F♯ (fret 9), G (fret 10) |
+| Which note is fret 12 on the A string? | A | Fret 12 is the open string's A, an octave up |
+| Which note is the open 6th string (the thickest)? | E |  |
+| Which note is fret 1 on the low E string? | F | From the open string, E: F (fret 1) |
+| Which note is fret 3 on the low E string? | G | From the open string, E: F (fret 1), F♯ (fret 2), G (fret 3) |
+| Which note is fret 5 on the low E string? | A | From fret 3, G: G♯ (fret 4), A (fret 5). It’s the next string’s open note, as you tune. |
+| Which note is fret 7 on the low E string? | B | From fret 5, A: A♯ (fret 6), B (fret 7) |
+| Which note is fret 8 on the low E string? | C | From fret 7, B: C (fret 8) |
+| Which note is fret 10 on the low E string? | D | From fret 7, B: C (fret 8), C♯ (fret 9), D (fret 10) |
+| Which note is fret 12 on the low E string? | E | Fret 12 is the open string's E, an octave up |
 
 ## Key signatures (15)
 
@@ -101,73 +101,73 @@ run the tests with `PRACTICEKIT_WRITE_CARD_SET=1`.
 
 ## IV and V in each key (24)
 
-| Prompt | Answer |
-| --- | --- |
-| What is the IV chord in C major? | F |
-| What is the V chord in C major? | G |
-| What is the IV chord in G major? | C |
-| What is the V chord in G major? | D |
-| What is the IV chord in D major? | G |
-| What is the V chord in D major? | A |
-| What is the IV chord in A major? | D |
-| What is the V chord in A major? | E |
-| What is the IV chord in E major? | A |
-| What is the V chord in E major? | B |
-| What is the IV chord in B major? | E |
-| What is the V chord in B major? | F♯ |
-| What is the IV chord in F♯ major? | B |
-| What is the V chord in F♯ major? | C♯ |
-| What is the IV chord in D♭ major? | G♭ |
-| What is the V chord in D♭ major? | A♭ |
-| What is the IV chord in A♭ major? | D♭ |
-| What is the V chord in A♭ major? | E♭ |
-| What is the IV chord in E♭ major? | A♭ |
-| What is the V chord in E♭ major? | B♭ |
-| What is the IV chord in B♭ major? | E♭ |
-| What is the V chord in B♭ major? | F |
-| What is the IV chord in F major? | B♭ |
-| What is the V chord in F major? | C |
+| Prompt | Answer | Under the answer |
+| --- | --- | --- |
+| What is the IV chord in C major? | F | C D E F: the 4th note of C major |
+| What is the V chord in C major? | G | C D E F G: the 5th note of C major |
+| What is the IV chord in G major? | C | G A B C: the 4th note of G major |
+| What is the V chord in G major? | D | G A B C D: the 5th note of G major |
+| What is the IV chord in D major? | G | D E F♯ G: the 4th note of D major |
+| What is the V chord in D major? | A | D E F♯ G A: the 5th note of D major |
+| What is the IV chord in A major? | D | A B C♯ D: the 4th note of A major |
+| What is the V chord in A major? | E | A B C♯ D E: the 5th note of A major |
+| What is the IV chord in E major? | A | E F♯ G♯ A: the 4th note of E major |
+| What is the V chord in E major? | B | E F♯ G♯ A B: the 5th note of E major |
+| What is the IV chord in B major? | E | B C♯ D♯ E: the 4th note of B major |
+| What is the V chord in B major? | F♯ | B C♯ D♯ E F♯: the 5th note of B major |
+| What is the IV chord in F♯ major? | B | F♯ G♯ A♯ B: the 4th note of F♯ major |
+| What is the V chord in F♯ major? | C♯ | F♯ G♯ A♯ B C♯: the 5th note of F♯ major |
+| What is the IV chord in D♭ major? | G♭ | D♭ E♭ F G♭: the 4th note of D♭ major |
+| What is the V chord in D♭ major? | A♭ | D♭ E♭ F G♭ A♭: the 5th note of D♭ major |
+| What is the IV chord in A♭ major? | D♭ | A♭ B♭ C D♭: the 4th note of A♭ major |
+| What is the V chord in A♭ major? | E♭ | A♭ B♭ C D♭ E♭: the 5th note of A♭ major |
+| What is the IV chord in E♭ major? | A♭ | E♭ F G A♭: the 4th note of E♭ major |
+| What is the V chord in E♭ major? | B♭ | E♭ F G A♭ B♭: the 5th note of E♭ major |
+| What is the IV chord in B♭ major? | E♭ | B♭ C D E♭: the 4th note of B♭ major |
+| What is the V chord in B♭ major? | F | B♭ C D E♭ F: the 5th note of B♭ major |
+| What is the IV chord in F major? | B♭ | F G A B♭: the 4th note of F major |
+| What is the V chord in F major? | C | F G A B♭ C: the 5th note of F major |
 
 ## ii, iii and vi in each key (36)
 
-| Prompt | Answer |
-| --- | --- |
-| What is the ii chord in C major? | Dm |
-| What is the iii chord in C major? | Em |
-| What is the vi chord in C major? | Am |
-| What is the ii chord in G major? | Am |
-| What is the iii chord in G major? | Bm |
-| What is the vi chord in G major? | Em |
-| What is the ii chord in D major? | Em |
-| What is the iii chord in D major? | F♯m |
-| What is the vi chord in D major? | Bm |
-| What is the ii chord in A major? | Bm |
-| What is the iii chord in A major? | C♯m |
-| What is the vi chord in A major? | F♯m |
-| What is the ii chord in E major? | F♯m |
-| What is the iii chord in E major? | G♯m |
-| What is the vi chord in E major? | C♯m |
-| What is the ii chord in B major? | C♯m |
-| What is the iii chord in B major? | D♯m |
-| What is the vi chord in B major? | G♯m |
-| What is the ii chord in F♯ major? | G♯m |
-| What is the iii chord in F♯ major? | A♯m |
-| What is the vi chord in F♯ major? | D♯m |
-| What is the ii chord in D♭ major? | E♭m |
-| What is the iii chord in D♭ major? | Fm |
-| What is the vi chord in D♭ major? | B♭m |
-| What is the ii chord in A♭ major? | B♭m |
-| What is the iii chord in A♭ major? | Cm |
-| What is the vi chord in A♭ major? | Fm |
-| What is the ii chord in E♭ major? | Fm |
-| What is the iii chord in E♭ major? | Gm |
-| What is the vi chord in E♭ major? | Cm |
-| What is the ii chord in B♭ major? | Cm |
-| What is the iii chord in B♭ major? | Dm |
-| What is the vi chord in B♭ major? | Gm |
-| What is the ii chord in F major? | Gm |
-| What is the iii chord in F major? | Am |
-| What is the vi chord in F major? | Dm |
+| Prompt | Answer | Under the answer |
+| --- | --- | --- |
+| What is the ii chord in C major? | Dm | C D: the 2nd note of C major |
+| What is the iii chord in C major? | Em | C D E: the 3rd note of C major |
+| What is the vi chord in C major? | Am | C D E F G A: the 6th note of C major |
+| What is the ii chord in G major? | Am | G A: the 2nd note of G major |
+| What is the iii chord in G major? | Bm | G A B: the 3rd note of G major |
+| What is the vi chord in G major? | Em | G A B C D E: the 6th note of G major |
+| What is the ii chord in D major? | Em | D E: the 2nd note of D major |
+| What is the iii chord in D major? | F♯m | D E F♯: the 3rd note of D major |
+| What is the vi chord in D major? | Bm | D E F♯ G A B: the 6th note of D major |
+| What is the ii chord in A major? | Bm | A B: the 2nd note of A major |
+| What is the iii chord in A major? | C♯m | A B C♯: the 3rd note of A major |
+| What is the vi chord in A major? | F♯m | A B C♯ D E F♯: the 6th note of A major |
+| What is the ii chord in E major? | F♯m | E F♯: the 2nd note of E major |
+| What is the iii chord in E major? | G♯m | E F♯ G♯: the 3rd note of E major |
+| What is the vi chord in E major? | C♯m | E F♯ G♯ A B C♯: the 6th note of E major |
+| What is the ii chord in B major? | C♯m | B C♯: the 2nd note of B major |
+| What is the iii chord in B major? | D♯m | B C♯ D♯: the 3rd note of B major |
+| What is the vi chord in B major? | G♯m | B C♯ D♯ E F♯ G♯: the 6th note of B major |
+| What is the ii chord in F♯ major? | G♯m | F♯ G♯: the 2nd note of F♯ major |
+| What is the iii chord in F♯ major? | A♯m | F♯ G♯ A♯: the 3rd note of F♯ major |
+| What is the vi chord in F♯ major? | D♯m | F♯ G♯ A♯ B C♯ D♯: the 6th note of F♯ major |
+| What is the ii chord in D♭ major? | E♭m | D♭ E♭: the 2nd note of D♭ major |
+| What is the iii chord in D♭ major? | Fm | D♭ E♭ F: the 3rd note of D♭ major |
+| What is the vi chord in D♭ major? | B♭m | D♭ E♭ F G♭ A♭ B♭: the 6th note of D♭ major |
+| What is the ii chord in A♭ major? | B♭m | A♭ B♭: the 2nd note of A♭ major |
+| What is the iii chord in A♭ major? | Cm | A♭ B♭ C: the 3rd note of A♭ major |
+| What is the vi chord in A♭ major? | Fm | A♭ B♭ C D♭ E♭ F: the 6th note of A♭ major |
+| What is the ii chord in E♭ major? | Fm | E♭ F: the 2nd note of E♭ major |
+| What is the iii chord in E♭ major? | Gm | E♭ F G: the 3rd note of E♭ major |
+| What is the vi chord in E♭ major? | Cm | E♭ F G A♭ B♭ C: the 6th note of E♭ major |
+| What is the ii chord in B♭ major? | Cm | B♭ C: the 2nd note of B♭ major |
+| What is the iii chord in B♭ major? | Dm | B♭ C D: the 3rd note of B♭ major |
+| What is the vi chord in B♭ major? | Gm | B♭ C D E♭ F G: the 6th note of B♭ major |
+| What is the ii chord in F major? | Gm | F G: the 2nd note of F major |
+| What is the iii chord in F major? | Am | F G A: the 3rd note of F major |
+| What is the vi chord in F major? | Dm | F G A B♭ C D: the 6th note of F major |
 
 ## Notes in major chords (12)
 
@@ -222,32 +222,32 @@ run the tests with `PRACTICEKIT_WRITE_CARD_SET=1`.
 
 ## Intervals by ear (24)
 
-| Prompt | Answer |
-| --- | --- |
-| Which interval do you hear? | Minor second |
-| Which interval do you hear? | Minor second |
-| Which interval do you hear? | Major second |
-| Which interval do you hear? | Major second |
-| Which interval do you hear? | Minor third |
-| Which interval do you hear? | Minor third |
-| Which interval do you hear? | Major third |
-| Which interval do you hear? | Major third |
-| Which interval do you hear? | Perfect fourth |
-| Which interval do you hear? | Perfect fourth |
-| Which interval do you hear? | Tritone |
-| Which interval do you hear? | Tritone |
-| Which interval do you hear? | Perfect fifth |
-| Which interval do you hear? | Perfect fifth |
-| Which interval do you hear? | Minor sixth |
-| Which interval do you hear? | Minor sixth |
-| Which interval do you hear? | Major sixth |
-| Which interval do you hear? | Major sixth |
-| Which interval do you hear? | Minor seventh |
-| Which interval do you hear? | Minor seventh |
-| Which interval do you hear? | Major seventh |
-| Which interval do you hear? | Major seventh |
-| Which interval do you hear? | Octave |
-| Which interval do you hear? | Octave |
+| Prompt | Answer | Under the answer |
+| --- | --- | --- |
+| Which interval do you hear? | Minor second | 1 fret |
+| Which interval do you hear? | Minor second | 1 fret |
+| Which interval do you hear? | Major second | 2 frets |
+| Which interval do you hear? | Major second | 2 frets |
+| Which interval do you hear? | Minor third | 3 frets: the first two notes of “Greensleeves” |
+| Which interval do you hear? | Minor third | 3 frets: the first two notes of “Greensleeves” |
+| Which interval do you hear? | Major third | 4 frets: the first two notes of “When the Saints Go Marching In” |
+| Which interval do you hear? | Major third | 4 frets: the first two notes of “When the Saints Go Marching In” |
+| Which interval do you hear? | Perfect fourth | 5 frets: the first two notes of “Here Comes the Bride” |
+| Which interval do you hear? | Perfect fourth | 5 frets: the first two notes of “Here Comes the Bride” |
+| Which interval do you hear? | Tritone | 6 frets |
+| Which interval do you hear? | Tritone | 6 frets |
+| Which interval do you hear? | Perfect fifth | 7 frets: the leap that starts “Twinkle, Twinkle, Little Star” |
+| Which interval do you hear? | Perfect fifth | 7 frets: the leap that starts “Twinkle, Twinkle, Little Star” |
+| Which interval do you hear? | Minor sixth | 8 frets |
+| Which interval do you hear? | Minor sixth | 8 frets |
+| Which interval do you hear? | Major sixth | 9 frets |
+| Which interval do you hear? | Major sixth | 9 frets |
+| Which interval do you hear? | Minor seventh | 10 frets |
+| Which interval do you hear? | Minor seventh | 10 frets |
+| Which interval do you hear? | Major seventh | 11 frets |
+| Which interval do you hear? | Major seventh | 11 frets |
+| Which interval do you hear? | Octave | 12 frets |
+| Which interval do you hear? | Octave | 12 frets |
 
 ## Interval sizes (12)
 
