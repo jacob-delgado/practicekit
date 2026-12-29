@@ -196,7 +196,7 @@ struct PracticeKitApp: App {
     private static func tunerInput(_ preferences: PreferencesModel) -> any SampleSource {
         #if DEBUG
             if isUITest {
-                return SynthesizedInput(.aString(cents: UITestLibrary.tunerHearsInTune ? 0 : 8))
+                return SynthesizedInput(UITestLibrary.tunerHears)
             }
         #endif
         return LiveInput { preferences.guitarInput }

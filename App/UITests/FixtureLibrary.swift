@@ -26,9 +26,8 @@ struct FixtureLibrary {
     /// Whether the app opens on the tuner, as it does for people; most tests
     /// start past it.
     var opensOnTuner = false
-    /// Whether the tuner hears the A string in tune; it hears it 8 cents
-    /// sharp otherwise.
-    var tunerHearsInTune = false
+    /// What the tuner hears.
+    var tunerHears = TunerHears.aStringSharp
     /// Whether the tuner hears its own reference, though silent, for four
     /// seconds from each string clicked, as the Mac's microphone hears
     /// its speakers.
@@ -141,6 +140,16 @@ struct FixtureLibrary {
     /// newer than this launch's.
     var anotherRunLaunches = false
 
+    /// What the tuner hears, as the app's UI-test hook reads it.
+    enum TunerHears: String {
+        /// The A string, 8 cents sharp.
+        case aStringSharp = "sharp"
+        /// The A string in tune.
+        case aStringInTune = "in-tune"
+        /// Nothing, as from a guitar in another input.
+        case nothing
+    }
+
     /// What of an export is held, as the app's UI-test hook reads it.
     enum HeldExport: String {
         /// The first song's mix in hand, until Stop, then eight seconds
@@ -242,7 +251,7 @@ struct FixtureLibrary {
                 ? nil : reviewedAs.map(\.rawValue).joined(separator: ";"),
             "PRACTICEKIT_UI_TEST_MICROPHONE": microphone,
             "PRACTICEKIT_UI_TEST_SOUND": sound,
-            "PRACTICEKIT_UI_TEST_TUNER": tunerHearsInTune ? "in-tune" : nil,
+            "PRACTICEKIT_UI_TEST_TUNER": tunerHears.rawValue,
             "PRACTICEKIT_UI_TEST_REFERENCE": tunerHearsItsReference ? "heard" : nil,
             "PRACTICEKIT_UI_TEST_QUIZ": quiz,
             "PRACTICEKIT_UI_TEST_SCALES": scalesPassed?.rawValue,

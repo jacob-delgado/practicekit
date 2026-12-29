@@ -83,7 +83,7 @@ final class LaunchTunerUITests: UITestCase {
     func testStartingASessionLeavesTheLaunchTunerAndASharpStringStillTunes() throws {
         // Arrange: Today, where a session is planned, is under the tuner,
         // which hears the A string 8 cents sharp
-        let app = launchOnTheTuner(hearingInTune: false)
+        let app = launchOnTheTuner(hearing: .aStringSharp)
 
         // Act: Start a Session…
         app.groups["PlayerBar"].buttons["Start a Session…"].click()
@@ -164,7 +164,7 @@ final class LaunchTunerUITests: UITestCase {
     @MainActor
     func testClosingTheTunerWindowLeavesTheLaunchTunerHearing() throws {
         // Arrange: the Tuner window opened over the tuner the app opened on
-        let app = launchOnTheTuner(hearingInTune: false)
+        let app = launchOnTheTuner(hearing: .aStringSharp)
         app.typeKey("t", modifierFlags: [.command, .shift])
         let window = app.windows["Tuner"]
         XCTAssertTrue(window.staticTexts["5th string, A"].appears(within: 10))
@@ -181,15 +181,15 @@ final class LaunchTunerUITests: UITestCase {
         XCTAssertTrue(app.staticTexts["5th string, A"].stays(for: 2), "the string is still heard")
     }
 
-    /// The app opened on the tuner, hearing the A string in tune or 8
-    /// cents sharp, and showing what it hears, with `people` added.
+    /// The app opened on the tuner, hearing the A string as `hearing`
+    /// says, and showing what it hears, with `people` added.
     @MainActor
     private func launchOnTheTuner(
-        hearingInTune: Bool, people: [String] = []
+        hearing: FixtureLibrary.TunerHears, people: [String] = []
     ) -> XCUIApplication {
         var library = FixtureLibrary(songs: ["Song A"], people: people)
         library.opensOnTuner = true
-        library.tunerHearsInTune = hearingInTune
+        library.tunerHears = hearing
         let app = library.launch()
         XCTAssertTrue(app.staticTexts["Tune Up"].appears(within: 10))
         XCTAssertTrue(app.staticTexts["5th string, A"].appears(within: 10))
@@ -213,7 +213,7 @@ final class LaunchTunerUITests: UITestCase {
     @MainActor
     func testAGuitarTunedAtLaunchIsStillPlannedToTuneForSomeoneElse() throws {
         // Arrange: in tune at launch, as Sam, then Alex chosen
-        let app = launchOnTheTuner(hearingInTune: false, people: ["Alex", "Sam"])
+        let app = launchOnTheTuner(hearing: .aStringSharp, people: ["Alex", "Sam"])
         let menu = personMenu(in: app)
         waitUntil(menu, reads: "Who's practicing: Sam")
         app.typeKey(.return, modifierFlags: [])
@@ -242,7 +242,7 @@ final class LaunchTunerUITests: UITestCase {
     @MainActor
     func testAGuitarHeardInTuneAndLeftForTodayIsntPlannedToTuneAgain() throws {
         // Arrange: the string heard in tune, never said so
-        let app = launchOnTheTuner(hearingInTune: true)
+        let app = launchOnTheTuner(hearing: .aStringInTune)
         XCTAssertTrue(app.staticTexts["In tune"].appears(within: 5))
 
         // Act: Today, under the tuner, chosen in the sidebar
