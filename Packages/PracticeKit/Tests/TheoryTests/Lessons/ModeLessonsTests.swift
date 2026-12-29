@@ -119,6 +119,18 @@ struct ModeLessonsTests {
             ))
     }
 
+    /// Two moves, told apart: around the arc the notes stay and home
+    /// moves; along the row home stays and a note moves.
+    @Test func theFamilyTellsTheArcAndTheRowInParagraphsOfTheirOwn() throws {
+        // Act
+        let paragraphs = Self.onG[7].text.components(separatedBy: "\n\n")
+
+        // Assert
+        try #require(paragraphs.count == 2)
+        #expect(paragraphs[0].contains("Around the arc the notes stay and home moves"))
+        #expect(paragraphs[1].hasPrefix("Along the row of modes home stays and one note moves"))
+    }
+
     @Test func theChordRulesSayWhichKindOfSongTheyHoldFor() throws {
         // Act
         let rules = try #require(Self.onG.first { $0.id == "modes.song-by-one-chord" })
