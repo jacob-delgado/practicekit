@@ -272,11 +272,11 @@ final class JournalUITests: UITestCase {
         XCTAssertTrue(notice.appears(within: 10), "the launch says a new journal started")
         XCTAssertTrue(
             Self.text(
-                "This version keeps practice in a new way, so streaks, goals, people, setlists, "
-                    + "and each song's details and setup start again. Your earlier takes stay in "
-                    + "your library: click Show in Finder to find them. Click Add Again at the "
-                    + "bottom of the window to list your songs. Help › What Started Again says "
-                    + "more.",
+                "This version keeps practice in a new way, so streaks, goals, people and their "
+                    + "settings, setlists, and each song's details and setup start again. Your "
+                    + "earlier takes stay in your library: click Show in Finder to find them. "
+                    + "Click Add Again at the bottom of the window to list your songs. Help › "
+                    + "What Started Again says more.",
                 in: app
             )
             .exists, "it says, in brief, what starts again, what to do, and where the rest is")
@@ -342,11 +342,11 @@ final class JournalUITests: UITestCase {
         XCTAssertTrue(notice.appears(within: 10), "the launch says the history is earlier")
         XCTAssertTrue(
             Self.text(
-                "This version keeps practice in a new way, so streaks, goals, people, setlists, "
-                    + "and each song's details and how it was set up start again. Its takes stay "
-                    + "in each song's folder, in takes: click Show in Finder, select a take and "
-                    + "press Space. Click Import Songs to practice its songs. Help › What Started "
-                    + "Again says more.", in: app
+                "This version keeps practice in a new way, so streaks, goals, people and their "
+                    + "settings, setlists, and each song's details and how it was set up start "
+                    + "again. Its takes stay in each song's folder, in takes: click Show in "
+                    + "Finder, select a take and press Space. Click Import Songs to practice its "
+                    + "songs. Help › What Started Again says more.", in: app
             )
             .exists, "it says what starts again, how to listen, and what to do")
 
@@ -366,7 +366,9 @@ extension JournalUITests {
             + "history. Everything starts again: the people who practice here, with their "
             + "streaks, goals, progress and takes; your setlists; each song's sections, chords, "
             + "lyrics, key, tempo, tuning and capo; and each person's setup of it: mix, speed, "
-            + "the Key you set, the click, Match Your Tuner, chord shapes, rigs and tab part.",
+            + "the Key you set, the click, Match Your Tuner, chord shapes, rigs and tab part. "
+            + "Each person's settings start at their defaults, among them the guitar input, the "
+            + "pitch of A, the appearance, the pedals and rigs A to D.",
         "Your earlier history is kept, set aside on this Mac. Your earlier takes stay in your "
             + "library's folder. To listen to one:",
         "Click Show in Finder below.",
