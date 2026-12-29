@@ -129,6 +129,9 @@ extension TheoryLesson {
             "Turn on Backing chords (Space): \(chords). Play \(scale.name) over them and \(landing)."
     }
 
+    /// The arc and the row, a paragraph each, as their two moves read as
+    /// one in a single paragraph: around the arc the notes stay and home
+    /// moves; along the row home stays and a note moves.
     private static func family(_ mixolydian: ModalScale) -> TheoryLesson {
         let parent = mixolydian.parent
         let dorian = parent.modes.first { $0.mode == .dorian } ?? mixolydian
@@ -136,7 +139,7 @@ extension TheoryLesson {
         return TheoryLesson(
             id: "modes.family", chapter: .modes, title: "The family on the circle",
             text:
-                "A shortcut for spelling, not for the sound: \(mixolydian.name) has the same notes as \(parent.name), so the modes sharing them sit side by side on the arc. Around the arc the notes stay and home moves: one place clockwise is one mode darker. Along the row of modes home stays and one note moves: each step darker lowers one note, so it shares its notes with the key one step counterclockwise, which has one sharp fewer or one flat more. The sound comes from home: over a drone on \(dorianHome), \(parent.name)’s notes from \(dorianHome) sound like \(dorian.name); without it you hear \(parent.name).",
+                "A shortcut for spelling, not for the sound: \(mixolydian.name) has the same notes as \(parent.name), so the modes sharing them sit side by side on the arc. Around the arc the notes stay and home moves: one place clockwise is one mode darker. The sound comes from home: over a drone on \(dorianHome), \(parent.name)’s notes from \(dorianHome) sound like \(dorian.name); without it you hear \(parent.name).\n\nAlong the row of modes home stays and one note moves: each step darker lowers one note, so it shares its notes with the key one step counterclockwise, which has one sharp fewer or one flat more.",
             hear: nil)
     }
 }
