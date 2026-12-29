@@ -796,7 +796,10 @@ the flow, and its doc comment lists what else it checks along the way.
   control it clicks itself, but judges sight by `isHittable`, which says
   yes to one the scroll clips, and on CI its scroll left the player's
   column where it was while the song played: the click landed on what
-  covered the control, or failed.
+  covered the control, or failed. On CI's macOS 27.0.1 a switch the
+  inspector had scrolled up under the window's toolbar was hittable, so
+  XCTest clicked it there, and the toolbar took the click; 27.3 scrolls
+  it back first (`ColdRunSetUpUITests`, 2026-12-29).
 - Query by what a user perceives: accessibility labels, text, roles. Never by
   view hierarchy position.
 - Match a text's words by `label == %@ OR value == %@`, as macOS gives
