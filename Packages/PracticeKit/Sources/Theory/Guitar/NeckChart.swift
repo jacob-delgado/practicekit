@@ -56,6 +56,9 @@ public struct NeckChart: Sendable {
     private let changes: [ModalScale.Change]
     /// A key's newest sharp or flat, as its signature writes it last.
     private let newest: String?
+    /// Where the newest sharp or flat falls, by the rule lessons 4 and 5
+    /// teach: "always the key’s 7th note, a fret below home".
+    private let newestRule: String?
     private let whatMakesIt: String?
     private let pentatonic: PentatonicBase?
     /// The frets of the pentatonic's first box, the one a player knows.
@@ -73,6 +76,7 @@ public struct NeckChart: Sendable {
         mode = nil
         changes = []
         newest = key.signature.last
+        newestRule = newest.map { Self.rule(for: $0, of: key, on: ring) }
         whatMakesIt = nil
         pentatonic = nil
         box = nil
@@ -88,6 +92,7 @@ public struct NeckChart: Sendable {
         mode = modal.mode
         changes = modal.changes
         newest = nil
+        newestRule = nil
         whatMakesIt = modal.whatMakesIt
         pentatonic = modal.fromPentatonic
         box = pentatonic.map { Fretboard.frets(of: $0.pentatonic, in: .number(1)) }
@@ -136,9 +141,8 @@ public struct NeckChart: Sendable {
     public func legend(_ view: View, over chord: ModeGuide.BackingChord? = nil) -> String? {
         switch view {
         case .notes:
-            if let newest {
-                return
-                    "Diamond: \(Spelling.played(newest)), the newest \(newestKind) in the key signature."
+            if let newestRule {
+                return "Diamond: the newest \(newestKind), \(newestRule)."
             }
             guard !changes.isEmpty else { return nil }
             return changes.count > 1
@@ -179,6 +183,25 @@ public struct NeckChart: Sendable {
                 + "; faded, the rest of the scale."
         case .fromPentatonic:
             return pentatonicLegend
+        }
+    }
+
+    /// Where `newest`, `key`'s newest sharp or flat, falls in the key on
+    /// `ring`: the major's 7th for a sharp and 4th for a flat, as lessons 4
+    /// and 5 teach; a minor key's names its relative major's, as the rule
+    /// is the major's and the note is another degree from the minor's home.
+    private static func rule(for newest: String, of key: Key, on ring: Key.Ring) -> String {
+        let isFlat = newest.hasSuffix("♭")
+        let degree = isFlat ? "4th" : "7th"
+        switch ring {
+        case .major:
+            return "always the key’s \(degree) note" + (isFlat ? "" : ", a fret below home")
+        case .relativeMinor:
+            let minor = key.scale(on: ring)
+            let ordinals = ["1st", "2nd", "3rd", "4th", "5th", "6th", "7th"]
+            let here = minor.notes.firstIndex(of: newest).map { ordinals[$0] } ?? degree
+            return
+                "the \(degree) of \(key.name), its relative major, and here \(minor.everydayName)’s \(here)"
         }
     }
 

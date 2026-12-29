@@ -48,12 +48,27 @@ struct NeckChartTests {
     }
 
     /// A key marks the newest sharp or flat of its signature, the one its
-    /// step on the circle added, as the sharps' lesson writes it last.
+    /// step on the circle added, as the sharps' lesson writes it last; the
+    /// legend says where it falls, by lessons 4 and 5's rule, a minor key's
+    /// against its relative major.
     @Test(arguments: [
-        (7, Key.Ring.major, 2, "F♯", "Diamond: F♯, the newest sharp in the key signature."),
-        (2, .major, 9, "C♯", "Diamond: C♯, the newest sharp in the key signature."),
-        (5, .major, 6, "B♭", "Diamond: B♭, the newest flat in the key signature."),
-        (7, .relativeMinor, 2, "F♯", "Diamond: F♯, the newest sharp in the key signature."),
+        (
+            7, Key.Ring.major, 2, "F♯",
+            "Diamond: the newest sharp, always the key’s 7th note, a fret below home."
+        ),
+        (
+            2, .major, 9, "C♯",
+            "Diamond: the newest sharp, always the key’s 7th note, a fret below home."
+        ),
+        (5, .major, 6, "B♭", "Diamond: the newest flat, always the key’s 4th note."),
+        (
+            7, .relativeMinor, 2, "F♯",
+            "Diamond: the newest sharp, the 7th of G major, its relative major, and here E minor’s 2nd."
+        ),
+        (
+            5, .relativeMinor, 6, "B♭",
+            "Diamond: the newest flat, the 4th of F major, its relative major, and here D minor’s 6th."
+        ),
     ])
     func aKeyMarksItsNewestSharpOrFlat(
         tonic: Int, ring: Key.Ring, lowEFret: Int, newest: String, legend: String
