@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 #
 # Tests for check-previews.sh: a file under App/Sources that declares a View
-# must have a #Preview, what is not a View must not trip it, and the gate must
+# must have a #Preview; one that presents an alert or a dialog, View or not,
+# must draw its words with AlertWords in a preview; what is neither, or only
+# names one in a comment or a string, must not trip it; and the gate must
 # never report success having checked nothing.
 #
 # Usage:
@@ -147,8 +149,9 @@ for index in "${!not_view_cases[@]}"; do
     "$(repository_with "not-view-${index}" App/Sources/Other.swift "${declaration}")"
 done
 
-# What presents an alert or a dialog needs a preview, View or not: the words
-# it presents are written there, and show in no other preview.
+# What presents an alert or a dialog draws its words in a preview, View or
+# not: the words it presents are written there, and show in no other
+# preview, and an alert presented in a preview crashes its host.
 presents_cases=(
   'struct Asks: ViewModifier {
     func body(content: Content) -> some View {
@@ -170,15 +173,22 @@ presents_cases=(
   'extension View {
     func asksToStop() -> some View { self.alert("Stop?", isPresented: .constant(true)) {} }
 }'
-)
-for index in "${!presents_cases[@]}"; do
-  expect_output fail "no preview for what presents: case ${index}" \
-    "App/Sources/Feature/Asks.swift: presents an alert or a dialog but has no #Preview" \
-    gate "$(repository_with "presents-${index}" App/Sources/Feature/Asks.swift \
-      "${presents_cases[${index}]}")"
-done
-expect pass "what presents an alert, with a preview" \
-  "$(repository_with presents-previewed App/Sources/Asks.swift 'struct Asks: ViewModifier {
+  'enum Opens {
+    static func open() { NSAlert().runModal() }
+}'
+  'struct Halves: ViewModifier {
+    func body(content: Content) -> some View {
+        content.padding(width / 2).alert("Stop?", isPresented: .constant(true)) {}
+    }
+}'
+  'struct Asks: View {
+    var body: some View { Text("Hi").alert("Stop?", isPresented: .constant(true)) {} }
+}
+
+#Preview("Typical") {
+    Asks()
+}'
+  'struct Asks: ViewModifier {
     func body(content: Content) -> some View {
         content.alert("Stop?", isPresented: .constant(true)) {}
     }
@@ -186,10 +196,40 @@ expect pass "what presents an alert, with a preview" \
 
 #Preview("Asked") {
     Text("Stop?")
+}'
+)
+for index in "${!presents_cases[@]}"; do
+  expect_output fail "no preview of what presents: case ${index}" \
+    "App/Sources/Feature/Asks.swift: presents an alert or a dialog but no #Preview draws its words with AlertWords" \
+    gate "$(repository_with "presents-${index}" App/Sources/Feature/Asks.swift \
+      "${presents_cases[${index}]}")"
+done
+expect pass "what presents an alert, its words previewed" \
+  "$(repository_with presents-previewed App/Sources/Asks.swift 'struct Asks: ViewModifier {
+    func body(content: Content) -> some View {
+        content.alert("Stop?", isPresented: .constant(true)) {}
+    }
+}
+
+#Preview("Asked") {
+    AlertWords(title: "Stop?", message: "What you practiced is kept.")
+}')"
+
+# A view that presents an alert counts twice in the success line: as a
+# View with a preview, and as what presents, its words drawn.
+expect_output pass "a view that presents, counted as both" \
+  "all 2 file(s) declaring a View have a #Preview, and all 1 presenting an alert or a dialog draw their words with AlertWords" \
+  gate "$(repository_with view-presents App/Sources/Asks.swift 'struct Asks: View {
+    var body: some View { Text("Hi").alert("Stop?", isPresented: .constant(true)) {} }
+}
+
+#Preview("Asked") {
+    AlertWords(title: "Stop?", message: "What you practiced is kept.")
 }')"
 
 # A sheet, a popover or an inspector presents a View of its own file, which
-# has its own previews; an alert only named in a comment presents nothing.
+# has its own previews; an alert only named in a comment or a string, or
+# a function of the app's named alert, presents nothing here.
 not_presenting_cases=(
   'struct Presents: ViewModifier {
     func body(content: Content) -> some View {
@@ -210,7 +250,17 @@ content.alert("Stop?", isPresented: .constant(true)) {}
 */'
   'enum Opens {
     static func open() { alert("Couldn'"'"'t open.") }
-    private static func alert(_ message: String) { NSAlert().runModal() }
+}'
+  'enum Says {
+    static let words = "Use .alert( or NSAlert( to ask."
+}'
+  'enum Says {
+    static let words = """
+        content.alert("Stop?", isPresented: .constant(true)) {}
+        """
+}'
+  'struct Follows: ViewModifier {
+    func body(content: Content) -> some View { content }  // then .alert( it
 }'
 )
 for index in "${!not_presenting_cases[@]}"; do
