@@ -67,9 +67,10 @@ final class ModesUITests: UITestCase {
         XCTAssertTrue(app.helpTags["Hear F"].appears(within: 5), "the F chord's help tag")
     }
 
-    /// Along the way, a rung's help tag names the row's keys, and Return
-    /// still reaches the flash card while the row has the keys: its
-    /// arrows are the row's, its Return the card's.
+    /// Along the way, a rung's help tag names the row's keys, a rung
+    /// says its place in the row, and Return still reaches the flash card
+    /// while the row has the keys: its arrows are the row's, its Return
+    /// the card's.
     @MainActor
     func testTheRowOfModesStepsBrighterAndDarkerByArrowKey() throws {
         // Arrange: G Mixolydian chosen on the row, which takes the keys
@@ -99,6 +100,9 @@ final class ModesUITests: UITestCase {
         XCTAssertTrue(darker, "→ went one step darker")
         XCTAssertTrue(back, "← came back")
         XCTAssertTrue(ladderRung("G Mixolydian", in: app).isSelected, "↓ and ⌘→ left it")
+        XCTAssertEqual(
+            ladderRung("G Mixolydian", in: app).value as? String, "3 of 7",
+            "VoiceOver hears its place in the row")
         XCTAssertFalse(app.staticTexts["G Dorian on the neck"].exists)
 
         // Act: Return twice, the row still holding the keys
