@@ -88,7 +88,14 @@ final class LessonNoteUITests: UITestCase {
         XCTAssertTrue(
             note.satisfies(within: 5) { ($0.value as? String) == "Chorus at 80 BPM" },
             "the note is back")
-        XCTAssertTrue(app.radioButtons["Too Easy"].isSelected, "the rating is back")
+        // The row's words, as a segment's isSelected stayed false on 27.3
+        // with Too Easy drawn chosen (2026-12-29).
+        let rated = app.descendants(matching: .any).matching(
+            NSPredicate(
+                format: "label == %@ OR value == %@", "Lesson felt too easy.",
+                "Lesson felt too easy.")
+        ).firstMatch
+        XCTAssertTrue(rated.appears(within: 5), "the rating is back")
         XCTAssertTrue(app.buttons["Unmark Lesson Day"].exists, "the day is a lesson day")
     }
 }
