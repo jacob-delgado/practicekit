@@ -51,7 +51,7 @@ extension TheoryLesson {
             id: "modes.song-by-one-chord", chapter: .modes,
             title: "Find a song’s mode by one chord",
             text:
-                "Find home first: the chord the song keeps coming back to, and whether it’s major or minor. Then look for the chord that holds the note that makes the mode. In a major song on \(majorHome), \(chord(.mixolydian, 6, "♭VII, a whole step below home")) means Mixolydian, and \(chord(.lydian, 1, "II, a whole step above, where major has \(major.chords()[1].name)")) means Lydian when it rocks back to \(majorHome); if it moves on to \(fifth), it’s only leading to V. In a minor song on \(minorHome), \(chord(.dorian, 3, "IV, where minor has \(minor.chords()[3].name)")) means Dorian, and \(chord(.phrygian, 1, "♭II, a half step above")) means Phrygian; \(chord(.aeolian, 5, "♭VI")) beside \(minor.notes[3]) minor (iv), with neither of those, is plain minor. A major V in a minor song, \(named(minor.homeMajor.chords()[4])), is only minor’s pull home, not a mode. Many songs mix; “mostly Mixolydian” is a fine answer.",
+                "Find home first: the chord the song keeps coming back to, and whether it’s major or minor. Then look for the chord that holds the note that makes the mode. In a major song on \(majorHome), \(chord(.mixolydian, 6, "♭VII, a whole step below home")) means Mixolydian, and \(chord(.lydian, 1, "II, a whole step above, where major has \(major.chords()[1].name)")) means Lydian when it rocks back to \(majorHome); if it moves on to \(fifth), it’s only leading to V. In a minor song on \(minorHome), \(chord(.dorian, 3, "IV, where minor has \(minor.chords()[3].name)")) means Dorian, and \(chord(.phrygian, 1, "♭II, a half step above")) means Phrygian; \(chord(.aeolian, 5, "♭VI")) beside \(named(minor.chords()[3])) (iv), with neither of those, is plain minor. A major V in a minor song, \(named(minor.homeMajor.chords()[4])), is only minor’s pull home, not a mode. Many songs mix; “mostly Mixolydian” is a fine answer.",
             hear: nil)
     }
 
@@ -76,7 +76,7 @@ extension TheoryLesson {
         return TheoryLesson(
             id: "modes.mixolydian", chapter: .modes, title: "Mixolydian: major with a flat 7th",
             text:
-                "\(bridge) Without major’s leading tone, \(change?.instead ?? ""), a half step under \(home) and pulling up to it, it sounds relaxed and bluesy: rock, blues and folk, as in Lynyrd Skynyrd’s “Sweet Home Alabama”. \(along)",
+                "\(bridge) Without major’s leading tone, \(change?.instead ?? ""), a half step under \(home) and pulling up to it, it sounds relaxed and bluesy: rock, blues and folk, as in Lynyrd Skynyrd’s “Sweet Home Alabama”, often heard as D Mixolydian. \(along)",
             hear: Hear(
                 label: "Hear \(mixolydian.name) over Its Chords", sound: .chords(mixolydian))
         )
@@ -91,7 +91,7 @@ extension TheoryLesson {
         return TheoryLesson(
             id: "modes.dorian", chapter: .modes, title: "Dorian: minor with a raised 6th",
             text:
-                "\(bridge) Its raised 6th keeps it minor but warmer: funk and soul grooves between i and IV (\(chords.joined(separator: " – "))), as in Santana’s “Oye Como Va”. Turn on Backing chords (Space), play \(dorian.name) over them, and land on \(change?.note ?? "") over the \(fourth) chord, where the raised 6th is the chord’s 3rd.",
+                "\(bridge) Its raised 6th keeps it minor but warmer: Latin, funk and soul grooves between i and IV (\(chords.joined(separator: " – "))), as in Santana’s “Oye Como Va”, in A Dorian. Turn on Backing chords (Space), play \(dorian.name) over them, and land on \(change?.note ?? "") over the \(fourth) chord, where the raised 6th is the chord’s 3rd.",
             hear: Hear(
                 label: "Hear \(home) Natural Minor, Then \(dorian.name)",
                 sound: .comparison(dorian))
@@ -106,7 +106,7 @@ extension TheoryLesson {
         return TheoryLesson(
             id: "modes.lydian", chapter: .modes, title: "Lydian: major with a raised 4th",
             text:
-                "\(bridge) Major’s 4th, \(change?.instead ?? ""), rubs a half step above \(lydian.notes[2]), the \(home) chord’s 3rd; raised to \(change?.note ?? ""), it rings over the \(home) chord instead, bright and floating: the brightest of the seven modes, heard in dreamy film themes; Fleetwood Mac’s “Dreams” is often heard as Lydian. \(along)",
+                "\(bridge) Major’s 4th, \(change?.instead ?? ""), rubs a half step above \(lydian.notes[2]), the \(home) chord’s 3rd; raised to \(change?.note ?? ""), it rings over the \(home) chord instead, bright and floating: the brightest of the seven modes, heard in dreamy film themes; Fleetwood Mac’s “Dreams” is often heard as F Lydian. \(along)",
             hear: Hear(
                 label: "Hear \(home) Major, Then \(lydian.name)", sound: .comparison(lydian)))
     }
@@ -121,7 +121,7 @@ extension TheoryLesson {
         return TheoryLesson(
             id: "modes.phrygian", chapter: .modes, title: "Phrygian: minor with a flat 2nd",
             text:
-                "\(bridge) Its lowered 2nd, \(change?.note ?? ""), a half step above \(home), leans down onto home: the darkest mode you’ll drill, tense, heard in metal, as in Metallica’s “Wherever I May Roam”, and in Spanish-flavored guitar, from the \(phrygian.chords()[1].name) chord a half step above home. \(along)",
+                "\(bridge) Its lowered 2nd, \(change?.note ?? ""), a half step above \(home), leans down onto home: the darkest mode you’ll drill, tense, heard in metal, as in Metallica’s “Wherever I May Roam”, in E Phrygian, and in Spanish-flavored guitar, from the \(phrygian.chords()[1].name) chord a half step above home. \(along)",
             hear: Hear(
                 label: "Hear \(home) Natural Minor, Then \(phrygian.name)",
                 sound: .comparison(phrygian)))
@@ -148,7 +148,7 @@ extension TheoryLesson {
         return TheoryLesson(
             id: "modes.family", chapter: .modes, title: "The family on the circle",
             text:
-                "A shortcut for spelling, not for the sound: \(mixolydian.name) has the same notes as \(parent.name), so the modes sharing them sit side by side on the arc. Around the arc the notes stay and home moves: one place clockwise is one mode darker. The sound comes from home: over a drone on \(dorianHome), \(parent.name)’s notes from \(dorianHome) sound like \(dorian.name); without it you hear \(parent.name).\n\nAlong the row of modes home stays and one note moves: each step darker lowers one note, so it shares its notes with the key one step counterclockwise, which has one sharp fewer or one flat more.",
+                "The key a mode shares its notes with is a shortcut for spelling, not for the sound: \(mixolydian.name) has the same notes as \(parent.name), so the modes sharing them sit side by side on the arc. Around the arc the notes stay and home moves: one place clockwise is one mode darker. The sound comes from home: over a drone on \(dorianHome), \(parent.name)’s notes from \(dorianHome) sound like \(dorian.name); without it you hear \(parent.name).\n\nAlong the row of modes home stays and one note moves: each step darker lowers one note, so it shares its notes with the key one step counterclockwise, which has one sharp fewer or one flat more.",
             hear: nil)
     }
 }
