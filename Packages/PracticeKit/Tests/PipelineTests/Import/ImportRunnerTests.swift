@@ -331,7 +331,7 @@ struct ImportRunnerTests {
 
     /// A runner importing into `workspace`'s library, the model ready,
     /// separating with `separator`.
-    private static func runner(
+    static func runner(
         in workspace: Workspace, separator: some StemSeparating = FakeSeparator()
     ) async throws -> ImportRunner {
         let separation = SeparationModel(

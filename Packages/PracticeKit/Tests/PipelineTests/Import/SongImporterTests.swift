@@ -604,12 +604,15 @@ struct SongImporterPlaceTests {
         let result = await again.result
 
         // Assert: the new tracks in, and what wasn't saved named
-        guard case .tracksInWithout(.artwork, let saved) = Self.failure(of: result) else {
+        guard
+            case .tracksInWithout(.artwork(let unsaved, nil), let saved) = Self.failure(of: result)
+        else {
             Issue.record("said \(String(describing: Self.failure(of: result)))")
             return
         }
         let listed = try #require(workspace.listed().first)
         #expect(saved.folder == song)
+        #expect(unsaved == listed.id)
         #expect(saved.stems.folder.lastPathComponent == listed.stems?.folder.lastPathComponent)
         #expect(listed.isPlayable)
     }

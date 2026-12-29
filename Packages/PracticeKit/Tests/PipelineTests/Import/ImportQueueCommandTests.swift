@@ -1,9 +1,11 @@
 import Foundation
 import Pipeline
+import PracticeVocabulary
 import Testing
 
 /// The person's commands on the import queue: Stop, Don't Import and
-/// Remove from List, Import Again and Clear Finished.
+/// Remove from List, Import Again and Clear Finished; Save Artwork Again's
+/// are in ``ArtworkAgainQueueTests``.
 struct ImportQueueCommandTests {
     private let first = URL(fileURLWithPath: "/Music/First.m4a")
     private let second = URL(fileURLWithPath: "/Music/Second.m4a")
@@ -211,7 +213,7 @@ struct ImportQueueCommandTests {
     /// again from its own file, the song it is in the library kept.
     @Test(arguments: [
         ImportQueue.Status.imported(as: "First", found: nil),
-        .partlyImported(as: "First", without: .artwork, found: nil),
+        .partlyImported(as: "First", without: .artwork(of: SongID()), found: nil),
     ])
     func separateAgainPutsASongImportedHereBackInLine(status: ImportQueue.Status) throws {
         // Arrange

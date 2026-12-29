@@ -123,21 +123,29 @@ through the Import screen, in the suites each names; `ImportUITests`
 and `SeparatorUITests` check only the screen's glue.
 
 - **`ImportQueue`: a song's modes** (`ImportQueueTests`,
-  `ImportQueueCommandTests`, `ImportFailureTests`). `Status` (waiting,
-  importing, stopping, imported, partly imported, already in the
+  `ImportQueueCommandTests`, `ImportFailureTests`,
+  `ArtworkAgainQueueTests`). `Status` (waiting, importing, stopping,
+  imported, partly imported, saving its artwork, already in the
   library, stopped, failed) moves only by the queue's transitions, and
   what a mode needs travels in it: the progress while it imports, what
   was found once it is in. A song whose new tracks are in, but not all
   that goes with them, is partly imported, never stopped: the library
-  isn't as it was. Its row offers Separate Again only where that saves
-  what is missing (`Unsaved.canTryAgain`): a song's artwork, not a new
-  song's ready mark, which the journal's next look at the library
-  writes. The person's commands (Stop, Don't Import, Remove from List,
-  Import Again) throw `Refusal` where they don't apply, as a row's
-  button is pressed while its song moves on. What the import's work
-  reports concerns only the song importing. Stop applies until saving
-  begins, which is never stopped partway, and a song Stop was pressed
-  for settles stopped, whatever it throws before its tracks are in.
+  isn't as it was. Its row offers Save Artwork Again only where that
+  saves what is missing (`Unsaved.canTryAgain`): a song's artwork,
+  from a file that still has it, not a new song's ready mark, which the
+  journal's next look at the library writes. Save Artwork Again
+  (`saveArtworkAgain`, the runner's and the importer's) writes only the
+  cover, from the row's file, into the song `Unsaved.artwork` names, in
+  the song's turn (`SongSaves`), never separating it again and never
+  making its folder again (`ArtworkAgainTests`); not saved, the song is
+  partly imported once more, saying why (`ArtworkFailure`). The
+  person's commands (Stop, Don't Import, Remove from List, Import
+  Again, Save Artwork Again) throw `Refusal` where they don't apply,
+  as a row's button is pressed while its song moves on. What the
+  import's work reports concerns only the song importing. Stop applies
+  until saving begins, which is never stopped partway, and a song Stop
+  was pressed for settles stopped, whatever it throws before its
+  tracks are in.
   `Item.again` names the row's command: Import Again, or Separate Again
   for a song the library has. A song imported here is made again only
   from the note on its tracks that can't be read (`separateAgain`, from

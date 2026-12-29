@@ -417,3 +417,43 @@ private struct NoSongs: ImportedSongs {
     func abandon(_ song: SongID) {}
     func updateFound(_ found: FoundSong) throws { throw ImportsNothing() }
 }
+
+/// Save Artwork Again, from a song's row.
+extension ImportRunner {
+    /// What Save Artwork Again came to.
+    public enum ArtworkAnswer: Equatable, Sendable {
+        /// The artwork of `song`, by its title in the library, is saved:
+        /// the song is in whole.
+        case saved(song: String)
+        /// The artwork of `song` still isn't saved, as `unsaved` says.
+        case unsaved(song: String, SongImporter.Unsaved)
+
+        /// What VoiceOver says as it ends, the song named first.
+        public var announcement: String {
+            switch self {
+            case .saved(let song): "\(song): its artwork is saved."
+            case .unsaved(let song, let unsaved): "\(song): \(unsaved.explanation)"
+            }
+        }
+    }
+
+    /// Saves the artwork of the song `id`, whose new tracks are in without
+    /// it, from its file, in a moment, without separating it again
+    /// (``ImportQueue/saveArtworkAgain(_:)``), and returns how it went.
+    /// Refused where its row doesn't offer it.
+    public func saveArtworkAgain(
+        _ id: ImportQueue.Item.ID
+    ) async throws(ImportQueue.Refusal) -> ArtworkAnswer {
+        guard let item = queue.items.first(where: { $0.id == id }) else { throw .noSuchSong }
+        let song = try queue.saveArtworkAgain(id)
+        let title = item.songInLibrary ?? item.file.deletingPathExtension().lastPathComponent
+        do {
+            try await importer.saveArtworkAgain(from: item.file, toSong: song)
+            queue.noteArtworkSaved(id)
+            return .saved(song: title)
+        } catch {
+            queue.noteArtworkUnsaved(id, because: error)
+            return .unsaved(song: title, .artwork(of: song, tried: error))
+        }
+    }
+}

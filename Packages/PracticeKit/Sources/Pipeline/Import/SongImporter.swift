@@ -102,23 +102,25 @@ public struct SongImporter: Sendable {
         /// listed until a look at the library finds its folder, once the
         /// journal can write.
         case details
-        /// The artwork of a song separated again.
-        case artwork
+        /// The artwork of the song `song`, separated again, which Save
+        /// Artwork Again saves from the file; once that was tried, why it
+        /// still isn't saved (`tried`).
+        case artwork(of: SongID, tried: ArtworkFailure? = nil)
 
-        /// Whether the row's command (``ImportQueue/Item/again``) saves
-        /// it: Separate Again writes the artwork, but a song unlisted
+        /// Whether the row's command saves it: Save Artwork Again writes
+        /// the artwork, unless the file has none now, but a song unlisted
         /// needs only the journal, which says what to do itself.
         public var canTryAgain: Bool {
             switch self {
             case .details: false
-            case .artwork: true
+            case .artwork(_, let tried): tried?.canTryAgain ?? true
             }
         }
 
         /// The sentence the import screen shows: the tracks are in, what
         /// wasn't saved, and what saves it: the journal, for a new song,
-        /// or the row's command (`again`), and what that costs.
-        public func explanation(naming again: ImportQueue.Again) -> String {
+        /// or Save Artwork Again, and, once that was tried, why it didn't.
+        public var explanation: String {
             switch self {
             case .details:
                 // The journal couldn't save, which closes it: every
@@ -127,9 +129,10 @@ public struct SongImporter: Sendable {
                 "The song's tracks are in, but it couldn't be added to your songs while your "
                     + "practice history can't be saved. Once Try Again opens your practice "
                     + "history, the song is added."
-            case .artwork:
-                "The new tracks are in, but its artwork wasn't saved. \(again.name) saves it, and "
-                    + "takes a few minutes."
+            case .artwork(_, let tried?): tried.explanation
+            case .artwork(_, nil):
+                "The new tracks are in, but its artwork wasn't saved. Save Artwork Again saves it "
+                    + "from this file in a moment."
             }
         }
     }
@@ -138,7 +141,7 @@ public struct SongImporter: Sendable {
         "m4a", "mp3", "wav", "flac", "aiff", "aif", "aac", "caf",
     ]
 
-    private let library: LibraryLocation
+    let library: LibraryLocation
     private let songs: any ImportedSongs
     private let separator: any StemSeparating
     private let launch: ImportLaunch
@@ -431,7 +434,7 @@ public struct SongImporter: Sendable {
         do {
             try CoverArt.save(artwork, in: song)
         } catch {
-            throw Failure.tracksInWithout(.artwork, song: saved)
+            throw Failure.tracksInWithout(.artwork(of: found.id), song: saved)
         }
         return saved
     }

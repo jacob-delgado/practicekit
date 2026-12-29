@@ -253,7 +253,10 @@ final class QuitSaves {
                 case .importing: importing.append(name)
                 case .waiting:
                     if separatorComes { importing.append(name) } else { waiting.append(name) }
-                case .stopping, .imported, .partlyImported, .alreadyInLibrary, .stopped, .failed:
+                // Its artwork's one write, in a moment: Quit meanwhile
+                // leaves the song in, with its artwork or without.
+                case .stopping, .imported, .partlyImported, .savingArtwork, .alreadyInLibrary,
+                    .stopped, .failed:
                     break
                 }
             }
