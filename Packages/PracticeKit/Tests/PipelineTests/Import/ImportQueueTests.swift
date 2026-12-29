@@ -260,19 +260,18 @@ struct ImportQueueTests {
         if stopping { try queue.askToStop(song.id) }
 
         // Act: its new tracks in, its artwork not saved
-        queue.notePartlyImported(song.id, as: "First", without: .artwork(of: songID))
+        queue.notePartlyImported(
+            song.id, as: "First", without: .artwork(of: songID, because: .unwritable))
 
         // Assert: in the library, never "as it was", with its command to
         // save the artwork alone, in a moment, never separating it again
         let item = try #require(queue.items.first)
         #expect(
-            item.status == .partlyImported(as: "First", without: .artwork(of: songID), found: nil))
+            item.status
+                == .partlyImported(
+                    as: "First", without: .artwork(of: songID, because: .unwritable), found: nil))
         #expect(item.status.canSaveArtworkAgain)
         #expect(!item.status.canImportAgain)
-        #expect(
-            SongImporter.Unsaved.artwork(of: songID).explanation
-                == "The new tracks are in, but its artwork wasn't saved. "
-                + "Save Artwork Again saves it from this file in a moment.")
     }
 
     /// A new song had no tracks before, never "new" ones, and only its
@@ -297,9 +296,8 @@ struct ImportQueueTests {
     /// saves: without it, the song is finished with, nothing on its row
     /// to try. Separating it again would only make the same tracks.
     @Test(arguments: [
-        (SongImporter.Unsaved.details, false), (.artwork(of: SongID()), true),
-        (.artwork(of: SongID(), tried: .diskFull), true),
-        (.artwork(of: SongID(), tried: .noArtwork), false),
+        (SongImporter.Unsaved.details, false), (.artwork(of: SongID(), because: .unwritable), true),
+        (.artwork(of: SongID(), because: .noArtwork), false),
     ])
     func aPartlyImportedSongOffersSaveArtworkAgainOnlyWhereItSavesWhatIsMissing(
         unsaved: SongImporter.Unsaved, offered: Bool

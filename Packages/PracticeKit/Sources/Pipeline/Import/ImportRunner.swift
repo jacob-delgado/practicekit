@@ -455,7 +455,7 @@ extension ImportRunner {
                 return .saved(song: title)
             } catch {
                 queue.noteArtworkUnsaved(id, because: error)
-                return .unsaved(song: title, .artwork(of: song, tried: error))
+                return .unsaved(song: title, .artwork(of: song, because: error))
             }
         }
     }

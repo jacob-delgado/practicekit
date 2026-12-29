@@ -102,10 +102,9 @@ public struct SongImporter: Sendable {
         /// listed until a look at the library finds its folder, once the
         /// journal can write.
         case details
-        /// The artwork of the song `song`, separated again, which Save
-        /// Artwork Again saves from the file; once that was tried, why it
-        /// still isn't saved (`tried`).
-        case artwork(of: SongID, tried: ArtworkFailure? = nil)
+        /// The artwork of the song `of`, separated again, not saved
+        /// `because`, which Save Artwork Again saves from the file.
+        case artwork(of: SongID, because: ArtworkFailure)
 
         /// Whether the row's command saves it: Save Artwork Again writes
         /// the artwork, unless the file has none now, but a song unlisted
@@ -113,13 +112,13 @@ public struct SongImporter: Sendable {
         public var canTryAgain: Bool {
             switch self {
             case .details: false
-            case .artwork(_, let tried): tried?.canTryAgain ?? true
+            case .artwork(_, let failure): failure.canTryAgain
             }
         }
 
         /// The sentence the import screen shows: the tracks are in, what
-        /// wasn't saved, and what saves it: the journal, for a new song,
-        /// or Save Artwork Again, and, once that was tried, why it didn't.
+        /// wasn't saved and why, and what saves it: the journal, for a new
+        /// song, or Save Artwork Again.
         public var explanation: String {
             switch self {
             case .details:
@@ -129,10 +128,7 @@ public struct SongImporter: Sendable {
                 "The song's tracks are in, but it couldn't be added to your songs while your "
                     + "practice history can't be saved. Once Try Again opens your practice "
                     + "history, the song is added."
-            case .artwork(_, let tried?): tried.explanation
-            case .artwork(_, nil):
-                "The new tracks are in, but its artwork wasn't saved. Save Artwork Again saves it "
-                    + "from this file in a moment."
+            case .artwork(_, let failure): failure.explanation
             }
         }
     }
@@ -434,7 +430,9 @@ public struct SongImporter: Sendable {
         do {
             try CoverArt.save(artwork, in: song)
         } catch {
-            throw Failure.tracksInWithout(.artwork(of: found.id), song: saved)
+            throw Failure.tracksInWithout(
+                .artwork(of: found.id, because: ArtworkFailure(writing: error, in: song)),
+                song: saved)
         }
         return saved
     }

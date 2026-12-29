@@ -358,7 +358,7 @@ public struct ImportQueue: Equatable, Sendable {
             case .savingArtwork(let title, let song, let found) = items[index].status
         else { return }
         items[index].status = .partlyImported(
-            as: title, without: .artwork(of: song, tried: failure), found: found)
+            as: title, without: .artwork(of: song, because: failure), found: found)
     }
 
     /// Takes every song finished with (``Status/isFinished``) out of the
