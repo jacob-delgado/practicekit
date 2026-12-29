@@ -213,8 +213,9 @@ struct LimiterTests {
     }
 
     /// The gain comes down over the same 5 ms before a loud moment, and
-    /// recovers at the same pace after it, however far over it is: it
-    /// eases off over 5 ms, then the cut, in decibels, falls by the same
+    /// recovers at the same pace after it, however far over it is: from
+    /// the last peak the cut, in decibels, decays a little slower for
+    /// 5 ms while the look-ahead lets go of it, then falls by the same
     /// share every moment, to 1/e of itself in 100 ms.
     @Test(arguments: [1.0, 6.0])
     func theGainTakesTheSameTimeAtAnyDepth(decibelsOver: Double) throws {
@@ -225,14 +226,15 @@ struct LimiterTests {
         // Act
         let limited = Limiter.limit(audio, ceiling: Self.ceiling)
 
-        // Assert: down over the 5 ms before the first frame over; eased
-        // off 5 ms after the last, then a time constant of 100 ms
+        // Assert: down over the 5 ms before the first frame over; from
+        // 5 ms after the last, once the look-ahead has let go of it, a
+        // time constant of 100 ms
         let cut = Self.cut(in: limited)
         let firstLowered = try #require(cut.firstIndex { $0 > 0 })
         #expect(over.lowerBound - firstLowered == Self.attackFrames - 1)
-        let eased = over.upperBound + Self.attackFrames
+        let letGo = over.upperBound + Self.attackFrames
         let timeConstant = Int(Self.rate * 0.1)
-        #expect(abs(cut[eased + timeConstant] / cut[eased] - exp(-1)) < 0.001)
+        #expect(abs(cut[letGo + timeConstant] / cut[letGo] - exp(-1)) < 0.001)
     }
 
     /// The gain comes down in a straight line in decibels across the

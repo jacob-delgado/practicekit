@@ -10,12 +10,14 @@ import Foundation
 ///
 /// Before a peak, the gain comes down over 5 ms, in a straight line in
 /// decibels, to the deepest cut any peak in the next 5 ms needs, so it is
-/// down by the time the peak arrives, at any depth. After the last peak,
-/// the cut eases off over 5 ms, then decays in decibels with a time
-/// constant of 100 ms: by half in 69 ms, and to within a tenth of a
-/// decibel in under half a second from a cut as deep as 12 dB. Within a
-/// bass note's cycle, 32 ms at most (a five-string bass's low B), the
-/// gain hardly moves, so the note is turned down, not reshaped.
+/// down by the time the peak arrives, at any depth. From the last peak,
+/// the cut decays in decibels with a time constant of 100 ms, held a
+/// little above a pure decay, 2.5% of the cut at most, for the first
+/// 5 ms while the look-ahead lets go of the peak: by half in 72 ms, and
+/// to within a tenth of a decibel in under half a second from a cut as
+/// deep as 12 dB. Within a bass note's cycle, 32.4 ms at most (a
+/// five-string bass's low B), the gain hardly moves, so the note is
+/// turned down, not reshaped.
 public enum Limiter {
     /// How long the gain takes to come down before a peak, and how far
     /// ahead it looks for the deepest cut it needs.
