@@ -128,6 +128,13 @@ jobs:
             || 'origin/main' }}
       - run: just test-cover
       - run: just test-disk-images
+      # The app's Debug build, which the unit tests' build leaves out:
+      # code in 96 `#if DEBUG` blocks of App/Sources compiles only there,
+      # so a warning in it would otherwise fail the UI parts, nightly. It
+      # reuses the packages' modules the tests built: 25 s on a 10-core
+      # Mac after them (2026-12-29). It stays while it adds no more than
+      # 2 minutes here.
+      - run: just build
       - run: just test-testshape
       - run: just test-scripts
       - run: just build-release
