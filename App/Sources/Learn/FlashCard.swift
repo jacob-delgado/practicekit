@@ -52,6 +52,7 @@ struct FlashCard: View {
             question(card)
             Button("Show Answer") { model.showAnswer() }
                 .keyboardShortcut(keys.takesReturn ? .defaultAction : nil)
+                .keyHint(keys.returnKey, naming: "Show Answer")
         case .answer(let card):
             question(card)
             Text(card.answer).font(.title2.weight(.bold))
@@ -59,12 +60,15 @@ struct FlashCard: View {
             if let counting = card.counting {
                 Text(counting).fixedSize(horizontal: false, vertical: true)
             }
-            HStack {
+            HStack(spacing: 12) {
                 Button("Not Yet") { model.answer(knewIt: false) }
                     .keyboardShortcut(
-                        keys.takesDelete ? KeyboardShortcut(.delete, modifiers: []) : nil)
+                        keys.takesDelete ? KeyboardShortcut(.delete, modifiers: []) : nil
+                    )
+                    .keyHint(keys.deleteKey, naming: "Not Yet")
                 Button("I Knew It") { model.answer(knewIt: true) }
                     .keyboardShortcut(keys.takesReturn ? .defaultAction : nil)
+                    .keyHint(keys.returnKey, naming: "I Knew It")
             }
         case .empty where model.deck == .due:
             // A way on, not only a sentence: to the cards that wait first.
@@ -75,6 +79,7 @@ struct FlashCard: View {
             VStack(alignment: .leading) {
                 Button(model.dueWayOnTitle) { model.takeDueWayOn() }
                     .keyboardShortcut(keys.takesReturn ? .defaultAction : nil)
+                    .keyHint(keys.returnKey, naming: model.dueWayOnTitle)
                 if model.anotherPageTitle != nil {
                     Button(model.newCardsTitle) { model.deck = model.newCardsDeck }
                 }
@@ -89,12 +94,14 @@ struct FlashCard: View {
                 .accessibilityFocused($focus, equals: .prompt)
             Button("Go Again") { model.dealAgain() }
                 .keyboardShortcut(keys.takesReturn ? .defaultAction : nil)
+                .keyHint(keys.returnKey, naming: "Go Again")
         case .unread:
             // Not an empty deck, which would say nothing is due.
             TintedIconLabel.problem(
                 "Your flash cards couldn't be read, so none can be asked until they are.")
             Button("Try Again") { model.readCardsAgain() }
                 .keyboardShortcut(keys.takesReturn ? .defaultAction : nil)
+                .keyHint(keys.returnKey, naming: "Try Again")
         }
     }
 
@@ -114,7 +121,9 @@ struct FlashCard: View {
         Text(card.prompt).font(.title3.weight(.semibold))
             .fixedSize(horizontal: false, vertical: true)
             .accessibilityFocused($focus, equals: .prompt)
+        // P is the Cards menu's, which always plays the card's sound.
         Button("Play the Sound", systemImage: "speaker.wave.2") { model.playCard() }
+            .keyHint("P", naming: "Play the Sound")
     }
 
     /// The deck's end: "That's all 12 Intervals cards, each asked once.
@@ -164,6 +173,30 @@ struct FlashCard: View {
             ForEach(CardDeck.allCases) { Text(model.title(of: $0)).tag($0) }
         }
         .labelsHidden()
+    }
+}
+
+extension CardKeys {
+    /// The key named beside a button Return presses, while the card takes
+    /// it.
+    fileprivate var returnKey: String? { takesReturn ? "Return" : nil }
+    /// The key named beside Not Yet, while the card takes Delete.
+    fileprivate var deleteKey: String? { takesDelete ? "Delete" : nil }
+}
+
+extension View {
+    /// The button with `key`, the key that presses it, named beside it and
+    /// in its help tag, "I Knew It (Return)", so a person learns the key
+    /// without opening the Cards menu; the button alone while the card
+    /// gives the key up. The name beside it is hidden from VoiceOver,
+    /// which says the help tag.
+    fileprivate func keyHint(_ key: String?, naming title: String) -> some View {
+        HStack(spacing: 6) {
+            help(key.map { "\(title) (\($0))" } ?? "")
+            if let key {
+                Text(key).font(.caption).accessibilityHidden(true)
+            }
+        }
     }
 }
 

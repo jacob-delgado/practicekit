@@ -2,6 +2,8 @@ import XCTest
 
 /// The Learn page's flash card: its decks and its keys.
 final class FlashCardUITests: UITestCase {
+    /// Along the way, each button's help tag names the key that presses
+    /// it.
     @MainActor
     func testAFlashCardIsAnsweredFromTheKeyboard() throws {
         // Arrange
@@ -31,6 +33,14 @@ final class FlashCardUITests: UITestCase {
             neck("Fretboard: the natural notes, frets 0 to 12, their names hidden").exists,
             "lesson 1's neck answers no card")
 
+        // Act: the pointer over Show Answer
+        app.buttons["Show Answer"].hover()
+
+        // Assert: its help tag names its key, as the card does beside it
+        XCTAssertTrue(
+            app.helpTags["Show Answer (Return)"].appears(within: 5),
+            "Show Answer's help tag names Return")
+
         // Act: Return shows the answer
         app.typeKey(.return, modifierFlags: [])
 
@@ -55,6 +65,13 @@ final class FlashCardUITests: UITestCase {
             neck("Fretboard: the place the card asks about").disappears(within: 5))
         XCTAssertTrue(answered.appears(within: 5))
         XCTAssertTrue(neck("Fretboard: the natural notes, frets 0 to 12; E to F").exists)
+
+        // Act: the pointer over Not Yet
+        app.buttons["Not Yet"].hover()
+
+        // Assert: its help tag names its key
+        XCTAssertTrue(
+            app.helpTags["Not Yet (Delete)"].appears(within: 5), "Not Yet's help tag names Delete")
 
         // Act: Return means I knew it
         app.typeKey(.return, modifierFlags: [])
