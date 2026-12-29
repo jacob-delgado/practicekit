@@ -10,9 +10,21 @@ import Stretch
 /// mix's, each a mix of its own.
 public enum MixRenderer {
     /// The true-peak ceiling: -1 dBTP as ITU-R BS.1770 measures it, the
-    /// ceiling Apple, Spotify and EBU R 128 recommend for audio that will
-    /// be AAC or MP3, as an encoder's own peaks rise past the mix's.
+    /// ceiling Apple and EBU R 128 recommend for audio that will be AAC or
+    /// MP3, as an encoder's own peaks rise past the mix's, and Spotify
+    /// for a master no louder than -14 LUFS (``loudCeiling`` is for one
+    /// louder).
     public static let ceiling = TruePeak(-1)
+    /// The ceiling for a mix louder than ``loudMix``: -2 dBTP, as Spotify
+    /// asks of a master louder than -14 LUFS, because lossy encoding
+    /// overshoots more on dense, loud audio. Every format takes it, as a
+    /// lossless mix is often made AAC later, by syncing it to an iPhone.
+    static let loudCeiling = TruePeak(-2)
+    /// The loudness, as a mix reaches the limiter, past which it is
+    /// limited to ``loudCeiling``: Spotify's measure of a master dense
+    /// and loud enough to overshoot. Only a mix not matched to a
+    /// loudness reaches it.
+    static let loudMix = Loudness(-14)
     /// The largest loudness change applied, down and up, so a near-silent
     /// mix is not blown up into noise.
     static let loudnessRange = -20.0...15.0
@@ -36,16 +48,26 @@ public enum MixRenderer {
         if variant.speed != 1 || pitch != 0 {
             mix = TimeStretcher.render(mix, speed: variant.speed, transpose: Semitones(pitch))
         }
-        if let loudness, let measured = Loudness.integrated(of: mix) {
+        var level = Loudness.integrated(of: mix)
+        if let loudness, let measured = level {
             let change = (loudness.value - measured.value).clamped(to: loudnessRange)
             let factor = Float(pow(10, change / 20))
             mix = AudioSamples(
                 channels: mix.channels.map { vDSP.multiply(factor, $0) }, sampleRate: mix.sampleRate
             )
+            level = Loudness(measured.value + change)
         }
+        let ceiling = ceiling(forMixAt: level)
         return variant.recipe.isSplit
             ? Limiter.limitEachChannel(mix, ceiling: ceiling)
             : Limiter.limit(mix, ceiling: ceiling)
+    }
+
+    /// The ceiling for a mix that reaches the limiter at `loudness`, or
+    /// too short or quiet to measure.
+    private static func ceiling(forMixAt loudness: Loudness?) -> TruePeak {
+        guard let loudness, loudness.value > loudMix.value else { return ceiling }
+        return loudCeiling
     }
 
     /// The key change that retunes a recording `offset` from A = 440 Hz

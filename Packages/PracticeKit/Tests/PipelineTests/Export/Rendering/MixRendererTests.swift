@@ -35,6 +35,26 @@ struct MixRendererTests {
 
     private static func peak(_ samples: [Float]) -> Float { samples.map(abs).max() ?? 0 }
 
+    /// Drums: a quiet low tone, and a 2 ms hit `hit` loud every half
+    /// second from half a second in, for 3 s. The hits stand far over the
+    /// drums' loudness, as a lightly compressed kit's do.
+    private static func drums(hit: Float) -> AudioSamples {
+        let halfSecond = Int(rate / 2)
+        let wave = tone(110, amplitude: 0.1, seconds: 3).enumerated().map { index, sample in
+            let sinceHit = index % halfSecond
+            guard index >= halfSecond, sinceHit < Int(rate / 500) else { return sample }
+            return sample + hit * Float(sin(2 * .pi * 1_000 * Double(sinceHit) / rate))
+        }
+        return AudioSamples(channels: [wave, wave], sampleRate: rate)
+    }
+
+    /// `audio` `decibels` louder.
+    private static func gained(_ audio: AudioSamples, by decibels: Double) -> AudioSamples {
+        let factor = Float(pow(10, decibels / 20))
+        return AudioSamples(
+            channels: audio.channels.map { $0.map { $0 * factor } }, sampleRate: audio.sampleRate)
+    }
+
     @Test func aMixIsMatchedToTheTargetLoudness() throws {
         // Act
         let mix = try MixRenderer.render(
@@ -46,20 +66,30 @@ struct MixRendererTests {
         #expect(abs(measured.value + 16) < 0.5)
     }
 
-    /// Stems loud enough together to pass full scale make a mix limited
-    /// to -1 dBTP as ITU-R BS.1770 measures it, the ceiling Apple, Spotify
-    /// and EBU R 128 recommend.
-    @Test func aMixsTruePeakStaysUnderMinusOneDBTP() throws {
+    /// A mix reaching the limiter louder than -14 LUFS, as a loud
+    /// master's does with loudness matching off, is limited to -2 dBTP,
+    /// as Spotify asks of a master that loud: an encoder overshoots more
+    /// on dense, loud audio. Any other, to -1 dBTP as ITU-R BS.1770
+    /// measures it.
+    @Test(arguments: [(-13.5, -2.0), (-14.5, -1.0)])
+    func aMixLouderThanMinusFourteenLUFSIsLimitedToMinusTwoDBTP(
+        loudness: Double, ceiling: Double
+    ) throws {
+        // Arrange: drums at `loudness`, their hits far over either ceiling
+        var stems = Self.stems()
+        let drums = Self.drums(hit: 1)
+        let measured = try #require(Loudness.integrated(of: drums))
+        stems[.drums] = Self.gained(drums, by: loudness - measured.value)
+
         // Act
         let mix = try MixRenderer.render(
-            Self.stems(amplitude: 0.5), storedGain: Decibels(0),
-            variant: try Self.variant("drums+bass+vocals (no guitar)"), tuningOffset: nil,
-            loudness: nil)
+            stems, storedGain: Decibels(0), variant: try Self.variant("drums only"),
+            tuningOffset: nil, loudness: nil)
 
-        // Assert: at the ceiling, not under it
+        // Assert: at its ceiling, not under it
         let peak = try #require(TruePeak(of: mix))
-        #expect(peak <= TruePeak(-1))
-        #expect(peak.value > -1.1)
+        #expect(peak <= TruePeak(ceiling))
+        #expect(peak.value > ceiling - 0.1)
     }
 
     @Test func theSplitMixPutsTheGuitarLeftAndTheBandRight() throws {

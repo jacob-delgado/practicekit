@@ -3628,8 +3628,15 @@ suggestion the user takes is recorded.
   equal loudness (−16 LUFS), and *Replace mixes already made* (never
   "Make mixes again that already exist", which hides that it writes over
   them). Every mix's true peak, between samples too, is limited to
-  −1 dBTP as ITU-R BS.1770 measures it, the ceiling Apple, Spotify
-  and EBU R 128 recommend for audio that will be AAC or MP3. The gain
+  −1 dBTP as ITU-R BS.1770 measures it, the ceiling Apple and EBU
+  R 128 recommend for audio that will be AAC or MP3, and Spotify for a
+  master no louder than −14 LUFS. A mix louder than that as it reaches
+  the limiter, which only a mix not made equally loud can be, is
+  limited to −2 dBTP, as Spotify asks of a master that loud, because
+  lossy encoding overshoots more on dense, loud audio: −14 LUFS stands
+  for that density. The same in every format, as a lossless mix is
+  often made AAC later, by syncing it to an iPhone, and a mix should be
+  the same audio whichever format was chosen. The gain
   comes down over 5 ms before a peak and recovers with a 100 ms time
   constant, at any depth, so a bass note is turned down, not
   reshaped. Both sides of a mix take one gain, so its stereo image
