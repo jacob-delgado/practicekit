@@ -108,10 +108,12 @@ final class SongArtwork {
     }
 
     /// The files the panel offers: every picture ImageIO reads, and song
-    /// files, as Import Songs… takes them.
+    /// files, as Import Songs… takes them. Only pictures: a kind ImageIO
+    /// reads that isn't one would be offered, then refused.
     static let types: [UTType] = {
         let pictures = (CGImageSourceCopyTypeIdentifiers() as? [String] ?? [])
             .compactMap { UTType($0) }
+            .filter { $0.conforms(to: .image) }
         return pictures + [.audio, .movie]
     }()
 
@@ -125,6 +127,8 @@ final class SongArtwork {
         mode = .saving(song)
         Task {
             let cover: Data
+            let isReachable = file.startAccessingSecurityScopedResource()
+            defer { if isReachable { file.stopAccessingSecurityScopedResource() } }
             do throws(ChosenArtwork.Unusable) {
                 cover = try await ChosenArtwork.cover(from: file)
             } catch .noArtwork {
@@ -152,7 +156,7 @@ final class SongArtwork {
     /// The alert's `answer` to `said`.
     func answer(_ answer: Said.Answer, to said: Said) {
         switch answer {
-        case .chooseAnother:
+        case .chooseAnother, .chooseAFile:
             // On the next turn, once the alert has closed, for the panel
             // to open in its place.
             Task { ask(for: said.song) }
@@ -255,6 +259,7 @@ extension SongArtwork.Said {
     /// An answer the alert offers.
     enum Answer: String {
         case chooseAnother = "Choose Another File…"
+        case chooseAFile = "Choose a File…"
         case tryAgain = "Try Again"
         case cancel = "Cancel"
         case okay = "OK"
@@ -263,7 +268,7 @@ extension SongArtwork.Said {
         var role: ButtonRole? {
             switch self {
             case .cancel, .okay: .cancel
-            case .chooseAnother, .tryAgain: nil
+            case .chooseAnother, .chooseAFile, .tryAgain: nil
             }
         }
     }
@@ -297,6 +302,7 @@ extension SongArtwork.Said {
     /// can.
     var answers: [Answer] {
         switch self {
+        case .unusable(_, _, .unreadable): [.chooseAFile, .cancel]
         case .noArtwork, .unusable: [.chooseAnother, .cancel]
         case .unsaved(let why, _, _): why.canTryAgain ? [.tryAgain, .cancel] : [.okay]
         }
