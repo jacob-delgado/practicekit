@@ -253,24 +253,39 @@ struct ReviewView: View {
 /// chooses.
 extension ReviewView {
     private func send(_ report: PracticeReport) {
-        let panel = NSSavePanel()
-        panel.nameFieldStringValue = PracticeReport.replyFileName(to: report.personName)
-        guard panel.runModal() == .OK, let url = panel.url else { return }
+        guard let url = place(forReplyTo: report) else { return }
         do {
             try model.send(by: reviewer, to: url)
         } catch {
             let alert = NSAlert()
             alert.messageText = Self.replyNotSavedTitle
             alert.informativeText = Self.replyNotSaved
-            alert.runModal()
+            alert.addButton(withTitle: Self.chooseAnotherPlace)
+            alert.addButton(withTitle: "Cancel")
+            if alert.runModal() == .alertFirstButtonReturn { send(report) }
         }
     }
 
+    /// Where the reply to `report` goes, chosen in a save panel: nil if
+    /// the panel is cancelled. Under a UI test that asks, the first is
+    /// a place it can't be saved.
+    private func place(forReplyTo report: PracticeReport) -> URL? {
+        #if DEBUG
+            if let unsaveable = UITestReview.unsaveableReplyPlace() { return unsaveable }
+        #endif
+        let panel = NSSavePanel()
+        panel.nameFieldStringValue = PracticeReport.replyFileName(to: report.personName)
+        guard panel.runModal() == .OK else { return nil }
+        return panel.url
+    }
+
     /// The title of the alert a reply that couldn't be saved shows.
-    static let replyNotSavedTitle = "Couldn't Save the Reply"
-    /// What that alert says.
+    static let replyNotSavedTitle = "Couldn’t Save the Reply"
+    /// What that alert says, and what to do.
     static let replyNotSaved =
-        "The reply couldn't be saved there. Choose another place and try again."
+        "The reply couldn’t be saved in that place. Choose another place to save it."
+    /// That alert's default button, which asks where again.
+    static let chooseAnotherPlace = "Choose Another Place…"
 }
 
 /// The takes that came with the report: played, and commented on by moment.
@@ -457,7 +472,7 @@ private struct UnreadableReport: View {
     #Preview("A reply that couldn't be saved") {
         AlertWords(
             title: ReviewView.replyNotSavedTitle, message: ReviewView.replyNotSaved,
-            buttons: ["OK"])
+            buttons: [ReviewView.chooseAnotherPlace, "Cancel"])
     }
 #endif
 
