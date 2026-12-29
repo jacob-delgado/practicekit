@@ -16,13 +16,13 @@ struct PresentsExport: ViewModifier {
     /// Opens the panel to choose songs to import.
     let chooseFiles: () -> Void
     @State private var choosesFilesOnceClosed = false
-    /// How tall the window lets the sheet grow: a sheet shows centered in
+    /// How tall the window lets the sheet be: a sheet shows centered in
     /// the window, so as tall as keeps its top under the toolbar, a
     /// little apart.
     @State private var room: CGFloat?
 
-    /// The space a sheet grown as tall as it may leaves between it and
-    /// the toolbar, and the window's bottom.
+    /// The space a sheet as tall as it may be leaves between it and the
+    /// toolbar, and the window's bottom.
     private static let marginAroundTheSheet: CGFloat = 2
 
     func body(content: Content) -> some View {

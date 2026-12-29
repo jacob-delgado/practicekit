@@ -1,8 +1,9 @@
 import XCTest
 
-/// The export sheet's size: it grows to show what it says whole, as far
-/// as the window lets it, and never shrinks while it shows, so nothing
-/// moves under the pointer as a choice changes what is said.
+/// The export sheet's size: as tall as the window lets it, from its
+/// least height to its greatest, whatever is chosen, so nothing in it
+/// moves under the pointer as a choice changes what is said, and what it
+/// has no room for scrolls into sight.
 final class ExportSheetSizeUITests: UITestCase {
     /// The tuning notice for Song Flat among all songs.
     private static let inStandardTuning =
@@ -13,43 +14,49 @@ final class ExportSheetSizeUITests: UITestCase {
         "Song Detuned was recorded 22 cents flat. Its mixes are put in tune with "
         + "A\u{00A0}=\u{00A0}440\u{00A0}Hz, to match a guitar tuned with a tuner."
 
-    /// Two songs' notices under the count show whole, never cut off
-    /// unseen at the sheet's bottom: the sheet grows to show them, its
-    /// buttons still in the window, and keeps that height as they go.
+    /// Two songs' notices under the count, said as all songs are chosen,
+    /// each scroll whole into sight, and the sheet and its choices stay
+    /// where they were, as the notices come and as they go; the
+    /// accessibility audit passes with them shown.
     @MainActor
-    func testTheSheetGrowsToShowEveryNoticeWhole() throws {
+    func testEveryNoticeShowsWholeAndNothingInTheSheetMoves() throws {
         // Arrange: a song in another tuning and one recorded off A = 440 Hz
         let app = FixtureLibrary(songs: ["Song A", "Song Flat", "Song Detuned"]).launch()
         let sheet = Self.openExportSheet(in: app)
+        let allSongs = sheet.radioButtons["All songs"]
+        let sheetAt = sheet.frame
+        let choiceAt = allSongs.frame
 
         // Act: all songs
-        sheet.radioButtons["All songs"].click()
+        allSongs.click()
 
-        // Assert: both notices whole in sight, the sheet in the window
+        // Assert: each notice whole in sight, the sheet and the choice
+        // clicked where they were, and the sheet in the window
         let summary = sheet.scrollViews.containing(Self.said(Self.inTune)).firstMatch
         for notice in [Self.inStandardTuning, Self.inTune] {
             let line = sheet.staticTexts.matching(Self.said(notice)).firstMatch
             XCTAssertTrue(line.appears(within: 10), "\(notice) said")
-            XCTAssertTrue(line.isHittable, "\(notice) out of sight")
-            XCTAssertTrue(summary.frame.contains(line.frame), "\(notice) cut off")
+            ColdRunUITests.scroll(summary, toShow: line)
         }
+        XCTAssertEqual(sheet.frame, sheetAt, "the sheet moved as the notices came")
+        XCTAssertEqual(allSongs.frame, choiceAt, "the choice moved under the pointer")
         Self.assertInTheWindow(sheet, of: app)
+        try app.auditAccessibility()
 
         // Act: back to Song A, which has no notice
-        let grown = sheet.frame
         sheet.radioButtons["Song A"].click()
 
-        // Assert: the sheet as tall as it grew
+        // Assert: the sheet where it was
         let inTune = sheet.staticTexts.matching(Self.said(Self.inTune)).firstMatch
         XCTAssertTrue(inTune.disappears(within: 10), "the notice gone with Song A")
-        XCTAssertEqual(sheet.frame, grown, "the sheet shrank under the pointer")
+        XCTAssertEqual(sheet.frame, sheetAt, "the sheet moved as the notices went")
     }
 
-    /// At the smallest window the sheet grows only as far as the window
-    /// lets it, Cancel and Export in the window, and what is past that
-    /// scrolls into sight.
+    /// At the smallest window the sheet keeps its least height, Cancel
+    /// and Export in the window, and what is past it scrolls into sight;
+    /// the accessibility audit passes with the last line faded.
     @MainActor
-    func testTheSheetGrowsOnlyAsFarAsTheSmallestWindowLetsIt() throws {
+    func testAtTheSmallestWindowTheSheetStaysInIt() throws {
         // Arrange: the smallest window
         let app = FixtureLibrary(
             songs: ["Song A", "Song Flat", "Song Detuned"], screen: "800x600"
@@ -59,16 +66,18 @@ final class ExportSheetSizeUITests: UITestCase {
         // Act: all songs
         sheet.radioButtons["All songs"].click()
 
-        // Assert: the sheet in the window, and the last notice scrolled
-        // whole into sight
+        // Assert: the sheet in the window, its audit passing, and the
+        // last notice scrolled whole into sight
         let line = sheet.staticTexts.matching(Self.said(Self.inTune)).firstMatch
         XCTAssertTrue(line.appears(within: 10), "the last notice said")
         Self.assertInTheWindow(sheet, of: app)
+        try app.auditAccessibility()
         let summary = sheet.scrollViews.containing(Self.said(Self.inTune)).firstMatch
         ColdRunUITests.scroll(summary, toShow: line)
     }
 
-    /// Opens Export Practice Mixes on Song A.
+    /// Opens Export Practice Mixes on Song A, once it has counted Song A's
+    /// mixes and settled.
     @MainActor
     private static func openExportSheet(in app: XCUIApplication) -> XCUIElement {
         app.outlines["Songs"].staticTexts["Song A"].click()
@@ -76,6 +85,10 @@ final class ExportSheetSizeUITests: UITestCase {
         app.typeKey("e", modifierFlags: .command)
         let sheet = app.sheets.firstMatch
         XCTAssertTrue(sheet.staticTexts["Export Practice Mixes"].appears(within: 10), "sheet open")
+        let counted = NSPredicate(
+            format: "label BEGINSWITH %@ OR value BEGINSWITH %@", "Makes ", "Makes ")
+        XCTAssertTrue(
+            sheet.staticTexts.matching(counted).firstMatch.appears(within: 10), "Song A counted")
         return sheet
     }
 
