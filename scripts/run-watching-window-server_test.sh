@@ -60,13 +60,16 @@ watched() {
 }
 
 # A command that starts a child, writing its pid to the file named, and
-# waits for it.
+# waits for it. A stop ends both at once; a child that ends first, on its
+# own, is named, as the command then ends with 0 as if it had finished.
 starts_child="${workdir}/starts-child"
 cat >"${starts_child}" <<'EOF'
 #!/usr/bin/env bash
 sleep 60 &
 echo "$!" >"$1"
-wait
+status=0
+wait "$!" || status=$?
+echo "the command's child ended on its own (exit ${status})"
 EOF
 chmod +x "${starts_child}"
 readonly starts_child child="${workdir}/child.pid"
@@ -126,8 +129,20 @@ processes_under() {
   ps -o pid,ppid,pgid,stat,command -p "${pids}" || true
 }
 
+# running_now says whether the process <pid> is running: one that has
+# ended but isn't yet waited for, which a kill still reaches without error,
+# is not.
+#   running_now <pid>
+running_now() {
+  local state
+  state="$(ps -o stat= -p "$1")" || return 1
+  [[ "${state}" != Z* ]]
+}
+
 # stopped_by runs the script on a command that starts a child, sends the
-# script itself a signal, and fails when the child outlives it.
+# script itself a signal, and fails when the child outlives it, or when the
+# script had ended before the signal was sent: a stop that reaches nothing
+# tests nothing.
 #   stopped_by <signal>
 stopped_by() {
   local status=0 watcher
@@ -140,7 +155,12 @@ stopped_by() {
     return 98
   fi
   processes_under "${watcher}"
-  kill "-$1" "${watcher}"
+  # shellcheck disable=SC2310 # running_now only returns a status
+  if ! running_now "${watcher}" || ! kill "-$1" "${watcher}" 2>/dev/null; then
+    wait "${watcher}" || status=$?
+    echo "the script had already ended (exit ${status}) before its stop"
+    return 97
+  fi
   wait "${watcher}" || status=$?
   check_child "the script"
   [[ "${survived}" == false ]] || return 99
