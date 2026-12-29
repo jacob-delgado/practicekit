@@ -3606,8 +3606,10 @@ suggestion the user takes is recorded.
 - *File › Export Practice Mixes…* (⌘E): this song or all songs, the
   format (AAC "plays almost anywhere", never "everywhere"), the first
   four mixes also at 75% (so named, as only those four are slowed),
-  equal loudness, and *Replace mixes already made* (never "Make mixes
-  again that already exist", which hides that it writes over them).
+  equal loudness (−16 LUFS), and *Replace mixes already made* (never
+  "Make mixes again that already exist", which hides that it writes over
+  them). Every mix's true peak, between samples too, is limited to
+  −1 dBTP, the headroom an AAC or MP3 encoder needs not to clip.
   *This song* is dimmed with no song chosen. As the choices
   change, the sheet counts and says what they make, each mix named in
   plain words: "Makes 4 mixes of Harbor Road: no guitar, guitar quiet,
