@@ -251,7 +251,7 @@ struct LearnView: View {
                 uniqueKeysWithValues: dots.map { ("\($0.note.string)-\($0.note.fret)", $0.label) }),
             marked: places([.changed]), markedAre: model.neckChart.markedAre,
             squared: places([.added]),
-            pentatonic: model.modal.fromPentatonic?.name, showsKey: true,
+            addedAre: model.neckChart.addedAre, showsKey: true,
             litAre: litAre,
             play: { model.play(note: $0) }
         )

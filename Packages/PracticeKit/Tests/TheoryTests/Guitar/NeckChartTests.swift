@@ -313,6 +313,18 @@ struct NeckChartTests {
         #expect(markedAre == mixolydian.whatMakesIt)
     }
 
+    /// The squares are what the mode adds to the pentatonic, named by the
+    /// mode, as "the notes the full scale adds" fit the diamond too.
+    @Test func theSquaresAreNamedByTheModeThatAddsThem() {
+        // Act
+        let mixolydian = Self.mixolydian.addedAre
+        let key = NeckChart(Key(PitchClass(7))).addedAre
+
+        // Assert
+        #expect(mixolydian == "Not in G major pentatonic: added by G Mixolydian")
+        #expect(key == nil)
+    }
+
     @Test func majorFromItsPentatonicAddsTwoSquares() {
         // Act
         let legend = NeckChart(ModalScale(home: Self.gHome, mode: .ionian)).legend(.fromPentatonic)

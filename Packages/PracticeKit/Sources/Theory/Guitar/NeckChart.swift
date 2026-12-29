@@ -48,6 +48,10 @@ public struct NeckChart: Sendable {
 
     /// The views it offers, in order.
     public let views: [View]
+    /// What the squares are, as the key under the neck names them: the
+    /// notes a mode adds to its pentatonic, "Not in G major pentatonic:
+    /// added by G Mixolydian"; nil for a key, which has none.
+    public let addedAre: String?
     private let pitches: [PitchClass]
     private let names: [String]
     private let degrees: [String]
@@ -79,6 +83,7 @@ public struct NeckChart: Sendable {
         newestRule = newest.map { Self.rule(for: $0, of: key, on: ring) }
         whatMakesIt = nil
         pentatonic = nil
+        addedAre = nil
         box = nil
     }
 
@@ -95,6 +100,7 @@ public struct NeckChart: Sendable {
         newestRule = nil
         whatMakesIt = modal.whatMakesIt
         pentatonic = modal.fromPentatonic
+        addedAre = pentatonic.map { "Not in \($0.name): added by \(modal.name)" }
         box = pentatonic.map { Fretboard.frets(of: $0.pentatonic, in: .number(1)) }
     }
 

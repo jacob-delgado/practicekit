@@ -249,13 +249,14 @@ final class ModesUITests: UITestCase {
                 NSPredicate(format: "label == %@ OR value == %@", legend, legend)
             )
             .firstMatch.appears(within: 5))
-        let key = app.staticTexts.matching(NSPredicate(format: "value BEGINSWITH 'Marks:'"))
-            .firstMatch
-        let marks = key.value as? String ?? ""
+        let key = app.staticTexts.matching(
+            NSPredicate(format: "label BEGINSWITH 'Marks:' OR value BEGINSWITH 'Marks:'")
+        ).firstMatch
+        let marks = [key.label, key.value as? String ?? ""].joined(separator: " ")
         XCTAssertTrue(
             marks.contains("F (♭7): the note that turns G major into G Mixolydian"), marks)
         XCTAssertTrue(
-            marks.contains("Not in G major pentatonic: the notes the full scale adds"), marks)
+            marks.contains("Not in G major pentatonic: added by G Mixolydian"), marks)
     }
 
     @MainActor

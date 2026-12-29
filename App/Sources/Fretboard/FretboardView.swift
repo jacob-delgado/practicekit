@@ -43,8 +43,9 @@ struct FretboardView: View {
     /// Notes drawn as a square, by "string-fret": what a mode adds to a
     /// pentatonic.
     var squared: Set<String> = []
-    /// The pentatonic the squares are added to, named in the key.
-    var pentatonic: String?
+    /// What the squares are, for the key: "Not in G major pentatonic:
+    /// added by G Mixolydian".
+    var addedAre: String?
     /// Notes whose finger is ringed by dashes, by "string-fret": the one
     /// that lifts a little off its fret, then goes back down, as the
     /// independence warm-up has one do while the rest stay down.
@@ -83,7 +84,8 @@ struct FretboardView: View {
             lifted.isEmpty ? nil : .lifted,
             marked.isEmpty
                 ? nil : .diamond(markedAre ?? "The note that makes the mode"),
-            squared.isEmpty ? nil : .added(to: pentatonic),
+            squared.isEmpty
+                ? nil : .added(addedAre ?? "Not in the pentatonic: the notes the full scale adds"),
             litAre.map(FretboardKey.Mark.lit),
             blanksAre.map(FretboardKey.Mark.blank),
             drawsOpenStrings ? .openString : nil,

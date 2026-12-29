@@ -15,8 +15,9 @@ struct FretboardKey: View {
         /// changes from its home's major or minor, a key's newest sharp
         /// or flat, or the half steps with no note between.
         case diamond(String)
-        /// A square: a note a mode adds to `pentatonic`, when it is named.
-        case added(to: String?)
+        /// A square, saying what it marks: a note a mode adds to its
+        /// pentatonic, "Not in G major pentatonic: added by G Mixolydian".
+        case added(String)
         /// The bright dots of a view that picks some notes out, saying
         /// what they are: the chord's notes, to land on.
         case lit(String)
@@ -39,9 +40,7 @@ struct FretboardKey: View {
             case .lifted:
                 "Dashed ring: the finger that lifts a little off its fret, then goes back down"
             case .diamond(let words): words
-            // "Added to" read as added by it as well as to it.
-            case .added(let pentatonic):
-                "Not in \(pentatonic ?? "the pentatonic"): the notes the full scale adds"
+            case .added(let words): words
             case .lit(let words), .blank(let words): words
             case .playable: "Click any note to hear it"
             case .openString: "Open string, played without fretting"
@@ -231,7 +230,7 @@ extension FretboardKey.Mark {
     fileprivate static let all: [Self] = [
         .home, .finger, .lifted,
         .diamond("F (♭7): the note that turns G major into G Mixolydian"),
-        .added(to: "G major pentatonic"),
+        .added("Not in G major pentatonic: added by G Mixolydian"),
         .lit("Bright: the chord's notes, to land on"),
         .blank("Blank fret: a sharp or flat, between two letters"), .openString,
         .faded(.otherPositions, withOpenStrings: true),
