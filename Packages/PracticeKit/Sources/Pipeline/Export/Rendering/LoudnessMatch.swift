@@ -66,9 +66,10 @@ enum LoudnessMatch {
     /// a hit across the line between two is one moment, its loudest set
     /// aside, as many as 1% of its stretches and at least one, read
     /// between the moments either side of that many, so the peak moves
-    /// smoothly as a mix grows longer; nil for silence. Metered here,
-    /// before the gain, as the limiter meters the audio only after it,
-    /// and takes audio, not these peaks.
+    /// smoothly as a mix grows longer; nil for silence. The limiter
+    /// meters the same peaks again, times the gain: it takes audio
+    /// alone, and handing it these would take a frame-length array
+    /// beside the audio, to save one pass.
     private static func loudMomentsPeak(of audio: AudioSamples) -> TruePeak? {
         let stretches = stretchPeaks(of: audio)
         let moments = loudestMomentsFirst(of: stretches)

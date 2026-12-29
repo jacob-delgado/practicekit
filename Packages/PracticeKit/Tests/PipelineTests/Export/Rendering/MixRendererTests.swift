@@ -45,8 +45,9 @@ struct MixRendererTests: MixRenderFixtures {
     }
 
     /// A loud mix matched down to -16 LUFS is limited to -1 dBTP, as
-    /// every matched mix is: only a mix left at its own level can reach
-    /// the limiter louder than -14 LUFS.
+    /// every matched mix is: only a mix left at its own level, or a side
+    /// of the split mix, measured on its own, can reach the limiter
+    /// louder than -14 LUFS.
     @Test func aLoudMixMatchedDownIsLimitedToMinusOneDBTP() throws {
         // Arrange: drums at -10 LUFS, their hits far over either ceiling
         var stems = Self.stems()
