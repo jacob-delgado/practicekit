@@ -475,7 +475,7 @@ private struct UnreadableReport: View {
     #Preview("A reply that couldn't be saved") {
         AlertWords(
             title: ReviewView.replyNotSavedTitle,
-            message: ReviewView.replyNotSaved(in: URL(filePath: "/Users/Shared")),
+            message: ReviewView.replyNotSaved(in: URL(filePath: "/Volumes/Studio/Shared")),
             buttons: [ReviewView.chooseAnotherPlace, "Cancel"])
     }
 #endif
