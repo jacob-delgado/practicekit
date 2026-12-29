@@ -857,7 +857,9 @@ the flow, and its doc comment lists what else it checks along the way.
   run's branch has a newer commit since, or is gone. Its own run says what
   it decided and why, except for a fork's run or a third attempt, where
   its `if:` skips it and it says nothing, and release-please's, for which
-  it doesn't run at all.
+  it doesn't run at all. Where a nightly run's Thread Sanitizer job
+  failed too, rerun the frozen parts' jobs alone (`gh run rerun <run>
+  --job <id>`): that job is never rerun to green (`.claude/rules/ci-cd.md`).
 - A crashed app, or test runner, leaves a crash report (`.ips`) in the
   bundle: read it first. A hung test leaves no picture of its window:
   the hang sampler ends the app, and
