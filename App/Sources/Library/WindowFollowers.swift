@@ -65,6 +65,22 @@ struct FollowsSession: ViewModifier {
     }
 }
 
+/// A song whose sections have rigs switches the live rig as it plays.
+/// A modifier of its own, as the section's rig is read only for this:
+/// read in the window's body, every change of it would build the whole
+/// window again.
+struct FollowsSectionRigs: ViewModifier {
+    let player: PlayerModel?
+    let play: PlayModel
+
+    func body(content: Content) -> some View {
+        content
+            .onChange(of: player?.sectionRigSlot) { _, slot in
+                if let slot, play.isPlaying { play.slot = slot.rawValue }
+            }
+    }
+}
+
 /// The window's sidebar put away while its session needs the width
 /// (``SessionRoom``): Focus, or the mixer kept open, each the person's
 /// choice and only on the session's screen; the steps and their coach
