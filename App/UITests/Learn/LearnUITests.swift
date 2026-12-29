@@ -48,7 +48,7 @@ final class LearnUITests: UITestCase {
         ).firstMatch
         XCTAssertTrue(key.appears(within: 5), "the key under the neck")
         let marks = [key.label, key.value as? String ?? ""].joined(separator: " ")
-        XCTAssertTrue(marks.contains("C♯: the newest sharp"), marks)
+        XCTAssertTrue(marks.contains("C sharp: the newest sharp"), marks)
 
         // Act: its chords as sevenths
         app.radioButtons["Sevenths"].click()

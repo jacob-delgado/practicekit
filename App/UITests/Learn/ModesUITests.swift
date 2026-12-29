@@ -254,7 +254,7 @@ final class ModesUITests: UITestCase {
         ).firstMatch
         let marks = [key.label, key.value as? String ?? ""].joined(separator: " ")
         XCTAssertTrue(
-            marks.contains("F (♭7): the note that turns G major into G Mixolydian"), marks)
+            marks.contains("F (flat 7): the note that turns G major into G Mixolydian"), marks)
         XCTAssertTrue(
             marks.contains("Not in G major pentatonic: added by G Mixolydian"), marks)
     }

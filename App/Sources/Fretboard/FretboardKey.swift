@@ -77,7 +77,7 @@ struct FretboardKey: View {
         }
         .font(.callout)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("Marks: " + marks.map(\.words).joined(separator: "; "))
+        .accessibilityLabel(Spelling.spoken("Marks: " + marks.map(\.words).joined(separator: "; ")))
     }
 
     private var entries: some View {

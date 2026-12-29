@@ -34,9 +34,11 @@ struct FlashCard: View {
             }
             if let learned = model.deckLearned {
                 Text(learned).font(.callout)
+                    .accessibilityLabel(Spelling.spoken(learned))
             }
             if let spelling = model.fifthUpSpelling {
                 Text(spelling).font(.callout).fixedSize(horizontal: false, vertical: true)
+                    .accessibilityLabel(Spelling.spoken(spelling))
             }
             // The card on its panel, the decks above it on the page's own
             // background, where their circles show.
@@ -61,10 +63,13 @@ struct FlashCard: View {
                 .keyHint(keys.returnKey, naming: "Show Answer")
         case .answer(let card):
             question(card)
+            // Each read as words, as VoiceOver says "♯" as a sign's name.
             Text(card.answer).font(.title2.weight(.bold))
+                .accessibilityLabel(Spelling.spoken(card.answer))
                 .accessibilityFocused($focus, equals: .answer)
             if let explanation = card.explanation {
                 Text(explanation).fixedSize(horizontal: false, vertical: true)
+                    .accessibilityLabel(Spelling.spoken(explanation))
             }
             // The keys named where they fit, as symbols where they don't,
             // else one pair under the other.
@@ -128,6 +133,7 @@ struct FlashCard: View {
             Text(advice).font(.callout).fixedSize(horizontal: false, vertical: true)
         }
         Text(card.prompt).font(.title3.weight(.semibold))
+            .accessibilityLabel(Spelling.spoken(card.prompt))
             .fixedSize(horizontal: false, vertical: true)
             .accessibilityFocused($focus, equals: .prompt)
         // P is the Cards menu's, which always plays the card's sound.
