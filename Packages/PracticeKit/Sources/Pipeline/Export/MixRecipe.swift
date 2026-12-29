@@ -42,8 +42,9 @@ public struct MixRecipe: Equatable, Sendable {
     public let isTransposed: Bool
 
     /// Whether its stems are split between the speakers, each side a mix
-    /// of its own for the balance control to fade between.
-    var isSplit: Bool { parts.contains { $0.side != nil } }
+    /// of its own for the balance control to fade between: every part on
+    /// a side, as a centered part would sit in both.
+    var isSplit: Bool { parts.allSatisfy { $0.side != nil } }
 
     init(
         _ name: String, said: String, nameMeans: String? = nil, _ parts: [Part],
