@@ -6,8 +6,10 @@ import Synchronization
 /// The song's lyrics, from the player's side: the line sung now, and
 /// lookups of the song as LRCLIB is asked for it.
 extension PlayerModel {
-    /// The line being sung now, when the lyrics are timed.
-    var lyricsLine: Int? { lyricsLane.lyrics?.lineIndex(at: positionSeconds) }
+    /// The line being sung now, when the lyrics are timed: kept in
+    /// ``place``, so a view reading it is drawn again as the next line
+    /// starts, not as the position moves.
+    var lyricsLine: Int? { place.lyricsLine }
 
     /// Looks the song's lyrics up on its own when the person allows
     /// lookups and the song has none (``LyricsLane/lookUpMissing(_:allowed:)``).

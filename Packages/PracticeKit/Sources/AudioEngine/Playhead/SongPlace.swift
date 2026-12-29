@@ -2,13 +2,14 @@ import Observation
 import PracticeVocabulary
 
 /// Where a song is playing, at the grain each view shows it: the whole
-/// seconds a clock counts, the section playing and the rig it calls for.
+/// seconds a clock counts, the section playing and the rig it calls for,
+/// and the line of the lyrics sung.
 /// The play position moves about thirty times a second while the song
 /// plays, so each of these is stored, and set only as it changes: a view
 /// that shows one is drawn again as that changes, not each time the
 /// position moves, as one reading a value computed from the position
 /// would be, however little of it shows. The player keeps it following
-/// the position, the loop and the sections.
+/// the position, the loop, the sections and the lyrics.
 @MainActor
 @Observable
 public final class SongPlace {
@@ -20,11 +21,15 @@ public final class SongPlace {
     /// The rig the section playing calls for, when rigs change by section
     /// (``SectionRigs/slot(at:in:)``).
     public private(set) var sectionRig: RigSlot?
+    /// The line of the lyrics being sung, when they are timed
+    /// (``SongLyrics/lineIndex(at:)``).
+    public private(set) var lyricsLine: Int?
 
     @ObservationIgnored private var seconds = 0.0
     @ObservationIgnored private var loop = LoopMarker.none
     @ObservationIgnored private var sections = SongSections()
     @ObservationIgnored private var rigs = SectionRigs()
+    @ObservationIgnored private var lyrics: SongLyrics?
 
     /// The song's start, with no loop and no sections.
     public init() {}
@@ -49,6 +54,12 @@ public final class SongPlace {
         settle()
     }
 
+    /// Follows the song's lyrics as they are read, changed or removed.
+    public func follow(_ lyrics: SongLyrics?) {
+        self.lyrics = lyrics
+        settle()
+    }
+
     /// Sets each value from where the song is; each set to what it was
     /// already tells no view (an `@Observable` property of an `Equatable`
     /// type).
@@ -56,5 +67,6 @@ public final class SongPlace {
         wholeSeconds = Int(max(seconds, 0).rounded(.down))
         section = loop.section(playingAt: seconds, in: sections)
         sectionRig = rigs.slot(at: seconds, in: sections)
+        lyricsLine = lyrics?.lineIndex(at: seconds)
     }
 }

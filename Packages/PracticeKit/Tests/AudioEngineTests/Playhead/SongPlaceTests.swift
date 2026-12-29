@@ -9,11 +9,17 @@ struct SongPlaceTests {
     private static let verse = SongSection(name: "Verse", start: 0, end: 2)
     private static let chorus = SongSection(name: "Chorus", start: 2, end: 4)
 
-    /// The place of a song with a verse on rig A, then a chorus on rig B.
+    private static let lyrics = SongLyrics(lines: [
+        .init(time: 0, text: "First line"), .init(time: 2, text: "Second line"),
+    ])
+
+    /// The place of a song with a verse on rig A, then a chorus on rig B,
+    /// a line of its lyrics sung in each.
     private static func verseThenChorus() -> SongPlace {
         let place = SongPlace()
         let rigs = SectionRigs(slots: [verse.id: .rigA, chorus.id: .rigB])
         place.follow(SongSections([verse, chorus]), rigs: rigs)
+        place.follow(lyrics)
         return place
     }
 
@@ -38,6 +44,17 @@ struct SongPlaceTests {
         // Assert
         #expect(place.section == Self.chorus)
         #expect(place.sectionRig == .rigB)
+    }
+
+    @Test func theLyricsLineIsTheOneBeingSung() {
+        // Arrange
+        let place = Self.verseThenChorus()
+
+        // Act
+        place.move(to: 2.5)
+
+        // Assert
+        #expect(place.lyricsLine == 1)
     }
 
     @Test func inAPartsLoopTheSectionPlayingIsThePart() {
@@ -66,8 +83,8 @@ struct SongPlaceTests {
     }
 
     /// The play position moves about thirty times a second: a view
-    /// showing the clock, the section or its rig is drawn again only as
-    /// what it shows changes.
+    /// showing the clock, the section, its rig or the lyrics' line is
+    /// drawn again only as what it shows changes.
     @Test(arguments: Shown.allCases)
     func aMoveWithinWhatAViewShowsLeavesItAlone(_ shown: Shown) {
         // Arrange
@@ -120,13 +137,14 @@ private final class Told: Sendable {
 
 /// What a view showing part of a song's place reads.
 enum Shown: CaseIterable, Sendable {
-    case clock, section, sectionRig
+    case clock, section, sectionRig, lyricsLine
 
     @MainActor func read(_ place: SongPlace) {
         switch self {
         case .clock: _ = place.wholeSeconds
         case .section: _ = place.section
         case .sectionRig: _ = place.sectionRig
+        case .lyricsLine: _ = place.lyricsLine
         }
     }
 }
