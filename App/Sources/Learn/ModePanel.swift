@@ -284,6 +284,8 @@ private struct Ladder: View {
             .focusable(false)
             .accessibilityLabel(ModeGuide.spokenRung(scale))
             .accessibilityAddTraits(isShown ? .isSelected : [])
+            // The row's keys, which nothing on it shows.
+            .help("Show \(scale.name); ← and → step brighter or darker, Space plays the scale")
         }
     }
 

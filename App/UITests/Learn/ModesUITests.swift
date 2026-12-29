@@ -67,14 +67,24 @@ final class ModesUITests: UITestCase {
         XCTAssertTrue(app.helpTags["Hear F"].appears(within: 5), "the F chord's help tag")
     }
 
-    /// Along the way, Return still reaches the flash card while the row
-    /// has the keys: its arrows are the row's, its Return the card's.
+    /// Along the way, a rung's help tag names the row's keys, and Return
+    /// still reaches the flash card while the row has the keys: its
+    /// arrows are the row's, its Return the card's.
     @MainActor
     func testTheRowOfModesStepsBrighterAndDarkerByArrowKey() throws {
         // Arrange: G Mixolydian chosen on the row, which takes the keys
         let app = openMixolydian()
         XCTAssertTrue(
             app.staticTexts["G Mixolydian on the neck"].appears(within: 5))
+
+        // Act: the pointer over a rung
+        ladderRung("G Dorian", in: app).hover()
+
+        // Assert: its help names the keys
+        XCTAssertTrue(
+            app.helpTags[
+                "Show G Dorian; ← and → step brighter or darker, Space plays the scale"
+            ].appears(within: 5), "the rung's help tag")
 
         // Act: one step darker, back, then ↓ and ⌘→, which are the page's
         // and the app's
