@@ -101,8 +101,9 @@ struct PreferencesModelTests {
     }
 
     /// A slider at rest is kept by itself, with no Quit or switch to save
-    /// it, as it was when it came to rest.
-    @Test(.timeLimit(.minutes(1)))
+    /// it, as it was when it came to rest. The limit allows for the whole
+    /// target's run, from whose start it counts.
+    @Test(.timeLimit(.minutes(10)))
     func aSliderAtRestIsKeptByItself() async throws {
         // Arrange
         let model = bound(PreferencesModel(restingTime: .milliseconds(1)), for: sam)

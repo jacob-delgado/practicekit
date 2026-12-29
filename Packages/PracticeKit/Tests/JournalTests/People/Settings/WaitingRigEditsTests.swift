@@ -7,7 +7,6 @@ import Testing
 /// once as someone else is about to practice, the window goes or the app
 /// quits, each as theirs who made it, writing only the settings changed.
 @MainActor
-@Suite(.timeLimit(.minutes(1)))
 struct WaitingRigEditsTests {
     /// Each save tried, its rig and whose, and those that failed.
     @MainActor
@@ -68,7 +67,10 @@ struct WaitingRigEditsTests {
         return rig
     }
 
-    @Test func aChangeIsKeptOnceTheKnobRests() async throws {
+    // A limit counts from the target's start, so it allows for the whole
+    // run (Packages/PracticeKit/CLAUDE.md, *Tests*).
+    @Test(.timeLimit(.minutes(10)))
+    func aChangeIsKeptOnceTheKnobRests() async throws {
         // Arrange
         let waiting = waitingEdits(restingTime: .milliseconds(1))
 
