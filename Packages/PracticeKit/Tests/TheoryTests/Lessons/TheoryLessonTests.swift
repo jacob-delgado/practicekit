@@ -201,4 +201,14 @@ struct TheoryLessonTests {
         #expect(chords.text.contains("Three notes stacked so are a triad"))
         #expect(chords.text.contains("stack one more, the 7, and it’s a seventh chord"))
     }
+
+    /// Each interval the lesson names has a tune to hear it by.
+    @Test func theIntervalsLessonGivesATuneForEachInterval() throws {
+        // Act
+        let intervals = try #require(TheoryLesson.keys.first { $0.id == "keys.intervals" })
+
+        // Assert
+        #expect(intervals.text.contains("the fourth the first two notes of “Here Comes the Bride”"))
+        #expect(intervals.text.contains("the minor third the first two notes of “Greensleeves”"))
+    }
 }
