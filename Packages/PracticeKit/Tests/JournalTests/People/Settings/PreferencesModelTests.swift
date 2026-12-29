@@ -100,6 +100,24 @@ struct PreferencesModelTests {
         #expect(try journal.preferences(of: sam).songVolume == 0.5)
     }
 
+    /// A slider at rest is kept by itself, with no Quit or switch to save
+    /// it, as it was when it came to rest.
+    @Test(.timeLimit(.minutes(1)))
+    func aSliderAtRestIsKeptByItself() async throws {
+        // Arrange
+        let model = bound(PreferencesModel(restingTime: .milliseconds(1)), for: sam)
+
+        // Act: moved, then left to rest until something is kept
+        model.set(\.songVolume, to: 0.7)
+        model.set(\.songVolume, to: 0.5)
+        while try journal.rowCounts()["PersonPreferences"] == 0 {
+            try await Task.sleep(for: .milliseconds(5))
+        }
+
+        // Assert
+        #expect(try journal.preferences(of: sam).songVolume == 0.5)
+    }
+
     @Test func aSliderMovedBeforeSomeoneElseIsChosenIsKeptForWhoMovedIt() throws {
         // Arrange
         try journal.updatePreferences(of: alex, at: .now) { $0.pitchOfAHertz = 442 }
