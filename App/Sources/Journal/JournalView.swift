@@ -81,12 +81,12 @@ struct JournalView: View {
         ForEach(model.periodComments, id: \.comment.id) {
             PeriodCommentCallout(heading: $0.heading(), text: $0.comment.text)
         }
+        // An empty month says what fills it, above a day opened to mark
+        // it a lesson day; its Start button stays beside lesson days.
         if model.monthIsEmpty {
-            // An empty month says what fills it, and goes there, above a
-            // day opened to mark it a lesson day.
             Text("No practice this month yet. Sessions you finish appear here.")
-            Button("Start Today's Session", action: startSession)
         }
+        if model.offersStart { Button("Start Today's Session", action: startSession) }
         ForEach(model.entryDates, id: \.self, content: entry)
     }
 

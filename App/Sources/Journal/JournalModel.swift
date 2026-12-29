@@ -118,14 +118,19 @@ final class JournalModel {
 
     /// Whether the month shown has nothing of its own: no practice, no
     /// quiz and no lesson day. A day opened from the calendar is not one
-    /// until it is marked, so the month's words saying what fills it,
-    /// and its Start button, stay above it.
+    /// until it is marked, so the month's words saying what fills it
+    /// stay above it.
     var monthIsEmpty: Bool {
         let lessons = monthRead.lessonDays.filter {
             calendar.isDate($0, equalTo: month, toGranularity: .month)
         }
         return monthRead.days.isEmpty && monthRead.quizzes.isEmpty && lessons.isEmpty
     }
+
+    /// Whether the page offers Start Today's Session: in a month with no
+    /// practice and no quiz, lesson days or not, as who marked a lesson
+    /// is about to practice.
+    var offersStart: Bool { monthRead.days.isEmpty && monthRead.quizzes.isEmpty }
 
     /// Opens `date`'s day in the list below the calendar: a day without
     /// practice too, listed while the page shows, so it can be marked a
