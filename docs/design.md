@@ -3704,15 +3704,17 @@ suggestion the user takes is recorded.
   Mixes made before this version of a song 3 to 9 cents off, which
   exports then left at the record's pitch, may be kept: "Harbor Road's
   mixes already made may be at the recording's pitch. Turn on “Replace
-  mixes already made” to make them in tune." The sheet grows to show
-  the summary and its notices whole, as far as the window lets it,
-  from a least height that at the smallest window ends above the
-  window's bottom, Cancel and Export in reach, and never shrinks while
-  it shows, so nothing moves under the pointer as a choice changes but
-  the buttons as it grows. What the window leaves no room for scrolls,
-  the scroll bar flashing as it begins to and the last line fading
-  where more is below, as a trackpad Mac hides its scroll bars until a
-  scroll; the last count stays as the next is made, never
+  mixes already made” to make them in tune." The sheet opens as tall
+  as the window lets it, from a least height that at the smallest
+  window ends above the window's bottom, Cancel and Export in reach,
+  to 600 points, room for the count and a few notices, and keeps that
+  height whatever is chosen, following only the window, so nothing in
+  it moves under the pointer as a choice changes what is said: a Mac
+  shows a sheet centered in its window, so a sheet grown to fit would
+  move its choices up just after the click. What it has no room for
+  scrolls, the scroll bar flashing as it begins to and the last line
+  fading where more is below, as a trackpad Mac hides its scroll bars
+  until a scroll; the last count stays as the next is made, never
   blanking (the format stays radio buttons, as a pop-up has no press
   action the accessibility audit finds). At its
   bottom left, where a Mac dialog keeps its help, *What the file names

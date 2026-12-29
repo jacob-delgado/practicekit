@@ -13,7 +13,7 @@ struct ExportSheet: View {
     /// The library's songs, or that they aren't read yet: not read isn't
     /// none, so nothing is counted or offered to import meanwhile.
     let listing: SongListing
-    /// How tall the window lets the sheet grow; nil where no window holds
+    /// How tall the window lets the sheet be; nil where no window holds
     /// it, as in a preview, where it keeps its least height.
     var room: CGFloat?
     /// Closes the sheet to import songs, offered when none can play;
@@ -29,17 +29,18 @@ struct ExportSheet: View {
     /// above the window's bottom, its buttons in reach, with room under
     /// the choices for the count and a song's notice.
     private static let leastHeight: CGFloat = 504
-    /// The sheet's height: its least, grown to show the summary whole as
-    /// far as the window lets it, and never shrunk while it shows, so
-    /// nothing moves under the pointer as a choice changes what is said,
-    /// but for the buttons as the sheet grows.
-    @State private var height = Self.leastHeight
-    /// Counts the times the summary began to scroll past what the window
-    /// lets the sheet show, each flashing its scroll bar.
-    @State private var scrollsPastTheWindow = 0
-    /// Whether more of the summary is below what shows: its last line
-    /// fades there, a sign that stays where the scroll bar hides.
-    @State private var moreBelow = false
+    /// The sheet's greatest height, room for the count and a few notices
+    /// under the choices; more scrolls.
+    private static let greatestHeight: CGFloat = 600
+    /// The sheet's height: as tall as the window lets it, from its least
+    /// to its greatest, whatever is chosen. A sheet shows centered in
+    /// its window, and SwiftUI can't keep its top where it was as it
+    /// grows, so a sheet grown to fit the summary moved its choices up
+    /// under the pointer just after the click. It follows only the
+    /// window.
+    private var height: CGFloat {
+        min(Self.greatestHeight, max(Self.leastHeight, room ?? Self.leastHeight))
+    }
 
     private var songs: [Song] { listing.songs }
     private var isRead: Bool { listing != .notYetRead }
@@ -97,20 +98,11 @@ struct ExportSheet: View {
         VStack(alignment: .leading, spacing: 12) {
             form
             // What the choices make, and what the mixes differ by from
-            // the record, the sheet grown to show it whole as far as the
-            // window lets it, and scrolled past that.
+            // the record, scrolled past what the sheet has room for.
             ScrollView {
                 summary.frame(maxWidth: .infinity, alignment: .leading)
             }
-            .scrollIndicators(.visible, axes: .vertical)
-            .scrollIndicatorsFlash(trigger: scrollsPastTheWindow)
-            .onScrollGeometryChange(for: CGFloat.self, of: Self.overflow) { _, overflow in
-                grow(by: overflow)
-            }
-            .onScrollGeometryChange(for: Bool.self, of: Self.hasMoreBelow) { _, more in
-                moreBelow = more
-            }
-            .mask { fadingWhereMoreIsBelow }
+            .modifier(ShowsMoreBelow())
         }
     }
 
@@ -344,43 +336,6 @@ struct ExportSheet: View {
 
 /// The sheet grown to show the summary whole, as far as the window lets
 /// it, and the summary scrolled past that.
-extension ExportSheet {
-    /// How much taller the summary is than the room it shows in.
-    private static func overflow(of geometry: ScrollGeometry) -> CGFloat {
-        geometry.contentSize.height + geometry.contentInsets.top + geometry.contentInsets.bottom
-            - geometry.containerSize.height
-    }
-
-    /// Whether some of the summary is below what shows.
-    private static func hasMoreBelow(_ geometry: ScrollGeometry) -> Bool {
-        geometry.visibleRect.maxY < geometry.contentSize.height - 1
-    }
-
-    /// Grows the sheet by what the summary needs past what shows, as far
-    /// as the window lets it; past that the summary scrolls, its scroll
-    /// bar flashed as it begins to.
-    private func grow(by overflow: CGFloat) {
-        guard overflow > 0.5 else { return }
-        let tallest = max(Self.leastHeight, room ?? Self.leastHeight)
-        let needed = height + overflow.rounded(.up)
-        height = max(height, min(tallest, needed))
-        if needed > tallest { scrollsPastTheWindow += 1 }
-    }
-
-    /// The summary's mask: whole, but for its last line fading out where
-    /// more is below.
-    private var fadingWhereMoreIsBelow: some View {
-        VStack(spacing: 0) {
-            Rectangle()
-            LinearGradient(
-                colors: [.black, .black.opacity(moreBelow ? 0.1 : 1)], startPoint: .top,
-                endPoint: .bottom
-            )
-            .frame(height: 20)
-        }
-    }
-}
-
 #Preview("A song chosen") {
     ExportSheet(
         model: .preview(), selected: PreviewLibrary.typicalSong,
@@ -409,10 +364,16 @@ extension ExportSheet {
     ExportSheet(model: .preview(retuned: 1), selected: nil, listing: .listed(PreviewLibrary.songs))
 }
 
-#Preview("All songs, two notices, the sheet grown to show them") {
+#Preview("All songs, two notices, in a 13-inch window") {
     ExportSheet(
         model: .preview(retuned: 1, offPitch: 1), selected: nil,
-        listing: .listed(PreviewLibrary.songs), room: 640)
+        listing: .listed(PreviewLibrary.songs), room: 560)
+}
+
+#Preview("A song chosen, a tall window: the sheet at its greatest height") {
+    ExportSheet(
+        model: .preview(), selected: PreviewLibrary.typicalSong,
+        listing: .listed(PreviewLibrary.songs), room: 900)
 }
 
 #Preview("All songs, two notices, the window at its smallest") {
