@@ -47,8 +47,11 @@ struct ChordDiagramView: View {
         if voicing.capo > 0 {
             let bar = CGRect(
                 x: box.x(0) - 6, y: box.top - 7, width: box.x(5) - box.x(0) + 12, height: 14)
+            // Opaque, as a capo is: a see-through bar let the strings and
+            // the top fret's line run through its label.
             context.fill(
-                Path(roundedRect: bar, cornerRadius: 7), with: .color(.secondary.opacity(0.35)))
+                Path(roundedRect: bar, cornerRadius: 7),
+                with: .color(Color(nsColor: .unemphasizedSelectedContentBackgroundColor)))
             context.draw(
                 Text("Capo \(voicing.capo)").font(.caption2.bold()),
                 at: CGPoint(x: bar.midX, y: bar.midY))
