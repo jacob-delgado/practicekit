@@ -145,9 +145,9 @@ settings, in about fifty words, as an alert's message is short (HIG,
 and where the rest is said. After a change of shape set the earlier
 journal aside, once per journal version, it is titled "PracticeKit
 started a new practice history." and says "This version keeps practice
-in a new way, so streaks, goals, people, setlists, and each song's
-details and setup start again. Your earlier takes stay in your
-library: click Show in Finder to find them. Click Add Again at the
+in a new way, so streaks, goals, people and their settings, setlists,
+and each song's details and setup start again. Your earlier takes stay
+in your library: click Show in Finder to find them. Click Add Again at the
 bottom of the window to list your songs. Help › What Started Again
 says more." (*Songs*, *Songs PracticeKit has no details for*), saying
 what starts again, as an empty Journal and a streak of none would
@@ -160,8 +160,8 @@ journal of its own, as 0.4.0 and the builds before it kept it
 opened, once ever, as the library keeps it until the person removes it,
 it is titled "This library's practice history is from an earlier
 PracticeKit." and says "This version keeps practice in a new way, so
-streaks, goals, people, setlists, and each song's details and how it
-was set up start again. Its takes stay in each song's folder, in takes:
+streaks, goals, people and their settings, setlists, and each song's
+details and how it was set up start again. Its takes stay in each song's folder, in takes:
 click Show in Finder, select a take and press Space. Click Import Songs
 to practice its songs. Help › What Started Again says more." A song
 had one setup then, not one a person, and its folder is named by its
@@ -195,7 +195,9 @@ be gone. For a change of shape:
 > practice here, with their streaks, goals, progress and takes; your
 > setlists; each song's sections, chords, lyrics, key, tempo, tuning
 > and capo; and each person's setup of it: mix, speed, the Key you set,
-> the click, Match Your Tuner, chord shapes, rigs and tab part.
+> the click, Match Your Tuner, chord shapes, rigs and tab part. Each
+> person's settings start at their defaults, among them the guitar
+> input, the pitch of A, the appearance, the pedals and rigs A to D.
 >
 > Your earlier history is kept, set aside on this Mac. Your earlier
 > takes stay in your library's folder. To listen to one:
@@ -220,7 +222,9 @@ folder itself, each named by its song's title:
 > their streaks, goals, progress and recorded takes, its setlists, its
 > songs' sections, chords, lyrics, key, tempo, tuning and capo, and how
 > each song was set up: mix, speed, the Key you set, the click, Match
-> Your Tuner, chord shapes, rigs and tab part.
+> Your Tuner, chord shapes, rigs and tab part. The settings chosen in
+> that PracticeKit aren't read either, among them the guitar input, the
+> pitch of A, the appearance, the pedals and rigs A to D.
 >
 > That history and its takes stay in this library's folder. To listen
 > to a take:

@@ -60,15 +60,16 @@ extension StartedFreshNotices.Notice {
     fileprivate var sentence: String {
         switch self {
         case .newShape:
-            "This version keeps practice in a new way, so streaks, goals, people, setlists, and "
-                + "each song's details and setup start again. Your earlier takes stay in your "
-                + "library: click Show in Finder to find them. Click Add Again at the bottom of "
-                + "the window to list your songs. \(Self.saysMore)"
+            "This version keeps practice in a new way, so streaks, goals, people and their "
+                + "settings, setlists, and each song's details and setup start again. Your "
+                + "earlier takes stay in your library: click Show in Finder to find them. Click "
+                + "Add Again at the bottom of the window to list your songs. \(Self.saysMore)"
         case .keptInLibrary:
-            "This version keeps practice in a new way, so streaks, goals, people, setlists, and "
-                + "each song's details and how it was set up start again. Its takes stay in "
-                + "each song's folder, in takes: click Show in Finder, select a take and press "
-                + "Space. Click Import Songs to practice its songs. \(Self.saysMore)"
+            "This version keeps practice in a new way, so streaks, goals, people and their "
+                + "settings, setlists, and each song's details and how it was set up start "
+                + "again. Its takes stay in each song's folder, in takes: click Show in Finder, "
+                + "select a take and press Space. Click Import Songs to practice its songs. "
+                + "\(Self.saysMore)"
         }
     }
 
@@ -99,7 +100,8 @@ extension StartedFreshNotices.Notice {
                         + "practice history. Everything starts again: the people who practice "
                         + "here, with their streaks, goals, progress and takes; your setlists; "
                         + "each song's sections, chords, lyrics, key, tempo, tuning and capo; and "
-                        + "each person's setup of it: \(Self.setup)."),
+                        + "each person's setup of it: \(Self.setup). Each person's settings start "
+                        + "at their defaults, among them \(Self.settings)."),
                 .words(
                     "Your earlier history is kept, set aside on this Mac. Your earlier takes stay "
                         + "in your library's folder. To listen to one:"),
@@ -121,7 +123,8 @@ extension StartedFreshNotices.Notice {
                         + "this version can't read: the people who practiced with it, their "
                         + "streaks, goals, progress and recorded takes, its setlists, its songs' "
                         + "sections, chords, lyrics, key, tempo, tuning and capo, and how each "
-                        + "song was set up: \(Self.setup)."),
+                        + "song was set up: \(Self.setup). The settings chosen in that "
+                        + "PracticeKit aren't read either, among them \(Self.settings)."),
                 .words(
                     "That history and its takes stay in this library's folder. To listen to a "
                         + "take:"),
@@ -143,6 +146,11 @@ extension StartedFreshNotices.Notice {
 
     /// A song's setup, as the player keeps it.
     private static let setup = SongSettings.eachPersonsSetup
+
+    /// The settings a person would miss first, named as Settings and Play
+    /// name them: a new journal keeps no one's from before.
+    private static let settings =
+        "the guitar input, the pitch of A, the appearance, the pedals and rigs A to D"
 }
 
 #if DEBUG
