@@ -606,6 +606,7 @@ extension TodayModel {
 
     /// Marks today as a lesson day, or unmarks it, as the journal has it
     /// now, even with Today open since before midnight; the week shows it.
+    /// A lesson with notes is asked about first, as they go with it.
     func toggleLessonToday() {
         lessonMarks.toggle(.now)
     }

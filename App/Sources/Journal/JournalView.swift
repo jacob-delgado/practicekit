@@ -55,6 +55,7 @@ struct JournalView: View {
         .onReceive(NotificationCenter.default.publisher(for: .replyTakenIn)) { note in
             if note.object as? UUID == model.person?.id { model.refresh() }
         }
+        .modifier(AsksBeforeUnmarkingALesson(marks: model.lessonMarks))
         .focusedSceneValue(
             \.lessonToday,
             LessonDayCommand(

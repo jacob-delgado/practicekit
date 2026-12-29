@@ -54,6 +54,7 @@ struct TodayView: View {
         .onAppear { model.lessonUndo.open(on: undoManager) }
         .onChange(of: undoManager) { _, undoManager in model.lessonUndo.open(on: undoManager) }
         .onDisappear { model.lessonUndo.close() }
+        .modifier(AsksBeforeUnmarkingALesson(marks: model.lessonMarks))
         .onReceive(NotificationCenter.default.publisher(for: .replyTakenIn)) { note in
             if note.object as? UUID == model.person?.id { model.refresh() }
         }

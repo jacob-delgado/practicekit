@@ -2,22 +2,29 @@ import Accessibility
 import AppKit
 import Journal
 import Library
+import Observation
+import SwiftUI
 
 /// A person's lesson days as Today and the Journal change them, from the
 /// Session menu, a calendar day's Control-click menu or a day's row: each
-/// mark and unmark a step Edit › Undo and Redo take back and forth
-/// (docs/design.md, *Journal*).
+/// mark and unmark a step Edit › Undo and Redo take back and forth, and a
+/// lesson with notes asked about before it's unmarked, as its notes go
+/// with it (docs/design.md, *Journal*).
 @MainActor
+@Observable
 final class LessonDayMarks {
-    private let journal: Journal
+    /// The lesson day whose unmarking waits for the person's answer, as
+    /// its notes would be deleted; nil while nothing is asked.
+    var unmarkAsked: UnmarkQuestion?
+    @ObservationIgnored private let journal: Journal
     /// Whose lesson days they are: nil while nobody practices.
-    private let person: Person?
-    private let problems: PersonProblems
-    private let calendar: Calendar
+    @ObservationIgnored private let person: Person?
+    @ObservationIgnored private let problems: PersonProblems
+    @ObservationIgnored private let calendar: Calendar
     /// Edit › Undo and Redo, while the screen shows.
-    private let undo: UndoOffers
+    @ObservationIgnored private let undo: UndoOffers
     /// Shows a change just saved, at once.
-    private let show: @MainActor (LessonDayChange) -> Void
+    @ObservationIgnored private let show: @MainActor (LessonDayChange) -> Void
 
     /// What Edit › Undo and Redo call marking and unmarking a lesson day.
     static let markName = "Mark Lesson Day"
@@ -39,15 +46,29 @@ final class LessonDayMarks {
     }
 
     /// Marks `date`'s day a lesson day, or unmarks it, as the journal has
-    /// it now.
+    /// it now: a lesson with notes is asked about first.
     func toggle(_ date: Date) {
         let day = calendar.startOfDay(for: date)
         attempt(on: day) { [self] person in
-            if try journal.lesson(on: day, for: person, calendar: calendar) == nil {
+            guard let lesson = try journal.lesson(on: day, for: person, calendar: calendar)
+            else {
                 try mark(day, for: person)
-            } else {
-                try unmark(day, for: person, offeredAs: Self.unmarkName)
+                return
             }
+            if lesson.note.allSatisfy(\.isWhitespace) {
+                try unmark(day, for: person, offeredAs: Self.unmarkName)
+            } else {
+                unmarkAsked = UnmarkQuestion(day: day, isRated: lesson.feeling != nil)
+            }
+        }
+    }
+
+    /// Unmarks the lesson day asked about, as the person answered Unmark.
+    func unmarkAsAnswered() {
+        guard let asked = unmarkAsked else { return }
+        unmarkAsked = nil
+        attempt(on: asked.day) { [self] person in
+            try unmark(asked.day, for: person, offeredAs: Self.unmarkName)
         }
     }
 
@@ -131,3 +152,66 @@ enum LessonDayChange {
     /// it felt and its note.
     case putBack(Date, feeling: PracticeSession.Feeling?, note: String)
 }
+
+/// A lesson day whose unmarking is asked about: its notes would go, and
+/// its rating if it has one.
+struct UnmarkQuestion: Equatable {
+    /// The start of the day.
+    let day: Date
+    let isRated: Bool
+
+    static let title = "Unmark this lesson day?"
+    /// The alert's buttons: Unmark, destructive, and Cancel, the default.
+    static let unmark = "Unmark"
+    static let cancel = "Cancel"
+
+    /// What unmarking deletes.
+    var message: String {
+        isRated ? "Its rating and note will be deleted." : "Its note will be deleted."
+    }
+}
+
+/// Asks before a lesson day with notes is unmarked, wherever it was
+/// unmarked from: Unmark, destructive, or Cancel, the default, as Return
+/// shouldn't delete what the teacher asked for.
+struct AsksBeforeUnmarkingALesson: ViewModifier {
+    @Bindable var marks: LessonDayMarks
+
+    func body(content: Content) -> some View {
+        content.alert(
+            UnmarkQuestion.title, isPresented: isAsking, presenting: marks.unmarkAsked
+        ) { _ in
+            Button(UnmarkQuestion.unmark, role: .destructive) { marks.unmarkAsAnswered() }
+            Button(UnmarkQuestion.cancel, role: .cancel) {}
+                .keyboardShortcut(.defaultAction)
+        } message: { asked in
+            Text(asked.message)
+        }
+    }
+
+    /// Whether the question shows; answered, it asks no more.
+    private var isAsking: Binding<Bool> {
+        Binding(
+            get: { marks.unmarkAsked != nil },
+            set: { if !$0 { marks.unmarkAsked = nil } })
+    }
+}
+
+#if DEBUG
+    /// The question about a lesson day, as its alert shows it.
+    @MainActor
+    private func words(_ asked: UnmarkQuestion) -> some View {
+        AlertWords(
+            title: UnmarkQuestion.title, message: asked.message,
+            buttons: [UnmarkQuestion.cancel, UnmarkQuestion.unmark],
+            destructive: UnmarkQuestion.unmark)
+    }
+
+    #Preview("Unmarking a lesson with a note") {
+        words(UnmarkQuestion(day: .now, isRated: false))
+    }
+
+    #Preview("Unmarking a lesson rated, with a note") {
+        words(UnmarkQuestion(day: .now, isRated: true))
+    }
+#endif
