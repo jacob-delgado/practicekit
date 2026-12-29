@@ -142,6 +142,10 @@ public struct ExportPlan: Equatable, Sendable {
     /// version, which may be at their recording's pitch.
     private var keptAtRecordingPitch: [String] = []
 
+    /// The songs counted keeping mixes made before their artwork
+    /// changed, which carry the artwork they were made with.
+    private var keptBeforeArtwork: [String] = []
+
     /// Each song's mixes to make, by its identity; 0 for a song whose files
     /// couldn't be read to count them.
     public private(set) var mixesEach: [Song.ID: Int] = [:]
@@ -243,6 +247,11 @@ public struct ExportPlan: Equatable, Sendable {
         }
     }
 
+    /// Notes `song`, keeping mixes made before its artwork changed.
+    mutating func add(keptBeforeArtwork song: String) {
+        keptBeforeArtwork.append(song)
+    }
+
     /// Counts `count` mixes kept that it renames for their song's tempo
     /// now.
     mutating func add(renamed count: Int) {
@@ -282,8 +291,9 @@ public struct ExportPlan: Equatable, Sendable {
     /// short line naming its songs, said apart from ``sentence`` so none
     /// is missed: copies for a guitar in standard tuning without a capo,
     /// mixes put in tune with A = 440 Hz, the A they stay at when this
-    /// Mac's tuner, at `hertz`, is set to another, and mixes kept from an
-    /// earlier export that may be at the recording's pitch.
+    /// Mac's tuner, at `hertz`, is set to another, mixes kept from an
+    /// earlier export that may be at the recording's pitch, and mixes
+    /// kept from before their song's artwork changed.
     public func notices(tunerAt hertz: Int) -> [String] {
         var notices: [String] = []
         if !retunings.isEmpty { notices.append(inStandardTuning) }
@@ -294,6 +304,7 @@ public struct ExportPlan: Equatable, Sendable {
                     + "players stay at 440.")
         }
         if !keptAtRecordingPitch.isEmpty { notices.append(atRecordingPitch) }
+        if !keptBeforeArtwork.isEmpty { notices.append(beforeArtwork) }
         return notices
     }
 
@@ -433,6 +444,19 @@ public struct ExportPlan: Equatable, Sendable {
         }
         return "The mixes already made of \(Self.named(keptAtRecordingPitch)) may be at their "
             + "recordings' pitch. \(remake)"
+    }
+
+    /// What songs keeping mixes made before their artwork changed add:
+    /// that those carry the artwork they were made with, and how to put
+    /// the new one on them.
+    private var beforeArtwork: String {
+        let replace = "Turn on “Replace mixes already made” to put it on them."
+        guard keptBeforeArtwork.count > 1 else {
+            return "\(keptBeforeArtwork[0])'s artwork changed after its mixes were made. "
+                + replace
+        }
+        return "The artwork of \(Self.named(keptBeforeArtwork)) changed after their mixes were "
+            + "made. \(replace)"
     }
 
     /// Up to three songs by name, then how many more: "Harbor Road, Night

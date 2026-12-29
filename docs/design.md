@@ -3791,7 +3791,11 @@ suggestion the user takes is recorded.
   Mixes made before this version of a song 3 to 9 cents off, which
   exports then left at the record's pitch, may be kept: "Harbor Road's
   mixes already made may be at the recording's pitch. Turn on “Replace
-  mixes already made” to make them in tune." The sheet opens as tall
+  mixes already made” to make them in tune." Mixes kept that were made
+  before the song's artwork changed (*Choose Artwork…*) carry the
+  artwork they were made with: "Harbor Road's artwork changed after
+  its mixes were made. Turn on “Replace mixes already made” to put it
+  on them." The sheet opens as tall
   as the window lets it, from a least height that at the smallest
   window ends above the window's bottom, Cancel and Export in reach,
   to 600 points, room for the count and a few notices, and keeps that
