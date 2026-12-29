@@ -555,8 +555,8 @@ rows instead of a history.
   through stopping, saving, closing and building with `advance()`.
   `PersonSwitcher`, the one writer of who's practicing, runs that loop:
   each part that joined (each window, the metronome, the pedals, the
-  tuner, a Review window's takes) takes each stage before any part
-  takes the next. A part decides every stage
+  tuner, a Review window's takes, the preferences) takes each stage
+  before any part takes the next. A part decides every stage
   (`take(_:toward:)` has no default), takes it synchronously, never
   posting a notification or running a modal, and is held weakly.
   Removing the person practicing hands over first
@@ -564,6 +564,11 @@ rows instead of a history.
   next person is chosen, and only then does the removal begin, so no
   screen of theirs is still reading as the journal ends their reads.
   The app's `PeopleModel` holds the switcher; the app's `CLAUDE.md`, *Who's
-  practicing*, says how a model takes part. It lives here, beside the
+  practicing*, says how a model takes part. `PreferencesModel`
+  (`People/Settings/`) is the part that holds the person practicing's
+  preferences for the whole app: it reads the one chosen's as the switch
+  builds, keeps a change as its field alone, a slider's once it rests,
+  and saves one still moving as the switch saves, for the person who
+  moved it. Tests: `PreferencesModelTests`. It lives here, beside the
   SwiftData models, because what it switches between is the journal's
   `Person`. Tests: `PersonSwitchTests`, `PersonSwitcherTests`.
