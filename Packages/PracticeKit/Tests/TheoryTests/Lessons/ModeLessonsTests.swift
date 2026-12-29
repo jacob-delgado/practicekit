@@ -132,6 +132,19 @@ struct ModeLessonsTests {
             ))
     }
 
+    /// A minor song's major V, D in G minor, holds a note outside minor,
+    /// so a student hunting for the mode's chord would take it for one.
+    @Test func theChordRulesSayAMinorSongsMajorFiveIsNoMode() throws {
+        // Act
+        let rules = try #require(Self.onG.first { $0.id == "modes.song-by-one-chord" })
+
+        // Assert
+        #expect(
+            rules.text.contains(
+                "is plain minor. A major V in a minor song, a D major chord, is only minor’s pull home, not a mode."
+            ))
+    }
+
     @Test func theChordRulesNameTheChordsOnABlackKeyHome() throws {
         // Act
         let rules = try #require(
