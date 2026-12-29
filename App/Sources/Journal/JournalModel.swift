@@ -164,6 +164,14 @@ final class JournalModel {
         revealed = nil
     }
 
+    /// The day the person's history began, as far as the month shown
+    /// says: the day they were added, or an earlier day of the month
+    /// practiced. Nil while nobody practices.
+    var historyBegan: Date? {
+        guard let person else { return nil }
+        return ([calendar.startOfDay(for: person.createdAt)] + monthRead.days.map(\.day)).min()
+    }
+
     /// The quiz taken on `date`'s day, if any.
     func quiz(_ date: Date) -> QuizScoring.Day? {
         monthRead.quizzes[calendar.startOfDay(for: date)]

@@ -143,7 +143,7 @@ struct JournalView: View {
         if let date {
             DayCell(
                 date: date, day: model.day(date), isLesson: model.isLessonDay(date),
-                quizTaken: model.quiz(date) != nil,
+                historyBegan: model.historyBegan, quizTaken: model.quiz(date) != nil,
                 open: { model.open(date) },
                 toggleLesson: { model.toggleLesson(date) })
         } else {
@@ -211,8 +211,8 @@ struct JournalView: View {
 /// A calendar day: its number, a mark for a full or short practice day, and
 /// a mark for a lesson. Today's number is in a filled circle, as a
 /// calendar marks it; a lesson day has a full day's mark, as it counts as
-/// one; a day still to come has no practice mark, where an empty ring read
-/// as a day missed. Clicking a day, today or before,
+/// one; a day still to come, or before the person's history began, has no
+/// practice mark, where an empty ring read as a day missed. Clicking a day, today or before,
 /// opens it below, one without practice to mark it a lesson day;
 /// Control-clicking marks or unmarks a lesson day.
 private struct DayCell: View {
@@ -232,7 +232,7 @@ private struct DayCell: View {
     private static let marksHeight: CGFloat = 14
 
     init(
-        date: Date, day: JournalDay?, isLesson: Bool, quizTaken: Bool,
+        date: Date, day: JournalDay?, isLesson: Bool, historyBegan: Date?, quizTaken: Bool,
         open: @escaping () -> Void, toggleLesson: @escaping () -> Void
     ) {
         self.date = date
@@ -242,7 +242,8 @@ private struct DayCell: View {
         self.open = open
         self.toggleLesson = toggleLesson
         onTheCalendar = CalendarDay(
-            on: date, practice: day?.kind, isLesson: isLesson, at: .now, calendar: .current)
+            on: date, practice: day?.kind, isLesson: isLesson, historyBegan: historyBegan,
+            at: .now, calendar: .current)
     }
 
     var body: some View {
