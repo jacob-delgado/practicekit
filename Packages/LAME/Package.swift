@@ -12,6 +12,12 @@ let withoutCoverage: CSetting = .unsafeFlags([
     "-fno-profile-instr-generate", "-fno-coverage-mapping",
 ])
 
+// LAME's own sources build with their warnings unshown: they are LAME's
+// as released and never edited here (CLAUDE.md), so no warning in them is
+// this project's to act on. AccelerateFFT, PracticeKit's change, keeps
+// its warnings.
+let withoutWarnings: CSetting = .unsafeFlags(["-w"])
+
 // LAME (LGPL) in a package of its own, so that it builds only as its own
 // dynamic library: a target that depends on the LAME product links the
 // library and calls LAME through its C module, and LAME's code never
@@ -49,6 +55,7 @@ let package = Package(
                 .headerSearchPath("../../Config"),
                 .headerSearchPath("libmp3lame"),
                 withoutCoverage,
+                withoutWarnings,
             ]),
         // PracticeKit's change to LAME (NOTICE): fft.h's functions on
         // Accelerate's vDSP, in place of fft.c's, built into LAME's library
