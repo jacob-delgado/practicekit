@@ -6,29 +6,6 @@ final class ModesUITests: UITestCase {
     /// A Dorian's note on the Modes circle, from G major's family.
     private static let aDorian = "A Dorian, which shares its notes with G major"
 
-    @MainActor
-    private func ladderRung(_ name: String, in app: XCUIApplication) -> XCUIElement {
-        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", name + ",")).firstMatch
-    }
-
-    /// Text that starts with `start`: a query names at most 128 characters.
-    @MainActor
-    private func text(beginning start: String, in app: XCUIApplication) -> XCUIElement {
-        app.staticTexts.matching(
-            NSPredicate(format: "label BEGINSWITH %@ OR value BEGINSWITH %@", start, start)
-        ).firstMatch
-    }
-
-    @MainActor
-    private func openMixolydian() -> XCUIApplication {
-        let app = openLearn()
-        app.radioButtons["Modes"].click()
-        let mixolydian = ladderRung("G Mixolydian", in: app)
-        XCTAssertTrue(mixolydian.appears(within: 5))
-        mixolydian.click()
-        return app
-    }
-
     /// Along the way, a chord's help tag says it plays.
     @MainActor
     func testKeysComeFirstAndModesShowTheKeysFamily() throws {
@@ -370,5 +347,31 @@ final class ModesUITests: UITestCase {
                 in: app
             )
             .appears(within: 5))
+    }
+}
+
+/// The suite's steps, apart from its tests.
+extension ModesUITests {
+    @MainActor
+    private func ladderRung(_ name: String, in app: XCUIApplication) -> XCUIElement {
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", name + ",")).firstMatch
+    }
+
+    /// Text that starts with `start`: a query names at most 128 characters.
+    @MainActor
+    private func text(beginning start: String, in app: XCUIApplication) -> XCUIElement {
+        app.staticTexts.matching(
+            NSPredicate(format: "label BEGINSWITH %@ OR value BEGINSWITH %@", start, start)
+        ).firstMatch
+    }
+
+    @MainActor
+    private func openMixolydian() -> XCUIApplication {
+        let app = openLearn()
+        app.radioButtons["Modes"].click()
+        let mixolydian = ladderRung("G Mixolydian", in: app)
+        XCTAssertTrue(mixolydian.appears(within: 5))
+        mixolydian.click()
+        return app
     }
 }
