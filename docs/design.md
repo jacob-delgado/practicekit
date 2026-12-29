@@ -3627,7 +3627,12 @@ suggestion the user takes is recorded.
   four mixes also at 75% (so named, as only those four are slowed),
   equal loudness (−16 LUFS), and *Replace mixes already made* (never
   "Make mixes again that already exist", which hides that it writes over
-  them). Every mix's true peak, between samples too, is limited to
+  them). Equal loudness says under its switch what it does, on: "A mix
+  with sharp drum hits, such as drums only, may come out a little
+  quieter, so its hits stay crisp.", and off: "Each mix keeps the
+  record's own level, so some are louder than others." Each takes the
+  room of the longer, so the switch under it never moves; there is no
+  setting for how far a mix is matched. Every mix's true peak, between samples too, is limited to
   −1 dBTP as ITU-R BS.1770 measures it, the ceiling Apple and EBU
   R 128 recommend for audio that will be AAC or MP3, and Spotify for a
   master no louder than −14 LUFS. A mix louder than that as it reaches

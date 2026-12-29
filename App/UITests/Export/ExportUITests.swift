@@ -68,7 +68,8 @@ final class ExportUITests: UITestCase {
     }
 
     /// The sheet keeps one height, at the smallest window too: neither the
-    /// file names' key nor a choice moves what is under the pointer, and
+    /// file names' key nor a choice, nor the words a choice changes, moves
+    /// what is under the pointer, and
     /// Cancel and Export stay in reach above the window's bottom.
     @MainActor
     func testTheSheetKeepsOneHeightWithItsButtonsInReachAtTheSmallestWindow() throws {
@@ -84,17 +85,21 @@ final class ExportUITests: UITestCase {
         let replace = sheet.checkBoxes["Replace mixes already made"]
         let (sheetBefore, replaceBefore) = (sheet.frame, replace.frame)
 
-        // Act: the key opened, then Replace ticked
+        // Act: the key opened, then Replace ticked, then equal loudness
+        // unticked, which says what it does in other words
         key.click()
         XCTAssertTrue(app.popovers.firstMatch.appears(within: 5))
         let sheetWithKey = sheet.frame
         app.typeKey(.escape, modifierFlags: [])
         replace.click()
+        let replaceTicked = replace.frame
+        sheet.checkBoxes["Make every mix equally loud"].click()
 
         // Assert
         let window = app.windows.firstMatch.frame
         XCTAssertEqual(sheetWithKey, sheetBefore, "the key moved the sheet")
-        XCTAssertEqual(replace.frame, replaceBefore, "Replace moved as it was ticked")
+        XCTAssertEqual(replaceTicked, replaceBefore, "Replace moved as it was ticked")
+        XCTAssertEqual(replace.frame, replaceBefore, "Replace moved as equal loudness changed")
         XCTAssertEqual(sheet.frame, sheetBefore, "Replace moved the sheet")
         for name in ["Cancel", "Export"] {
             let button = sheet.buttons[name]
