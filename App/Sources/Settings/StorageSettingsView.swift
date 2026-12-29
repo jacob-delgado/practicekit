@@ -164,8 +164,8 @@ struct StorageSettingsView: View {
     static func question(_ deletion: StorageModel.Deletion) -> String {
         let name = deletion.row.song.name
         return switch deletion.part {
-        case .stems: "Delete the separated tracks of \(name)?"
-        case .mixes: "Delete the exported mixes of \(name)?"
+        case .stems: "Delete the separated tracks of “\(name)”?"
+        case .mixes: "Delete the exported mixes of “\(name)”?"
         }
     }
 
