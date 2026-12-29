@@ -172,6 +172,29 @@ struct SetlistTests {
         #expect(setlist.songIDs == [songA])
     }
 
+    /// A setlist whose removal was refused keeps its songs, and the
+    /// write after it saves: its rollback puts back the setlist and the
+    /// entries its delete took with it.
+    @Test func aSetlistWhoseRemovalWasRefusedKeepsItsSongs() throws {
+        // Arrange: Friday holding A and B; its removal refused
+        let store = RefusingStore()
+        let journal = try store.journal()
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let setlist = try journal.addSetlist(named: "Friday", for: sam, at: Self.noon)
+        let (songA, songB) = (SongID(), SongID())
+        try journal.know(songA, songB)
+        try journal.setSongs([songA, songB], of: setlist)
+        store.refusing { try journal.remove(setlist) }
+
+        // Act
+        try journal.rename(setlist, to: "Saturday")
+
+        // Assert
+        #expect(try journal.setlists(for: sam).map(\.name) == ["Saturday"])
+        #expect(setlist.songIDs == [songA, songB])
+        #expect(try journal.rowCounts()["SetlistEntry"] == 2)
+    }
+
     /// Songs set after a write of them was rolled back take the place of
     /// those kept, as Try Again sets them: nothing the rolled-back write
     /// inserted is deleted or kept.
