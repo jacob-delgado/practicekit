@@ -153,6 +153,14 @@ struct LearnView: View {
                 .font(.callout)
                 .frame(width: circleSize)
                 .fixedSize(horizontal: false, vertical: true)
+                // The rule worked on the home shown, so it can be checked
+                // against the row beside it.
+                let worked = ModeGuide.signaturesAlongTheRow(from: model.modal)
+                Text(worked)
+                    .font(.callout)
+                    .frame(width: circleSize)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityLabel(Spelling.spoken(worked))
             }
         }
     }

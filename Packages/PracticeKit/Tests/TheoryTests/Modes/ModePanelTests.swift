@@ -53,6 +53,29 @@ struct ModePanelTests {
         #expect(ModeGuide.spokenRung(rung) == spoken)
     }
 
+    /// The circle's rule worked on the home shown: one sharp fewer or one
+    /// flat more each step darker, named again where the kind changes.
+    @Test(arguments: [
+        (
+            "G",
+            "On G, darker step by step: G Lydian has 2 sharps, G Ionian 1, G Mixolydian none, G Dorian 1 flat, G Aeolian 2, G Phrygian 3 and G Locrian 4."
+        ),
+        (
+            "D♭",
+            "On D♭, darker step by step: D♭ Lydian has 4 flats, D♭ Ionian 5, D♭ Mixolydian 6, C♯ Dorian 5 sharps, C♯ Aeolian 4, C♯ Phrygian 3 and C♯ Locrian 2."
+        ),
+    ])
+    func theRowIsWorkedOnItsHomeByEachModesSharpsOrFlats(home: String, worked: String) throws {
+        // Arrange
+        let shown = ModalScale(home: try #require(PitchClass(name: home)), mode: .ionian)
+
+        // Act
+        let line = ModeGuide.signaturesAlongTheRow(from: shown)
+
+        // Assert
+        #expect(line == worked)
+    }
+
     @Test(arguments: [
         ("D♭", Mode.ionian, "Home: D♭, written C♯ from Dorian to Locrian."),
         ("G", .ionian, "Home: G."),
