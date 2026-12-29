@@ -35,9 +35,11 @@ paths:
   runs on `workflow_run` with main's code alone, never reruns a fork's
   run, whose annotations the fork's code wrote, and never a run whose
   branch has a newer commit, whose run the rerun would cancel through
-  the concurrency group. `App/CLAUDE.md` (*When a UI test fails*) says
-  how to tell a freeze from the app's fault, and which runs a person
-  still reruns by hand.
+  the concurrency group. It never sees release-please's pull request,
+  whose runs github-actions[bot] starts: GitHub starts no workflow for
+  what the GITHUB_TOKEN caused. `App/CLAUDE.md` (*When a UI test
+  fails*) says how to tell a freeze from the app's fault, and which runs
+  a person still reruns by hand.
 - **Stacks run the macOS jobs at their ends.** `scope` runs lint and the
   unit tests on `main`, on a pull request onto `main` (a stack's bottom)
   and on one labeled `full-ci` (its top, which holds every commit). Label
