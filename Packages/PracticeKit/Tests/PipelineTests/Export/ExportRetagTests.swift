@@ -44,12 +44,12 @@ struct ExportRetagTests {
         let asset = AVURLAsset(url: file)
         let track = try #require(try await asset.loadTracks(withMediaType: .audio).first)
         let reader = try AVAssetReader(asset: asset)
-        let output = AVAssetReaderTrackOutput(track: track, outputSettings: nil)
-        reader.add(output)
-        #expect(reader.startReading())
+        let packets = reader.outputProvider(
+            for: AVAssetReaderTrackOutput(track: track, outputSettings: nil))
+        try reader.start()
         var audio = Data()
-        while let buffer = output.copyNextSampleBuffer() {
-            if let block = buffer.dataBuffer { audio.append(try block.dataBytes()) }
+        while let buffer = try await packets.next() {
+            if case .dataBuffer(let block) = buffer.content { audio.append(contentsOf: block) }
         }
         return audio
     }
@@ -76,6 +76,7 @@ struct ExportRetagTests {
             let renamed = file.lastPathComponent.replacing(" - 152 BPM.", with: " - 76 BPM.")
             audio[renamed] = try await Self.audio(of: file)
         }
+        try #require(audio.values.allSatisfy { !$0.isEmpty }, "the mixes' audio read")
 
         // Act
         let made = try await exporter.export(Self.at(imported, bpm: 76))
