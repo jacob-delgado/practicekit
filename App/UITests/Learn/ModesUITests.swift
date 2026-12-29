@@ -246,7 +246,7 @@ final class ModesUITests: UITestCase {
         // Assert: the key names the diamond as the sentence does (a query
         // string over 128 characters is refused, so a predicate)
         let legend =
-            "The major pentatonic's position 1 (the minor pentatonic's box 2 shape), moved to G, bright. It adds C, marked by squares, and F, the diamond: the ♭7 that makes it Mixolydian. Faded: the rest of the scale."
+            "The major pentatonic's position 1 (the minor pentatonic's box 2 shape), moved to G, bright. Index finger at fret 2, one finger per fret. It adds C, marked by squares, and F, the diamond: the ♭7 that makes it Mixolydian. Faded: the rest of the scale."
         XCTAssertTrue(
             app.staticTexts.matching(
                 NSPredicate(format: "label == %@ OR value == %@", legend, legend)

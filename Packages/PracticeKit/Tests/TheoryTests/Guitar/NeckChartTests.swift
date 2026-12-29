@@ -208,7 +208,7 @@ struct NeckChartTests {
         ),
         (
             .fromPentatonic,
-            "The major pentatonic's position 1 (the minor pentatonic's box 2 shape), moved to G, bright. It adds C, marked by squares, and F, the diamond: the ♭7 that makes it Mixolydian. Faded: the rest of the scale."
+            "The major pentatonic's position 1 (the minor pentatonic's box 2 shape), moved to G, bright. Index finger at fret 2, one finger per fret. It adds C, marked by squares, and F, the diamond: the ♭7 that makes it Mixolydian. Faded: the rest of the scale."
         ),
     ])
     func eachViewSaysWhatItShows(view: NeckChart.View, legend: String) {
@@ -249,7 +249,7 @@ struct NeckChartTests {
         // Assert
         #expect(
             legend
-                == "The major pentatonic's position 1 (the minor pentatonic's box 2 shape), moved to G, bright. It adds C and F♯, the squares. Faded: the rest of the scale."
+                == "The major pentatonic's position 1 (the minor pentatonic's box 2 shape), moved to G, bright. Index finger at fret 2, one finger per fret. It adds C and F♯, the squares. Faded: the rest of the scale."
         )
     }
 
@@ -258,7 +258,25 @@ struct NeckChartTests {
         let legend = NeckChart(ModalScale(home: PitchClass(2), mode: .dorian)).legend(
             .fromPentatonic)
 
+        // Assert: and where the hand sits, the box run past the 12th fret
+        #expect(
+            legend?.hasPrefix(
+                "The minor pentatonic's box 1, moved to D, bright. Index finger at fret 10, one finger per fret."
+            ) == true)
+    }
+
+    /// A box has no open strings, so the hand is always somewhere on the
+    /// neck, and a box of four frets has a finger for each.
+    @Test(arguments: Mode.allCases.filter { $0 != .locrian })
+    func everyBoxSaysWhereTheIndexFingerSits(mode: Mode) {
+        // Act
+        let legends = (0..<12).compactMap { home in
+            NeckChart(ModalScale(home: PitchClass(home), mode: mode)).legend(.fromPentatonic)
+        }
+
         // Assert
-        #expect(legend?.hasPrefix("The minor pentatonic's box 1, moved to D, bright.") == true)
+        #expect(legends.count == 12)
+        #expect(legends.allSatisfy { $0.contains("Index finger at fret ") })
+        #expect(!legends.contains { $0.contains("at fret 0") })
     }
 }
