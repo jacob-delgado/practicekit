@@ -1,3 +1,4 @@
+import AppKit
 import Audio
 import AudioEngine
 import Foundation
@@ -35,14 +36,21 @@ final class LearnModel {
     var chordNow: ModeGuide.BackingChord?
     /// The flash card on the table: its deck, and its question or answer.
     private(set) var deal: CardDeal
-    /// The deck chosen: choosing one, even the same again, deals it anew.
+    /// The deck chosen: choosing one, even the same again, deals it anew,
+    /// and plays its card if heard once the choice settles.
     var deck: CardDeck {
         get { deal.deck }
         set {
             dealAnew(newValue, on: .now, hearing: nextHearing())
-            playIfHeard()
+            playOnceTheDeckSettles()
         }
     }
+    /// The wait for the deck chosen to settle before its card plays.
+    @ObservationIgnored private var deckSettling: Task<Void, Never>?
+    /// How long a deck stays chosen before its card plays: the arrow keys
+    /// step through the decks faster, and a card heard on the way past
+    /// would play.
+    private static let deckSettles = Duration.milliseconds(300)
     /// The person's answered cards, as last read from the journal: none
     /// until a person's are read.
     private var cardStandings = Leitner.Standings.read([:])
@@ -564,10 +572,28 @@ extension LearnModel {
     /// Plays the card asked if it is answered by ear, as it appears on the
     /// person's own action: a deck chosen, Go Again, or the card before
     /// answered. Never as the page opens or reads the cards again, which
-    /// would sound unasked.
+    /// would sound unasked, nor under VoiceOver, which reads the prompt
+    /// as the card comes: Play the Sound, a little after it, plays it.
     private func playIfHeard() {
-        guard case .question(let card) = deal.face, card.deck.isHeard else { return }
+        guard case .question(let card) = deal.face, card.deck.isHeard,
+            !NSWorkspace.shared.isVoiceOverEnabled
+        else { return }
         playCard()
+    }
+
+    /// Plays the deck's card if heard once no other deck is chosen for
+    /// ``deckSettles``.
+    private func playOnceTheDeckSettles() {
+        deckSettling?.cancel()
+        deckSettling = Task { [weak self] in
+            do {
+                try await Task.sleep(for: Self.deckSettles)
+            } catch {
+                // Cancelled: another deck was chosen, and plays instead.
+                return
+            }
+            self?.playIfHeard()
+        }
     }
 
     func showAnswer() {
