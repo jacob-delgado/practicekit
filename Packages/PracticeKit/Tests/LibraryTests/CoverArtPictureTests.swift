@@ -88,15 +88,80 @@ struct CoverArtPictureTests {
     }
 
     @Test(arguments: [UTType.jpeg, .png])
-    func aSmallUprightJPEGOrPNGIsKeptAsItIs(type: UTType) throws {
+    func aSmallUprightSquarePictureKeepsItsSize(type: UTType) throws {
         // Arrange
         let chosen = try Self.picture(as: type, width: 600, height: 600)
 
         // Act
+        let cover = try Self.read(CoverArt.cover(from: chosen))
+
+        // Assert: made again, as JPEG, never made larger
+        #expect(cover.type == .jpeg)
+        #expect(cover.width == 600)
+        #expect(cover.height == 600)
+        #expect(cover.orientation == 1)
+    }
+
+    /// What a picture can carry that ImageIO reads no tag of.
+    enum Hidden: CaseIterable, Sendable {
+        /// A place in its GPS tags, and a JPEG comment segment.
+        case placeAndComment
+        /// A JPEG comment segment alone.
+        case comment
+        /// Bytes after a JPEG's end.
+        case afterTheEnd
+        /// A PNG text chunk.
+        case textChunk
+    }
+
+    /// What a picture carries that no tag says, as a phone's photo might.
+    private static let secret = Data("Harbor Road, 37.33 N 122.03 W".utf8)
+
+    /// A small upright square picture, the cover's own size, carrying
+    /// ``secret`` as `hidden` says.
+    private static func picture(hiding hidden: Hidden) throws -> Data {
+        switch hidden {
+        case .placeAndComment:
+            let place: [CFString: Any] = [
+                kCGImagePropertyGPSDictionary: [
+                    kCGImagePropertyGPSLatitude: 37.33, kCGImagePropertyGPSLatitudeRef: "N",
+                ]
+            ]
+            return try commented(picture(as: .jpeg, width: 600, height: 600, properties: place))
+        case .comment:
+            return try commented(picture(as: .jpeg, width: 600, height: 600))
+        case .afterTheEnd:
+            return try picture(as: .jpeg, width: 600, height: 600) + secret
+        case .textChunk:
+            let png = try picture(as: .png, width: 600, height: 600, transparent: true)
+            var text = Data()
+            text.appendChunk("tEXt", Data("Location".utf8) + Data([0]) + secret)
+            // Before IEND, the last chunk: its length, type and CRC.
+            return png.dropLast(12) + text + png.suffix(12)
+        }
+    }
+
+    /// `jpeg` with ``secret`` in a comment segment after its start.
+    private static func commented(_ jpeg: Data) -> Data {
+        var comment = Data([0xFF, 0xFE])
+        let length = UInt16(2 + secret.count)
+        comment.append(contentsOf: [UInt8(length >> 8), UInt8(length & 0xFF)])
+        comment.append(secret)
+        return jpeg.prefix(2) + comment + jpeg.dropFirst(2)
+    }
+
+    @Test(arguments: Hidden.allCases)
+    func whatAPictureCarriesBesideItsTagsIsLeftOut(hidden: Hidden) throws {
+        // Arrange: ImageIO reads every tag of it as saying nothing more
+        let chosen = try Self.picture(hiding: hidden)
+        try #require(chosen.range(of: Self.secret) != nil)
+
+        // Act
         let cover = try CoverArt.cover(from: chosen)
 
-        // Assert
-        #expect(cover == chosen)
+        // Assert: every mix carries its cover to whoever it's shared with
+        #expect(cover.range(of: Self.secret) == nil)
+        #expect(try Self.properties(of: cover)[kCGImagePropertyGPSDictionary] == nil)
     }
 
     @Test func aLargePhotosMiddleSquareIsKeptAtTheLargestSide() throws {
@@ -176,10 +241,11 @@ struct CoverArtPictureTests {
         try png.write(to: file)
 
         // Act
-        let cover = try CoverArt.cover(at: file)
+        let cover = try Self.read(CoverArt.cover(at: file))
 
         // Assert
-        #expect(cover == png)
+        #expect(cover.width == 300)
+        #expect(cover.height == 300)
     }
 
     @Test(arguments: [UTType.heic, .tiff])
