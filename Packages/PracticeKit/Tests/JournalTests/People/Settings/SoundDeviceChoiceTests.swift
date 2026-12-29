@@ -1,5 +1,6 @@
 import Foundation
 @_spi(JournalInvariants) import Journal
+import SwiftData
 import Testing
 
 /// The sound devices each person chose, kept as the Mac's records of
@@ -77,6 +78,28 @@ struct SoundDeviceChoiceTests {
         #expect(try journal.preferences(of: alex).inputDevice == Self.interface)
         #expect(try journal.rowCounts()["SoundDeviceRecord"] == 1)
         #expect(try journal.invariantViolations() == [])
+    }
+
+    @Test func aDeviceNoChoiceNamesBreaksTheRule() throws {
+        // Arrange: Sam's interface, and Sam's preferences deleted from
+        // another context, which no journal write would do
+        let folder = try TemporaryFolder()
+        let journal = try Journal(storage: .folder(folder.journal))
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        try journal.chooseSoundDevice(Self.interface, as: .input, of: sam, at: Self.monday)
+        let other = ModelContext(
+            try ModelContainer(
+                for: Journal.schema,
+                configurations: ModelConfiguration(url: folder.file("journal.store"))))
+        let preferences = try #require(try other.fetch(FetchDescriptor<PersonPreferences>()).first)
+        other.delete(preferences)
+        try other.save()
+
+        // Act
+        let violations = try journal.invariantViolations()
+
+        // Assert
+        #expect(violations.map(\.rule) == ["chosen SoundDeviceRecord"])
     }
 
     @Test func aDeviceStillChosenAsTheOutputIsKept() throws {
