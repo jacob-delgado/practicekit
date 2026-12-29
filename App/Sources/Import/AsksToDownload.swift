@@ -46,12 +46,14 @@ struct AsksToDownload: ViewModifier {
     /// "separation model" was jargon.
     static let question = "Download the instrument separator?"
 
-    /// What the separator does and what downloading it costs. Never "a
-    /// guitar track": Guitar & Other holds the rest.
+    /// What the separator does, what downloading it costs, and what Not
+    /// Now leaves waiting, as the rows say "Waiting for the instrument
+    /// separator". Never "a guitar track": Guitar & Other holds the rest.
     static let explanation =
         "The separator splits each song into drums, bass, vocals, and Guitar & Other, so you "
         + "can turn each up or down. It downloads once, in a few minutes, and you can practice "
-        + "meanwhile. Songs are separated on this Mac: no song's audio is ever uploaded."
+        + "meanwhile. Until it's downloaded, your songs wait to import. Songs are separated on "
+        + "this Mac: no song's audio is ever uploaded."
 
     /// The answer that downloads it, `size` in all.
     static func download(_ size: String) -> String { "Download \(size)" }
