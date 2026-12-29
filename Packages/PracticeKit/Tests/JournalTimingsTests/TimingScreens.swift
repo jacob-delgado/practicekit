@@ -279,7 +279,7 @@ extension TimingScreens {
     }
 
     /// The player's time on its song as it opens, a slice at a time
-    /// (App/Sources/Library/SongStatusModel.swift, `readTime`).
+    /// (App/Sources/Library/Song/SongStatusModel.swift, `readTime`).
     func playerOpen() async throws -> Turns {
         try await turns { between in
             _ = try await journal.time(on: song, for: person, between: between)
@@ -287,7 +287,7 @@ extension TimingScreens {
     }
 
     /// A Space press to play, then one to pause, after the player read
-    /// the time held (App/Sources/Library/SongStatusModel.swift,
+    /// the time held (App/Sources/Library/Song/SongStatusModel.swift,
     /// `recordPlay`): playing reads nothing; the pause keeps a play, which
     /// each window adds to the time it holds as it is told
     /// (`timeChanged`), reading nothing.
