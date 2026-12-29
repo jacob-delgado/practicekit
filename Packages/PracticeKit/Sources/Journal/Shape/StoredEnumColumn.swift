@@ -176,6 +176,24 @@ extension Journal {
         return rows
     }
 
+    /// The open's check for values of a newer build, on the store at
+    /// `store` opened read-only as the open opens it: how long the check
+    /// alone took, and what it found. `just journal-timings`' seam, as
+    /// the check counts rows at every open.
+    package static func timedNewerValuesCheck(
+        inStoreAt store: URL
+    ) throws -> (took: Duration, holdsThem: Bool) {
+        let container = try ModelContainer(
+            for: schema,
+            configurations: ModelConfiguration(
+                schema: schema, url: store, allowsSave: false, cloudKitDatabase: .none))
+        var holdsThem = false
+        let took = try ContinuousClock().measure {
+            holdsThem = try holdsValuesOfANewerBuild(in: container)
+        }
+        return (took, holdsThem)
+    }
+
     /// Whether the journal in `container` holds a value no case of its
     /// enum has, which only a newer PracticeKit writes.
     nonisolated static func holdsValuesOfANewerBuild(in container: ModelContainer) throws -> Bool {

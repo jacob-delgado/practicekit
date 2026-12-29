@@ -46,8 +46,9 @@ struct TimingScreens {
     let calendar = TimingSeed.calendar
 
     /// Every screen timed, in the table's order: Ana's at noon on the day
-    /// timed, the writes that fold her days afresh, Sam's Today, and the
-    /// update of Ana's practice history, then of Sam's.
+    /// timed, the writes that fold her days afresh, Sam's Today, her
+    /// settings as someone chooses her, and the update of Ana's practice
+    /// history, then of Sam's.
     static func all(_ shape: Shape) -> [Screen] {
         let (ana, sam) = (shape.ana, shape.sam)
         let today = { (scene: Scene) in
@@ -89,6 +90,9 @@ struct TimingScreens {
                 },
                 Screen(name: "A library reload", scene: ana) {
                     try $0.one { try $0.libraryReload() }
+                },
+                Screen(name: "Choosing someone", scene: ana) {
+                    try $0.one { try $0.choosingSomeone() }
                 },
             ] + player(ana) + rebuild(ana) + rebuild(sam, said: ", Sam")
     }
@@ -133,6 +137,19 @@ struct TimingScreens {
         }
         turns.each.append(JournalTimings.milliseconds(clock.now - turnBegan))
         return turns
+    }
+}
+
+/// What choosing someone reads of their settings as the switch builds,
+/// beside Today's refresh, timed on its own: their preferences
+/// (`PreferencesModel`), with the sound devices they chose, their pedals
+/// (App/Sources/Pedals/PedalsModel.swift, `use(person:)`) and their rigs
+/// (App/Sources/Play/PlayModel.swift).
+extension TimingScreens {
+    func choosingSomeone() throws {
+        _ = try journal.preferences(of: person)
+        _ = try journal.pedals(of: person)
+        _ = try journal.rigs(of: person)
     }
 }
 
