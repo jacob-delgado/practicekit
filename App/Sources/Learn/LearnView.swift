@@ -119,9 +119,10 @@ struct LearnView: View {
             VStack(spacing: 12) {
                 // Hidden while a card asks what it shows, as the neck hides
                 // its names.
-                CircleOfFifths(selected: model.key, ring: model.ring) {
-                    model.choose($0, on: $1)
-                }
+                CircleOfFifths(
+                    selected: model.key, ring: model.ring, play: { model.play(chord: $0) },
+                    choose: { model.choose($0, on: $1) }
+                )
                 .opacity(model.circleAnswersTheCard ? 0 : 1)
                 .accessibilityHidden(model.circleAnswersTheCard)
                 .disabled(model.circleAnswersTheCard)

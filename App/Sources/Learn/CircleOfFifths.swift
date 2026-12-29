@@ -8,11 +8,13 @@ import Theory
 /// names' order. The chosen key's chords are marked where they sit: I, IV
 /// and V outside, ii, iii and vi inside them, one wedge, each written as
 /// its chord row writes it; and vii° innermost, beside the minor on its
-/// root.
+/// root, a button that plays it.
 struct CircleOfFifths: View {
     let selected: Key
     /// The ring the chosen key is on: its major, or its relative minor.
     let ring: Key.Ring
+    /// Plays a chord: the diminished one's, which no key chooses.
+    let play: (Chord) -> Void
     let choose: (Key, Key.Ring) -> Void
 
     var body: some View {
@@ -26,12 +28,6 @@ struct CircleOfFifths: View {
                 // on the ring.
                 Circle().strokeBorder(.quaternary, lineWidth: 1).padding(size * 0.06)
                 Circle().strokeBorder(.quaternary, lineWidth: 1).padding(size * 0.2)
-                ForEach(
-                    selected.circleChords(on: ring).filter { $0.ring == .innermost }, id: \.place
-                ) { chord in
-                    diminished(chord)
-                        .position(point(center, radius: size * 0.12, angle(of: chord.place)))
-                }
                 ForEach(keys, id: \.self) { circleKey in
                     let angle = angle(of: circleKey.place)
                     if circleKey.ring == .major {
@@ -40,6 +36,13 @@ struct CircleOfFifths: View {
                     } else {
                         keyButton(circleKey).position(point(center, radius: size * 0.24, angle))
                     }
+                }
+                // After the keys, so VoiceOver reaches C at the top first.
+                ForEach(
+                    selected.circleChords(on: ring).filter { $0.ring == .innermost }, id: \.place
+                ) { chord in
+                    diminished(chord)
+                        .position(point(center, radius: size * 0.12, angle(of: chord.place)))
                 }
             }
         }
@@ -74,19 +77,23 @@ struct CircleOfFifths: View {
     private func angle(of place: Int) -> Angle { .degrees(Double(place) * 30 - 90) }
 
     /// The chosen key's diminished chord, innermost beside the minor on
-    /// its root, as players draw the wedge: not a key, so not a button,
-    /// and shaded as the key's other chords are.
+    /// its root: not a key, so it chooses nothing, but it plays, as a
+    /// chord tile does, and is marked as the key's other chords are.
     private func diminished(_ chord: CircleChord) -> some View {
-        Text(chord.chord.name)
-            .font(.caption2.weight(.medium))
-            .padding(.horizontal, 4)
-            .frame(height: 18)
-            .modifier(InKey(isInKey: true))
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(
-                Spelling.spoken(chord: chord.chord.chord, as: chord.chord.name) + ", " + chord.role
-            )
-            .accessibilityAddTraits(.isStaticText)
+        Button {
+            play(chord.chord.chord)
+        } label: {
+            Text(chord.chord.name)
+                .font(.caption2.weight(.medium))
+                .padding(.horizontal, 4)
+                .frame(height: 18)
+                .modifier(InKey(isInKey: true))
+                .contentShape(.capsule)
+        }
+        .buttonStyle(.plain)
+        .help(chord.chord.help)
+        .accessibilityLabel(
+            Spelling.spoken(chord: chord.chord.chord, as: chord.chord.name) + ", " + chord.role)
     }
 
     private func point(_ center: CGPoint, radius: CGFloat, _ angle: Angle) -> CGPoint {
@@ -177,7 +184,7 @@ private struct InKey: ViewModifier {
 /// The circle at the size the Keys view draws it, `key` chosen on `ring`.
 @MainActor
 private func circlePreview(_ key: Key, on ring: Key.Ring = .major) -> some View {
-    CircleOfFifths(selected: key, ring: ring) { _, _ in }
+    CircleOfFifths(selected: key, ring: ring, play: { _ in }, choose: { _, _ in })
         .frame(width: 320, height: 320)
         .padding()
 }
