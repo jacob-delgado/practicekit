@@ -93,17 +93,18 @@ public enum Cards {
         return cards.sorted { mixed($0.id, seed) < mixed($1.id, seed) }
     }
 
-    /// The Fretboard deck in an order of the day, the low E string's cards
-    /// first and then the A string's, where a beginner learns root notes
-    /// for barre and power chords, then the rest.
+    /// The Fretboard deck in an order of the day, string by string: the
+    /// low E string's cards first and then the A string's, where a
+    /// beginner learns root notes for barre and power chords; then the
+    /// high e, the low E's notes again; then D and G together, where the
+    /// octave shapes from the low strings land; then B, tuned apart.
     public static func fretboardInDailyOrder(
         on date: Date, pass: Int = 0, calendar: Calendar = .current
     ) -> [Card] {
-        let lowE = fretboard(onString: 6)
-        let aString = fretboard(onString: 5)
-        let rest = (1...4).flatMap(fretboard(onString:))
-        return [lowE, aString, rest].flatMap {
-            inDailyOrder($0, on: date, pass: pass, calendar: calendar)
+        let strings = [[6], [5], [1], [4, 3], [2]]
+        return strings.flatMap { group in
+            inDailyOrder(
+                group.flatMap(fretboard(onString:)), on: date, pass: pass, calendar: calendar)
         }
     }
 
