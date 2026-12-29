@@ -77,6 +77,10 @@ project:
 build: project
     {{ xcodebuild }} build -quiet
 
+# Build the Debug app and its UI tests, running none: what CI builds of them on every pull request
+build-ui-tests: project
+    {{ xcodebuild }} build-for-testing -quiet {{ ui_test_plan }}
+
 # A redraw or layout loop keeps the app busy after launch. Needs no
 # Automation Mode.
 #
@@ -323,7 +327,7 @@ secrets-history:
     gitleaks git --redact --no-banner
 
 # The full gate CI runs (CI runs the UI tests apart, in parts: test-ui-shard)
-check: lint test-cover test-disk-images test-scripts test-testshape secrets build-release
+check: lint test-cover test-disk-images build-ui-tests test-scripts test-testshape secrets build-release
 
 # Remove build output
 clean:
