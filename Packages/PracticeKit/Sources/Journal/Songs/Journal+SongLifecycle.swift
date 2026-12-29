@@ -83,17 +83,31 @@ extension Journal {
     /// The library's songs as a read of it lists them, after a scan begun
     /// at `scanStartedAt` found `folders` (``syncSongs(_:scanStartedAt:)``),
     /// with those in the Trash whose folders it still holds, which
-    /// `stillHeld` looks for away from the journal's actor. Throws
-    /// `CancellationError` once its task is given up, at any point, the
-    /// look in the Trash included: a window's list read again gives up the
-    /// read before it, and the read given up must show nothing it found.
+    /// `stillHeld` looks for away from the journal's actor. A song ready
+    /// whose folder the scan didn't find is looked for in the Trash too,
+    /// by `foldersInTrash`, which says where the Trash holds the folder
+    /// of each song it is asked about that it holds: one there is noted
+    /// in the Trash (``noteFoundInTrash(_:scanStartedAt:)``), as a crash
+    /// between a move to the Trash and its note, or Finder's Move to
+    /// Trash, leaves it. Throws `CancellationError` once its task is given
+    /// up, at any point, the looks in the Trash included: a window's list
+    /// read again gives up the read before it, and the read given up must
+    /// show nothing it found, nor note it.
     public func songsListed(
         among folders: Set<SongID>, scanStartedAt: Date,
+        findingInTheTrashBy foldersInTrash: @Sendable (Set<SongID>) async throws -> [SongID: URL],
         lookingInTheTrashBy stillHeld: @Sendable ([TrashedSong]) async throws -> [TrashedSong] =
             TrashedSong.stillHeld
     ) async throws -> (songs: LibrarySongs, trashed: [TrashedSong]) {
         try Task.checkCancellation()
-        let songs = try syncSongs(folders, scanStartedAt: scanStartedAt)
+        var songs = try syncSongs(folders, scanStartedAt: scanStartedAt)
+        if !songs.notFound.isEmpty {
+            let inTrash = try await foldersInTrash(songs.notFound)
+            try Task.checkCancellation()
+            if try noteFoundInTrash(inTrash, scanStartedAt: scanStartedAt) {
+                songs = try syncSongs(folders, scanStartedAt: scanStartedAt)
+            }
+        }
         let trashed = try await stillHeld(songs.inTrash)
         // Back on the journal's actor, the caller's: given up after the
         // look's last check, the read stops here.

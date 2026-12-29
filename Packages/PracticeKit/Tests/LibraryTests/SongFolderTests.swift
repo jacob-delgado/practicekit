@@ -1,5 +1,6 @@
 import Foundation
 import Library
+import PracticeVocabulary
 import Testing
 
 struct SongFolderTests {
@@ -44,5 +45,24 @@ struct SongFolderTests {
     func onlyItsOwnNamesAreEarlierMixes(name: String, isEarlierMixes: Bool) {
         // Act & Assert
         #expect(SongFolder.isEarlierMixes(name) == isEarlierMixes)
+    }
+
+    /// A song's folder in the Trash is found by its name there, its
+    /// song's ID, as the Trash keeps the name of what goes there; a song
+    /// whose folder it doesn't hold isn't found.
+    @Test func aSongsFolderInTheTrashIsFoundByItsName() throws {
+        // Arrange
+        let trash = try TemporaryFolder()
+        defer { trash.remove() }
+        let (held, elsewhere) = (SongID(), SongID())
+        try trash.write(at: "\(held.folderName)/mixes/Harbor Road.m4a")
+
+        // Act
+        let found = SongFolder.folders(of: [held, elsewhere], inTrash: trash.url)
+
+        // Assert
+        #expect(
+            found == [held: trash.url.appending(path: held.folderName, directoryHint: .isDirectory)]
+        )
     }
 }

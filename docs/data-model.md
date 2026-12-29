@@ -338,7 +338,12 @@ folder in (`begin(_:)`), and makes it `ready` once the folder is in
 begun before the scan, finishes it, as a crash between the two leaves it
 (`syncSongs(_:scanStartedAt:)`). Move to Trash makes a ready record
 `inTrash(at:)`, the state carrying where its folder went in the Trash
-(kept as `trashedPath`, set and cleared only with the state), and Put
+(kept as `trashedPath`, set and cleared only with the state), as does a
+read of the library that finds in the Trash, under its own name, the
+folder of a ready record the scan didn't find, unchanged since the scan
+began, as a crash between a move and its note, or Finder's Move to
+Trash, leaves it (`songsListed(among:scanStartedAt:findingInTheTrashBy:lookingInTheTrashBy:)`,
+the app's Trash searched by `AppTrash.songFolders(of:)`); Put
 Back, or a scan that finds the folder dragged back into `Songs/`, makes
 it `ready` again, forgetting that path; the Trash's
 section of the library lists only the songs whose folders the Trash

@@ -10,7 +10,8 @@ import XCTest
 /// show (`TempoUITests`), so these read them by action. They check the
 /// app's glue: `SongRemoval.confirm` and `putBack`, the undo manager it
 /// offers them on, a note the journal refuses, the menu's swap of
-/// Move to Trash… for Put Back, and the count a folded section shows.
+/// Move to Trash… for Put Back, the count a folded section shows, and
+/// the library's read finding a song in the Trash that no move noted.
 final class TrashUITests: UITestCase {
     /// Moved to the Trash, a song is listed in the Trash section, which
     /// passes the audit; Edit › Undo puts it back; moved again, its Trash
@@ -157,6 +158,32 @@ final class TrashUITests: UITestCase {
         // Assert: put aside, the song where it was
         XCTAssertTrue(title.disappears(within: 5), "OK closes the alert")
         XCTAssertFalse(app.trashSection.exists, "nothing is in the Trash")
+    }
+
+    /// A song whose folder went to the Trash with no note of it, as a
+    /// crash between the move and its note leaves it, is listed in the
+    /// Trash section as the library is read, not nowhere, and ⌘⌫ on its
+    /// row puts it back. The only check of the app's glue: the library's
+    /// read looking in the Trash it moves to (`AppTrash.songFolders`);
+    /// the rule is `SongTrashTests.aReadListsASongTheTrashHoldsUnnoted`.
+    @MainActor
+    func testASongTheTrashHoldsUnnotedIsListedThere() throws {
+        // Arrange
+        let library = FixtureLibrary(songs: ["Song A"], songsTrashedUnnoted: ["Song B"])
+
+        // Act: launched
+        let app = library.launch()
+
+        // Assert: in the Trash
+        XCTAssertTrue(app.listsInTheTrashOnly("Song B"), "the Trash section lists it")
+
+        // Act: File › Put Back's ⌘⌫ on its row
+        app.outlines["Songs"].staticTexts["Song B"].click()
+        app.typeKey(.delete, modifierFlags: .command)
+
+        // Assert: put back, and open
+        XCTAssertTrue(app.trashSection.disappears(within: 10), "File › Put Back puts it back")
+        XCTAssertTrue(app.sliders["Song volume"].appears(within: 10), "the song opens")
     }
 
     /// With the Trash section folded, as a person may have left it, a

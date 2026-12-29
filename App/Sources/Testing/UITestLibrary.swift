@@ -19,6 +19,9 @@
     /// the player renders offline, so tests never need a sound device.
     enum UITestLibrary {
         static let variable = "PRACTICEKIT_UI_TEST_LIBRARY"
+        /// The songs whose folders are in the Trash, unnoted
+        /// (``trashUnnoted(_:in:)``).
+        fileprivate static let trashedUnnoted = "PRACTICEKIT_UI_TEST_TRASHED_UNNOTED"
 
         /// Read once: the player's output asks at every read of the play
         /// position, thirty times a second, and a launch's environment
@@ -178,6 +181,7 @@
                     at: mixes, withIntermediateDirectories: true)
                 try? Data().write(to: mixes.appending(path: "\(song) - guitar only.flac"))
             }
+            trashUnnoted(names(environment[trashedUnnoted]?[...]), in: folder)
             for song in names(parts.dropFirst().first) {
                 let mixes = songFolder(song, in: folder).appending(path: "mixes")
                 try? FileManager.default.createDirectory(
@@ -298,6 +302,7 @@
             let songs =
                 names(parts.first) + names(parts.dropFirst().first)
                 + [environment["PRACTICEKIT_UI_TEST_LOCKED_SONG"]].compactMap(\.self)
+                + names(environment[trashedUnnoted]?[...])
             let known = try journal.songs(withIDs: Set(songs.map { SongID(sampleNamed: $0) }))
             for song in songs where known[SongID(sampleNamed: song)] == nil {
                 let id = SongID(sampleNamed: song)
@@ -553,7 +558,7 @@
         @Sendable
         static func trash(_ item: URL) throws -> URL {
             guard let folder else { throw CocoaError(.fileNoSuchFile) }
-            let trash = folder.appending(path: ".Trash", directoryHint: .isDirectory)
+            let trash = trashFolder(in: folder)
             try FileManager.default.createDirectory(at: trash, withIntermediateDirectories: true)
             let moved = trash.appending(path: "\(UUID().uuidString) \(item.lastPathComponent)")
             try FileManager.default.moveItem(at: item, to: moved)
@@ -564,9 +569,38 @@
         @Sendable
         static func trashHolds(_ item: URL) -> Bool {
             guard let folder else { return false }
-            let trash = folder.appending(path: ".Trash", directoryHint: .isDirectory)
             return item.resolvingSymlinksInPath().pathComponents
-                .starts(with: trash.resolvingSymlinksInPath().pathComponents)
+                .starts(with: trashFolder(in: folder).resolvingSymlinksInPath().pathComponents)
+        }
+
+        /// The folders of `songs` the test's Trash holds, by song
+        /// (``AppTrash/songFolders(of:)``).
+        @concurrent
+        static func songFoldersInTrash(_ songs: Set<SongID>) async -> [SongID: URL] {
+            guard let folder else { return [:] }
+            return SongFolder.folders(of: songs, inTrash: trashFolder(in: folder))
+        }
+
+        /// The test's Trash in its library `folder` (``trash(_:)``).
+        private static func trashFolder(in folder: URL) -> URL {
+            folder.appending(path: ".Trash", directoryHint: .isDirectory)
+        }
+
+        /// Moves the folders of the songs the test names
+        /// (`PRACTICEKIT_UI_TEST_TRASHED_UNNOTED`) to the test's Trash in
+        /// its library `folder`, with no note in the journal, which knows
+        /// them ready (``know(in:)``): as a crash between a move to the
+        /// Trash and its note leaves them. Each keeps its name there, as
+        /// in the Mac's Trash, where ``trash(_:)`` adds to the name.
+        fileprivate static func trashUnnoted(_ songs: [String], in folder: URL) {
+            let trash = trashFolder(in: folder)
+            try? FileManager.default.createDirectory(at: trash, withIntermediateDirectories: true)
+            for song in songs {
+                write(song, in: folder)
+                try? FileManager.default.moveItem(
+                    at: songFolder(song, in: folder),
+                    to: trash.appending(path: SongID(sampleNamed: song).folderName))
+            }
         }
     }
 

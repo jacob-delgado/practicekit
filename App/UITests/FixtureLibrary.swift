@@ -65,6 +65,10 @@ struct FixtureLibrary {
     /// Songs in the library the journal has no details for, as after a
     /// fresh start: their tracks, and a mix named for each.
     var songsWithoutDetails: [String] = []
+    /// Songs whose folders are in the Trash with no note of it in the
+    /// journal, which knows them as listed: as a crash between a move to
+    /// the Trash and its note leaves them.
+    var songsTrashedUnnoted: [String] = []
     /// Whether the replies sent from this library, kept to go on from,
     /// can't be read: no one may open their folder.
     var repliesUnreadable = false
@@ -252,6 +256,8 @@ struct FixtureLibrary {
             "PRACTICEKIT_UI_TEST_LOCKED_SONG": lockedSong,
             "PRACTICEKIT_UI_TEST_UNKNOWN_SONGS": songsWithoutDetails.isEmpty
                 ? nil : songsWithoutDetails.joined(separator: ";"),
+            "PRACTICEKIT_UI_TEST_TRASHED_UNNOTED": songsTrashedUnnoted.isEmpty
+                ? nil : songsTrashedUnnoted.joined(separator: ";"),
             "PRACTICEKIT_UI_TEST_REPLIES": repliesUnreadable ? "unreadable" : nil,
             "PRACTICEKIT_UI_TEST_TAKES": takesUnreadable ? "unreadable" : nil,
             "PRACTICEKIT_UI_TEST_TRASH": hasNoTrash ? "none" : nil,

@@ -112,7 +112,9 @@ final class LibraryModel {
     /// the library's folders away from the main thread, each a folder to
     /// list, then what the journal keeps of them. A song whose import a
     /// crash cut short once its folder was in is finished as it is found
-    /// (``Journal/syncSongs(_:scanStartedAt:)``); a folder the journal
+    /// (``Journal/syncSongs(_:scanStartedAt:)``), and one whose folder a
+    /// crash left in the Trash before its move was noted is listed there
+    /// (``AppTrash/songFolders(of:)``); a folder the journal
     /// knows nothing of isn't listed, but offered to add again once every
     /// folder could be opened. A read begun earlier is given up for
     /// this one, changing nothing. A folder of the library that can't be
@@ -143,7 +145,8 @@ final class LibraryModel {
             let (songs, trashed): (LibrarySongs, [TrashedSong])
             do {
                 (songs, trashed) = try await journal.songsListed(
-                    among: scan.ids, scanStartedAt: scanStartedAt)
+                    among: scan.ids, scanStartedAt: scanStartedAt,
+                    findingInTheTrashBy: AppTrash.songFolders(of: location))
             } catch is CancellationError {
                 // Given up for a later read: that read shows what it
                 // finds, this one nothing.

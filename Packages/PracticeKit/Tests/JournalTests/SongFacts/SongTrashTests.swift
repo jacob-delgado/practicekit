@@ -36,6 +36,19 @@ struct SongTrashTests {
         try journal.syncSongs([], scanStartedAt: noon).inTrash
     }
 
+    /// A search of the Trash that finds no song's folder there.
+    private static let noneInTheTrash: @Sendable (Set<SongID>) async -> [SongID: URL] = { _ in
+        [:]
+    }
+
+    /// A search of the Trash that finds the folder of each song asked
+    /// about in `folders`.
+    private static func finding(
+        _ folders: [SongID: URL]
+    ) -> @Sendable (Set<SongID>) async -> [SongID: URL] {
+        { songs in folders.filter { songs.contains($0.key) } }
+    }
+
     /// A folder standing in for the song's in the Trash.
     private static func trashedFolder() throws -> URL {
         let folder = FileManager.default.temporaryDirectory
@@ -83,11 +96,87 @@ struct SongTrashTests {
         let (journal, song) = try Self.journal(with: .inTrash, trashedAt: folder)
 
         // Act
-        let listed = try await journal.songsListed(among: [], scanStartedAt: Self.noon + 60)
+        let listed = try await journal.songsListed(
+            among: [], scanStartedAt: Self.noon + 60, findingInTheTrashBy: Self.noneInTheTrash)
 
         // Assert
         #expect(listed.trashed.map(\.id) == [song])
         #expect(listed.songs.listed.isEmpty)
+    }
+
+    /// A song whose folder went to the Trash unnoted, as a crash between
+    /// the move and its note leaves it, is listed in the Trash by the next
+    /// read that finds its folder there, and Put Back brings it back. A
+    /// song whose folder the scan found, or one already in the Trash,
+    /// stays as it is, wherever a search of the Trash says it is.
+    @Test func aReadListsASongTheTrashHoldsUnnoted() async throws {
+        // Arrange
+        let folder = try Self.trashedFolder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let (journal, song) = try Self.journal(with: .ready, trashedAt: folder)
+        let found = SongID()
+        try journal.begin(
+            FoundSong(id: found, title: "Night Drive", recordingSeconds: 180, stemsID: UUID()),
+            at: Self.noon)
+        try journal.finish(found, at: Self.noon)
+        let search = Self.finding([song: folder, found: folder])
+
+        // Act: read
+        let listed = try await journal.songsListed(
+            among: [found], scanStartedAt: Self.noon + 60, findingInTheTrashBy: search)
+
+        // Assert
+        #expect(listed.trashed.map(\.id) == [song])
+        #expect(listed.trashed.map(\.folder) == [folder])
+        #expect(Set(listed.songs.listed.keys) == [found])
+        #expect(try journal.invariantViolations().isEmpty)
+
+        // Act: put back
+        try journal.putBack(song, at: Self.noon + 120)
+
+        // Assert
+        #expect(try journal.songs(withIDs: [song]).keys.contains(song))
+    }
+
+    /// A song changed since the scan began, as a move to the Trash put
+    /// back meanwhile leaves it, is as that change says, though a search
+    /// of the Trash begun before it still found its folder there.
+    @Test func aReadLeavesASongChangedSinceItsScanBegan() async throws {
+        // Arrange
+        let folder = try Self.trashedFolder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let (journal, song) = try Self.journal(with: .ready, trashedAt: folder)
+
+        // Act
+        let listed = try await journal.songsListed(
+            among: [], scanStartedAt: Self.noon - 5,
+            findingInTheTrashBy: Self.finding([song: folder]))
+
+        // Assert
+        #expect(listed.trashed.isEmpty)
+        #expect(try Self.inTrash(journal).isEmpty)
+    }
+
+    /// A read given up as the Trash is searched throws, and notes no song
+    /// it found there: a reload began meanwhile, which finds it again.
+    @Test func aReadGivenUpAsTheTrashIsSearchedNotesNothing() async throws {
+        // Arrange
+        let folder = try Self.trashedFolder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let (journal, song) = try Self.journal(with: .ready, trashedAt: folder)
+        let read = Task {
+            try await journal.songsListed(
+                among: [], scanStartedAt: Self.noon + 60,
+                findingInTheTrashBy: { _ in
+                    // Given up as the search finishes.
+                    withUnsafeCurrentTask { $0?.cancel() }
+                    return [song: folder]
+                })
+        }
+
+        // Act & Assert
+        await #expect(throws: CancellationError.self) { try await read.value }
+        #expect(try Self.inTrash(journal).isEmpty)
     }
 
     /// A read given up as the Trash is looked at, the look finishing
@@ -99,7 +188,9 @@ struct SongTrashTests {
         defer { try? FileManager.default.removeItem(at: folder) }
         let (journal, _) = try Self.journal(with: .inTrash, trashedAt: folder)
         let read = Task {
-            try await journal.songsListed(among: [], scanStartedAt: Self.noon + 60) { songs in
+            try await journal.songsListed(
+                among: [], scanStartedAt: Self.noon + 60, findingInTheTrashBy: Self.noneInTheTrash
+            ) { songs in
                 // Given up past the look's last check, as it finishes.
                 withUnsafeCurrentTask { $0?.cancel() }
                 return songs

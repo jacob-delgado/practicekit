@@ -1,6 +1,7 @@
 import Foundation
 import Library
 import Pipeline
+import PracticeVocabulary
 
 /// The Trash the app moves things to: a song, its separated tracks, and
 /// what import and export put there rather than delete. The Mac's, where
@@ -21,6 +22,19 @@ enum AppTrash {
             if UITestLibrary.isActive { return UITestLibrary.trashHolds }
         #endif
         return SongImporter.trashHolds
+    }
+
+    /// Where the Trash ``moveItem`` moves to holds the folders of songs
+    /// of the library at `location`, by song, looked for away from the
+    /// main actor: what a read of the library notes in the Trash as no
+    /// move noted it (``Journal/songsListed(among:scanStartedAt:findingInTheTrashBy:lookingInTheTrashBy:)``).
+    static func songFolders(
+        of location: LibraryLocation
+    ) -> @Sendable (Set<SongID>) async -> [SongID: URL] {
+        #if DEBUG
+            if UITestLibrary.isActive { return UITestLibrary.songFoldersInTrash }
+        #endif
+        return location.songFoldersInTrash
     }
 
     /// Moves `item` to the Trash.

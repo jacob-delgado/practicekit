@@ -1,4 +1,5 @@
 import Foundation
+import PracticeVocabulary
 
 /// Where the song library lives on disk.
 ///
@@ -66,6 +67,24 @@ public struct LibraryLocation: Equatable, Sendable {
             // None for this disk: what would go to the Trash stays.
             return false
         }
+    }
+
+    /// The folders of `songs` the Trash of the library's disk holds, by
+    /// song (``SongFolder/folders(of:inTrash:fileManager:)``): none on a
+    /// disk with no Trash. It reads the disk, so it runs off the caller's
+    /// actor.
+    @concurrent
+    public func songFoldersInTrash(_ songs: Set<SongID>) async -> [SongID: URL] {
+        let trash: URL
+        do {
+            trash = try FileManager.default.url(
+                for: .trashDirectory, in: .userDomainMask, appropriateFor: nearestFolder(),
+                create: false)
+        } catch {
+            // A disk with no Trash holds no song's folder there.
+            return [:]
+        }
+        return SongFolder.folders(of: songs, inTrash: trash)
     }
 
     /// Whether `item` is on the library's disk, each judged at its
