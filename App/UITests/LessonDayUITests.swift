@@ -20,8 +20,8 @@ final class LessonDayUITests: UITestCase {
         XCTAssertTrue(cell.appears(within: 10))
         let caption = app.staticTexts.matching(
             NSPredicate(
-                format: "label BEGINSWITH %@ OR value BEGINSWITH %@", "Click a day to open it",
-                "Click a day to open it")
+                format: "label BEGINSWITH %@ OR value BEGINSWITH %@",
+                "Click a day, up to today, to open it", "Click a day, up to today, to open it")
         ).firstMatch
         let captionBefore = caption.frame
         cell.rightClick()
