@@ -189,6 +189,9 @@ struct Lessons: View {
             // Not over backing chords left looping on the Modes view.
             listener.stop(givingClickBackTo: metronome)
             model.playMelody(notes)
+        case .overDrones(let scales):
+            listener.stop(givingClickBackTo: metronome)
+            model.playOverDrones(scales)
         }
     }
 

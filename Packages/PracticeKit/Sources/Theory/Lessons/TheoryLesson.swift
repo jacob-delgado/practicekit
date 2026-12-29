@@ -34,6 +34,10 @@ public struct TheoryLesson: Hashable, Sendable, Identifiable {
         /// Notes plucked one after another, as MIDI note numbers: a
         /// fifth, then a major third, on the low E string.
         case melody([Int])
+        /// Scales, as MIDI note numbers from home up to its octave, one
+        /// after another, each over a drone on its own home: a major
+        /// key's notes over its home, then over its relative minor's.
+        case overDrones([[Int]])
     }
 
     /// A lesson's button: what it says and what it plays.

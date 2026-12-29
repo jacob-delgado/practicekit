@@ -173,6 +173,26 @@ struct TheoryLessonTests {
         #expect(intervals.text.contains("2 frets up on the next thinner string"))
     }
 
+    /// The relative minor's lesson plays the same notes over two homes:
+    /// G major over a drone on G, then from E to E over a drone on E, the
+    /// first "same notes, new home", which the Modes lessons build on.
+    @Test func theRelativeMinorLessonPlaysTheSameNotesOverGThenE() throws {
+        // Arrange
+        let relative = try #require(
+            TheoryLesson.keys.first { $0.id == "keys.relative-minor" })
+
+        // Act
+        let hear = try #require(relative.hear)
+
+        // Assert
+        #expect(hear.label == "Hear G Major’s Notes over G, Then over E")
+        #expect(
+            hear.sound
+                == .overDrones([
+                    [55, 57, 59, 60, 62, 64, 66, 67], [52, 54, 55, 57, 59, 60, 62, 64],
+                ]))
+    }
+
     /// Lesson 1 said nothing sits between E and F, so the sharps' lesson
     /// says where E♯ is played before the circle shows it.
     @Test func theSharpsLessonSaysWhereESharpIsPlayed() throws {
