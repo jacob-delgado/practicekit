@@ -346,18 +346,19 @@ Practice Mixes…* (⌘E), *Share Practice Report…*, *Send Reply…* (⌘↩) 
 or a song file that has artwork, for “Harbor Road”.", its button
 *Choose*. It offers every picture ImageIO reads, so one it can't is
 never offered to be refused, and song files, as *Import Songs…* takes
-them, whose artwork is used. The picture's middle square is kept,
-upright and no larger than 1400 pixels a side, as JPEG, or PNG where
-it's partly clear: a cover is drawn filling its square, centered, as
-Music draws one, and a player that fits rather than fills would
-otherwise letterbox it in every mix. A JPEG or PNG already square,
-upright and within the size is kept as it is, unless it says where,
-when or with what it was taken, which every mix would carry to whoever
-it is shared with; a picture of more than 120 million pixels is refused
-unread (`CoverArt.cover`). It is written in the song's turn, as an
-import writes a cover, and every window reads the library again, so the
-sidebar, the player and the pickers show it; VoiceOver hears "Artwork
-changed".
+them, whose artwork is used; a file of any other kind is read as a
+picture, as ImageIO reads more kinds than are known as pictures. The
+picture's middle square is kept, upright and no larger than 1400
+pixels a side, as JPEG, or PNG where it's partly clear: a cover is
+drawn filling its square, centered, as Music draws one, and a player
+that fits rather than fills would otherwise letterbox it in every mix.
+A JPEG or PNG already square, upright and within the size is kept as
+it is, unless it says where, when or with what it was taken, which
+every mix would carry to whoever it is shared with; a picture of more
+than 120 million pixels is refused unread (`CoverArt.cover`). It is
+written in the song's turn, as an import writes a cover, and every
+window reads the library again, so the sidebar, the player and the
+pickers show it; VoiceOver hears "Artwork changed".
 
 *Edit › Undo Artwork Change* puts the old cover back, or none, and Redo
 the new; each shows the song. Undo is held while the window is open,
@@ -370,8 +371,10 @@ What can't be used is said in an alert titled for the case, each with
 what to do: "“Harbor Road.m4a” Has No Artwork" ("Choose a picture, or a
 song file that has artwork."); "Couldn't Use “Poster.png”" (a damaged
 one: "It isn't a picture PracticeKit can read. Choose another picture,
-or a song file that has artwork.", or, for a file that couldn't be
-read, "PracticeKit couldn't read it. Choose it again, or another
+or a song file that has artwork."; a song file's artwork that isn't
+one: "Its artwork isn't a picture PracticeKit can read. Choose a
+picture, or another song file that has artwork."; or, for a file that
+couldn't be read, "PracticeKit couldn't read it. Choose it again, or another
 picture or song file."),
 each with *Choose Another File…* (Return) and *Cancel*; and "Couldn't
 Save the Artwork", why in Choose Artwork's own words (the library out of

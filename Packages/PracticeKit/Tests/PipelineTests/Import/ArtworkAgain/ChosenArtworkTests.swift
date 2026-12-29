@@ -38,6 +38,35 @@ struct ChosenArtworkTests {
         #expect(cover == jpeg)
     }
 
+    @Test func aPictureNamedAsNoKindOfFileIsReadAsOne() async throws {
+        // Arrange: a PNG whose name says nothing of what it is
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let png = try CoverFixture.picture(as: .png)
+        let file = workspace.url.appending(path: "Poster.data")
+        try png.write(to: file)
+
+        // Act
+        let cover = try await ChosenArtwork.cover(from: file)
+
+        // Assert: read as a picture, not looked in for a song's tags
+        #expect(cover == png)
+    }
+
+    @Test func aSongFilesArtworkThatIsntAPictureIsSaidSo() async throws {
+        // Arrange
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let file = try await workspace.writeTaggedSong(
+            named: "Harbor Road.m4a", title: "Harbor Road", artist: "The Tide",
+            artwork: Data("not a picture".utf8))
+
+        // Act & Assert: its artwork, not the file, isn't a picture
+        await #expect(throws: ChosenArtwork.Unusable.artworkNotAPicture) {
+            try await ChosenArtwork.cover(from: file)
+        }
+    }
+
     @Test func aSongFileWithoutArtworkGivesNone() async throws {
         // Arrange: a WAV, which carries no artwork
         let workspace = try Workspace()
