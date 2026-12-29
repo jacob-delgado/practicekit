@@ -133,7 +133,7 @@ extension QuizBank {
                 prompt: "What chord is this?",
                 presentation: asDots ? .chordOnNeck(entry) : .chordDiagram(entry),
                 answer: entry.name, others: others(entry.name, from: wrong, count: 5),
-                explanation: "Reading \(shownAs) low string to high: \(soundingNames(entry)). "
+                explanation: "Reading \(shownAs), low string to high: \(soundingNames(entry)). "
                     + chordReason(entry))
         }
     }

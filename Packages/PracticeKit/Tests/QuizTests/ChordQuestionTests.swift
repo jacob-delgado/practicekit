@@ -70,4 +70,22 @@ struct ChordQuestionTests {
         // Assert
         #expect(shape.explanation.contains("(E\u{00A0}G♯\u{00A0}B)"), "\(shape.explanation)")
     }
+
+    /// "the dots on the neck low string to high" ran the neck into the
+    /// order it is read in; a comma sets the order apart.
+    @Test(arguments: ["the dots on the neck", "the chord box"])
+    func aShapesWhySaysTheOrderItIsReadIn(shownAs: String) {
+        // Act
+        let shapes = QuizBank.all.filter {
+            $0.prompt == "What chord is this?" && $0.explanation.hasPrefix("Reading \(shownAs)")
+        }
+
+        // Assert
+        #expect(!shapes.isEmpty)
+        for shape in shapes {
+            #expect(
+                shape.explanation.hasPrefix("Reading \(shownAs), low string to high: "),
+                "\(shape.explanation)")
+        }
+    }
 }
