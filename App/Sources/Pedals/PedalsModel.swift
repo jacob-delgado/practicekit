@@ -165,11 +165,14 @@ final class PedalsModel {
     /// it does nothing for them, and where to choose what it does for
     /// them: a pedal someone else set up is otherwise silent. Nothing for
     /// a press no one else set up. The note is theirs, so choosing
-    /// someone else takes it back.
+    /// someone else takes it back. Everyone else's pedals are read again
+    /// as it is said, so it never names someone removed, or by the name
+    /// they had, since they were read.
     private func sayWhosePedal(_ press: UnusedPress) {
+        guard !hasSaidWhosePedalItIs, !press.owners(in: others).isEmpty else { return }
+        readOthers()
         let owners = press.owners(in: others)
-        guard !owners.isEmpty, !hasSaidWhosePedalItIs,
-            case .practicing(let person, _, let problems) = binding
+        guard !owners.isEmpty, case .practicing(let person, _, let problems) = binding
         else { return }
         hasSaidWhosePedalItIs = true
         let name = person.name
@@ -221,6 +224,19 @@ final class PedalsModel {
             })
         map = read?.theirs ?? ControllerMap()
         others = read?.others ?? .none
+    }
+
+    /// Reads everyone else's pedals again: none while nobody practices,
+    /// or when they can't be read, which is said, with Try Again.
+    private func readOthers() {
+        guard case .practicing(let person, let journal, let problems) = binding else {
+            others = .none
+            return
+        }
+        let read = problems.owned(by: LibraryProblems.Owner(person)).read(
+            .notRead("your pedals"), readAgain: { [weak self] in self?.reload() },
+            { try journal.othersPedals(besides: person) })
+        others = read ?? .none
     }
 
     /// One of a person's pedals, as a failed save names it, so a later
