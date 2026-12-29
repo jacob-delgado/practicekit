@@ -44,6 +44,23 @@ anything that can be tested without a window belongs in
 - **Views stay declarative.** A `body` builds views; side effects go in
   `.task` or in actions that call into the model. A view never does file I/O,
   audio work or parsing.
+- **A value that changes many times a second is read only by the view
+  that shows it.** The play position moves about thirty times a second
+  while a song plays, a beat light's beat a few times, and the mix as
+  a fader is dragged: a body that reads one, or a value computed from
+  one, is built again as often, and the views it builds with it. Read
+  it in a small view of its own (the bar's `PlayedStrip`, the guides'
+  chord, bar and notes now, the waveform's `TimelineView`). A value
+  shown at a coarser grain, the clock's seconds, the section playing or
+  the lyrics' line, is stored and set only as it changes (`SongPlace`):
+  `@Observable` tells no view of a value set to what it was. A view
+  showing one part of a value reads that part alone, stored apart
+  (`MixerStrips`: a strip a stem). An `onChange` that follows one goes
+  in a modifier of its own (`FollowsSectionRigs`). A unit test can hold
+  a stored value to telling only as it changes (`SongPlaceTests`); none
+  sees a view's dependencies. With a song playing the window took a
+  whole core, and a fader dragged most of one, until they were kept so
+  (#575).
 - **Main actor by default.** Views and view models are `@MainActor`; long
   work runs in the package's async APIs, never blocking the main thread.
 - **A screen's read is one value.** A model that shows many figures reads
