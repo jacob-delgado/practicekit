@@ -54,16 +54,7 @@ struct ChordLaneView: View {
     private var header: some View {
         HStack {
             Text("Chords").font(.headline)
-            if let now {
-                Text("Now: \(now)").monospacedDigit()
-                    .accessibilityLabel("Chord now")
-                    .accessibilityValue(now)
-            }
-            if let next {
-                Text("Next: \(next)").monospacedDigit()
-                    .accessibilityLabel("Next chord")
-                    .accessibilityValue(next)
-            }
+            ChordsNow(model: model)
             if let shapes = model.shapesCaption {
                 Text(shapes)
                     .help("Each chord is named by the shape to play on your guitar as set up")
@@ -173,27 +164,8 @@ struct ChordLaneView: View {
     /// Which chord sounds at the play position.
     private var nowIndex: Int? { lane.timeline?.index(at: model.positionSeconds) }
 
-    /// The chord sounding at the play position, and what it sounds as when
-    /// a capo or tuning names it by its shape: "G (sounds A)".
-    private var now: String? {
-        guard let timeline = lane.timeline, let index = nowIndex else { return nil }
-        return model.bothNames(of: timeline.changes[index].chord)
-    }
-
     private func shapeName(at index: Int) -> String {
         lane.timeline.map { model.shapesKey.name(of: $0.changes[index].chord) } ?? ""
-    }
-
-    /// The next chord, and the beats counted until it: "D in 3 beats".
-    private var next: String? {
-        guard let timeline = lane.timeline,
-            let index = timeline.next(after: model.positionSeconds)
-        else { return nil }
-        let name = model.shapesKey.name(of: timeline.changes[index].chord)
-        guard
-            let beats = timeline.beatsUntilNextChange(at: model.positionSeconds, on: lane.beats)
-        else { return name }
-        return "\(name) in \(beats) \(beats == 1 ? "beat" : "beats")"
     }
 
     /// Finds a draft, reading the chords afresh first, as another window
@@ -242,6 +214,49 @@ enum ChordNaming: Identifiable, Hashable {
     case rename(Int)
 
     var id: Self { self }
+}
+
+/// The chord now and the next, beside the lane's name: a view of its own,
+/// as the play position it reads moves about thirty times a second, so
+/// only these words are drawn again as it does, not the lane, its
+/// actions and the chords in view.
+private struct ChordsNow: View {
+    let model: PlayerModel
+
+    private var lane: ChordLane { model.chordLane }
+
+    var body: some View {
+        if let now {
+            Text("Now: \(now)").monospacedDigit()
+                .accessibilityLabel("Chord now")
+                .accessibilityValue(now)
+        }
+        if let next {
+            Text("Next: \(next)").monospacedDigit()
+                .accessibilityLabel("Next chord")
+                .accessibilityValue(next)
+        }
+    }
+
+    /// The chord sounding at the play position, and what it sounds as when
+    /// a capo or tuning names it by its shape: "G (sounds A)".
+    private var now: String? {
+        guard let timeline = lane.timeline, let index = timeline.index(at: model.positionSeconds)
+        else { return nil }
+        return model.bothNames(of: timeline.changes[index].chord)
+    }
+
+    /// The next chord, and the beats counted until it: "D in 3 beats".
+    private var next: String? {
+        guard let timeline = lane.timeline,
+            let index = timeline.next(after: model.positionSeconds)
+        else { return nil }
+        let name = model.shapesKey.name(of: timeline.changes[index].chord)
+        guard
+            let beats = timeline.beatsUntilNextChange(at: model.positionSeconds, on: lane.beats)
+        else { return name }
+        return "\(name) in \(beats) \(beats == 1 ? "beat" : "beats")"
+    }
 }
 
 /// The chords in view, each a block from its start to the next; the one

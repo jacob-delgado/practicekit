@@ -64,12 +64,8 @@ struct TabPanel: View {
                         Button("Remove Tab") { lane.remove() }
                     }
                 }
-            if let bar = lane.sync.flatMap({ sync in
-                sync.bar(at: model.positionSeconds).map { sync.bars[$0].number }
-            }) {
-                Text("Bar \(bar)").monospacedDigit()
-                    .accessibilityLabel("Bar now")
-                    .accessibilityValue("\(bar)")
+            if let sync = lane.sync {
+                TabBarNow(model: model, sync: sync)
             }
             if lane.parts.count > 1 {
                 Picker("Part", selection: Binding(get: { lane.part }, set: lane.choosePart)) {
@@ -124,6 +120,22 @@ struct TabPanel: View {
     private static let types: [UTType] =
         (TabFile.extensions + ["gp5", "gp4", "gp3", "gpx"])
         .compactMap { UTType(filenameExtension: $0) } + [.xml]
+}
+
+/// The tab's bar playing now: a view of its own, as the play position it
+/// reads moves about thirty times a second, so only these words are drawn
+/// again as it does, not the panel and its pickers.
+private struct TabBarNow: View {
+    let model: PlayerModel
+    let sync: TabSync
+
+    var body: some View {
+        if let bar = sync.bar(at: model.positionSeconds).map({ sync.bars[$0].number }) {
+            Text("Bar \(bar)").monospacedDigit()
+                .accessibilityLabel("Bar now")
+                .accessibilityValue("\(bar)")
+        }
+    }
 }
 
 /// What to do when the tab's frets, as written, won't sound with the song
