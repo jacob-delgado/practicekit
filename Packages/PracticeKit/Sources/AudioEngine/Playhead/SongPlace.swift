@@ -1,0 +1,60 @@
+import Observation
+import PracticeVocabulary
+
+/// Where a song is playing, at the grain each view shows it: the whole
+/// seconds a clock counts, the section playing and the rig it calls for.
+/// The play position moves about thirty times a second while the song
+/// plays, so each of these is stored, and set only as it changes: a view
+/// that shows one is drawn again as that changes, not each time the
+/// position moves, as one reading a value computed from the position
+/// would be, however little of it shows. The player keeps it following
+/// the position, the loop and the sections.
+@MainActor
+@Observable
+public final class SongPlace {
+    /// The whole seconds played, as a player's clock counts them.
+    public private(set) var wholeSeconds = 0
+    /// The section playing: inside a part's loop, the part
+    /// (``LoopMarker/section(playingAt:in:)``).
+    public private(set) var section: SongSection?
+    /// The rig the section playing calls for, when rigs change by section
+    /// (``SectionRigs/slot(at:in:)``).
+    public private(set) var sectionRig: RigSlot?
+
+    @ObservationIgnored private var seconds = 0.0
+    @ObservationIgnored private var loop = LoopMarker.none
+    @ObservationIgnored private var sections = SongSections()
+    @ObservationIgnored private var rigs = SectionRigs()
+
+    /// The song's start, with no loop and no sections.
+    public init() {}
+
+    /// Follows the song to `seconds` into it.
+    public func move(to seconds: Double) {
+        self.seconds = seconds
+        settle()
+    }
+
+    /// Follows the loop as it is set, changed or cleared.
+    public func follow(_ loop: LoopMarker) {
+        self.loop = loop
+        settle()
+    }
+
+    /// Follows the song's sections, and the rigs they play, as they are
+    /// read or changed.
+    public func follow(_ sections: SongSections, rigs: SectionRigs) {
+        self.sections = sections
+        self.rigs = rigs
+        settle()
+    }
+
+    /// Sets each value from where the song is; each set to what it was
+    /// already tells no view (an `@Observable` property of an `Equatable`
+    /// type).
+    private func settle() {
+        wholeSeconds = Int(max(seconds, 0).rounded(.down))
+        section = loop.section(playingAt: seconds, in: sections)
+        sectionRig = rigs.slot(at: seconds, in: sections)
+    }
+}

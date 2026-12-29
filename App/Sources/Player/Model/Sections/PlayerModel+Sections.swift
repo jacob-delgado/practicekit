@@ -108,8 +108,10 @@ extension PlayerModel {
                 bandsKey: bandsKey))
     }
 
-    /// The rig the section playing calls for, when rigs follow sections.
-    var sectionRigSlot: RigSlot? { sectionLane.rigs.slot(at: positionSeconds, in: sections) }
+    /// The rig the section playing calls for, when rigs follow sections:
+    /// kept in ``place``, so a reader is told as the section changes, not
+    /// as the position moves.
+    var sectionRigSlot: RigSlot? { place.sectionRig }
 
     /// The next section, starting within ten seconds of playing (at this
     /// speed), that switches the rig away from `current`, the Play
