@@ -50,7 +50,7 @@ struct CardsTests {
         // Assert
         #expect(Set(cards.map(\.id)).count == cards.count)
         #expect(Set(cards.map(\.deck)) == Set(Card.Deck.allCases))
-        #expect(cards.count == 572)
+        #expect(cards.count == 560)
     }
 
     @Test func everyCardHasAPromptAnAnswerAndASound() {
@@ -141,6 +141,20 @@ struct CardsTests {
         // Act & Assert: a Which Mode card once on D is now on A
         #expect(Cards.all.allSatisfy { Cards.ids.contains($0.id) })
         #expect(!Cards.ids.contains("modesByEar-2-mixolydian"))
+    }
+
+    /// "What is the I chord in D major?" answered itself, "D": a key's I
+    /// chord is the key's own, which no card for each key teaches. The
+    /// deck asks IV and V, and is named so.
+    @Test func noCardAsksAKeysIChord() {
+        // Act
+        let primary = Cards.all.filter { $0.deck == .primaryChords }
+
+        // Assert
+        #expect(!Cards.all.contains { $0.prompt.hasPrefix("What is the I chord") })
+        #expect(!Cards.ids.contains("primaryChords-D major-0"))
+        #expect(primary.count == 24)
+        #expect(Card.Deck.primaryChords.rawValue == "IV and V in each key")
     }
 }
 
