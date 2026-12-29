@@ -28,6 +28,8 @@ app_executable := derived_data + "/Build/Products/Debug/PracticeKit.app/Contents
 # CI itself (.claude/rules/build-tooling.md, *Warnings*).
 strict := if env("CI", "") == "true" { "PRACTICEKIT_WARNINGS_AS_ERRORS=YES" } else { "" }
 xcodebuild := "xcodebuild -project PracticeKit.xcodeproj -scheme PracticeKit -destination 'platform=macOS' -derivedDataPath " + derived_data + " " + strict
+# The unit tests' result bundle: what failed, and why.
+unit_results := "tmp/unit-tests.xcresult"
 # The UI suite's test plan: the scheme's default plan is the unit tests', so
 # every UI run names it. It fails a UI test after three minutes, with a
 # spindump, unless its runner hangs along with the app; on CI the hang
@@ -108,19 +110,25 @@ xcode: project
     xed PracticeKit.xcodeproj
 
 # Unit tests (the packages and the TestShape tool) and the script tests
-test: test-scripts test-lame test-testshape
-    swift test --package-path {{ package }} --quiet
+test: unit-tests test-scripts test-testshape
 
-# TestShape's own tests
+# The packages' tests, PracticeKit's and LAME's, as ⌘U runs them: the Unit
+# test plan, the scheme's default, with coverage. Built once, so the disk
+# images' tests run the same build. Its result bundle says what failed,
+# which -quiet leaves out (CI prints it).
+[private]
+build-unit-tests: project
+    {{ xcodebuild }} build-for-testing -quiet -testPlan Unit
+
+[private]
+unit-tests: build-unit-tests
+    mkdir -p tmp
+    rm -rf {{ unit_results }}
+    {{ xcodebuild }} test-without-building -quiet -testPlan Unit -resultBundlePath {{ unit_results }}
+
+# TestShape's own tests, which no test plan holds (.claude/rules/build-tooling.md)
 test-testshape:
     swift test --package-path Tools/TestShape --quiet
-
-# fft.c, which the app's LAME leaves out (NOTICE), is in a target only these
-# tests use, and no product holds.
-#
-# LAME's tests: its FFTs and fft.c's, against the exact transform
-test-lame:
-    swift test --package-path Packages/LAME --quiet
 
 # Tests of the gate scripts
 test-scripts:
@@ -158,20 +166,23 @@ journal-timings:
 # (Sources/Journal/CLAUDE.md). Copy Mixes To… onto an exFAT disk, which
 # can't refuse a taken name as it moves, still copies every mix and
 # replaces nothing (Sources/Pipeline/CLAUDE.md). Each suite runs on its
-# own, as hdiutil fails some images made at once, and with coverage on,
-# as `test-cover` builds, so it reuses that build rather than build the
-# package again.
+# own, as hdiutil fails some images made at once, from the unit tests'
+# build. The test runner passes on what xcodebuild is given with the
+# TEST_RUNNER_ prefix, without it.
 #
 # The tests on disk images
-test-disk-images:
-    DISK_IMAGE_TESTS=1 swift test --package-path {{ package }} --quiet --enable-code-coverage --filter FullDiskTests
-    DISK_IMAGE_TESTS=1 swift test --package-path {{ package }} --quiet --enable-code-coverage --filter MixesCopyExFATTests
-
-# Package unit tests with the coverage floors
-test-cover:
-    swift test --package-path {{ package }} --enable-code-coverage --quiet
+test-disk-images: build-unit-tests
     mkdir -p tmp
-    scripts/package-coverage.sh {{ package }}/.build/out/Products/Debug {{ package }}/.build/out/Products/Debug/codecov/default.profdata > tmp/package-coverage.json
+    rm -rf tmp/disk-images-*.xcresult
+    TEST_RUNNER_DISK_IMAGE_TESTS=1 {{ xcodebuild }} test-without-building -quiet -testPlan Unit -only-testing:JournalTests/FullDiskTests -resultBundlePath tmp/disk-images-full.xcresult
+    TEST_RUNNER_DISK_IMAGE_TESTS=1 {{ xcodebuild }} test-without-building -quiet -testPlan Unit -only-testing:PipelineTests/MixesCopyExFATTests -resultBundlePath tmp/disk-images-exfat.xcresult
+
+# xcodebuild writes the run's coverage profile anew each run, under
+# ProfileData in a folder named for the Mac it ran on.
+#
+# The packages' unit tests with the coverage floors
+test-cover: unit-tests
+    scripts/package-coverage.sh {{ derived_data }}/Build/Products/Debug "$(ls -t {{ derived_data }}/Build/ProfileData/*/Coverage.profdata | head -1)" > tmp/package-coverage.json
     scripts/check-coverage.sh tmp/package-coverage.json {{ coverage_min_lines }} {{ coverage_min_regions }}
 
 # UI tests, including Apple's accessibility audit
@@ -300,7 +311,7 @@ secrets-history:
     gitleaks git --redact --no-banner
 
 # The full gate CI runs (CI runs the UI tests apart, in parts: test-ui-shard)
-check: lint test-cover test-lame test-disk-images test-scripts test-testshape secrets build-release
+check: lint test-cover test-disk-images test-scripts test-testshape secrets build-release
 
 # Remove build output
 clean:

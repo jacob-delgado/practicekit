@@ -87,9 +87,9 @@ jobs:
     if: needs.scope.outputs.full == 'true'
     runs-on: xcode-27
     # The slowest run of this job so far took 28 m 14 s (a push to main on
-    # 2026-12-24, 13 m 13 s of it just test-cover). just test-lame, a cold
-    # build of LAME's package and its tests, takes 9 s on a developer's Mac,
-    # so allow it a minute here: 29 m 14 s, too near 30. 40 leaves ten
+    # 2026-12-24, 13 m 13 s of it just test-cover, then on swift test). The
+    # Unit test plan runs the same tests in 0.82 of swift test's time
+    # (medians of three, 2026-12-29), LAME's among them. 40 leaves ten
     # minutes for a slow runner and still stops a hung step.
     timeout-minutes: 40
     steps:
@@ -125,11 +125,23 @@ jobs:
             || github.event_name == 'push' && github.event.before
             || 'origin/main' }}
       - run: just test-cover
-      - run: just test-lame
       - run: just test-disk-images
       - run: just test-testshape
       - run: just test-scripts
       - run: just build-release
+      # xcodebuild's -quiet says a test failed but not why: the result
+      # bundles do, each run's, which a run that never ended leaves
+      # unreadable.
+      - name: Show unit test failures
+        if: failure()
+        run: |
+          set -o pipefail
+          for result in tmp/unit-tests.xcresult tmp/disk-images-*.xcresult; do
+            [ -d "${result}" ] || continue
+            echo "${result}:"
+            xcrun xcresulttool get test-results summary --path "${result}" | jq '.testFailures' \
+              || echo "::warning::${result} couldn't be read: its run stopped before its tests ended."
+          done
       # A test process that crashes leaves only "exited with unexpected
       # signal" in this log (2026-12-28: the journal's tests, signal 6, no
       # message, not seen on a Mac). Its crash report names the thread and
