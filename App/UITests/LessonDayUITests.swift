@@ -150,6 +150,52 @@ final class LessonDayUITests: UITestCase {
             }, "the opened day comes into view")
     }
 
+    /// A day without practice opened from the calendar is listed under
+    /// the empty month's words, which stay with their Start button until
+    /// a day is marked; closed, it leaves the list, and the list forgets
+    /// what was opened as the page is left.
+    @MainActor
+    func testAnEmptyDayOpenedLeavesTheListAsItClosesOrThePageIsLeft() throws {
+        // Arrange: the Journal of an empty month
+        let app = FixtureLibrary(songs: ["Song A"]).launch()
+        XCTAssertTrue(app.outlines["Songs"].appears(within: 10))
+        app.outlines["Songs"].staticTexts["Journal"].click()
+        let today = app.buttons.matching(
+            NSPredicate(
+                format: "label BEGINSWITH %@",
+                "Today, \(Date.now.formatted(.dateTime.month(.wide).day())):")
+        ).firstMatch
+        XCTAssertTrue(today.appears(within: 10))
+        let row = app.staticTexts["No practice yet"]
+        let title = app.staticTexts[Date.now.formatted(.dateTime.weekday(.wide).month().day())]
+
+        // Act: open today
+        today.click()
+
+        // Assert: listed, under the empty month's words
+        XCTAssertTrue(row.appears(within: 5), "today opens, with no practice yet")
+        let emptyMonth = "No practice this month yet. Sessions you finish appear here."
+        XCTAssertTrue(app.staticTexts[emptyMonth].exists, "the empty month's words stay")
+        XCTAssertTrue(app.buttons["Start Today's Session"].exists, "so does its Start button")
+
+        // Act: close it
+        title.click()
+
+        // Assert: gone from the list
+        XCTAssertTrue(row.disappears(within: 5), "closed, the day leaves the list")
+
+        // Act: open it, then leave the page and come back
+        today.click()
+        XCTAssertTrue(row.appears(within: 5), "today opens again")
+        app.outlines["Songs"].staticTexts["Today"].click()
+        XCTAssertTrue(app.staticTexts["How long do you plan to practice?"].appears(within: 10))
+        app.outlines["Songs"].staticTexts["Journal"].click()
+
+        // Assert: forgotten
+        XCTAssertTrue(today.appears(within: 10), "the Journal again")
+        XCTAssertFalse(row.exists, "the day opened before is no longer listed")
+    }
+
     @MainActor
     func testAnOpenDayIsMarkedAsALessonDay() throws {
         // Arrange: one finished session today, its day open in the journal

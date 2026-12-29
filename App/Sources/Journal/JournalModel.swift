@@ -28,7 +28,8 @@ final class JournalModel {
     /// row's insertion finds nothing to scroll to.
     private(set) var revealed: Revealed?
     /// The days without practice opened from the calendar, to mark as
-    /// lesson days: each listed in its month while the page shows.
+    /// lesson days: each listed in its month until it closes, or the page
+    /// is left. One marked stays listed as a lesson day.
     private var openedWithoutPractice: Set<Date> = []
     let rules = PracticeRules()
     private let journal: Journal
@@ -114,6 +115,17 @@ final class JournalModel {
         return Set(monthRead.days.map(\.day) + monthRead.quizzes.keys + others).sorted(by: >)
     }
 
+    /// Whether the month shown has nothing of its own: no practice, no
+    /// quiz and no lesson day. A day opened from the calendar is not one
+    /// until it is marked, so the month's words saying what fills it,
+    /// and its Start button, stay above it.
+    var monthIsEmpty: Bool {
+        let lessons = monthRead.lessonDays.filter {
+            calendar.isDate($0, equalTo: month, toGranularity: .month)
+        }
+        return monthRead.days.isEmpty && monthRead.quizzes.isEmpty && lessons.isEmpty
+    }
+
     /// Opens `date`'s day in the list below the calendar: a day without
     /// practice too, listed while the page shows, so it can be marked a
     /// lesson day as a day with practice can.
@@ -133,6 +145,23 @@ final class JournalModel {
         init(day: Date) {
             self.day = day
         }
+    }
+
+    /// Closes `date`'s day in the list: one without practice, a quiz or
+    /// a lesson leaves it, so days opened only to look don't pile up.
+    func close(_ date: Date) {
+        let day = calendar.startOfDay(for: date)
+        expanded.remove(day)
+        openedWithoutPractice.remove(day)
+    }
+
+    /// Closes the days without practice opened from the calendar, as the
+    /// page is left: shown again, a day opened only to look is gone from
+    /// the list, and none is brought into view again.
+    func forgetOpened() {
+        expanded.subtract(openedWithoutPractice)
+        openedWithoutPractice = []
+        revealed = nil
     }
 
     /// The quiz taken on `date`'s day, if any.
@@ -228,7 +257,10 @@ final class JournalModel {
     }
 
     func expandAll() { expanded = Set(entryDates) }
-    func collapseAll() { expanded = [] }
+    func collapseAll() {
+        expanded = []
+        openedWithoutPractice = []
+    }
 }
 
 /// The month's read, in three parts, with the main actor's turn ended
