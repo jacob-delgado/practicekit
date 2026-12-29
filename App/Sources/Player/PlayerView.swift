@@ -134,6 +134,7 @@ struct PlayerView: View {
                 if cannot, ownersMixer == nil { showsOwnMixer = false }
             }
             .modifier(FollowsPitchOfA(model: model))
+            .modifier(FollowsSongVolume(model: model))
             // Undo of the song's tempo changes made here can't step back
             // past one made in another window.
             .onChange(of: corrector?.corrections.count) { heard, _ in
@@ -452,6 +453,16 @@ private struct FollowsPitchOfA: ViewModifier {
 
     func body(content: Content) -> some View {
         content.onChange(of: model.preferences.pitchOfA) { model.followTunersA() }
+    }
+}
+
+/// The song plays at the person's volume as it changes in another
+/// window, not at its next load.
+private struct FollowsSongVolume: ViewModifier {
+    let model: PlayerModel
+
+    func body(content: Content) -> some View {
+        content.onChange(of: model.preferences.songVolume) { model.applySongVolume() }
     }
 }
 
