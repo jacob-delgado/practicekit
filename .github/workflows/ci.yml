@@ -343,9 +343,7 @@ jobs:
           for test in ${tests}; do
             echo "::warning::${test} failed its first run and passed its retry."
           done
-          if [ -n "$(ls -A tmp/hang-samples 2>/dev/null)" ]; then
-            echo "::warning::A UI test hung: ui-hang-samples-${SHARD}-attempt-${ATTEMPT} has where."
-          fi
+          scripts/ui-hang-warnings.sh tmp/hang-samples "ui-hang-samples-${SHARD}-attempt-${ATTEMPT}"
           echo "any=$([ -n "${tests}" ] && echo true || echo false)" >> "${GITHUB_OUTPUT}"
         env:
           SHARD: ${{ matrix.shard }}
