@@ -196,6 +196,40 @@ final class LessonDayUITests: UITestCase {
         XCTAssertFalse(row.exists, "the day opened before is no longer listed")
     }
 
+    /// A day still to come can't be marked a lesson day: no lesson was had
+    /// on it yet.
+    @MainActor
+    func testADayToComeCantBeMarkedALessonDay() throws {
+        // Arrange: next month's first in the Journal
+        let app = FixtureLibrary(songs: ["Song A"]).launch()
+        XCTAssertTrue(app.outlines["Songs"].appears(within: 10))
+        app.outlines["Songs"].staticTexts["Journal"].click()
+        XCTAssertTrue(app.buttons["Next Month"].appears(within: 10))
+        app.buttons["Next Month"].click()
+        let toCome = app.buttons.matching(
+            NSPredicate(
+                format: "label BEGINSWITH %@",
+                "\(Self.firstOfNextMonth.formatted(.dateTime.month(.wide).day())):")
+        ).element(boundBy: 0)
+        XCTAssertTrue(toCome.appears(within: 10), "next month's first")
+
+        // Act
+        toCome.rightClick()
+
+        // Assert
+        let mark = app.menuItems["Mark as Lesson Day"]
+        XCTAssertTrue(mark.appears(within: 5), "its menu shows")
+        XCTAssertFalse(mark.isEnabled, "a day to come can't be marked a lesson day")
+        app.typeKey(.escape, modifierFlags: [])
+    }
+
+    /// The first of the month after this one.
+    private static var firstOfNextMonth: Date {
+        let calendar = Calendar.current
+        let thisMonth = calendar.dateInterval(of: .month, for: .now)?.start ?? .now
+        return calendar.date(byAdding: .month, value: 1, to: thisMonth) ?? .now
+    }
+
     @MainActor
     func testAnOpenDayIsMarkedAsALessonDay() throws {
         // Arrange: one finished session today, its day open in the journal
