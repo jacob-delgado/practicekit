@@ -105,6 +105,26 @@ struct TruePeakTests {
         #expect(abs(peak.value + 6.132_217_794_794_583) <= 0.000_5)
     }
 
+    /// A lone sample shows in the peaks of the frames that help rebuild a
+    /// point it helps rebuild: the 11 either side of it and its own, and
+    /// no more, near the recording's start and across the place where
+    /// one piece of the meter's work ends and the next begins.
+    @Test(arguments: [40, 65_530, 65_536, 65_541])
+    func aSamplesFramePeaksSpanTheFramesItsPointsAreRebuiltFrom(frame: Int) throws {
+        // Arrange: three seconds, silent but for the sample
+        var samples = [Float](repeating: 0, count: 144_000)
+        samples[frame] = 0.5
+        let audio = AudioSamples(channels: [samples], sampleRate: 48_000)
+
+        // Act
+        let peaks = TruePeak.framePeaks(of: audio)
+
+        // Assert
+        let reached =
+            try #require(peaks.firstIndex { $0 > 0 })...#require(peaks.lastIndex { $0 > 0 })
+        #expect(reached == (frame - 11)...(frame + 11))
+    }
+
     /// The standard's filter reads a tone close to its peak across the
     /// band, wherever the samples fall in its cycle: up to 0.23 dB high,
     /// the ripple of its two middle phases near 3.75 and 11.25 kHz, and
