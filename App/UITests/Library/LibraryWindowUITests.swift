@@ -218,7 +218,7 @@ final class LibraryWindowUITests: UITestCase {
         let title = app.staticTexts["Couldn't Rename the Song"]
         XCTAssertTrue(title.appears(within: 10), "the window says the title wasn't saved")
         let sentence =
-            "PracticeKit couldn't save “Harbor Road” as the title of “Song A,” and trying again "
+            "PracticeKit couldn't save “Harbor Road” as the title of “Song A”, and trying again "
             + "won't help. The song keeps its name."
         XCTAssertTrue(
             app.staticTexts.matching(
