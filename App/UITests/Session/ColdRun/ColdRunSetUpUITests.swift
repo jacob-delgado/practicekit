@@ -23,8 +23,15 @@ final class ColdRunSetUpUITests: UITestCase {
         app.outlines["Songs"].staticTexts["Song 120"].click()
         XCTAssertTrue(app.buttons["Play"].appears(within: 10), "the song open")
         ColdRunUITests.showMixer(in: app)
-        app.switches["Mute Vocals"].click()
-        app.switches["Solo Bass"].click()
+        let mixer = app.scrollViews.containing(.slider, identifier: "Vocals volume").firstMatch
+        let muteVocals = app.switches["Mute Vocals"]
+        ColdRunUITests.scroll(mixer, toShow: muteVocals)
+        muteVocals.click()
+        XCTAssertTrue(muteVocals.satisfies(within: 5) { $0.value as? Int == 1 }, "the vocals muted")
+        let soloBass = app.switches["Solo Bass"]
+        ColdRunUITests.scroll(mixer, toShow: soloBass)
+        soloBass.click()
+        XCTAssertTrue(soloBass.satisfies(within: 5) { $0.value as? Int == 1 }, "the bass soloed")
         app.outlines["Songs"].staticTexts["Today"].click()
 
         // Act: its cold run, set up as the step begins
@@ -39,7 +46,6 @@ final class ColdRunSetUpUITests: UITestCase {
 
         // Act: the vocals' fader moved, as the mixer shows them heard
         let vocals = app.sliders["Vocals volume"]
-        let mixer = app.scrollViews.containing(.slider, identifier: "Vocals volume").firstMatch
         ColdRunUITests.scroll(mixer, toShow: vocals)
         vocals.adjust(toNormalizedSliderPosition: 0.5)
 
