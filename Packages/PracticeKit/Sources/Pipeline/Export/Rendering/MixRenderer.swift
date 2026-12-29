@@ -7,7 +7,7 @@ import Stretch
 
 /// Renders one practice mix from a song's stems: sum the recipe's stems, change speed and key (with tuning
 /// correction), match the loudness, and limit the true peak: with one gain for both sides, but for the split
-/// mix's, each a mix of its own.
+/// mix's, each a mix of its own, with a ceiling of its own.
 public enum MixRenderer {
     /// The usual true-peak ceiling: -1 dBTP as ITU-R BS.1770 measures it,
     /// the ceiling Apple and EBU R 128 recommend for audio that will be
@@ -47,21 +47,47 @@ public enum MixRenderer {
             mix = TimeStretcher.render(mix, speed: variant.speed, transpose: Semitones(pitch))
         }
         let level = Loudness.integrated(of: mix)
-        // One ceiling, from the loudness asked of the mix, for how far it
-        // is raised and for the limiter, so they agree where its hits
-        // leave it short of that loudness.
-        let mixCeiling = ceiling(forMixAt: level.flatMap { _ in loudness } ?? level)
-        if let loudness, let measured = level {
-            let change = LoudnessMatch.change(
-                of: mix, measured: measured, to: loudness, ceiling: mixCeiling)
-            let factor = Float(pow(10, change.value / 20))
-            mix = AudioSamples(
-                channels: mix.channels.map { vDSP.multiply(factor, $0) }, sampleRate: mix.sampleRate
+        let asked =
+            level.flatMap { measured in
+                loudness.map { LoudnessMatch.asked(from: measured, to: $0) }
+            } ?? Decibels(0)
+        // The parts the limiter takes on its own: the whole mix, with one
+        // gain for both sides so its stereo image holds, or each side of
+        // the split mix. Each takes its ceiling from the loudness asked of
+        // it, for how far it is raised and for the limiter alike, so they
+        // agree where its hits leave it short of that loudness.
+        let measured = variant.recipe.isSplit ? sides(of: mix) : [(mix, level)]
+        let parts = measured.map { audio, own in
+            LoudnessMatch.Part(
+                audio: audio,
+                ceiling: ceiling(forMixAt: own.map { Loudness($0.value + asked.value) }))
+        }
+        let change = LoudnessMatch.capped(asked, within: parts)
+        return AudioSamples(
+            channels: parts.flatMap { limited($0, raisedBy: change) }, sampleRate: mix.sampleRate)
+    }
+
+    /// Each side of the split mix, a mix of its own, and its loudness as
+    /// it would measure in both speakers, as no guitar measures the band.
+    private static func sides(of mix: AudioSamples) -> [(AudioSamples, Loudness?)] {
+        mix.channels.map { side in
+            let both = AudioSamples(channels: [side, side], sampleRate: mix.sampleRate)
+            return (
+                AudioSamples(channels: [side], sampleRate: mix.sampleRate),
+                Loudness.integrated(of: both)
             )
         }
-        return variant.recipe.isSplit
-            ? Limiter.limitEachChannel(mix, ceiling: mixCeiling)
-            : Limiter.limit(mix, ceiling: mixCeiling)
+    }
+
+    /// The channels of `part` raised by `change`, then limited to its
+    /// ceiling.
+    private static func limited(_ part: LoudnessMatch.Part, raisedBy change: Decibels) -> [[Float]]
+    {
+        let factor = Float(pow(10, change.value / 20))
+        let raised = AudioSamples(
+            channels: part.audio.channels.map { vDSP.multiply(factor, $0) },
+            sampleRate: part.audio.sampleRate)
+        return Limiter.limit(raised, ceiling: part.ceiling).channels
     }
 
     /// The ceiling for a mix asked to be at `loudness`, or too short or

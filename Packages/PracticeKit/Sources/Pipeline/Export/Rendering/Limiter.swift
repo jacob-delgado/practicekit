@@ -40,17 +40,6 @@ public enum Limiter {
         evenlyLowered(shaped(audio, under: ceiling), under: ceiling)
     }
 
-    /// `audio` with each channel limited on its own, as ``limit(_:ceiling:)``
-    /// limits a whole mix: for channels that are mixes of their own, as the
-    /// split mix's guitar and band are, so one's peaks never turn the other
-    /// down.
-    public static func limitEachChannel(_ audio: AudioSamples, ceiling: TruePeak) -> AudioSamples {
-        let rate = audio.sampleRate
-        let alone = audio.channels.map { AudioSamples(channels: [$0], sampleRate: rate) }
-        return AudioSamples(
-            channels: alone.flatMap { limit($0, ceiling: ceiling).channels }, sampleRate: rate)
-    }
-
     /// `audio` lowered evenly, if its true peak is over `ceiling`, to the
     /// margin under it, and as it was if not. Scaling every frame alike
     /// scales every point rebuilt between them alike, so it lands under

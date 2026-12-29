@@ -278,6 +278,66 @@ struct MixRendererTests {
 
     /// Every other mix keeps one gain for both channels, so its stereo
     /// image holds: what turns one side down turns the other down with it.
+    /// Each side of the split mix takes its ceiling from its own
+    /// loudness, as it would measure in both speakers: the band side of
+    /// a loud record, beside a quiet guitar, takes -2 dBTP, as the same
+    /// band does in no guitar.
+    @Test func eachSideOfTheSplitMixTakesTheCeilingOfItsOwnLoudness() throws {
+        // Arrange: a band of drums alone at -12.5 LUFS, and a quiet guitar
+        var stems = Self.stems(amplitude: 0)
+        let drums = Self.drums(hit: 1)
+        let measured = try #require(Loudness.integrated(of: drums))
+        stems[.drums] = Self.gained(drums, by: -12.5 - measured.value)
+        let guitar = Self.tone(440, amplitude: 0.01, seconds: 3)
+        stems[.other] = AudioSamples(channels: [guitar, guitar], sampleRate: Self.rate)
+
+        // Act
+        let split = try MixRenderer.render(
+            stems, storedGain: Decibels(0),
+            variant: try Self.variant("split - guitar L, band R"), tuningOffset: nil,
+            loudness: nil)
+        let noGuitar = try MixRenderer.render(
+            stems, storedGain: Decibels(0),
+            variant: try Self.variant("drums+bass+vocals (no guitar)"), tuningOffset: nil,
+            loudness: nil)
+
+        // Assert: the band side at no guitar's -2 dBTP, the guitar as it was
+        let band = try #require(
+            TruePeak(of: AudioSamples(channels: [split.channels[1]], sampleRate: Self.rate)))
+        let noGuitarPeak = try #require(TruePeak(of: noGuitar))
+        #expect(band <= TruePeak(-2))
+        #expect(abs(band.value - noGuitarPeak.value) < 0.01)
+        #expect(zip(split.channels[0], guitar).allSatisfy { abs($0 - $1) < 1e-6 })
+    }
+
+    /// Matched to -16 LUFS as a whole, a split mix whose guitar is far
+    /// quieter than its band has a band side louder than -14 LUFS on its
+    /// own, which takes -2 dBTP, as dense, loud audio overshoots more
+    /// when encoded; its guitar side, -1 dBTP.
+    @Test func aSideMatchedPastMinusFourteenLUFSOnItsOwnTakesMinusTwoDBTP() throws {
+        // Arrange: a band of drums alone, their hits about 13 dB over
+        // their loudness, and a quiet guitar
+        var stems = Self.stems(amplitude: 0)
+        stems[.drums] = Self.drums(hit: 0.3)
+        let guitar = Self.tone(440, amplitude: 0.01, seconds: 3)
+        stems[.other] = AudioSamples(channels: [guitar, guitar], sampleRate: Self.rate)
+
+        // Act
+        let split = try MixRenderer.render(
+            stems, storedGain: Decibels(0),
+            variant: try Self.variant("split - guitar L, band R"), tuningOffset: nil,
+            loudness: Loudness(-16))
+
+        // Assert: the band side, louder than -14 LUFS, at -2 dBTP
+        let bandSide = AudioSamples(
+            channels: [split.channels[1], split.channels[1]], sampleRate: Self.rate)
+        let bandLoudness = try #require(Loudness.integrated(of: bandSide))
+        let band = try #require(TruePeak(of: bandSide))
+        #expect(bandLoudness.value > -14)
+        #expect(band <= TruePeak(-2))
+        #expect(band.value > -2.1)
+    }
+
     @Test func everyOtherMixKeepsOneGainForBothSides() throws {
         // Arrange: drums loud on the left, a tenth as loud on the right
         var stems = Self.stems()
