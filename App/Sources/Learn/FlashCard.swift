@@ -118,6 +118,9 @@ struct FlashCard: View {
             }
         }
         .font(.caption)
+        if let advice = model.whichModeAdvice {
+            Text(advice).font(.callout).fixedSize(horizontal: false, vertical: true)
+        }
         Text(card.prompt).font(.title3.weight(.semibold))
             .fixedSize(horizontal: false, vertical: true)
             .accessibilityFocused($focus, equals: .prompt)

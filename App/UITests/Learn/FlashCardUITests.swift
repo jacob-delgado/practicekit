@@ -158,6 +158,8 @@ final class FlashCardUITests: UITestCase {
     /// A deck says where each card stands in it, and ends once each is
     /// asked, rather than start again; Go Again (Return) deals it anew.
     /// That it ends is CardDealTests'; the words and the key are the app's.
+    /// Along the way, Which Mode advises the Modes lessons first, none of
+    /// them done.
     @MainActor
     func testADeckCountsItsCardsAndEndsWithGoAgain() throws {
         // Arrange: the Which Mode deck, whose count doesn't follow the page
@@ -167,7 +169,13 @@ final class FlashCardUITests: UITestCase {
             NSPredicate(
                 format: "label BEGINSWITH %@ OR value BEGINSWITH %@", "Card 1 of ", "Card 1 of ")
         ).firstMatch
-        XCTAssertTrue(first.appears(within: 5))
+        XCTAssertTrue(first.appears(within: 5), "the deck's first card")
+        let advice = "Best after the Modes lessons. You can answer these now; this is only advice."
+        XCTAssertTrue(
+            app.staticTexts.matching(
+                NSPredicate(format: "label == %@ OR value == %@", advice, advice)
+            ).firstMatch.exists,
+            "Which Mode advises the Modes lessons first")
         let place = first.label.isEmpty ? first.value as? String ?? "" : first.label
         let count = try XCTUnwrap(place.split(separator: " ").last.flatMap { Int($0) })
 

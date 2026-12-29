@@ -27,6 +27,17 @@ extension TheoryLesson {
             + open
     }
 
+    /// Over the Which Mode deck, whose cards ask what the Modes lessons
+    /// teach: advice to do them first, never a lock. Nil once every Modes
+    /// lesson in `done` is done.
+    public static func whichModeAdvice(done: Set<String>) -> String? {
+        // A lesson's ID is the same on every home.
+        let modesDone = modes(home: PitchClass(0)).allSatisfy { done.contains($0.id) }
+        return modesDone
+            ? nil
+            : "Best after the Modes lessons. You can answer these now; this is only advice."
+    }
+
     /// The advice where room is short, as in Choose Scale: only what is
     /// still to do. Nil once all are done.
     public static func modesStillToDo(done: Set<String>, passedScales: Set<String>) -> String? {

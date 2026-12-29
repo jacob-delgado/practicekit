@@ -85,4 +85,22 @@ struct ModesAdviceTests {
             ])
         #expect(ScalePath.modesFoundations.allSatisfy(ScalePath.beginner.contains))
     }
+
+    /// The Which Mode deck asks what the Modes lessons teach, so it advises
+    /// them first, never locking, until every Modes lesson is done.
+    @Test func whichModeAdvisesTheModesLessonsUntilTheyAreDone() {
+        // Arrange
+        let modes = TheoryLesson.modes(home: PitchClass(0)).map(\.id)
+
+        // Act
+        let none = TheoryLesson.whichModeAdvice(done: Self.keysDone)
+        let allButOne = TheoryLesson.whichModeAdvice(done: Self.keysDone.union(modes.dropLast()))
+        let all = TheoryLesson.whichModeAdvice(done: Set(modes))
+
+        // Assert
+        let advice = "Best after the Modes lessons. You can answer these now; this is only advice."
+        #expect(none == advice)
+        #expect(allButOne == advice)
+        #expect(all == nil)
+    }
 }
