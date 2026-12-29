@@ -98,14 +98,15 @@ final class SessionFlow {
 
     /// A plan shorter than `minimum` minutes, and what to change.
     static func tooShort(_ minimum: Int) -> String {
-        "A session is at least \(minimum) minutes: choose \(minimum) or more, then click Start "
-            + "Session."
+        "A session is at least \(minimum) minutes: choose \(minimum) minutes or more, then click "
+            + "Start Session."
     }
 
-    /// A plan whose part, `removed`, went as it started.
+    /// A plan whose part, `removed`, went as it started: the whole song
+    /// is chosen instead, and the plan follows.
     static func partRemoved(_ removed: String) -> String {
-        "This plan changed: \(removed) was removed. Today is up to date; click Start Session "
-            + "again."
+        "\(removed) was removed, so today's plan now works on the whole song. Click Start "
+            + "Session to start it."
     }
 
     /// Whether a session is underway: started and not yet ended.

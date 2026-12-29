@@ -1248,9 +1248,9 @@ shift every later layer; tempo and length lock once a loop exists.
     A section chosen follows the player, this window's or another's:
     renamed or moved, it is chosen as it stands; removed, the whole song
     is chosen instead, and the plan follows. A plan that started as its
-    section was removed in another window doesn't start: "This plan
-    changed: Chorus was removed. Today is up to date; click Start Session
-    again."
+    section was removed in another window doesn't start: "Chorus was
+    removed, so today's plan now works on the whole song. Click Start
+    Session to start it."
     When one of the song's sections has held a tempo step or more above
     the whole song on their latest days in the last 90 days, a line under
     it says so and what to try: "Chorus is up to 72 BPM; try the whole
