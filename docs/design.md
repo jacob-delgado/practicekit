@@ -3651,9 +3651,10 @@ suggestion the user takes is recorded.
   from over it, and the limiter takes at most 3 dB off its hits, as a mastering engineer's
   does on a drum bus, so they keep their snap; only its loudest
   moments, set aside below, lose more. Measured on synthesized drums
-  whose loud moments stand 20–24 dB over their loudness, the mix lands
-  0.5–4.2 LU under −16 LUFS, and its loudest 1% of moments lose up to
-  5.3–7.4 dB. Matched in full, every hit would lose as much as it stood
+  whose hits stand 20–24 dB over their loudness, the mix lands 0.5–4.2
+  LU under −16 LUFS, about a LU further under for each dB its hits
+  stand further over, a measure and not a bound, and the moments set
+  aside lose 5.3–7.4 dB. Matched in full, every hit would lose as much as it stood
   over, 5–9 dB on such a record, and it would still land short. Its peaks
   are those its loud moments reach: the true peaks of its 100 ms
   stretches, a hit across two counted once, its loudest moments set
