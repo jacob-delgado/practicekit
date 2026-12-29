@@ -9,9 +9,11 @@
     /// a save that fails (`save-fails`), a Trash note refused
     /// (`trash-note-refused`), a song's status refused
     /// (`status-refused`), a song's new title refused
-    /// (`rename-refused`), one of an earlier version
-    /// (`earlier-version`), one the library keeps (`kept-in-library`), or
-    /// a practice history an earlier build kept
+    /// (`rename-refused`), a reply taken in whose read fails once
+    /// (`reply-read-fails`), refused (`reply-refused`) or whose save
+    /// closes the journal (`reply-closes-the-journal`), one of an
+    /// earlier version (`earlier-version`), one the library keeps
+    /// (`kept-in-library`), or a practice history an earlier build kept
     /// (`practice-history-out-of-date`), with a read that fails once
     /// while it updates (`practice-history-out-of-date-read-fails`).
     @MainActor
@@ -57,10 +59,14 @@
             ProcessInfo.processInfo.environment["PRACTICEKIT_UI_TEST_JOURNAL"] == "save-fails"
         private static var hasFailed = false
 
-        /// Throws before the launch's first save, when the test asks: the
-        /// journal closes, as after a full disk, and opens again on Try
-        /// Again, whose saves go through.
+        /// Throws before the launch's first save, or a reply's, when the
+        /// test asks: the journal closes, as after a full disk, and opens
+        /// again on Try Again, whose saves go through.
         static func failSaveIfAsked() throws {
+            if nextSaveFails {
+                nextSaveFails = false
+                throw CocoaError(.fileWriteOutOfSpace)
+            }
             guard saveFails, !hasFailed else { return }
             hasFailed = true
             throw CocoaError(.fileWriteOutOfSpace)
@@ -114,20 +120,32 @@
             throw Journal.Failure.notSaved
         }
 
-        /// Whether the test asks for the first reply taken in to be
-        /// refused.
-        private static let replyRefused =
-            ProcessInfo.processInfo.environment["PRACTICEKIT_UI_TEST_JOURNAL"]
-            == "reply-refused"
-        private static var hasRefusedReply = false
+        /// How the test asks a reply taken in to fail, if it does:
+        /// `reply-read-fails`, `reply-refused` or
+        /// `reply-closes-the-journal`.
+        private static let replyFails = ProcessInfo.processInfo.environment[
+            "PRACTICEKIT_UI_TEST_JOURNAL"]
+        private static var hasFailedReply = false
+        /// Whether the journal's next save fails, as the test asked of a
+        /// reply's.
+        private static var nextSaveFails = false
 
-        /// Throws before the first reply is taken in, when the test asks,
-        /// as the store refuses a save as invalid: the journal carries
-        /// on, and the next try goes through.
-        static func refuseReplyIfAsked() throws {
-            guard replyRefused, !hasRefusedReply else { return }
-            hasRefusedReply = true
-            throw Journal.Failure.notSaved
+        /// Fails a reply as it is taken in, as the test asks: the first's
+        /// read of the practice history fails, and Try Again's goes
+        /// through; every one is refused as invalid, as the store would
+        /// refuse it again, the journal carrying on; or the first's save
+        /// fails, as on a full disk, and the journal closes.
+        static func failReplyIfAsked() throws {
+            switch replyFails {
+            case "reply-read-fails" where !hasFailedReply:
+                hasFailedReply = true
+                throw CocoaError(.fileReadUnknown)
+            case "reply-refused": throw Journal.Failure.notSaved
+            case "reply-closes-the-journal" where !hasFailedReply:
+                hasFailedReply = true
+                nextSaveFails = true
+            default: return
+            }
         }
 
         /// Whether the test asks for the practice history of whoever

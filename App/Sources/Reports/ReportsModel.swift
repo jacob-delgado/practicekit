@@ -51,7 +51,7 @@ enum ReportFiles {
         case .report:
             reviewReport(QuitSaves.shared.reviewedFile(of: file.id) ?? url)
         case .reply:
-            guard let journal else { return alert(Self.journalClosed) }
+            guard let journal else { return alert(Self.journalClosed(from: file.reviewer)) }
             let location = OpenLibrary.current().location
             Task { await takeIn(file, to: journal, from: location) }
         }
@@ -74,7 +74,7 @@ enum ReportFiles {
         }
         do {
             #if DEBUG
-                try UITestJournal.refuseReplyIfAsked()
+                try UITestJournal.failReplyIfAsked()
             #endif
             let taken = try file.takeIn(to: journal.journal, songs: songs)
             journal.people.reload()
@@ -84,10 +84,21 @@ enum ReportFiles {
             alert(Self.sentence(taken, from: file.reviewer), title: Self.replyReceived)
         } catch PracticeReport.ReplyFailure.unknownPerson {
             alert(Self.notPracticingHere(file.personName))
+        } catch Journal.Failure.closed {
+            // The failed save closed the journal: every window shows its
+            // screen, whose Try Again opens it afresh, where this alert's
+            // would write to the closed one again.
+            alert(Self.journalClosed(from: file.reviewer))
         } catch {
-            // The history couldn't be read or saved: the file is read, so
-            // trying again needs nothing of the person but the click.
-            if askToTryAgain(Self.notTakenIn) { await takeIn(file, to: journal, from: location) }
+            // Refused as invalid, it would be refused again. Otherwise a
+            // read failed: the file is read, so trying again needs nothing
+            // of the person but the click.
+            guard OpenLibrary.journalFailure(error) != .refusedAsInvalid else {
+                return alert(Self.refused(from: file.reviewer))
+            }
+            if askToTryAgain(Self.notAdded(from: file.reviewer)) {
+                await takeIn(file, to: journal, from: location)
+            }
         }
     }
 
@@ -148,22 +159,33 @@ extension ReportFiles {
     static let replyReceived = "Reply Received"
     /// The button a newer version's file offers.
     static let checkForUpdatesTitle = "Check for Updates…"
-    /// The button a reply not taken in offers.
+    /// The button a reply not added for a read that failed offers.
     static let tryAgainTitle = "Try Again"
     /// A file that is no report or reply this version reads.
     static let unreadable = "This isn't a PracticeKit report this version can read."
-    /// A reply opened while the journal is closed.
-    static let journalClosed =
-        "Your practice history isn't open, so this reply wasn't taken in. Click Try Again in "
-        + "the PracticeKit window, then open the reply again."
+    /// A reply from `reviewer` opened while the journal is closed, or as
+    /// its save closed it: the window's Try Again opens it again.
+    static func journalClosed(from reviewer: String) -> String {
+        "Your practice history isn't open, so \(reviewer)'s reply wasn't added. Click Try Again "
+            + "in the PracticeKit window, then open the reply again."
+    }
     /// A reply whose songs couldn't be listed.
     static let songsUnread =
         "Your library's songs couldn't be read, so this reply wasn't taken in. "
         + "\(LibraryLocation.checkTheFolder) Then open the reply again."
-    /// A reply the practice history couldn't take in, and what to do.
-    static let notTakenIn =
-        "This reply wasn’t taken in: your practice history couldn’t be read or saved. "
-        + "Click Try Again to take it in."
+    /// A reply from `reviewer` not added as a read of the practice
+    /// history failed, which Try Again reads again.
+    static func notAdded(from reviewer: String) -> String {
+        "Your practice history couldn't be read, so \(reviewer)'s reply wasn't added. The reply "
+            + "file is unchanged."
+    }
+
+    /// A reply from `reviewer` the practice history refused as invalid,
+    /// as it would again.
+    static func refused(from reviewer: String) -> String {
+        "\(reviewer)'s reply couldn't be added, and trying again won't help. Your practice "
+            + "history and the reply file are unchanged."
+    }
 
     /// A reply for `person`, who isn't one of this Mac's.
     static func notPracticingHere(_ person: String) -> String {
@@ -201,15 +223,22 @@ extension ReportFiles {
             buttons: ["OK"])
     }
 
-    #Preview("A reply the history couldn't take in") {
+    #Preview("A reply not added, its read failed") {
         AlertWords(
-            title: ReportFiles.couldNotOpen, message: ReportFiles.notTakenIn,
+            title: ReportFiles.couldNotOpen, message: ReportFiles.notAdded(from: "Ms. Rivera"),
             buttons: [ReportFiles.tryAgainTitle, "Cancel"])
+    }
+
+    #Preview("A reply the history refused") {
+        AlertWords(
+            title: ReportFiles.couldNotOpen, message: ReportFiles.refused(from: "Ms. Rivera"),
+            buttons: ["OK"])
     }
 
     #Preview("A reply while the history is closed") {
         AlertWords(
-            title: ReportFiles.couldNotOpen, message: ReportFiles.journalClosed, buttons: ["OK"])
+            title: ReportFiles.couldNotOpen,
+            message: ReportFiles.journalClosed(from: "Ms. Rivera"), buttons: ["OK"])
     }
 #endif
 
