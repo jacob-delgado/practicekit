@@ -119,6 +119,7 @@ private struct LyricsLines: View {
     let model: PlayerModel
     /// Each line's chords; nil for none.
     let chords: [LineChords]?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var current: Int? { model.lyricsLine }
 
@@ -141,7 +142,9 @@ private struct LyricsLines: View {
             .accessibilityLabel("Lyrics")
             .onChange(of: current) { _, line in
                 guard let line else { return }
-                withAnimation(.easeInOut(duration: 0.25)) { reader.scrollTo(line, anchor: .center) }
+                withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.25)) {
+                    reader.scrollTo(line, anchor: .center)
+                }
             }
         }
     }
