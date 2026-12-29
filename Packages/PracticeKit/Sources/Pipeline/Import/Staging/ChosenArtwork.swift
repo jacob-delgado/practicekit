@@ -131,12 +131,12 @@ public struct ChosenArtwork: Sendable {
     /// what to do, under the alert's title, "Couldn't Save the Artwork":
     /// Try Again ends the sentence where trying again can work
     /// (``SongImporter/ArtworkFailure/canTryAgain``).
-    public static func unsaved(_ failure: SongImporter.ArtworkFailure) -> String {
+    public static func unsaved(_ failure: SongImporter.ArtworkFailure, of song: String) -> String {
         switch failure {
         case .libraryGone:
             "PracticeKit can't reach your library. If it's on an external drive, connect the drive, then choose Try Again."
         case .songInTheTrash:
-            "The song was moved to the Trash. Put it back (in the Trash, choose Song › Put Back), then choose Try Again."
+            "“\(song)” is in the sidebar's Trash. Put Back takes it out and saves its artwork."
         case .songGone:
             "The song was moved out of your library or deleted, so there's nowhere to keep its artwork."
         case .diskFull:

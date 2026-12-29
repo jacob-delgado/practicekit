@@ -45,6 +45,18 @@ final class SongArtwork {
         }
     }
 
+    /// What Put Back did for a song whose cover wasn't saved as it was in
+    /// the Trash.
+    enum PutBack {
+        /// It is back in the library.
+        case putBack
+        /// It stayed in the Trash, which the window says why.
+        case notPutBack
+        /// The window's Trash doesn't list it: moved there in Finder
+        /// since the library was read.
+        case notListed
+    }
+
     /// What Edit › Undo and Redo name a change of a song's artwork.
     static let changeName = "Artwork Change"
 
@@ -57,6 +69,7 @@ final class SongArtwork {
     /// How many writes asked here haven't been kept as left yet.
     @ObservationIgnored private var writesUnkept = 0
     @ObservationIgnored private let show: (SongID) -> Void
+    @ObservationIgnored private let putBack: (SongID) -> PutBack
     /// The cover each song changed here was left with, and when, for
     /// Undo to stand on: one changed another way since (Save Artwork
     /// Again, Separate Again) ends Undo and Redo, so neither puts back
@@ -70,10 +83,15 @@ final class SongArtwork {
     }
 
     /// Chooses covers for the songs of `library`, showing a song with
-    /// `show` as its change is undone or redone.
-    init(library: LibraryLocation, show: @escaping (SongID) -> Void) {
+    /// `show` as its change is undone or redone, and taking one out of
+    /// the Trash with `putBack` to save its cover.
+    init(
+        library: LibraryLocation, show: @escaping (SongID) -> Void,
+        putBack: @escaping (SongID) -> PutBack
+    ) {
         writes = ChosenArtwork.Writes(ChosenArtwork(library: library))
         self.show = show
+        self.putBack = putBack
     }
 
     /// The song whose artwork the panel asks for, while it does.
@@ -162,6 +180,8 @@ final class SongArtwork {
             Task { ask(for: said.song) }
         case .tryAgain:
             if case .unsaved(_, let cover, let song) = said { saveAgain(cover, for: song) }
+        case .putBack:
+            if case .unsaved(_, let cover, let song) = said { putBackAndSave(cover, for: song) }
         case .cancel, .okay:
             // Nothing more: the alert closes.
             break
@@ -187,6 +207,23 @@ final class SongArtwork {
     private func saveAgain(_ cover: Data?, for song: Song) {
         mode = .saving(song)
         Task { await save(cover, for: song) }
+    }
+
+    /// Takes `song` out of the Trash, then saves `cover` as its. One the
+    /// window's Trash doesn't list yet is tried as it is while the
+    /// library is read again, which says it is in the Trash once more,
+    /// listed there by then.
+    private func putBackAndSave(_ cover: Data?, for song: Song) {
+        switch putBack(song.id) {
+        case .putBack:
+            saveAgain(cover, for: song)
+        case .notPutBack:
+            // The window says why it stayed in the Trash.
+            break
+        case .notListed:
+            NotificationCenter.default.post(name: .libraryChanged, object: nil)
+            saveAgain(cover, for: song)
+        }
     }
 
     /// Puts `cover`, or none, in as `song`'s, and offers putting back the
@@ -261,6 +298,7 @@ extension SongArtwork.Said {
         case chooseAnother = "Choose Another File…"
         case chooseAFile = "Choose a File…"
         case tryAgain = "Try Again"
+        case putBack = "Put Back"
         case cancel = "Cancel"
         case okay = "OK"
 
@@ -268,7 +306,7 @@ extension SongArtwork.Said {
         var role: ButtonRole? {
             switch self {
             case .cancel, .okay: .cancel
-            case .chooseAnother, .chooseAFile, .tryAgain: nil
+            case .chooseAnother, .chooseAFile, .tryAgain, .putBack: nil
             }
         }
     }
@@ -293,17 +331,18 @@ extension SongArtwork.Said {
             "Its artwork isn't a picture PracticeKit can read. Choose a picture, or another song file that has artwork."
         case .unusable(_, _, .notAPicture), .unusable(_, _, .noArtwork):
             "It isn't a picture PracticeKit can read. Choose another picture, or a song file that has artwork."
-        case .unsaved(let why, _, _): ChosenArtwork.unsaved(why)
+        case .unsaved(let why, _, let song): ChosenArtwork.unsaved(why, of: song.name)
         }
     }
 
-    /// The alert's answers, the default first: another file to choose, or
-    /// Try Again where it can work, and Cancel; OK alone where nothing
-    /// can.
+    /// The alert's answers, the default first: another file to choose,
+    /// Put Back for a song in the Trash, or Try Again where it can work,
+    /// and Cancel; OK alone where nothing can.
     var answers: [Answer] {
         switch self {
         case .unusable(_, _, .unreadable): [.chooseAFile, .cancel]
         case .noArtwork, .unusable: [.chooseAnother, .cancel]
+        case .unsaved(.songInTheTrash, _, _): [.putBack, .cancel]
         case .unsaved(let why, _, _): why.canTryAgain ? [.tryAgain, .cancel] : [.okay]
         }
     }
@@ -406,6 +445,10 @@ struct ChoosesArtwork: ViewModifier {
 
     #Preview("Artwork not saved, the disk full") {
         words(.unsaved(.diskFull, cover: nil, song: PreviewLibrary.typicalSong))
+    }
+
+    #Preview("Artwork not saved, the song in the Trash") {
+        words(.unsaved(.songInTheTrash, cover: nil, song: PreviewLibrary.typicalSong))
     }
 
     #Preview("Artwork not saved, the song gone") {

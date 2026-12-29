@@ -67,18 +67,23 @@ struct MainWindow: View {
             location: open.location, journal: opened.journal, problems: problems, showing: start)
         _library = State(initialValue: library)
         _exports = State(initialValue: ExportModel(library: library.location))
-        _removal = State(
-            initialValue: SongRemoval(
-                location: library.location, trash: trash,
-                people: { [people = opened.people] in people.takeOwners }
-            )
-        )
+        let removal = SongRemoval(
+            location: library.location, trash: trash,
+            people: { [people = opened.people] in people.takeOwners })
+        _removal = State(initialValue: removal)
         journal = opened.journal
         preferences = opened.preferences
         takeRows = opened.takeRows
         _rename = State(initialValue: SongRename(journal: opened.journal))
         _artwork = State(
-            initialValue: SongArtwork(library: library.location) { library.selection = .song($0) })
+            initialValue: SongArtwork(
+                library: library.location, show: { library.selection = .song($0) },
+                putBack: { id in
+                    guard let trashed = library.trashed.first(where: { $0.id == id }) else {
+                        return .notListed
+                    }
+                    return removal.putBack(trashed) ? .putBack : .notPutBack
+                }))
         tempoCorrector = opened.tempoCorrector
         people = opened.people
         practiceHistory = opened.practiceHistory
