@@ -101,8 +101,6 @@ struct MixRendererTests: MixRenderFixtures {
         #expect(zip(mix.channels[0], guitar).allSatisfy { abs($0 - $1) < 1e-6 })
     }
 
-    /// Every other mix keeps one gain for both channels, so its stereo
-    /// image holds: what turns one side down turns the other down with it.
     /// Each side of the split mix takes its ceiling from its own
     /// loudness, as it would measure in both speakers: the band side of
     /// a loud record, beside a quiet guitar, takes -2 dBTP, as the same
@@ -163,6 +161,8 @@ struct MixRendererTests: MixRenderFixtures {
         #expect(band.value > -2.1)
     }
 
+    /// Every other mix keeps one gain for both channels, so its stereo
+    /// image holds: what turns one side down turns the other down with it.
     @Test func everyOtherMixKeepsOneGainForBothSides() throws {
         // Arrange: drums loud on the left, a tenth as loud on the right
         var stems = Self.stems()
