@@ -102,9 +102,10 @@ struct ArtworkAgainTests {
         #expect(!FileManager.default.fileExists(atPath: workspace.library.folder.path()))
     }
 
-    /// A song moved to the Trash since stays there: its folder is never
-    /// made again for the library to list.
-    @Test func aSongGoneFromTheLibraryStaysGone() async throws {
+    /// A song moved to the Trash since is said to be there, to be put
+    /// back, and stays there: its folder is never made again for the
+    /// library to list.
+    @Test func aSongInTheTrashIsSaidToBeThere() async throws {
         // Arrange
         let workspace = try Workspace()
         defer { workspace.remove() }
@@ -113,6 +114,25 @@ struct ArtworkAgainTests {
         let (file, song) = try await Self.imported(by: importer, in: workspace)
         let folder = SongFolder.folder(of: song, in: workspace.library)
         _ = try workspace.trash.trash(folder)
+
+        // Act & Assert
+        await #expect(throws: SongImporter.ArtworkFailure.songInTheTrash) {
+            try await importer.saveArtworkAgain(from: file, toSong: song)
+        }
+        #expect(!FileManager.default.fileExists(atPath: folder.path(percentEncoded: false)))
+    }
+
+    /// A song moved out of the library, or deleted, is said gone, and
+    /// stays so.
+    @Test func aSongDeletedFromTheLibraryIsSaidGone() async throws {
+        // Arrange
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let importer = SongImporter(
+            library: workspace.library, songs: workspace.songs, separator: FakeSeparator())
+        let (file, song) = try await Self.imported(by: importer, in: workspace)
+        let folder = SongFolder.folder(of: song, in: workspace.library)
+        try FileManager.default.removeItem(at: folder)
 
         // Act & Assert
         await #expect(throws: SongImporter.ArtworkFailure.songGone) {

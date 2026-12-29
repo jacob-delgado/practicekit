@@ -312,7 +312,8 @@ extension SongImporter {
     ) {
         self.init(
             library: library, songs: songs, separator: separator, launch: launch,
-            moveItem: moveItem, trashItem: FakeTrash(beside: library).trash)
+            moveItem: moveItem, trashItem: FakeTrash(beside: library).trash,
+            trashFolder: { [folder = FakeTrash(beside: library).folder] _ in folder })
     }
 }
 
@@ -327,7 +328,8 @@ extension ImportRunner {
         let trash = FakeTrash(beside: library)
         self.init(
             library: library, songs: songs, separation: separation, trashItem: trash.trash,
-            trashHolds: trash.holds(item:), keepsMacAwake: keepsMacAwake)
+            trashHolds: trash.holds(item:), trashFolder: { [folder = trash.folder] _ in folder },
+            keepsMacAwake: keepsMacAwake)
     }
 }
 

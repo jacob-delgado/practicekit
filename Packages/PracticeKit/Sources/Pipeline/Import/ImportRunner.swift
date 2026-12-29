@@ -117,6 +117,7 @@ public final class ImportRunner {
         library: LibraryLocation, songs: any ImportedSongs, separation: SeparationModel,
         trashItem: @escaping @Sendable (URL) throws -> URL,
         trashHolds: @escaping @Sendable (URL) -> Bool = SongImporter.trashHolds,
+        trashFolder: @escaping @Sendable (URL) -> URL? = SongImporter.trashFolder,
         keepsMacAwake: @escaping @MainActor () -> Bool
     ) {
         self.separation = separation
@@ -126,7 +127,7 @@ public final class ImportRunner {
         importer = SongImporter(
             library: library, songs: songs,
             separator: LoadOnFirstUseSeparator(model: separation, importer: importerID),
-            trashItem: trashItem, trashHolds: trashHolds)
+            trashItem: trashItem, trashHolds: trashHolds, trashFolder: trashFolder)
     }
 
     /// A runner showing `queue` as it is, which imports nothing: a

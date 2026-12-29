@@ -14,8 +14,11 @@ extension SongImporter {
         /// The library couldn't be reached: its disk disconnected, most
         /// likely.
         case libraryGone
-        /// The song's folder left the library: moved to the Trash, out of
-        /// the library, or deleted.
+        /// The song's folder was moved to the Trash, which Put Back
+        /// brings back.
+        case songInTheTrash
+        /// The song's folder left the library: moved out of it, or
+        /// deleted.
         case songGone
         /// The library's disk filled up.
         case diskFull
@@ -23,13 +26,20 @@ extension SongImporter {
         case unwritable
 
         /// Whether choosing Save Artwork Again once more could save it:
-        /// not from a file that has no artwork now.
+        /// not from a file that has no artwork, nor into a song gone.
         public var canTryAgain: Bool {
             switch self {
-            case .noArtwork: false
-            case .missing, .unreadable, .libraryGone, .songGone, .diskFull, .unwritable: true
+            case .noArtwork, .songGone: false
+            case .missing, .unreadable, .libraryGone, .songInTheTrash, .diskFull, .unwritable:
+                true
             }
         }
+
+        /// Whether the song left the library for good, as far as can be
+        /// told, so importing the file again makes it anew: moved out of
+        /// the library, or deleted. One in the Trash comes back with Put
+        /// Back.
+        public var songLeftTheLibrary: Bool { self == .songGone }
 
         /// Why the artwork isn't saved, and what to do, in the sentences
         /// that follow the one saying it isn't
@@ -44,8 +54,10 @@ extension SongImporter {
                 "This file has no artwork PracticeKit can read now, so there's none to save."
             case .libraryGone:
                 "PracticeKit can't reach your library. If it's on an external drive, connect the drive, then choose Save Artwork Again."
+            case .songInTheTrash:
+                "The song was moved to the Trash. Put it back (in the Trash, choose File › Put Back), then choose Save Artwork Again."
             case .songGone:
-                "The song was moved to the Trash, out of your library or deleted. If you put it back in your library, choose Save Artwork Again."
+                "The song was moved out of your library or deleted. Choose Import Again to import this file as a new song."
             case .diskFull:
                 "There isn't enough free space on your library's disk for it. Make room, then choose Save Artwork Again."
             case .unwritable:
@@ -87,12 +99,19 @@ extension SongImporter {
     /// makes again; the disk full; or anything else that stops a write.
     func artworkFailure(writing error: any Error, in folder: URL) -> ArtworkFailure {
         guard Self.exists(library.folder) else { return .libraryGone }
-        guard Self.exists(folder) else { return .songGone }
+        guard Self.exists(folder) else { return isInTheTrash(folder) ? .songInTheTrash : .songGone }
         switch error {
         case let error as CocoaError where error.code == .fileWriteOutOfSpace: return .diskFull
         case let error as POSIXError where error.code == .ENOSPC: return .diskFull
         default: return .unwritable
         }
+    }
+
+    /// Whether the song's `folder`, gone from the library, is in the
+    /// Trash of the library's disk, by its name, as Finder puts it there.
+    private func isInTheTrash(_ folder: URL) -> Bool {
+        guard let trash = trashFolder(library.folder) else { return false }
+        return Self.exists(trash.appending(path: folder.lastPathComponent))
     }
 
     private static func exists(_ item: URL) -> Bool {

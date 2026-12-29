@@ -67,8 +67,9 @@ public struct ImportQueue: Equatable, Sendable {
         /// it again replaces; nil until it is in the library. Kept while it
         /// is separated again, and after, as the library still has it,
         /// unless the song left the library meanwhile
-        /// (``ImportFailure/songLeftTheLibrary``): then importing the file
-        /// again makes it anew.
+        /// (``ImportFailure/songLeftTheLibrary``), or as its artwork was
+        /// saved (``SongImporter/ArtworkFailure/songLeftTheLibrary``):
+        /// then importing the file again makes it anew.
         public fileprivate(set) var songInLibrary: String?
 
         /// The command that imports it again, where that can help
@@ -359,6 +360,8 @@ public struct ImportQueue: Equatable, Sendable {
         else { return }
         items[index].status = .partlyImported(
             as: title, without: .artwork(of: song, because: failure, tried: .again), found: found)
+        // Gone from the library: importing the file again makes it anew.
+        if failure.songLeftTheLibrary { items[index].songInLibrary = nil }
     }
 
     /// Takes every song finished with (``Status/isFinished``) out of the
@@ -459,11 +462,13 @@ extension ImportQueue {
         /// be repaired, a stopped one finished, and some failures may not
         /// happen twice. A song just imported would only be made again the
         /// same, and one without its artwork has it saved alone
-        /// (``canSaveArtworkAgain``).
+        /// (``canSaveArtworkAgain``), unless the song left the library as
+        /// it was: then the file is imported as a new song.
         public var canImportAgain: Bool {
             switch self {
             case .alreadyInLibrary, .stopped: true
             case .failed(let failure): failure.canTryAgain
+            case .partlyImported(_, .artwork(_, let failure, _), _): failure.songLeftTheLibrary
             case .waiting, .importing, .stopping, .imported, .partlyImported, .savingArtwork: false
             }
         }
