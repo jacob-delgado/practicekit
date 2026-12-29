@@ -382,11 +382,14 @@ Another File…* (Return) and *Cancel*; a file that couldn't be read
 ("PracticeKit couldn't read it. Choose it again, or another picture or
 song file.") with *Choose a File…* and *Cancel*; and "Couldn't Save
 the Artwork", why in Choose Artwork's own words (the library out of
-reach, the song in the Trash or gone, the disk full, a folder that
-can't be written), with *Try Again* where trying again can work, else
-*OK*. The words say "artwork" wherever a person reads them, as Music
-does: Settings' *Look up missing artwork*, the export's notes, an
-import's rows.
+reach, the song gone, the disk full, a folder that can't be written),
+with *Try Again* where trying again can work, else *OK*. A song in the
+Trash is said as in the sidebar's Trash ("“Harbor Road” is in the
+sidebar's Trash. Put Back takes it out and saves its artwork."), with
+*Put Back* and *Cancel*: the Song menu and the sidebar wait behind
+the alert, so a step there couldn't be taken. The words say "artwork"
+wherever a person reads them, as Music does: Settings' *Look up missing
+artwork*, the export's notes, an import's rows.
 
 ### Navigation
 
@@ -3595,8 +3598,9 @@ suggestion the user takes is recorded.
   why and what to do, each naming the button that helps: the file gone
   ("…connect it, then choose Save Artwork Again.") or unreadable just
   now (try once more); the library out of reach (connect its drive);
-  the song moved to the Trash ("Put it back (in the Trash, choose
-  Song › Put Back), then choose Save Artwork Again."), never its folder
+  the song moved to the Trash ("Put it back (choose it in the
+  sidebar's Trash, then Song › Put Back), then choose Save Artwork
+  Again."), never its folder
   made again; the song moved out of the library or deleted, which
   turns the row into *Import Again*, to import the file as a new song;
   a full disk; or a folder that can't be written in. A file with no

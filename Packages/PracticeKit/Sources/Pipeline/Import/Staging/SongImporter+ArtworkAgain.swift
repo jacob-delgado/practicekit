@@ -56,7 +56,7 @@ extension SongImporter {
             case .libraryGone:
                 "PracticeKit can't reach your library. If it's on an external drive, connect the drive, then choose Save Artwork Again."
             case .songInTheTrash:
-                "The song was moved to the Trash. Put it back (in the Trash, choose Song › Put Back), then choose Save Artwork Again."
+                "The song was moved to the Trash. Put it back (choose it in the sidebar's Trash, then Song › Put Back), then choose Save Artwork Again."
             case .songGone:
                 "The song was moved out of your library or deleted. Choose Import Again to import this file as a new song."
             case .diskFull:

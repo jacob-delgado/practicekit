@@ -186,21 +186,30 @@ struct ChosenArtworkTests {
         #expect(!FileManager.default.fileExists(atPath: song.folder.path(percentEncoded: false)))
     }
 
-    @Test(arguments: [
-        SongImporter.ArtworkFailure.libraryGone, .songInTheTrash, .diskFull, .unwritable,
-    ])
+    @Test(arguments: [SongImporter.ArtworkFailure.libraryGone, .diskFull, .unwritable])
     func aSaveThatCanWorkAgainEndsInTryAgain(failure: SongImporter.ArtworkFailure) {
         // Act
-        let sentence = ChosenArtwork.unsaved(failure)
+        let sentence = ChosenArtwork.unsaved(failure, of: "Harbor Road")
 
         // Assert
         #expect(failure.canTryAgain)
         #expect(sentence.hasSuffix("choose Try Again."), "\(sentence)")
     }
 
+    @Test func aSongInTheTrashIsPutBackFromTheSidebarsTrash() {
+        // Act
+        let sentence = ChosenArtwork.unsaved(.songInTheTrash, of: "Harbor Road")
+
+        // Assert: the Trash a novice sees, not Finder's
+        #expect(
+            sentence
+                == "“Harbor Road” is in the sidebar's Trash. Put Back takes it out and saves its "
+                + "artwork.")
+    }
+
     @Test func aSongGoneOffersNoTryAgain() {
         // Act
-        let sentence = ChosenArtwork.unsaved(.songGone)
+        let sentence = ChosenArtwork.unsaved(.songGone, of: "Harbor Road")
 
         // Assert
         #expect(!SongImporter.ArtworkFailure.songGone.canTryAgain)
