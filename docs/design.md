@@ -3974,8 +3974,9 @@ suggestion the user takes is recorded.
   as the page is left; marked, it stays as a lesson day, and unmarked
   with its row open it stays too, *Mark as Lesson Day* where *Unmark*
   was, so a click made by mistake is put right where it was made. A
-  month with nothing of its own keeps "No practice this month yet" and
-  its Start button above such a day until one is marked. A day
+  month with nothing of its own keeps "No practice this month yet" above
+  such a day until one is marked, and its Start button while the month
+  has no practice: who marked a lesson is about to practice. A day
   still to come opens nothing, and its menu's *Mark as Lesson Day* is
   dimmed. Above the days, a reviewer's comment on all a report's days, in
   each month those days touch, set apart as a callout (tinted, with a

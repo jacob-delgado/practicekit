@@ -294,6 +294,29 @@ final class LessonDayUITests: UITestCase {
         XCTAssertTrue(title.exists, "the row stays")
     }
 
+    /// A lesson day in a month without practice takes the month's words
+    /// away, as the day counts as a full one, but keeps Start Today's
+    /// Session: who marked a lesson is about to practice.
+    @MainActor
+    func testALessonDayInAnEmptyMonthKeepsStartTodaysSession() throws {
+        // Arrange: Today, in a month without practice
+        let app = FixtureLibrary(songs: ["Song A"]).launch()
+        XCTAssertTrue(
+            app.staticTexts["How long do you plan to practice?"].appears(within: 10))
+
+        // Act: mark today a lesson day, then open the Journal
+        app.menuBars.menuBarItems["Session"].click()
+        app.menuItems["Mark Today as a Lesson Day"].click()
+        app.outlines["Songs"].staticTexts["Journal"].click()
+
+        // Assert
+        XCTAssertTrue(
+            app.buttons["Start Today's Session"].appears(within: 10), "Start stays")
+        XCTAssertFalse(
+            app.staticTexts["No practice this month yet. Sessions you finish appear here."].exists,
+            "the month has a full day, so its words go")
+    }
+
     @MainActor
     func testTheSessionMenuMarksTodayAsALessonDay() throws {
         // Arrange: Today
