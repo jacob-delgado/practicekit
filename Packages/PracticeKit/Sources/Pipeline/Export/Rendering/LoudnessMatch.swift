@@ -17,9 +17,11 @@ enum LoudnessMatch {
     /// As much as a mastering engineer's look-ahead limiter takes off a
     /// drum bus's hits while they keep their shape.
     static let deepestCut = Decibels(3)
-    /// The largest change, down and up, so a near-silent mix is not blown
-    /// up into noise.
-    static let range = -20.0...15.0
+    /// The most matching turns a mix down.
+    static let largestCut = Decibels(-20)
+    /// The most matching turns a mix up, so a near-silent mix is not
+    /// blown up into noise.
+    static let largestRaise = Decibels(15)
     /// The stretches a mix's loud moments are measured over.
     private static let stretchSeconds = 0.1
     /// The share of a mix's stretches, its loudest, that its loud moments
@@ -27,16 +29,16 @@ enum LoudnessMatch {
     /// separation's artifact, which the limiter takes instead.
     private static let setAside = 0.001
 
-    /// The change, in decibels, that matches `mix`, measured at
-    /// `measured`, to `target`, before a limiter at `ceiling`.
+    /// The change that matches `mix`, measured at `measured`, to
+    /// `target`, before a limiter at `ceiling`.
     static func change(
         of mix: AudioSamples, measured: Loudness, to target: Loudness, ceiling: TruePeak
-    ) -> Double {
+    ) -> Decibels {
         var change = target.value - measured.value
         if change > 0, let peak = loudMomentsPeak(of: mix) {
             change = min(change, max(0, ceiling.value + deepestCut.value - peak.value))
         }
-        return min(max(change, range.lowerBound), range.upperBound)
+        return Decibels(min(max(change, largestCut.value), largestRaise.value))
     }
 
     /// The true peak `mix`'s loud moments reach: the loudest of its 100 ms
