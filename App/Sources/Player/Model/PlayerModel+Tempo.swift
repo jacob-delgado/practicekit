@@ -76,7 +76,7 @@ extension PlayerModel {
     private func nudgedSpeed(_ nudge: SpeedNudge) -> Double {
         let fullSpeed = song.tempo.fullSpeedBPM
         return SongSettings.speed(
-            speed, nudged: nudge, stepBPM: AppSettings.rules.tempoUp(forFullSpeed: fullSpeed),
+            speed, nudged: nudge, stepBPM: PracticeRules().tempoUp(forFullSpeed: fullSpeed),
             fullSpeedBPM: fullSpeed)
     }
 }

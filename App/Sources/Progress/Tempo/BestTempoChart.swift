@@ -201,7 +201,7 @@ struct BestTempoChart: View {
             ? .wholeSong(coldRun: coldRun(on: day))
             : .section(wholeSongBPM: model.tempo.wholeSongHeldEachDay.first { $0.day == day }?.bpm)
         return TempoDay(
-            inARow: AppSettings.rules.cleanToPass,
+            inARow: PracticeRules().cleanToPass,
             heldBPM: model.tempo.heldEachDay.first { $0.day == day }?.bpm,
             fastestBPM: model.tempo.fastestRuns.first { $0.day == day }?.bpm, line: line)
     }
@@ -225,21 +225,21 @@ struct BestTempoChart: View {
     /// The fastest clean runs in a row, not a tempo to play at, which "Best
     /// tempo" could be read as.
     private var title: String {
-        let measure = "Fastest \(AppSettings.rules.cleanToPass) clean runs in a row"
+        let measure = "Fastest \(PracticeRules().cleanToPass) clean runs in a row"
         return model.tempo.line.map { "\(measure): \(name($0))" } ?? measure
     }
 
     /// What the line plots, which an experienced player could take for a
     /// speed trainer's top step, and what BPM is.
     private var about: String {
-        let inARow = AppSettings.rules.cleanToPass
+        let inARow = PracticeRules().cleanToPass
         return
             "Each day, the tempo you held for \(inARow) clean runs in a row: the slowest of the \(inARow), in BPM (beats per minute)."
     }
 
     /// What fills an empty chart.
     private var whatFillsIt: String {
-        "Play a song, or a section of it, \(AppSettings.rules.cleanToPass) times clean in a row in a session: each day's tempo for it shows here."
+        "Play a song, or a section of it, \(PracticeRules().cleanToPass) times clean in a row in a session: each day's tempo for it shows here."
     }
 
     /// Charts `line`.

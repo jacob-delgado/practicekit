@@ -123,7 +123,7 @@ struct GeneralSettingsView: View {
             Toggle(isOn: $plansBreaks) {
                 Text("Plan a break in long sessions")
                 // As SessionPlan.suggest places breaks, by the person's rules.
-                let rules = AppSettings.rules
+                let rules = PracticeRules()
                 // Body size and primary, not the small gray a switch gives
                 // its description, which fails the contrast audit.
                 Text(

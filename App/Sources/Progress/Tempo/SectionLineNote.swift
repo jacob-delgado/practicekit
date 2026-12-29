@@ -1,3 +1,4 @@
+import Practice
 import SwiftUI
 
 /// Under a section's tempo chart: that the line is the section played on
@@ -40,7 +41,7 @@ struct SectionLineNote: View {
             "\(section) played on its own. Whether you can play \(song) goes by runs of the whole song"
         return songHasALine
             ? "\(rule)."
-            : "\(rule), which isn't \(AppSettings.rules.cleanToPass) clean in a row yet."
+            : "\(rule), which isn't \(PracticeRules().cleanToPass) clean in a row yet."
     }
 }
 

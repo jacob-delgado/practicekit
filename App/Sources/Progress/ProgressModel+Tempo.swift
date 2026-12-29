@@ -1,4 +1,5 @@
 import Journal
+import Practice
 
 /// The tempo chart's questions of the model: how far the charted song
 /// is past full speed, and whether a section holds it.
@@ -8,7 +9,7 @@ extension ProgressModel {
         FullSpeedStage(
             held: figures.tempo.stage.held, coldRuns: figures.tempo.stage.coldRuns,
             fullSpeedBPM: fullSpeedBPM,
-            coldRunDaysNeeded: AppSettings.rules.coldRunDaysToPass)
+            coldRunDaysNeeded: PracticeRules().coldRunDaysToPass)
     }
 
     /// Whether `line`, a section's, held `fullSpeedBPM`, its song's own

@@ -1,5 +1,6 @@
 import Journal
 import Library
+import Practice
 import PracticeVocabulary
 import SwiftUI
 
@@ -100,7 +101,7 @@ struct ChartSongSheet: View {
 
     /// Beneath a song without a line of its own.
     private static var noLineYet: String {
-        "The whole song isn't \(AppSettings.rules.cleanToPass) clean in a row yet."
+        "The whole song isn't \(PracticeRules().cleanToPass) clean in a row yet."
     }
 
     /// Charts `line` and closes the sheet.
