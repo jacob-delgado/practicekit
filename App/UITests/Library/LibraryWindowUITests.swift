@@ -134,8 +134,8 @@ final class LibraryWindowUITests: UITestCase {
     /// every item and every separator ("") pinned: what makes something
     /// new, then Open, then Close; what renames or moves the song chosen;
     /// what comes into the library, apart from what comes into the song
-    /// open; what goes out; and who's practicing, before the UI tests' own
-    /// commands. Close below a dozen of the app's own
+    /// open; what goes out, a reply too; and who's practicing, before the
+    /// UI tests' own commands. Close below a dozen of the app's own
     /// commands was hard to find (2026-12-14's HIG review).
     @MainActor
     func testTheFileMenuKeepsTheHIGsOrder() throws {
@@ -143,11 +143,11 @@ final class LibraryWindowUITests: UITestCase {
         let app = FixtureLibrary(songs: ["Song A"]).launch()
         XCTAssertTrue(app.outlines["Songs"].appears(within: 10))
         let order = [
-            "New", "New Setlist…", "Open Report or Reply…", "Send Reply…", "", "", "Close",
-            "Close All", "", "Add to Setlist", "Song Status", "Rename Song…", "Move to Trash…",
-            "", "Import Songs…", "", "Import Tab…", "Import Lyrics File…", "Remove Tab",
-            "Remove Lyrics", "", "Export Practice Mixes…", "Share Practice Report…", "",
-            "Who's Practicing", "Review This Week’s Report",
+            "New", "New Setlist…", "Open Report or Reply…", "", "", "Close", "Close All", "",
+            "Add to Setlist", "Song Status", "Rename Song…", "Move to Trash…", "",
+            "Import Songs…", "", "Import Tab…", "Import Lyrics File…", "Remove Tab",
+            "Remove Lyrics", "", "Export Practice Mixes…", "Share Practice Report…",
+            "Send Reply…", "", "Who's Practicing", "Review This Week’s Report",
             "Review This Week’s Report From a Copy", "Let the Practice History Update",
             "Pedal: Clean",
         ]

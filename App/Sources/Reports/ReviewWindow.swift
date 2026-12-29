@@ -61,10 +61,10 @@ struct SendReplyCommand: Commands {
     @FocusedValue(\.sendReply) private var sendReply
 
     var body: some Commands {
-        // Beside Open Report or Reply…, in the group the library's
-        // commands add to first. Not after Save's: in an app without
-        // documents, what follows it isn't shown.
-        CommandGroup(after: .newItem) {
+        // With what goes out, after Share Practice Report…, as the HIG's
+        // File menu puts sending with exporting. Not after Save's: in an
+        // app without documents, what follows it isn't shown.
+        CommandGroup(before: .printItem) {
             Button("Send Reply…") { sendReply?.send() }
                 .keyboardShortcut(.return, modifiers: .command)
                 .disabled(sendReply == nil)
