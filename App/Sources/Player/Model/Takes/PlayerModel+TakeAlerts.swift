@@ -53,7 +53,7 @@ extension PlayerModel {
         _ failure: LibraryProblems.TakeFolderFailure, recordedWith name: String
     ) -> String {
         "The take recorded along with “\(name)” couldn't be saved. "
-            + failure.whatToDo(song: name, then: "record it again")
+            + failure.whatToDo(song: name, then: "record another take")
     }
 
     /// The button after OK that does the first of what to do: Show in
