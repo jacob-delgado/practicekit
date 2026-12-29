@@ -52,8 +52,10 @@
     /// when the wider title fits in half the width; otherwise one under
     /// another, the default on top.
     private struct AlertButtons: Layout {
-        private let rowSpacing: CGFloat = 8
-        private let columnSpacing: CGFloat = 6
+        /// The gap between two buttons side by side.
+        private let sideBySideGap: CGFloat = 8
+        /// The gap between buttons one under another.
+        private let stackedGap: CGFloat = 6
 
         func sizeThatFits(
             proposal: ProposedViewSize, subviews: Subviews, cache: inout ()
@@ -63,7 +65,7 @@
             let height =
                 sideBySide(subviews, in: width)
                 ? heights.max() ?? 0
-                : heights.reduce(0, +) + columnSpacing * CGFloat(max(subviews.count - 1, 0))
+                : heights.reduce(0, +) + stackedGap * CGFloat(max(subviews.count - 1, 0))
             return CGSize(width: width, height: height)
         }
 
@@ -71,10 +73,10 @@
             in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()
         ) {
             if sideBySide(subviews, in: bounds.width) {
-                let half = (bounds.width - rowSpacing) / 2
+                let half = (bounds.width - sideBySideGap) / 2
                 // The default, given first, on the right.
                 for (place, subview) in subviews.reversed().enumerated() {
-                    let left = bounds.minX + CGFloat(place) * (half + rowSpacing)
+                    let left = bounds.minX + CGFloat(place) * (half + sideBySideGap)
                     subview.place(
                         at: CGPoint(x: left, y: bounds.minY),
                         proposal: .init(width: half, height: nil))
@@ -87,14 +89,14 @@
                 subview.place(
                     at: CGPoint(x: bounds.minX, y: top),
                     proposal: .init(width: bounds.width, height: nil))
-                top += size.height + columnSpacing
+                top += size.height + stackedGap
             }
         }
 
         /// Whether two buttons sit side by side in `width`: each title
         /// fits in half of it.
         private func sideBySide(_ subviews: Subviews, in width: CGFloat) -> Bool {
-            let half = (width - rowSpacing) / 2
+            let half = (width - sideBySideGap) / 2
             return subviews.count == 2
                 && subviews.allSatisfy { $0.sizeThatFits(.unspecified).width <= half }
         }
