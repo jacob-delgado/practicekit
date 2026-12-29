@@ -19,7 +19,12 @@ public struct TruePeak: Comparable, Sendable {
     /// The true peak of a whole buffer, its loudest channel's; nil for
     /// silence or an empty buffer.
     public init?(of buffer: AudioSamples) {
-        guard let loudest = Self.framePeaks(of: buffer).max(), loudest > 0 else { return nil }
+        var meter = BlockMeter(of: buffer)
+        var loudest: Float = 0
+        for block in meter.blocks {
+            loudest = max(loudest, vDSP.maximum(meter.framePeaks(in: block)))
+        }
+        guard loudest > 0 else { return nil }
         self.init(20 * log10(Double(loudest)))
     }
 
@@ -34,52 +39,124 @@ public struct TruePeak: Comparable, Sendable {
     /// of `ceiling / peak` on every frame from one before a point to the
     /// frame the point falls on brings that point down to `ceiling`.
     package static func framePeaks(of buffer: AudioSamples) -> [Float] {
-        let frames = buffer.frameCount
-        guard frames > 0 else { return [] }
-        var peaks = [Float](repeating: 0, count: frames)
-        var between = [Float](repeating: 0, count: frames + taps - 1)
-        for channel in buffer.channels {
-            peaks = vDSP.maximum(peaks, vDSP.absolute(channel))
-            between = vDSP.maximum(between, pointsBetweenSamples(of: channel))
+        var meter = BlockMeter(of: buffer)
+        var peaks = [Float]()
+        peaks.reserveCapacity(buffer.frameCount)
+        for block in meter.blocks {
+            peaks += meter.framePeaks(in: block)
         }
-        // A point at `index` is rebuilt from the frames `index - taps + 1`
-        // through `index`, so each frame reaches the points of the `taps`
-        // from it on.
-        let reached = slidingMaximum(of: between, window: taps)
-        return vDSP.maximum(peaks, reached)
+        return peaks
     }
 
     /// The filter's length per phase.
     private static let taps = 12
 
-    /// The magnitude of the waveform rebuilt at four points per sample, the
-    /// louder at each frame: point `index` of each phase is rebuilt from
-    /// the samples `index - 11` through `index`, as though silence lay
-    /// before and after them.
-    private static func pointsBetweenSamples(of channel: [Float]) -> [Float] {
-        let edge = [Float](repeating: 0, count: taps - 1)
-        let padded = edge + channel + edge
-        var points = [Float](repeating: 0, count: channel.count + taps - 1)
-        var loudest = points
-        for phase in phases {
-            vDSP.convolve(padded, withKernel: phase, result: &points)
-            loudest = vDSP.maximum(loudest, vDSP.absolute(points))
-        }
-        return loudest
-    }
+    /// Measures frame peaks a block of frames at a time in one buffer it
+    /// reuses, so measuring a song takes the memory of a block, not of
+    /// copies of the song.
+    private struct BlockMeter {
+        private static let blockFrames = 65_536
+        /// How far the filter reaches past a frame, either side.
+        private static let reach = taps - 1
 
-    /// The largest of each `window` values from each index on.
-    private static func slidingMaximum(of values: [Float], window: Int) -> [Float] {
-        let count = values.count - window + 1
-        var result = [Float](repeating: 0, count: count)
-        values.withUnsafeBufferPointer { source in
-            result.withUnsafeMutableBufferPointer { destination in
-                guard let input = source.baseAddress, let output = destination.baseAddress
-                else { return }
-                vDSP_vswmax(input, 1, output, 1, vDSP_Length(count), vDSP_Length(window))
+        private let channels: [[Float]]
+        private let frameCount: Int
+        private let longestBlock: Int
+        /// One block's work, in four parts: its frames and the `reach`
+        /// either side the filter rebuilds points from (silence past
+        /// either end of the audio); one phase's points; the loudest point
+        /// at each place; and the block's frame peaks.
+        private var scratch: [Float]
+
+        init(of buffer: AudioSamples) {
+            channels = buffer.channels
+            frameCount = buffer.frameCount
+            longestBlock = min(frameCount, Self.blockFrames)
+            scratch = [Float](repeating: 0, count: 4 * (longestBlock + Self.reach))
+        }
+
+        /// The blocks of frames that cover the audio, in order.
+        var blocks: [Range<Int>] {
+            stride(from: 0, to: frameCount, by: Self.blockFrames).map { start in
+                start..<min(frameCount, start + Self.blockFrames)
             }
         }
-        return result
+
+        /// The frame peaks of `block`, one for each of its frames.
+        mutating func framePeaks(in block: Range<Int>) -> ArraySlice<Float> {
+            let pointCount = block.count + Self.reach
+            let between = 2 * longestBlock + 3 * Self.reach
+            let peaks = between + longestBlock + Self.reach
+            let channels = channels
+            let frameCount = frameCount
+            scratch.withUnsafeMutableBufferPointer { all in
+                let window = UnsafeMutableBufferPointer(
+                    rebasing: all[0..<(pointCount + Self.reach)])
+                var points = UnsafeMutableBufferPointer(
+                    rebasing: all[window.count..<(window.count + pointCount)])
+                let loudest = UnsafeMutableBufferPointer(
+                    rebasing: all[between..<(between + pointCount)])
+                let blockPeaks = UnsafeMutableBufferPointer(
+                    rebasing: all[peaks..<(peaks + block.count)])
+                loudest.update(repeating: 0)
+                blockPeaks.update(repeating: 0)
+                for channel in channels {
+                    Self.loudestMagnitudes(of: channel[block], into: blockPeaks)
+                    Self.fill(window, from: channel, of: frameCount, around: block)
+                    for phase in phases {
+                        vDSP.convolve(window, withKernel: phase, result: &points)
+                        Self.loudestMagnitudes(of: points, into: loudest)
+                    }
+                }
+                // A point at `index` is rebuilt from the frames
+                // `index - reach` through `index`, so each frame reaches
+                // the points of the `taps` from it on.
+                Self.slidingMaximum(of: loudest, window: taps, into: points)
+                Self.loudestMagnitudes(
+                    of: UnsafeMutableBufferPointer(rebasing: points[..<block.count]),
+                    into: blockPeaks)
+            }
+            return scratch[peaks..<(peaks + block.count)]
+        }
+
+        /// Copies `block` of `channel`, `frameCount` frames long, into
+        /// `window`, with the `reach` frames either side, silence where
+        /// they fall past the audio.
+        private static func fill(
+            _ window: UnsafeMutableBufferPointer<Float>, from channel: [Float], of frameCount: Int,
+            around block: Range<Int>
+        ) {
+            window.update(repeating: 0)
+            let wanted = (block.lowerBound - reach)..<(block.upperBound + reach)
+            let present = wanted.clamped(to: 0..<frameCount)
+            let offset = present.lowerBound - wanted.lowerBound
+            _ = UnsafeMutableBufferPointer(rebasing: window[offset..<(offset + present.count)])
+                .update(fromContentsOf: channel[present])
+        }
+
+        /// Raises each of `loudest` to the magnitude of the value at the
+        /// same place in `values`, where that is louder.
+        private static func loudestMagnitudes(
+            of values: some AccelerateBuffer<Float>, into loudest: UnsafeMutableBufferPointer<Float>
+        ) {
+            values.withUnsafeBufferPointer { values in
+                guard let input = values.baseAddress, let output = loudest.baseAddress else {
+                    return
+                }
+                vDSP_vmaxmg(output, 1, input, 1, output, 1, vDSP_Length(values.count))
+            }
+        }
+
+        /// The largest of each `window` values from each index on, into
+        /// the start of `result`.
+        private static func slidingMaximum(
+            of values: UnsafeMutableBufferPointer<Float>, window: Int,
+            into result: UnsafeMutableBufferPointer<Float>
+        ) {
+            guard let input = values.baseAddress, let output = result.baseAddress else { return }
+            let count = values.count - window + 1
+            vDSP_vswmax(input, 1, output, 1, vDSP_Length(count), vDSP_Length(window))
+        }
     }
 
     /// BS.1770-4 Annex 2's 48-tap interpolating filter for 4x oversampling,

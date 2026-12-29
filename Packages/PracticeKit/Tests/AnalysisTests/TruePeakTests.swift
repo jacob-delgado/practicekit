@@ -28,6 +28,21 @@ struct TruePeakTests {
 
     private static func decibels(_ amplitude: Double) -> Double { 20 * log10(amplitude) }
 
+    /// `frames` of silence but for a pulse peaking at `center`: a sinc at
+    /// half scale, Hann-windowed over 13 frames either side, each sample
+    /// held to a 1,024th so it is exact.
+    private static func pulse(peakingAt center: Double, frames: Int) -> [Float] {
+        var samples = [Float](repeating: 0, count: frames)
+        let before = Int(center.rounded(.down))
+        for frame in (before - 13)...(before + 13) {
+            let distance = Double(frame) - center
+            let sinc = sin(.pi * distance) / (.pi * distance)
+            let window = 0.5 + 0.5 * cos(.pi * distance / 14)
+            samples[frame] = Float((1_024 * 0.5 * sinc * window).rounded(.toNearestOrEven) / 1_024)
+        }
+        return samples
+    }
+
     /// EBU Tech 3341's true-peak signals, cases 15 to 19: a sine at a
     /// quarter, a sixth or an eighth of the rate, its samples falling where
     /// each case puts them in its cycle, and its peak. Each case's peak is
@@ -62,23 +77,32 @@ struct TruePeakTests {
     func aPulseBetweenSamplesReadsAsTheStandardsFilterRebuildsIt(
         offset: Double, rebuilt: Double
     ) throws {
-        // Arrange: a sinc at half scale, Hann-windowed over 13 frames
-        // either side, each sample held to a 1,024th so it is exact
-        var samples = [Float](repeating: 0, count: 80)
-        let center = 40 + offset
-        for frame in 27...53 {
-            let distance = Double(frame) - center
-            let sinc = sin(.pi * distance) / (.pi * distance)
-            let window = 0.5 + 0.5 * cos(.pi * distance / 14)
-            samples[frame] = Float((1_024 * 0.5 * sinc * window).rounded(.toNearestOrEven) / 1_024)
-        }
-        let pulse = AudioSamples(channels: [samples], sampleRate: 48_000)
+        // Arrange
+        let pulse = AudioSamples(
+            channels: [Self.pulse(peakingAt: 40 + offset, frames: 80)], sampleRate: 48_000)
 
         // Act
         let peak = try #require(TruePeak(of: pulse))
 
         // Assert
         #expect(abs(peak.value - rebuilt) <= 0.000_5)
+    }
+
+    /// The meter works through a recording 65,536 frames at a time: a
+    /// pulse reads the same near its start as across the place where one
+    /// piece ends and the next begins.
+    @Test(arguments: [40, 65_530, 65_536, 65_541])
+    func aPulseReadsTheSameWhereverItFallsInALongRecording(frame: Int) throws {
+        // Arrange: three seconds, silent but for the pulse
+        let pulse = AudioSamples(
+            channels: [Self.pulse(peakingAt: Double(frame) + 0.125, frames: 144_000)],
+            sampleRate: 48_000)
+
+        // Act
+        let peak = try #require(TruePeak(of: pulse))
+
+        // Assert
+        #expect(abs(peak.value + 6.132_217_794_794_583) <= 0.000_5)
     }
 
     /// The standard's filter reads a tone close to its peak across the
