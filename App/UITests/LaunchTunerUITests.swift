@@ -159,7 +159,7 @@ final class LaunchTunerUITests: UITestCase {
     /// names whose setting it turns off.
     @MainActor
     func testTheTunerAtLaunchSaysWhoseSettingsItUses() throws {
-        // Arrange: Sam practicing, beside the first person
+        // Act: launch, Sam practicing beside the first person
         let app = launchOnTheTuner(hearing: .aStringSharp, people: ["Sam"])
 
         // Assert: Sam's
