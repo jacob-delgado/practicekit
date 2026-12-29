@@ -3672,7 +3672,12 @@ suggestion the user takes is recorded.
   so a loud record's band side takes −2 dBTP, as its no guitar does.
   Made equally loud, the split is matched as a whole, so a band side
   beside a guitar far quieter than it measures up to 3 LU louder on its
-  own, and over −14 LUFS takes −2 dBTP.
+  own, and over −14 LUFS takes −2 dBTP. A split whose band's hits reach
+  the 3 dB bound measures up to about 2.6 LU under no guitar, as
+  BS.1770 counts its band in one speaker, not two, while its band plays
+  in its speaker within about 1 dB of no guitar's; it is played with
+  the balance control, not beside no guitar, so it isn't matched
+  closer.
   *This song* is dimmed with no song chosen. As the choices
   change, the sheet counts and says what they make, each mix named in
   plain words: "Makes 4 mixes of Harbor Road: no guitar, guitar quiet,
