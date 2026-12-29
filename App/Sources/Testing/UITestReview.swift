@@ -105,6 +105,22 @@ struct ReviewsThisWeek: ViewModifier {
             return written
         }
 
+        /// Whether the test asks the first reply sent to go where it can't
+        /// be saved: `PRACTICEKIT_UI_TEST_REPLY_SAVE=fails`.
+        private static let replySaveFails =
+            ProcessInfo.processInfo.environment["PRACTICEKIT_UI_TEST_REPLY_SAVE"] == "fails"
+        private static var hasFailedReplySave = false
+
+        /// Where the first reply sent goes, as if chosen in its panel,
+        /// when the test asks: under /dev/null, which holds no folder, so
+        /// it can't be saved. Nil after, and when not asked: the panel
+        /// asks.
+        static func unsaveableReplyPlace() -> URL? {
+            guard replySaveFails, !hasFailedReplySave else { return nil }
+            hasFailedReplySave = true
+            return URL(filePath: "/dev/null/Reply.practicekit")
+        }
+
         /// A reply from Ms. Lee to the report written this launch, with
         /// nothing in it, written where the app can open it: nil before a
         /// report is written, or if the reply couldn't be, which the test

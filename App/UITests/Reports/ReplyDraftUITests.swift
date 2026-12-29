@@ -12,15 +12,17 @@ final class ReplyDraftUITests: UITestCase {
     }
 
     /// This week's report open for review, "Lovely tone" written on all
-    /// its days, in a library made with `replies` unreadable or not, and
-    /// with `people` besides the first.
+    /// its days, in a library made with `replies` unreadable or not, the
+    /// first reply sent going where it can't be saved or not, and with
+    /// `people` besides the first.
     @MainActor
     private func writeACommentInReview(
-        repliesUnreadable: Bool = false, people: [String] = []
+        repliesUnreadable: Bool = false, replySaveFails: Bool = false, people: [String] = []
     ) -> Writing {
-        let app = FixtureLibrary(
-            songs: ["Song A"], people: people, repliesUnreadable: repliesUnreadable
-        ).launch()
+        var library = FixtureLibrary(
+            songs: ["Song A"], people: people, repliesUnreadable: repliesUnreadable)
+        library.replySaveFails = replySaveFails
+        let app = library.launch()
         XCTAssertTrue(app.outlines["Songs"].appears(within: 10))
         app.menuBars.menuBarItems["File"].click()
         app.menuItems["Review This Week’s Report"].click()
@@ -76,6 +78,38 @@ final class ReplyDraftUITests: UITestCase {
         XCTAssertTrue(
             field.satisfies(within: 10) { ($0.value as? String) == twoLines },
             "the reply goes on from the draft")
+    }
+
+    /// A reply that couldn't be saved where it was sent says so, and
+    /// Choose Another Place… asks where again.
+    @MainActor
+    func testAReplyThatCouldntBeSavedOffersAnotherPlace() throws {
+        // Arrange: the first reply sent goes where it can't be saved
+        let app = writeACommentInReview(replySaveFails: true).app
+        let notSaved =
+            "The reply couldn’t be saved in that place. Choose another place to save it."
+
+        // Act: send it
+        app.typeKey(.return, modifierFlags: .command)
+
+        // Assert: said, offering another place
+        let another = app.buttons["Choose Another Place…"]
+        XCTAssertTrue(another.appears(within: 10), "it offers Choose Another Place…")
+        XCTAssertTrue(app.staticTexts["Couldn’t Save the Reply"].exists, "titled for it")
+        XCTAssertTrue(
+            app.staticTexts.matching(
+                NSPredicate(format: "label == %@ OR value == %@", notSaved, notSaved)
+            ).firstMatch.exists, "it says what went wrong, and what to do")
+
+        // Act
+        another.click()
+
+        // Assert: the panel asks where
+        XCTAssertTrue(another.disappears(within: 5), "the alert closes")
+        let panel = app.dialogs.firstMatch
+        XCTAssertTrue(panel.appears(within: 5), "Send Reply…'s panel asks where again")
+        app.typeKey(.escape, modifierFlags: [])
+        XCTAssertTrue(panel.disappears(within: 5), "the panel closed")
     }
 
     /// Kept at Quit, as it is when its window closes: Quit asks nothing

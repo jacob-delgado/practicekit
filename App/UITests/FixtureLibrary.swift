@@ -72,6 +72,9 @@ struct FixtureLibrary {
     /// Whether the replies sent from this library, kept to go on from,
     /// can't be read: no one may open their folder.
     var repliesUnreadable = false
+    /// Whether the first reply sent goes where it can't be saved, in
+    /// place of the place its panel asks for.
+    var replySaveFails = false
     /// Whether a report's takes, played in review, can't be read, as from
     /// a report still copying.
     var takesUnreadable = false
@@ -259,6 +262,7 @@ struct FixtureLibrary {
             "PRACTICEKIT_UI_TEST_TRASHED_UNNOTED": songsTrashedUnnoted.isEmpty
                 ? nil : songsTrashedUnnoted.joined(separator: ";"),
             "PRACTICEKIT_UI_TEST_REPLIES": repliesUnreadable ? "unreadable" : nil,
+            "PRACTICEKIT_UI_TEST_REPLY_SAVE": replySaveFails ? "fails" : nil,
             "PRACTICEKIT_UI_TEST_TAKES": takesUnreadable ? "unreadable" : nil,
             "PRACTICEKIT_UI_TEST_TRASH": hasNoTrash ? "none" : nil,
             "PRACTICEKIT_UI_TEST_SUGGESTED_ABLE_TO_PLAY": suggestedAbleToPlay,
