@@ -141,7 +141,7 @@ Installing the newest PracticeKit may fix it." with *Try Again*
 
 **When the journal started afresh,** the main window says so once, as an
 alert with *OK* (Return) and *Show in Finder*, by a flag in the app's
-settings, in about fifty words, as an alert's message is short (HIG,
+settings, in about sixty words, as an alert's message is short (HIG,
 *Alerts*): what starts again, where the earlier takes are, what to do,
 and where the rest is said. After a change of shape set the earlier
 journal aside, once per journal version, it is titled "PracticeKit
