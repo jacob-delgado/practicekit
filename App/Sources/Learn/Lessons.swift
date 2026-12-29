@@ -202,7 +202,6 @@ struct Lessons: View {
 /// lesson draws it: each note numbered from home on its fret, home in the
 /// board's orange, and W or H over the step to the next.
 private struct MajorScaleStepsFigure: View {
-    @Environment(\.self) private var environment
     private let notes = MajorScaleSteps.onTheLowE
     private let steps = MajorScaleSteps.steps
     private static let radius: CGFloat = 11
@@ -281,7 +280,7 @@ private struct MajorScaleStepsFigure: View {
                 .system(size: FretboardLayout.smallestLabel + 2, weight: .semibold)
             )
             .foregroundStyle(
-                note.fret == 0 ? .primary : FretboardView.ink(on: color, in: environment)),
+                note.fret == 0 ? .primary : FretboardView.ink(on: color, in: context.environment)),
             at: center)
     }
 }
