@@ -29,6 +29,10 @@ struct LessonDayControls: View {
     let toggleLesson: () -> Void
     /// Saves how hard the day's lesson felt.
     let rateLesson: (PracticeSession.Feeling) -> Void
+    /// The journal's focus, which Mark as Lesson Day takes as it equals
+    /// the day: a day without practice opened from the calendar, for the
+    /// keyboard to mark it. Nil where nothing moves focus here.
+    var focus: DayFocus?
 
     var body: some View {
         if case .marked(let feeling) = lesson {
@@ -39,10 +43,22 @@ struct LessonDayControls: View {
                 choice: Binding(get: { feeling }, set: { $0.map(rateLesson) }),
                 aboutRightMeans: PracticeSession.Feeling.aboutRightLessonMeans)
         }
-        Button(
+        let button = Button(
             lesson == .notMarked ? "Mark as Lesson Day" : "Unmark Lesson Day",
             action: toggleLesson)
+        if let focus {
+            button.focused(focus.focused, equals: focus.day)
+        } else {
+            button
+        }
     }
+}
+
+/// Where the journal's keyboard focus goes for a day: `focused` equal to
+/// `day`.
+struct DayFocus {
+    let focused: FocusState<Date?>.Binding
+    let day: Date
 }
 
 #Preview("A day not marked") {

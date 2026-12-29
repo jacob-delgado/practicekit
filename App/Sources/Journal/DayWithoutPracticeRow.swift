@@ -18,12 +18,16 @@ struct DayWithoutPracticeRow: View {
     /// Saves how hard the day's lesson felt.
     let rateLesson: (PracticeSession.Feeling) -> Void
     @Binding var isExpanded: Bool
+    /// The journal's focus, which the row's Mark as Lesson Day takes as
+    /// the day opens from the calendar.
+    var focus: FocusState<Date?>.Binding?
 
     var body: some View {
         Disclosure(isExpanded: $isExpanded) {
             VStack(alignment: .leading, spacing: 12) {
                 LessonDayControls(
-                    lesson: lesson, toggleLesson: toggleLesson, rateLesson: rateLesson)
+                    lesson: lesson, toggleLesson: toggleLesson, rateLesson: rateLesson,
+                    focus: focus.map { DayFocus(focused: $0, day: date) })
             }
             .padding(.top, 6)
         } label: {

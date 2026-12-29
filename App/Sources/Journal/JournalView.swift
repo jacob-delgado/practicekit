@@ -14,10 +14,24 @@ struct JournalView: View {
     let names: SongNames
     /// Goes to Today to start a session.
     let startSession: () -> Void
+    /// The day in the list whose Mark as Lesson Day holds the keyboard's
+    /// focus: a day without practice opened from the calendar takes it,
+    /// as it was opened to be marked.
+    @FocusState private var focusedDay: Date?
 
     var body: some View {
         ScrollViewReader { scroller in
-            journal(scroller)
+            journal
+                // Once the opened day's row is laid out: a scroll in the
+                // turn that inserts it finds nothing to scroll to.
+                .onChange(of: model.revealed, initial: true) { _, revealed in
+                    guard let revealed else { return }
+                    withAnimation { scroller.scrollTo(revealed.day, anchor: .top) }
+                    focusedDay = revealed.day
+                    AccessibilityNotification.Announcement(
+                        "\(revealed.day.formatted(.dateTime.weekday(.wide).month(.wide).day())) opened"
+                    ).post()
+                }
         }
         .navigationTitle("Journal")
         .task { model.refresh() }
@@ -31,13 +45,13 @@ struct JournalView: View {
             ))
     }
 
-    private func journal(_ scroller: ScrollViewProxy) -> some View {
+    private var journal: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 Text("Journal").pageTitleStyle()
                 // Before the month is read, the title alone: an empty
                 // month would say no practice to someone with a history.
-                if model.isRead { month(scroller) }
+                if model.isRead { month }
             }
             .padding(24)
             .frame(maxWidth: 680, alignment: .leading)
@@ -46,8 +60,8 @@ struct JournalView: View {
 
     /// The month read: its calendar, the block, and its days.
     @ViewBuilder
-    private func month(_ scroller: ScrollViewProxy) -> some View {
-        calendar(scroller)
+    private var month: some View {
+        calendar
         VStack(alignment: .leading, spacing: 8) {
             Text(blockText).font(.headline)
             if !model.blockWeeks.isEmpty {
@@ -97,7 +111,7 @@ struct JournalView: View {
                 quiz: model.quiz(date),
                 toggleLesson: { model.toggleLesson(date) },
                 rateLesson: { model.rateLesson(date, $0) },
-                isExpanded: isExpanded(date)
+                isExpanded: isExpanded(date), focus: $focusedDay
             )
             .id(date)
         }
@@ -124,22 +138,19 @@ struct JournalView: View {
     }
 
     @ViewBuilder
-    private func dayCell(_ date: Date?, _ scroller: ScrollViewProxy) -> some View {
+    private func dayCell(_ date: Date?) -> some View {
         if let date {
             DayCell(
                 date: date, day: model.day(date), isLesson: model.isLessonDay(date),
                 quizTaken: model.quiz(date) != nil,
-                open: {
-                    model.open(date)
-                    withAnimation { scroller.scrollTo(date, anchor: .top) }
-                },
+                open: { model.open(date) },
                 toggleLesson: { model.toggleLesson(date) })
         } else {
             Color.clear.frame(maxWidth: .infinity, minHeight: 36).accessibilityHidden(true)
         }
     }
 
-    private func calendar(_ scroller: ScrollViewProxy) -> some View {
+    private var calendar: some View {
         VStack(spacing: 8) {
             HStack {
                 Button("Previous Month", systemImage: "chevron.left") {
@@ -167,7 +178,7 @@ struct JournalView: View {
                 ForEach(Array(model.weeks.enumerated()), id: \.offset) { _, week in
                     GridRow {
                         ForEach(Array(week.enumerated()), id: \.offset) { _, date in
-                            dayCell(date, scroller)
+                            dayCell(date)
                         }
                     }
                 }
@@ -261,7 +272,7 @@ private struct DayCell: View {
         .accessibilityLabel(
             "\(isToday ? "Today, " : "")\(date.formatted(.dateTime.month(.wide).day())): \(onTheCalendar.meaning)\(isLesson ? ", lesson day" : "")\(quizTaken ? ", daily quiz" : "")"
         )
-        .accessibilityHint(isToCome ? "" : "Opens the day")
+        .accessibilityHint(hint)
         .contextMenu {
             Button(isLesson ? "Unmark Lesson Day" : "Mark as Lesson Day", action: toggleLesson)
         }
@@ -281,6 +292,13 @@ private struct DayCell: View {
     }
 
     private var isToday: Bool { onTheCalendar.when == .today }
+
+    /// What a click does: opens the day, one without practice to mark it
+    /// a lesson day; nothing for a day to come.
+    private var hint: String {
+        if isToCome { return "" }
+        return day == nil ? "Opens the day, to mark it a lesson day" : "Opens the day"
+    }
 
     private var isToCome: Bool { onTheCalendar.when == .toCome }
 
