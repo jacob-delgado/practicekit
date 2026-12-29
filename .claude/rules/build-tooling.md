@@ -159,6 +159,12 @@ The reasons behind the project's settings, which its JSON can't hold.
   plan runs only the targets of packages the project references, and
   referencing that lint tool would make every resolve of the app's
   packages fetch swift-syntax too; `just test` runs them.
+- **The `ThreadSanitizer` test plan** runs the tests whose code crosses
+  threads under Thread Sanitizer, nightly on CI (`just test-tsan`,
+  `.claude/rules/ci-cd.md`), with coverage off. It is in the scheme but
+  never its default, so ⌘U doesn't wait for an instrumented build.
+  `scripts/check-test-plan.sh` holds it to the packages' test targets,
+  each whole, with the sanitizer on.
 - **The `UI` test plan** runs only on purpose (`just test-ui-only`):
   - with coverage of the app's own code while the tests drive it, read
     by `scripts/check-app-coverage.sh`;
