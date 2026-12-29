@@ -1,0 +1,132 @@
+import AudioEngine
+import Observation
+import PracticeVocabulary
+import Synchronization
+import Testing
+
+@MainActor
+struct SongPlaceTests {
+    private static let verse = SongSection(name: "Verse", start: 0, end: 2)
+    private static let chorus = SongSection(name: "Chorus", start: 2, end: 4)
+
+    /// The place of a song with a verse on rig A, then a chorus on rig B.
+    private static func verseThenChorus() -> SongPlace {
+        let place = SongPlace()
+        let rigs = SectionRigs(slots: [verse.id: .rigA, chorus.id: .rigB])
+        place.follow(SongSections([verse, chorus]), rigs: rigs)
+        return place
+    }
+
+    @Test func theClockCountsTheWholeSecondsPlayed() {
+        // Arrange
+        let place = SongPlace()
+
+        // Act
+        place.move(to: 12.7)
+
+        // Assert
+        #expect(place.wholeSeconds == 12)
+    }
+
+    @Test func theSectionPlayingIsTheOneTheSongIsIn() {
+        // Arrange
+        let place = Self.verseThenChorus()
+
+        // Act
+        place.move(to: 2.5)
+
+        // Assert
+        #expect(place.section == Self.chorus)
+        #expect(place.sectionRig == .rigB)
+    }
+
+    @Test func inAPartsLoopTheSectionPlayingIsThePart() {
+        // Arrange
+        let place = Self.verseThenChorus()
+        place.move(to: 2.5)
+
+        // Act
+        place.follow(.loopingPart(0...3, part: Self.verse.id))
+
+        // Assert
+        #expect(place.section == Self.verse)
+    }
+
+    @Test func sectionsChangedWhereTheSongStandsAreFollowed() {
+        // Arrange
+        let place = Self.verseThenChorus()
+        place.move(to: 2.5)
+
+        // Act
+        place.follow(SongSections([Self.verse]), rigs: SectionRigs())
+
+        // Assert
+        #expect(place.section == nil)
+        #expect(place.sectionRig == nil)
+    }
+
+    /// The play position moves about thirty times a second: a view
+    /// showing the clock, the section or its rig is drawn again only as
+    /// what it shows changes.
+    @Test(arguments: Shown.allCases)
+    func aMoveWithinWhatAViewShowsLeavesItAlone(_ shown: Shown) {
+        // Arrange
+        let place = Self.verseThenChorus()
+        place.move(to: 0.25)
+        let told = Self.tracking(shown, of: place)
+
+        // Act
+        place.move(to: 0.75)
+
+        // Assert
+        #expect(!told.wasTold)
+    }
+
+    @Test(arguments: Shown.allCases)
+    func aMoveIntoAnotherTellsTheViewShowingIt(_ shown: Shown) {
+        // Arrange
+        let place = Self.verseThenChorus()
+        place.move(to: 0.25)
+        let told = Self.tracking(shown, of: place)
+
+        // Act
+        place.move(to: 2.5)
+
+        // Assert
+        #expect(told.wasTold)
+    }
+
+    /// Whether `place` has told a view reading what `shown` names that it
+    /// changed, from now on.
+    private static func tracking(_ shown: Shown, of place: SongPlace) -> Told {
+        let told = Told()
+        withObservationTracking {
+            shown.read(place)
+        } onChange: {
+            told.tell()
+        }
+        return told
+    }
+}
+
+/// Whether a view was told what it shows changed.
+private final class Told: Sendable {
+    private let told = Mutex(false)
+
+    var wasTold: Bool { told.withLock { $0 } }
+
+    func tell() { told.withLock { $0 = true } }
+}
+
+/// What a view showing part of a song's place reads.
+enum Shown: CaseIterable, Sendable {
+    case clock, section, sectionRig
+
+    @MainActor func read(_ place: SongPlace) {
+        switch self {
+        case .clock: _ = place.wholeSeconds
+        case .section: _ = place.section
+        case .sectionRig: _ = place.sectionRig
+        }
+    }
+}

@@ -1,5 +1,6 @@
 import Analysis
 import Audio
+import AudioEngine
 import Foundation
 import Journal
 import Library
@@ -19,10 +20,17 @@ final class SectionLane {
     /// The song's name, as a read or save that failed is said.
     private let name: String
     /// The sections as the journal keeps them, once read.
-    private(set) var kept = JournalRead<SongSections>.unread
+    private(set) var kept = JournalRead<SongSections>.unread {
+        didSet { place.follow(sections, rigs: rigs) }
+    }
     /// Which rig each section plays for the person, and how their rig
     /// changes, once read.
-    private var keptRigs = JournalRead<SectionRigs>.unread
+    private var keptRigs = JournalRead<SectionRigs>.unread {
+        didSet { place.follow(sections, rigs: rigs) }
+    }
+    /// Where the song is playing, which follows the sections and their
+    /// rigs as they are read or changed.
+    @ObservationIgnored private let place: SongPlace
     @ObservationIgnored private let journal: Journal
     @ObservationIgnored private let problems: LibraryProblems
     /// The person practicing, whose rigs these are; nil while nobody is,
@@ -33,12 +41,13 @@ final class SectionLane {
 
     /// The sections of `song` the journal keeps, saying in `problems` what
     /// fails, and the rigs `person` chose for them, their failures said as
-    /// `practicing`'s.
+    /// `practicing`'s; `place` follows them.
     init(
         song: Song, journal: Journal, problems: LibraryProblems, person: Person?,
-        practicing: LibraryProblems.Owner?
+        practicing: LibraryProblems.Owner?, place: SongPlace
     ) {
         self.song = song.id
+        self.place = place
         name = song.name
         self.journal = journal
         self.problems = problems

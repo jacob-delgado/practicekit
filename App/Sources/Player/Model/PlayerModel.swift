@@ -90,10 +90,21 @@ final class PlayerModel {
     /// Edit › Undo of a take's Delete, which puts it back.
     @ObservationIgnored let takesUndo = UndoOffers()
     private(set) var durationSeconds = 0.0
+    /// The play position, which moves about thirty times a second while
+    /// the song plays: read only by a view that shows it, the playhead or
+    /// the bar's strip, as each read redraws its view as often. A view
+    /// showing the clock or the section reads ``place``.
     private(set) var positionSeconds = 0.0 {
-        // A jump while paused starts the click played on again there.
-        didSet { songClick.songMoved() }
+        didSet {
+            // A jump while paused starts the click played on again there.
+            songClick.songMoved()
+            place.move(to: positionSeconds)
+        }
     }
+    /// Where the song is playing, at the grain each view shows it: the
+    /// clock's whole seconds, the section playing and its rig, each told
+    /// only as it changes.
+    let place = SongPlace()
     /// The loop pass playing now, from 1.
     private(set) var loopPass = 1
     /// Paused or playing, and what is recorded along with it: changed
@@ -141,7 +152,9 @@ final class PlayerModel {
     @ObservationIgnored private let wakeLock = WakeLock(reason: "Playing a song to practice with")
     /// Nothing, a marked start, or a loop (`LoopMarker`).
     /// Set through the loop functions in PlayerModel+Loop.swift.
-    var loopMarker = LoopMarker.none
+    var loopMarker = LoopMarker.none {
+        didSet { place.follow(loopMarker) }
+    }
     /// The end ] last tried that didn't come after the loop's start, until
     /// the loop or its start changes.
     var loopEndRefusal: LoopMarker.EndNotAfterStart?
@@ -399,7 +412,7 @@ final class PlayerModel {
             practicing: practicing)
         sectionLane = SectionLane(
             song: song, journal: journal, problems: problems, person: person,
-            practicing: practicing)
+            practicing: practicing, place: place)
         lyricsLane = LyricsLane(
             song: song.id, name: song.name, journal: journal, problems: problems)
         bar = ClickBar(song.facts.bar)
@@ -482,9 +495,9 @@ extension PlayerModel {
     /// The section playing now, if any: inside a part's loop, the part
     /// (``loop(_:)``), so the strip, its row and Loop Section name the
     /// part practiced, not one its lead-in or landing bar passes through.
-    var currentSection: SongSection? {
-        loopMarker.section(playingAt: positionSeconds, in: sections)
-    }
+    /// Kept in ``place``, so a view reading it is redrawn as the song moves
+    /// into another section, not as the position moves.
+    var currentSection: SongSection? { place.section }
 
     /// The Key shift, and with Match Your Tuner on, the recording pulled
     /// to the pitch of A this Mac's tuner tunes to (A = 440 Hz unless
