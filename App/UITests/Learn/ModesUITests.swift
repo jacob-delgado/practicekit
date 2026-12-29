@@ -234,7 +234,8 @@ final class ModesUITests: UITestCase {
         let marks = key.value as? String ?? ""
         XCTAssertTrue(
             marks.contains("F (♭7): the note that turns G major into G Mixolydian"), marks)
-        XCTAssertTrue(marks.contains("Added to G major pentatonic"), marks)
+        XCTAssertTrue(
+            marks.contains("Not in G major pentatonic: the notes the full scale adds"), marks)
     }
 
     @MainActor
