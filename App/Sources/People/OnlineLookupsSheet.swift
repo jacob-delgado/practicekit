@@ -151,7 +151,8 @@ struct AsksAboutOnlineLookups: ViewModifier {
     /// no sheet.
     @State private var shown: UUID?
     /// Off in UI tests, which ask for it only when testing it.
-    @AppStorage("asksAboutOnlineLookups", store: AppSettings.store) private var asks = true
+    @AppStorage(AppSettings.asksAboutOnlineLookups, store: AppSettings.store) private var asks =
+        true
 
     func body(content: Content) -> some View {
         content

@@ -1,5 +1,6 @@
 import AppKit
 import AudioEngine
+import Journal
 import Metronome
 import SwiftUI
 
@@ -26,8 +27,9 @@ struct PlaybackCommands: Commands {
     /// The metronome, when its own window is in front.
     @FocusedValue(\.metronome) private var metronomeInFront
     @Environment(\.openWindow) private var openWindow
-    @AppStorage(PlayerModel.LoopSetting.leadIn, store: AppSettings.store) private var leadIn = false
-    @AppStorage(PlayerModel.LoopSetting.rest, store: AppSettings.store) private var rest = 0.0
+    /// The preferences of whoever practices: every song's loop's lead-in
+    /// and rest, each unavailable while no journal is open to keep it in.
+    let preferences: PreferencesModel
 
     /// The player in front, for a key that changes what it plays: none
     /// while a sheet (Song Tempo, Tuning…) is in front. A key the sheet
@@ -170,13 +172,19 @@ struct PlaybackCommands: Commands {
             Button("Loop End Later") { playerWithoutASheet?.nudgeLoop(.end, later: true) }
                 .keyboardShortcut(.rightArrow, modifiers: [.option, .shift])
                 .disabled(playerWithoutASheet?.loop == nil)
-            Toggle("Start Loop a Bar Early", isOn: $leadIn)
+            Toggle(
+                "Start Loop a Bar Early",
+                isOn: Binding(
+                    get: { preferences.loopLeadInBar },
+                    set: { preferences.set(\.loopLeadInBar, to: $0) })
+            )
+            .disabled(!preferences.canChange)
             Picker(
                 "Rest Between Passes",
                 selection: Binding(
-                    get: { rest },
+                    get: { preferences.loopRestSeconds },
                     set: {
-                        rest = $0
+                        preferences.set(\.loopRestSeconds, to: $0)
                         player?.applyLoopRest()
                     })
             ) {
@@ -185,6 +193,7 @@ struct PlaybackCommands: Commands {
                 Text("2 Seconds").tag(2.0)
                 Text("4 Seconds").tag(4.0)
             }
+            .disabled(!preferences.canChange)
             Button("Save Loop as Section…") { playerWithoutASheet?.isNamingLoop = true }
                 .keyboardShortcut("s", modifiers: [.command, .option])
                 .disabled(playerWithoutASheet?.loop == nil)

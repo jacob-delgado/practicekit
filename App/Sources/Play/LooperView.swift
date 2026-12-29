@@ -1,4 +1,5 @@
 import AudioEngine
+import Journal
 import Library
 import SwiftUI
 
@@ -14,7 +15,15 @@ struct LooperView: View {
     /// it: the reason comes in below a Start Looper at the window's foot,
     /// out of sight, where nothing a person saw happened.
     let revealWhyItCantStart: () -> Void
-    @AppStorage(AppSettings.showsLooper, store: AppSettings.store) private var isShown = false
+    /// The person practicing's preferences; a preview without them shows
+    /// the defaults.
+    @Environment(PreferencesModel.self) private var preferences: PreferencesModel?
+    /// Whether the looper is open, as the person practicing left it.
+    private var isShown: Binding<Bool> {
+        Binding(
+            get: { preferences?.showsLooper ?? false },
+            set: { preferences?.set(\.showsLooper, to: $0) })
+    }
     @Environment(\.undoManager) private var undoManager
     /// Start Looper's keyboard focus, which it takes as Stop Looper or a
     /// stopped looper's Clear, pressed, goes with the row it sat in.
@@ -29,7 +38,7 @@ struct LooperView: View {
     static let whyItCantStartID = "Looper can't start"
 
     var body: some View {
-        Disclosure(isExpanded: $isShown) {
+        Disclosure(isExpanded: isShown) {
             VStack(alignment: .leading, spacing: 12) {
                 // What a looper is for, which its controls don't say. Above
                 // the form, not in its column: there its one line set the
@@ -254,7 +263,6 @@ struct LooperView: View {
 #Preview("Looper off") {
     let play = PlayModel(
         journal: PreviewLibrary.inMemoryJournal(), problems: LibraryProblems(), offline: true)
-    UserDefaults.previews.set(false, forKey: AppSettings.showsLooper)
     return LooperView(
         model: LooperModel(play: play, offline: true), starting: {}, revealWhyItCantStart: {}
     )
@@ -267,10 +275,10 @@ struct LooperView: View {
         journal: PreviewLibrary.inMemoryJournal(), problems: LibraryProblems(), offline: true)
     let looper = LooperModel(play: play, offline: true)
     looper.start()
-    UserDefaults.previews.set(true, forKey: AppSettings.showsLooper)
     return LooperView(model: looper, starting: {}, revealWhyItCantStart: {})
         .frame(width: 720, alignment: .leading)
         .padding()
+        .environment(looperOpen())
 }
 
 #Preview("Looper paused with the amp off") {
@@ -279,45 +287,45 @@ struct LooperView: View {
     let looper = LooperModel(play: play, offline: true)
     looper.start()
     play.toggle()
-    UserDefaults.previews.set(true, forKey: AppSettings.showsLooper)
     return LooperView(model: looper, starting: {}, revealWhyItCantStart: {})
         .frame(width: 720, alignment: .leading)
         .padding()
+        .environment(looperOpen())
 }
 
 #Preview("Looper stopped, 2 layers kept") {
     let play = PlayModel(
         journal: PreviewLibrary.inMemoryJournal(), problems: LibraryProblems(), offline: true)
-    UserDefaults.previews.set(true, forKey: AppSettings.showsLooper)
     return LooperView(
         model: LooperModel.stopped(in: play, layers: 2), starting: {}, revealWhyItCantStart: {}
     )
     .frame(width: 720, alignment: .leading)
     .padding()
+    .environment(looperOpen())
 }
 
 #Preview("Looper that can't start, the microphone not allowed") {
     let play = PlayModel(
         journal: PreviewLibrary.inMemoryJournal(), problems: LibraryProblems(), offline: true,
         state: .unavailable(.microphoneNotAllowed))
-    UserDefaults.previews.set(true, forKey: AppSettings.showsLooper)
     return LooperView(
         model: LooperModel(play: play, offline: true), starting: {}, revealWhyItCantStart: {}
     )
     .frame(width: 720, alignment: .leading)
     .padding()
+    .environment(looperOpen())
 }
 
 #Preview("Looper that can't start, no sound input") {
     let play = PlayModel(
         journal: PreviewLibrary.inMemoryJournal(), problems: LibraryProblems(), offline: true,
         state: .unavailable(.noInput))
-    UserDefaults.previews.set(true, forKey: AppSettings.showsLooper)
     return LooperView(
         model: LooperModel(play: play, offline: true), starting: {}, revealWhyItCantStart: {}
     )
     .frame(width: 720, alignment: .leading)
     .padding()
+    .environment(looperOpen())
 }
 
 #Preview("Looper paused, the guitar's sound stopped") {
@@ -327,10 +335,10 @@ struct LooperView: View {
         state: .stoppedByItself(.inputStopped)
     )
     let looper = LooperModel.inRig(of: play)
-    UserDefaults.previews.set(true, forKey: AppSettings.showsLooper)
     return LooperView(model: looper, starting: {}, revealWhyItCantStart: {})
         .frame(width: 720, alignment: .leading)
         .padding()
+        .environment(looperOpen())
 }
 
 /// Play's rig for a preview, in `state`.
@@ -345,10 +353,16 @@ private func previewRig(_ state: PlayModel.State = .stopped) -> PlayModel {
 /// inside the page's padding.
 @MainActor
 private func narrowest(_ looper: LooperModel) -> some View {
-    UserDefaults.previews.set(true, forKey: AppSettings.showsLooper)
-    return LooperView(model: looper, starting: {}, revealWhyItCantStart: {})
+    LooperView(model: looper, starting: {}, revealWhyItCantStart: {})
         .padding(24)
         .frame(width: 472, alignment: .leading)
+        .environment(looperOpen())
+}
+
+/// Preferences with the looper open, as the person practicing left it.
+@MainActor
+private func looperOpen() -> PreferencesModel {
+    .preview(.empty()) { $0.showsLooper = true }
 }
 
 #Preview("Looper stopped, 1 layer kept, the narrowest page") {

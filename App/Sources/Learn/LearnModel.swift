@@ -65,23 +65,21 @@ final class LearnModel {
     @ObservationIgnored private let tone: ReferenceTone
     /// The card's or the key's sound playing in turn: one at a time.
     @ObservationIgnored private let sounds = SoundSequence()
-    /// Keys or Modes, as each person last chose it.
-    @ObservationIgnored private let viewChoices: TheoryViewChoices
-    /// The person practicing's pitch of A, read as each note sounds.
-    @ObservationIgnored private let readPitchOfA: @MainActor () -> PitchOfA
+    /// The person's preferences: Keys or Modes as they last chose it, and
+    /// their pitch of A, read as each note sounds.
+    @ObservationIgnored private let preferences: PreferencesModel
 
-    /// The page for `person`, on `journal`, keeping each person's choice of
-    /// Keys or Modes in `defaults`: the app's settings, or a preview's own.
+    /// The page for `person`, on `journal`, keeping their choice of Keys
+    /// or Modes with their `preferences`, and sounding at their pitch of A.
     init(
         for person: Person?, journal: Journal, problems: PersonProblems, silent: Bool,
-        pitchOfA: @escaping @MainActor () -> PitchOfA, defaults: UserDefaults = AppSettings.store
+        preferences: PreferencesModel
     ) {
-        readPitchOfA = pitchOfA
+        self.preferences = preferences
         self.person = person
         self.journal = journal
         self.problems = problems
         tone = ReferenceTone(silent: silent)
-        viewChoices = TheoryViewChoices(defaults: defaults)
         var generator = SystemRandomNumberGenerator()
         deal = .deal(
             .due, beside: Self.firstPage, standings: .read([:]), on: .now,
@@ -134,7 +132,7 @@ final class LearnModel {
         }
         // The view kept for them, not a choice of theirs to keep again.
         let path = lessons[lessonIndex].chapter
-        if opensAnew { turn(to: page.showing(viewChoices.opening(for: person?.id, onPath: path))) }
+        if opensAnew { turn(to: page.showing(preferences.theoryView ?? path)) }
     }
 
     /// Reads `person`'s card reviews, the lessons done and the scales
@@ -219,7 +217,7 @@ final class LearnModel {
     func showView(_ showing: Showing) {
         guard showing != self.showing else { return }
         turn(to: page.showing(showing))
-        if let person { viewChoices.keep(showing, for: person.id) }
+        if person != nil { preferences.set(\.theoryView, to: showing) }
     }
 
     /// Turns the page to `next`. A Fifth Up asks about the page's key or
@@ -334,12 +332,12 @@ final class LearnModel {
     func play(note: FretNote) {
         sounds.stop()
         tone.pluck(
-            Fretboard.midi(string: note.string, fret: note.fret), at: readPitchOfA())
+            Fretboard.midi(string: note.string, fret: note.fret), at: preferences.pitchOfA)
     }
 
     func play(chord: Chord) {
         sounds.stop()
-        tone.strum(Self.triad(chord), at: readPitchOfA())
+        tone.strum(Self.triad(chord), at: preferences.pitchOfA)
     }
 
     /// The chosen key's home, away and home again: a major's I, IV, V, I,
@@ -349,7 +347,7 @@ final class LearnModel {
     /// The cadence played: away from home and back.
     func playCadence() {
         let chords = cadence.map(\.chord)
-        let pitchOfA = readPitchOfA()
+        let pitchOfA = preferences.pitchOfA
         sounds.play(
             SoundSequence.Step.each(of: chords, apart: .milliseconds(800)) { [tone] chord in
                 tone.strum(Self.triad(chord), at: pitchOfA)
@@ -358,7 +356,7 @@ final class LearnModel {
 
     func playCard() {
         sounds.stop()
-        let pitchOfA = readPitchOfA()
+        let pitchOfA = preferences.pitchOfA
         switch deal.face.card?.sound {
         case .melody(let notes): playMelody(notes)
         case .chord(let notes): tone.strum(notes, at: pitchOfA)
@@ -386,7 +384,7 @@ final class LearnModel {
     /// Plucks `notes`, MIDI note numbers, one after another, at the
     /// person's pitch of A.
     func playMelody(_ notes: [Int]) {
-        let pitchOfA = readPitchOfA()
+        let pitchOfA = preferences.pitchOfA
         sounds.play(
             SoundSequence.Step.each(of: notes, apart: .milliseconds(380)) { [tone] note in
                 tone.pluck(note, at: pitchOfA)
@@ -571,8 +569,8 @@ extension LearnModel {
     static func preview() -> LearnModel {
         LearnModel(
             for: nil, journal: PreviewLibrary.inMemoryJournal(),
-            problems: LibraryProblems().owned(by: nil), silent: true, pitchOfA: { .standard },
-            defaults: .previews)
+            problems: LibraryProblems().owned(by: nil), silent: true,
+            preferences: PreferencesModel())
     }
 
     /// A model whose person's cards couldn't be read, for previews.

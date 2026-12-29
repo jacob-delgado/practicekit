@@ -25,8 +25,16 @@ struct BlockView: View {
     let inARow: Int
     /// What each song is called, listed or gone from the library.
     let names: SongNames
-    /// Folded until opened, then kept open: read once, it's in the way.
-    @AppStorage(AppSettings.showsBlockKey, store: AppSettings.store) private var showsKey = false
+    /// The person practicing's preferences; a preview without them shows
+    /// the key folded.
+    @Environment(PreferencesModel.self) private var preferences: PreferencesModel?
+    /// Folded until opened, then kept open, as the person practicing left
+    /// it: read once, it's in the way.
+    private var showsKey: Binding<Bool> {
+        Binding(
+            get: { preferences?.showsBlockKey ?? false },
+            set: { preferences?.set(\.showsBlockKey, to: $0) })
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -45,7 +53,7 @@ struct BlockView: View {
             }
             .font(.caption)
             .fixedSize(horizontal: false, vertical: true)
-            Disclosure("What the bars and numbers mean", isExpanded: $showsKey) {
+            Disclosure("What the bars and numbers mean", isExpanded: showsKey) {
                 BlockLegend(weeks: weeks.count, goalDays: goalDays, inARow: inARow)
                     .padding(.top, 4)
             }

@@ -1,3 +1,4 @@
+import Journal
 import SwiftUI
 
 /// A knob from 0 (fully left, off) to 10, as on an amp (docs/design.md,
@@ -11,7 +12,11 @@ struct Knob: View {
     let label: String
     @Binding var value: Double
     var size: CGFloat = 44
-    @AppStorage("rigControlsAsSliders", store: AppSettings.store) private var asSlider = false
+    /// The person practicing's preferences; a preview without them shows
+    /// the defaults.
+    @Environment(PreferencesModel.self) private var preferences: PreferencesModel?
+    /// Drawn as a slider, as the person practicing chose on Play.
+    private var asSlider: Bool { preferences?.rigControlsAsSliders ?? false }
     @FocusState private var isFocused: Bool
 
     var body: some View {

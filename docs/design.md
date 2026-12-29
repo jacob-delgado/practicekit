@@ -733,8 +733,8 @@ Two strips stay visible on every screen, and the bar holds the click:
   it for them, and nobody else's save of the same lesson or day
   replaces it. A read that failed for them goes with the switch, and
   all that failed for someone goes when they're removed, with their
-  rigs and pedals, and what the app's settings keep for them: a second
-  sitting waiting and the choice of Keys or Modes.
+  rigs, pedals and preferences, and what the app's settings keep for
+  them: a second sitting waiting.
 - **Takes are each person's own** (#406, decided 2026-12-15): a take
   recorded along with a song is kept for the person practicing, beside
   the song in a folder of their own (`takes/<their ID>/`). A take is in
@@ -954,7 +954,8 @@ Three tabs.
   (arrows ±0.5, Page Up/Down ±2, Home/End): Tab reaches them only then, as
   it does the Mac's own sliders, so none takes focus as Play opens. Each knob shows its value (0 to 10) under its name, and is
   an accessible slider. *Show knobs as sliders*,
-  beside the rig's heading, changes every control.
+  beside the rig's heading, changes every control, for the person
+  practicing.
 - **Rigs A–D** and *Save as new rig…*. **Sound comes from:** *PracticeKit's
   rig* or *My pedal's sound* (pass-through for a hardware modeler such as the
   Dual Stomp Lite; the board dims).
@@ -1102,7 +1103,7 @@ is reported plainly, in that action's row where its pedal would be named,
 and to VoiceOver, and can still be the sound source or audio input.
 
 **Looper** (#124), under a disclosure at the page's end, closed until
-opened (then kept open), as most visits to Play are to play through the
+opened (then kept open, for the person who opened it), as most visits to Play are to play through the
 rig, its header *Looper: on* while it runs, so closing it can't hide a
 loop that plays. It opens with what a looper is for ("Record a few bars
 of chords, then play over them as they loop."), then its labels in a
@@ -3808,7 +3809,8 @@ suggestion the user takes is recorded.
   under 10 minutes still counts as a practice day, and the scale's
   figure as "how many parts of its test were passed", not "gate parts";
   VoiceOver reads it; it folds under What the bars and numbers mean,
-  closed until opened and then kept open, as once read it's in the way.
+  closed until opened and then kept open, for the person who opened it,
+  as once read it's in the way.
   Weeks that hit the goal circled. Under the weeks, a line for each
   figure, named as its row is, says what it is about, by its weeks,
   since a figure alone can't say a new scale began and reads as ground
@@ -5076,10 +5078,15 @@ verdicts and charts are derived from them, never stored as the truth.
 | `Comment` | author, target (day, song moment, session, or a report's days as a whole, kept with those days), text, from a report; it and a suggestion each keep when the reply they last came in was sent, and an item a later reply took out is kept as taken back (`TakenBackReplyItem`), so an earlier send changes neither | `Person` |
 | `TakeRecord` | a take: where in the song it starts, the speed and pitch it was recorded at (Key, and Match Your Tuner's pull), when it was recorded (as it stopped), and whether it plays along; its sound a file beside its song in the folder of the person who recorded it (`takes/<their ID>/`, ARCHITECTURE.md), written before the row and deleted before it; deleted with them | `Person`, `Song` |
 
-Settings that are not per person (appearance, library folder, keep awake)
-live in `UserDefaults`, not the journal. So does where a page was left for
-each person, by their ID (Theory's Keys or Modes): it is this Mac's, not
-a fact of practice, so no report carries it.
+Each person's own settings are in the journal, with them
+(`PersonPreferences`, `SavedRig`, `PedalAssignment`; data-model.md):
+everything in Settings › General but the update check, the pitch of A,
+the song's volume, the loop's lead-in and rest, whether the looper and
+the journal's block key are open, knobs as sliders, and Theory's Keys or
+Modes. Someone else chosen finds theirs, and no report carries them, as
+none is a fact of practice. Settings that are this Mac's, whoever
+practices (library folder, keep awake, the Settings pane last shown,
+windows' state), live in `UserDefaults`.
 
 PracticeKit has no backup and no restore before 1.0: the journal's
 shape still changes, and a backup's format would change with it.

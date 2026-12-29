@@ -175,14 +175,6 @@ extension PlayerModel {
         seek(toSeconds: start)
     }
 
-    /// Settings for every song's loop, in the Playback menu.
-    enum LoopSetting {
-        /// Whether Play at a loop's start begins a bar before it.
-        static let leadIn = "loopLeadInBar"
-        /// Seconds of rest after each pass of the loop.
-        static let rest = "loopRestSeconds"
-    }
-
     /// A bar of the song: from its tempo and time signature, or two seconds
     /// when the tempo isn't known.
     var barSeconds: Double {
@@ -194,7 +186,7 @@ extension PlayerModel {
     /// come in on time; nil from outside the loop, which starts where they
     /// chose.
     func leadIntoLoop(from seconds: Double) -> Double? {
-        guard AppSettings.store.bool(forKey: LoopSetting.leadIn), let loop,
+        guard preferences.loopLeadInBar, let loop,
             loop.contains(seconds)
         else { return nil }
         return max(0, loop.lowerBound - barSeconds)
@@ -204,7 +196,7 @@ extension PlayerModel {
     /// time, so in song frames at the current speed.
     func applyLoopRest() {
         guard let player else { return }
-        let seconds = AppSettings.store.double(forKey: LoopSetting.rest)
+        let seconds = preferences.loopRestSeconds
         player.loopRest = Int(seconds * player.sampleRate * speed)
     }
 }

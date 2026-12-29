@@ -10,16 +10,20 @@ import Tuner
 enum AppSettings {
     /// The library folder's path; empty for ~/Music/PracticeKit.
     static let libraryFolder = "libraryFolder"
-    /// The song's volume against the guitar, kept from song to song.
-    static let songVolume = "songVolume"
+    /// Whether this Mac stays awake while songs import (Settings ›
+    /// Library).
+    static let importKeepsMacAwake = "importKeepsMacAwake"
+    /// Whether an import that ends while PracticeKit is in the background
+    /// says so in a notification.
+    static let importNotifiesWhenReady = "importNotifiesWhenReady"
+    /// Whether a person is asked, the first time they're chosen, about
+    /// looking things up online: off under UI test but in a test of it
+    /// (`-asksAboutOnlineLookups YES`).
+    static let asksAboutOnlineLookups = "asksAboutOnlineLookups"
     /// The Settings pane last shown, which Settings opens on again.
     static let settingsPane = "settingsPane"
     /// Today's second sittings waiting, by person (``SecondSittings``).
     static let secondSittings = "secondSittings"
-    /// Whether the journal shows what its block's weeks show.
-    static let showsBlockKey = "showsBlockKey"
-    /// Whether Play's looper is open.
-    static let showsLooper = "showsLooper"
     /// Whether the sidebar's Trash section is unfolded.
     static let showsTrash = "showsTrash"
 

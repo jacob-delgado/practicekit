@@ -95,7 +95,7 @@ struct PracticeKitApp: App {
             LibraryCommands(
                 journal: host.opened,
                 checkForUpdates: updates.isAvailable ? { updates.check() } : nil)
-            PlaybackCommands(metronome: metronome)
+            PlaybackCommands(metronome: metronome, preferences: preferences)
             GuideCommands()
             RigCommands()
             SessionCommands()

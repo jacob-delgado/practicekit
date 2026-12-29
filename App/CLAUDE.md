@@ -260,10 +260,12 @@ through `PersonProblems` or `LibraryProblems`?
 
 ## Settings
 
-A person's own settings, everything in Settings › General but the
-update check, are kept with them in the journal (*Who's practicing*,
-`PreferencesModel`), never in `UserDefaults`: someone else chosen finds
-theirs. A UI test sets one by launch argument (`-opensOnTuner NO`),
+A person's own settings are kept with them in the journal (*Who's
+practicing*, `PreferencesModel`), never in `UserDefaults`: everything in
+Settings › General but the update check, the pitch of A, and what a
+screen keeps for them (the song's volume, the loop's lead-in and rest,
+the looper and the block key open, knobs as sliders, Keys or Modes).
+Someone else chosen finds theirs. A UI test sets one by launch argument (`-opensOnTuner NO`),
 which `UITestPreferences` reads over whatever each person kept, as
 `UserDefaults` reads a launch argument over the app's settings. What
 follows is the Mac's own settings: the library's place, windows'
@@ -301,8 +303,10 @@ setting is read and written there:
   (`PeopleModel`, `TodayModel`, `LearnModel`).
 - SwiftLint refuses the rest, in the app and the package:
   `UserDefaults.standard` or `UserDefaults()`, `.standard` handed in as
-  defaults or a store (`settings_in_store`), and an `@AppStorage`
-  without a store (`app_storage_store`). Only `UITestLayouts` reaches
+  defaults or a store (`settings_in_store`), an `@AppStorage` without
+  a store (`app_storage_store`), and one whose key isn't an
+  `AppSettings` constant (`app_storage_key`), where each of the Mac's
+  keys is named once with what it keeps. Only `UITestLayouts` reaches
   the standard defaults.
 
 So a new setting needs only the store, and a new scene nothing: its

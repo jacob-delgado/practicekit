@@ -168,8 +168,15 @@ final class LooperUITests: UITestCase {
         personMenu(in: app).click()
         app.popovers.buttons["Alex"].click()
 
-        // Assert: the looper off and empty, nothing kept to start again
+        // Assert: the looper off and empty, nothing kept to start again,
+        // once opened: open or closed is each person's own, and Alex's is
+        // closed
         waitUntil(personMenu(in: app), reads: "Who's practicing: Alex")
+        let looper = app.scrollViews
+            .containing(NSPredicate(format: "label BEGINSWITH %@", "Turn Amp")).firstMatch
+            .disclosureTriangles.firstMatch
+        app.scrollPlay(toShow: looper)
+        looper.click()
         let start = app.buttons["Start Looper"]
         XCTAssertTrue(start.appears(within: 10), "the looper stopped")
         XCTAssertFalse(app.buttons["Clear"].exists, "no layers kept")
