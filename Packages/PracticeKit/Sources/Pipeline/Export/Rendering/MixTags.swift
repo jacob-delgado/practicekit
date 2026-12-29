@@ -106,62 +106,25 @@ struct MixTags {
     /// `cover` as JPEG or PNG, the pictures both an MP3's tag takes and an
     /// M4A's names, once ImageIO has read it whole: a JPEG or PNG as it
     /// is, any other picture, as HEIC or TIFF, converted
-    /// (``converted(_:clear:)``).
+    /// (``CoverArt/converted(_:)``).
     /// A cover that is only a picture's first bytes isn't one, so LAME,
     /// which looks only at those bytes, is never handed it. One cut short
     /// further in reads as whole, and goes in as it is.
     private static func picture(of cover: Data) throws -> Data {
         guard let source = CGImageSourceCreateWithData(cover as CFData, nil),
             CGImageSourceGetStatus(source) == .statusComplete,
-            let image = CGImageSourceCreateImageAtIndex(
-                source, 0, [kCGImageSourceShouldCacheImmediately: true] as CFDictionary)
+            CGImageSourceCreateImageAtIndex(
+                source, 0, [kCGImageSourceShouldCacheImmediately: true] as CFDictionary) != nil
         else { throw NotAPicture() }
         if let type = CGImageSourceGetType(source).flatMap({ UTType($0 as String) }),
             type.conforms(to: .jpeg) || type.conforms(to: .png)
         {
             return cover
         }
-        return try converted(source, clear: image.isPartlyClear)
+        return try CoverArt.converted(source)
     }
 
-    /// The longest side, in pixels, of a converted cover. Each of a song's
-    /// mixes carries its own copy, a song a dozen or more, and a phone at
-    /// its widest or a car's screen shows a cover at not much more, so a
-    /// photo's 4000 pixels would make every mix megabytes larger for
-    /// nothing anyone sees.
-    static let largestConvertedSide = 1400
-
-    /// The picture `source` reads, as JPEG, or as PNG where it is partly
-    /// `clear`, which JPEG can't keep: turned upright as it is stored to
-    /// show, as a portrait photo from an iPhone is stored on its side,
-    /// for a player that ignores how a tag's picture is stored, and made
-    /// no larger than ``largestConvertedSide``.
-    private static func converted(_ source: CGImageSource, clear: Bool) throws -> Data {
-        let upright: [CFString: Any] = [
-            kCGImageSourceCreateThumbnailFromImageAlways: true,
-            kCGImageSourceCreateThumbnailWithTransform: true,
-            kCGImageSourceThumbnailMaxPixelSize: largestConvertedSide,
-        ]
-        guard
-            let image = CGImageSourceCreateThumbnailAtIndex(
-                source, 0, upright as CFDictionary)
-        else { throw NotAPicture() }
-        // The picture as stored says whether it is clear anywhere: the
-        // turned copy's pixels have room for clearness either way.
-        let format: UTType = clear ? .png : .jpeg
-        let converted = NSMutableData()
-        guard
-            let destination = CGImageDestinationCreateWithData(
-                converted, format.identifier as CFString, 1, nil)
-        else { throw NotAPicture() }
-        CGImageDestinationAddImage(
-            destination, image,
-            [kCGImageDestinationLossyCompressionQuality: 0.9] as CFDictionary)
-        guard CGImageDestinationFinalize(destination) else { throw NotAPicture() }
-        return converted as Data
-    }
-
-    /// A cover ImageIO can't read, or can't write again as JPEG or PNG.
+    /// A cover ImageIO can't read whole.
     private struct NotAPicture: Error {}
 
     private static func item(
@@ -171,16 +134,5 @@ struct MixTags {
         item.identifier = identifier
         item.value = value
         return item
-    }
-}
-
-extension CGImage {
-    /// Whether the picture has transparency to keep.
-    fileprivate var isPartlyClear: Bool {
-        switch alphaInfo {
-        case .first, .last, .premultipliedFirst, .premultipliedLast, .alphaOnly: true
-        case .none, .noneSkipFirst, .noneSkipLast: false
-        @unknown default: true
-        }
     }
 }
