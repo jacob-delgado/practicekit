@@ -1,5 +1,6 @@
 import AppKit
 import Journal
+import Tuner
 
 extension Person.Preferences.Appearance {
     /// What Settings calls it.
@@ -20,5 +21,16 @@ extension Person.Preferences.Appearance {
             case .light: NSAppearance(named: .aqua)
             case .dark: NSAppearance(named: .darkAqua)
             }
+    }
+}
+
+extension PreferencesModel {
+    /// The pitch of A the person practicing tunes to, within the pitches
+    /// offered: the tuner, the app's own notes and Match Your Tuner
+    /// follow it.
+    var pitchOfA: PitchOfA {
+        PitchOfA(
+            hertz: min(max(pitchOfAHertz, PitchOfA.offered.lowerBound), PitchOfA.offered.upperBound)
+        )
     }
 }

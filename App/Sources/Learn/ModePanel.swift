@@ -323,7 +323,7 @@ private func modePanelPreview(
     model.choose(Key(PitchClass(home)))
     model.chooseMode(mode)
     model.sevenths = sevenths
-    let listener = ScaleListener(offline: true)
+    let listener = ScaleListener(offline: true, pitchOfA: { .standard })
     let metronome = MetronomeModel(offline: true)
     listener.play(sound, of: Hearable(model.modal), click: metronome)
     return ModePanel(model: model) { _ in }

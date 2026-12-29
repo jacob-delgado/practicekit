@@ -387,7 +387,7 @@ private struct Needle: View {
 #Preview("Starting again as the input changed, its reading gone") {
     TunerView(
         model: TunerModel(
-            source: SynthesizedInput(.silence), pitchOfA: .standard, silentReference: true,
+            source: SynthesizedInput(.silence), pitchOfA: { .standard }, silentReference: true,
             mayListen: { true }, listening: .starting(screens: 1, lastFailure: nil))
     )
     .frame(width: 560, height: 480)
@@ -396,7 +396,7 @@ private struct Needle: View {
 #Preview("Starting again as an input is chosen, none before") {
     TunerView(
         model: TunerModel(
-            source: SynthesizedInput(.silence), pitchOfA: .standard, silentReference: true,
+            source: SynthesizedInput(.silence), pitchOfA: { .standard }, silentReference: true,
             mayListen: { true }, listening: .starting(screens: 1, lastFailure: .noInput))
     )
     .frame(width: 560, height: 480)

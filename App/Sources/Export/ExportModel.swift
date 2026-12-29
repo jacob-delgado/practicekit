@@ -5,6 +5,7 @@ import Library
 import Observation
 import Pipeline
 import PracticeVocabulary
+import Tuner
 
 /// The window's side of exporting practice mixes for one song or the
 /// whole library: the person's choices, what they will make, and the
@@ -64,10 +65,10 @@ final class ExportModel {
     var run: ExportRun { runner.run }
 
     /// What the mixes to make differ by from the recording, a line each,
-    /// as last counted, with the tuner's A as set in Settings › Advanced;
+    /// as last counted, with the person practicing's tuner at `pitchOfA`;
     /// none before the first count.
-    var notices: [String] {
-        plan?.notices(tunerAt: AppSettings.tuningPitchOfA.shownHertz) ?? []
+    func notices(tunerAt pitchOfA: PitchOfA) -> [String] {
+        plan?.notices(tunerAt: pitchOfA.shownHertz) ?? []
     }
 
     /// Opens the sheet ready for a new export of the chosen song (the sheet

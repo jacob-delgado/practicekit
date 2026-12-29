@@ -40,13 +40,14 @@ final class WindowModels: PersonSwitchParticipant {
             for: journal.people.current, on: library, journal: journal.journal,
             preferences: journal.preferences, offline: offline)
         sessions = SessionFlow(journal: journal.journal, preferences: journal.preferences)
+        let preferences = journal.preferences
         let play = PlayModel(
             journal: journal.journal, problems: library.problems, offline: offline,
-            guitarInput: { [preferences = journal.preferences] in preferences.guitarInput })
+            guitarInput: { preferences.guitarInput })
         self.play = play
         looper = LooperModel(play: play, offline: offline)
-        playAlong = PlayAlongModel(offline: offline)
-        scaleListener = ScaleListener(offline: offline)
+        playAlong = PlayAlongModel(offline: offline, pitchOfA: { preferences.pitchOfA })
+        scaleListener = ScaleListener(offline: offline, pitchOfA: { preferences.pitchOfA })
         QuitSaves.shared.join(self)
     }
 

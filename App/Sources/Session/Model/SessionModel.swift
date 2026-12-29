@@ -121,11 +121,10 @@ final class SessionModel {
         journal: Journal, problems: PersonProblems, person: Person,
         plan: ApprovedPlan, songID: SongID?, songName: String?, details: [String?],
         targets: PlanTargets, rules: PracticeRules, playableSongs: Set<SongID>,
-        stepClick: any StepClick, chimes: @escaping @MainActor () -> Bool,
-        at date: Date = .now
+        stepClick: any StepClick, preferences: PreferencesModel, at date: Date = .now
     ) throws {
         self.stepClick = stepClick
-        self.chimes = chimes
+        self.preferences = preferences
         self.journal = journal
         self.problems = problems
         songsPlayable = SongsPlayable(playable: playableSongs)
@@ -211,7 +210,7 @@ final class SessionModel {
         let person = record.person
         let model = ChordStepModel(
             journal: journal, problems: problems, person: person, source: source,
-            silent: Self.isSilent)
+            silent: Self.isSilent, pitchOfA: { [preferences] in preferences.pitchOfA })
         model.followYourCapo(capoOnYourGuitar ?? 0)
         chordSteps[key] = model
         return model
@@ -269,15 +268,15 @@ final class SessionModel {
         // views (and the song's player) aren't redrawn every second.
         guard run.isChimeDue(at: date) else { return }
         _ = run.tick(at: date)
-        if chimes() { NSSound(named: "Glass")?.play() }
+        if preferences.playsStepChime { NSSound(named: "Glass")?.play() }
     }
 
     /// The click, told as each step begins, as its tempo changes within
     /// it, and as the steps end (``StepClick``).
     let stepClick: any StepClick
-    /// Whether a step's time up chimes, as the person practicing chose,
-    /// read as it is up.
-    private let chimes: @MainActor () -> Bool
+    /// The person practicing's preferences: whether a step's time up
+    /// chimes, read as it is up, and the A a chord step strums at.
+    private let preferences: PreferencesModel
     /// How the step's song plays, as the players and the click showing it
     /// say, and as the last of them to close showed it
     /// (``StepPlaying``): a run marked on any screen is credited from it.

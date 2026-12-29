@@ -78,7 +78,7 @@ struct ComparisonButton: View {
 private func hearItPreview(
     _ scale: Scale, playing sound: StepSound = .silent, width: CGFloat = 600
 ) -> some View {
-    let listener = ScaleListener(offline: true)
+    let listener = ScaleListener(offline: true, pitchOfA: { .standard })
     let metronome = MetronomeModel(offline: true)
     listener.play(sound, of: Hearable(scale), click: metronome)
     return HearIt(scale: scale)

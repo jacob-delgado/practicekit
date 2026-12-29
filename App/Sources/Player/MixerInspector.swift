@@ -7,8 +7,6 @@ import Tuner
 /// One fader strip per stem, in the Inspector (HIG: "Inspectors").
 struct MixerInspector: View {
     @Bindable var model: PlayerModel
-    @AppStorage(AppSettings.tuningPitch, store: AppSettings.store) private var pitchOfA =
-        PitchOfA.standard.hertz
 
     var body: some View {
         Form {
@@ -105,7 +103,7 @@ struct MixerInspector: View {
             return "Its tuning hasn't been measured yet, so there's nothing to match."
         }
         let recording = RecordingPitch(offset: offset)
-        let pitch = AppSettings.pitchOfA(hertz: pitchOfA)
+        let pitch = model.tunersA
         let recorded = "It was recorded \(recording.said)."
         if !pitch.isStandard {
             return "\(recorded) On, it plays in tune with your tuner, at "

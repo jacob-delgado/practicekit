@@ -205,7 +205,7 @@ private func earCheckPreview(passed: Bool, check: EarCheck? = nil) -> some View 
         step: ScaleStep(Scale(key: PitchClass(7), type: .mixolydian), .number(1)), isPassed: passed,
         check: check
     ) {}
-    .environment(ScaleListener(offline: true))
+    .environment(ScaleListener(offline: true, pitchOfA: { .standard }))
     .environment(MetronomeModel(offline: true))
     .frame(width: 600, alignment: .leading)
     .padding()

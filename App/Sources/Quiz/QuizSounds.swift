@@ -11,9 +11,13 @@ import Tuner
 final class QuizSounds {
     private let tone: ReferenceTone
     private let sequence = SoundSequence()
+    /// The person practicing's pitch of A, read as each question sounds.
+    private let readPitchOfA: @MainActor () -> PitchOfA
 
-    init(silent: Bool) {
+    /// Plays at the A `pitchOfA` reads, silent `silent`.
+    init(silent: Bool, pitchOfA: @escaping @MainActor () -> PitchOfA) {
         tone = ReferenceTone(silent: silent)
+        readPitchOfA = pitchOfA
     }
 
     /// A root for a new question: low enough that an octave above stays
@@ -23,7 +27,7 @@ final class QuizSounds {
     /// Plays `sound` on `root` (a MIDI note), stopping anything playing,
     /// at the person's pitch of A.
     func play(_ sound: QuizSound, root: Int) {
-        let voice = Voice(tone: tone, pitchOfA: AppSettings.tuningPitchOfA)
+        let voice = Voice(tone: tone, pitchOfA: readPitchOfA())
         sequence.play(Self.steps(of: sound, on: root, with: voice))
     }
 

@@ -322,7 +322,7 @@ struct ScaleChooser: View {
             songName: "Harbor Road", confirmed: ModalScale(home: PitchClass(7), mode: .mixolydian),
             shift: .none, passed: [])
     ) { _ in }
-    .environment(ScaleListener(offline: true))
+    .environment(ScaleListener(offline: true, pitchOfA: { .standard }))
     .environment(MetronomeModel(offline: true))
 }
 
@@ -335,7 +335,7 @@ struct ScaleChooser: View {
             shift: .none, passed: []),
         modesStillToDo: TheoryLesson.modesStillToDo(done: [], passedScales: [])
     ) { _ in }
-    .environment(ScaleListener(offline: true))
+    .environment(ScaleListener(offline: true, pitchOfA: { .standard }))
     .environment(MetronomeModel(offline: true))
     // As a sheet takes it: its ideal height.
     .fixedSize()
@@ -346,6 +346,6 @@ struct ScaleChooser: View {
         initial: ScaleStep(Scale(key: PitchClass(7), type: .mixolydian), .open),
         pathTitle: "Next on Your Path (A minor pentatonic, box 1)"
     ) { _ in }
-    .environment(ScaleListener(offline: true))
+    .environment(ScaleListener(offline: true, pitchOfA: { .standard }))
     .environment(MetronomeModel(offline: true))
 }

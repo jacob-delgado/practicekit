@@ -7,6 +7,7 @@ import Observation
 import Practice
 import PracticeVocabulary
 import Theory
+import Tuner
 
 /// The chord changes step: a song's chords and the way to play each, or
 /// two chords the person chose, and the one-minute changes drill.
@@ -57,6 +58,8 @@ final class ChordStepModel {
     private let problems: PersonProblems
     private let person: Person
     @ObservationIgnored private let tone: ReferenceTone
+    /// The person practicing's pitch of A, read as each note sounds.
+    @ObservationIgnored private let readPitchOfA: @MainActor () -> PitchOfA
     /// A change heard, chord by chord: Hear pressed again starts it over.
     @ObservationIgnored private let sounds = SoundSequence()
 
@@ -76,8 +79,10 @@ final class ChordStepModel {
     }
 
     init(
-        journal: Journal, problems: PersonProblems, person: Person, source: Source, silent: Bool
+        journal: Journal, problems: PersonProblems, person: Person, source: Source, silent: Bool,
+        pitchOfA: @escaping @MainActor () -> PitchOfA
     ) {
+        readPitchOfA = pitchOfA
         self.journal = journal
         self.problems = problems
         self.person = person
@@ -266,7 +271,7 @@ final class ChordStepModel {
 
     /// Plays `chord` the way `voicing` does, and remembers it for the song.
     func choose(_ voicing: Voicing, for chord: Chord) {
-        tone.strum(voicing.soundingMIDI, at: AppSettings.tuningPitchOfA)
+        tone.strum(voicing.soundingMIDI, at: readPitchOfA())
         guard mayChangeShapes, changeChords({ $0.choose(voicing.id, for: chord) }) else { return }
         saveShapes()
     }
@@ -402,7 +407,7 @@ extension ChordStepModel {
     func hear(_ change: ChordChange) {
         guard let first = voicing(for: change.from), let second = voicing(for: change.to)
         else { return }
-        let pitchOfA = AppSettings.tuningPitchOfA
+        let pitchOfA = readPitchOfA()
         sounds.play([
             SoundSequence.Step { [tone] in tone.strum(first.soundingMIDI, at: pitchOfA) },
             SoundSequence.Step(after: .seconds(1.2)) { [tone] in

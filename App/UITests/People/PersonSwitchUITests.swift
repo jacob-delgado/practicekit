@@ -210,66 +210,6 @@ final class PersonSwitchUITests: UITestCase {
         app.sheets.buttons["Done"].click()
     }
 
-    /// Each person's General settings are their own: Ana's step chime
-    /// turned off and her guitar in a stereo pedal leave Sam's as they
-    /// were, and come back with her. The pane says whose they are.
-    @MainActor
-    func testEachPersonsGeneralSettingsAreTheirOwn() throws {
-        // Arrange: Ana practicing, an interface with two inputs, General open
-        var library = FixtureLibrary(songs: ["Song A"], people: ["Sam", "Ana"])
-        library.inputHasTwo = true
-        let app = library.launch()
-        let menu = personMenu(in: app)
-        waitUntil(menu, reads: "Who's practicing: Ana")
-        app.typeKey(",", modifierFlags: .command)
-        let settings = app.windows["com_apple_SwiftUI_Settings_window"]
-        XCTAssertTrue(settings.toolbars.buttons["General"].appears(within: 10))
-        settings.toolbars.buttons["General"].click()
-        let chime = settings.toggle(named: "Chime when a step's time is up")
-        let stereo = settings.radioButtons["Stereo Pedal"]
-        let inputOne = settings.radioButtons["Input 1"]
-        XCTAssertTrue(Self.text("For Ana", in: settings).appears(within: 5))
-
-        // Act: Ana's chime off, her guitar in a stereo pedal
-        chime.click()
-        stereo.click()
-
-        // Assert: hers changed
-        XCTAssertTrue(chime.satisfies(within: 5) { $0.value as? Int == 0 }, "Ana's chime off")
-        XCTAssertTrue(stereo.satisfies(within: 5) { $0.value as? Int == 1 }, "Ana's pedal")
-
-        // Act: Sam chosen
-        menu.click()
-        app.popovers.buttons["Sam"].click()
-        waitUntil(menu, reads: "Who's practicing: Sam")
-
-        // Assert: Sam's as they were
-        XCTAssertTrue(Self.text("For Sam", in: settings).appears(within: 10), "says whose")
-        XCTAssertTrue(chime.satisfies(within: 5) { $0.value as? Int == 1 }, "Sam's chime on")
-        XCTAssertTrue(inputOne.satisfies(within: 5) { $0.value as? Int == 1 }, "Sam's input 1")
-
-        // Act: Ana again
-        menu.click()
-        app.popovers.buttons["Ana"].click()
-        waitUntil(menu, reads: "Who's practicing: Ana")
-
-        // Assert: hers back
-        XCTAssertTrue(Self.text("For Ana", in: settings).appears(within: 10))
-        XCTAssertTrue(chime.satisfies(within: 5) { $0.value as? Int == 0 }, "Ana's chime off")
-        XCTAssertTrue(stereo.satisfies(within: 5) { $0.value as? Int == 1 }, "Ana's pedal")
-    }
-
-    /// The text `words` in `window`, read as its label or, as macOS 27.0
-    /// reads some, its value.
-    @MainActor
-    private static func text(_ words: String, in window: XCUIElement) -> XCUIElement {
-        // The first bound, not `firstMatch`, which never finds a Settings
-        // section's header though the query counts it.
-        window.staticTexts.matching(
-            NSPredicate(format: "label == %@ OR value == %@", words, words)
-        ).element(boundBy: 0)
-    }
-
     @MainActor
     func testChoosingSomeoneElseInAnotherWindowStopsTheSetlist() throws {
         // Arrange: Sam's setlist playing its first song, a minute long, in

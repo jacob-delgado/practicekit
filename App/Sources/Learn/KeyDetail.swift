@@ -168,7 +168,7 @@ private func keyDetailPreview(
     let model = LearnModel.preview()
     model.choose(key, on: ring)
     let keyed = songs.map { (song: $0, key: $1) }
-    let listener = ScaleListener(offline: true)
+    let listener = ScaleListener(offline: true, pitchOfA: { .standard })
     let metronome = MetronomeModel(offline: true)
     listener.play(sound, of: Hearable(key.scale(on: ring)), click: metronome)
     return KeyDetail(

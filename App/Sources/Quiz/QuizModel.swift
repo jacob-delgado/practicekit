@@ -5,6 +5,7 @@ import Observation
 import Practice
 import PracticeVocabulary
 import Quiz
+import Tuner
 
 /// The Daily Quiz: ten questions once a day, each chosen as it is reached
 /// near the topic's rating, so it gets harder after a right answer and
@@ -38,11 +39,14 @@ final class QuizModel {
     let person: Person?
     @ObservationIgnored let calendar = Calendar.current
 
-    init(for person: Person?, journal: Journal, problems: PersonProblems, silent: Bool) {
+    init(
+        for person: Person?, journal: Journal, problems: PersonProblems, silent: Bool,
+        pitchOfA: @escaping @MainActor () -> PitchOfA
+    ) {
         self.person = person
         self.journal = journal
         self.problems = problems
-        sounds = QuizSounds(silent: silent)
+        sounds = QuizSounds(silent: silent, pitchOfA: pitchOfA)
         // Build the bank off the main thread now, not when the row opens.
         Task.detached(priority: .utility) { _ = QuizBank.all.count }
     }
@@ -311,7 +315,7 @@ extension QuizModel {
         }
         let model = QuizModel(
             for: library.person, journal: library.journal,
-            problems: library.problems.owned(by: nil), silent: true)
+            problems: library.problems.owned(by: nil), silent: true, pitchOfA: { .standard })
         model.refresh()
         return (model, library.person)
     }

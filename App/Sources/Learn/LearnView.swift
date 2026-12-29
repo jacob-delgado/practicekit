@@ -250,7 +250,7 @@ private func learnPreview(
     _ model: LearnModel, width: CGFloat = 1100, height: CGFloat = 900
 ) -> some View {
     LearnView(model: model)
-        .environment(ScaleListener(offline: true))
+        .environment(ScaleListener(offline: true, pitchOfA: { .standard }))
         .environment(MetronomeModel(offline: true))
         .frame(width: width, height: height)
 }

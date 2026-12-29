@@ -419,7 +419,7 @@ private func framed(_ model: ScaleModel?, height: CGFloat = 680) -> some View {
     Group {
         if let model { ScaleView(model: model) { model.choose($0) } }
     }
-    .environment(ScaleListener(offline: true))
+    .environment(ScaleListener(offline: true, pitchOfA: { .standard }))
     .environment(MetronomeModel(offline: true))
     .frame(width: 700, height: height)
 }

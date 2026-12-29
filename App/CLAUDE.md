@@ -175,7 +175,9 @@ builds anew for the one chosen (`PersonSwitchParticipant.take`).
   take, a step's chime), never a copy made at init, and a control
   writes through `set(_:to:)`, disabled while `canChange` is false.
   Its failures are said through `PreferencesSaying`, with the person's
-  name once someone else practices.
+  name once someone else practices. Its rules are unit tested
+  (`PreferencesModelTests`); what each screen shows of them as someone
+  else is chosen, in `PersonPreferencesUITests`.
 - **A session holds who's practicing** until its summary closes
   (`SessionHold`): a choice meanwhile is refused, and the person menu
   and File › Who's Practicing say what's left to do.
