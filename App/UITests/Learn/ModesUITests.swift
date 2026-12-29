@@ -41,9 +41,13 @@ final class ModesUITests: UITestCase {
         let family = app.buttons[Self.aDorian].appears(within: 5)
         ladderRung("G Mixolydian", in: app).click()
 
-        // Assert: Mixolydian on G, the note that fell and the chord that tells
+        // Assert: Mixolydian on G, the note that fell and the chord that
+        // tells, under a circle whose rule is worked on G
         XCTAssertTrue(family)
         XCTAssertTrue(app.staticTexts["G Mixolydian on the neck"].appears(within: 5))
+        XCTAssertTrue(
+            text(beginning: "On G, darker step by step: G Lydian has 2 sharps", in: app).exists,
+            "the circle's rule worked on G")
         XCTAssertTrue(app.staticTexts["One step darker than G Ionian: F♯ becomes F."].exists)
         XCTAssertTrue(
             app.staticTexts[

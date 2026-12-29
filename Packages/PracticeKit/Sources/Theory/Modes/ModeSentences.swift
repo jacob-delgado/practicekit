@@ -119,6 +119,30 @@ extension ModeGuide {
         return (["Home: \(home)"] + written).joined(separator: ", ") + "."
     }
 
+    /// The circle's rule worked on `shown`'s home, each mode's sharps or
+    /// flats down the row, the kind named where it changes: "On G, darker
+    /// step by step: G Lydian has 2 sharps, G Ionian 1, G Mixolydian
+    /// none, G Dorian 1 flat, …".
+    public static func signaturesAlongTheRow(from shown: ModalScale) -> String {
+        var lastKind: String?
+        let counts = ladder(from: shown).map { scale in
+            let marks = scale.parent.signature
+            guard let first = marks.first else {
+                lastKind = nil
+                return (scale.name, "none")
+            }
+            let kind = first.contains("♭") ? "flat" : "sharp"
+            let named = kind == lastKind ? "" : " \(kind)\(marks.count == 1 ? "" : "s")"
+            lastKind = kind
+            return (scale.name, "\(marks.count)\(named)")
+        }
+        guard let (firstName, firstCount) = counts.first, let (lastName, lastCount) = counts.last
+        else { return "" }
+        let middle = counts.dropFirst().dropLast().map { "\($0.0) \($0.1)" }
+        let listed = (["\(firstName) has \(firstCount)"] + middle).joined(separator: ", ")
+        return "On \(shown.notes[0]), darker step by step: \(listed) and \(lastName) \(lastCount)."
+    }
+
     /// Modes in ladder order, as a span where three or more are side by
     /// side ("from Dorian to Locrian"), else a list ("in Lydian and
     /// Mixolydian"); all but the shown one are "the other six".
