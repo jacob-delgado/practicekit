@@ -122,11 +122,13 @@ struct ModeLessonsTests {
         // Act
         let rules = try #require(Self.onG.first { $0.id == "modes.song-by-one-chord" })
 
-        // Assert: each chord named on home, and plain minor told by its ♭VI
-        // and minor iv, as Dorian and Phrygian have a ♭VII too
+        // Assert: each chord named on home, said to be major, the II and
+        // IV against the minor chords the key has there; and plain minor
+        // told by its ♭VI and minor iv, as Dorian and Phrygian have a
+        // ♭VII too
         #expect(
             rules.text.contains(
-                "In a major song on G, an F chord (♭VII, a whole step below home) means Mixolydian, and an A chord (II, a whole step above) means Lydian when it rocks back to G; if it moves on to D, it’s only leading to V. In a minor song on G, a C chord (IV) means Dorian, and an A♭ chord (♭II, a half step above) means Phrygian; an E♭ chord (♭VI) beside C minor (iv), with neither of those, is plain minor."
+                "In a major song on G, an F major chord (♭VII, a whole step below home) means Mixolydian, and an A major chord (II, a whole step above, where major has Am) means Lydian when it rocks back to G; if it moves on to D, it’s only leading to V. In a minor song on G, a C major chord (IV, where minor has Cm) means Dorian, and an A♭ major chord (♭II, a half step above) means Phrygian; an E♭ major chord (♭VI) beside C minor (iv), with neither of those, is plain minor."
             ))
     }
 
@@ -136,9 +138,10 @@ struct ModeLessonsTests {
             TheoryLesson.modes(home: PitchClass(6)).first { $0.id == "modes.song-by-one-chord" })
 
         // Assert: by letter from F♯, as F♯ major and minor write it
-        #expect(rules.text.contains("an E chord (♭VII, a whole step below home)"))
-        #expect(rules.text.contains("a G♯ chord (II, a whole step above)"))
-        #expect(rules.text.contains("a G chord (♭II, a half step above)"))
+        #expect(rules.text.contains("an E major chord (♭VII, a whole step below home)"))
+        #expect(
+            rules.text.contains("a G♯ major chord (II, a whole step above, where major has G♯m)"))
+        #expect(rules.text.contains("a G major chord (♭II, a half step above)"))
     }
 
     @Test func theChordRulesNeedNoDoubleSharpOrFlatOnAnyHome() {

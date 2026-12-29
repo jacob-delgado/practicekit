@@ -22,21 +22,25 @@ extension TheoryLesson {
 
     /// The chord that gives each mode away, named on `home` as its major or
     /// minor writes it: Dorian and Phrygian have a ♭VII too, so plain minor
-    /// is told by its ♭VI and minor iv.
+    /// is told by its ♭VI and minor iv. Each is said to be major, and the
+    /// II and IV against the minor chords major and minor have there, as
+    /// "an A chord" in G read to a student as G major's Am.
     private static func songByOneChord(home: PitchClass) -> TheoryLesson {
-        let major = ModalScale(home: home, mode: .ionian).notes[0]
-        let minor = ModalScale(home: home, mode: .aeolian).notes
-        let fifth = ModalScale(home: home, mode: .ionian).chords()[4].name
+        let major = ModalScale(home: home, mode: .ionian)
+        let minor = ModalScale(home: home, mode: .aeolian)
+        let (majorHome, minorHome) = (major.notes[0], minor.notes[0])
+        let fifth = major.chords()[4].name
         func chord(_ mode: Mode, _ degree: Int) -> String {
-            let written = mode.isMajor ? major : minor[0]
-            let name = ModalScale(home: home, mode: mode, writtenAs: written).chords()[degree].name
+            let written = mode.isMajor ? majorHome : minorHome
+            let chord = ModalScale(home: home, mode: mode, writtenAs: written).chords()[degree]
+            let name = chord.chord.quality == .major ? "\(chord.name) major" : chord.name
             return "\(["A", "E", "F"].contains(name.prefix(1)) ? "an" : "a") \(name) chord"
         }
         return TheoryLesson(
             id: "modes.song-by-one-chord", chapter: .modes,
             title: "Find a song’s mode by one chord",
             text:
-                "Find home first: the chord the song keeps coming back to, and whether it’s major or minor. Then look for the chord that holds the note that makes the mode. In a major song on \(major), \(chord(.mixolydian, 6)) (♭VII, a whole step below home) means Mixolydian, and \(chord(.lydian, 1)) (II, a whole step above) means Lydian when it rocks back to \(major); if it moves on to \(fifth), it’s only leading to V. In a minor song on \(minor[0]), \(chord(.dorian, 3)) (IV) means Dorian, and \(chord(.phrygian, 1)) (♭II, a half step above) means Phrygian; \(chord(.aeolian, 5)) (♭VI) beside \(minor[3]) minor (iv), with neither of those, is plain minor. Many songs mix; “mostly Mixolydian” is a fine answer.",
+                "Find home first: the chord the song keeps coming back to, and whether it’s major or minor. Then look for the chord that holds the note that makes the mode. In a major song on \(majorHome), \(chord(.mixolydian, 6)) (♭VII, a whole step below home) means Mixolydian, and \(chord(.lydian, 1)) (II, a whole step above, where major has \(major.chords()[1].name)) means Lydian when it rocks back to \(majorHome); if it moves on to \(fifth), it’s only leading to V. In a minor song on \(minorHome), \(chord(.dorian, 3)) (IV, where minor has \(minor.chords()[3].name)) means Dorian, and \(chord(.phrygian, 1)) (♭II, a half step above) means Phrygian; \(chord(.aeolian, 5)) (♭VI) beside \(minor.notes[3]) minor (iv), with neither of those, is plain minor. Many songs mix; “mostly Mixolydian” is a fine answer.",
             hear: nil)
     }
 
