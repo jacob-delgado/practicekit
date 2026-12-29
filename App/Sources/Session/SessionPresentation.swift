@@ -3,6 +3,7 @@ import Coaching
 import Journal
 import Library
 import Metronome
+import Practice
 import SwiftUI
 
 /// What a window does for its session on every screen: the Session menu's
@@ -161,7 +162,9 @@ private struct SessionQuestions: ViewModifier {
     static let whatStopKeeps = "What you practiced is kept."
     static let stop = "Stop"
     static let keepPracticing = "Keep Practicing"
-    static let notStarted = "The Session Didn't Start"
+    /// A whole sentence, so in sentence case with its period (the HIG's
+    /// *Alerts*), as "Stop the session?" is.
+    static let notStarted = "The session didn’t start."
     static let okay = "OK"
 }
 
@@ -284,11 +287,29 @@ private struct LoadsTheLeftOffTempo: ViewModifier {
             buttons: [SessionQuestions.stop, SessionQuestions.keepPracticing])
     }
 
-    #Preview("A session that didn't start") {
-        // Nothing chosen to work on, so Start says what to do first.
-        let flow = SessionFlow.preview(.empty(), song: nil, drills: [])
-        return AlertWords(
-            title: SessionQuestions.notStarted, message: flow.problem ?? "",
+    /// Why a session didn't start, `problem` (``AlertWords``).
+    @MainActor
+    private func notStartedWords(_ problem: String) -> some View {
+        AlertWords(
+            title: SessionQuestions.notStarted, message: problem,
             buttons: [SessionQuestions.okay])
+    }
+
+    #Preview("A session that didn't start: nothing chosen") {
+        // What Start says with nothing chosen to work on, from the flow.
+        let flow = SessionFlow.preview(.empty(), song: nil, drills: [])
+        return notStartedWords(flow.problem ?? "")
+    }
+
+    #Preview("A session that didn't start: too short") {
+        notStartedWords(SessionFlow.tooShort(SessionPlan.shortest))
+    }
+
+    #Preview("A session that didn't start: its part removed") {
+        notStartedWords(SessionFlow.partRemoved("Chorus"))
+    }
+
+    #Preview("A session that didn't start: not saved") {
+        notStartedWords(SessionFlow.notSaved)
     }
 #endif

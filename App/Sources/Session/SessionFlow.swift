@@ -58,7 +58,7 @@ final class SessionFlow {
     ) {
         today.replan()
         guard let person, let draft = today.draft else {
-            problem = "Choose who's practicing, what to work on and how long, then start."
+            problem = Self.nothingChosen
             return
         }
         do {
@@ -77,18 +77,35 @@ final class SessionFlow {
             today.sittingStarted()
             problem = nil
         } catch SessionPlan.Failure.tooShort(let minimum) {
-            problem = "A session is at least \(minimum) minutes."
+            problem = Self.tooShort(minimum)
         } catch Journal.Failure.sectionUnknown {
             // The plan's one part, removed in another window as it started.
             let removed = today.chosenPart?.name ?? "The part"
             today.readChosenPart()
-            problem =
-                "This plan changed: \(removed) was removed. Today is up to date; press Start again."
+            problem = Self.partRemoved(removed)
         } catch {
-            problem =
-                "The session couldn't be saved to your practice history, so it didn't start. "
-                + "Try again."
+            problem = Self.notSaved
         }
+    }
+
+    /// Start with nobody practicing or nothing planned.
+    static let nothingChosen =
+        "Choose who’s practicing, what to work on and how long, then click Start Session."
+    /// A session that couldn't be saved as it started.
+    static let notSaved =
+        "The session couldn’t be saved to your practice history. Click Start Session to try "
+        + "again."
+
+    /// A plan shorter than `minimum` minutes, and what to change.
+    static func tooShort(_ minimum: Int) -> String {
+        "A session is at least \(minimum) minutes: choose \(minimum) or more, then click Start "
+            + "Session."
+    }
+
+    /// A plan whose part, `removed`, went as it started.
+    static func partRemoved(_ removed: String) -> String {
+        "This plan changed: \(removed) was removed. Today is up to date; click Start Session "
+            + "again."
     }
 
     /// Whether a session is underway: started and not yet ended.
