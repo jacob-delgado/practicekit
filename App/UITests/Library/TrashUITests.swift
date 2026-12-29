@@ -186,7 +186,7 @@ final class TrashUITests: UITestCase {
 
         // Assert: said found there, its move's date unknown, not moved
         // just now
-        let said = "Found in the Trash just now."
+        let said = "PracticeKit found it in the Trash just now."
         let found = app.staticTexts.matching(
             NSPredicate(format: "label BEGINSWITH %@ OR value BEGINSWITH %@", said, said)
         ).firstMatch

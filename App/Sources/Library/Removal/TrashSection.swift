@@ -96,15 +96,16 @@ struct TrashedSongScreen: View {
 
     /// "Moved to the Trash yesterday. Put it back…", the move said as
     /// long ago as it was, just now within the minute; for a song found
-    /// there with no date of its move, "Found in the Trash", as long ago
-    /// as it was found. Emptying the Trash removes the song's takes too,
-    /// kept in its folder (`TakeFiles.folder(recordedBy:in:)`), as
+    /// there with no date of its move, "PracticeKit found it in the
+    /// Trash", naming who, so no one reads it as their own doing, as long
+    /// ago as it was found. Emptying the Trash removes the song's takes
+    /// too, kept in its folder (`TakeFiles.folder(recordedBy:in:)`), as
     /// Settings says.
     static func message(_ arrival: TrashedSong.Arrival, at date: Date, now: Date) -> String {
         let how =
             switch arrival {
             case .moved: "Moved to the Trash"
-            case .found: "Found in the Trash"
+            case .found: "PracticeKit found it in the Trash"
             }
         let when =
             now.timeIntervalSince(date) < 60
