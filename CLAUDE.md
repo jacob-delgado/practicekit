@@ -206,7 +206,8 @@ half on one Mac and holds its screen throughout, so CI runs it, in parts,
 nightly on `main`, and on a pull request labeled `ui-tests`
 (`.claude/rules/ci-cd.md`). A pull request's UI check is those suites of
 the screens it touches, run here before it is pushed; run `just test-ui`
-locally only to chase what CI found.
+locally only to chase what CI found. Never present work as complete
+while the build is red; say what's broken and why.
 
 - **Label a pull request `ui-tests` as you open it** (`gh pr create
   --label ui-tests`) when its screens may differ on CI's macOS 27.0.x:
@@ -215,8 +216,10 @@ locally only to chase what CI found.
   green one before it.
 - **A red nightly run is fixed before anything else merges.** Before
   merging, check the last one: `gh run list --workflow ci.yml --event
-  schedule --branch main --limit 1`. Never present
-work as complete while the build is red; say what's broken and why.
+  schedule --branch main --limit 1`. If it's red, find its root cause.
+  Once the fix for that cause is on `main`, other work merges without
+  waiting for the next nightly. Say which commit fixed it. A failure
+  whose cause isn't found holds every merge.
 
 ## Working through Xcode
 
