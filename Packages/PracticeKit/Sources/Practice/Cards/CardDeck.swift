@@ -63,10 +63,33 @@ public enum CardDeck: CaseIterable, Hashable, Identifiable, Sendable {
             Leitner.studyOrder(
                 Cards.chordNotesInDailyOrder(on: day, pass: pass), standings: dealt, now: day)
         case .intervals:
-            Cards.inDailyOrder(
-                Cards.all.filter { [.intervalsByEar, .intervalSizes].contains($0.deck) }, on: day,
-                pass: pass)
+            Cards.inDailyOrder(Self.intervalCards, on: day, pass: pass)
         }
+    }
+
+    /// How many of the deck's cards beside `page` the person has learned,
+    /// moved past the daily box by `standings`, of how many: "14 of 48
+    /// learned". Nil for Due, which has no set of its own.
+    public func learned(
+        beside page: TheoryPage, standings: [String: Leitner.Standing]
+    ) -> (count: Int, of: Int)? {
+        let cards: [Card]
+        switch self {
+        case .due: return nil
+        case .fifthUp: cards = fifthUp(beside: page)
+        case .modes: cards = Cards.modes
+        case .fretboard: cards = Cards.all.filter { $0.deck == .fretboard }
+        case .chordNotes:
+            cards = Cards.all.filter { [.majorChordNotes, .minorChordNotes].contains($0.deck) }
+        case .intervals: cards = Self.intervalCards
+        }
+        let learned = cards.filter { (standings[$0.id]?.box ?? 1) > 1 }
+        return (learned.count, cards.count)
+    }
+
+    /// The Intervals deck's cards: by ear and by size, lesson 2's.
+    private static let intervalCards = Cards.all.filter {
+        [.intervalsByEar, .intervalSizes].contains($0.deck)
     }
 
     /// A Fifth Up's cards beside `page`, in their own order.

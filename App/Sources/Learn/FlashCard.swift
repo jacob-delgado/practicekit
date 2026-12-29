@@ -32,6 +32,9 @@ struct FlashCard: View {
                 deckPicker.pickerStyle(.segmented).fixedSize()
                 deckPicker.pickerStyle(.radioGroup)
             }
+            if let learned = model.deckLearned {
+                Text(learned).font(.callout)
+            }
             // The card on its panel, the decks above it on the page's own
             // background, where their circles show.
             VStack(alignment: .leading, spacing: 10) { content }

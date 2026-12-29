@@ -93,6 +93,8 @@ final class FlashCardUITests: UITestCase {
         // Assert: the Fretboard deck, its first card from the low E string
         XCTAssertTrue(app.buttons["Show Answer"].appears(within: 5), "a Fretboard card asked")
         XCTAssertTrue(app.radioButtons["Fretboard"].isSelected, "the Fretboard deck chosen")
+        XCTAssertTrue(
+            app.staticTexts["Fretboard: 0 of 48 learned"].exists, "how much of the deck is learned")
 
         // Assert: the decks in the order a beginner meets them, Which Mode
         // last, side by side or one above the other

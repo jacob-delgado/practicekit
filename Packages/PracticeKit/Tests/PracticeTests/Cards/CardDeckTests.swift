@@ -83,4 +83,27 @@ struct CardDeckTests {
         // Assert
         #expect(order == [.due, .fretboard, .chordNotes, .intervals, .fifthUp, .modes])
     }
+
+    /// A deck says how much of it is learned, a card learned once it has
+    /// moved past the daily box; Due, the cards of every deck that come
+    /// back today, has no set of its own to count.
+    @Test func aDeckCountsItsCardsLearned() throws {
+        // Arrange
+        let fretboard = Cards.all.filter { $0.deck == .fretboard }
+        let standings = [
+            fretboard[0].id: Leitner.Standing(box: 2, reviewed: Self.monday),
+            fretboard[1].id: Leitner.Standing(box: 3, reviewed: Self.monday),
+            fretboard[2].id: Leitner.Standing(box: 1, reviewed: Self.monday),
+        ]
+
+        // Act
+        let learned = try #require(
+            CardDeck.fretboard.learned(beside: .keys(Self.gPlace), standings: standings))
+        let due = CardDeck.due.learned(beside: .keys(Self.gPlace), standings: standings)
+
+        // Assert
+        #expect(learned.count == 2)
+        #expect(learned.of == fretboard.count)
+        #expect(due == nil)
+    }
 }
