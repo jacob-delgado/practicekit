@@ -345,7 +345,8 @@ Practice Mixes…* (⌘E), *Share Practice Report…*, *Send Reply…* (⌘↩) 
 **Choose Artwork…** asks in a panel over the window: "Choose a picture,
 or a song file that has artwork, for “Harbor Road”.", its button
 *Choose*. It offers every picture ImageIO reads, so one it can't is
-never offered to be refused, and song files, as *Import Songs…* takes
+never offered to be refused (pictures only: a kind ImageIO reads that
+isn't one, such as PDF where a Mac reads it, would be), and song files, as *Import Songs…* takes
 them, whose artwork is used; a file of any other kind is read as a
 picture, as ImageIO reads more kinds than are known as pictures. The
 picture's middle square is kept, upright and no larger than 1400
@@ -376,11 +377,11 @@ song file that has artwork."); "Couldn't Use “Poster.png”" (a damaged
 one: "It isn't a picture PracticeKit can read. Choose another picture,
 or a song file that has artwork."; a song file's artwork that isn't
 one: "Its artwork isn't a picture PracticeKit can read. Choose a
-picture, or another song file that has artwork."; or, for a file that
-couldn't be read, "PracticeKit couldn't read it. Choose it again, or another
-picture or song file."),
-each with *Choose Another File…* (Return) and *Cancel*; and "Couldn't
-Save the Artwork", why in Choose Artwork's own words (the library out of
+picture, or another song file that has artwork."), each with *Choose
+Another File…* (Return) and *Cancel*; a file that couldn't be read
+("PracticeKit couldn't read it. Choose it again, or another picture or
+song file.") with *Choose a File…* and *Cancel*; and "Couldn't Save
+the Artwork", why in Choose Artwork's own words (the library out of
 reach, the song in the Trash or gone, the disk full, a folder that
 can't be written), with *Try Again* where trying again can work, else
 *OK*. The words say "artwork" wherever a person reads them, as Music
