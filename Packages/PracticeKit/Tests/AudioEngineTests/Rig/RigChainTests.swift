@@ -161,13 +161,11 @@ struct RigChainTests {
         }
     }
 
-    @Test func theStarterRigsAreSavedAndReadBack() throws {
+    @Test func theStarterRigsAreCleanCrunchLeadAndAmbient() {
         // Act
-        let starters = Rig.starters
-        let read = try JSONDecoder().decode([Rig].self, from: JSONEncoder().encode(starters))
+        let names = Rig.starters.map(\.name)
 
         // Assert
-        #expect(read == starters)
-        #expect(starters.map(\.name) == ["Clean", "Crunch", "Lead", "Ambient"])
+        #expect(names == ["Clean", "Crunch", "Lead", "Ambient"])
     }
 }

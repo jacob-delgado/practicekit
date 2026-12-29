@@ -22,7 +22,7 @@ in `Setup/` how a person set a song up in the player, theirs alone
 (`SongSettings`, `SectionRigs`, `RigSlot`), in `Takes/` a take as the
 journal keeps it, with the pitch the song played at as it was recorded
 (`TakeFacts`, `PlayedPitch`), in `Gear/` a person's gear: a rig
-(`Rig`), what each pedal does (`ControllerMap`, its `MIDITrigger`s
+(`Rig`) and a change to one, setting by setting (`RigEdit`), what each pedal does (`ControllerMap`, its `MIDITrigger`s
 and `KeyTrigger`s, and each `ControlAction`) and the input the guitar
 is plugged into (`InputChannel`), and in `Words/` the
 English the modules' sentences share (`Int.spelledOut`). It depends

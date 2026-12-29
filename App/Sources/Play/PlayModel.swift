@@ -9,7 +9,8 @@ import PracticeVocabulary
 
 /// Play: the guitar live through the person's rig, rigs A to D, and "My
 /// pedal's sound" for a hardware modeler. Each person's four rigs are kept
-/// in the app's settings.
+/// in the journal, a change half a second after the last turn of a knob,
+/// writing only the settings it changed.
 @MainActor
 @Observable
 final class PlayModel {
@@ -48,7 +49,10 @@ final class PlayModel {
     }
     private(set) var level: Float = 0
     @ObservationIgnored private let player = RigPlayer()
-    @ObservationIgnored private let store = RigStore(defaults: AppSettings.store)
+    /// The rig changes waiting their half second, as theirs who made
+    /// them.
+    @ObservationIgnored private var waiting: WaitingRigEdits?
+    @ObservationIgnored private var pendingSave: Task<Void, Never>?
     @ObservationIgnored private let journal: Journal
     @ObservationIgnored private let problems: LibraryProblems
     @ObservationIgnored private var person: Person?
@@ -78,9 +82,10 @@ final class PlayModel {
     var rig: Rig {
         get { rigs[slot] }
         set {
+            let kept = rigs[slot]
             rigs[slot] = newValue
             player.rig = newValue
-            save()
+            keep(newValue, changedFrom: kept, in: slot)
         }
     }
 
@@ -92,11 +97,21 @@ final class PlayModel {
         slot = ((slot + offset) % rigs.count + rigs.count) % rigs.count
     }
 
-    /// Loads `person`'s rigs.
+    /// Loads `person`'s rigs, once a change still waiting is saved as
+    /// theirs who made it. Rigs that can't be read play as the starters,
+    /// said with Try Again.
     func load(for person: Person?) {
+        saveRigsNow()
         self.person = person
-        rigs = store.rigs(for: person?.id)
+        rigs = person.flatMap(readRigs) ?? Rig.starters
         player.rig = rigs[slot]
+    }
+
+    private func readRigs(of person: Person) -> [Rig]? {
+        let journal = journal
+        return theirs.read(
+            .notRead("your rigs"), readAgain: { [weak self] in self?.load(for: person) },
+            { try journal.rigs(of: person) })
     }
 
     /// Switches to `person`'s rigs as who's practicing changes. The rig
@@ -295,9 +310,53 @@ final class PlayModel {
         if isPlaying { toggle() }
     }
 
-    private func save() {
-        let (store, rigs, person) = (store, rigs, person?.id)
-        theirs.attempt(.notSaved("your rigs", of: person)) { try store.save(rigs, for: person) }
+    /// Keeps `changed`, the rig in `slot` changed from `kept`, for the
+    /// person practicing, half a second after the last change, so turning
+    /// a knob writes once.
+    private func keep(_ changed: Rig, changedFrom kept: Rig, in slot: Int) {
+        guard let person, let rigSlot = RigSlot(rawValue: slot) else { return }
+        var edits = waiting?.edits ?? [:]
+        edits[rigSlot, default: RigEdit(of: kept)].record(changed)
+        waiting = WaitingRigEdits(person: person, edits: edits)
+        pendingSave?.cancel()
+        pendingSave = Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(500))
+            guard !Task.isCancelled else { return }
+            self?.saveRigsNow()
+        }
+    }
+
+    /// Saves the rig changes still waiting their half second, now, as
+    /// theirs who made them: someone else is about to practice, or the
+    /// app quits. Each rig writes only the settings changed in it, so a
+    /// change another window saved meanwhile stays.
+    func saveRigsNow() {
+        pendingSave?.cancel()
+        pendingSave = nil
+        guard let waiting else { return }
+        self.waiting = nil
+        let journal = journal
+        let theirs = problems.owned(by: LibraryProblems.Owner(waiting.person))
+        let person = waiting.person
+        for (slot, edit) in waiting.edits.sorted(by: { $0.key.rawValue < $1.key.rawValue }) {
+            let rig = RigOf(person: person.id, slot: slot)
+            theirs.attempt(.notSaved("your rig \(slot.name)", of: rig)) {
+                try journal.updateRig(in: slot, of: person, with: edit)
+            }
+        }
+    }
+
+    /// Rig changes made for `person`, waiting to be saved, by slot.
+    private struct WaitingRigEdits {
+        let person: Person
+        let edits: [RigSlot: RigEdit]
+    }
+
+    /// One of a person's rigs, as a failed save names it, so a later save
+    /// of the rig replaces it.
+    private struct RigOf: Hashable {
+        let person: UUID
+        let slot: RigSlot
     }
 
     /// What fails for the person whose rigs and time these are stays

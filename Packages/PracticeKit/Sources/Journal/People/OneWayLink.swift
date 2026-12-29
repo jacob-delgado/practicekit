@@ -176,6 +176,7 @@ extension Journal {
         .person(\Setlist.person),
         .person(\SongProgress.person),
         .person(\SongSetup.person),
+        .person(\SavedRig.person),
         .person(\TheoryLessonDone.person),
         .person(\ReportComment.person),
         .person(\ReportSuggestion.person),
