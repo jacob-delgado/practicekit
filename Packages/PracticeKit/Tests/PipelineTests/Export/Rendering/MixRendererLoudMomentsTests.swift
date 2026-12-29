@@ -112,6 +112,28 @@ struct MixRendererLoudMomentsTests {
         #expect(short.contains(-16 - measured.value - Self.matchingGain(of: drums, in: mix)))
     }
 
+    /// Where the share set aside falls between two moments, the peak is
+    /// read between them, in decibels: in 15 s, one and a half moments
+    /// are set aside, so with two hits 6 dB over the rest the mix is held
+    /// down halfway between where one such hit and three hold it.
+    @Test func thePeakIsReadBetweenTheMomentsEitherSideOfTheShare() throws {
+        // Arrange: 15 s of drums whose hits stand about 20 dB over their
+        // loudness, with one, two and three hits 6 dB louder
+        let drums = (1...3).map { count in
+            let louder = (0..<count).map { (2 + 8 * $0, Float(2)) }
+            return Self.drums(
+                seconds: 15, hit: 1, louder: Dictionary(uniqueKeysWithValues: louder))
+        }
+
+        // Act
+        let gains = try drums.map { Self.matchingGain(of: $0, in: try Self.matched($0)) }
+
+        // Assert: one louder hit set aside, three holding the mix down,
+        // and two halfway between
+        #expect(gains[0] - gains[2] > 4)
+        #expect(abs(gains[1] - (gains[0] + gains[2]) / 2) < 0.2)
+    }
+
     /// A fill in a long silence, as a stem that plays a few bars of a
     /// song, is matched by its own hits: the share set aside is of the
     /// stretches that sound, so its hits aren't all set aside, and the
