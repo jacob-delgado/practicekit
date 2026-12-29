@@ -20,9 +20,10 @@
     enum UITestLibrary {
         static let variable = "PRACTICEKIT_UI_TEST_LIBRARY"
 
-        static var isActive: Bool {
-            ProcessInfo.processInfo.environment[variable] != nil
-        }
+        /// Read once: the player's output asks at every read of the play
+        /// position, thirty times a second, and a launch's environment
+        /// doesn't change.
+        static let isActive = ProcessInfo.processInfo.environment[variable] != nil
 
         /// Whether the test refuses the app the microphone.
         static var microphoneRefused: Bool {
