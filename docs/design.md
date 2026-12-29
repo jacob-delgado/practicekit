@@ -3636,8 +3636,8 @@ suggestion the user takes is recorded.
   −1 dBTP as ITU-R BS.1770 measures it, the ceiling Apple and EBU
   R 128 recommend for audio that will be AAC or MP3, and Spotify for a
   master no louder than −14 LUFS. A mix louder than that, at its own
-  level, as only a mix not made equally loud can be, is
-  limited to −2 dBTP, as Spotify asks of a master that loud, because
+  level, as only a mix not made equally loud can be, or a side of the
+  split mix (below), is limited to −2 dBTP, as Spotify asks of a master that loud, because
   lossy encoding overshoots more on dense, loud audio: −14 LUFS stands
   for that density. The same in every format, as a lossless mix is
   often made AAC later, by syncing it to an iPhone, and a mix should be
@@ -3658,7 +3658,12 @@ suggestion the user takes is recorded.
   reshaped. Both sides of a mix take one gain, so its stereo image
   holds, but for the split mix's: each side is a mix of its own,
   limited on its own, so the guitar never dips with the band's drums
-  when the balance control fades the band out.
+  when the balance control fades the band out. Each side takes its
+  ceiling from its own loudness, as it would measure in both speakers,
+  so a loud record's band side takes −2 dBTP, as its no guitar does.
+  Made equally loud, the split is matched as a whole, so a band side
+  beside a guitar far quieter than it measures up to 3 LU louder on its
+  own, and over −14 LUFS takes −2 dBTP.
   *This song* is dimmed with no song chosen. As the choices
   change, the sheet counts and says what they make, each mix named in
   plain words: "Makes 4 mixes of Harbor Road: no guitar, guitar quiet,

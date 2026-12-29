@@ -4,10 +4,11 @@ import Audio
 import Foundation
 
 /// How far matching a mix's loudness raises or lowers it: to the
-/// loudness asked for, unless raising it would push its peaks more than
-/// ``deepestCut`` past the ceiling it is limited to; then only that far,
-/// never below where it was, and the mix is left quieter. A mix lowered
-/// to the loudness is lowered in full. A dynamic mix, as drums only
+/// loudness asked for, unless raising it would push the peaks of a part
+/// the limiter takes on its own (the whole mix, or a side of the split
+/// mix) more than ``deepestCut`` past that part's ceiling; then only
+/// that far, never below where it was, and the mix is left quieter. A
+/// mix lowered to the loudness is lowered in full. A dynamic mix, as drums only
 /// from a lightly compressed record, keeps the snap of its hits, where
 /// the limiter would otherwise take as much off each as it stands over
 /// the ceiling, and still leave the mix short of the loudness. Its peaks
@@ -29,16 +30,31 @@ enum LoudnessMatch {
     /// separation's artifact, which the limiter takes instead.
     private static let setAside = 0.001
 
-    /// The change that matches `mix`, measured at `measured`, to
-    /// `target`, before a limiter at `ceiling`.
-    static func change(
-        of mix: AudioSamples, measured: Loudness, to target: Loudness, ceiling: TruePeak
-    ) -> Decibels {
-        var change = target.value - measured.value
-        if change > 0, let peak = loudMomentsPeak(of: mix) {
-            change = min(change, max(0, ceiling.value + deepestCut.value - peak.value))
+    /// A part of a mix the limiter takes on its own, and its ceiling.
+    struct Part {
+        /// Its channels.
+        let audio: AudioSamples
+        /// The true peak it is limited to.
+        let ceiling: TruePeak
+    }
+
+    /// The change asked to match a mix measured at `measured` to
+    /// `target`, within ``largestCut`` and ``largestRaise``.
+    static func asked(from measured: Loudness, to target: Loudness) -> Decibels {
+        Decibels(min(max(target.value - measured.value, largestCut.value), largestRaise.value))
+    }
+
+    /// `asked`, if it raises the mix, no further than puts any of `parts`'
+    /// loud moments ``deepestCut`` past its ceiling, and never below no
+    /// change; a cut as asked.
+    static func capped(_ asked: Decibels, within parts: [Part]) -> Decibels {
+        guard asked.value > 0 else { return asked }
+        let room = parts.compactMap { part in
+            loudMomentsPeak(of: part.audio).map { part.ceiling.value + deepestCut.value - $0.value }
         }
-        return Decibels(min(max(change, largestCut.value), largestRaise.value))
+        .min()
+        guard let room else { return asked }
+        return Decibels(min(asked.value, max(0, room)))
     }
 
     /// The true peak `mix`'s loud moments reach: the loudest of its 100 ms
