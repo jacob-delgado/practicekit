@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 #
 # Tests for ui-hang-warnings.sh: a hung app's sample says a UI test hung,
-# naming the artifact; the window server's spindump alone says where it is,
+# naming the artifact, and so does its picture where the sample failed;
+# the window server's spindump alone says where it is,
 # and not that a test hung; both say both; an empty or missing folder says
 # nothing; and anything but a folder and an artifact is refused with the
 # usage.
@@ -57,6 +58,11 @@ readonly artifact="ui-hang-samples-2-attempt-1"
 hung="$(samples hung PracticeKit-123.txt PracticeKit-123.png)"
 expect_output pass "a hung app's sample says a UI test hung, and where" \
   "::warning::A UI test hung: ${artifact} has where." "${warnings}" "${hung}" "${artifact}"
+
+pictured="$(samples pictured PracticeKit-123.png)"
+expect_output pass "a hung app pictured, its sample failed, says a UI test hung" \
+  "::warning::A UI test hung: ${artifact} has the screen as it hung." \
+  "${warnings}" "${pictured}" "${artifact}"
 
 spindump="$(samples spindump window-server-spindump.txt)"
 expect_lacks "the window server's spindump alone says no UI test hung" \
