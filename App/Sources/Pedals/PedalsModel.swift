@@ -22,15 +22,13 @@ final class PedalsModel {
     /// sight.
     private(set) var learnProblem: LearnProblem?
     private(set) var isAvailable = false
-    /// Whose pedals these are; nil before a person is known.
-    private(set) var person: Person?
+    /// Which journal the pedals are kept in, with its library's problems,
+    /// and whose they are.
+    private var binding = SettingsBinding<LibraryProblems>.unbound
     /// Whether a pedal can be assigned or cleared: only with a journal to
     /// keep it in, and someone practicing.
-    private(set) var canAssign = false
+    var canAssign: Bool { binding.canChange }
     @ObservationIgnored private let listener = MIDIListener()
-    /// The journal the pedals are kept in, and its library's problems,
-    /// while one is open.
-    @ObservationIgnored private var bound: (journal: Journal, problems: LibraryProblems)?
     @ObservationIgnored private var keyMonitor: Any?
     @ObservationIgnored private var learnTimeout: Task<Void, Never>?
 
@@ -71,7 +69,7 @@ final class PedalsModel {
     /// person, as the journal may be another; MIDI starts if any of them
     /// is a MIDI pedal, so it plays before Settings or Play is opened.
     func use(person: Person?) {
-        self.person = person
+        binding = binding.building(toward: person)
         cancelLearning()
         // The pedal that sent nothing was the last person's.
         learnProblem = nil
@@ -160,11 +158,11 @@ final class PedalsModel {
     private func keep(
         _ action: ControlAction, _ change: @escaping @MainActor (Journal, Person) throws -> Void
     ) {
-        guard let bound, let person else { return }
+        guard case .practicing(let person, let journal, let problems) = binding else { return }
         let pedal = PedalOf(person: person.id, action: action)
-        bound.problems.owned(by: LibraryProblems.Owner(person)).attempt(
+        problems.owned(by: LibraryProblems.Owner(person)).attempt(
             .notSaved("your pedal for \(action.title)", of: pedal)
-        ) { try change(bound.journal, person) }
+        ) { try change(journal, person) }
         reload()
     }
 
@@ -172,15 +170,14 @@ final class PedalsModel {
     /// bound or nobody practices. One that can't be read is said, with Try
     /// Again, and leaves no pedal doing anything meanwhile.
     private func reload() {
-        canAssign = bound != nil && person != nil
-        guard let bound, let person else {
+        guard case .practicing(let person, let journal, let problems) = binding else {
             map = ControllerMap()
             return
         }
         map =
-            bound.problems.owned(by: LibraryProblems.Owner(person)).read(
+            problems.owned(by: LibraryProblems.Owner(person)).read(
                 .notRead("your pedals"), readAgain: { [weak self] in self?.reload() },
-                { try bound.journal.pedals(of: person) }) ?? ControllerMap()
+                { try journal.pedals(of: person) }) ?? ControllerMap()
     }
 
     /// One of a person's pedals, as a failed save names it, so a later
@@ -219,11 +216,12 @@ extension PedalsModel: PersonSwitchParticipant {
 /// it is closed.
 extension PedalsModel: JournalBound {
     func bind(to journal: Journal, problems: LibraryProblems) {
-        bound = (journal, problems)
+        binding = .bound(journal, problems)
+        reload()
     }
 
     func unbind() {
-        bound = nil
+        binding = .unbound
         use(person: nil)
     }
 }
