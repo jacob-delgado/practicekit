@@ -171,6 +171,14 @@ public struct NeckChart: Sendable {
         changes.map { "\($0.note), the \($0.said)" }.joined(separator: " and ")
     }
 
+    /// Where the hand sits for the box, as a box of dots alone doesn't
+    /// say: " Index finger at fret 2, one finger per fret."
+    private var hand: String {
+        guard let box else { return "" }
+        let perFret = box.count == 4 ? ", one finger per fret" : ""
+        return " Index finger at fret \(box.lowerBound)\(perFret)."
+    }
+
     private var pentatonicLegend: String {
         guard let pentatonic else {
             return mode.map { "\($0.name)’s flat 5th is in neither pentatonic." } ?? ""
@@ -185,7 +193,7 @@ public struct NeckChart: Sendable {
             pentatonic.pentatonic.type == .majorPentatonic
             ? "major pentatonic's \(first.name) (the minor pentatonic's box \(first.minorPentatonicBoxShape ?? 2) shape)"
             : "minor pentatonic's box 1"
-        let box = "The \(shape), moved to \(names[0]), bright."
+        let box = "The \(shape), moved to \(names[0]), bright." + hand
         let faded = " Faded: the rest of the scale."
         guard !changes.isEmpty else {
             return box + " It adds \(squaresNamed), the squares." + faded
