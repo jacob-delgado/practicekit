@@ -3,7 +3,7 @@ import Foundation
 /// A move of the day the keyboard is on in the journal's calendar, as
 /// Calendar's month view moves it: a day with ← and →, a week with ↑ and
 /// ↓, a month with Page Up and Page Down.
-public enum CalendarMove: Equatable, Sendable, CaseIterable {
+public enum CalendarMove: Equatable, Sendable {
     case previousDay, nextDay, previousWeek, nextWeek, previousMonth, nextMonth
 
     /// The start of the day this move lands on from `day`, in `calendar`:

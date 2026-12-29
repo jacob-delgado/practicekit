@@ -9,7 +9,8 @@ struct CalendarMoveTests {
         return calendar
     }
 
-    /// Noon on `year`-`month`-`day` in the test's calendar.
+    /// `hour` o'clock on `year`-`month`-`day` in the test's calendar, its
+    /// start by default.
     private static func date(_ year: Int, _ month: Int, _ day: Int, hour: Int = 0) -> Date {
         calendar.date(from: DateComponents(year: year, month: month, day: day, hour: hour)) ?? .now
     }
@@ -62,15 +63,24 @@ struct CalendarMoveTests {
         #expect(landed == expected)
     }
 
-    @Test func aDayMoveAcrossTheClocksChangeLandsOnTheNextDaysStart() {
-        // Arrange: the clocks go back an hour that night in Los Angeles,
-        // so the day is 25 hours long.
-        let dayTheClocksChange = Self.date(2026, 11, 1)
-
+    @Test(arguments: [
+        // The clocks go back an hour in Los Angeles that night: a day of
+        // 25 hours.
+        (CalendarMove.nextDay, date(2026, 11, 1), date(2026, 11, 2)),
+        (.nextWeek, date(2026, 10, 29), date(2026, 11, 5)),
+        // They go forward an hour that night: a day of 23 hours.
+        (.nextDay, date(2027, 3, 14), date(2027, 3, 15)),
+        (.previousDay, date(2027, 3, 15), date(2027, 3, 14)),
+        (.nextWeek, date(2027, 3, 10), date(2027, 3, 17)),
+        (.previousWeek, date(2027, 3, 17), date(2027, 3, 10)),
+    ])
+    func aMoveAcrossTheClocksChangeLandsOnItsDaysStart(
+        move: CalendarMove, from day: Date, landsOn expected: Date
+    ) {
         // Act
-        let landed = CalendarMove.nextDay.day(from: dayTheClocksChange, in: Self.calendar)
+        let landed = move.day(from: day, in: Self.calendar)
 
         // Assert
-        #expect(landed == Self.date(2026, 11, 2))
+        #expect(landed == expected)
     }
 }
