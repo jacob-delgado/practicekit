@@ -16,15 +16,33 @@ struct PresentsExport: ViewModifier {
     /// Opens the panel to choose songs to import.
     let chooseFiles: () -> Void
     @State private var choosesFilesOnceClosed = false
+    /// How tall the window lets the sheet grow: a sheet shows centered in
+    /// the window, so as tall as keeps its top under the toolbar, a
+    /// little apart.
+    @State private var room: CGFloat?
+
+    /// The space a sheet grown as tall as it may leaves between it and
+    /// the toolbar, and the window's bottom.
+    private static let marginAroundTheSheet: CGFloat = 2
 
     func body(content: Content) -> some View {
-        content.sheet(isPresented: $exports.isPresented, onDismiss: chooseFilesIfAsked) {
-            ExportSheet(model: exports, selected: selected, listing: listing) {
-                choosesFilesOnceClosed = true
-                exports.close()
+        content
+            // The content fills the window inside its insets, the toolbar
+            // the top one: the window is as tall as both together, and a
+            // sheet centered there under the toolbar leaves as much free
+            // at the window's bottom.
+            .onGeometryChange(for: CGFloat.self) { content in
+                content.size.height + content.safeAreaInsets.bottom - content.safeAreaInsets.top
+            } action: { centeredUnderTheToolbar in
+                room = centeredUnderTheToolbar - 2 * Self.marginAroundTheSheet
             }
-            .presentationPreventsAppTermination(QuitSaves.shared.anExportWorks)
-        }
+            .sheet(isPresented: $exports.isPresented, onDismiss: chooseFilesIfAsked) {
+                ExportSheet(model: exports, selected: selected, listing: listing, room: room) {
+                    choosesFilesOnceClosed = true
+                    exports.close()
+                }
+                .presentationPreventsAppTermination(QuitSaves.shared.anExportWorks)
+            }
     }
 
     private func chooseFilesIfAsked() {
