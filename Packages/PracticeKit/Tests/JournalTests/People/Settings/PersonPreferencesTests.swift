@@ -111,6 +111,7 @@ struct PersonPreferencesTests {
         try journal.updatePreferences(of: sam, at: Self.monday) { $0.showsLooper = true }
 
         // Assert
+        #expect(try journal.preferences(of: sam).showsLooper)
         #expect(try journal.preferences(of: alex) == Person.Preferences())
     }
 

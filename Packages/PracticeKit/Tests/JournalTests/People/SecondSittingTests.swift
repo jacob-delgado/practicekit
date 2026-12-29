@@ -35,6 +35,7 @@ struct SecondSittingTests {
         try journal.keepSecondSitting(ofADayOf: 91, for: sam, on: Self.monday)
 
         // Assert
+        #expect(sam.secondSitting(waitingOn: Self.monday) == 91)
         #expect(sam.secondSitting(waitingOn: Self.tuesday) == nil)
     }
 

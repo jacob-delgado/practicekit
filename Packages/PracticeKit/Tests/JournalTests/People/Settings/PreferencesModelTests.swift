@@ -255,16 +255,23 @@ struct PreferencesModelTests {
         // Arrange
         let model = bound(for: sam)
         let looperRedrawn = Mutex(false)
+        let volumeRedrawn = Mutex(false)
         withObservationTracking {
             _ = model.showsLooper
         } onChange: {
             looperRedrawn.withLock { $0 = true }
+        }
+        withObservationTracking {
+            _ = model.songVolume
+        } onChange: {
+            volumeRedrawn.withLock { $0 = true }
         }
 
         // Act
         model.set(\.songVolume, to: 0.3)
 
         // Assert
+        #expect(volumeRedrawn.withLock { $0 })
         #expect(!looperRedrawn.withLock { $0 })
     }
 }
