@@ -6,13 +6,13 @@ import Quiz
 
 /// The journal `just journal-timings` reads: a decade of four people's
 /// daily practice on 300 songs, written through the journal's own writes
-/// in one time zone. Ana, the person timed, works one song alone for her
+/// in one time zone. Ana, the person timed, works one song alone for their
 /// last 1,000 days, as a novice who stays with a song for months does,
 /// at its full speed for the last 120 of them, with a harder one of no
-/// known tempo every third day; she can play 100 songs and reviews one a
-/// sitting, in the order Today offers them, and she practiced the morning
+/// known tempo every third day; they can play 100 songs and review one a
+/// sitting, in the order Today offers them, and they practiced the morning
 /// of the day timed. Ben and Cara move to a new song every two weeks. Sam
-/// plays 6–10 minute plans, which review nothing, with three songs he
+/// plays 6–10 minute plans, which review nothing, with three songs they
 /// could play before the decade began and never reviewed since. Each set
 /// up their settings as the decade began: their preferences, all four
 /// rigs and three pedals, and Ana and Ben chose their sound devices.
@@ -24,7 +24,7 @@ struct TimingSeed {
     static let version = 10
     static let days = 3_650
     static let concentratedDays = 1_000
-    /// Ana's last days on her song, played at its full speed.
+    /// Ana's last days on their song, played at its full speed.
     static let fullSpeedDays = 120
     /// Each song's tempo, but the one of no known tempo.
     static let fullSpeedBPM = 100
@@ -63,7 +63,7 @@ struct TimingSeed {
 
     /// The songs the shape names, by their place in `songs`.
     enum Place {
-        /// Ana's song for her last 1,000 days, at 100 BPM.
+        /// Ana's song for their last 1,000 days, at 100 BPM.
         static let concentrated = 0
         /// Ana's harder song, of no known tempo, played in parts.
         static let noTempo = 30
@@ -175,7 +175,7 @@ struct TimingSeed {
     }
 
     /// The song person `index` works on, `day` days in, and Ana's second
-    /// sitting's on her harder song every third day of her last 1,000.
+    /// sitting's on their harder song every third day of their last 1,000.
     private func songs(on day: Int, for index: Int) -> [SongID] {
         guard index == Who.ana.rawValue else {
             return [songs[(day / 14 + 150 * (index - 1)) % songs.count]]
@@ -189,7 +189,7 @@ struct TimingSeed {
 
     /// The share of its full speed `song` is played at, `day` days in:
     /// worked up from 0.6 over each 90 days, and Ana's song at full speed
-    /// for her last ``fullSpeedDays``.
+    /// for their last ``fullSpeedDays``.
     private func speed(of song: SongID, on day: Int) -> Double {
         if song == songs[Place.concentrated], day >= Self.days - Self.fullSpeedDays { return 1 }
         return 0.6 + 0.4 * Double(day % 90) / 90

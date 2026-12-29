@@ -46,8 +46,8 @@ struct TimingScreens {
     let calendar = TimingSeed.calendar
 
     /// Every screen timed, in the table's order: Ana's at noon on the day
-    /// timed, the writes that fold her days afresh, Sam's Today, her
-    /// settings as someone chooses her, and the update of Ana's practice
+    /// timed, the writes that fold their days afresh, Sam's Today, their
+    /// settings as someone chooses them, and the update of Ana's practice
     /// history, then of Sam's.
     static func all(_ shape: Shape) -> [Screen] {
         let (ana, sam) = (shape.ana, shape.sam)
