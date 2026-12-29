@@ -112,13 +112,13 @@ struct ReviewsThisWeek: ViewModifier {
         private static var hasFailedReplySave = false
 
         /// Where the first reply sent goes, as if chosen in its panel,
-        /// when the test asks: under /dev/null, which holds no folder, so
-        /// it can't be saved. Nil after, and when not asked: the panel
-        /// asks.
+        /// when the test asks: a folder "Shared" under /dev/null, which
+        /// holds no folder, so it can't be saved. Nil after, and when not
+        /// asked: the panel asks.
         static func unsaveableReplyPlace() -> URL? {
             guard replySaveFails, !hasFailedReplySave else { return nil }
             hasFailedReplySave = true
-            return URL(filePath: "/dev/null/Reply.practicekit")
+            return URL(filePath: "/dev/null/Shared/Reply.practicekit")
         }
 
         /// A reply from Ms. Lee to the report written this launch, a

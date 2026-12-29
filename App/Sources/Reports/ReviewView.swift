@@ -259,7 +259,7 @@ extension ReviewView {
         } catch {
             let alert = NSAlert()
             alert.messageText = Self.replyNotSavedTitle
-            alert.informativeText = Self.replyNotSaved
+            alert.informativeText = Self.replyNotSaved(in: url.deletingLastPathComponent())
             alert.addButton(withTitle: Self.chooseAnotherPlace)
             alert.addButton(withTitle: "Cancel")
             if alert.runModal() == .alertFirstButtonReturn { send(report) }
@@ -281,9 +281,12 @@ extension ReviewView {
 
     /// The title of the alert a reply that couldn't be saved shows.
     static let replyNotSavedTitle = "Couldn't Save the Reply"
-    /// What that alert says, and what to do.
-    static let replyNotSaved =
-        "The reply couldn't be saved in that place. Choose another place to save it."
+    /// What that alert says: the folder it couldn't be saved in, and
+    /// that what was written is kept, as a reviewer who wrote a month's
+    /// comments fears it lost. Choose Another Place… says what to do.
+    static func replyNotSaved(in folder: URL) -> String {
+        "The reply couldn't be saved in “\(folder.lastPathComponent)”. What you wrote is kept."
+    }
     /// That alert's default button, which asks where again.
     static let chooseAnotherPlace = "Choose Another Place…"
 }
@@ -471,7 +474,8 @@ private struct UnreadableReport: View {
 #if DEBUG
     #Preview("A reply that couldn't be saved") {
         AlertWords(
-            title: ReviewView.replyNotSavedTitle, message: ReviewView.replyNotSaved,
+            title: ReviewView.replyNotSavedTitle,
+            message: ReviewView.replyNotSaved(in: URL(filePath: "/Users/Shared")),
             buttons: [ReviewView.chooseAnotherPlace, "Cancel"])
     }
 #endif
