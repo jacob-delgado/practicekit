@@ -37,7 +37,9 @@ struct FretboardKey: View {
             case .lifted:
                 "Dashed ring: the finger that lifts a little off its fret, then goes back down"
             case .makesTheMode(let words): words
-            case .added(let pentatonic): "Added to \(pentatonic ?? "the pentatonic")"
+            // "Added to" read as added by it as well as to it.
+            case .added(let pentatonic):
+                "Not in \(pentatonic ?? "the pentatonic"): the notes the full scale adds"
             case .lit(let words), .blank(let words): words
             case .playable: "Click any note to hear it"
             case .openString: "Open string, played without fretting"
