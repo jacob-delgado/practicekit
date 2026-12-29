@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 #
 # Fail unless the Unit test plan runs every test target of the packages,
-# PracticeKit's and LAME's, each whole, and nothing else.
+# PracticeKit's and LAME's, each whole, and nothing else; and unless the
+# ThreadSanitizer plan runs some of them, each whole, with the sanitizer on.
 #
 # Usage:
 #   scripts/check-test-plan.sh
@@ -21,6 +22,12 @@
 # there so that ⌘U and the gate check its FFTs, which AccelerateFFT computes
 # in place of fft.c.
 #
+# TestPlans/ThreadSanitizer.xctestplan is the nightly run's (just
+# test-tsan): the tests whose code crosses threads. Which those are is its
+# choice; that each is still a test target, run whole, and that the
+# sanitizer is on, in every configuration, is this check's, or the run
+# would check nothing and stay green.
+#
 # Seams for the test: TEST_PLAN_ROOT, the repository root, and SWIFT, the
 # swift to ask.
 set -euo pipefail
@@ -38,11 +45,14 @@ readonly root="${TEST_PLAN_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd
 readonly swift="${SWIFT:-swift}"
 readonly packages=("Packages/PracticeKit" "Packages/LAME")
 readonly plan="TestPlans/Unit.xctestplan"
+readonly sanitizer_plan="TestPlans/ThreadSanitizer.xctestplan"
 
-if [[ ! -f "${root}/${plan}" ]]; then
-  echo "check-test-plan: no ${plan} in ${root}" >&2
-  exit 1
-fi
+for file in "${plan}" "${sanitizer_plan}"; do
+  if [[ ! -f "${root}/${file}" ]]; then
+    echo "check-test-plan: no ${file} in ${root}" >&2
+    exit 1
+  fi
+done
 
 # A scratch folder of its own, so a build of a package running meanwhile,
 # which holds the package's own, doesn't keep the check waiting.
@@ -83,28 +93,62 @@ readonly entry_line='.testTargets[]
     elif has("skippedTests") or has("selectedTests")
       or has("skippedTags") or has("selectedTags") then "part"
     else "all" end)"'
-if ! planned="$(jq -r "${entry_line}" "${root}/${plan}" 2>&1)"; then
-  echo "check-test-plan: could not read ${plan}: ${planned}" >&2
-  exit 1
-fi
+
+# read_plan prints a plan's entry lines, or says why it can't.
+#   read_plan <plan>
+read_plan() {
+  local lines
+  if ! lines="$(jq -r "${entry_line}" "${root}/$1" 2>&1)"; then
+    echo "check-test-plan: could not read $1: ${lines}" >&2
+    return 1
+  fi
+  printf '%s\n' "${lines}"
+}
+
+# check_entries says what is wrong with each target a plan names: one from
+# elsewhere, one that is no test target of the packages, one turned off or
+# run in part. It sets failed if any is.
+#   check_entries <plan's name> <plan> <why it runs each whole> <<<"<entry lines>"
+check_entries() {
+  local label="$1" file="$2" whole="$3" container identifier name runs
+  while IFS=$'\t' read -r container identifier name runs; do
+    [[ -z "${container}" ]] && continue
+    if ! grep -qxF -- "${container#container:}" < <(printf '%s\n' "${packages[@]}"); then
+      echo "check-test-plan: the ${label} plan runs ${name} from ${container#container:}: only the unit tests of ${packages[0]} and ${packages[1]} belong in it" >&2
+      failed=1
+    elif ! grep -qxF -- "${container}"$'\t'"${identifier}" <<<"${targets}"; then
+      echo "check-test-plan: the ${label} plan names ${identifier}, which is no test target of ${container#container:}" >&2
+      failed=1
+    elif [[ "${runs}" == "off" ]]; then
+      echo "check-test-plan: the ${label} plan turns off ${name}: turn it back on in ${file}, ${whole}" >&2
+      failed=1
+    elif [[ "${runs}" != "all" ]]; then
+      echo "check-test-plan: the ${label} plan runs only part of ${name}, skipping or selecting tests or tags: run all of it in ${file}, ${whole}" >&2
+      failed=1
+    fi
+  done
+}
+
+planned="$(read_plan "${plan}")"
+readonly planned
+sanitized="$(read_plan "${sanitizer_plan}")"
+readonly sanitized
 
 failed=0
-while IFS=$'\t' read -r container identifier name runs; do
-  [[ -z "${container}" ]] && continue
-  if ! grep -qxF -- "${container#container:}" < <(printf '%s\n' "${packages[@]}"); then
-    echo "check-test-plan: the Unit plan runs ${name} from ${container#container:}: only the unit tests of ${packages[0]} and ${packages[1]} belong in it" >&2
-    failed=1
-  elif ! grep -qxF -- "${container}"$'\t'"${identifier}" <<<"${targets}"; then
-    echo "check-test-plan: the Unit plan names ${identifier}, which is no test target of ${container#container:}" >&2
-    failed=1
-  elif [[ "${runs}" == "off" ]]; then
-    echo "check-test-plan: the Unit plan turns off ${name}: turn it back on in ${plan}, so ⌘U runs what the gate runs" >&2
-    failed=1
-  elif [[ "${runs}" != "all" ]]; then
-    echo "check-test-plan: the Unit plan runs only part of ${name}, skipping or selecting tests or tags: run all of it in ${plan}, so ⌘U runs what the gate runs" >&2
-    failed=1
-  fi
-done <<<"${planned}"
+check_entries Unit "${plan}" "so ⌘U runs what the gate runs" <<<"${planned}"
+check_entries ThreadSanitizer "${sanitizer_plan}" "so the nightly run checks all of it" \
+  <<<"${sanitized}"
+if [[ -z "${sanitized}" ]]; then
+  echo "check-test-plan: the ThreadSanitizer plan names no test target, so the nightly run checks nothing (${sanitizer_plan})" >&2
+  failed=1
+fi
+if ! jq -e '[.defaultOptions.threadSanitizerEnabled == true]
+  + [.configurations[]?.options | select(has("threadSanitizerEnabled"))
+    | .threadSanitizerEnabled == true]
+  | all' "${root}/${sanitizer_plan}" >/dev/null; then
+  echo "check-test-plan: the ThreadSanitizer plan runs without the Thread Sanitizer: turn it on in ${sanitizer_plan}'s Configurations, for every configuration" >&2
+  failed=1
+fi
 
 count=0
 while IFS=$'\t' read -r container target; do
@@ -117,6 +161,7 @@ while IFS=$'\t' read -r container target; do
 done <<<"${targets}"
 
 if ((failed == 0)); then
-  echo "check-test-plan: the Unit plan runs all ${count} test targets of ${packages[0]} and ${packages[1]}"
+  echo "check-test-plan: the Unit plan runs all ${count} test targets of ${packages[0]} and ${packages[1]};" \
+    "the ThreadSanitizer plan runs $(grep -c . <<<"${sanitized}") of them under the Thread Sanitizer"
 fi
 exit "${failed}"

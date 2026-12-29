@@ -177,6 +177,18 @@ test-disk-images: build-unit-tests
     TEST_RUNNER_DISK_IMAGE_TESTS=1 {{ xcodebuild }} test-without-building -quiet -testPlan Unit -only-testing:JournalTests/FullDiskTests -resultBundlePath tmp/disk-images-full.xcresult
     TEST_RUNNER_DISK_IMAGE_TESTS=1 {{ xcodebuild }} test-without-building -quiet -testPlan Unit -only-testing:PipelineTests/MixesCopyExFATTests -resultBundlePath tmp/disk-images-exfat.xcresult
 
+# Thread Sanitizer instruments every module the plan's targets build, in
+# a build of its own beside the unit tests' (Products/Variant-TSan). Which
+# tests run is the plan's choice. A report stops the test process, failing
+# the run, and is in the test's output in the result bundle, which CI
+# prints. CI runs it nightly (.claude/rules/ci-cd.md).
+#
+# The tests whose code crosses threads, under Thread Sanitizer
+test-tsan: project
+    mkdir -p tmp
+    rm -rf tmp/thread-sanitizer.xcresult
+    {{ xcodebuild }} test -quiet -testPlan ThreadSanitizer -resultBundlePath tmp/thread-sanitizer.xcresult
+
 # xcodebuild writes the run's coverage profile anew each run, under
 # ProfileData in a folder named for the Mac it ran on.
 #

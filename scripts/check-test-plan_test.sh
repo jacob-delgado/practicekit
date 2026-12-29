@@ -35,13 +35,12 @@ fake_swift() {
   printf '%s\n' "${path}"
 }
 
-# planned_root writes a TestPlans/Unit.xctestplan naming each target, given
-# as container-path:identifier, and prints the root. A `|` and JSON members
-# after a target add them to its entry, as Xcode writes a target's options.
-#   planned_root <name> [container:identifier[|members]...]
-planned_root() {
-  local dir="${workdir}/$1" entries="" entry target members
-  shift
+# plan_entries prints a plan's testTargets members, one a target, given as
+# container-path:identifier. A `|` and JSON members after a target add them
+# to its entry, as Xcode writes a target's options.
+#   plan_entries [container:identifier[|members]...]
+plan_entries() {
+  local entries="" entry target members
   for entry in "$@"; do
     target="${entry%%|*}"
     members=""
@@ -50,8 +49,31 @@ planned_root() {
     entries+="{\"target\": {\"containerPath\": \"container:${target%%:*}\","
     entries+=" \"identifier\": \"${target#*:}\", \"name\": \"${target#*:}\"}${members}}"
   done
+  printf '%s\n' "${entries}"
+}
+
+# planned_root writes a TestPlans/Unit.xctestplan naming each target and
+# prints the root. Its ThreadSanitizer.xctestplan runs the first target, if
+# any, with the sanitizer on, unless sanitized writes another.
+#   planned_root <name> [container:identifier[|members]...]
+planned_root() {
+  local dir="${workdir}/$1"
+  shift
   mkdir -p "${dir}/TestPlans"
-  printf '{"testTargets": [%s], "version": 1}\n' "${entries}" >"${dir}/TestPlans/Unit.xctestplan"
+  printf '{"testTargets": [%s], "version": 1}\n' "$(plan_entries "$@")" \
+    >"${dir}/TestPlans/Unit.xctestplan"
+  sanitized "${dir}" '{"threadSanitizerEnabled": true}' ${1:+"${1%%|*}"} >/dev/null
+  printf '%s\n' "${dir}"
+}
+
+# sanitized writes a root's TestPlans/ThreadSanitizer.xctestplan with the
+# given default options, naming each target, and prints the root.
+#   sanitized <root> <options-json> [container:identifier[|members]...]
+sanitized() {
+  local dir="$1" options="$2"
+  shift 2
+  printf '{"defaultOptions": %s, "testTargets": [%s], "version": 1}\n' \
+    "${options}" "$(plan_entries "$@")" >"${dir}/TestPlans/ThreadSanitizer.xctestplan"
   printf '%s\n' "${dir}"
 }
 
@@ -123,5 +145,42 @@ expect fail "no plan" "no TestPlans/Unit.xctestplan" \
   "${workdir}" "$(fake_swift noplan AudioTests)"
 expect fail "swift cannot read the manifest" "could not read the test targets of" \
   "$(planned_root broken "${package}:AudioTests")" "${workdir}/no-such-swift"
+
+expect pass "the sanitizer's plan runs some test targets with it on" \
+  "the ThreadSanitizer plan runs 1 of them under the Thread Sanitizer" \
+  "$(planned_root sanitized "${package}:AudioTests" "${package}:TheoryTests")" \
+  "$(fake_swift sanitized AudioTests TheoryTests)"
+unsanitized="$(planned_root unsanitized "${package}:AudioTests")"
+rm "${unsanitized}/TestPlans/ThreadSanitizer.xctestplan"
+expect fail "no plan for the sanitizer" "no TestPlans/ThreadSanitizer.xctestplan" \
+  "${unsanitized}" "$(fake_swift unsanitized AudioTests)"
+expect fail "the sanitizer's plan leaves the sanitizer off" \
+  "the ThreadSanitizer plan runs without the Thread Sanitizer" \
+  "$(sanitized "$(planned_root sanitizer-off "${package}:AudioTests")" '{}' "${package}:AudioTests")" \
+  "$(fake_swift sanitizer-off AudioTests)"
+configured_off="$(planned_root configured-off "${package}:AudioTests")"
+printf '%s\n' '{"configurations": [{"name": "Default", "options": {"threadSanitizerEnabled": false}}],
+  "defaultOptions": {"threadSanitizerEnabled": true}, "testTargets": [
+  {"target": {"containerPath": "container:Packages/PracticeKit", "identifier": "AudioTests",
+  "name": "AudioTests"}}], "version": 1}' >"${configured_off}/TestPlans/ThreadSanitizer.xctestplan"
+expect fail "a configuration of the sanitizer's plan turns it off" \
+  "the ThreadSanitizer plan runs without the Thread Sanitizer" \
+  "${configured_off}" "$(fake_swift configured-off AudioTests)"
+expect fail "the sanitizer's plan names a test target the package no longer has" \
+  "the ThreadSanitizer plan names GoneTests, which is no test target of Packages/PracticeKit" \
+  "$(sanitized "$(planned_root sanitized-gone "${package}:AudioTests")" \
+    '{"threadSanitizerEnabled": true}' "${package}:GoneTests")" \
+  "$(fake_swift sanitized-gone AudioTests)"
+expect fail "the sanitizer's plan skips tests of a target" \
+  "the ThreadSanitizer plan runs only part of AudioTests" \
+  "$(sanitized "$(planned_root sanitized-part "${package}:AudioTests")" \
+    '{"threadSanitizerEnabled": true}' \
+    "${package}:AudioTests|\"skippedTests\": [\"RingTests/wraps()\"]")" \
+  "$(fake_swift sanitized-part AudioTests)"
+expect fail "the sanitizer's plan names no test target" \
+  "the ThreadSanitizer plan names no test target" \
+  "$(sanitized "$(planned_root sanitized-none "${package}:AudioTests")" \
+    '{"threadSanitizerEnabled": true}')" \
+  "$(fake_swift sanitized-none AudioTests)"
 
 finish_tests

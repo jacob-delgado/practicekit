@@ -8,14 +8,15 @@
 # annotation. The commit isn't to blame, so the same jobs on fresh runners
 # are the fix; .github/workflows/rerun-frozen-parts.yml calls this as a CI
 # run fails. A run is left for a person when anything else failed (lint,
-# the unit tests, the Swift scan, a UI part the watchdog didn't stop, as
-# one whose test failed or that ran past its limit), and when its branch
-# has a newer commit or is gone: a rerun of a run a newer one has
-# replaced would cancel that newer one, which shares its concurrency
-# group. The nightly run is rerun whatever main holds since: no other
-# run shares its group. A part where a test failed before the window server froze is
-# rerun, since the watchdog's error is there and its unfinished result
-# bundle can't say more; a real failure shows again on the rerun.
+# the unit tests, the Swift scan, the Thread Sanitizer run, a UI part the
+# watchdog didn't stop, as one whose test failed or that ran past its
+# limit), and when its branch has a newer commit or is gone: a rerun of
+# a run a newer one has replaced would cancel that newer one, which shares
+# its concurrency group. The nightly run is rerun whatever main holds
+# since: no other run shares its group. A part where a test failed before
+# the window server froze is rerun, since the watchdog's error is there
+# and its unfinished result bundle can't say more; a real failure shows
+# again on the rerun.
 #
 # Usage:
 #   scripts/rerun-frozen-parts.sh <run-id> <attempt>

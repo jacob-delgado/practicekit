@@ -74,13 +74,14 @@ chmod +x "${workdir}/bin/gh"
 readonly log="${workdir}/gh.log"
 
 # Every job of an attempt of CI, as GitHub names them, each passed.
-readonly passing='{"total_count": 12, "jobs": [
+readonly passing='{"total_count": 13, "jobs": [
   {"id": 1, "name": "Scope", "status": "completed", "conclusion": "success"},
   {"id": 2, "name": "Secret scan", "status": "completed", "conclusion": "success"},
   {"id": 3, "name": "Commit messages", "status": "completed", "conclusion": "success"},
   {"id": 4, "name": "Release SBOM / sbom", "status": "completed", "conclusion": "success"},
   {"id": 5, "name": "Lint, unit tests and coverage", "status": "completed", "conclusion": "success"},
   {"id": 6, "name": "Analyze (swift)", "status": "completed", "conclusion": "success"},
+  {"id": 7, "name": "Thread Sanitizer", "status": "completed", "conclusion": "success"},
   {"id": 11, "name": "UI tests and accessibility audit (1 of 4)", "status": "completed", "conclusion": "success"},
   {"id": 12, "name": "UI tests and accessibility audit (2 of 4)", "status": "completed", "conclusion": "success"},
   {"id": 13, "name": "UI tests and accessibility audit (3 of 4)", "status": "completed", "conclusion": "success"},
@@ -190,6 +191,11 @@ record lint 1 "Lint, unit tests and coverage=failure" "ci-gate=failure"
 record scan-and-frozen 1 "Analyze (swift)=failure" "${part1}=failure" \
   "UI test coverage=skipped" "ci-gate=failure"
 says scan-and-frozen 11 frozen.json
+
+# A race Thread Sanitizer reports is the code's, never the runner's.
+record race-and-frozen 1 "Thread Sanitizer=failure" "${part1}=failure" \
+  "UI test coverage=skipped" "ci-gate=failure"
+says race-and-frozen 11 frozen.json
 
 record timed-out 1 "${part4}=failure" "UI test coverage=skipped" "ci-gate=failure"
 says timed-out 14 timed-out.json
@@ -330,6 +336,8 @@ expect_output "${left}" "a lint failure: left" \
   decide lint
 expect_output "${left}" "the Swift scan's failure beside a frozen part: left" \
   "Analyze (swift) failed for a reason other" decide scan-and-frozen
+expect_output "${left}" "Thread Sanitizer's failure beside a frozen part: left" \
+  "Thread Sanitizer failed for a reason other" decide race-and-frozen
 expect_output "${left}" "a part that ran past its limit, not frozen: left" \
   "${part4} failed for a reason other" decide timed-out
 expect_output "${left}" "a part that mentions a freeze only in a warning: left" \

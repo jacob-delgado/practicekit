@@ -39,8 +39,9 @@ jobs:
   # run". A pull request's own UI check is the touched screens' suites,
   # run on the Mac before it is pushed: a part froze on its runner's
   # window server in most pull request runs (2026-12-23/24), and each
-  # freeze held the merge for a rerun. Never a push. scripts/ci-scope.sh
-  # decides both.
+  # freeze held the merge for a rerun. Never a push. nightly (the Thread
+  # Sanitizer run): main nightly, and a branch when run by hand.
+  # scripts/ci-scope.sh decides all three.
   scope:
     name: Scope
     runs-on: ubuntu-latest
@@ -50,6 +51,7 @@ jobs:
     outputs:
       full: ${{ steps.decide.outputs.full }}
       ui: ${{ steps.decide.outputs.ui }}
+      nightly: ${{ steps.decide.outputs.nightly }}
     steps:
       # A pull request's commit is GitHub's merge of it onto its base: the
       # base is its first parent, so two commits are enough to diff.
@@ -202,6 +204,47 @@ jobs:
       - uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:
           category: /language:swift
+
+  # Thread Sanitizer over the tests whose code crosses threads (the
+  # ThreadSanitizer test plan), nightly: its build instruments every
+  # module those tests build, a build of its own, too long for every
+  # pull request. It follows the Swift scan onto the runner the scan
+  # frees, as the scan follows the unit tests, so no UI part waits for
+  # it. A race it reports is the code's: rerun-frozen-parts.sh leaves
+  # the run red for a person.
+  thread-sanitizer:
+    name: Thread Sanitizer
+    needs: [scope, codeql-swift]
+    if: ${{ !cancelled() && needs.scope.outputs.nightly == 'true' }}
+    runs-on: xcode-27
+    # The same tests under swift test's sanitizer took 12.8 minutes on a
+    # runner (2026-12-29, build 5.5 of them); it stays if it keeps under
+    # 30 (.claude/rules/ci-cd.md). 40 stops a hung step.
+    timeout-minutes: 40
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-macos
+        with:
+          install_args: just jq
+      - run: just test-tsan
+      # A report stops the test process, so every test still running in it
+      # fails as a crash, and the report itself is in the test's output in
+      # the result bundle, not in the log above: print both.
+      - name: Show the failures and the sanitizer's reports
+        if: failure()
+        run: |
+          set -o pipefail
+          bundle=tmp/thread-sanitizer.xcresult
+          xcrun xcresulttool get test-results summary --path "${bundle}" | jq '.testFailures' \
+            || echo "::warning::The result bundle couldn't be read: the run stopped before its tests ended."
+          xcrun xcresulttool export diagnostics --path "${bundle}" \
+            --output-path tmp/thread-sanitizer-diagnostics >/dev/null
+          find tmp/thread-sanitizer-diagnostics -name StandardOutputAndStandardError.txt \
+            -exec awk '/WARNING: ThreadSanitizer/,/SUMMARY: ThreadSanitizer/' {} +
 
   # The UI suite runs in parts on runners side by side: its 569 tests take
   # some two and a half hours on one runner, almost all of it testing
@@ -426,7 +469,7 @@ jobs:
 
   ci-gate:
     name: ci-gate
-    needs: [scope, test, codeql-swift, ui-test, ui-coverage, secrets, commit-lint, sbom]
+    needs: [scope, test, codeql-swift, thread-sanitizer, ui-test, ui-coverage, secrets, commit-lint, sbom]
     # always(), so the gate reports a verdict even when a dependency fails; a
     # skipped required check never goes green.
     if: always()
@@ -445,11 +488,13 @@ jobs:
           # stack); and for the UI
           # suite and its coverage only when Scope decided it needn't run (a
           # pull request not labeled ui-tests, a push, or a change to
-          # documents alone). A skip anywhere else is a mistyped `if:` and
+          # documents alone); and for Thread Sanitizer only when the run
+          # isn't nightly. A skip anywhere else is a mistyped `if:` and
           # fails.
           if echo "${RESULTS}" | jq -e '
             (.scope.outputs.full == "false") as $light
             | (.scope.outputs.ui == "false") as $noui
+            | (.scope.outputs.nightly == "false") as $daytime
             | to_entries
             | map(select(.value.result != "success"
                 and (.value.result != "skipped"
@@ -457,7 +502,8 @@ jobs:
                     and ((.key != "test" and .key != "codeql-swift")
                       or ($light | not))
                     and ((.key != "ui-test" and .key != "ui-coverage")
-                      or ($noui | not))))))
+                      or ($noui | not))
+                    and (.key != "thread-sanitizer" or ($daytime | not))))))
             | length > 0' >/dev/null; then
             echo "::error::A required job did not succeed; see the list above."
             exit 1
