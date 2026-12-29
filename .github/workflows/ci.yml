@@ -205,9 +205,13 @@ jobs:
       # @Observable). So analyze the PracticeKit package, where all the logic
       # lives and which uses no macros, built without the manifest sandbox (the
       # runner is discarded after the job). The thin SwiftUI app target is left
-      # out until CodeQL can trace those binaries.
+      # out until CodeQL can trace those binaries. CI false: a warning
+      # fails the test job, and would otherwise stop this build and its
+      # scan too, where a broken pull request is still scanned.
       - name: Build
         run: swift build --package-path Packages/PracticeKit --disable-sandbox
+        env:
+          CI: "false"
       - uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:
           category: /language:swift
