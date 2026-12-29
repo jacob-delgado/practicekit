@@ -72,10 +72,13 @@ paths:
   until it's pushed, and `ci-gate` doesn't require it to be current:
   rebase it on `origin/main`, push, and merge on that run. `main` runs
   the suite nightly, to find what the local runs missed and two changes
-  that passed alone and break together; fix a nightly failure before
-  anything else merges, and check the last nightly run before merging
-  (`gh run list --workflow ci.yml --event schedule --branch main
-  --limit 1`), since `ci-gate` doesn't. A frozen nightly part is rerun
+  that passed alone and break together; check the last nightly run
+  before merging (`gh run list --workflow ci.yml --event schedule
+  --branch main --limit 1`), since `ci-gate` doesn't. A red one's root
+  cause is fixed before anything else merges; once that fix is on
+  `main`, other work merges without waiting for the next nightly, naming
+  the commit that fixed it. A failure whose cause isn't found holds
+  every merge. A frozen nightly part is rerun
   whatever has merged since (`scripts/rerun-frozen-parts.sh`). `App/CLAUDE.md` (*When a
   UI test fails*) says where a failure's reason and pictures are. Start a
   run by hand (`workflow_dispatch`) only on `main` or a branch with no
