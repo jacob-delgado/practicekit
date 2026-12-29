@@ -77,7 +77,7 @@ project:
 build: project
     {{ xcodebuild }} build -quiet
 
-# Build the Debug app and its UI tests, running none: what CI builds of them on every pull request
+# Build the Debug app and its UI tests, running none: `check` holds the Debug-only code to CI's rule
 build-ui-tests: project
     {{ xcodebuild }} build-for-testing -quiet {{ ui_test_plan }}
 

@@ -67,10 +67,14 @@ paths:
   C's, in the app, both packages and `Tools/TestShape`; without it a
   warning stays one, so work in progress builds and runs. `CI=true just
   check` holds a branch to CI's rule; each switch changes every
-  target's flags, so the build after it builds everything again. Every
-  target is built on every pull request: the Unit plan's tests, the
-  Debug app with its UI tests (`just build-ui-tests`, for the code
-  only Debug compiles), and the Release app.
+  target's flags, so the build after it builds everything again. A pull
+  request builds the Unit plan's tests and the Release app. The Debug
+  app with its UI tests (`just build-ui-tests`, for the code only Debug
+  compiles) is built by `just check` and by the UI parts, nightly and on
+  a pull request labeled `ui-tests`: on a pull request's runner it took
+  149 s, past the 2 minutes it was allowed (2026-12-29), so a warning
+  only Debug compiles first fails the nightly run if `just check` was
+  skipped.
   - The project sets `SWIFT_TREAT_WARNINGS_AS_ERRORS` and
     `GCC_TREAT_WARNINGS_AS_ERRORS` to `$(PRACTICEKIT_WARNINGS_AS_ERRORS)`
     for its own targets, `NO` there and `YES` from the justfile's
