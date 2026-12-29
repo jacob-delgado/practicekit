@@ -24,8 +24,10 @@ struct ExportSheet: View {
 
     /// The sheet's one height, whatever it shows: nothing moves under the
     /// pointer as a choice changes what is said, and at the main window's
-    /// smallest it ends above the window's bottom, its buttons in reach.
-    private static let height: CGFloat = 470
+    /// smallest it ends above the window's bottom, its buttons in reach;
+    /// with room under the choices for a sentence and a song's notice
+    /// before it scrolls.
+    private static let height: CGFloat = 504
 
     private var songs: [Song] { listing.songs }
     private var isRead: Bool { listing != .notYetRead }
@@ -111,10 +113,37 @@ struct ExportSheet: View {
             }
             .pickerStyle(.radioGroup)
             Toggle("Also make the first four mixes at 75% speed", isOn: $model.makesSlowerCopies)
-            Toggle("Make every mix equally loud", isOn: $model.matchesLoudness)
+            Toggle(isOn: $model.matchesLoudness) {
+                Text("Make every mix equally loud")
+                // Both sentences laid out, the other unseen, so the choice
+                // below doesn't move as this one is pressed; at their
+                // whole height, which the form would cut to a line. The
+                // system draws a switch's second line small and gray,
+                // which fails contrast.
+                ZStack(alignment: .topLeading) {
+                    Text(Self.equallyLoud).opacity(model.matchesLoudness ? 1 : 0)
+                    Text(Self.ownLevels).opacity(model.matchesLoudness ? 0 : 1)
+                }
+                .fixedSize(horizontal: false, vertical: true)
+                .font(.body).foregroundStyle(.primary)
+            }
+            .accessibilityLabel("Make every mix equally loud")
+            // The label set above drops the second line; VoiceOver hears
+            // it here.
+            .accessibilityHint(model.matchesLoudness ? Self.equallyLoud : Self.ownLevels)
             Toggle("Replace mixes already made", isOn: $model.replacesExisting)
         }
     }
+
+    /// What making every mix equally loud does: a mix whose hits stand far
+    /// over its loudness is matched only as far as keeps them crisp
+    /// (docs/design.md, *Export*).
+    private static let equallyLoud =
+        "A mix with sharp drum hits, such as drums only, may come out a little quieter, "
+        + "so its hits stay crisp."
+    /// What the mixes are when not made equally loud.
+    private static let ownLevels =
+        "Each mix keeps the record's own level, so some are louder than others."
 
     /// What the choices make and where, the last count kept while the
     /// next is made, then each notice on a line of its own, never
@@ -315,6 +344,13 @@ struct ExportSheet: View {
 
 #Preview("All songs, one not in standard tuning") {
     ExportSheet(model: .preview(retuned: 1), selected: nil, listing: .listed(PreviewLibrary.songs))
+}
+
+#Preview("Every mix equally loud, off") {
+    let model = ExportModel.preview()
+    model.matchesLoudness = false
+    return ExportSheet(
+        model: model, selected: PreviewLibrary.typicalSong, listing: .listed(PreviewLibrary.songs))
 }
 
 #Preview("A long title chosen") {
