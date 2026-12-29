@@ -574,11 +574,15 @@
         }
 
         /// The folders of `songs` the test's Trash holds, by song
-        /// (``AppTrash/songFolders(of:)``).
+        /// (``AppTrash/songFolders(of:)``), undated, as on a disk that
+        /// keeps no date of a move: the test's went there as the app
+        /// opened, which a date would say as just now, as a move noted.
         @concurrent
-        static func songFoldersInTrash(_ songs: Set<SongID>) async -> [SongID: URL] {
+        static func songFoldersInTrash(_ songs: Set<SongID>) async -> [SongID: SongFolderInTrash] {
             guard let folder else { return [:] }
-            return SongFolder.folders(of: songs, inTrash: trashFolder(in: folder))
+            return SongFolder.folders(of: songs, inTrash: trashFolder(in: folder)).mapValues {
+                SongFolderInTrash(folder: $0.folder, movedThereAt: nil)
+            }
         }
 
         /// The test's Trash in its library `folder` (``trash(_:)``).

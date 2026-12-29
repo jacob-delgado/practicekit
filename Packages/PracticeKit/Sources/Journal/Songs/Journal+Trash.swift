@@ -9,18 +9,36 @@ public struct TrashedSong: Equatable, Identifiable, Sendable {
     public let id: SongID
     /// Its title, as its history names it.
     public let title: String
-    /// When it was moved to the Trash.
+    /// When it was moved to the Trash; for one found there with no date
+    /// of its move, when it was found (``arrival``).
     public let since: Date
     /// Its folder in the Trash.
     public let folder: URL
+    /// How it came to be in the Trash, as the journal knows it.
+    public let arrival: Arrival
+
+    /// How a song came to be in the Trash, as the journal knows it.
+    public enum Arrival: Equatable, Sendable {
+        /// Moved there, at ``TrashedSong/since``: by Move to Trash, or
+        /// found there by a read, on a disk that dates the move.
+        case moved
+        /// Found there by a read, on a disk that keeps no date of the
+        /// move: ``TrashedSong/since`` is when it was found. Known while
+        /// the journal stays open; once it opens again, the song reads as
+        /// moved when it was found.
+        case found
+    }
 
     /// The song `id`, titled `title`, in the Trash since `since` at
-    /// `folder`.
-    public init(id: SongID, title: String, since: Date, folder: URL) {
+    /// `folder`, come there as `arrival` says.
+    public init(
+        id: SongID, title: String, since: Date, folder: URL, arrival: Arrival = .moved
+    ) {
         self.id = id
         self.title = title
         self.since = since
         self.folder = folder
+        self.arrival = arrival
     }
 
     /// Of `songs`, those whose folders the Trash still holds, in order:
@@ -54,6 +72,7 @@ extension Journal {
             guard let record = try existingRecord(of: song) else { throw Failure.songUnknown }
             record.change(to: try record.state.trashed(to: folder), at: date)
         }
+        songsFoundInTrash.remove(song)
     }
 
     /// Notes each song of `found` in the Trash, at the folder it holds
@@ -61,17 +80,32 @@ extension Journal {
     /// between the move and its note, or a folder moved there in Finder.
     /// Only a song ready and unchanged since a scan began at
     /// `scanStartedAt` that didn't find its folder: a note since, of its
-    /// move or a Put Back, says where it is. Returns the songs it noted.
-    func noteFoundInTrash(_ found: [SongID: URL], scanStartedAt: Date) throws -> Set<SongID> {
+    /// move or a Put Back, says where it is. Each is noted moved when its
+    /// disk says it went there, kept between when the journal last knew
+    /// it listed and now; on a disk that keeps no date, now, and known as
+    /// found while the journal stays open (``TrashedSong/Arrival/found``).
+    /// Returns the songs it noted.
+    func noteFoundInTrash(
+        _ found: [SongID: SongFolderInTrash], scanStartedAt: Date
+    ) throws -> Set<SongID> {
         guard !found.isEmpty else { return [] }
         let records = try context.fetch(FetchDescriptor<SongRecord>()).filter {
             found[$0.songID] != nil && $0.state == .ready && $0.stateChangedAt < scanStartedAt
         }
         guard !records.isEmpty else { return [] }
+        let now = Date.now
         try write {
             for record in records {
-                guard let folder = found[record.songID] else { continue }
-                record.change(to: try record.state.trashed(to: folder), at: .now)
+                guard let place = found[record.songID] else { continue }
+                let moved = place.movedThereAt.map { min(max($0, record.stateChangedAt), now) }
+                record.change(to: try record.state.trashed(to: place.folder), at: moved ?? now)
+            }
+        }
+        for record in records {
+            if found[record.songID]?.movedThereAt == nil {
+                songsFoundInTrash.insert(record.songID)
+            } else {
+                songsFoundInTrash.remove(record.songID)
             }
         }
         return Set(records.map(\.songID))
@@ -86,5 +120,6 @@ extension Journal {
             guard let record = try existingRecord(of: song) else { throw Failure.songUnknown }
             record.change(to: try record.state.putBack(), at: date)
         }
+        songsFoundInTrash.remove(song)
     }
 }

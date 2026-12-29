@@ -51,3 +51,11 @@ Packages/PracticeKit/Tests/ReportsTests 13
 # spans, a goal's practice), with the shared section ids. Every file
 # tests what Coaching reads of the journal.
 Packages/PracticeKit/Tests/CoachingTests 14
+
+# A song as every module names it: its identity and folder's name
+# (SongID), its facts as the journal keeps them (SongFacts, FoundSong,
+# its tempo, key, tuning, sections, chords, lyrics, tab and bar), and
+# where its folder is found in the Trash and since when
+# (SongFolderInTrash), which Library finds and the journal notes. One
+# responsibility, the song's own words; it grows with what a song is.
+Packages/PracticeKit/Sources/PracticeVocabulary/Song 13

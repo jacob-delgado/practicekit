@@ -37,16 +37,20 @@ struct SongTrashTests {
     }
 
     /// A search of the Trash that finds no song's folder there.
-    private static let noneInTheTrash: @Sendable (Set<SongID>) async -> [SongID: URL] = { _ in
-        [:]
-    }
+    private static let noneInTheTrash:
+        @Sendable (Set<SongID>) async -> [SongID: SongFolderInTrash] = { _ in [:] }
 
     /// A search of the Trash that finds the folder of each song asked
-    /// about in `folders`.
+    /// about in `folders`, moved there at `movedThereAt` as its disk
+    /// says, or undated, as a disk that keeps no date says.
     private static func finding(
-        _ folders: [SongID: URL]
-    ) -> @Sendable (Set<SongID>) async -> [SongID: URL] {
-        { songs in folders.filter { songs.contains($0.key) } }
+        _ folders: [SongID: URL], movedThereAt: Date? = nil
+    ) -> @Sendable (Set<SongID>) async -> [SongID: SongFolderInTrash] {
+        { songs in
+            folders.filter { songs.contains($0.key) }.mapValues {
+                SongFolderInTrash(folder: $0, movedThereAt: movedThereAt)
+            }
+        }
     }
 
     /// A folder standing in for the song's in the Trash.
@@ -148,12 +152,12 @@ struct SongTrashTests {
         let folder = try Self.trashedFolder()
         defer { try? FileManager.default.removeItem(at: folder) }
         let (journal, song) = try Self.journal(with: .ready, trashedAt: folder)
-        let search: @Sendable (Set<SongID>) async throws -> [SongID: URL] = { _ in
+        let search: @Sendable (Set<SongID>) async throws -> [SongID: SongFolderInTrash] = { _ in
             // The other window's read notes it first.
             try await MainActor.run {
                 try journal.moveToTrash(song, to: folder, at: Self.noon + 30)
             }
-            return [song: folder]
+            return [song: SongFolderInTrash(folder: folder, movedThereAt: nil)]
         }
 
         // Act
@@ -163,6 +167,53 @@ struct SongTrashTests {
         // Assert
         #expect(listed.trashed.map(\.id) == [song])
         #expect(listed.notedInTrash.isEmpty)
+    }
+
+    /// A song found in the Trash unnoted is dated by its move there, as
+    /// its disk keeps it, never before the journal last knew it listed:
+    /// not as moved the moment it was found.
+    @Test(arguments: [(moved: 30.0, since: 30.0), (moved: -3600.0, since: 0.0)])
+    func aSongFoundInTheTrashIsDatedByItsMoveThere(
+        afterNoon: (moved: TimeInterval, since: TimeInterval)
+    ) async throws {
+        // Arrange
+        let folder = try Self.trashedFolder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let (journal, song) = try Self.journal(with: .ready, trashedAt: folder)
+        let search = Self.finding([song: folder], movedThereAt: Self.noon + afterNoon.moved)
+
+        // Act
+        let listed = try await journal.songsListed(
+            among: [], scanStartedAt: Self.noon + 60, findingInTheTrashBy: search)
+
+        // Assert
+        #expect(listed.trashed.map(\.since) == [Self.noon + afterNoon.since])
+        #expect(listed.trashed.map(\.arrival) == [.moved])
+    }
+
+    /// On a disk that keeps no date of the move, a song found in the
+    /// Trash says it was found, dated by the read that found it; put
+    /// back and moved there again, it says it was moved.
+    @Test func aSongFoundUndatedSaysItWasFound() async throws {
+        // Arrange
+        let folder = try Self.trashedFolder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let (journal, song) = try Self.journal(with: .ready, trashedAt: folder)
+
+        // Act: found
+        let listed = try await journal.songsListed(
+            among: [], scanStartedAt: Self.noon + 60,
+            findingInTheTrashBy: Self.finding([song: folder]))
+
+        // Assert: found
+        #expect(listed.trashed.map(\.arrival) == [.found])
+
+        // Act: put back, then moved there
+        try journal.putBack(song, at: Self.noon + 120)
+        try journal.moveToTrash(song, to: folder, at: Self.noon + 180)
+
+        // Assert: moved
+        #expect(try Self.inTrash(journal).map(\.arrival) == [.moved])
     }
 
     /// A song changed since the scan began, as a move to the Trash put
@@ -197,7 +248,7 @@ struct SongTrashTests {
                 findingInTheTrashBy: { _ in
                     // Given up as the search finishes.
                     withUnsafeCurrentTask { $0?.cancel() }
-                    return [song: folder]
+                    return [song: SongFolderInTrash(folder: folder, movedThereAt: nil)]
                 })
         }
 
