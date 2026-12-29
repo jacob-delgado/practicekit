@@ -56,9 +56,7 @@ struct KeyDetail: View {
                         }
                         .frame(maxWidth: .infinity)
                     }
-                    .accessibilityLabel(
-                        "\(Spelling.spoken(numeral: chord.numeral)): "
-                            + Spelling.spoken(chord: chord.chord, as: chord.name))
+                    .accessibilityLabel(chord.spoken)
                 }
             }
             .accessibilityElement(children: .contain)
