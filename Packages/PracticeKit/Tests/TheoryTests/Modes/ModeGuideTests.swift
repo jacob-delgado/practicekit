@@ -80,6 +80,20 @@ struct ModeGuideTests {
         #expect(backing.map(\.explained) == ["G", "F/G, an F chord over G in the bass"])
     }
 
+    /// B♭ Phrygian's ♭II is C♭, which lesson 1 said has no fret of its
+    /// own, so the backing says where it is played, as the notes do.
+    @Test func aBackingChordOnALetterWithNoFretOfItsOwnSaysWhereItIsPlayed() throws {
+        // Act
+        let backing = ModeGuide.backing(
+            of: ModalScale(home: try #require(PitchClass(name: "B♭")), mode: .phrygian))
+
+        // Assert
+        #expect(
+            backing.map(\.explained) == [
+                "B♭m", "C♭/B♭, a C♭ chord (played as B) over B♭ in the bass",
+            ])
+    }
+
     @Test func theFourModesToDrillEachHaveAColorNote() {
         // Act
         let drilled = Mode.allCases.filter(\.isDrilled)
