@@ -17,6 +17,7 @@ final class ReplyTakeInUITests: UITestCase {
         // Assert: said, with Try Again
         let alert = app.dialogs.firstMatch
         XCTAssertTrue(alert.buttons["Try Again"].appears(within: 10), "it offers Try Again")
+        XCTAssertTrue(alert.staticTexts[Self.title].exists, "titled for what failed")
         XCTAssertTrue(
             said(
                 "Your practice history couldn't be read, so Ms. Lee's reply wasn't added. The "
@@ -44,6 +45,7 @@ final class ReplyTakeInUITests: UITestCase {
         // Assert: said, with OK alone
         let alert = app.dialogs.firstMatch
         XCTAssertTrue(alert.buttons["OK"].appears(within: 10), "it says so")
+        XCTAssertTrue(alert.staticTexts[Self.title].exists, "titled for what failed")
         XCTAssertTrue(
             said(
                 "Ms. Lee's reply couldn't be added, and trying again won't help. Your practice "
@@ -67,6 +69,7 @@ final class ReplyTakeInUITests: UITestCase {
         // Assert: said, with OK alone
         let alert = app.dialogs.firstMatch
         XCTAssertTrue(alert.buttons["OK"].appears(within: 10), "it says so")
+        XCTAssertTrue(alert.staticTexts[Self.title].exists, "titled for what failed")
         XCTAssertTrue(
             said(
                 "Your practice history isn't open, so Ms. Lee's reply wasn't added. Click Try "
@@ -86,6 +89,10 @@ final class ReplyTakeInUITests: UITestCase {
         XCTAssertTrue(closed.appears(within: 10), "the window says the save failed")
         XCTAssertTrue(app.buttons["Try Again"].exists, "with its Try Again")
     }
+
+    /// The title of every alert of a reply read but not added: the file
+    /// opened, so not "Couldn't Open".
+    private static let title = "Couldn't Add the Reply"
 
     /// The app launched with Song A, the journal set up as `journal`
     /// asks, and this week's report open for review.
