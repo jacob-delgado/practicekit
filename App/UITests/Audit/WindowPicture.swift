@@ -125,8 +125,9 @@ struct WindowPicture {
     }
 
     /// Each pixel's color in `image`, 0xRRGGBB in sRGB, row by row from
-    /// the top; nil when it can't be drawn.
-    private static func colors(of image: CGImage) -> [UInt32]? {
+    /// the top; nil when it can't be drawn. A test reads a picture by it
+    /// too, where only pixels show what changed (`ListPicture`).
+    static func colors(of image: CGImage) -> [UInt32]? {
         guard let space = CGColorSpace(name: CGColorSpace.sRGB) else { return nil }
         let (width, height) = (image.width, image.height)
         var bytes = [UInt8](repeating: 0, count: width * height * 4)
