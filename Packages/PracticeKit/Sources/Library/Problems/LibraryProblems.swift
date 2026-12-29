@@ -542,9 +542,12 @@ extension LibraryProblems {
     /// model says so as each switch of who's practicing builds for them.
     /// What failed for someone else is said with their name from now on;
     /// a read that failed for someone else goes, as what it read into has
-    /// gone with the switch; and what waited for `owner` is said again.
+    /// gone with the switch; so does a note for someone else alone; and
+    /// what waited for `owner` is said again.
     public func personSwitched(to owner: Owner?) {
         practicing = owner
+        let isSomeoneElses = { (note: Told) in note.owner.map { $0 != owner } == true }
+        if told.contains(where: isSomeoneElses) { told.removeAll(where: isSomeoneElses) }
         let isGone = { (failed: Failed) in
             failed.problem.isRead && failed.problem.owner.map { $0 != owner } == true
         }
@@ -597,12 +600,23 @@ extension LibraryProblems {
     fileprivate struct Told {
         let sentence: String
         let urls: [URL]
+        /// Whom alone it is for, nil for everyone.
+        let owner: Owner?
     }
 
     /// Says `sentence`, what was done in the library that the person
     /// should know, with `urls` to show in Finder, until dismissed.
     public func tell(_ sentence: String, showing urls: [URL]) {
-        told.append(Told(sentence: sentence, urls: urls))
+        told.append(Told(sentence: sentence, urls: urls, owner: nil))
+    }
+
+    /// Says `sentence`, a note for `owner` alone
+    /// (``PersonProblems/tell(_:)``): once however often it is told, and
+    /// until someone else is chosen.
+    func tell(_ sentence: String, for owner: Owner?) {
+        let isSaid = told.contains { $0.sentence == sentence && $0.owner == owner }
+        guard !isSaid else { return }
+        told.append(Told(sentence: sentence, urls: [], owner: owner))
     }
 
     /// What was done; nil with nothing.

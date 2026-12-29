@@ -223,7 +223,9 @@ Where a failure is said:
   couldn't list (`TakeRows.writeWaiting()`, or a take saved after it
   opened, `.notKept`), and a press of a pedal only someone else set up,
   once each time someone is chosen (`PedalsModel`), each with what to
-  do. A
+  do. A note for the person practicing alone, as that pedal's is, is
+  told as theirs (`PersonProblems.tell`): choosing someone else takes it
+  back, and it is said once however often it is told. A
   note waits behind a failure the banner shows, said once that is put
   away (`LibraryProblems.dismiss()`), so it is never lost to one.
 - **The model's own sentence**, shown where it happened, for what can

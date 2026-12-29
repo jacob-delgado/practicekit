@@ -81,6 +81,13 @@ public struct PersonProblems {
         library.saveHeld(before: problem.owned(by: owner))
     }
 
+    /// Says `sentence`, a note for them alone, while they practice: it
+    /// goes as someone else is chosen, and is said once however often it
+    /// is told.
+    public func tell(_ sentence: String) {
+        library.tell(sentence, for: owner)
+    }
+
     /// Says `problem`, whose work failed with `error` where its failure
     /// couldn't be said at once (a take saved off the main actor), for
     /// them, as ``LibraryProblems/say(_:as:failedWith:retry:)`` does. Once

@@ -413,4 +413,41 @@ struct PersonProblemsTests {
         // Assert
         #expect(problems.retriesThatWorked == 0)
     }
+
+    @Test func aNoteForThemGoesAsSomeoneElseIsChosen() {
+        // Arrange
+        problems.personSwitched(to: sam)
+        problems.owned(by: sam).tell("That pedal is Alex's, not Sam's.")
+
+        // Act
+        problems.personSwitched(to: alex)
+
+        // Assert
+        #expect(problems.message == nil)
+    }
+
+    @Test func aNoteForThemIsSaidOnceHoweverOftenItIsTold() {
+        // Arrange
+        problems.personSwitched(to: sam)
+        let theirs = problems.owned(by: sam)
+        theirs.tell("That pedal is Alex's, not Sam's.")
+
+        // Act
+        theirs.tell("That pedal is Alex's, not Sam's.")
+
+        // Assert
+        #expect(problems.message == "That pedal is Alex's, not Sam's.")
+    }
+
+    @Test func aNoteForEveryoneStaysAsSomeoneElseIsChosen() {
+        // Arrange
+        problems.personSwitched(to: sam)
+        problems.tell("Tracks an interrupted import left are in the Trash.", showing: [])
+
+        // Act
+        problems.personSwitched(to: alex)
+
+        // Assert
+        #expect(problems.message == "Tracks an interrupted import left are in the Trash.")
+    }
 }
