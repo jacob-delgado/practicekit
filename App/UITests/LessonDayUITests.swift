@@ -20,8 +20,8 @@ final class LessonDayUITests: UITestCase {
         XCTAssertTrue(cell.appears(within: 10))
         let caption = app.staticTexts.matching(
             NSPredicate(
-                format: "label BEGINSWITH %@ OR value BEGINSWITH %@", "Click a day with practice",
-                "Click a day with practice")
+                format: "label BEGINSWITH %@ OR value BEGINSWITH %@", "Click a day to open it",
+                "Click a day to open it")
         ).firstMatch
         let captionBefore = caption.frame
         cell.rightClick()
@@ -51,8 +51,13 @@ final class LessonDayUITests: UITestCase {
         // Assert: one question after practice, the song's; the lesson is
         // rated on its day, which says so
         XCTAssertTrue(marked, "the day is marked a lesson day")
+        // Down the page only: sideways the calendar moves with the scroll
+        // bar, which comes or goes as the lesson day's row below changes
+        // the page's height.
         XCTAssertEqual(
-            captionMarked, captionBefore, "marking a lesson day moves no row of the calendar")
+            captionMarked.minY, captionBefore.minY, accuracy: 0.5,
+            "marking a lesson day moves no row of the calendar")
+        XCTAssertEqual(captionMarked.height, captionBefore.height, accuracy: 0.5)
         XCTAssertTrue(asksOnce)
         XCTAssertFalse(asksAboutTheLesson)
         let rated = app.descendants(matching: .any).matching(
@@ -61,6 +66,48 @@ final class LessonDayUITests: UITestCase {
                 "Lesson felt too easy.")
         ).firstMatch
         XCTAssertTrue(rated.appears(within: 5))
+        try app.auditAccessibility()
+    }
+
+    /// A day without practice opens from the calendar, as a day with
+    /// practice does, to Mark as Lesson Day, and once marked asks how the
+    /// lesson went; the page passes the audit with it open.
+    @MainActor
+    func testADayWithoutPracticeOpensToMarkItALessonDay() throws {
+        // Arrange: the Journal, on yesterday's month
+        let app = FixtureLibrary(songs: ["Song A"]).launch()
+        XCTAssertTrue(app.outlines["Songs"].appears(within: 10))
+        app.outlines["Songs"].staticTexts["Journal"].click()
+        let yesterday = Calendar.current.date(byAdding: .day, value: -1, to: .now) ?? .now
+        if !Calendar.current.isDate(yesterday, equalTo: .now, toGranularity: .month) {
+            XCTAssertTrue(app.buttons["Previous Month"].appears(within: 10))
+            app.buttons["Previous Month"].click()
+        }
+        let cell = app.buttons.matching(
+            NSPredicate(
+                format: "label BEGINSWITH %@",
+                "\(yesterday.formatted(.dateTime.month(.wide).day())):")
+        ).element(boundBy: 0)
+        XCTAssertTrue(cell.appears(within: 10), "yesterday is on the calendar")
+
+        // Act: open it
+        cell.click()
+
+        // Assert: open, to mark
+        let mark = app.buttons["Mark as Lesson Day"]
+        XCTAssertTrue(mark.appears(within: 5), "the day opens to Mark as Lesson Day")
+
+        // Act: mark it
+        mark.click()
+
+        // Assert: marked, asking how the lesson went
+        XCTAssertTrue(
+            cell.satisfies(within: 5) { $0.label.hasSuffix("lesson day") },
+            "the day is a lesson day")
+        XCTAssertTrue(
+            app.staticTexts["How was the lesson?"].appears(within: 5),
+            "it asks how the lesson went")
+        XCTAssertTrue(app.buttons["Unmark Lesson Day"].exists, "it can be unmarked")
         try app.auditAccessibility()
     }
 
