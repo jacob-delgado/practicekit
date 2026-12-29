@@ -57,8 +57,13 @@ let package = Package(
         .target(
             name: "CSignalsmith",
             cxxSettings: [
-                .headerSearchPath("../../ThirdParty/signalsmith-stretch/include"),
-                .headerSearchPath("../../ThirdParty/signalsmith-linear/include"),
+                // Its headers are read as a system library's: vendored as
+                // released, never edited, so their warnings aren't this
+                // project's to act on. The wrapper's own still show.
+                .unsafeFlags(
+                    ["signalsmith-stretch", "signalsmith-linear"].flatMap {
+                        ["-isystem", "\(Context.packageDirectory)/ThirdParty/\($0)/include"]
+                    }),
                 .define("SIGNALSMITH_USE_ACCELERATE"),
                 // Spectral processing is ~10x slower unoptimized; the player needs
                 // real time even in Debug builds.
