@@ -47,10 +47,11 @@ public enum MixRenderer {
             mix = TimeStretcher.render(mix, speed: variant.speed, transpose: Semitones(pitch))
         }
         let level = Loudness.integrated(of: mix)
-        let asked =
-            level.flatMap { measured in
-                loudness.map { LoudnessMatch.asked(from: measured, to: $0) }
-            } ?? Decibels(0)
+        // Nil for a mix left at its own level, or one too short or quiet
+        // to measure.
+        let asked = level.flatMap { measured in
+            loudness.map { LoudnessMatch.asked(from: measured, to: $0) }
+        }
         // The parts the limiter takes on its own: the whole mix, with one
         // gain for both sides so its stereo image holds, or each side of
         // the split mix. Each takes its ceiling from the loudness asked of
@@ -60,9 +61,9 @@ public enum MixRenderer {
         let parts = measured.map { audio, own in
             LoudnessMatch.Part(
                 audio: audio,
-                ceiling: ceiling(forMixAt: own.map { Loudness($0.value + asked.value) }))
+                ceiling: ceiling(forMixAt: own.map { Loudness($0.value + (asked?.value ?? 0)) }))
         }
-        let change = LoudnessMatch.capped(asked, within: parts)
+        let change = asked.map { LoudnessMatch.capped($0, within: parts) } ?? Decibels(0)
         return AudioSamples(
             channels: parts.flatMap { limited($0, raisedBy: change) }, sampleRate: mix.sampleRate)
     }

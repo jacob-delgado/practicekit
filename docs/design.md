@@ -3644,8 +3644,8 @@ suggestion the user takes is recorded.
   the same audio whichever format was chosen. Matching −16 LUFS never
   pushes a mix's peaks more than 3 dB past the ceiling: a mix whose
   peaks stand far over its loudness, as drums only from a lightly
-  compressed record, is raised only that far, never turned down for
-  it, and left a little quieter, and the limiter takes at most 3 dB off its hits, as a
+  compressed record, is raised, or lowered, only so far, but never
+  turned down for it from under −16 LUFS, and left a little quieter, and the limiter takes at most 3 dB off its hits, as a
   mastering engineer's does on a drum bus, so they keep their snap.
   Matched in full, its hits would lose as much as they stood over,
   5–9 dB on such a record, and it would still land short. Its peaks
