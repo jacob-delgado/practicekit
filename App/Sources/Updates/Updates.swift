@@ -12,11 +12,27 @@ final class AppUpdates {
     init(enabled: Bool) {
         let key = Bundle.main.object(forInfoDictionaryKey: "SUPublicEDKey") as? String ?? ""
         updater = enabled ? AppUpdater(publicKey: key) : nil
+        isAvailable = updater != nil
         automaticChecks = updater?.checksAutomatically ?? false
     }
 
+    #if DEBUG
+        private init(previewingChecks checksAutomatically: Bool) {
+            updater = nil
+            isAvailable = true
+            automaticChecks = checksAutomatically
+        }
+
+        /// Updates as a build that can update itself offers them, for a
+        /// preview: a Debug build has none (`init(enabled:)`), and this
+        /// checks nothing.
+        static func preview(checksAutomatically: Bool = true) -> AppUpdates {
+            AppUpdates(previewingChecks: checksAutomatically)
+        }
+    #endif
+
     /// Whether this build can update itself.
-    var isAvailable: Bool { updater != nil }
+    let isAvailable: Bool
 
     /// Whether PracticeKit checks for updates by itself.
     var automaticChecks: Bool {

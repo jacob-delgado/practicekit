@@ -37,25 +37,23 @@ struct AdvancedSettingsView: View {
             } header: {
                 // Named when there is someone else, whose pitch this isn't.
                 Text(people.whoseSettings.map { "Pitch of A, for \($0)" } ?? "Pitch of A")
+            } footer: {
+                EveryoneHasTheirOwnSettings(people: people)
             }
         }
     }
 }
 
-/// Advanced for Sam, alone or with Ana too, their pitch of A as `change`
-/// leaves the standard.
+/// Advanced for Sam, alone or with `others` too, or for the one of them
+/// named `practicing`, Sam's pitch of A as `change` leaves the standard.
 @MainActor
 private func advancedPreview(
-    with others: [String] = [], _ change: @escaping (inout Person.Preferences) -> Void = { _ in }
+    with others: [String] = [], practicing: String? = nil,
+    _ change: @escaping (inout Person.Preferences) -> Void = { _ in }
 ) -> some View {
     let library = PreviewLibrary.practiced()
-    library.problems.attempt(.notSaved("the preview's people")) {
-        for name in others { _ = try library.journal.addPerson(named: name, role: .student) }
-    }
     return AdvancedSettingsView(
-        people: PeopleModel(
-            journal: library.journal, removedTakes: PreviewLibrary.removedTakes,
-            problems: library.problems, defaults: .previews),
+        people: .preview(library, adding: others, practicing: practicing),
         preferences: .preview(library, changing: change)
     )
     .settingsPane()
@@ -68,4 +66,10 @@ private func advancedPreview(
 #Preview("A = 442 Hz, Ana practicing too, dark") {
     advancedPreview(with: ["Ana"]) { $0.pitchOfAHertz = 442 }
         .preferredColorScheme(.dark)
+}
+
+#Preview("A long name, practicing beside Sam") {
+    advancedPreview(
+        with: ["Maria Fernanda Castellanos-Whitfield"],
+        practicing: "Maria Fernanda Castellanos-Whitfield")
 }
