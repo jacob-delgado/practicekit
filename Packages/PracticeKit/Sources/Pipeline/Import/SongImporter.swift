@@ -147,10 +147,6 @@ public struct SongImporter: Sendable {
         }
     }
 
-    private static let audioExtensions: Set<String> = [
-        "m4a", "mp3", "wav", "flac", "aiff", "aif", "aac", "caf",
-    ]
-
     let library: LibraryLocation
     private let songs: any ImportedSongs
     private let separator: any StemSeparating
@@ -195,25 +191,6 @@ public struct SongImporter: Sendable {
         await ImportSweep(
             library: library, songs: songs, launch: launch, trash: trashItem, now: now
         ).run()
-    }
-
-    private static let videoExtensions: Set<String> = ["mov", "mp4", "m4v"]
-
-    /// Whether `file` is a kind of audio or video file the importer reads.
-    public static func canImport(_ file: URL) -> Bool {
-        let fileExtension = file.pathExtension.lowercased()
-        return audioExtensions.contains(fileExtension) || videoExtensions.contains(fileExtension)
-    }
-
-    /// Whether `file` is a song protected from copying, as Apple Music's
-    /// are (`.m4p`), which no Mac app can read.
-    public static func isProtected(_ file: URL) -> Bool {
-        file.pathExtension.lowercased() == "m4p"
-    }
-
-    /// Whether `file` is a video, whose sound is what gets imported.
-    public static func isVideo(_ file: URL) -> Bool {
-        videoExtensions.contains(file.pathExtension.lowercased())
     }
 
     /// About how many bytes the stems of `file` will take: four stereo
@@ -451,6 +428,32 @@ public struct SongImporter: Sendable {
                 song: saved)
         }
         return saved
+    }
+}
+
+/// The kinds of file the importer reads.
+extension SongImporter {
+    private static let audioExtensions: Set<String> = [
+        "m4a", "mp3", "wav", "flac", "aiff", "aif", "aac", "caf",
+    ]
+
+    private static let videoExtensions: Set<String> = ["mov", "mp4", "m4v"]
+
+    /// Whether `file` is a kind of audio or video file the importer reads.
+    public static func canImport(_ file: URL) -> Bool {
+        let fileExtension = file.pathExtension.lowercased()
+        return audioExtensions.contains(fileExtension) || videoExtensions.contains(fileExtension)
+    }
+
+    /// Whether `file` is a song protected from copying, as Apple Music's
+    /// are (`.m4p`), which no Mac app can read.
+    public static func isProtected(_ file: URL) -> Bool {
+        file.pathExtension.lowercased() == "m4p"
+    }
+
+    /// Whether `file` is a video, whose sound is what gets imported.
+    public static func isVideo(_ file: URL) -> Bool {
+        videoExtensions.contains(file.pathExtension.lowercased())
     }
 }
 
