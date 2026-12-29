@@ -347,6 +347,10 @@ down.
   out, as the read's did; one on a wait gets room, as PipelineTests'
   did. Run its suite with `RunSomeTests`, and let `just test-cover`
   decide.
+- **The `ThreadSanitizer` plan runs through `just test-tsan`**, nightly
+  on CI: the tests whose code crosses threads, instrumented, a build of
+  their own (`.claude/rules/ci-cd.md`). Switch to it in Xcode only to
+  chase a report.
 - **The `UI` plan runs only through `just test-ui-only`**, never through
   `RunAllTests` or `RunSomeTests`: the whole suite takes over an hour and
   a half and holds the screen (*Testing*), and the recipe first checks

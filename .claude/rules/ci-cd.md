@@ -98,21 +98,32 @@ paths:
   or job id starts a new code-scanning configuration: the old one stays on
   `main` as stale until it is deleted in the repository's code scanning
   settings.
-- **Thread Sanitizer runs nightly** (`thread-sanitizer`, `just
-  test-tsan`), and on a run started by hand, which is how a branch tries
-  it: the tests whose code crosses threads, the `ThreadSanitizer` test
-  plan's (`TestPlans/`), built instrumented, a build of their own.
-  Every pull request would wait for that build; one night's delay
-  costs a race nothing it can't afford. It follows `codeql-swift` onto
-  the runner the scan frees. A report is a race in the code: the run
-  stays red for a person (`rerun-frozen-parts.sh`), and, as any red
-  nightly, holds merges until its cause is fixed. No report is
-  suppressed without its reason and the maintainer's agreement; none is
-  today. It stays if it runs clean in reasonable time: under its limit,
-  and no report it can't explain, over its first five nights (#526).
-  Which tests it runs is the plan's choice: a test whose code crosses
-  threads goes in it, and `just lint-testplan` holds what it names to
-  the packages' test targets, each whole, with the sanitizer on.
+- **Thread Sanitizer runs nightly** (`thread-sanitizer`): the tests
+  whose code crosses threads, the `ThreadSanitizer` test plan's
+  (`TestPlans/`), built instrumented, a build of their own. Every pull
+  request would wait for that build; one night's delay costs a race
+  nothing it can't afford. A run started by hand runs it too, with the
+  UI suite, where such runs are allowed (above); `just test-tsan` runs
+  it here. It follows `codeql-swift` onto the runner the scan frees.
+  - A report stops the test process, so every test still running in it
+    fails as a crash; the report itself is in the result bundle's test
+    output, which the job's last step prints (no artifact is kept), and
+    locally in `tmp/thread-sanitizer.xcresult`.
+  - A report is a race in the code: the run stays red for a person
+    (`rerun-frozen-parts.sh`), and, as any red nightly, holds merges
+    until its cause is fixed. Never rerun it to green: the sanitizer
+    sees a race only on the runs whose timing shows it, so a rerun that
+    passes says nothing. Where a nightly run's frozen UI parts are
+    rerun by hand beside a failed Thread Sanitizer job, rerun those
+    jobs alone (`gh run rerun <run> --job <id>`), not `--failed`.
+  - No report is suppressed without its reason and the maintainer's
+    agreement; none is today. It stays if it runs clean in reasonable
+    time: under 30 minutes, and no report it can't explain, over its
+    first five nights (#526); its 40-minute limit only stops a hang.
+  - Which tests it runs is the plan's choice: a test whose code crosses
+    threads goes in it (`Packages/PracticeKit/CLAUDE.md`, *Tests*), and
+    `just lint-testplan` holds what it names to the packages' test
+    targets, each whole, with the sanitizer on.
 - **macOS jobs run on the `xcode-27` runner** (macOS 27; `macos-latest` is
   still macOS 26 with Xcode 26) and use `.github/actions/setup-macos`, which
   selects the Xcode `.xcode-version` pins and then installs mise tools; pass

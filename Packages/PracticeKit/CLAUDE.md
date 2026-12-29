@@ -85,6 +85,15 @@ established Swift practice, change the rule. Departures worth naming:
   for*). A test double that copies the app's glue, as
   `ClickOwnersTwoWindowsTests`' `Owners` does, pins only this side of
   it.
+- **A test whose code crosses threads** runs each side on a thread of
+  its own, as the app does (`ThreadCrossingTests`, `RenderThreadTests`),
+  and its target goes in `TestPlans/ThreadSanitizer.xctestplan`, which
+  nightly CI runs under Thread Sanitizer. The sanitizer sees only code
+  built with it, so the test reads what crossed by subscript in its own
+  code, never through a standard library copy or iterator
+  (`append(contentsOf:)`, `for sample in buffer`); its own flags and
+  counts are relaxed atomics, which order nothing, so what the code
+  under test hands over is ordered by that code alone.
 - Audio fixtures are synthesized in the test (sine chords at a known pitch,
   clicks at a known tempo), never read from copyrighted recordings.
 - File-system tests work in a fresh `FileManager.default.temporaryDirectory`
