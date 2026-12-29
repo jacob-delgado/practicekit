@@ -245,14 +245,16 @@ private func settingsPreview() -> some View {
     .environment(MacInput.aTwoInputInterface)
 }
 
-#Preview("General, two people, in a build that updates itself") {
-    let library = PreviewLibrary.practiced()
-    return GeneralSettingsView(
-        updates: .preview(),
-        people: .preview(library, adding: ["Ana"]),
-        preferences: .preview(library)
-    )
-    .formStyle(.grouped)
-    .frame(width: 560, height: 900)
-    .environment(MacInput.theMacsMicrophone)
-}
+#if DEBUG
+    #Preview("General, two people, in a build that updates itself") {
+        let library = PreviewLibrary.practiced()
+        return GeneralSettingsView(
+            updates: .preview(),
+            people: .preview(library, adding: ["Ana"]),
+            preferences: .preview(library)
+        )
+        .formStyle(.grouped)
+        .frame(width: 560, height: 900)
+        .environment(MacInput.theMacsMicrophone)
+    }
+#endif
