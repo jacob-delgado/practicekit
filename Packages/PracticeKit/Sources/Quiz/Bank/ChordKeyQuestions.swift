@@ -71,7 +71,8 @@ extension QuizBank {
                 others: [triple([0, 3, 4], minorAt: 2), triple([0, 4, 1]), triple([0, 2, 4])],
                 explanation:
                     "Build a triad on the 1st, 4th and 5th notes of \(key.name) (\(key.spelledScale.joined(separator: " "))): all three are major, \(answer).",
-                cardID: "primaryChords-\(key.name)-0")
+                // The IV's card: no card asks the I, the key's own chord.
+                cardID: "primaryChords-\(key.name)-3")
         }
     }
 

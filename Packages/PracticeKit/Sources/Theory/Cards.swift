@@ -7,7 +7,7 @@ public struct Card: Hashable, Sendable, Identifiable {
         case fretboard = "Notes on the fretboard"
         case keySignatures = "Key signatures"
         case relativeMinors = "Relative minors"
-        case primaryChords = "I, IV and V in each key"
+        case primaryChords = "IV and V in each key"
         case minorChords = "ii, iii and vi in each key"
         case majorChordNotes = "Notes in major chords"
         case minorChordNotes = "Notes in minor chords"
@@ -187,10 +187,12 @@ public enum Cards {
         }
     }
 
+    /// IV and V, ii, iii and vi in each key; never I, the key's own chord,
+    /// whose card answered itself ("the I chord in D major?", "D").
     private static var chordsInKeys: [Card] {
         Key.circle.flatMap { key in
             [
-                (0, Card.Deck.primaryChords), (3, .primaryChords), (4, .primaryChords),
+                (3, Card.Deck.primaryChords), (4, .primaryChords),
                 (1, .minorChords), (2, .minorChords), (5, .minorChords),
             ].map { degree, deck in
                 let chord = key.chords[degree]
