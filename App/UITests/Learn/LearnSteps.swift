@@ -33,19 +33,39 @@ extension XCUIApplication {
 
 extension XCUIApplication {
     /// Whether `element`'s help tag comes up within `timeout`, the pointer
-    /// resting on it. On macOS 27.3 a help tag has no label or value, so a
-    /// test can't read its words (they're the view's `.help`, seen in its
-    /// preview); it tells the element's tag from one another left showing
-    /// by where it comes up: its left edge at the pointer, which `hover()`
-    /// rests on the element's middle, and its top just under it.
+    /// resting on it, saying `words` where XCUI reads them. On macOS 27.3
+    /// a help tag has no label or value, so its words are unit tested
+    /// where the package builds them (`ModeGuide.rungHelp`, `CardKey`),
+    /// and a tag is told from another left showing by where it comes up:
+    /// across the pointer, which `hover()` rests on the element's middle,
+    /// just under it, or just over it where the screen's bottom edge has
+    /// no room, as on CI's 1024-point display, where AppKit also moves a
+    /// tag left from a right edge.
     @MainActor
-    func showsHelpTag(of element: XCUIElement, within timeout: TimeInterval) -> Bool {
+    func showsHelpTag(
+        of element: XCUIElement, saying words: String, within timeout: TimeInterval
+    ) -> Bool {
         let pointer = CGPoint(x: element.frame.midX, y: element.frame.midY)
         return eventually(within: timeout, for: "\(element)'s help tag") {
             helpTags.allElementsBoundByIndex.contains { tag in
-                abs(tag.frame.minX - pointer.x) < 4
-                    && (0...40).contains(tag.frame.minY - pointer.y)
+                let frame = tag.frame
+                let across = (frame.minX - 4...frame.maxX + 4).contains(pointer.x)
+                let near =
+                    (0...40).contains(frame.minY - pointer.y)
+                    || (0...40).contains(pointer.y - frame.maxY)
+                return across && near && tag.says(words)
             }
         }
+    }
+}
+
+extension XCUIElement {
+    /// Whether the element's label or value is `words`, or it has neither,
+    /// as a help tag on macOS 27.3 doesn't.
+    @MainActor
+    fileprivate func says(_ words: String) -> Bool {
+        let value = value as? String ?? ""
+        guard !label.isEmpty || !value.isEmpty else { return true }
+        return label == words || value == words
     }
 }

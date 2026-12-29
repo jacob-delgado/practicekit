@@ -39,7 +39,7 @@ final class FlashCardUITests: UITestCase {
 
         // Assert: its help tag names its key, as the card does beside it
         XCTAssertTrue(
-            app.showsHelpTag(of: showAnswer, within: 5),
+            app.showsHelpTag(of: showAnswer, saying: "Show Answer (Return)", within: 5),
             "Show Answer's help tag, Show Answer (Return)")
 
         // Act: Return shows the answer
@@ -73,7 +73,8 @@ final class FlashCardUITests: UITestCase {
 
         // Assert: its help tag names its key
         XCTAssertTrue(
-            app.showsHelpTag(of: notYet, within: 5), "Not Yet's help tag, Not Yet (Delete)")
+            app.showsHelpTag(of: notYet, saying: "Not Yet (Delete)", within: 5),
+            "Not Yet's help tag, Not Yet (Delete)")
 
         // Act: Return means I knew it
         app.typeKey(.return, modifierFlags: [])

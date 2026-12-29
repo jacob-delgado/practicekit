@@ -50,7 +50,9 @@ final class ModesUITests: UITestCase {
         chord.hover()
 
         // Assert: its help says it plays
-        XCTAssertTrue(app.showsHelpTag(of: chord, within: 5), "the F chord's help tag, Hear F")
+        XCTAssertTrue(
+            app.showsHelpTag(of: chord, saying: "Hear F", within: 5),
+            "the F chord's help tag, Hear F")
 
         // Act: A Fifth Up's deck
         app.chooseDeck("D Mixolydian")
@@ -79,7 +81,12 @@ final class ModesUITests: UITestCase {
 
         // Assert: its help names the keys
         XCTAssertTrue(
-            app.showsHelpTag(of: dorian, within: 5), "the rung's help tag, naming ←, → and Space")
+            app.showsHelpTag(
+                of: dorian,
+                saying:
+                    "Show G Dorian; ← and → step brighter or darker, and Space starts the backing chords or stops what’s playing",
+                within: 5),
+            "the rung's help tag, naming ←, → and Space")
 
         // Act: one step darker, back, then ↓ and ⌘→, which are the page's
         // and the app's
