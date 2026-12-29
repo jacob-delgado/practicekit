@@ -84,8 +84,8 @@ struct MixTags {
 
     /// The cover of `song` for its mixes' tags. One that can't go in is
     /// left out, to be said: a file that couldn't be read from its disk
-    /// apart from one that isn't a picture, as Separate Again brings a
-    /// cover only for the second.
+    /// apart from one that isn't a picture, as choosing artwork (Song ›
+    /// Choose Artwork…) helps only the second.
     private static func cover(of song: Song) -> Cover {
         guard let url = song.coverArt?.url else { return .none }
         let data: Data

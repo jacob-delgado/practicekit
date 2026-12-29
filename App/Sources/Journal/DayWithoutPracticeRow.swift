@@ -5,11 +5,11 @@ import SwiftUI
 /// A day without practice in the journal's list: a lesson day, a day of
 /// a Daily Quiz, or a day opened from the calendar to mark it a lesson
 /// day (docs/design.md, *Journal*). Open, it offers what a day with
-/// practice offers at its foot: how the lesson went, and Mark as Lesson
-/// Day or Unmark Lesson Day.
+/// practice offers at its foot: how the lesson went and its notes, and
+/// Mark as Lesson Day or Unmark Lesson Day.
 struct DayWithoutPracticeRow: View {
     let date: Date
-    /// Whether the day is a lesson day, and how the lesson went.
+    /// Whether the day is a lesson day, how the lesson went, and its note.
     let lesson: LessonMark
     /// The day's Daily Quiz, if taken.
     let quiz: QuizScoring.Day?
