@@ -82,7 +82,8 @@ struct ModeLessonsTests {
             lydian.text.contains(
                 "rubs a half step above B, the G chord’s 3rd; raised to C♯, it rings over the G chord instead"
             ))
-        #expect(lydian.text.contains("Fleetwood Mac’s “Dreams”"))
+        // and "Dreams" as a song often heard so, as it reads as A minor too
+        #expect(lydian.text.contains("Fleetwood Mac’s “Dreams” is often heard as Lydian"))
         #expect(
             lydian.text.hasSuffix(
                 "Turn on Backing chords (Space): G – A/G, an A chord over G in the bass. Play G Lydian over them and lean on C♯ over the G chord."

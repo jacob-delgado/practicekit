@@ -99,7 +99,7 @@ extension TheoryLesson {
         return TheoryLesson(
             id: "modes.lydian", chapter: .modes, title: "Lydian: major with a raised 4th",
             text:
-                "\(bridge) Major’s 4th, \(change?.instead ?? ""), rubs a half step above \(lydian.notes[2]), the \(home) chord’s 3rd; raised to \(change?.note ?? ""), it rings over the \(home) chord instead, bright and floating: the brightest of the seven modes, heard in Fleetwood Mac’s “Dreams” and dreamy film themes. \(along)",
+                "\(bridge) Major’s 4th, \(change?.instead ?? ""), rubs a half step above \(lydian.notes[2]), the \(home) chord’s 3rd; raised to \(change?.note ?? ""), it rings over the \(home) chord instead, bright and floating: the brightest of the seven modes, heard in dreamy film themes; Fleetwood Mac’s “Dreams” is often heard as Lydian. \(along)",
             hear: Hear(
                 label: "Hear \(home) Major, Then \(lydian.name)", sound: .comparison(lydian)))
     }
