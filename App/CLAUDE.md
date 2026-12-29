@@ -48,12 +48,14 @@ anything that can be tested without a window belongs in
   that shows it.** The play position moves about thirty times a second
   while a song plays, a beat light's beat a few times, and the mix as
   a fader is dragged: a body that reads one, or a value computed from
-  one, is built again as often, and the views it builds with it. Read
-  it in a small view of its own: the bar's `PlayedStrip`, the guides'
-  `ChordsNow`, `TabBarNow` and `NotesNow`, the waveform's playhead,
-  which alone sits in a `TimelineView` while the shapes under it are
-  drawn once. A view split out keeps the accessibility modifiers for
-  what it shows; a grouping or a hiding stays where it was.
+  one, is built again as often, and so is each child whose inputs
+  changed, or that takes a closure (below). Read it in a small view of
+  its own: the bar's `PlayedStrip`, the guides' `ChordsNow`,
+  `TabBarNow` and `NotesNow`, the waveform's playhead, which reads the
+  position alone while the shapes under it are drawn once; zoomed in,
+  the song scrolls, and all of it is drawn each frame in a
+  `TimelineView`. A view split out keeps the accessibility modifiers
+  for what it shows; a grouping or a hiding stays where it was.
   - A value shown at a coarser grain, the clock's seconds, the section
     playing or the lyrics' line, is stored and set only as it changes
     (`SongPlace`). A whole new value assigned to an `@Observable`
@@ -71,13 +73,23 @@ anything that can be tested without a window belongs in
     it shows.
   - An `onChange` that follows one goes in a modifier of its own
     (`FollowsSectionRigs`).
+  - A `TimelineView` costs the window's whole display cycle, at nearly
+    any rate, however little it holds: 2 ms of main thread a frame in
+    the player's window, and it keeps the cycle running between its
+    ticks. Move what moves with a value the app already sets at the
+    rate it needs (the playhead reads the position, set about thirty
+    times a second), and keep a `TimelineView(.animation)` for what
+    must follow the display, as the zoomed waveform scrolling. Draw a
+    moving mark as a shape moved by `.offset`, never a `Canvas` drawn
+    again, and measure WindowServer's CPU with the app's.
 
   A unit test can hold a stored value to telling only as it changes
   (`SongPlaceTests`); none sees a view's dependencies, so
-  `PlaybackRedrawUITests` counts the window's bodies built and the
-  player's while a song plays (`UITestBodyRuns`). With a song playing
-  the window took a whole core, and a fader dragged most of one, until
-  they were kept so (#575).
+  `PlaybackRedrawUITests` counts the bodies of the window, the player
+  and the bar, and the waveform's peaks drawn, while a song plays
+  (`UITestBodyRuns`): a read anywhere else isn't counted. With a song
+  playing the window took a whole core, and a fader dragged most of
+  one, until they were kept so (#575).
 - **Main actor by default.** Views and view models are `@MainActor`; long
   work runs in the package's async APIs, never blocking the main thread.
 - **A screen's read is one value.** A model that shows many figures reads
