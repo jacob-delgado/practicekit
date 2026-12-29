@@ -3508,18 +3508,27 @@ suggestion the user takes is recorded.
   whose *Try Again* opens it afresh, and that first look at the
   library lists the song; so *Clear Finished* takes it;
   a song separated again whose artwork couldn't be written, "The new
-  tracks are in, but its artwork wasn't saved. Save Artwork Again saves
-  it from this file in a moment.", its row's *Save Artwork Again*
-  saving only the artwork from the row's file, into the song, never
-  separating it again; the row says "Saving its artwork…" meanwhile,
-  its buttons dimmed. Saved, the row is *Imported* and VoiceOver says
-  "Harbor Road: its artwork is saved."; not saved, the row says why and
-  what to do: the file gone ("…connect it, then choose Save Artwork
-  Again."), the song gone from the library (moved to the Trash, out of
-  the library or deleted: put back, the button saves it, and the song's
-  folder is never made again), a full disk, or a folder that can't be
-  written in; a file with no artwork now has none to save, and *Clear
-  Finished* takes it.
+  tracks are in, but its artwork wasn't saved.", then why and what to
+  do ("It couldn't be written in your library. Check that your
+  library's folder opens in Finder… Then choose Save Artwork Again."),
+  its row's *Save Artwork Again* saving only the artwork from the
+  row's file, into the song, never separating it again; the row says
+  "Saving its artwork…" beside a spinner meanwhile, its buttons dimmed,
+  and *Remove from List* waits, as Quit does. Saved, the row is
+  *Imported*, the song's cover drawn anew wherever it shows, and
+  VoiceOver says "Harbor Road: its artwork is saved."; not saved, the
+  row leads with the result, "Its artwork still wasn't saved.", then
+  why and what to do, each naming the button that helps: the file gone
+  ("…connect it, then choose Save Artwork Again.") or unreadable just
+  now (try once more); the library out of reach (connect its drive);
+  the song moved to the Trash ("Put it back (in the Trash, choose
+  File › Put Back), then choose Save Artwork Again."), never its folder
+  made again; the song moved out of the library or deleted, which
+  turns the row into *Import Again*, to import the file as a new song;
+  a full disk; or a folder that can't be written in. A file with no
+  artwork now has none to save: the song plays as it is, *Clear
+  Finished* takes it, and the row points to *Look up missing cover
+  art* in Settings › General.
 - **A song's title** is its file's title tag, else the file's name, and
   *Rename…* in its row's menu changes it; its folder in the library's
   `Songs/` is named for its ID, so a rename moves nothing and its practice
