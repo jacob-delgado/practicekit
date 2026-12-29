@@ -28,6 +28,58 @@ struct TheoryLessonTests {
         #expect(find.hear == nil)
     }
 
+    /// The same four chords make G major's row and E minor's, so lesson 9
+    /// finds the key by the chord a song keeps coming back to, and calls
+    /// a minor song's major V minor's own, not borrowed.
+    @Test func theLastKeysLessonFindsTheKeyByTheChordASongComesBackTo() throws {
+        // Act
+        let find = try #require(TheoryLesson.keys.first { $0.id == "keys.find-a-songs-key" })
+
+        // Assert
+        #expect(
+            find.text.contains(
+                "A song that plays G, C, D and Em and keeps coming back to G is in G major: its row holds all four, I, IV, V and vi. One that keeps coming back to Em is in E minor, the same row from E."
+            ))
+        #expect(
+            find.text.contains(
+                "One chord outside the row, as E or E7 in a song in A minor (the major V, its G♯ pulling up to A), doesn’t change the key."
+            ))
+        #expect(!find.text.contains("borrowed"))
+    }
+
+    /// Lesson 7 sends the student to the Keys row's own Sevenths, says
+    /// what a 7 alone means, and names the four-chord loop its button
+    /// plays.
+    @Test func theChordsLessonNamesTheRowsSeventhsAndTheLoop() throws {
+        // Act
+        let chords = try #require(TheoryLesson.keys.first { $0.id == "keys.chords" })
+
+        // Assert
+        #expect(
+            chords.text.contains(
+                "stack one more, the 7, and it’s a seventh chord: Sevenths over the chord row shows them, Gmaj7 on I and D7 on V. A chord written 7 alone, D7 or A7, has the ♭7th, a fret below the scale’s 7th; maj7 has the scale’s own."
+            ))
+        #expect(
+            chords.text.contains(
+                "Hear the Four-Chord Loop plays I, V, vi and IV, G, D, Em and C in G major: the loop of four chords so many songs ride."
+            ))
+        #expect(!chords.text.contains("Modes view"))
+    }
+
+    /// Lesson 2 says why G major's 7th is F♯, not G♭, where it first
+    /// needs a sharp; lesson 6 names natural minor without the Hear
+    /// buttons of lessons still to come.
+    @Test func theEarlyLessonsSayOnlyWhatTheStudentHasMet() throws {
+        // Act
+        let steps = try #require(TheoryLesson.keys.first { $0.id == "keys.major-scale" })
+        let minor = try #require(TheoryLesson.keys.first { $0.id == "keys.relative-minor" })
+
+        // Assert
+        #expect(steps.text.contains("F♯ not G♭ because a key writes each letter once"))
+        #expect(minor.text.contains("natural minor, the plain minor scale."))
+        #expect(!minor.text.contains("Hear buttons"))
+    }
+
     /// The sharps' lesson leans on "the new key's 7th note", so the steps
     /// that number a scale's notes come first, with the scale to play.
     @Test func theMajorScalesStepsComeBeforeTheSharpsLeanOnItsSeventh() throws {

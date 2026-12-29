@@ -11,7 +11,7 @@ extension TheoryLesson {
         TheoryLesson(
             id: "keys.major-scale", chapter: .keys, title: "The major scale’s steps",
             text:
-                "A major scale climbs from home to home in seven steps: whole, whole, half, whole, whole, whole, half (W-W-H-W-W-W-H), or 2, 2, 1, 2, 2, 2 and 1 frets on one string. Number its notes from home, 1 to 7, and the 8th is home again: the half steps fall from 3 to 4 and from 7 to 8. C major is the natural notes: lesson 1’s E to F and B to C are its 3 to 4 and 7 to 8. From G, the same steps need F♯ for the half step from 7 to 8: G is 1, A 2, B 3, C 4, D 5, E 6, F♯ 7, which is why G major has a sharp. Play it up the low E string from the open string, as drawn, saying each number: that is E major.",
+                "A major scale climbs from home to home in seven steps: whole, whole, half, whole, whole, whole, half (W-W-H-W-W-W-H), or 2, 2, 1, 2, 2, 2 and 1 frets on one string. Number its notes from home, 1 to 7, and the 8th is home again: the half steps fall from 3 to 4 and from 7 to 8. C major is the natural notes: lesson 1’s E to F and B to C are its 3 to 4 and 7 to 8. From G, the same steps need F♯ for the half step from 7 to 8: G is 1, A 2, B 3, C 4, D 5, E 6, F♯ 7, F♯ not G♭ because a key writes each letter once, which is why G major has a sharp. Play it up the low E string from the open string, as drawn, saying each number: that is E major.",
             hear: Hear(
                 label: "Hear E Major Up the Low E String",
                 sound: .melody([40, 42, 44, 45, 47, 49, 51, 52])),
@@ -37,7 +37,7 @@ extension TheoryLesson {
             id: "keys.relative-minor", chapter: .keys,
             title: "Every major key has a relative minor",
             text:
-                "Each major key shares its notes with a minor key, its relative minor, on the circle’s inner ring: the same seven notes with home on the 6th, 3 frets below the major’s home. E minor is G major’s notes from E to E: natural minor, the plain minor scale the Hear buttons name. The A minor pentatonic you know uses C major’s notes. On the circle each minor key sits inside its relative major, and choosing either shows those notes.",
+                "Each major key shares its notes with a minor key, its relative minor, on the circle’s inner ring: the same seven notes with home on the 6th, 3 frets below the major’s home. E minor is G major’s notes from E to E: natural minor, the plain minor scale. The A minor pentatonic you know uses C major’s notes. On the circle each minor key sits inside its relative major, and choosing either shows those notes.",
             // G major's notes over G, then the same notes from E over E.
             hear: Hear(
                 label: "Hear G Major’s Notes over G, Then over E",
@@ -47,7 +47,7 @@ extension TheoryLesson {
         TheoryLesson(
             id: "keys.chords", chapter: .keys, title: "Chords that live in a key",
             text:
-                "The chord row shows the seven chords of the key you choose. Each stacks every other note of the scale, 1, 3 and 5 from its root, and is numbered by the scale note it’s built on: upper case is major (I, IV, V), lower case minor (ii, iii, vi), and ° diminished (vii°). Three notes stacked so are a triad; stack one more, the 7, and it’s a seventh chord, as the Modes view’s Sevenths shows. From a chord’s 1 to its 3 is 4 frets in a major chord and 3 in a minor one: G to B in G, E to G in Em. Em, G major’s vi chord, is its relative minor’s home chord. A minor key’s chords are numbered against the major on its home: Em is i, and E minor’s G, C and D are ♭III, ♭VI and ♭VII, a fret below E major’s G♯, C♯ and D♯. In G major, Hear G, C, D, G plays I, IV, V and I: home, away and home again. Play I, IV, V, I with open chords in G (G – C – D – G), then D (D – G – A – D), then A (A – D – E – A).",
+                "The chord row shows the seven chords of the key you choose. Each stacks every other note of the scale, 1, 3 and 5 from its root, and is numbered by the scale note it’s built on: upper case is major (I, IV, V), lower case minor (ii, iii, vi), and ° diminished (vii°). Three notes stacked so are a triad; stack one more, the 7, and it’s a seventh chord: Sevenths over the chord row shows them, Gmaj7 on I and D7 on V. A chord written 7 alone, D7 or A7, has the ♭7th, a fret below the scale’s 7th; maj7 has the scale’s own. From a chord’s 1 to its 3 is 4 frets in a major chord and 3 in a minor one: G to B in G, E to G in Em. Em, G major’s vi chord, is its relative minor’s home chord. A minor key’s chords are numbered against the major on its home: Em is i, and E minor’s G, C and D are ♭III, ♭VI and ♭VII, a fret below E major’s G♯, C♯ and D♯. In G major, Hear G, C, D, G plays I, IV, V and I: home, away and home again. Hear the Four-Chord Loop plays I, V, vi and IV, G, D, Em and C in G major: the loop of four chords so many songs ride. Play I, IV, V, I with open chords in G (G – C – D – G), then D (D – G – A – D), then A (A – D – E – A).",
             hear: nil),
         TheoryLesson(
             id: "keys.find-any-key", chapter: .keys, title: "Find any key on the neck",
@@ -57,7 +57,7 @@ extension TheoryLesson {
         TheoryLesson(
             id: "keys.find-a-songs-key", chapter: .keys, title: "Find a song’s key",
             text:
-                "A song’s key is where it rests. Play along and listen for the chord it rests on, the one it ends on and keeps coming back to: that is its home chord, I in a major key, i in a minor one. Then choose that key on the circle: most or all of the song’s chords are in its chord row. A song that plays G, C, D and Em rests on G, and G major’s row holds all four, I, IV, V and vi. One chord outside the row, as E major in a song in A minor, is borrowed: the key still holds the rest. Try it on one of your own songs, then choose the key you found: under its chords, “Your songs that use” its notes lists the songs the app hears in it.",
+                "A song’s key is where it rests. Play along and listen for the chord it rests on, the one it ends on and keeps coming back to: that is its home chord, I in a major key, i in a minor one. Then choose that key on the circle: most or all of the song’s chords are in its chord row. A song that plays G, C, D and Em and keeps coming back to G is in G major: its row holds all four, I, IV, V and vi. One that keeps coming back to Em is in E minor, the same row from E. One chord outside the row, as E or E7 in a song in A minor (the major V, its G♯ pulling up to A), doesn’t change the key. Try it on one of your own songs, then choose the key you found: under its chords, “Your songs that use” its notes lists the songs the app hears in it.",
             hear: nil),
     ]
 }
