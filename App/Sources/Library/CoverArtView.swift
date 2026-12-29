@@ -6,7 +6,7 @@ import SwiftUI
 /// Decorative: the song's name always sits beside it. The artwork is
 /// decoded at the size drawn, never whole.
 struct CoverArtView: View {
-    let url: URL?
+    let cover: CoverArtFile?
     let fallbackSymbol: String
     let size: CGFloat
     @Environment(\.displayScale) private var displayScale
@@ -23,7 +23,7 @@ struct CoverArtView: View {
         .frame(width: size, height: size)
         .clipShape(.rect(cornerRadius: size * 0.15))
         .accessibilityHidden(true)
-        .task(id: Drawn(url: url, pixels: pixels)) { image = await thumbnail() }
+        .task(id: Drawn(cover: cover, pixels: pixels)) { image = await thumbnail() }
     }
 
     /// The symbol on a gray square, the artwork's shape and size.
@@ -45,16 +45,17 @@ struct CoverArtView: View {
         return Int(min(drawn, 4096))
     }
 
-    /// What is drawn, which a new cover or screen reads again.
+    /// What is drawn, which a new cover, one saved over the old among
+    /// them, or a new screen reads again.
     private struct Drawn: Equatable {
-        let url: URL?
+        let cover: CoverArtFile?
         let pixels: Int
     }
 
     private func thumbnail() async -> CGImage? {
-        guard let url else { return nil }
+        guard let cover else { return nil }
         do {
-            return try await CoverArt.thumbnail(of: url, fitting: pixels)
+            return try await CoverArt.thumbnail(of: cover.url, fitting: pixels)
         } catch {
             // A cover that can't be read shows the symbol, as a song with
             // none does; finding cover art looks for it again.
@@ -66,7 +67,7 @@ struct CoverArtView: View {
 /// A made-up album cover, drawn and saved in the temporary folder for
 /// previews; nil when it can't be saved.
 @MainActor
-private func sampleArtwork() -> URL? {
+private func sampleArtwork() -> CoverArtFile? {
     let cover = LinearGradient(
         colors: [.orange, .purple], startPoint: .topLeading, endPoint: .bottomTrailing
     )
@@ -81,31 +82,31 @@ private func sampleArtwork() -> URL? {
         // Without its file the preview shows the symbol, which says so.
         return nil
     }
-    return url
+    return CoverArtFile(at: url)
 }
 
 #Preview("No artwork, at the player's size") {
-    CoverArtView(url: nil, fallbackSymbol: "music.note", size: 56)
+    CoverArtView(cover: nil, fallbackSymbol: "music.note", size: 56)
         .padding()
 }
 
 #Preview("No artwork, a sidebar row's size") {
-    CoverArtView(url: nil, fallbackSymbol: "music.note", size: 18)
+    CoverArtView(cover: nil, fallbackSymbol: "music.note", size: 18)
         .padding()
 }
 
 #Preview("With artwork, at the player's size") {
-    CoverArtView(url: sampleArtwork(), fallbackSymbol: "music.note", size: 56)
+    CoverArtView(cover: sampleArtwork(), fallbackSymbol: "music.note", size: 56)
         .padding()
 }
 
 #Preview("With artwork, a sidebar row's size") {
-    CoverArtView(url: sampleArtwork(), fallbackSymbol: "music.note", size: 18)
+    CoverArtView(cover: sampleArtwork(), fallbackSymbol: "music.note", size: 18)
         .padding()
 }
 
 #Preview("No artwork, at the player's size, dark") {
-    CoverArtView(url: nil, fallbackSymbol: "music.note", size: 56)
+    CoverArtView(cover: nil, fallbackSymbol: "music.note", size: 56)
         .padding()
         .preferredColorScheme(.dark)
 }

@@ -32,7 +32,7 @@ struct SongRow: View {
             // The crossed-out note at the sidebar's own symbol size, not
             // shrunk into a cover's square.
             if song.isPlayable {
-                CoverArtView(url: song.coverArt, fallbackSymbol: "music.note", size: 18)
+                CoverArtView(cover: song.coverArt, fallbackSymbol: "music.note", size: 18)
             } else {
                 Image(systemName: "music.note.slash").frame(width: 18)
             }

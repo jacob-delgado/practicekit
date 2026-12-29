@@ -15,7 +15,7 @@ public struct Song: Equatable, Sendable, Identifiable {
     /// recording.
     public let facts: SongFacts
     /// The album or song artwork saved beside the song, if it had any.
-    public let coverArt: URL?
+    public let coverArt: CoverArtFile?
 
     /// What a song is called whose title isn't known.
     public static let untitled = "A song without a name"
@@ -42,7 +42,8 @@ public struct Song: Equatable, Sendable, Identifiable {
     /// checked. The scanner's songs keep their stems in `folder`; these
     /// `stems` may be anywhere, or files that don't exist.
     public init(
-        id: SongID, folder: URL, stems: StemFiles?, facts: SongFacts, coverArt: URL? = nil
+        id: SongID, folder: URL, stems: StemFiles?, facts: SongFacts,
+        coverArt: CoverArtFile? = nil
     ) {
         self.id = id
         self.folder = folder
@@ -85,12 +86,12 @@ public struct SongFolderFound: Equatable, Sendable {
     /// PracticeKit made does, though not for that reason.
     public let unreadableGains: Set<UUID>
     /// The song's artwork, if it has any.
-    public let coverArt: URL?
+    public let coverArt: CoverArtFile?
 
     /// A folder as given: nothing is read or checked.
     public init(
         id: SongID, folder: URL, completeStems: [UUID: StemFiles] = [:],
-        unreadableGains: Set<UUID> = [], coverArt: URL? = nil
+        unreadableGains: Set<UUID> = [], coverArt: CoverArtFile? = nil
     ) {
         self.id = id
         self.folder = folder
@@ -165,7 +166,7 @@ public enum LibraryScanner {
                 sets.map { ($0, $1.stems) }, uniquingKeysWith: { first, _ in first }),
             unreadableGains: Set(sets.filter(\.1.gainUnreadable).map(\.0)),
             coverArt: CoverArt.names.first(where: names.contains).map {
-                folder.appending(path: $0)
+                CoverArtFile(at: folder.appending(path: $0))
             })
     }
 
@@ -207,5 +208,34 @@ public enum CoverArt {
     /// signature, JPEG otherwise (the format nearly all embedded art uses).
     public static func fileName(for data: Data) -> String {
         data.starts(with: [0x89, 0x50, 0x4E, 0x47]) ? "cover.png" : "cover.jpg"
+    }
+}
+
+/// A song's artwork, as a scan found it: its file, and when that was
+/// written, which tells a cover saved again over the old from it.
+public struct CoverArtFile: Hashable, Sendable {
+    /// The artwork's file, `cover.jpg` or `cover.png` in its song's folder.
+    public let url: URL
+    /// When the file was last written; nil when that can't be read.
+    public let written: Date?
+
+    /// The artwork at `url`, as given: nothing is read.
+    public init(url: URL, written: Date?) {
+        self.url = url
+        self.written = written
+    }
+
+    /// The artwork at `url`, when it was written read from its disk.
+    public init(at url: URL) {
+        let written: Date?
+        do {
+            written = try url.resourceValues(forKeys: [.contentModificationDateKey])
+                .contentModificationDate
+        } catch {
+            // Shown all the same: only a cover saved over it, unseen until
+            // the next launch, is lost.
+            written = nil
+        }
+        self.init(url: url, written: written)
     }
 }

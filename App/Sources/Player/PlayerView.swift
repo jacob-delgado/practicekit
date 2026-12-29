@@ -235,7 +235,7 @@ struct PlayerView: View {
     private var ready: some View {
         VStack(alignment: .leading, spacing: 20) {
             HStack(spacing: 16) {
-                CoverArtView(url: model.song.coverArt, fallbackSymbol: "music.note", size: 56)
+                CoverArtView(cover: model.song.coverArt, fallbackSymbol: "music.note", size: 56)
                 VStack(alignment: .leading, spacing: 6) {
                     Text(model.song.name).paneTitleStyle()
                     if let songStatus {

@@ -124,7 +124,7 @@ struct ExportCoverLeftOutTests {
         defer { workspace.remove() }
         let song = try await Fixture.song(
             withCover: try Fixture.picture(as: .jpeg), in: workspace)
-        let cover = try #require(song.coverArt)
+        let cover = try #require(song.coverArt?.url)
         try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: cover.path)
 
         // Act

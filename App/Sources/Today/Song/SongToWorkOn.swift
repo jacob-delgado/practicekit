@@ -35,7 +35,8 @@ struct SongToWorkOn: View {
         HStack(spacing: 12) {
             Button(action: choose) {
                 HStack(spacing: 16) {
-                    CoverArtView(url: chosenSong?.coverArt, fallbackSymbol: "music.note", size: 64)
+                    CoverArtView(
+                        cover: chosenSong?.coverArt, fallbackSymbol: "music.note", size: 64)
                     VStack(alignment: .leading, spacing: 4) {
                         Text("Song to work on today").font(.headline)
                         Text(chosenSong?.name ?? "Choose a song (optional)")
@@ -73,7 +74,7 @@ struct SongToWorkOn: View {
 
     private var importer: some View {
         HStack(spacing: 16) {
-            CoverArtView(url: nil, fallbackSymbol: "music.note", size: 64)
+            CoverArtView(cover: nil, fallbackSymbol: "music.note", size: 64)
             VStack(alignment: .leading, spacing: 4) {
                 Text("Song to work on today").font(.headline)
                 Text(

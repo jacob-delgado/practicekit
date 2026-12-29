@@ -94,7 +94,7 @@ struct SongTagsTests {
 
         // Assert
         let song = try #require(try workspace.listed().first)
-        let cover = try #require(song.coverArt)
+        let cover = try #require(song.coverArt?.url)
         #expect(try Data(contentsOf: cover) == Self.artwork)
         #expect(song.facts.title == "Morning Tone")
         #expect(song.facts.artist == "The Sines")
