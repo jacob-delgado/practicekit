@@ -175,15 +175,18 @@ final class ImportModel {
     /// without it, from its file, in a moment, and says how that went:
     /// what its button rules out elsewhere is refused.
     func saveArtworkAgain(_ id: ImportQueue.Item.ID) {
+        let saving: Task<ImportRunner.ArtworkAnswer, Never>
+        do {
+            saving = try runner.saveArtworkAgain(id)
+        } catch {
+            Mistake.report("Save Artwork Again was refused off its row: \(error)")
+            return
+        }
         Task {
-            do {
-                let answer = try await runner.saveArtworkAgain(id)
-                // The library's list shows the song's new cover.
-                if case .saved = answer { onImported() }
-                say(answer.announcement)
-            } catch {
-                Mistake.report("Save Artwork Again was refused off its row: \(error)")
-            }
+            let answer = await saving.value
+            // The library's list shows the song's new cover.
+            if case .saved = answer { onImported() }
+            say(answer.announcement)
         }
     }
 
