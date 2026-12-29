@@ -25,6 +25,10 @@ public final class SongPlace {
     /// (``SongLyrics/lineIndex(at:)``).
     public private(set) var lyricsLine: Int?
 
+    /// The most whole seconds counted: about 68 years, which a `Double`
+    /// holds exactly, so a reader converting them back can't trap.
+    private static let mostSeconds = Double(Int32.max)
+
     @ObservationIgnored private var seconds = 0.0
     @ObservationIgnored private var loop = LoopMarker.none
     @ObservationIgnored private var sections = SongSections()
@@ -66,9 +70,9 @@ public final class SongPlace {
     /// `Equatable` type). A value changed in place would tell, equal or
     /// not.
     private func settle() {
-        // A position past what an Int counts, which no song reaches,
-        // counts the most it can.
-        wholeSeconds = Int(exactly: max(seconds, 0).rounded(.down)) ?? .max
+        // A position past what a clock reads back, which no song
+        // reaches, counts the most it does.
+        wholeSeconds = Int(min(max(seconds, 0), Self.mostSeconds).rounded(.down))
         section = loop.section(playingAt: seconds, in: sections)
         sectionRig = rigs.slot(at: seconds, in: sections)
         lyricsLine = lyrics?.lineIndex(at: seconds)
