@@ -40,7 +40,7 @@ struct CardDealTests {
     @Test(arguments: [
         (CardDeck.modes, [Card.Deck.modesByEar, .modeColors]),
         (.fretboard, [.fretboard]),
-        (.chordNotes, [.majorChordNotes, .minorChordNotes]),
+        (.chordNotes, [.majorChordNotes, .minorChordNotes, .seventhChordNotes]),
         (.intervals, [.intervalsByEar, .intervalSizes]),
     ])
     func eachDeckDealsEveryCardOfItsOwnAndNoOther(_ deck: CardDeck, holding: [Card.Deck]) {
