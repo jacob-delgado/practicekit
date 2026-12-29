@@ -1,8 +1,4 @@
 import AppKit
-import AudioEngine
-import Practice
-import PracticeVocabulary
-import Tuner
 
 /// The Mac's own settings, kept in `UserDefaults`: the library's place,
 /// import's housekeeping, windows' state. Each person's are in the
