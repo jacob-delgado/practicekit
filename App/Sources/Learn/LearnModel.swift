@@ -302,6 +302,12 @@ final class LearnModel {
         TheoryLesson.modesAdvice(done: lessonsDone, passedScales: scalesPassed)
     }
 
+    /// Over the Which Mode deck's card: the Modes lessons advised first,
+    /// while any is still to do.
+    var whichModeAdvice: String? {
+        deck == .modes ? TheoryLesson.whichModeAdvice(done: lessonsDone) : nil
+    }
+
     /// Marks `lesson` done for the person.
     func markDone(_ lesson: TheoryLesson) {
         guard let person else { return }
