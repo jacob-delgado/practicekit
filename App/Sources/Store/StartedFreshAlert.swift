@@ -60,18 +60,23 @@ extension StartedFreshNotices.Notice {
     fileprivate var sentence: String {
         switch self {
         case .newShape:
-            "This version keeps practice in a new way, so streaks, goals, people and their "
-                + "settings, setlists, and each song's details and setup start again. Your "
-                + "earlier takes stay in your library: click Show in Finder to find them. Click "
-                + "Add Again at the bottom of the window to list your songs. \(Self.saysMore)"
+            "This version keeps practice in a new way, so streaks, goals, people, setlists, "
+                + "and each song's details and setup start again, as do each person's "
+                + "settings, \(Self.missedFirst). Your earlier takes stay in your library: "
+                + "click Show in Finder to find them. To list your songs, choose File › Add "
+                + "Songs Again. \(Self.saysMore)"
         case .keptInLibrary:
-            "This version keeps practice in a new way, so streaks, goals, people and their "
-                + "settings, setlists, and each song's details and how it was set up start "
-                + "again. Its takes stay in each song's folder, in takes: click Show in Finder, "
-                + "select a take and press Space. Click Import Songs to practice its songs. "
-                + "\(Self.saysMore)"
+            "This version keeps practice in a new way, so streaks, goals, people, setlists, "
+                + "and each song's details and how it was set up start again, as do the "
+                + "settings chosen then, \(Self.missedFirst). Its takes stay in each song's "
+                + "folder: click Show in Finder to find them. To practice its songs, choose "
+                + "File › Import Songs. \(Self.saysMore)"
         }
     }
+
+    /// The settings that, started again, would look broken: a tuner
+    /// deaf on the wrong input, a page turner doing nothing.
+    private static let missedFirst = "including the guitar input and pedals"
 
     /// Where all that started again is said, for as long as it holds.
     private static let saysMore = "Help › What Started Again says more."
@@ -100,8 +105,10 @@ extension StartedFreshNotices.Notice {
                         + "practice history. Everything starts again: the people who practice "
                         + "here, with their streaks, goals, progress and takes; your setlists; "
                         + "each song's sections, chords, lyrics, key, tempo, tuning and capo; and "
-                        + "each person's setup of it: \(Self.setup). Each person's settings start "
-                        + "at their defaults, among them \(Self.settings)."),
+                        + "each person's setup of it: \(Self.setup)."),
+                .words(
+                    "Each person's settings are their own now, and start at their defaults. "
+                        + Self.whereToSetThem),
                 .words(
                     "Your earlier history is kept, set aside on this Mac. Your earlier takes stay "
                         + "in your library's folder. To listen to one:"),
@@ -124,7 +131,8 @@ extension StartedFreshNotices.Notice {
                         + "streaks, goals, progress and recorded takes, its setlists, its songs' "
                         + "sections, chords, lyrics, key, tempo, tuning and capo, and how each "
                         + "song was set up: \(Self.setup). The settings chosen in that "
-                        + "PracticeKit aren't read either, among them \(Self.settings)."),
+                        + "PracticeKit aren't read either."),
+                .words("Each person's settings are their own now. " + Self.whereToSetThem),
                 .words(
                     "That history and its takes stay in this library's folder. To listen to a "
                         + "take:"),
@@ -147,10 +155,13 @@ extension StartedFreshNotices.Notice {
     /// A song's setup, as the player keeps it.
     private static let setup = SongSettings.eachPersonsSetup
 
-    /// The settings a person would miss first, named as Settings and Play
-    /// name them: a new journal keeps no one's from before.
-    private static let settings =
-        "the guitar input, the pitch of A, the appearance, the pedals and rigs A to D"
+    /// Where each setting a person would miss first is set again, named
+    /// as Settings and Play name them: a new journal keeps no one's from
+    /// before.
+    private static let whereToSetThem =
+        "Choose the guitar input and the appearance in Settings › General, the pitch of A in "
+        + "Settings › Advanced and what each pedal does in Settings › Pedals, and set up rigs A "
+        + "to D on Play."
 }
 
 #if DEBUG
