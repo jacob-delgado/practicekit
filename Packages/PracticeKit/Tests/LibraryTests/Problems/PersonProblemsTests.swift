@@ -1,5 +1,6 @@
 import Foundation
 import Library
+import Synchronization
 import Testing
 
 /// What couldn't be done for one person stays theirs as someone else
@@ -389,11 +390,11 @@ struct PersonProblemsTests {
     @Test func workThatWorkedOnTryingAgainIsCounted() {
         // Arrange: Alex's goal not saved, then the disk freed
         problems.personSwitched(to: alex)
-        var isFull = true
+        let isFull = Mutex(true)
         problems.owned(by: alex).attempt(.notSaved("your goal")) {
-            if isFull { throw Failure() }
+            if isFull.withLock({ $0 }) { throw Failure() }
         }
-        isFull = false
+        isFull.withLock { $0 = false }
 
         // Act
         problems.tryAgain()

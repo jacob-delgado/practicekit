@@ -139,17 +139,17 @@ struct LibraryProblemsTests {
     @Test func tryingAgainRedoesEveryFailedWork() {
         // Arrange: two different saves failed
         let problems = LibraryProblems()
-        var isFull = true
+        let isFull = Mutex(true)
         var saved: [String] = []
         problems.attempt(.notSaved("your goal")) {
-            if isFull { throw DiskFull() }
+            if isFull.withLock({ $0 }) { throw DiskFull() }
             saved.append("goal")
         }
         problems.attempt(.notSaved("the card's review")) {
-            if isFull { throw DiskFull() }
+            if isFull.withLock({ $0 }) { throw DiskFull() }
             saved.append("review")
         }
-        isFull = false
+        isFull.withLock { $0 = false }
 
         // Act
         problems.tryAgain()
@@ -176,15 +176,15 @@ struct LibraryProblemsTests {
     @Test func everyFailedSaveIsTriedAgainEvenOfTheSameKind() {
         // Arrange: two reps failed to save
         let problems = LibraryProblems()
-        var isFull = true
+        let isFull = Mutex(true)
         var saved: [Int] = []
         for rep in [1, 2] {
             problems.attempt(.notSaved("your rep")) {
-                if isFull { throw DiskFull() }
+                if isFull.withLock({ $0 }) { throw DiskFull() }
                 saved.append(rep)
             }
         }
-        isFull = false
+        isFull.withLock { $0 = false }
 
         // Act
         problems.tryAgain()
@@ -196,13 +196,13 @@ struct LibraryProblemsTests {
     @Test func aSaveThatWorksLeavesAnEarlierFailedSaveToTryAgain() {
         // Arrange: the first rep failed to save, the second saved
         let problems = LibraryProblems()
-        var isFull = true
+        let isFull = Mutex(true)
         var saved: [Int] = []
         problems.attempt(.notSaved("your rep")) {
-            if isFull { throw DiskFull() }
+            if isFull.withLock({ $0 }) { throw DiskFull() }
             saved.append(1)
         }
-        isFull = false
+        isFull.withLock { $0 = false }
         problems.attempt(.notSaved("your rep")) { saved.append(2) }
 
         // Act
@@ -216,13 +216,13 @@ struct LibraryProblemsTests {
     @Test func aLaterSaveOfTheSameThingReplacesAnEarlierFailedOne() {
         // Arrange: one order of a setlist failed to save, the next saved
         let problems = LibraryProblems()
-        var isFull = true
+        let isFull = Mutex(true)
         var order = ["B", "A"]
         problems.attempt(.notSaved("your setlist's songs", of: 1)) {
-            if isFull { throw DiskFull() }
+            if isFull.withLock({ $0 }) { throw DiskFull() }
             order = ["A", "B"]
         }
-        isFull = false
+        isFull.withLock { $0 = false }
         problems.attempt(.notSaved("your setlist's songs", of: 1)) { order = ["C", "A"] }
 
         // Act
@@ -236,15 +236,15 @@ struct LibraryProblemsTests {
     @Test func failedSavesOfDifferentThingsAreEachTriedAgain() {
         // Arrange: two setlists' songs failed to save
         let problems = LibraryProblems()
-        var isFull = true
+        let isFull = Mutex(true)
         var saved: [Int] = []
         for setlist in [1, 2] {
             problems.attempt(.notSaved("your setlist's songs", of: setlist)) {
-                if isFull { throw DiskFull() }
+                if isFull.withLock({ $0 }) { throw DiskFull() }
                 saved.append(setlist)
             }
         }
-        isFull = false
+        isFull.withLock { $0 = false }
 
         // Act
         problems.tryAgain()
@@ -268,15 +268,15 @@ struct LibraryProblemsTests {
     @Test func onlyTheLatestOfAReadIsTriedAgain() {
         // Arrange: one person's goals failed to read, then another's
         let problems = LibraryProblems()
-        var isFull = true
+        let isFull = Mutex(true)
         var read: [String] = []
         for person in ["Ana", "Ben"] {
             problems.attempt(.notRead("today's goals")) {
-                if isFull { throw DiskFull() }
+                if isFull.withLock({ $0 }) { throw DiskFull() }
                 read.append(person)
             }
         }
-        isFull = false
+        isFull.withLock { $0 = false }
 
         // Act
         problems.tryAgain()
