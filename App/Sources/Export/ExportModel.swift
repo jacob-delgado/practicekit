@@ -206,9 +206,11 @@ extension ExportModel {
     /// sample songs' (``PreviewLibrary/folder``), whose folders it counts
     /// as holding no mixes yet, the first `retuned` songs recorded a half
     /// step down; and nothing is exported.
-    static func preview(_ mode: ExportRun.Mode = .choosing, retuned: Int = 0) -> ExportModel {
+    static func preview(
+        _ mode: ExportRun.Mode = .choosing, retuned: Int = 0, offPitch: Int = 0
+    ) -> ExportModel {
         let count: Count = { songs, options in
-            previewPlan(songs, options: options, retuned: retuned)
+            previewPlan(songs, options: options, retuned: retuned, offPitch: offPitch)
         }
         let library = LibraryLocation(folder: PreviewLibrary.folder)
         return ExportModel(
@@ -216,9 +218,10 @@ extension ExportModel {
     }
 
     /// What exporting `songs` makes when none of their mixes is made yet,
-    /// counted from the recipes as ``SongExporter`` makes them.
+    /// counted from the recipes as ``SongExporter`` makes them: the first
+    /// `retuned` in E♭ standard, the last `offPitch` 22 cents flat.
     private nonisolated static func previewPlan(
-        _ songs: ExportPlan.Songs, options: SongExporter.Options, retuned: Int
+        _ songs: ExportPlan.Songs, options: SongExporter.Options, retuned: Int, offPitch: Int
     ) -> ExportPlan {
         let speeds = options.slowerSpeeds.count
         let perSong = { (recipes: [MixRecipe]) in
@@ -231,7 +234,11 @@ extension ExportModel {
         let halfStepDown = songs.all.prefix(retunedSongs).compactMap {
             ExportPlan.Retuning(SongTuning(tuning: .halfStepDown), of: $0.name)
         }
+        let flat = songs.all.suffix(offPitch).compactMap {
+            ExportPlan.OffPitch($0.name, recordedAt: RecordingPitch(offset: Semitones(-0.22)))
+        }
         return ExportPlan(
-            songs: songs, slowerSpeeds: options.slowerSpeeds, toMake: toMake, retuned: halfStepDown)
+            songs: songs, slowerSpeeds: options.slowerSpeeds, toMake: toMake, retuned: halfStepDown,
+            offPitch: flat)
     }
 }
