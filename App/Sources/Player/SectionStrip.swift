@@ -147,6 +147,18 @@ struct SectionActions: View {
     }
 }
 
+/// The actions of the section playing now (``SectionActions``), which
+/// read it here: the player around them is never drawn again as the song
+/// moves into another section.
+struct SectionPlayingActions: View {
+    let model: PlayerModel
+    @Binding var renaming: SongSection?
+
+    var body: some View {
+        SectionActions(model: model, section: model.currentSection, renaming: $renaming)
+    }
+}
+
 /// Asks for a name: a section's, to save the loop as one or rename one; a
 /// setlist's; or a song's title.
 struct NameSheet: View {
