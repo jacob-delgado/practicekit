@@ -36,11 +36,7 @@ struct AdvancedSettingsView: View {
                 .fixedSize(horizontal: false, vertical: true)
             } header: {
                 // Named when there is someone else, whose pitch this isn't.
-                if let current = people.current, people.people.count > 1 {
-                    Text("Pitch of A, for \(current.name)")
-                } else {
-                    Text("Pitch of A")
-                }
+                Text(people.whoseSettings.map { "Pitch of A, for \($0)" } ?? "Pitch of A")
             }
         }
     }

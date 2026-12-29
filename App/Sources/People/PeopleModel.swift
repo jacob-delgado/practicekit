@@ -62,6 +62,14 @@ final class PeopleModel {
     /// Who's practicing, nil while nobody is: the people couldn't be read.
     var current: Person? { switcher.person }
 
+    /// The name of whoever practices, while someone else practices here
+    /// too: whose a screen's settings are, said only where they could be
+    /// taken for another's. Nil with one person, or no one chosen.
+    var whoseSettings: String? {
+        guard people.count > 1 else { return nil }
+        return current?.name
+    }
+
     /// `part` takes part in every switch from now on, until it leaves or
     /// goes, built for whoever practices now as it joins.
     func join(_ part: some PersonSwitchParticipant) {

@@ -43,14 +43,14 @@ struct OnlineLookupsSection: View {
     let people: PeopleModel
 
     var body: some View {
-        if let current = people.current {
+        if people.current != nil {
             Section {
                 OnlineLookupToggles(
                     choice: Binding(
                         get: { people.currentLookups }, set: { people.setCurrentLookups($0) }))
             } header: {
                 // Named when there is someone else, whose choice this isn't.
-                Text(people.people.count > 1 ? "Online, for \(current.name)" : "Online")
+                Text(people.whoseSettings.map { "Online, for \($0)" } ?? "Online")
             } footer: {
                 Text("No name or account is sent, only the song's details.")
                     .foregroundStyle(.primary)
