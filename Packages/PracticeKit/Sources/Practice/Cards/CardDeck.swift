@@ -1,11 +1,12 @@
 import Foundation
 import Theory
 
-/// The flash card decks (docs/design.md, *Theory and cards*): what is due,
-/// the key or mode a fifth up from the page's, telling the modes apart,
-/// the fretboard, the notes in each chord, and intervals.
+/// The flash card decks (docs/design.md, *Theory and cards*), in the
+/// order a beginner meets them: what is due, the fretboard, the notes in
+/// each chord, intervals, then the key or mode a fifth up from the page's
+/// and telling the modes apart, which build on the first lessons.
 public enum CardDeck: CaseIterable, Hashable, Identifiable, Sendable {
-    case due, fifthUp, modes, fretboard, chordNotes, intervals
+    case due, fretboard, chordNotes, intervals, fifthUp, modes
 
     /// The deck itself.
     public var id: Self { self }
