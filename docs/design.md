@@ -3619,7 +3619,11 @@ suggestion the user takes is recorded.
   equal loudness (−16 LUFS), and *Replace mixes already made* (never
   "Make mixes again that already exist", which hides that it writes over
   them). Every mix's true peak, between samples too, is limited to
-  −1 dBTP, the headroom an AAC or MP3 encoder needs not to clip.
+  −1 dBTP as ITU-R BS.1770 measures it, the ceiling Apple, Spotify
+  and EBU R 128 recommend for audio that will be AAC or MP3. The gain
+  comes down over 5 ms before a peak and recovers with a 100 ms time
+  constant, at any depth, so a bass note is turned down, not
+  reshaped.
   *This song* is dimmed with no song chosen. As the choices
   change, the sheet counts and says what they make, each mix named in
   plain words: "Makes 4 mixes of Harbor Road: no guitar, guitar quiet,
