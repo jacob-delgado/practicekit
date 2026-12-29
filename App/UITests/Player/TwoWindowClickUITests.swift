@@ -4,7 +4,8 @@ import XCTest
 /// window whose song's own click is held for another's shows and stops
 /// the click heard, and the Metronome window starts the click of the song
 /// in the window last in front. A window with no song shows the click
-/// beside it, its tempo in the display too.
+/// beside it, its tempo in the display too. The person's song volume,
+/// changed in one window, plays in both.
 final class TwoWindowClickUITests: UITestCase {
     /// A screen wide enough for the bar to show the click in full.
     private static let wide = "1600x1000"
@@ -107,6 +108,34 @@ final class TwoWindowClickUITests: UITestCase {
         XCTAssertTrue(bar(in: long).buttons["Stop the Click"].appears(within: 5))
         XCTAssertEqual(songClick(in: long).value as? Int, 1)
         XCTAssertEqual(songClick(in: other).value as? Int, 0)
+    }
+
+    /// The song volume is the person's: turned down in one window, the
+    /// other window's song plays at it too, as its slider, which shows
+    /// what its song plays at, says.
+    ///
+    /// The only check that a player follows the person's volume as it
+    /// changes elsewhere (`PlayerView`'s `FollowsSongVolume`).
+    @MainActor
+    func testTheSongVolumeTurnedDownInOneWindowPlaysInTheOther() throws {
+        // Arrange
+        let app = FixtureLibrary(songs: ["Song Long", "Song 120"], screen: Self.wide).launch()
+        let (_, other) = openTwoSongs(app)
+        bringToFront("Song Long", in: app)
+        let othersVolume = bar(in: other).sliders["Song volume"]
+        XCTAssertTrue(othersVolume.appears(within: 5), "Song 120's volume slider")
+        let before = othersVolume.normalizedSliderPosition
+
+        // Act: Song Quieter twice in Song Long's window
+        app.typeKey(.downArrow, modifierFlags: .command)
+        app.typeKey(.downArrow, modifierFlags: .command)
+
+        // Assert
+        XCTAssertTrue(
+            othersVolume.satisfies(within: 5) {
+                abs($0.normalizedSliderPosition - (before - 0.1)) < 0.01
+            },
+            "Song 120 plays at the volume turned down in Song Long's window")
     }
 
     /// A window with no song shows, in its display, the tempo of the click

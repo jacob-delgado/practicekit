@@ -229,6 +229,8 @@ final class PlayerModel {
     /// song: its top, its loop's start, or where it was moved in the
     /// count-in (``countInAgain(fromFrame:on:after:)``).
     var runCountedInFrom = 0.0
+    /// The volume the loaded song plays at, as last applied to it.
+    private(set) var playsAtVolume: Float = 1
     /// Counts the takes' loads, so only the latest one asked for lands.
     @ObservationIgnored var takesLoad = 0
     /// The click on the song's own beats: on or off, how loud, held
@@ -237,14 +239,21 @@ final class PlayerModel {
         isSongPlaying: { [weak self] in self?.isPlaying == true },
         settingChanged: { [weak self] in self?.saveSettings() })
     /// The whole song's volume against the guitar, the person
-    /// practicing's, kept from song to song: every window's song plays at
-    /// it.
+    /// practicing's, kept from song to song: what this window's song plays
+    /// at, once it has loaded, which follows the person's in every window
+    /// (``applySongVolume()``).
     var songVolume: Float {
-        get { Float(preferences.songVolume) }
+        get { player == nil ? Float(preferences.songVolume) : playsAtVolume }
         set {
             preferences.set(\.songVolume, to: Double(newValue))
-            player?.volume = newValue
+            applySongVolume()
         }
+    }
+
+    /// Plays the song at the person practicing's volume, as it is now.
+    func applySongVolume() {
+        playsAtVolume = Float(preferences.songVolume)
+        player?.volume = playsAtVolume
     }
 
     /// Song Louder or Song Quieter, 5% a press onto whole 5%s.
@@ -442,7 +451,8 @@ extension PlayerModel {
             let player = try Self.makePlayer(decoded.stems)
             player.mix = heardMix
             player.speed = speed
-            player.volume = songVolume
+            playsAtVolume = Float(preferences.songVolume)
+            player.volume = playsAtVolume
             player.beatsPerBar = bar.beats
             player.accentOffset = bar.accentOffset
             player.focus = focus
