@@ -4,11 +4,11 @@ import Audio
 import Foundation
 
 /// How far matching a mix's loudness raises or lowers it: to the
-/// loudness asked for, unless that would leave the peaks of a part the
-/// limiter takes on its own (the whole mix, or a side of the split mix)
-/// more than ``deepestCut`` past that part's ceiling; then only so far,
-/// and the mix is left quieter, at one loudness wherever it starts, from
-/// under the loudness as from over it. A dynamic mix, as drums only
+/// loudness asked for, unless that would leave the peaks of a program
+/// the limiter takes on its own (the whole mix, or a side of the split
+/// mix) more than ``deepestCut`` past that program's ceiling; then only
+/// so far, and the mix is left quieter, at one loudness wherever it
+/// starts, from under the loudness as from over it. A dynamic mix, as drums only
 /// from a lightly compressed record, keeps the snap of its hits, where
 /// the limiter would otherwise take as much off each as it stands over
 /// the ceiling, and still leave the mix short of the loudness. Its peaks
@@ -33,8 +33,9 @@ enum LoudnessMatch {
     /// down by as much as they stood over its hits.
     private static let setAside = 0.01
 
-    /// A part of a mix the limiter takes on its own, and its ceiling.
-    struct Part {
+    /// A program the limiter takes on its own, the whole mix or a side of
+    /// the split mix, and its ceiling.
+    struct Program {
         /// Its channels.
         let audio: AudioSamples
         /// The true peak it is limited to.
@@ -47,14 +48,16 @@ enum LoudnessMatch {
         Decibels(min(max(target.value - measured.value, largestCut.value), largestRaise.value))
     }
 
-    /// `asked`, or less, so no part's loud moments end more than
+    /// `asked`, or less, so no program's loud moments end more than
     /// ``deepestCut`` past its ceiling, within ``largestCut``: one bound
     /// whichever way the mix is asked to move, so where it lands moves
     /// smoothly with its own level, never a step apart either side of
     /// the loudness asked.
-    static func capped(_ asked: Decibels, within parts: [Part]) -> Decibels {
-        let room = parts.compactMap { part in
-            loudMomentsPeak(of: part.audio).map { part.ceiling.value + deepestCut.value - $0.value }
+    static func capped(_ asked: Decibels, within programs: [Program]) -> Decibels {
+        let room = programs.compactMap { program in
+            loudMomentsPeak(of: program.audio).map {
+                program.ceiling.value + deepestCut.value - $0.value
+            }
         }
         .min()
         guard let room else { return asked }

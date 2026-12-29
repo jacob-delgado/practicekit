@@ -53,20 +53,21 @@ public enum MixRenderer {
         let asked = level.flatMap { measured in
             loudness.map { LoudnessMatch.asked(from: measured, to: $0) }
         }
-        // The parts the limiter takes on its own: the whole mix, with one
-        // gain for both sides so its stereo image holds, or each side of
-        // the split mix. Each takes its ceiling from the loudness asked of
-        // it, for how far it is raised and for the limiter alike, so they
-        // agree where its hits leave it short of that loudness.
-        let measured = variant.recipe.isSplit ? sides(of: mix) : [(mix, level)]
-        let parts = measured.map { audio, own in
-            LoudnessMatch.Part(
+        // The programs the limiter takes on its own: the whole mix, with
+        // one gain for both sides so its stereo image holds, or each side
+        // of the split mix. Each takes its ceiling from the loudness asked
+        // of it, for how far it is raised and for the limiter alike, so
+        // they agree where its hits leave it short of that loudness.
+        let eachProgram = variant.recipe.isSplit ? sides(of: mix) : [(mix, level)]
+        let programs = eachProgram.map { audio, own in
+            LoudnessMatch.Program(
                 audio: audio,
                 ceiling: ceiling(forMixAt: own.map { Loudness($0.value + (asked?.value ?? 0)) }))
         }
-        let change = asked.map { LoudnessMatch.capped($0, within: parts) } ?? Decibels(0)
+        let change = asked.map { LoudnessMatch.capped($0, within: programs) } ?? Decibels(0)
         return AudioSamples(
-            channels: parts.flatMap { limited($0, raisedBy: change) }, sampleRate: mix.sampleRate)
+            channels: programs.flatMap { limited($0, raisedBy: change) }, sampleRate: mix.sampleRate
+        )
     }
 
     /// Each side of the split mix, a mix of its own, and its loudness as
@@ -81,15 +82,18 @@ public enum MixRenderer {
         }
     }
 
-    /// The channels of `part` raised by `change`, then limited to its
+    /// The channels of `program` raised by `change`, then limited to its
     /// ceiling.
-    private static func limited(_ part: LoudnessMatch.Part, raisedBy change: Decibels) -> [[Float]]
+    private static func limited(
+        _ program: LoudnessMatch.Program, raisedBy change: Decibels
+    )
+        -> [[Float]]
     {
         let factor = Float(pow(10, change.value / 20))
         let raised = AudioSamples(
-            channels: part.audio.channels.map { vDSP.multiply(factor, $0) },
-            sampleRate: part.audio.sampleRate)
-        return Limiter.limit(raised, ceiling: part.ceiling).channels
+            channels: program.audio.channels.map { vDSP.multiply(factor, $0) },
+            sampleRate: program.audio.sampleRate)
+        return Limiter.limit(raised, ceiling: program.ceiling).channels
     }
 
     /// The ceiling for a mix asked to be at `loudness`, or too short or

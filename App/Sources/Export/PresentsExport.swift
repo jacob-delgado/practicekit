@@ -31,8 +31,8 @@ struct PresentsExport: ViewModifier {
             // the top one: the window is as tall as both together, and a
             // sheet centered there under the toolbar leaves as much free
             // at the window's bottom.
-            .onGeometryChange(for: CGFloat.self) { content in
-                content.size.height + content.safeAreaInsets.bottom - content.safeAreaInsets.top
+            .onGeometryChange(for: CGFloat.self) { geometry in
+                geometry.size.height + geometry.safeAreaInsets.bottom - geometry.safeAreaInsets.top
             } action: { centeredUnderTheToolbar in
                 room = centeredUnderTheToolbar - 2 * Self.marginAroundTheSheet
             }
