@@ -38,7 +38,7 @@ struct CircleOfFifths: View {
                         counts(circleKey).position(point(center, radius: size * 0.48, angle))
                         keyButton(circleKey).position(point(center, radius: size * 0.37, angle))
                     } else {
-                        keyButton(circleKey).position(point(center, radius: size * 0.25, angle))
+                        keyButton(circleKey).position(point(center, radius: size * 0.24, angle))
                     }
                 }
             }
@@ -116,8 +116,11 @@ struct CircleOfFifths: View {
                     Text(also).font(.system(size: 10, weight: .medium))
                 }
             }
+            // A key written both ways a little shorter than two lines'
+            // room, so the bottom of the circle, where they sit, never
+            // crowds its outlines.
             .frame(
-                width: minor ? 36 : 40, height: also == nil ? (minor ? 26 : 32) : (minor ? 32 : 40)
+                width: minor ? 34 : 40, height: also == nil ? (minor ? 26 : 32) : (minor ? 30 : 36)
             )
             .modifier(InKey(isInKey: circleKey.chord != nil))
             // A selected row's colors, which keep white text readable in
