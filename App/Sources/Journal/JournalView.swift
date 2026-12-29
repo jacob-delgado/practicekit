@@ -27,7 +27,10 @@ struct JournalView: View {
                 .onChange(of: model.revealed, initial: true) { _, revealed in
                     guard let revealed else { return }
                     withAnimation { scroller.scrollTo(revealed.day, anchor: .top) }
-                    focusedDay = revealed.day
+                    // A practiced day's row has nothing that takes the
+                    // focus: set to it, the focus would leave the calendar
+                    // for nowhere.
+                    if model.day(revealed.day) == nil { focusedDay = revealed.day }
                     AccessibilityNotification.Announcement(
                         "\(revealed.day.formatted(.dateTime.weekday(.wide).month(.wide).day())) opened"
                     ).post()

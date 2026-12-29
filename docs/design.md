@@ -3967,7 +3967,9 @@ suggestion the user takes is recorded.
   *Collapse all*. Choosing a calendar day, today or before, opens it, one
   without practice too (the HIG: no command only in a context menu): the
   day scrolls into view and VoiceOver says it opened; one without
-  practice gives its *Mark as Lesson Day* the keyboard's focus. A day
+  practice asks for its *Mark as Lesson Day* to take the keyboard's
+  focus, which a button takes only with Keyboard navigation on (a hand
+  check: UI tests can't turn it on). A day
   without practice opened only to look leaves the list as it closes, or
   as the page is left; marked, it stays as a lesson day. A month with nothing of its own keeps "No practice this month
   yet" and its Start button above such a day until one is marked. A day
