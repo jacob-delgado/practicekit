@@ -146,6 +146,34 @@ struct MixRendererTests {
         #expect(abs(measured.value + Self.matchingGain(of: drums, in: mix) + 16) < 0.01)
     }
 
+    /// One moment far louder than the rest of a mix, as a rimshot, a
+    /// count-in's click or a separation's artifact, doesn't hold the whole
+    /// mix down: matching goes by the peaks its loud moments reach, and
+    /// the limiter takes the rest.
+    @Test func oneHitFarLouderThanTheRestDoesNotHoldAMixDown() throws {
+        // Arrange: drums matched in full alone, and one hit 15 dB louder
+        // than the others, 1.25 s in
+        var wave = Self.drums(hit: 0.5).channels[0]
+        let rimshot = Int(Self.rate * 1.25)
+        for offset in 0..<Int(Self.rate / 500) {
+            wave[rimshot + offset] += 3 * Float(sin(2 * .pi * 1_000 * Double(offset) / Self.rate))
+        }
+        let drums = AudioSamples(channels: [wave, wave], sampleRate: Self.rate)
+        var stems = Self.stems()
+        stems[.drums] = drums
+        let measured = try #require(Loudness.integrated(of: drums))
+
+        // Act
+        let mix = try MixRenderer.render(
+            stems, storedGain: Decibels(0), variant: try Self.variant("drums only"),
+            tuningOffset: nil, loudness: Loudness(-16))
+
+        // Assert: matched in full, the loud hit limited
+        #expect(abs(measured.value + Self.matchingGain(of: drums, in: mix) + 16) < 0.01)
+        let peak = try #require(TruePeak(of: mix))
+        #expect(peak <= TruePeak(-1))
+    }
+
     @Test func theSplitMixPutsTheGuitarLeftAndTheBandRight() throws {
         // Act
         let mix = try MixRenderer.render(
