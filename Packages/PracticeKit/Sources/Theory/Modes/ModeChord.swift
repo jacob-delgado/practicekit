@@ -10,6 +10,12 @@ public struct ModeChord: Hashable, Sendable {
     /// Its notes, root first, spelled as the mode spells them.
     public let tones: [String]
 
+    /// The chord as VoiceOver hears its button: its degree, then its name,
+    /// its quality the name's to say: "flat 7: F major".
+    public var spoken: String {
+        "\(Spelling.spoken(numeral: numeral)): \(Spelling.spoken(chord: chord, as: name))"
+    }
+
     init(scale: ModalScale, degree: Int, sevenths: Bool) {
         let count = sevenths ? 4 : 3
         tones = (0..<count).map { scale.notes[(degree + 2 * $0) % 7] }

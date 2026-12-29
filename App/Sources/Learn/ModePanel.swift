@@ -121,10 +121,7 @@ struct ModePanel: View {
                         }
                         .frame(maxWidth: .infinity)
                     }
-                    .accessibilityLabel(
-                        "\(Spelling.spoken(numeral: chord.numeral)): "
-                            + Spelling.spoken(chord: chord.chord, as: chord.name)
-                            + (marked.map(said) ?? ""))
+                    .accessibilityLabel(chord.spoken + (marked.map(said) ?? ""))
                 }
             }
             .accessibilityElement(children: .contain)

@@ -368,4 +368,22 @@ struct ModalScaleTests {
         // Assert
         #expect(shares == sharesOnlyTheHome)
     }
+
+    @Test(arguments: [
+        (Mode.ionian, 7, 0, "1: G major"), (.ionian, 7, 6, "7: F sharp diminished"),
+        (.mixolydian, 7, 6, "flat 7: F major"), (.aeolian, 4, 2, "flat 3: G major"),
+    ])
+    func aChordIsSaidByItsDegreeThenItsName(
+        mode: Mode, home: Int, degree: Int, said: String
+    ) {
+        // Arrange
+        let scale = ModalScale(home: PitchClass(home), mode: mode)
+
+        // Act
+        let spoken = scale.chords()[degree].spoken
+
+        // Assert: as VoiceOver hears a chord button, its quality the
+        // name's to say
+        #expect(spoken == said)
+    }
 }
