@@ -52,7 +52,7 @@ extension PlayerModel {
     static func takeNotSaved(
         _ failure: LibraryProblems.TakeFolderFailure, recordedWith name: String
     ) -> String {
-        "The take recorded along with \(name) couldn't be saved. "
+        "The take recorded along with “\(name)” couldn't be saved. "
             + failure.whatToDo(song: name, then: "record it again")
     }
 
@@ -67,9 +67,9 @@ extension PlayerModel {
     /// A take recorded along with the song `name`, saved as the song
     /// went to the Trash.
     static func takeGone(recordedWith name: String) -> String {
-        "The take recorded along with \(name) was saved in its song's folder as the song went "
-            + "to the Trash, so it isn't listed. Its recording is in that folder's takes folder, "
-            + "in the Trash."
+        "The take recorded along with “\(name)” was saved in its song's folder as the song "
+            + "went to the Trash, so it isn't listed. Its recording is in that folder's takes "
+            + "folder, in the Trash."
     }
 }
 
