@@ -1,4 +1,5 @@
 import Foundation
+import PracticeVocabulary
 import SwiftData
 
 /// The practice journal: who practices here and what they did. Stored with
@@ -90,6 +91,11 @@ public final class Journal {
     public var onSongStatusChange: (@MainActor () -> Void)?
     /// Whether the write under way changed a song's status.
     var changesAStatus = false
+    /// The songs a read found in the Trash on a disk that keeps no date
+    /// of the move, noted there as found (``TrashedSong/Arrival/found``):
+    /// kept only while the journal is open, as the store keeps no more of
+    /// a song than its state and when it last changed.
+    var songsFoundInTrash: Set<SongID> = []
     /// Called once each save is kept, when set: tests check after every
     /// save the rules that walk a history (``walkingInvariantViolations()``).
     @_spi(JournalInvariants) public var afterSaving: (@MainActor () -> Void)?

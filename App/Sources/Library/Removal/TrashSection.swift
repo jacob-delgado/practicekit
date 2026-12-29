@@ -88,21 +88,28 @@ struct TrashedSongScreen: View {
         TimelineView(.periodic(from: song.since, by: 60)) { context in
             EmptyStateView(
                 title: "“\(song.title)” Is in the Trash", symbol: "trash",
-                message: Self.message(movedAt: song.since, now: context.date),
+                message: Self.message(song.arrival, at: song.since, now: context.date),
                 actions: [.init(title: "Put Back", perform: putBack)])
         }
         .navigationTitle(song.title)
     }
 
     /// "Moved to the Trash yesterday. Put it back…", the move said as
-    /// long ago as it was, just now within the minute. Emptying the Trash
-    /// removes the song's takes too, kept in its folder
-    /// (`TakeFiles.folder(recordedBy:in:)`), as Settings says.
-    static func message(movedAt moved: Date, now: Date) -> String {
+    /// long ago as it was, just now within the minute; for a song found
+    /// there with no date of its move, "Found in the Trash", as long ago
+    /// as it was found. Emptying the Trash removes the song's takes too,
+    /// kept in its folder (`TakeFiles.folder(recordedBy:in:)`), as
+    /// Settings says.
+    static func message(_ arrival: TrashedSong.Arrival, at date: Date, now: Date) -> String {
+        let how =
+            switch arrival {
+            case .moved: "Moved to the Trash"
+            case .found: "Found in the Trash"
+            }
         let when =
-            now.timeIntervalSince(moved) < 60
-            ? "just now" : moved.formatted(.relative(presentation: .named))
-        return "Moved to the Trash \(when). Put it back to practice it again. Emptying the "
+            now.timeIntervalSince(date) < 60
+            ? "just now" : date.formatted(.relative(presentation: .named))
+        return "\(how) \(when). Put it back to practice it again. Emptying the "
             + "Trash removes it for good, with every take recorded along with it; its "
             + "practice history stays."
     }
@@ -175,6 +182,16 @@ struct TrashedSongScreen: View {
             song: TrashedSong(
                 id: SongID(), title: "Harbor Road", since: .now,
                 folder: URL(filePath: "/.Trash/x")),
+            putBack: {}
+        )
+        .frame(width: 640, height: 420)
+    }
+
+    #Preview("A song found in the Trash, chosen") {
+        TrashedSongScreen(
+            song: TrashedSong(
+                id: SongID(), title: "Harbor Road", since: .now - 7_200,
+                folder: URL(filePath: "/.Trash/x"), arrival: .found),
             putBack: {}
         )
         .frame(width: 640, height: 420)

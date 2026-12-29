@@ -25,8 +25,9 @@ public struct LibrarySongs: Equatable, Sendable {
     /// (``Journal/songsListed(among:scanStartedAt:findingInTheTrashBy:lookingInTheTrashBy:)``).
     public let notFound: Set<SongID>
 
-    /// The songs `records` hold, with `folders` those a scan found.
-    init(_ records: [SongRecord], folders: Set<SongID>) {
+    /// The songs `records` hold, with `folders` those a scan found, and
+    /// `foundInTrash` those found in the Trash undated.
+    init(_ records: [SongRecord], folders: Set<SongID>, foundInTrash: Set<SongID>) {
         var listed: [SongID: SongFacts] = [:]
         var titles: [SongID: String] = [:]
         var inTrash: [TrashedSong] = []
@@ -42,7 +43,7 @@ public struct LibrarySongs: Equatable, Sendable {
                 inTrash.append(
                     TrashedSong(
                         id: song, title: record.title, since: record.stateChangedAt,
-                        folder: folder))
+                        folder: folder, arrival: foundInTrash.contains(song) ? .found : .moved))
             }
             // Named as songTitles() names: every record not importing.
             if kind != .importing, titles[song] == nil {

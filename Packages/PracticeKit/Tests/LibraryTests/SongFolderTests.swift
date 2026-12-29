@@ -48,21 +48,27 @@ struct SongFolderTests {
     }
 
     /// A song's folder in the Trash is found by its name there, its
-    /// song's ID, as the Trash keeps the name of what goes there; a song
-    /// whose folder it doesn't hold isn't found.
+    /// song's ID, as the Trash keeps the name of what goes there, dated
+    /// by when it went there, as the disk keeps it; a song whose folder
+    /// it doesn't hold isn't found.
     @Test func aSongsFolderInTheTrashIsFoundByItsName() throws {
         // Arrange
         let trash = try TemporaryFolder()
         defer { trash.remove() }
         let (held, elsewhere) = (SongID(), SongID())
+        let before = Date.now
         try trash.write(at: "\(held.folderName)/mixes/Harbor Road.m4a")
+        let after = Date.now
 
         // Act
         let found = SongFolder.folders(of: [held, elsewhere], inTrash: trash.url)
 
         // Assert
+        #expect(Set(found.keys) == [held])
         #expect(
-            found == [held: trash.url.appending(path: held.folderName, directoryHint: .isDirectory)]
-        )
+            found[held]?.folder
+                == trash.url.appending(path: held.folderName, directoryHint: .isDirectory))
+        let moved = try #require(found[held]?.movedThereAt, "the disk dates the move")
+        #expect(moved >= before.addingTimeInterval(-1) && moved <= after.addingTimeInterval(1))
     }
 }

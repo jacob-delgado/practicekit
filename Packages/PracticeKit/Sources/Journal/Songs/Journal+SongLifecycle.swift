@@ -77,7 +77,7 @@ extension Journal {
                 for record in found { record.change(to: record.state.found(), at: .now) }
             }
         }
-        return LibrarySongs(records, folders: folders)
+        return LibrarySongs(records, folders: folders, foundInTrash: songsFoundInTrash)
     }
 
     /// The library's songs as a read of it lists them, after a scan begun
@@ -96,7 +96,8 @@ extension Journal {
     /// show nothing it found, nor note it.
     public func songsListed(
         among folders: Set<SongID>, scanStartedAt: Date,
-        findingInTheTrashBy foldersInTrash: @Sendable (Set<SongID>) async throws -> [SongID: URL],
+        findingInTheTrashBy foldersInTrash:
+            @Sendable (Set<SongID>) async throws -> [SongID: SongFolderInTrash],
         lookingInTheTrashBy stillHeld: @Sendable ([TrashedSong]) async throws -> [TrashedSong] =
             TrashedSong.stillHeld
     ) async throws -> LibraryRead {

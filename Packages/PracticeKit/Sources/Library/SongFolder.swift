@@ -55,15 +55,27 @@ public enum SongFolder {
     /// the main actor.
     public static func folders(
         of songs: Set<SongID>, inTrash trash: URL, fileManager: FileManager = .default
-    ) -> [SongID: URL] {
-        var found: [SongID: URL] = [:]
+    ) -> [SongID: SongFolderInTrash] {
+        var found: [SongID: SongFolderInTrash] = [:]
         for song in songs {
             let folder = trash.appending(path: song.folderName, directoryHint: .isDirectory)
             if fileManager.fileExists(atPath: folder.path(percentEncoded: false)) {
-                found[song] = folder
+                found[song] = SongFolderInTrash(folder: folder, movedThereAt: dateAdded(of: folder))
             }
         }
         return found
+    }
+
+    /// When `item` went into the folder it is in, as the disk keeps it:
+    /// nil on one that keeps no such date.
+    private static func dateAdded(of item: URL) -> Date? {
+        do {
+            return try item.resourceValues(forKeys: [.addedToDirectoryDateKey])
+                .addedToDirectoryDate
+        } catch {
+            // Unread, the date is unknown, as on a disk that keeps none.
+            return nil
+        }
     }
 
     /// A folder of a song's tracks, `stems-<uuid>/`, in its folder `song`.

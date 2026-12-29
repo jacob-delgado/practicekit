@@ -162,10 +162,14 @@ final class TrashUITests: UITestCase {
 
     /// A song whose folder went to the Trash with no note of it, as a
     /// crash between the move and its note leaves it, is listed in the
-    /// Trash section as the library is read, not nowhere, and ⌘⌫ on its
-    /// row puts it back. The only check of the app's glue: the library's
-    /// read looking in the Trash it moves to (`AppTrash.songFolders`);
-    /// the rule is `SongTrashTests.aReadListsASongTheTrashHoldsUnnoted`.
+    /// Trash section as the library is read, not nowhere; its screen says
+    /// it was found there, where its disk keeps no date of the move; and
+    /// ⌘⌫ on its row puts it back. The only check of the app's glue: the
+    /// library's read looking in the Trash it moves to
+    /// (`AppTrash.songFolders`), and the screen saying how the song came
+    /// there (`TrashedSongScreen.message`); the rules are
+    /// `SongTrashTests.aReadListsASongTheTrashHoldsUnnoted` and
+    /// `aSongFoundUndatedSaysItWasFound`.
     @MainActor
     func testASongTheTrashHoldsUnnotedIsListedThere() throws {
         // Arrange
@@ -177,8 +181,18 @@ final class TrashUITests: UITestCase {
         // Assert: in the Trash
         XCTAssertTrue(app.listsInTheTrashOnly("Song B"), "the Trash section lists it")
 
-        // Act: File › Put Back's ⌘⌫ on its row
+        // Act: chosen
         app.outlines["Songs"].staticTexts["Song B"].click()
+
+        // Assert: said found there, its move's date unknown, not moved
+        // just now
+        let said = "Found in the Trash just now."
+        let found = app.staticTexts.matching(
+            NSPredicate(format: "label BEGINSWITH %@ OR value BEGINSWITH %@", said, said)
+        ).firstMatch
+        XCTAssertTrue(found.appears(within: 5), "its screen says it was found in the Trash")
+
+        // Act: File › Put Back's ⌘⌫ on its row
         app.typeKey(.delete, modifierFlags: .command)
 
         // Assert: put back, and open

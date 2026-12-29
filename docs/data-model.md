@@ -343,7 +343,9 @@ read of the library that finds in the Trash, under its own name, the
 folder of a ready record the scan didn't find, unchanged since the scan
 began, as a crash between a move and its note, or Finder's Move to
 Trash, leaves it (`songsListed(among:scanStartedAt:findingInTheTrashBy:lookingInTheTrashBy:)`,
-the app's Trash searched by `AppTrash.songFolders(of:)`); Put
+the app's Trash searched by `AppTrash.songFolders(of:)`), dated by when
+the disk says the folder went there, or by the read on a disk that
+keeps no such date; Put
 Back, or a scan that finds the folder dragged back into `Songs/`, makes
 it `ready` again, forgetting that path; the Trash's
 section of the library lists only the songs whose folders the Trash

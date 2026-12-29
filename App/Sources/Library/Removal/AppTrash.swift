@@ -30,7 +30,7 @@ enum AppTrash {
     /// move noted it (``Journal/songsListed(among:scanStartedAt:findingInTheTrashBy:lookingInTheTrashBy:)``).
     static func songFolders(
         of location: LibraryLocation
-    ) -> @Sendable (Set<SongID>) async -> [SongID: URL] {
+    ) -> @Sendable (Set<SongID>) async -> [SongID: SongFolderInTrash] {
         #if DEBUG
             if UITestLibrary.isActive { return UITestLibrary.songFoldersInTrash }
         #endif

@@ -74,7 +74,7 @@ public struct LibraryLocation: Equatable, Sendable {
     /// disk with no Trash. It reads the disk, so it runs off the caller's
     /// actor.
     @concurrent
-    public func songFoldersInTrash(_ songs: Set<SongID>) async -> [SongID: URL] {
+    public func songFoldersInTrash(_ songs: Set<SongID>) async -> [SongID: SongFolderInTrash] {
         let trash: URL
         do {
             trash = try FileManager.default.url(
