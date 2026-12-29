@@ -95,20 +95,21 @@ private struct Choices: View {
         .padding(.vertical, 4)
     }
 
-    /// An answered choice, its mark at the row's end. Its words alone are
-    /// its element, said with the mark: the audit measures an element's
-    /// whole frame, and a short answer's across the row's width ("D",
-    /// 11:1 alone) failed as the fill around it.
+    /// An answered choice, its mark beside its words, where the eye is,
+    /// not across the row from them. Its words alone are its element,
+    /// said with the mark: the audit measures an element's whole frame,
+    /// and a short answer's across the row's width ("D", 11:1 alone)
+    /// failed as the fill around it.
     private func answered(_ key: String, _ choice: String, _ mark: ChoiceMark?) -> some View {
         HStack(spacing: 10) {
             keyText(key)
             Text(choice)
                 .accessibilityLabel(mark.map { "\(choice), \($0.words)" } ?? choice)
-            Spacer(minLength: 0)
             if let mark {
                 Image(systemName: mark.symbol).foregroundStyle(mark.tint)
                     .accessibilityHidden(true)
             }
+            Spacer(minLength: 0)
         }
         .padding(.vertical, 4)
     }
