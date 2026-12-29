@@ -137,19 +137,17 @@ final class TodayModel {
     /// Where journal work that fails is said.
     let problems: PersonProblems
     private let calendar = Calendar.current
-    private let secondSittings: SecondSittings
     /// The reload under way, if any (``refresh()``).
     @ObservationIgnored private var loader: Task<Void, Never>?
 
     init(
         for person: Person?, journal: Journal, problems: PersonProblems,
-        preferences: PreferencesModel, defaults: UserDefaults = AppSettings.store
+        preferences: PreferencesModel
     ) {
         self.person = person
         self.journal = journal
         self.problems = problems
         self.preferences = preferences
-        secondSittings = SecondSittings(defaults: defaults)
     }
 
     /// The plan to approve, once there is one.
@@ -571,7 +569,7 @@ extension TodayModel {
 
     /// Takes up the second sitting `person` has waiting today, if any.
     private func restoreSitting(for person: Person) {
-        day.restore(secondOfDay: secondSittings.dayMinutes(for: person.id, on: today))
+        day.restore(secondOfDay: person.secondSitting(waitingOn: DayNumber(today, in: calendar)))
     }
 
     /// Keeps the person's second sitting for their return, or forgets it,
@@ -581,9 +579,14 @@ extension TodayModel {
         switch kept {
         case .keep(let dayMinutes):
             // The day it starts on, even with Today open since before midnight.
-            secondSittings.keep(dayMinutes, for: person.id, on: calendar.startOfDay(for: .now))
+            problems.attempt(.notSaved("your second sitting")) { [self] in
+                try journal.keepSecondSitting(
+                    ofADayOf: dayMinutes, for: person, on: DayNumber(.now, in: calendar))
+            }
         case .forget:
-            secondSittings.forget(person.id)
+            problems.attempt(.notSaved("your second sitting")) { [self] in
+                try journal.forgetSecondSitting(of: person)
+            }
         }
     }
 }

@@ -211,7 +211,6 @@ final class PeopleModel {
         let id = person.id
         try journal.beginRemoving(person)
         problems.personRemoved(id)
-        forgetSettings(of: id)
         // Gone from the list as soon as the removal is saved, so a read
         // of the people that fails next can't list or choose them.
         people.removeAll { $0.id == id }
@@ -325,12 +324,6 @@ final class PeopleModel {
     /// song moved to the Trash takes with it are.
     var takeOwners: SongRemoval.People {
         SongRemoval.People(practicing: current?.id, everyone: everyone)
-    }
-
-    /// Forgets what the app's settings keep for the person `id`, removed:
-    /// a second sitting waiting.
-    private func forgetSettings(of id: UUID) {
-        SecondSittings(defaults: defaults).forget(id)
     }
 
     /// Reads the people again after the journal changed without this

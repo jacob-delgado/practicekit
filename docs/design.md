@@ -733,8 +733,7 @@ Two strips stay visible on every screen, and the bar holds the click:
   it for them, and nobody else's save of the same lesson or day
   replaces it. A read that failed for them goes with the switch, and
   all that failed for someone goes when they're removed, with their
-  rigs, pedals and preferences, and what the app's settings keep for
-  them: a second sitting waiting.
+  rigs, pedals and preferences and a second sitting waiting for them.
 - **Takes are each person's own** (#406, decided 2026-12-15): a take
   recorded along with a song is kept for the person practicing, beside
   the song in a folder of their own (`takes/<their ID>/`). A take is in
@@ -1289,8 +1288,9 @@ shift every later layer; tempo and length lock once a loop exists.
   saying why: "In one sitting, the plan takes a 20-minute break near the
   hour: by then focus and hands tire and mistakes creep in, and a real
   break lets the first hour sink in." Another length is split by default. Once the
-  first starts, Today keeps the second for the person's return, even
-  through a quit: headed "Second sitting: 45 of your 91 minutes", it plans
+  first starts, Today keeps the second for the person's return, in the
+  journal with them, even through a quit or someone else chosen
+  meanwhile: headed "Second sitting: 45 of your 91 minutes", it plans
   the other 45 and says only what the heading doesn't, "You've practiced
   46 minutes today." Starting the second ends the day's plan, and
   the length is chosen afresh; choosing another length before then plans
@@ -5082,8 +5082,8 @@ Each person's own settings are in the journal, with them
 (`PersonPreferences`, `SavedRig`, `PedalAssignment`; data-model.md):
 everything in Settings › General but the update check, the pitch of A,
 the song's volume, the loop's lead-in and rest, whether the looper and
-the journal's block key are open, knobs as sliders, and Theory's Keys or
-Modes. Someone else chosen finds theirs, and no report carries them, as
+the journal's block key are open, knobs as sliders, Theory's Keys or
+Modes, and a long day's second sitting waiting (on `Person`). Someone else chosen finds theirs, and no report carries them, as
 none is a fact of practice. Settings that are this Mac's, whoever
 practices (library folder, keep awake, the Settings pane last shown,
 windows' state), live in `UserDefaults`.

@@ -53,6 +53,8 @@ enum RowsOfEveryKind {
         try journal.chooseSoundDevice(
             Person.ChosenSoundDevice(uid: "BuiltInSpeakerDevice", name: "Speakers", modelUID: nil),
             as: .output, of: person, at: date)
+        try journal.keepSecondSitting(
+            ofADayOf: 91, for: person, on: DayNumber(date, in: .current))
         try journal.addTake(
             TakeFacts(sourceStartStemFrame: 0, speed: 1, recordedAt: date), of: song,
             recordedBy: person)

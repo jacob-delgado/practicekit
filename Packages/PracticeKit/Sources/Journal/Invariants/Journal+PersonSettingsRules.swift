@@ -4,9 +4,11 @@ import SwiftData
 
 extension Journal {
     /// The rules a person's settings keep: their rigs, their pedals, their
-    /// preferences and the sound devices they chose.
+    /// preferences and the sound devices they chose, and the second
+    /// sitting waiting for them.
     static var personSettingsRules: [InvariantRule] {
         [
+            .face("secondSitting", of: Person.self, secondSittingBroken),
             .key(PersonPreferences.self, "(person)") { [$0.person.persistentModelID] },
             .face("guitarInput", of: PersonPreferences.self, guitarInputBroken),
             .key(SoundDeviceRecord.self, "(uid)") { [$0.uid] },
@@ -20,6 +22,16 @@ extension Journal {
             },
             pedalTriggerKey,
             .face("trigger", of: PedalAssignment.self, pedalTriggerBroken),
+        ]
+    }
+
+    /// A second sitting waiting has its day and its day's minutes, more
+    /// than none; none waiting has neither.
+    private static var secondSittingBroken: [Predicate<Person>] {
+        [
+            #Predicate { $0.secondSittingDayValue != nil && $0.secondSittingMinutes == nil },
+            #Predicate { $0.secondSittingDayValue == nil && $0.secondSittingMinutes != nil },
+            #Predicate { ($0.secondSittingMinutes ?? 1) < 1 },
         ]
     }
 

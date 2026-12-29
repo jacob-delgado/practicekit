@@ -136,6 +136,8 @@ model Person
   lyricsLookup: Bool
   name: String
   roleValue: String
+  secondSittingDayValue: Int?
+  secondSittingMinutes: Int?
 
 model PersonPreferences
   -- owner: person's own

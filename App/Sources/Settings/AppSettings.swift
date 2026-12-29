@@ -22,8 +22,6 @@ enum AppSettings {
     static let asksAboutOnlineLookups = "asksAboutOnlineLookups"
     /// The Settings pane last shown, which Settings opens on again.
     static let settingsPane = "settingsPane"
-    /// Today's second sittings waiting, by person (``SecondSittings``).
-    static let secondSittings = "secondSittings"
     /// Whether the sidebar's Trash section is unfolded.
     static let showsTrash = "showsTrash"
 

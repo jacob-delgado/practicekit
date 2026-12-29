@@ -70,7 +70,7 @@ enum StemStrip.placementValue: center, left, right
 enum StemStrip.stemValue: drums, bass, other, vocals
 
 version 28
-fingerprint fba4da1f627ea6cd9c6dceac5483df6f44998be44bef91d196991f1fbde92408
+fingerprint 0f08f3e5a1804b2eefc61c591a376655d59f0df8428dc189df4d0a33487a1f29
 enum Goal.itemKindValue: song, section, scale, change
 enum Goal.kindValue: tempo, streak, time, text
 enum Goal.sourceValue: person, teacher, suggested
