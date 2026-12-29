@@ -150,7 +150,7 @@ struct KeyDetail: View {
     {
         if !listed.isEmpty {
             let all = showingAll.contains(heading)
-            Text(heading).font(.headline)
+            Text(heading).font(.headline).fixedSize(horizontal: false, vertical: true)
             if let fits {
                 Text(fits).fixedSize(horizontal: false, vertical: true)
             }
