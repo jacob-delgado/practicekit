@@ -636,7 +636,10 @@ extension MainWindow {
 
     private func prepare() async {
         #if DEBUG
-            if UITestLibrary.isActive { UITestImport.leaveTracksSetAside(in: library.location) }
+            if UITestLibrary.isActive {
+                UITestImport.leaveTracksSetAside(in: library.location)
+                UITestImport.putAFolderWhereCoversGo(in: library.location)
+            }
         #endif
         let swept = await imports.sweepEarlierLaunches()
         if let sentence = swept.sentence { problems.tell(sentence, showing: swept.trashed) }
@@ -655,7 +658,7 @@ extension MainWindow {
                 } else {
                     await imports.separation.lookOnDisk()
                 }
-                let files = UITestImport.files(from: ProcessInfo.processInfo.environment)
+                let files = await UITestImport.files(from: ProcessInfo.processInfo.environment)
                 if !files.isEmpty { queue(files) }
                 return
             }

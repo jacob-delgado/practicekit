@@ -15,7 +15,8 @@ struct FixtureLibrary {
     /// (`WhoIsPracticingUITests.testTheMenuBarChoosesSomeoneAndWaitsForTheirSession`).
     var people: [String] = []
     /// Songs the app writes and queues for import at launch: "Name" a
-    /// two-second tone, "Name+4" one as long as a fixture song, and
+    /// two-second tone, "Name+4" one as long as a fixture song,
+    /// "Name+4#cover" that as an M4A whose tags hold a cover, and
     /// "Notes.pdf" a file that isn't a song.
     var imports: [String] = []
     /// What importing waits on until it is stopped, if anything.
@@ -191,6 +192,10 @@ struct FixtureLibrary {
         /// Each song's vocals track, damaged once the song is imported,
         /// so its instruments' preview can't read it.
         case stemUnreadable = "stem-unreadable"
+        /// A folder where each song in the library saves its cover, so a
+        /// cover saved with new tracks can't be written; taken away once
+        /// the tracks are in without it.
+        case coverInTheWay = "cover-in-the-way"
     }
 
     /// Which version of PracticeKit wrote a report, as the app's UI-test
