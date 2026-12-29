@@ -36,8 +36,8 @@ final class LearnUITests: UITestCase {
             (app.buttons["B minor, relative of D major"].value as? String)?
                 .hasPrefix("the 6 chord of D major") ?? false, "Bm, the vi, shaded")
         XCTAssertTrue(
-            app.staticTexts["C sharp diminished, the 7 chord of D major"].exists,
-            "C♯dim, the vii°, innermost")
+            app.buttons["C sharp diminished, the 7 chord of D major"].exists,
+            "C♯dim, the vii°, innermost, a button that plays it")
         XCTAssertFalse(
             (app.buttons["F major"].value as? String)?.contains("chord of") ?? true,
             "F major, outside the key, not shaded")
