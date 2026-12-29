@@ -33,7 +33,10 @@ struct FretboardKey: View {
         var words: String {
             switch self {
             case .home: "Home note (root)"
-            case .finger: "Finger: 1 index, 2 middle, 3 ring, 4 pinky"
+            // A home note's "3" read as the 3rd to a student used to
+            // diagrams numbered by degree.
+            case .finger:
+                "Numbers in the dots are fingers, not scale degrees: 1 index, 2 middle, 3 ring, 4 pinky"
             case .lifted:
                 "Dashed ring: the finger that lifts a little off its fret, then goes back down"
             case .makesTheMode(let words): words
