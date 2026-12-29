@@ -5,8 +5,10 @@ import PracticeVocabulary
 /// dragged changes the mix about sixty times a second; a view reading its
 /// strip from the whole mix would be drawn again for every stem's change,
 /// each strip's controls laid out again with it. Here a view showing one
-/// strip is told only as that strip changes: each is set from the mix
-/// shown, and `@Observable` tells no view of a value set to what it was.
+/// strip is told only as that strip changes: each is assigned whole from
+/// the mix shown, and `@Observable` tells no view of an `Equatable` value
+/// assigned whole and equal to what it was. A strip changed in place
+/// would tell, equal or not.
 @MainActor
 @Observable
 public final class MixerStrips {

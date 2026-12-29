@@ -49,18 +49,35 @@ anything that can be tested without a window belongs in
   while a song plays, a beat light's beat a few times, and the mix as
   a fader is dragged: a body that reads one, or a value computed from
   one, is built again as often, and the views it builds with it. Read
-  it in a small view of its own (the bar's `PlayedStrip`, the guides'
-  chord, bar and notes now, the waveform's `TimelineView`). A value
-  shown at a coarser grain, the clock's seconds, the section playing or
-  the lyrics' line, is stored and set only as it changes (`SongPlace`):
-  `@Observable` tells no view of a value set to what it was. A view
-  showing one part of a value reads that part alone, stored apart
-  (`MixerStrips`: a strip a stem). An `onChange` that follows one goes
-  in a modifier of its own (`FollowsSectionRigs`). A unit test can hold
-  a stored value to telling only as it changes (`SongPlaceTests`); none
-  sees a view's dependencies. With a song playing the window took a
-  whole core, and a fader dragged most of one, until they were kept so
-  (#575).
+  it in a small view of its own: the bar's `PlayedStrip`, the guides'
+  `ChordsNow`, `TabBarNow` and `NotesNow`, the waveform's playhead,
+  which alone sits in a `TimelineView` while the shapes under it are
+  drawn once. A view split out keeps the accessibility modifiers for
+  what it shows; a grouping or a hiding stays where it was.
+  - A value shown at a coarser grain, the clock's seconds, the section
+    playing or the lyrics' line, is stored and set only as it changes
+    (`SongPlace`). A whole new value assigned to an `@Observable`
+    property of an `Equatable` type tells no view when it equals the
+    old; a change made in place (`value.field = …`, `append`)
+    always tells, equal or not.
+  - A view showing one part of a value reads that part alone, stored
+    apart (`MixerStrips`: a strip a stem). A control bound to a whole
+    struct is updated whenever any of its fields changes, so a control
+    beside a fader holds only its own field and builds its binding
+    inside (`MixerInspector`'s Mute, Solo and Speaker).
+  - A child view taking a closure is built again with every body of
+    its parent: SwiftUI can't tell two closures equal. Keep one off a
+    parent that changes often, or make the child `Equatable` over what
+    it shows.
+  - An `onChange` that follows one goes in a modifier of its own
+    (`FollowsSectionRigs`).
+
+  A unit test can hold a stored value to telling only as it changes
+  (`SongPlaceTests`); none sees a view's dependencies, so
+  `PlaybackRedrawUITests` counts the window's bodies built and the
+  player's while a song plays (`UITestBodyRuns`). With a song playing
+  the window took a whole core, and a fader dragged most of one, until
+  they were kept so (#575).
 - **Main actor by default.** Views and view models are `@MainActor`; long
   work runs in the package's async APIs, never blocking the main thread.
 - **A screen's read is one value.** A model that shows many figures reads
