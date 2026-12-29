@@ -238,7 +238,7 @@ public enum Cards {
 
     private static var keySignatures: [Card] {
         Key.all.map { key in
-            let answer = key.signature.isEmpty ? "None" : key.signatureName
+            let answer = key.signature.isEmpty ? "None" : key.signatureNameAsPlayed
             return card(
                 .keySignatures, key.name, "What is the key signature of \(key.name)?", answer,
                 .melody(majorScale(key)))
@@ -319,10 +319,11 @@ public enum Cards {
         // key's, so reviews from before carry over.
         let chord = Chord(root: key.tonic, quality: shape.quality)
         let notes = Spelling.chord(root: chord.rootName, quality: shape.quality)
-            .joined(separator: " ")
+        let aside = ([Spelling.playedNotes(in: notes)] + [shape.roles]).compactMap(\.self)
         return card(
             shape.deck, key.tonicName + shape.quality.rawValue,
-            "Which notes are in the \(chord.symbol) chord?", "\(notes) (\(shape.roles))",
+            "Which notes are in the \(chord.symbol) chord?",
+            "\(notes.joined(separator: " ")) (\(aside.joined(separator: "; ")))",
             .notesThenChord(chord.intervalsFromRoot.map { 60 + key.tonic.value + $0 }))
     }
 
@@ -348,7 +349,7 @@ public enum Cards {
             let notes = key.spelledScale
             return card(
                 .majorScales, key.name, "Which notes are in the \(key.name) scale?",
-                notes.joined(separator: " "), .melody(majorScale(key)))
+                listed(notes), .melody(majorScale(key)))
         }
     }
 
@@ -365,6 +366,13 @@ public enum Cards {
                     .chord(triad(key.neighbors.subdominant.tonic, quality: .major))),
             ]
         }
+    }
+
+    /// Notes in a row, then where any with no fret of its own is played:
+    /// "C♭ D♭ E♭ F♭ G♭ A♭ B♭ (C♭ played as B, F♭ played as E)".
+    static func listed(_ notes: [String]) -> String {
+        let row = notes.joined(separator: " ")
+        return Spelling.playedNotes(in: notes).map { "\(row) (\($0))" } ?? row
     }
 
     /// "an" before a vowel sound ("an octave"), otherwise "a".

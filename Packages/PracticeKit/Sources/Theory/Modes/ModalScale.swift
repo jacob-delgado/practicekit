@@ -172,8 +172,8 @@ public struct ModalScale: Hashable, Sendable {
             PitchClass(name: $0) != PitchClass(name: $1)
         }
         guard !differ.isEmpty else { return nil }
-        let these = Self.listed(differ.map { ModeGuide.played($0.0) })
-        let those = Self.listed(differ.map { ModeGuide.played($0.1) })
+        let these = Self.listed(differ.map { Spelling.played($0.0) })
+        let those = Self.listed(differ.map { Spelling.played($0.1) })
         return "\(written.everydayName): \(these), not \(those)"
     }
 
@@ -209,17 +209,24 @@ public struct ModalScale: Hashable, Sendable {
     }
 
     /// The notes that make it a mode, as the fretboard's key names its
-    /// diamonds; nil for major and minor themselves.
+    /// diamonds: "F (♭7): the note that turns G major into G Mixolydian".
+    /// Nil for major and minor themselves.
     public var whatMakesIt: String? {
         let changes = changes
         guard !changes.isEmpty else { return nil }
         // At most two: Locrian's ♭2 and ♭5. Joined by hand, not by the
         // locale's list format: the app is in English.
-        let notes = changes.map { "\($0.note) (\($0.said))" }.joined(separator: " and ")
-        let yardstick = ModalScale(home: home, mode: mode.yardstick, writtenAs: self.notes[0])
+        let notes = changes.map(Self.saidWithItsFret).joined(separator: " and ")
         let plain = mode.yardstick.plainName ?? mode.yardstick.name
         let these = changes.count == 1 ? "the note that turns" : "the notes that turn"
-        return "\(notes): \(these) \(yardstick.notes[0]) \(plain) into \(name)"
+        return "\(notes): \(these) \(self.notes[0]) \(plain) into \(name)"
+    }
+
+    /// "F (♭7)", or "C♭ (♭7, played as B)" where the note has no fret of
+    /// its own.
+    private static func saidWithItsFret(_ change: Change) -> String {
+        let played = Spelling.playedAs(change.note).map { ", played as \($0)" } ?? ""
+        return "\(change.note) (\(change.said)\(played))"
     }
 
     /// The step from the next brighter mode on this home, as any mode is

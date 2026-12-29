@@ -32,32 +32,29 @@ extension Key {
         switch ring {
         case .major:
             return
-                "\(signatureAsPlayed). Relative minor: \(scale(on: .relativeMinor).everydayName). Beside it on the circle: \(below.named(on: ring)), a fifth below, and \(above.named(on: ring)), a fifth above. Their chords, \(neighborChords[0]) and \(neighborChords[1]), are its IV and V."
+                "\(signatureNameAsPlayed). Relative minor: \(scale(on: .relativeMinor).everydayName). Beside it on the circle: \(below.named(on: ring)), a fifth below, and \(above.named(on: ring)), a fifth above. Their chords, \(neighborChords[0]) and \(neighborChords[1]), are its IV and V."
         case .relativeMinor:
             let chords = minorNeighborChords
             return
-                "\(signatureAsPlayed). Relative major: \(name). Beside it on the circle: \(below.named(on: ring)), a fifth below, and \(above.named(on: ring)), a fifth above. Their chords, \(chords[0]) and \(chords[1]), are its iv and v. \(majorFive)"
+                "\(signatureNameAsPlayed). Relative major: \(name). Beside it on the circle: \(below.named(on: ring)), a fifth below, and \(above.named(on: ring)), a fifth above. Their chords, \(chords[0]) and \(chords[1]), are its iv and v. \(majorFive)"
         }
-    }
-
-    /// Its sharps or flats, each on a letter with no fret between saying
-    /// where it is played, as lesson 1 taught that nothing sits between E
-    /// and F: "6 sharps: F♯, C♯, G♯, D♯, A♯, E♯ (played as F)".
-    private var signatureAsPlayed: String {
-        guard let first = signature.first else { return signatureName }
-        let kind = first.contains("♭") ? "flat" : "sharp"
-        let marks = signature.map(ModeGuide.played).joined(separator: ", ")
-        return "\(signature.count) \(kind)\(signature.count == 1 ? "" : "s"): \(marks)"
     }
 
     /// The relative minor's V, as most songs in it play it: "Many songs in
     /// E minor play B or B7, the V, in place of Bm: its D♯ leads up to E."
+    /// Its leading tone and its chords say where they are played where they
+    /// have no fret of their own: "E♯ or E♯7 (played as F and F7)", "its
+    /// G𝄪 (played as A)".
     private var majorFive: String {
         let minor = scale(on: .relativeMinor)
         let major = minor.homeMajor
-        let five = major.chords()[4].name
+        let (five, seven) = (major.chords()[4].name, major.chords(sevenths: true)[4].name)
+        let played = [five, seven].compactMap(Spelling.playedAs)
+        let fives =
+            "\(five) or \(seven)"
+            + (played.isEmpty ? "" : " (played as \(played.joined(separator: " and ")))")
         return
-            "Many songs in \(minor.everydayName) play \(five) or \(major.chords(sevenths: true)[4].name), the V, in place of \(minor.chords()[4].name): its \(major.notes[6]) leads up to \(minor.notes[0])."
+            "Many songs in \(minor.everydayName) play \(fives), the V, in place of \(minor.chords()[4].name): its \(Spelling.played(major.notes[6])) leads up to \(minor.notes[0])."
     }
 
     /// The key on `ring`, with the circle's spelling where that is written

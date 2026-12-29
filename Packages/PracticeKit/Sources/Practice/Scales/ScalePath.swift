@@ -179,7 +179,7 @@ extension ScaleStep {
         let home = modal.notes.first ?? ""
         switch part {
         case .sound:
-            let notes = modal.changes.map { ModeGuide.played($0.note) }.joined(separator: " and ")
+            let notes = modal.changes.map { Spelling.played($0.note) }.joined(separator: " and ")
             let homeChord =
                 ModeGuide.backing(of: ModalScale(home: scale.key, mode: mode)).first?.symbol ?? home
             return

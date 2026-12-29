@@ -159,11 +159,37 @@ public enum Spelling {
         return pitch.name(flats: written.contains("♭") || written.contains("𝄫"))
     }
 
-    /// `written` with the note it sounds after it when a guitarist reads
-    /// that otherwise (``sounding(_:)``): "C♭ (B)", "F𝄪 (G)", "B♭".
-    public static func glossed(_ written: String) -> String {
-        let plain = sounding(written)
-        return plain == written ? written : "\(written) (\(plain))"
+    /// The note or chord a guitarist plays for `written`, whose root is on
+    /// a letter with no fret of its own: C♭, F♭, E♯, B♯, or a double sharp
+    /// or flat. "F" for "E♯", "Bm" for "C♭m", "F♯" for "E𝄪"; nil for any
+    /// other, "B♭" or "F♯m", which a guitarist finds as written.
+    public static func playedAs(_ written: String) -> String? {
+        let root = written.prefix(1) + written.dropFirst().prefix { "♯♭𝄪𝄫".contains($0) }
+        let plain = sounding(String(root))
+        return plain == root ? nil : plain + written.dropFirst(root.count)
+    }
+
+    /// `written`, a note or a chord, with where it is played after it when
+    /// its root has no fret of its own (``playedAs(_:)``): "E♯ (played as
+    /// F)", "F𝄪 (played as G)", "C♭m (played as Bm)"; any other as written.
+    /// Lesson 1 teaches that nothing sits between E and F, so a novice
+    /// reading E♯ looks for a fret that isn't there.
+    public static func played(_ written: String) -> String {
+        playedAs(written).map { "\(written) (played as \($0))" } ?? written
+    }
+
+    /// The chord `symbol` as a sentence names it, where it is played after
+    /// it: "C♭ chord (played as B)", "Am chord".
+    public static func played(chord symbol: String) -> String {
+        playedAs(symbol).map { "\(symbol) chord (played as \($0))" } ?? "\(symbol) chord"
+    }
+
+    /// Where each of `notes` with no fret of its own is played, for after a
+    /// list of them, as a gloss on each would break the list up: "C♭
+    /// played as B, F♭ played as E"; nil when each has its own.
+    public static func playedNotes(in notes: [String]) -> String? {
+        let odd = notes.compactMap { note in playedAs(note).map { "\(note) played as \($0)" } }
+        return odd.isEmpty ? nil : odd.joined(separator: ", ")
     }
 
     /// The letters above home each semitone is written on: ♭2, ♭3, ♯4,
@@ -233,6 +259,16 @@ extension Key {
         let kind = first.contains("♭") ? "flat" : "sharp"
         return
             "\(marks.count) \(kind)\(marks.count == 1 ? "" : "s"): \(marks.joined(separator: ", "))"
+    }
+
+    /// ``signatureName`` with each sharp or flat on a letter with no fret
+    /// of its own saying where it is played: "6 sharps: F♯, C♯, G♯, D♯,
+    /// A♯, E♯ (played as F)".
+    public var signatureNameAsPlayed: String {
+        guard let first = signature.first else { return signatureName }
+        let kind = first.contains("♭") ? "flat" : "sharp"
+        let marks = signature.map { Spelling.played($0) }.joined(separator: ", ")
+        return "\(signature.count) \(kind)\(signature.count == 1 ? "" : "s"): \(marks)"
     }
 }
 
