@@ -578,10 +578,11 @@ extension TodayModel {
         guard let kept, let person else { return }
         switch kept {
         case .keep(let dayMinutes):
-            // The day it starts on, even with Today open since before midnight.
-            problems.attempt(.notSaved("your second sitting")) { [self] in
-                try journal.keepSecondSitting(
-                    ofADayOf: dayMinutes, for: person, on: DayNumber(.now, in: calendar))
+            // The day it starts on, even with Today open since before
+            // midnight, and the same day when Try Again keeps it later.
+            let startedOn = DayNumber(.now, in: calendar)
+            problems.attempt(.notSaved("your second sitting")) { [journal] in
+                try journal.keepSecondSitting(ofADayOf: dayMinutes, for: person, on: startedOn)
             }
         case .forget:
             problems.attempt(.notSaved("your second sitting")) { [self] in
