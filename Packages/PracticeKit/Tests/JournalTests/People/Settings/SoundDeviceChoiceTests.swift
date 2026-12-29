@@ -61,6 +61,24 @@ struct SoundDeviceChoiceTests {
         #expect(try journal.invariantViolations() == [])
     }
 
+    @Test func aDeviceSomeoneElseStillChoosesIsKept() throws {
+        // Arrange: Sam's and Alex's interface
+        let journal = try Journal.inMemory()
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let alex = try journal.addPerson(named: "Alex", role: .student)
+        try journal.chooseSoundDevice(Self.interface, as: .input, of: sam, at: Self.monday)
+        try journal.chooseSoundDevice(Self.interface, as: .input, of: alex, at: Self.monday)
+
+        // Act: Sam back to the Mac's own
+        try journal.chooseSoundDevice(nil, as: .input, of: sam, at: Self.monday)
+
+        // Assert
+        #expect(try journal.preferences(of: sam).inputDevice == nil)
+        #expect(try journal.preferences(of: alex).inputDevice == Self.interface)
+        #expect(try journal.rowCounts()["SoundDeviceRecord"] == 1)
+        #expect(try journal.invariantViolations() == [])
+    }
+
     @Test func aDeviceStillChosenAsTheOutputIsKept() throws {
         // Arrange: one device, the input and the output
         let journal = try Journal.inMemory()
