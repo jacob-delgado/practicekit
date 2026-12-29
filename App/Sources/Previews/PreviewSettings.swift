@@ -20,15 +20,22 @@ extension UserDefaults {
 }
 
 extension PedalsModel {
-    /// Pedals assigned as `map` says, kept in the previews' settings; the
-    /// Settings window's previews show none this way.
+    /// Pedals assigned as `map` says, Sam's, kept in a journal in memory.
     static func preview(_ map: ControllerMap) -> PedalsModel {
-        do {
-            UserDefaults.previews.set(try JSONEncoder().encode(map), forKey: settingsKey)
-        } catch {
-            // A map always encodes; were it not to, the preview shows none.
-            UserDefaults.previews.removeObject(forKey: settingsKey)
+        let model = PedalsModel()
+        let library = PreviewLibrary.empty()
+        if let sam = library.person {
+            library.problems.attempt(.notSaved("the preview's pedals")) {
+                for (trigger, action) in map.actions {
+                    try library.journal.assign(trigger, to: action, for: sam)
+                }
+                for (key, action) in map.keys {
+                    try library.journal.assign(key, to: action, for: sam)
+                }
+            }
         }
-        return PedalsModel(defaults: .previews)
+        model.bind(to: library.journal, problems: library.problems)
+        model.use(person: library.person)
+        return model
     }
 }

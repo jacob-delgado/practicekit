@@ -13,7 +13,8 @@ extension Journal {
     static let models: [any PersistentModel.Type] = [
         CardAnswer.self, CardReview.self, ChangeDrill.self, ChordShapeChoice.self,
         GatePartPass.self, Goal.self,
-        HelpShown.self, HelpTaken.self, LessonDay.self, LyricLine.self, Person.self, PlayTime.self,
+        HelpShown.self, HelpTaken.self, LessonDay.self, LyricLine.self, PedalAssignment.self,
+        Person.self, PlayTime.self,
         PracticeSession.self, QuizAnswer.self, QuizDay.self, QuizDayStanding.self,
         QuizQuestionSummary.self, RemovedPerson.self,
         ReportComment.self, ReportSuggestion.self, RepRecord.self, RunThroughRecord.self,
@@ -66,6 +67,8 @@ extension Journal {
         .init(\HelpShown.reasonValue, HelpReason.self),
         .init(\HelpTaken.suggestionValue, CoachSuggestion.self),
         .init(\LessonDay.feelingValue, PracticeSession.Feeling.self),
+        .init(\PedalAssignment.actionValue, ControlAction.self),
+        .init(\PedalAssignment.triggerKindValue, PedalAssignment.TriggerKind.self),
         .init(\Person.roleValue, Person.Role.self),
         .init(\PracticeSession.endingValue, PracticeSession.Ending.self),
         .init(\PracticeSession.feelingValue, PracticeSession.Feeling.self),

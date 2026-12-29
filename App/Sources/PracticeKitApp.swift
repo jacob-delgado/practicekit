@@ -70,12 +70,7 @@ struct PracticeKitApp: App {
             .environment(pedals)
             .environment(metronome)
             .environment(macInput)
-            .onAppear {
-                Appearance.saved.apply()
-                // Mapped pedals work from launch; with none, MIDI waits
-                // until Settings asks for it.
-                if !pedals.map.actions.isEmpty { pedals.start() }
-            }
+            .onAppear { Appearance.saved.apply() }
         }
         .defaultWindowPlacement { _, context in
             WindowPlacement(size: Self.firstSize(1200, 800, on: context))

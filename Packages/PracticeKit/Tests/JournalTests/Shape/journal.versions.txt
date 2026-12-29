@@ -70,13 +70,15 @@ enum StemStrip.placementValue: center, left, right
 enum StemStrip.stemValue: drums, bass, other, vocals
 
 version 28
-fingerprint a3cc63893ddcd8a5b60ca0ef3ea036c6521f25b634a21a978e909e46016ccd55
+fingerprint 9f5291179f5d832edeafdc9402d9ac622cfe5e2d5db4a684b511efceca304697
 enum Goal.itemKindValue: song, section, scale, change
 enum Goal.kindValue: tempo, streak, time, text
 enum Goal.sourceValue: person, teacher, suggested
 enum HelpShown.reasonValue: missesInARow, stuck, tense
 enum HelpTaken.suggestionValue: slowDownBy, slowDownUntilClean, smallerLoop, justTheHardPart, hearItFirst, findWhatBreaks, leastPressure, dropYourShoulders, slowDown, stopForPain
 enum LessonDay.feelingValue: tooHard, aboutRight, tooEasy
+enum PedalAssignment.actionValue: playPause, markLoopStart, markLoopEnd, previousSection, nextSection, slower, faster, clean, miss, previousStep, nextStep, stopSession, previousRig, nextRig, rigA, rigB, rigC, rigD, tuner
+enum PedalAssignment.triggerKindValue: note, controlChange, programChange, key
 enum Person.roleValue: student, teacher
 enum PracticeSession.endingValue: finished, stopped, interrupted
 enum PracticeSession.feelingValue: tooHard, aboutRight, tooEasy

@@ -328,9 +328,8 @@ final class PeopleModel {
     }
 
     /// Forgets what the app's settings keep for the person `id`, removed:
-    /// their pedals, a second sitting waiting and Keys or Modes.
+    /// a second sitting waiting and Keys or Modes.
     private func forgetSettings(of id: UUID) {
-        PedalsModel.forget(id, in: defaults)
         SecondSittings(defaults: defaults).forget(id)
         TheoryViewChoices(defaults: defaults).forget(id)
     }

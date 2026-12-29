@@ -733,7 +733,7 @@ Two strips stay visible on every screen, and the bar holds the click:
   it for them, and nobody else's save of the same lesson or day
   replaces it. A read that failed for them goes with the switch, and
   all that failed for someone goes when they're removed, with their
-  rigs, and what the app's settings keep for them: pedals, a second
+  rigs and pedals, and what the app's settings keep for them: a second
   sitting waiting and the choice of Keys or Modes.
 - **Takes are each person's own** (#406, decided 2026-12-15): a take
   recorded along with a song is kept for the person practicing, beside

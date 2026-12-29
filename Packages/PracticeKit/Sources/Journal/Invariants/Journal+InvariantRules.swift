@@ -1,5 +1,4 @@
 import Foundation
-import PracticeVocabulary
 import SwiftData
 
 extension Journal {
@@ -9,7 +8,7 @@ extension Journal {
         keyRules + positionRules + oneWayLinks.map(linkRule) + sessionFaceRules + itemFaceRules
             + replyFaceRules + songFaceRules + chordRules + sectionRules + dayRules + summaryRules
             + quizRules
-            + [commentSessionRule, importingSongRule, allFourRigsRule]
+            + personSettingsRules + [commentSessionRule, importingSongRule]
     }
 
     /// The natural keys the listing notes, by model.
@@ -42,9 +41,6 @@ extension Journal {
             },
             .key(SectionRig.self, "(setup, section)") {
                 [$0.setup.persistentModelID, $0.section.persistentModelID]
-            },
-            .key(SavedRig.self, "(person, slotValue)") {
-                [$0.person.persistentModelID, $0.slotValue]
             },
             .key(TakeRecord.self, "(id)") { [$0.id] },
             .key(CardReview.self, "(person, cardID)") { [$0.person.persistentModelID, $0.cardID] },
@@ -108,19 +104,6 @@ extension Journal {
             .positions(
                 "order", of: QuizAnswer.self, in: { $0.quizDay.persistentModelID }, at: \.order),
         ]
-    }
-
-    /// A person's rigs are none, or one in each of A to D: the first
-    /// change keeps all four. Checked against A to D written out, not
-    /// `RigSlot.allCases`, so a slot added must change this rule too.
-    private static var allFourRigsRule: InvariantRule {
-        InvariantRule(name: "rigs SavedRig A to D") { context in
-            let aToD = [RigSlot.rigA, .rigB, .rigC, .rigD].map(\.rawValue)
-            let rigs = try context.fetch(FetchDescriptor<SavedRig>())
-            return Dictionary(grouping: rigs) { $0.person.persistentModelID }.values
-                .filter { $0.map(\.slotValue).sorted() != aToD }
-                .reduce(0) { $0 + $1.count }
-        }
     }
 
     /// A comment about a session of this journal is about one of its

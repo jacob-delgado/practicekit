@@ -63,7 +63,7 @@ struct PedalAssignments: View {
     /// The pedal that does `action`, or that one is awaited.
     private func status(of action: ControlAction) -> String {
         if model.learning == action { return "Press the pedal…" }
-        return model.map.assignment(for: action) ?? "Not assigned"
+        return model.assignment(for: action) ?? "Not assigned"
     }
 
     private func controls(_ action: ControlAction) -> some View {
@@ -76,10 +76,13 @@ struct PedalAssignments: View {
             } else {
                 Button("Assign…") { model.learn(action) }
                     .accessibilityLabel("Assign a pedal to \(action.title)")
+                    .disabled(!model.canAssign)
             }
             Button("Clear") { model.clear(action) }
                 .accessibilityLabel("Clear the pedal for \(action.title)")
-                .disabled(model.learning == action || model.map.assignment(for: action) == nil)
+                .disabled(
+                    !model.canAssign || model.learning == action
+                        || model.assignment(for: action) == nil)
         }
     }
 }
@@ -95,8 +98,8 @@ struct PedalAssignments: View {
 
 #Preview("A page turner and a MIDI pedal assigned") {
     var map = ControllerMap()
-    map.map(KeyTrigger(keyCode: 121, name: "Page Down"), to: .clean)
-    map.map(KeyTrigger(keyCode: 116, name: "Page Up"), to: .miss)
+    map.map(KeyTrigger(keyCode: 121), to: .clean)
+    map.map(KeyTrigger(keyCode: 116), to: .miss)
     map.map(MIDITrigger(kind: .controlChange, channel: 1, number: 64), to: .playPause)
     return Form {
         PedalAssignments(model: PedalsModel.preview(map))

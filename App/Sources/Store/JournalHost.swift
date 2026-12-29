@@ -46,7 +46,8 @@ final class JournalHost {
     @ObservationIgnored private let takeRows = TakeRows.onDisk()
     /// The parts of the app that follow who's practicing outside any
     /// window: the metronome, the pedals and the tuner, joined to each
-    /// journal's people as it opens.
+    /// journal's people as it opens, those that keep what is the person's
+    /// in it bound to it first (``JournalBound``).
     @ObservationIgnored private let appWideParts: [any PersonSwitchParticipant]
 
     /// Opens the journal, joining `appWideParts` to its people.
@@ -158,6 +159,7 @@ final class JournalHost {
         // history's update would go on writing, through a context of its
         // own, beside the journal opened afresh.
         opened?.practiceHistory.stop()
+        unbindParts()
         state = state.reopened { open(lockingIn: folder) }
     }
 
@@ -176,6 +178,7 @@ final class JournalHost {
         // The journal screen says the change it lost; nothing can do
         // what failed in it.
         OpenLibrary.current().problems.journalClosed()
+        unbindParts()
         state = state.journalClosed(
             because: Journal.whyUnavailable(in: Self.journalFolder(in: folder)))
     }
@@ -219,7 +222,10 @@ final class JournalHost {
         journal.onClose = { [weak self] in self?.journalClosed(opening) }
         takeRows.opened(journal)
         let opened = OpenJournal(journal, on: library, takeRows: takeRows)
-        for part in appWideParts { opened.people.join(part) }
+        for part in appWideParts {
+            (part as? JournalBound)?.bind(to: journal, problems: library.problems)
+            opened.people.join(part)
+        }
         tidy(journal, problems: library.problems)
         #if DEBUG
             UITestJournal.setUp(opened, on: library)
@@ -228,6 +234,11 @@ final class JournalHost {
         notice = notices.due(
             journalFolder: Self.journalFolder(in: folder), library: library.location.folder)
         return .success(opened)
+    }
+
+    /// Lets the parts bound to the journal go of it.
+    private func unbindParts() {
+        for part in appWideParts { (part as? JournalBound)?.unbind() }
     }
 
     /// What opening the journal puts right from earlier runs.

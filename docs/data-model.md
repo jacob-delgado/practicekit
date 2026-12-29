@@ -122,7 +122,7 @@ The journal is in third normal form, and each change keeps it there:
 Someone who practices or teaches on this Mac. Each person's practice is
 their own, and nothing of one person's points at another's; the library of
 songs is shared. Their sessions, songs' progress, play time, change
-drills, setlists, song setups, rigs, takes, goals, card reviews, quiz days,
+drills, setlists, song setups, rigs, pedals, takes, goals, card reviews, quiz days,
 scale progress, lesson days, Theory lessons done, reviewers' replies, and what
 is derived of
 them (day summaries, quiz questions' latest answers) link to them one
@@ -186,6 +186,20 @@ changed (`RigEdit`), so two windows turning different knobs of one rig
 both keep theirs. The four starters are the defaults, so a later build
 that changes a starter leaves a rig kept as it was set. They go with
 the person.
+
+### `PedalAssignment`
+
+What one of a person's pedals does: an action (`actionValue`, a
+`ControlAction`'s raw value) and the press that does it
+(`triggerKindValue`): a MIDI message, a note, a control change or a
+program change, by its channel and number (`midiChannel`,
+`midiNumber`), or a page turner's key, by its code (`keyCode`). A press
+does one action and an action answers to one press, so assigning
+either takes it from where it was (`pedals(of:)`,
+`assign(_:to:for:)`, `unassign(_:for:)`). A key's name isn't kept: the
+app reads it from the keyboard layout in use as it shows it, so a
+change of layout names it anew. Someone who assigned none has none.
+They go with the person.
 
 ### `PracticeSession`
 
@@ -912,6 +926,10 @@ insert, and no model declares `#Unique`. The shape listing notes each.
   of its sections.
 - `key SavedRig (person, slotValue)`: one rig in each of a person's
   slots.
+- `key PedalAssignment (person, actionValue)` and
+  `key PedalAssignment (person, trigger)`: one press for each of a
+  person's actions, and one action for each press, a MIDI message by
+  its kind, channel and number, a key by its code.
 - `key TakeRecord (id)`: one row for each take, which names its sound.
 - `key CardReview (person, cardID)`: one standing for a person's card.
 - `key ScaleProgress (person, scaleID)`: one progress for a person's
@@ -955,7 +973,7 @@ once the person is gone.
   `link LessonDay.person`, `link CardReview.person`,
   `link ScaleProgress.person`, `link Setlist.person`,
   `link SongProgress.person`, `link SongSetup.person`,
-  `link SavedRig.person`,
+  `link SavedRig.person`, `link PedalAssignment.person`,
   `link TheoryLessonDone.person`,
   `link ReportComment.person`, `link ReportSuggestion.person`,
   `link TakenBackReplyItem.person`, `link SongDaySummary.person` and
@@ -1013,6 +1031,8 @@ combinations their face reads.
   (`SongSettings.speedRange`), and `face SongSetup.key`: a key Key
   offers, an octave either way at most (`KeyShift.playable`).
 - `face StemStrip.volume`: a fader's gain, from silent, 0, up.
+- `face PedalAssignment.trigger`: a MIDI message's channel, 1 to 16, and
+  number, 0 to 127, and no key; a key's code and no channel or number.
 - `face TakeRecord.place`: a take starts at or after the song's first
   frame, and was recorded at a speed.
 - `face TakeRecord.key`: a take was recorded in a Key the player

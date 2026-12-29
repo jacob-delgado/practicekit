@@ -112,6 +112,18 @@ model LyricLine
   text: String
   timeSeconds: Double?
 
+model PedalAssignment
+  -- owner: person's own
+  -- natural key: (person, actionValue)
+  person -> Person, to-one, one way, required
+  -- delete rule: nullify
+  actionValue: String
+  id: UUID
+  keyCode: Int?
+  midiChannel: Int?
+  midiNumber: Int?
+  triggerKindValue: String
+
 model Person
   -- owner: the Mac's record
   -- natural key: (id)
@@ -605,6 +617,8 @@ enum Goal.sourceValue: person, teacher, suggested
 enum HelpShown.reasonValue: missesInARow, stuck, tense
 enum HelpTaken.suggestionValue: slowDownBy, slowDownUntilClean, smallerLoop, justTheHardPart, hearItFirst, findWhatBreaks, leastPressure, dropYourShoulders, slowDown, stopForPain
 enum LessonDay.feelingValue: tooHard, aboutRight, tooEasy
+enum PedalAssignment.actionValue: playPause, markLoopStart, markLoopEnd, previousSection, nextSection, slower, faster, clean, miss, previousStep, nextStep, stopSession, previousRig, nextRig, rigA, rigB, rigC, rigD, tuner
+enum PedalAssignment.triggerKindValue: note, controlChange, programChange, key
 enum Person.roleValue: student, teacher
 enum PracticeSession.endingValue: finished, stopped, interrupted
 enum PracticeSession.feelingValue: tooHard, aboutRight, tooEasy
