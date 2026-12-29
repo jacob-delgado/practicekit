@@ -112,6 +112,8 @@ final class FlashCardUITests: UITestCase {
     /// The Cards menu shows a card's answer and answers it; and the Chord
     /// Notes and Intervals buttons each open their own deck. Which cards a
     /// deck deals is CardDealTests'; the buttons' names are the app's.
+    /// Along the way, Due, caught up, says the card missed comes back
+    /// tomorrow.
     @MainActor
     func testTheCardsMenuAnswersACardAndEachDeckButtonOpensItsDeck() throws {
         // Arrange
@@ -155,6 +157,14 @@ final class FlashCardUITests: UITestCase {
                 "Which interval do you hear?", "Which interval do you hear?", "How many semitones",
                 "How many semitones"))
         XCTAssertTrue(interval.firstMatch.appears(within: 5))
+
+        // Act: the Due deck, with only the card missed today answered
+        app.chooseDeck("Due")
+
+        // Assert: nothing due, and the missed card coming back tomorrow
+        XCTAssertTrue(
+            app.staticTexts["1 card comes back tomorrow."].appears(within: 5),
+            "the card said Not Yet to, back tomorrow")
     }
 
     /// A deck says where each card stands in it, and ends once each is

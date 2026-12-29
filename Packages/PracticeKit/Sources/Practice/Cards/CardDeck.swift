@@ -141,6 +141,22 @@ public enum CardDeck: CaseIterable, Hashable, Identifiable, Sendable {
         due(standings, now: now).filter(page.answers)
     }
 
+    /// How many cards answered before come due the day after `now`'s,
+    /// not due on `now`'s: "6 cards come back tomorrow".
+    public static func dueTomorrow(
+        standings: [String: Leitner.Standing], now: Date, calendar: Calendar = .current
+    ) -> Int {
+        guard let tomorrow = calendar.date(byAdding: .day, value: 1, to: now) else { return 0 }
+        return Cards.all.count { card in
+            guard let standing = standings[card.id] else { return false }
+            let isDue = { (day: Date) in
+                Leitner.isDue(
+                    box: standing.box, reviewed: standing.reviewed, now: day, calendar: calendar)
+            }
+            return !isDue(now) && isDue(tomorrow)
+        }
+    }
+
     /// The cards answered before that are due on `now`'s day.
     private static func due(_ standings: [String: Leitner.Standing], now: Date) -> [Card] {
         Cards.all.filter { card in

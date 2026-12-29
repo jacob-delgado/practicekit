@@ -106,4 +106,31 @@ struct CardDeckTests {
         #expect(learned.of == fretboard.count)
         #expect(due == nil)
     }
+
+    /// Caught up, a person hears how many cards come back tomorrow: those
+    /// answered before that aren't due today and will be then. A card due
+    /// today, a new one, or one gone from the set isn't counted.
+    @Test func cardsDueTomorrowAreThoseThatComeBackThen() throws {
+        // Arrange: on Monday, two daily cards answered today, one card
+        // due every 3 days answered Saturday, one weekly card answered
+        // today, one daily card due today, and an ID the set no longer has
+        let cards = Cards.all.filter { $0.deck == .fretboard }
+        let saturday = try #require(
+            Calendar.current.date(byAdding: .day, value: -2, to: Self.monday))
+        let sunday = try #require(Calendar.current.date(byAdding: .day, value: -1, to: Self.monday))
+        let standings = [
+            cards[0].id: Leitner.Standing(box: 1, reviewed: Self.monday),
+            cards[1].id: Leitner.Standing(box: 1, reviewed: Self.monday),
+            cards[2].id: Leitner.Standing(box: 2, reviewed: saturday),
+            cards[3].id: Leitner.Standing(box: 3, reviewed: Self.monday),
+            cards[4].id: Leitner.Standing(box: 1, reviewed: sunday),
+            "gone-from-the-set": Leitner.Standing(box: 1, reviewed: Self.monday),
+        ]
+
+        // Act
+        let tomorrow = CardDeck.dueTomorrow(standings: standings, now: Self.monday)
+
+        // Assert
+        #expect(tomorrow == 3)
+    }
 }
