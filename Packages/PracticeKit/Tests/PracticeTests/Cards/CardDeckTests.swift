@@ -118,6 +118,8 @@ struct CardDeckTests {
     /// A deck says how much of it is learned, a card learned once it has
     /// moved past the daily box; Due, the cards of every deck that come
     /// back today, has no set of its own to count.
+    /// A card is learned in the weekly box, as Progress counts it, not
+    /// once it leaves the daily one.
     @Test func aDeckCountsItsCardsLearned() throws {
         // Arrange
         let fretboard = Cards.all.filter { $0.deck == .fretboard }
@@ -132,8 +134,8 @@ struct CardDeckTests {
             CardDeck.fretboard.learned(beside: .keys(Self.gPlace), standings: standings))
         let due = CardDeck.due.learned(beside: .keys(Self.gPlace), standings: standings)
 
-        // Assert
-        #expect(learned.count == 2)
+        // Assert: only the weekly card
+        #expect(learned.count == 1)
         #expect(learned.of == fretboard.count)
         #expect(due == nil)
     }

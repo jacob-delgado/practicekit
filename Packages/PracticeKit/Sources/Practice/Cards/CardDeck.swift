@@ -68,8 +68,9 @@ public enum CardDeck: CaseIterable, Hashable, Identifiable, Sendable {
     }
 
     /// How many of the deck's cards beside `page` the person has learned,
-    /// moved past the daily box by `standings`, of how many: "14 of 48
-    /// learned". Nil for Due, which has no set of its own.
+    /// in the weekly box by `standings` (``Leitner/isLearned(box:)``), of
+    /// how many: "14 of 48 learned". Nil for Due, which has no set of its
+    /// own.
     public func learned(
         beside page: TheoryPage, standings: [String: Leitner.Standing]
     ) -> (count: Int, of: Int)? {
@@ -85,7 +86,7 @@ public enum CardDeck: CaseIterable, Hashable, Identifiable, Sendable {
             }
         case .intervals: cards = Self.intervalCards
         }
-        let learned = cards.filter { (standings[$0.id]?.box ?? 1) > 1 }
+        let learned = cards.filter { Leitner.isLearned(box: standings[$0.id]?.box ?? 1) }
         return (learned.count, cards.count)
     }
 
