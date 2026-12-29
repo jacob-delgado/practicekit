@@ -47,6 +47,26 @@ struct CardsTests {
         #expect(order.count == Cards.all.filter { $0.deck == .fretboard }.count)
     }
 
+    /// Within a string, its landmarks first: the open string, fret 12 and
+    /// the dotted frets, 3, 5, 7 and 9, which the rest are counted from.
+    @Test func aStringsNewCardsStartAtItsLandmarks() {
+        // Arrange
+        let landmarks: Set = [0, 3, 5, 7, 9, 12]
+
+        // Act
+        let order = Cards.fretboardInDailyOrder(on: Date(timeIntervalSince1970: 0))
+
+        // Assert: in each group of strings, no landmark after another fret
+        let places = order.compactMap(Cards.place(of:))
+        for group in [[6], [5], [1], [4, 3], [2]] {
+            let frets = places.filter { group.contains($0.string) }.map(\.fret)
+            let firstOther = frets.firstIndex { !landmarks.contains($0) } ?? frets.endIndex
+            #expect(
+                frets[firstOther...].allSatisfy { !landmarks.contains($0) }, "\(group): \(frets)")
+            #expect(firstOther > 0)
+        }
+    }
+
     @Test func everyCardIsUniqueAndEveryDeckHasCards() {
         // Act
         let cards = Cards.all

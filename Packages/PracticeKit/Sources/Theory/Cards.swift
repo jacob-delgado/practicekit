@@ -97,15 +97,29 @@ public enum Cards {
     /// low E string's cards first and then the A string's, where a
     /// beginner learns root notes for barre and power chords; then the
     /// high e, the low E's notes again; then D and G together, where the
-    /// octave shapes from the low strings land; then B, tuned apart.
+    /// octave shapes from the low strings land; then B, tuned apart. On
+    /// each, its landmarks first, the open string, the dotted frets and the
+    /// 12th, which the rest are counted from.
     public static func fretboardInDailyOrder(
         on date: Date, pass: Int = 0, calendar: Calendar = .current
     ) -> [Card] {
         let strings = [[6], [5], [1], [4, 3], [2]]
         return strings.flatMap { group in
-            inDailyOrder(
-                group.flatMap(fretboard(onString:)), on: date, pass: pass, calendar: calendar)
+            let cards = group.flatMap(fretboard(onString:))
+            let landmarks = cards.filter(isAtALandmark)
+            let rest = cards.filter { !isAtALandmark($0) }
+            return [landmarks, rest].flatMap {
+                inDailyOrder($0, on: date, pass: pass, calendar: calendar)
+            }
         }
+    }
+
+    /// The frets a player finds without counting: the open string, the
+    /// dotted frets and the 12th, an octave up.
+    private static let landmarkFrets: Set = [0, 3, 5, 7, 9, 12]
+
+    private static func isAtALandmark(_ card: Card) -> Bool {
+        place(of: card).map { landmarkFrets.contains($0.fret) } == true
     }
 
     /// The Chord Notes decks in an order of the day, the open chords a
