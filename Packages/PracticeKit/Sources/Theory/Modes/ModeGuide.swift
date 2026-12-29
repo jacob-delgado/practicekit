@@ -24,12 +24,29 @@ public enum ModeGuide {
 
         /// A slash chord in words, which a beginner can't read: "F/G, an F
         /// chord over G in the bass"; nil for a chord with its root lowest.
+        /// A root on a letter with no fret of its own says where it is
+        /// played: "a C♭ chord (played as B)".
         public var slashExplained: String? {
             let parts = symbol.split(separator: "/")
             guard parts.count == 2, let letter = parts[0].first else { return nil }
             // A, E and F are said with a vowel first: "an F chord".
             let article = "AEF".contains(letter) ? "an" : "a"
-            return "\(symbol), \(article) \(parts[0]) chord over \(parts[1]) in the bass"
+            return
+                "\(symbol), \(article) \(Self.played(chord: parts[0])) over \(ModeGuide.played(String(parts[1]))) in the bass"
+        }
+
+        /// A chord symbol as said, its root's fret named where the root is
+        /// written on a letter with none of its own: "C♭ chord (played as
+        /// B)", "C♭m chord (played as Bm)".
+        private static func played(chord: Substring) -> String {
+            let root = chord.prefix(1) + chord.dropFirst().prefix { "♯♭𝄪𝄫".contains($0) }
+            let quality = chord.dropFirst(root.count)
+            guard root.count > 1, let pitch = PitchClass(name: String(root)) else {
+                return "\(chord) chord"
+            }
+            let plain = pitch.name(flats: false)
+            return plain.count == 1
+                ? "\(chord) chord (played as \(plain)\(quality))" : "\(chord) chord"
         }
     }
 
