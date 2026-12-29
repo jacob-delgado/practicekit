@@ -146,14 +146,19 @@ settings, in about fifty words, as an alert's message is short (HIG,
 and where the rest is said. After a change of shape set the earlier
 journal aside, once per journal version, it is titled "PracticeKit
 started a new practice history." and says "This version keeps practice
-in a new way, so streaks, goals, people and their settings, setlists,
-and each song's details and setup start again. Your earlier takes stay
-in your library: click Show in Finder to find them. Click Add Again at the
-bottom of the window to list your songs. Help › What Started Again
-says more." (*Songs*, *Songs PracticeKit has no details for*), saying
-what starts again, as an empty Journal and a streak of none would
-otherwise read as a fault, and opening on the change rather than on
-what can't be read, which read as a fault too. Show in Finder opens the
+in a new way, so streaks, goals, people, setlists, and each song's
+details and setup start again, as do each person's settings, including
+the guitar input and pedals. Your earlier takes stay in your library:
+click Show in Finder to find them. To list your songs, choose File › Add
+Songs Again. Help › What Started Again says more." (*Songs*, *Songs
+PracticeKit has no details for*), saying what starts again, as an empty
+Journal and a streak of none would otherwise read as a fault, and
+opening on the change rather than on what can't be read, which read as
+a fault too. It names the two settings whose fresh start looks broken
+(a tuner deaf on Input 1, a page turner doing nothing), and the File
+menu's item, as Help does, which stays where a button at the window's
+foot goes. A button is clicked, a menu item chosen, as Apple's style
+guide has it. Show in Finder opens the
 library's folder, where the earlier takes are to listen to; the history
 set aside is for PracticeKit alone to read. For a library that keeps a
 journal of its own, as 0.4.0 and the builds before it kept it
@@ -161,10 +166,11 @@ journal of its own, as 0.4.0 and the builds before it kept it
 opened, once ever, as the library keeps it until the person removes it,
 it is titled "This library's practice history is from an earlier
 PracticeKit." and says "This version keeps practice in a new way, so
-streaks, goals, people and their settings, setlists, and each song's
-details and how it was set up start again. Its takes stay in each song's folder, in takes:
-click Show in Finder, select a take and press Space. Click Import Songs
-to practice its songs. Help › What Started Again says more." A song
+streaks, goals, people, setlists, and each song's details and how it
+was set up start again, as do the settings chosen then, including the
+guitar input and pedals. Its takes stay in each song's folder: click
+Show in Finder to find them. To practice its songs, choose File ›
+Import Songs. Help › What Started Again says more." A song
 had one setup then, not one a person, and its folder is named by its
 title, so its takes are found by the song's name. It claims no new
 start, and no one gone, as it may show long after this version's
@@ -196,9 +202,12 @@ be gone. For a change of shape:
 > practice here, with their streaks, goals, progress and takes; your
 > setlists; each song's sections, chords, lyrics, key, tempo, tuning
 > and capo; and each person's setup of it: mix, speed, the Key you set,
-> the click, Match Your Tuner, chord shapes, rigs and tab part. Each
-> person's settings start at their defaults, among them the guitar
-> input, the pitch of A, the appearance, the pedals and rigs A to D.
+> the click, Match Your Tuner, chord shapes, rigs and tab part.
+>
+> Each person's settings are their own now, and start at their
+> defaults. Choose the guitar input and the appearance in Settings ›
+> General, the pitch of A in Settings › Advanced and what each pedal
+> does in Settings › Pedals, and set up rigs A to D on Play.
 >
 > Your earlier history is kept, set aside on this Mac. Your earlier
 > takes stay in your library's folder. To listen to one:
@@ -224,8 +233,12 @@ folder itself, each named by its song's title:
 > songs' sections, chords, lyrics, key, tempo, tuning and capo, and how
 > each song was set up: mix, speed, the Key you set, the click, Match
 > Your Tuner, chord shapes, rigs and tab part. The settings chosen in
-> that PracticeKit aren't read either, among them the guitar input, the
-> pitch of A, the appearance, the pedals and rigs A to D.
+> that PracticeKit aren't read either.
+>
+> Each person's settings are their own now. Choose the guitar input and
+> the appearance in Settings › General, the pitch of A in Settings ›
+> Advanced and what each pedal does in Settings › Pedals, and set up
+> rigs A to D on Play.
 >
 > That history and its takes stay in this library's folder. To listen
 > to a take:
