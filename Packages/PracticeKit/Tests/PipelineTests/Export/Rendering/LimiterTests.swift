@@ -29,6 +29,27 @@ struct LimiterTests {
         }
     }
 
+    /// The harmonics' level against the fundamental, together, over
+    /// `cycles` cycles of a tone `period` frames long from `start`: its
+    /// total harmonic distortion, as a ratio.
+    private static func harmonicDistortion(
+        of wave: [Float], from start: Int, period: Int, cycles: Int
+    ) -> Double {
+        let count = period * cycles
+        func magnitude(of harmonic: Int) -> Double {
+            var real = 0.0
+            var imaginary = 0.0
+            for index in 0..<count {
+                let angle = 2 * .pi * Double(harmonic * index) / Double(period)
+                real += Double(wave[start + index]) * cos(angle)
+                imaginary += Double(wave[start + index]) * sin(angle)
+            }
+            return (real * real + imaginary * imaginary).squareRoot()
+        }
+        let harmonics = (2...15).map { magnitude(of: $0) }
+        return harmonics.map { $0 * $0 }.reduce(0, +).squareRoot() / magnitude(of: 1)
+    }
+
     @Test func theLimiterBringsLoudAudioToTheCeiling() throws {
         // Arrange
         let loud = AudioSamples(
@@ -64,9 +85,9 @@ struct LimiterTests {
     /// comes down before it and recovers after, and the rest plays as it
     /// was.
     @Test func theLimiterLowersOnlyAroundALoudMoment() throws {
-        // Arrange: a quiet tone, and 50 ms half a second in about 7 dB
-        // over the ceiling
-        let quiet = Self.tone(220, amplitude: 0.1, seconds: 1)
+        // Arrange: three seconds of a quiet tone, and 50 ms half a second
+        // in about 7 dB over the ceiling
+        let quiet = Self.tone(220, amplitude: 0.1, seconds: 3)
         let burst = Self.toneBetweenSamples(amplitude: 2, seconds: 0.05)
         let start = Int(Self.rate / 2)
         var wave = quiet
@@ -77,15 +98,124 @@ struct LimiterTests {
         let limited = Limiter.limit(audio, ceiling: Self.ceiling)
 
         // Assert: the moment is at the ceiling; the audio before the
-        // gain comes down (5 ms, and the filter's 12 frames) and after it
-        // recovers (50 ms) as it was
+        // gain comes down (5 ms, and the filter's 12 frames) and after a
+        // 7 dB cut has decayed to nothing a float can hold (under 2 s) as
+        // it was
         let peak = try #require(TruePeak(of: limited))
         #expect(peak <= Self.ceiling)
         #expect(peak.value > -1.05)
         let before = start - Int(Self.rate * 0.006)
-        let after = start + burst.count + Int(Self.rate * 0.051)
+        let after = start + burst.count + Int(Self.rate * 2)
         #expect(limited.channels[0][..<before] == wave[..<before])
         #expect(limited.channels[0][after...] == wave[after...])
+    }
+
+    /// A bass note held over the ceiling is turned down, not reshaped: a
+    /// gain that swung within each cycle would add harmonics, heard as
+    /// distortion.
+    @Test func aBassNoteOverTheCeilingKeepsItsShape() {
+        // Arrange: G1, 49 Hz, 900 frames a cycle, 3 dB over the ceiling
+        let note = Self.tone(49, amplitude: Float(pow(10, 2.0 / 20)), seconds: 1)
+        let audio = AudioSamples(channels: [note], sampleRate: Self.rate)
+
+        // Act
+        let limited = Limiter.limit(audio, ceiling: Self.ceiling)
+
+        // Assert: its harmonics together under -40 dB, four cycles from
+        // 0.3 s in
+        let distortion = Self.harmonicDistortion(
+            of: limited.channels[0], from: 13_500, period: 900, cycles: 4)
+        #expect(distortion < 0.01)
+    }
+
+    /// Audio already under the ceiling plays as it was, however close
+    /// under it, even with a loud moment later on.
+    @Test func audioJustUnderTheCeilingIsLeftAsItWas() throws {
+        // Arrange: a second of tone within 0.03 dB under the ceiling, then
+        // a loud moment
+        let underneath = Self.tone(100, amplitude: Float(pow(10, -1.025 / 20)), seconds: 1)
+        let close = try #require(
+            TruePeak(of: AudioSamples(channels: [underneath], sampleRate: Self.rate)))
+        try #require(close <= Self.ceiling && close.value > -1.03)
+        let wave = underneath + Self.toneBetweenSamples(amplitude: 2, seconds: 0.05)
+
+        // Act
+        let limited = Limiter.limit(
+            AudioSamples(channels: [wave], sampleRate: Self.rate), ceiling: Self.ceiling)
+
+        // Assert: the second, up to where the gain comes down for the
+        // loud moment (5 ms, and the filter's 12 frames), as it was
+        let untouched = underneath.count - Int(Self.rate * 0.006)
+        #expect(limited.channels[0][..<untouched] == wave[..<untouched])
+    }
+
+    /// The gain comes down over the same 5 ms before a loud moment, and
+    /// recovers at the same pace after it, however far over it is: it
+    /// eases off over 5 ms, then the cut, in decibels, falls by the same
+    /// share every moment, to 1/e of itself in 100 ms.
+    @Test(arguments: [1.0, 6.0])
+    func theGainTakesTheSameTimeAtAnyDepth(decibelsOver: Double) throws {
+        // Arrange: left, 50 ms of a 1 kHz tone `decibelsOver` the ceiling
+        // half a second in; right, a steady quiet level, so the gain the
+        // channels share can be read from it
+        let start = Int(Self.rate / 2)
+        let end = start + Int(Self.rate * 0.05)
+        let amplitude = pow(10, (Self.ceiling.value + decibelsOver) / 20)
+        let left = (0..<Int(Self.rate)).map { index -> Float in
+            guard (start..<end).contains(index) else { return 0 }
+            return Float(amplitude * cos(2 * .pi * 1_000 * Double(index - start) / Self.rate))
+        }
+        let steady: Float = 0.1
+        let right = [Float](repeating: steady, count: left.count)
+        let audio = AudioSamples(channels: [left, right], sampleRate: Self.rate)
+        let limit = Float(pow(10, Self.ceiling.value / 20))
+        let peaks = TruePeak.framePeaks(of: audio)
+        let firstOver = try #require(peaks.firstIndex { $0 > limit })
+        let lastOver = try #require(peaks.lastIndex { $0 > limit })
+
+        // Act
+        let limited = Limiter.limit(audio, ceiling: Self.ceiling)
+
+        // Assert: down over the 5 ms before the first frame over; eased
+        // off 5 ms after the last, then a time constant of 100 ms
+        let cut = limited.channels[1].map { -20 * log10(Double($0 / steady)) }
+        let firstLowered = try #require(cut.firstIndex { $0 > 0 })
+        let window = Int((Self.rate * 0.005).rounded())
+        #expect(firstOver - firstLowered == window - 1)
+        let eased = lastOver + window
+        let timeConstant = Int(Self.rate * 0.1)
+        #expect(abs(cut[eased + timeConstant] / cut[eased] - exp(-1)) < 0.001)
+    }
+
+    /// What the shaped gain leaves over the ceiling, which music never
+    /// has, is lowered evenly: every sample by the same gain, to just
+    /// under the ceiling.
+    @Test func audioOverTheCeilingIsLoweredEvenlyUnderIt() throws {
+        // Arrange: two tones, about 4 dB over the ceiling
+        let wave = zip(Self.tone(110, amplitude: 1), Self.tone(165, amplitude: 0.5)).map { $0 + $1 }
+        let loud = AudioSamples(channels: [wave], sampleRate: Self.rate)
+
+        // Act
+        let lowered = Limiter.evenlyLowered(loud, under: Self.ceiling)
+
+        // Assert: at the ceiling, every sample by one gain
+        let peak = try #require(TruePeak(of: lowered))
+        #expect(peak <= Self.ceiling)
+        #expect(peak.value > -1.05)
+        let gains = zip(lowered.channels[0], wave).filter { abs($0.1) > 0.01 }.map { $0 / $1 }
+        let spread = try #require(gains.max()) - #require(gains.min())
+        #expect(spread < 0.000_001)
+    }
+
+    @Test func audioUnderTheCeilingIsNotLoweredEvenly() {
+        // Arrange
+        let quiet = AudioSamples(channels: [Self.tone(100, amplitude: 0.5)], sampleRate: Self.rate)
+
+        // Act
+        let lowered = Limiter.evenlyLowered(quiet, under: Self.ceiling)
+
+        // Assert
+        #expect(lowered.channels == quiet.channels)
     }
 
     @Test func theLimiterLeavesQuietAudioAlone() {

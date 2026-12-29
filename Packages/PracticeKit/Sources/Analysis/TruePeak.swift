@@ -19,13 +19,20 @@ public struct TruePeak: Comparable, Sendable {
     /// The true peak of a whole buffer, its loudest channel's; nil for
     /// silence or an empty buffer.
     public init?(of buffer: AudioSamples) {
+        let loudest = Self.loudest(of: buffer)
+        guard loudest > 0 else { return nil }
+        self.init(20 * log10(Double(loudest)))
+    }
+
+    /// The loudest frame peak of `buffer` (``framePeaks(of:)``), as a
+    /// linear amplitude; 0 for silence or an empty buffer.
+    package static func loudest(of buffer: AudioSamples) -> Float {
         var meter = BlockMeter(of: buffer)
         var loudest: Float = 0
         for block in meter.blocks {
             loudest = max(loudest, vDSP.maximum(meter.framePeaks(in: block)))
         }
-        guard loudest > 0 else { return nil }
-        self.init(20 * log10(Double(loudest)))
+        return loudest
     }
 
     /// Whether `lhs` is the lower level.
