@@ -54,5 +54,10 @@ extension TheoryLesson {
             text:
                 "Show Degrees on the fretboard to see where 1, home, sits in any key. Choose D and find every 1 on the low E and A strings: those are where a shape starts. A shape with no open strings slides: put its home on the new home note and it plays the new key. Your A minor pentatonic box 1 starts on A, fret 5 of the low E string: slid down to fret 3, it starts on G and plays G minor pentatonic.",
             hear: nil),
+        TheoryLesson(
+            id: "keys.find-a-songs-key", chapter: .keys, title: "Find a song’s key",
+            text:
+                "A song’s key is where it rests. Play along and listen for the chord it rests on, the one it ends on and keeps coming back to: that is its home chord, I in a major key, i in a minor one. Then choose that key on the circle: most or all of the song’s chords are in its chord row. A song that plays G, C, D and Em rests on G, and G major’s row holds all four, I, IV, V and vi. One chord outside the row, as E major in a song in A minor, is borrowed: the key still holds the rest. Try it on one of your own songs, then choose the key you found: under its chords, “Your songs that use” its notes lists the songs the app hears in it.",
+            hear: nil),
     ]
 }

@@ -2,15 +2,30 @@ import Testing
 import Theory
 
 struct TheoryLessonTests {
-    @Test func theKeysChapterComesFirstWithEightLessons() {
+    @Test func theKeysChapterComesFirstWithNineLessons() {
         // Act
         let keys = TheoryLesson.keys
 
         // Assert
-        #expect(keys.map(\.chapter) == Array(repeating: .keys, count: 8))
+        #expect(keys.map(\.chapter) == Array(repeating: .keys, count: 9))
         #expect(keys[5].title == "Every major key has a relative minor")
         #expect(keys.first?.title == "Notes and half steps")
-        #expect(keys.last?.title == "Find any key on the neck")
+        #expect(keys[7].title == "Find any key on the neck")
+        #expect(keys.last?.title == "Find a song’s key")
+    }
+
+    /// The Keys chapter ends on a task with the person's own songs: hear
+    /// the chord a song rests on, then find the key whose chord row holds
+    /// its chords, as the songs listed under a key show.
+    @Test func theLastKeysLessonFindsASongsKeyByItsHomeChordAndItsRow() throws {
+        // Act
+        let find = try #require(TheoryLesson.keys.first { $0.id == "keys.find-a-songs-key" })
+
+        // Assert
+        #expect(find.text.contains("the chord it rests on"))
+        #expect(find.text.contains("chord row"))
+        #expect(find.text.contains("Your songs that use"))
+        #expect(find.hear == nil)
     }
 
     /// The sharps' lesson leans on "the new key's 7th note", so the steps
@@ -111,7 +126,7 @@ struct TheoryLessonTests {
         let ids = (TheoryLesson.keys + modes).map(\.id)
 
         // Assert: the same IDs on every home, none shared
-        #expect(Set(ids).count == 16)
+        #expect(Set(ids).count == 17)
         #expect(modes.map(\.id) == TheoryLesson.modes(home: PitchClass(7)).map(\.id))
         #expect(modes.allSatisfy { $0.chapter == .modes })
     }
@@ -119,14 +134,14 @@ struct TheoryLessonTests {
     @Test func theFirstLessonNotDoneIsNextAlongThePath() {
         // Arrange: the first two Keys lessons done, and a Modes lesson read ahead
         let path = TheoryLesson.keys + TheoryLesson.modes(home: PitchClass(7))
-        let done: Set = [path[0].id, path[1].id, path[9].id]
+        let done: Set = [path[0].id, path[1].id, path[10].id]
 
         // Act
         let statuses = path.map { TheoryLesson.status(of: $0, done: done) }
 
         // Assert
         #expect(
-            statuses == [.done, .done, .next] + Array(repeating: .notStarted, count: 6) + [.done]
+            statuses == [.done, .done, .next] + Array(repeating: .notStarted, count: 7) + [.done]
                 + Array(repeating: .notStarted, count: 6))
     }
 
