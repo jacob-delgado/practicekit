@@ -164,6 +164,11 @@ and 0.x.1 is released when every one is fixed; one written during a patch
 is fixed before that patch ships. A follow-up that changes stored data is
 a breaking change, so it waits for the next minor release.
 
+What only a person can check, such as a keyboard setting or how a mix
+sounds on earbuds, is listed on the release's tracker as it's found, and
+checked by hand on the release build before the patch's release pull
+request merges.
+
 One-time setup, in the repository's settings:
 
 1. Make the update signing key with Sparkle 2's `generate_keys` (in Sparkle's

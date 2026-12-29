@@ -82,6 +82,12 @@ Prescriptive defaults. Override only when the user explicitly asks.
   so it waits for the next minor release. Why: findings parked for
   "later" piled up (one review issue grew past 90 items); a patch after
   each minor release keeps them few and finished.
+- **What only a person can check is checked before the patch ships.**
+  Each check a person must make by hand (a keyboard setting, a sound on
+  earbuds) goes on the release's tracker as it's found, and the
+  maintainer makes them with Claude on the release build before the
+  patch's release PR merges. Why: a hand check after publishing finds a
+  problem only once people have it.
 - **Releases are the maintainer's to publish. Claude prepares, never ships.**
   Claude may write commits that feed a release, but must not, without an
   instruction naming that exact action in the moment, merge a release PR,
