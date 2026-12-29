@@ -590,6 +590,18 @@
             folder.appending(path: ".Trash", directoryHint: .isDirectory)
         }
 
+        /// Moves the sample song `song`'s folder to the test's Trash, as
+        /// Finder would, behind the app's back: nothing is noted, and no
+        /// window hears of it until it reads the library again.
+        static func moveToTheTrashInFinder(_ song: String) throws {
+            guard let folder else { throw CocoaError(.fileNoSuchFile) }
+            let trash = trashFolder(in: folder)
+            try FileManager.default.createDirectory(at: trash, withIntermediateDirectories: true)
+            try FileManager.default.moveItem(
+                at: songFolder(song, in: folder),
+                to: trash.appending(path: SongID(sampleNamed: song).folderName))
+        }
+
         /// Moves the folders of the songs the test names
         /// (`PRACTICEKIT_UI_TEST_TRASHED_UNNOTED`) to the test's Trash in
         /// its library `folder`, with no note in the journal, which knows

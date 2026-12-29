@@ -211,6 +211,15 @@ struct LibraryCommands: Commands {
                     NotificationCenter.default.post(
                         name: .controlAction, object: ControlAction.clean.rawValue)
                 }
+                // What Finder does behind the app's back, which no window
+                // hears until it reads the library again.
+                Button("Move Song B to the Trash in Finder") {
+                    do {
+                        try UITestLibrary.moveToTheTrashInFinder("Song B")
+                    } catch {
+                        // Not moved: the test finds no Trash, and fails there.
+                    }
+                }
             }
         }
     #endif

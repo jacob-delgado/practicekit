@@ -200,6 +200,36 @@ final class TrashUITests: UITestCase {
         XCTAssertTrue(app.sliders["Song volume"].appears(within: 10), "the song opens")
     }
 
+    /// A song moved to the Trash in Finder, which a new window's read
+    /// notes there, is listed there by the window open before too: the
+    /// read that noted it says the library changed, and every window
+    /// reads it again.
+    @MainActor
+    func testASongAnotherWindowFindsInTheTrashIsListedThereByEvery() throws {
+        // Arrange: Song B moved to the Trash behind the app's back
+        let app = FixtureLibrary(songs: ["Song A", "Song B"]).launch()
+        XCTAssertTrue(app.outlines["Songs"].staticTexts["Song B"].appears(within: 10))
+        app.menuBars.menuBarItems["File"].click()
+        app.menuItems["Move Song B to the Trash in Finder"].click()
+        XCTAssertFalse(app.trashSection.exists, "the window open knows nothing of it yet")
+
+        // Act: a new window, whose read finds it there
+        app.typeKey("n", modifierFlags: .command)
+
+        // Assert: the window open before lists it there too
+        XCTAssertTrue(app.windows.element(boundBy: 1).appears(within: 10), "a second window")
+        let before = app.windows.element(boundBy: 1).outlines["Songs"]
+        XCTAssertTrue(
+            before.staticTexts["Trash"].appears(within: 10),
+            "the window open before lists the Trash")
+        XCTAssertTrue(
+            eventually(within: 10, for: "Song B to leave its library's rows") {
+                before.staticTexts.matching(
+                    NSPredicate(format: "label == %@ OR value == %@", "Song B", "Song B")
+                ).count == 1
+            }, "Song B is in its Trash only")
+    }
+
     /// With the Trash section folded, as a person may have left it, a
     /// song moved there leaves the library's rows and the header counts
     /// it, as Notes counts the notes in a folder: the heading's value, in
