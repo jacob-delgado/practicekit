@@ -64,15 +64,6 @@ extension Journal {
         }
     }
 
-    /// Deletes every sound device no choice names, as a removal leaves
-    /// one only the person removed chose. Changes without saving.
-    func forgetSoundDevicesNoOneChose() throws {
-        for device in try context.fetch(FetchDescriptor<SoundDeviceRecord>())
-        where try choicesNaming(device) == 0 {
-            context.delete(device)
-        }
-    }
-
     /// How many choices name `device`, each link of each row once, read
     /// through every one-way link to a device.
     func choicesNaming(_ device: SoundDeviceRecord) throws -> Int {

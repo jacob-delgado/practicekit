@@ -240,8 +240,10 @@ the Mac's record, as a person is, as the device is the Mac's hardware
 and only the choice of it a person's. One row a device, however many
 chose it; a choice renames it for everyone. It is kept only while a
 choice names it: the write that takes its last choice away deletes it,
-and so does a person's removal for a device only they chose, so a
-device named for its owner ("Ana's headphones") goes with her.
+and so does the statement of a person's removal that deletes their
+preferences, for a device only they chose, so a device named for its
+owner ("Ana's headphones") goes with them, and a removal cut short
+leaves none that no choice names.
 
 ### `PracticeSession`
 

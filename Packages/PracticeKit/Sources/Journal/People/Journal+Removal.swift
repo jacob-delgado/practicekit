@@ -78,7 +78,7 @@ extension Journal {
         }
     }
 
-    /// Deletes every row of `person`'s, link by link, then each sound
+    /// Deletes every row of `person`'s, link by link, with each sound
     /// device no one else chose, and then them, once a count finds none of
     /// theirs left; false if it stopped as its task was
     /// cancelled. A row left can only be one written since its link's last
@@ -89,7 +89,6 @@ extension Journal {
             for removal in Self.removals {
                 guard try await removal.removeRows(self, person.row) else { return false }
             }
-            try write { try forgetSoundDevicesNoOneChose() }
             let isGone = try write {
                 guard try !Self.removals.contains(where: { try $0.hasRows(self, person.row) })
                 else {
@@ -229,5 +228,32 @@ extension Journal {
         try write { try context.delete(model: Row.self, where: predicate) }
         await Task.yield()
         return !Task.isCancelled
+    }
+
+    /// Deletes `person`'s preferences, and each sound device only they
+    /// chose, in one write, and yields; false if its task is cancelled.
+    /// Each device's choices are counted before the deletes, as
+    /// ``chooseSoundDevice(_:as:of:at:)`` counts them.
+    func removePreferences(of person: PersistentIdentifier) async throws -> Bool {
+        try write {
+            let rows = try context.fetch(
+                FetchDescriptor(
+                    predicate: LinkPredicate.rows(linkedBy: \PersonPreferences.person, to: person)))
+            let onlyTheirs = try devicesOnlyChosen(by: rows)
+            rows.forEach(context.delete)
+            onlyTheirs.forEach(context.delete)
+        }
+        await Task.yield()
+        return !Task.isCancelled
+    }
+
+    /// The sound devices no choice but those of `rows` names.
+    private func devicesOnlyChosen(by rows: [PersonPreferences]) throws -> [SoundDeviceRecord] {
+        let named = rows.flatMap { [$0.inputDevice, $0.outputDevice].compactMap(\.self) }
+        let theirNames = Dictionary(grouping: named, by: \.persistentModelID)
+        return try theirNames.values.compactMap { names in
+            guard let device = names.first else { return nil }
+            return try choicesNaming(device) <= names.count ? device : nil
+        }
     }
 }
