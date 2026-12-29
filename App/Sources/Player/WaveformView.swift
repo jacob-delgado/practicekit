@@ -249,13 +249,19 @@ private struct PlayheadLine: View {
 }
 
 /// The waveform to VoiceOver: a slider over the song's length at the
-/// whole seconds played, so it changes once a second, not on every frame
-/// the playhead is drawn. No `step`: SwiftUI traps when a step exceeds
-/// the range, which a short song would hit.
+/// whole seconds played, so it changes once a second, not with every
+/// move of the playhead. Its adjust seeks five seconds either way, about
+/// two bars at 120 bpm, finer than a section, which ⌥⌘← and ⌥⌘→ jump. An
+/// action rather than a `step`: SwiftUI traps when a step exceeds the
+/// range, which a short song would hit, and with neither a press moved a
+/// tenth of the song, a minute of a ten-minute one.
 private struct PositionSlider: View {
     let place: SongPlace
     let durationSeconds: Double
     let seek: (Double) -> Void
+
+    /// What one adjust moves, in seconds.
+    private static let step = 5.0
 
     var body: some View {
         let seconds = Double(place.wholeSeconds)
@@ -264,7 +270,15 @@ private struct PositionSlider: View {
             in: 0...max(durationSeconds, 1)
         ) { Text("Song position") }
         .accessibilityValue(
-            "\(WaveformView.clock(seconds)) of \(WaveformView.clock(durationSeconds))")
+            "\(WaveformView.clock(seconds)) of \(WaveformView.clock(durationSeconds))"
+        )
+        .accessibilityAdjustableAction { direction in
+            switch direction {
+            case .increment: seek(min(seconds + Self.step, max(durationSeconds, 0)))
+            case .decrement: seek(max(seconds - Self.step, 0))
+            @unknown default: break
+            }
+        }
     }
 }
 
