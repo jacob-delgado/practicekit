@@ -366,6 +366,15 @@ extension LearnModel {
             tone.play(
                 ScaleDemo.samples(
                     scales: [notes], tempoBPM: 100, sampleRate: tone.rate, pitchOfA: pitchOfA))
+        case .notesThenChord(let notes):
+            sounds.play(
+                SoundSequence.Step.each(of: notes, apart: .milliseconds(500)) { [tone] note in
+                    tone.pluck(note, at: pitchOfA)
+                } + [
+                    SoundSequence.Step(after: .milliseconds(700)) { [tone] in
+                        tone.strum(notes, at: pitchOfA)
+                    }
+                ])
         case .progression(let chords):
             sounds.play(
                 SoundSequence.Step.each(of: chords, apart: .milliseconds(1_200)) { [tone] chord in
