@@ -274,7 +274,7 @@ final class ReportReviewUITests: UITestCase {
         let app = FixtureLibrary(songs: ["Song A"]).launch()
         XCTAssertTrue(app.outlines["Songs"].appears(within: 10))
         app.menuBars.menuBarItems["File"].click()
-        app.menuItems["Review This Week’s Report"].click()
+        app.menuItems["Review This Week's Report"].click()
         let reviews = app.windows.matching(NSPredicate(format: "title BEGINSWITH 'Review'"))
         let open = reviews.firstMatch.buttons["Comment on All These Days…"]
         XCTAssertTrue(open.appears(within: 10))
@@ -288,7 +288,7 @@ final class ReportReviewUITests: UITestCase {
 
         // Act: the report opened from a copy of its file
         app.menuBars.menuBarItems["File"].click()
-        app.menuItems["Review This Week’s Report From a Copy"].click()
+        app.menuItems["Review This Week's Report From a Copy"].click()
 
         // Assert: its window brought forward, the only one, still holding
         // what was written

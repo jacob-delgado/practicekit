@@ -147,8 +147,8 @@ final class LibraryWindowUITests: UITestCase {
             "Add to Setlist", "Song Status", "Rename Song…", "Move to Trash…", "",
             "Import Songs…", "", "Import Tab…", "Import Lyrics File…", "Remove Tab",
             "Remove Lyrics", "", "Export Practice Mixes…", "Share Practice Report…",
-            "Send Reply…", "", "Who's Practicing", "Review This Week’s Report",
-            "Review This Week’s Report From a Copy", "Take In a Reply to This Week’s Report",
+            "Send Reply…", "", "Who's Practicing", "Review This Week's Report",
+            "Review This Week's Report From a Copy", "Take In a Reply to This Week's Report",
             "Let the Practice History Update", "Pedal: Clean",
         ]
 
@@ -193,11 +193,11 @@ final class LibraryWindowUITests: UITestCase {
         field.typeText("Harbor Road\r")
 
         // Assert: said without Try Again, the title as it was
-        let title = app.staticTexts["Couldn’t Rename the Song"]
+        let title = app.staticTexts["Couldn't Rename the Song"]
         XCTAssertTrue(title.appears(within: 10), "the window says the title wasn't saved")
         let sentence =
-            "PracticeKit couldn’t save “Harbor Road” as the title of “Song A,” and trying again "
-            + "won’t help. The song keeps its name."
+            "PracticeKit couldn't save “Harbor Road” as the title of “Song A,” and trying again "
+            + "won't help. The song keeps its name."
         XCTAssertTrue(
             app.staticTexts.matching(
                 NSPredicate(format: "label == %@ OR value == %@", sentence, sentence)

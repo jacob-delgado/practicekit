@@ -108,8 +108,8 @@
 
     #Preview("A problem with three answers") {
         AlertWords(
-            title: "Couldn’t Move to the Trash",
-            message: "“Harbor Road” couldn’t be moved to the Trash. Check that you can open "
+            title: "Couldn't Move to the Trash",
+            message: "“Harbor Road” couldn't be moved to the Trash. Check that you can open "
                 + "its folder in Finder, then try again.",
             buttons: ["Try Again", "Show in Finder", "OK"])
     }

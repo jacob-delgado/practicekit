@@ -110,7 +110,7 @@ final class ReplyTakeInUITests: UITestCase {
     @MainActor
     private func takeInTheReply(in app: XCUIApplication) {
         app.menuBars.menuBarItems["File"].click()
-        app.menuItems["Take In a Reply to This Week’s Report"].click()
+        app.menuItems["Take In a Reply to This Week's Report"].click()
     }
 
     /// Whether `element` shows `words`, as its label or value.

@@ -223,7 +223,7 @@ final class WhoIsPracticingUITests: UITestCase {
         app.outlines["Songs"].staticTexts["Song A"].click()
         app.recordTheSongToItsEnd()
         app.menuBars.menuBarItems["File"].click()
-        app.menuItems["Review This Week’s Report"].click()
+        app.menuItems["Review This Week's Report"].click()
         let review = app.windows.matching(NSPredicate(format: "title BEGINSWITH 'Review'"))
             .firstMatch
         XCTAssertTrue(review.buttons["Play Song A take"].appears(within: 10))
