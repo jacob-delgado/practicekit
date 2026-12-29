@@ -34,9 +34,23 @@ final class FlashCardUITests: UITestCase {
         // Act: Return shows the answer
         app.typeKey(.return, modifierFlags: [])
 
-        // Assert: the answer, its note named at its place, and lesson 1's
-        // names back
+        // Assert: the answer, counted up from a landmark, its note named
+        // at its place, and lesson 1's names back
         XCTAssertTrue(app.buttons["I Knew It"].appears(within: 5))
+        let counted = app.staticTexts.matching(
+            NSPredicate(
+                format:
+                    "label BEGINSWITH %@ OR value BEGINSWITH %@ OR label BEGINSWITH %@ OR value BEGINSWITH %@",
+                "From ", "From ", "Fret 12 is", "Fret 12 is"))
+        let prompt = app.staticTexts.matching(
+            NSPredicate(
+                format: "label BEGINSWITH %@ OR value BEGINSWITH %@", "Which note is ",
+                "Which note is ")
+        ).firstMatch
+        let asked = prompt.label.isEmpty ? prompt.value as? String ?? "" : prompt.label
+        XCTAssertTrue(
+            asked.hasPrefix("Which note is the open") || counted.firstMatch.exists,
+            "the answer to \"\(asked)\" counted up from a landmark")
         XCTAssertTrue(
             neck("Fretboard: the place the card asks about").disappears(within: 5))
         XCTAssertTrue(answered.appears(within: 5))

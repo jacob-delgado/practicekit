@@ -56,6 +56,9 @@ struct FlashCard: View {
             question(card)
             Text(card.answer).font(.title2.weight(.bold))
                 .accessibilityFocused($focus, equals: .answer)
+            if let counting = card.counting {
+                Text(counting).fixedSize(horizontal: false, vertical: true)
+            }
             HStack {
                 Button("Not Yet") { model.answer(knewIt: false) }
                     .keyboardShortcut(
