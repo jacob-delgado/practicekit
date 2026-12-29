@@ -23,7 +23,8 @@ public enum MixRenderer {
     /// The loudness asked of a mix, matched, or its own, left as it is,
     /// past which it is limited to ``loudCeiling``: Spotify's measure of
     /// a master dense and loud enough to overshoot. The app matches no
-    /// mix louder, so only a mix left at its own level reaches it.
+    /// mix louder, so only a mix left at its own level, or a side of the
+    /// split mix, measured on its own, reaches it.
     static let loudMix = Loudness(-14)
 
     /// Why a mix could not be rendered.
