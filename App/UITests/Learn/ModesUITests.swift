@@ -6,7 +6,8 @@ final class ModesUITests: UITestCase {
     /// A Dorian's note on the Modes circle, from G major's family.
     private static let aDorian = "A Dorian, which shares its notes with G major"
 
-    /// Along the way, a chord's help tag says it plays.
+    /// Along the way, a chord's help tag says it plays, and A Fifth Up
+    /// holds the mode's six cards.
     @MainActor
     func testKeysComeFirstAndModesShowTheKeysFamily() throws {
         // Arrange
@@ -46,6 +47,15 @@ final class ModesUITests: UITestCase {
 
         // Assert: its help says it plays
         XCTAssertTrue(app.helpTags["Hear F"].appears(within: 5), "the F chord's help tag")
+
+        // Act: A Fifth Up's deck
+        app.chooseDeck("D Mixolydian")
+
+        // Assert: six cards about D Mixolydian, its notes and the
+        // pentatonic it grows from among them
+        XCTAssertTrue(
+            text(beginning: "Card 1 of 6", in: app).appears(within: 5),
+            "D Mixolydian's six cards")
     }
 
     /// Along the way, a rung's help tag names the row's keys, a rung

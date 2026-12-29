@@ -70,8 +70,12 @@ struct ModeCardsTests {
                 "Which note makes D Mixolydian different from D major?",
                 "D Mixolydian has the same notes as which major key?",
                 "Home D, chords D – C. Which mode?",
+                "Which notes are in D Mixolydian?",
+                "D Mixolydian grows from which pentatonic, adding which notes?",
                 "On the low E string, D is at fret 10. Where is C, the ♭7 that makes D Mixolydian?",
             ])
+        #expect(cards[3].answer == "D E F♯ G A B C")
+        #expect(cards[4].answer == "D major pentatonic, adding G and C")
     }
 
     @Test func everyHomeHasEachModesCardsButIonianItsOwnKey() {
@@ -79,13 +83,16 @@ struct ModeCardsTests {
         let cards = Cards.all.filter { $0.deck == .modesOnEveryHome }
         let ionian = Cards.about(ModalScale(home: PitchClass(2), mode: .ionian))
 
-        // Assert: 12 homes, 7 modes, 3 cards each, less Ionian's key,
-        // and one on the neck for each note that makes Dorian, Phrygian,
-        // Lydian and Mixolydian, and Locrian's two
-        #expect(cards.count == 12 * 7 * 3 - 12 + 12 * 6)
+        // Assert: 12 homes, 7 modes, 4 cards each, less Ionian's key, a
+        // pentatonic each but Locrian's, whose ♭5 is in neither, and one
+        // on the neck for each note that makes Dorian, Phrygian, Lydian
+        // and Mixolydian, and Locrian's two
+        #expect(cards.count == 12 * 7 * 4 - 12 + 12 * 6 + 12 * 6)
         #expect(
             ionian.map(\.prompt) == [
                 "What is D Ionian better known as?", "Home D, chords D – G – A. Which mode?",
+                "Which notes are in D Ionian?",
+                "D Ionian grows from which pentatonic, adding which notes?",
             ])
     }
 
