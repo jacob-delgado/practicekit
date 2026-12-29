@@ -45,6 +45,8 @@
     }
 
     #Preview("The count of the bodies built") {
+        // As wide as the columns it shows under, at the narrowest window.
         UITestBodyRuns.Line()
+            .frame(width: 760)
     }
 #endif
