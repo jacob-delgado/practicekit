@@ -74,7 +74,9 @@ extension SongImporter {
     /// the song again. Never makes the song's folder: a song gone from
     /// the library stays gone.
     public func saveArtworkAgain(from file: URL, toSong song: SongID) async throws(ArtworkFailure) {
-        guard Self.exists(file) else { throw .missing }
+        guard FileManager.default.fileExists(atPath: file.path(percentEncoded: false)) else {
+            throw .missing
+        }
         let read: Data?
         do {
             read = try await SongTags.artwork(of: file)
@@ -94,25 +96,35 @@ extension SongImporter {
 }
 
 extension SongImporter {
-    /// Why writing a cover in the song's `folder` threw `error`: the
-    /// library out of reach, asked first, as a disk disconnected takes
-    /// the song's folder with it; the folder gone, which the write never
-    /// makes again; the disk full; or anything else that stops a write.
+    /// Why writing a cover in the song's `folder` threw `error`
+    /// (``SongImporter/ArtworkFailure/writing(_:in:of:trashFolder:)``).
     func artworkFailure(writing error: any Error, in folder: URL) -> ArtworkFailure {
-        guard Self.exists(library.folder) else { return .libraryGone }
-        guard Self.exists(folder) else { return isInTheTrash(folder) ? .songInTheTrash : .songGone }
+        .writing(error, in: folder, of: library, trashFolder: trashFolder)
+    }
+}
+
+extension SongImporter.ArtworkFailure {
+    /// Why writing a cover in the song's `folder`, in `library`, threw
+    /// `error`: the library out of reach, asked first, as a disk
+    /// disconnected takes the song's folder with it; the folder gone,
+    /// which the write never makes again, in the Trash `trashFolder`
+    /// finds for the library's disk or not; the disk full; or anything
+    /// else that stops a write.
+    static func writing(
+        _ error: any Error, in folder: URL, of library: LibraryLocation,
+        trashFolder: (URL) -> URL?
+    ) -> Self {
+        guard exists(library.folder) else { return .libraryGone }
+        guard exists(folder) else {
+            let trash = trashFolder(library.folder)
+            let isInTheTrash = trash.map { exists($0.appending(path: folder.lastPathComponent)) }
+            return isInTheTrash == true ? .songInTheTrash : .songGone
+        }
         switch error {
         case let error as CocoaError where error.code == .fileWriteOutOfSpace: return .diskFull
         case let error as POSIXError where error.code == .ENOSPC: return .diskFull
         default: return .unwritable
         }
-    }
-
-    /// Whether the song's `folder`, gone from the library, is in the
-    /// Trash of the library's disk, by its name, as Finder puts it there.
-    private func isInTheTrash(_ folder: URL) -> Bool {
-        guard let trash = trashFolder(library.folder) else { return false }
-        return Self.exists(trash.appending(path: folder.lastPathComponent))
     }
 
     private static func exists(_ item: URL) -> Bool {
