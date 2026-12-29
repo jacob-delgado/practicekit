@@ -44,17 +44,24 @@ final class JournalHost {
     /// Each take's row, kept through the journal open, or waiting outside
     /// it, as a take finished as the journal closed is, for the next.
     @ObservationIgnored private let takeRows = TakeRows.onDisk()
+    /// The preferences of whoever practices, bound to each journal as it
+    /// opens and the first part of its switch (``OpenJournal``), let go
+    /// as it closes.
+    @ObservationIgnored private let preferences: PreferencesModel
     /// The parts of the app that follow who's practicing outside any
     /// window: the metronome, the pedals and the tuner, joined to each
     /// journal's people as it opens, those that keep what is the person's
     /// in it bound to it first (``JournalBound``).
     @ObservationIgnored private let appWideParts: [any PersonSwitchParticipant]
 
-    /// Opens the journal, joining `appWideParts` to its people.
-    init(appWideParts: [any PersonSwitchParticipant]) {
+    /// Opens the journal, binding `preferences` to it and joining
+    /// `appWideParts` to its people.
+    init(preferences: PreferencesModel, appWideParts: [any PersonSwitchParticipant]) {
         folder = Self.appFolder()
+        self.preferences = preferences
         self.appWideParts = appWideParts
         QuitSaves.shared.join(takeRows) { [weak self] in self?.tryAgain() }
+        QuitSaves.shared.join(preferences)
         shownNotices = notices.shownNotices
         state = .launch(in: folder) { open(lockingIn: $0) }
     }
@@ -68,6 +75,7 @@ final class JournalHost {
             shown: [StartedFreshNotices.Notice] = []
         ) {
             folder = nil
+            preferences = PreferencesModel()
             appWideParts = []
             self.state = state
             self.notice = notice
@@ -159,6 +167,7 @@ final class JournalHost {
         // history's update would go on writing, through a context of its
         // own, beside the journal opened afresh.
         opened?.practiceHistory.stop()
+        preferences.saveNow()
         unbindParts()
         state = state.reopened { open(lockingIn: folder) }
     }
@@ -221,7 +230,8 @@ final class JournalHost {
         let opening = generation
         journal.onClose = { [weak self] in self?.journalClosed(opening) }
         takeRows.opened(journal)
-        let opened = OpenJournal(journal, on: library, takeRows: takeRows)
+        let opened = OpenJournal(
+            journal, on: library, takeRows: takeRows, preferences: preferences)
         for part in appWideParts {
             (part as? JournalBound)?.bind(to: journal, problems: library.problems)
             opened.people.join(part)
@@ -236,8 +246,9 @@ final class JournalHost {
         return .success(opened)
     }
 
-    /// Lets the parts bound to the journal go of it.
+    /// Lets the preferences and the parts bound to the journal go of it.
     private func unbindParts() {
+        preferences.unbind()
         for part in appWideParts { (part as? JournalBound)?.unbind() }
     }
 

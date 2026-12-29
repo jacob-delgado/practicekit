@@ -111,7 +111,7 @@ struct GoalEntry: View {
     GoalEntry(
         model: TodayModel(
             for: nil, journal: PreviewLibrary.inMemoryJournal(),
-            problems: LibraryProblems().owned(by: nil)),
+            problems: LibraryProblems().owned(by: nil), preferences: PreferencesModel()),
         choices: []
     ) {}
 }
@@ -119,7 +119,7 @@ struct GoalEntry: View {
 #Preview("A goal in words, typed") {
     let model = TodayModel(
         for: nil, journal: PreviewLibrary.inMemoryJournal(),
-        problems: LibraryProblems().owned(by: nil))
+        problems: LibraryProblems().owned(by: nil), preferences: PreferencesModel())
     model.newGoal = "Play the bridge without looking, then the outro at full speed"
     return GoalEntry(model: model, choices: []) {}
 }
@@ -127,7 +127,7 @@ struct GoalEntry: View {
 #Preview("A tempo goal") {
     let model = TodayModel(
         for: nil, journal: PreviewLibrary.inMemoryJournal(),
-        problems: LibraryProblems().owned(by: nil))
+        problems: LibraryProblems().owned(by: nil), preferences: PreferencesModel())
     model.newGoalKind = .tempo
     model.newGoalTarget = 80
     return GoalEntry(model: model, choices: previewChoices) {}
@@ -136,7 +136,7 @@ struct GoalEntry: View {
 #Preview("A tempo goal, nothing chosen for today") {
     let model = TodayModel(
         for: nil, journal: PreviewLibrary.inMemoryJournal(),
-        problems: LibraryProblems().owned(by: nil))
+        problems: LibraryProblems().owned(by: nil), preferences: PreferencesModel())
     model.newGoalKind = .tempo
     return GoalEntry(model: model, choices: []) {}
 }
@@ -144,7 +144,7 @@ struct GoalEntry: View {
 #Preview("A tempo goal on a song with no tempo") {
     let model = TodayModel(
         for: nil, journal: PreviewLibrary.inMemoryJournal(),
-        problems: LibraryProblems().owned(by: nil))
+        problems: LibraryProblems().owned(by: nil), preferences: PreferencesModel())
     model.newGoalKind = .tempo
     model.newGoalTarget = 80
     let noTempo = GoalChoice(
@@ -156,7 +156,7 @@ struct GoalEntry: View {
 #Preview("A clean streak") {
     let model = TodayModel(
         for: nil, journal: PreviewLibrary.inMemoryJournal(),
-        problems: LibraryProblems().owned(by: nil))
+        problems: LibraryProblems().owned(by: nil), preferences: PreferencesModel())
     model.newGoalKind = .streak
     model.newGoalTarget = 10
     return GoalEntry(model: model, choices: previewChoices) {}
@@ -173,7 +173,7 @@ private let previewChoices = [
 #Preview("Minutes of practice") {
     let model = TodayModel(
         for: nil, journal: PreviewLibrary.inMemoryJournal(),
-        problems: LibraryProblems().owned(by: nil))
+        problems: LibraryProblems().owned(by: nil), preferences: PreferencesModel())
     model.newGoalKind = .time
     model.newGoalTarget = 20
     return GoalEntry(model: model, choices: []) {}

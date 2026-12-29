@@ -34,6 +34,9 @@ final class QuitSaves {
     /// Opens the journal, if it isn't, as the journal screen's Try Again
     /// does: the journal host's.
     @ObservationIgnored private var openJournal: (@MainActor () -> Void)?
+    /// The preferences of whoever practices, whose slider still moving is
+    /// saved first: the journal host's.
+    @ObservationIgnored private weak var preferences: PreferencesModel?
 
     private struct Weak<Part: AnyObject> {
         weak var part: Part?
@@ -47,6 +50,12 @@ final class QuitSaves {
     func join(_ takeRows: TakeRows, openJournal: @escaping @MainActor () -> Void) {
         self.takeRows = takeRows
         self.openJournal = openJournal
+    }
+
+    /// A change to `preferences` still moving is saved at Quit, for the
+    /// person who made it.
+    func join(_ preferences: PreferencesModel) {
+        self.preferences = preferences
     }
 
     /// `window` takes part in Quit while it is open.
@@ -123,6 +132,7 @@ final class QuitSaves {
     /// Saves what waits to be saved, changing nothing the person sees, as
     /// Quit may yet be cancelled: a change waiting its half second.
     func saveWhatWaits() {
+        preferences?.saveNow()
         for window in windows.compactMap(\.part) { window.saveForQuit() }
         for review in reviews.showing { review.keepWhatWaits() }
     }

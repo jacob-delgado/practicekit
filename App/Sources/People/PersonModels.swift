@@ -38,13 +38,17 @@ final class PersonModels: Identifiable {
     /// The models for `person`, on `journal`, whose failures `library`'s
     /// problems say, silent when `offline`; nothing is read until
     /// ``read()``.
-    init(for person: Person?, on library: OpenLibrary, journal: Journal, offline: Bool) {
+    init(
+        for person: Person?, on library: OpenLibrary, journal: Journal,
+        preferences: PreferencesModel, offline: Bool
+    ) {
         // What fails for them stays theirs once someone else practices.
         let practicing = person.map(LibraryProblems.Owner.init)
         let problems = library.problems.owned(by: practicing)
         self.person = person
         self.practicing = practicing
-        today = TodayModel(for: person, journal: journal, problems: problems)
+        today = TodayModel(
+            for: person, journal: journal, problems: problems, preferences: preferences)
         journalScreen = JournalModel(for: person, journal: journal, problems: problems)
         progress = ProgressModel(for: person, journal: journal, problems: problems)
         learn = LearnModel(for: person, journal: journal, problems: problems, silent: offline)

@@ -328,7 +328,8 @@ replace them, run their closure before they return, on the caller's
 thread, and throw only what it throws. Never the deprecated ones.
 
 Every reader of the input hears the input Settings › General › Guitar
-input chose (`AppSettings.inputChannel`, an `InputChannel`: one input,
+input chose, the person practicing's (`PreferencesModel.guitarInput`, an
+`InputChannel`: one input,
 read on the last channel a block holds for one past it, or a stereo
 pedal's two, inputs 1 and 2): a take (`startRecording(channel:)`), the
 tuner (`LiveInput(channel:)`, read at each start, and started again as

@@ -906,9 +906,8 @@ Two strips stay visible on every screen, and the bar holds the click:
   was turned off. "No name or account is sent"), and can change it in
   Settings ›
   General, which shows the choice of whoever is practicing: with more
-  than one person, named in its header ("Online, for Sam") and footer
-  ("Each person chooses their own: choose someone else in Who's
-  Practicing to change theirs."). A song with no
+  than one person, named in its header ("Online, for Sam"), General's
+  first section saying for both whose they are (*Settings*). A song with no
   lyrics offers *Look Up Lyrics*, which looks up that song only, once,
   and leaves the setting as it was, saying so when lyrics are off ("Look
   Up Lyrics asks lrclib.net, a free lyrics site, for this song only…":
@@ -4766,16 +4765,23 @@ A report is one `.practicekit` file sent by AirDrop, Messages, Mail or Files.
 
 ### Settings
 
-- **General:** appearance (System, Light, Dark) for the whole app; step
-  chime; break reminder; *Guitar input*, the input of the Mac's sound
+- **General:** the person practicing's own, kept with them in the
+  journal (`PreferencesModel`), each unavailable while no journal is
+  open to keep it in: with more than one person, the first section
+  says whose ("For Sam") and its footer that each person has their own
+  here and online, changed by choosing them in Who's Practicing.
+  Appearance (System, Light, Dark), the whole app's while they
+  practice; *Open on the tuner*; step chime; break reminder; *Guitar input*, the input of the Mac's sound
   input the guitar is plugged into (an interface's Input 1 or Input 2,
   or *Stereo Pedal* for a stereo pedal or modeler in both, named for who
   it's for so a guitar and a microphone are never mixed, offered only
   for a device with more than one, read again as an interface is plugged
   in), which the tuner, the amp with its meter and looper, and takes
   use, its line saying so, and which the Tuner and Play's amp offer
-  too, beside what they hear; and
-  Online, the lookups of the person practicing (*Online lookups*).
+  too, beside what they hear; then
+  Online, the lookups of the person practicing (*Online lookups*); and
+  last the Mac's own, whoever practices: *Check for updates
+  automatically*.
 - **Library and storage:** library folder (choose, show in Finder;
   choosing another takes Quit's two steps, as the other library's
   notice starts afresh: it tries a save that failed again first, then

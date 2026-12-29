@@ -11,12 +11,13 @@ import Tuner
 struct PracticeKitApp: App {
     @NSApplicationDelegateAdaptor private var appDelegate: AppDelegate
     @State private var metronome: MetronomeModel
+    /// The preferences of whoever practices, for every scene: one model,
+    /// bound to each journal as it opens.
+    @State private var preferences: PreferencesModel
     @State private var tuner: TunerModel
     @AppStorage(AppSettings.libraryFolder, store: AppSettings.store) private var libraryFolder = ""
     @AppStorage(AppSettings.tuningPitch, store: AppSettings.store) private var tuningPitch =
         PitchOfA.standard.hertz
-    @AppStorage(AppSettings.guitarInput, store: AppSettings.store) private var guitarInput =
-        InputChannel.first
     @State private var pedals: PedalsModel
     /// The sound input chosen in System Settings, read again as it
     /// changes: the Tuner, Play and Settings offer its inputs.
@@ -36,11 +37,14 @@ struct PracticeKitApp: App {
             UITestFieldHelper.showIfAsked()
         #endif
         let metronome = Self.makeMetronome()
+        // Before the tuner, which hears the guitar's input it chose.
+        let preferences = Self.makePreferences()
         let tuner = TunerModel(
-            source: Self.tunerInput(), pitchOfA: AppSettings.tuningPitchOfA,
+            source: Self.tunerInput(preferences), pitchOfA: AppSettings.tuningPitchOfA,
             silentReference: Self.isUITest, hearsItsReference: Self.tunerHearsItsReference())
         let pedals = PedalsModel()
         _metronome = State(initialValue: metronome)
+        _preferences = State(initialValue: preferences)
         _tuner = State(initialValue: tuner)
         _pedals = State(initialValue: pedals)
         // What follows who's practicing for the whole app joins each
@@ -49,7 +53,9 @@ struct PracticeKitApp: App {
         // and tells the tuner, as the guitar tuned at launch counts only
         // for whoever tuned it. The app keeps each, as the switch holds its
         // parts weakly.
-        _host = State(initialValue: JournalHost(appWideParts: [metronome, pedals, tuner]))
+        _host = State(
+            initialValue: JournalHost(
+                preferences: preferences, appWideParts: [metronome, pedals, tuner]))
     }
 
     var body: some Scene {
@@ -67,11 +73,11 @@ struct PracticeKitApp: App {
                     trash: SongTrash(journal: opened.journal, host: host), separation: separation)
             }
             .modifier(StartedFreshAlert(host: host))
+            .environment(preferences)
             .environment(tuner)
             .environment(pedals)
             .environment(metronome)
             .environment(macInput)
-            .onAppear { Person.Preferences.Appearance.saved.apply() }
         }
         .defaultWindowPlacement { _, context in
             WindowPlacement(size: Self.firstSize(1200, 800, on: context))
@@ -80,7 +86,10 @@ struct PracticeKitApp: App {
         // Settings › Advanced as soon as it changes.
         .onChange(of: tuningPitch) { tuner.pitchOfA = AppSettings.tuningPitchOfA }
         // A tuner listening hears the input chosen in Settings at once.
-        .onChange(of: guitarInput) { tuner.inputChannelChanged() }
+        .onChange(of: preferences.guitarInput) { tuner.inputChannelChanged() }
+        // Every window takes the appearance of whoever practices, at
+        // launch and as it changes, someone else chosen too.
+        .onChange(of: preferences.appearance, initial: true) { preferences.appearance.apply() }
         .onChange(of: libraryFolder) { host.libraryChanged() }
         .commands {
             UpdateCommands(updates: updates)
@@ -107,6 +116,7 @@ struct PracticeKitApp: App {
                         library: OpenLibrary.current().location.folder,
                         checkForUpdates: updates.isAvailable ? { updates.check() } : nil)
                 }
+                .environment(preferences)
             }
         }
         Settings {
@@ -117,8 +127,10 @@ struct PracticeKitApp: App {
                         location: open.location,
                         readSongs: StorageModel.songsOnDisk(knownBy: opened.journal)),
                     people: opened.people, trash: SongTrash(journal: opened.journal, host: host),
-                    problems: open.problems, pedals: pedals, updates: updates)
+                    problems: open.problems, pedals: pedals, preferences: preferences,
+                    updates: updates)
             }
+            .environment(preferences)
             .environment(macInput)
         }
         // Help › What Started Again: all a started-fresh notice said in
@@ -135,6 +147,7 @@ struct PracticeKitApp: App {
         // In the Window menu, with Shift-Command-M; Space starts and stops it.
         Window("Metronome", id: "metronome") {
             MetronomeView(model: metronome)
+                .environment(preferences)
         }
         .keyboardShortcut("m", modifiers: [.command, .shift])
         .defaultWindowPlacement { _, context in
@@ -143,6 +156,7 @@ struct PracticeKitApp: App {
         // In the Window menu, with Shift-Command-T.
         Window("Tuner", id: "tuner") {
             TunerView(model: tuner)
+                .environment(preferences)
                 .environment(macInput)
         }
         .keyboardShortcut("t", modifiers: [.command, .shift])
@@ -171,15 +185,26 @@ struct PracticeKitApp: App {
         return SeparationModel()
     }
 
-    /// The microphone or audio interface; a synthesized string under UI test.
+    /// The preferences of whoever practices; under UI test, each read
+    /// through the test's launch arguments, as the app's settings were.
     @MainActor
-    private static func tunerInput() -> any SampleSource {
+    private static func makePreferences() -> PreferencesModel {
+        #if DEBUG
+            if isUITest { return PreferencesModel(overriding: UITestPreferences.launchArguments) }
+        #endif
+        return PreferencesModel()
+    }
+
+    /// The microphone or audio interface, its input as `preferences`
+    /// chose it; a synthesized string under UI test.
+    @MainActor
+    private static func tunerInput(_ preferences: PreferencesModel) -> any SampleSource {
         #if DEBUG
             if isUITest {
                 return SynthesizedInput(.aString(cents: UITestLibrary.tunerHearsInTune ? 0 : 8))
             }
         #endif
-        return LiveInput { AppSettings.inputChannel }
+        return LiveInput { preferences.guitarInput }
     }
 
     /// How the tuner's input hears its own reference: as the Mac's sound

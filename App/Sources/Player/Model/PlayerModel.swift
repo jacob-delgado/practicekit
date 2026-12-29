@@ -362,16 +362,21 @@ final class PlayerModel {
     /// in its place: a speed changed during the run is for the run.
     @ObservationIgnored var keptSpeed: Double?
     @ObservationIgnored private var lastOfflineRender: Date?
+    /// The preferences of whoever practices: the input a take records.
+    @ObservationIgnored let preferences: PreferencesModel
 
     /// The player for `song`, set up as `person`, the person practicing,
     /// last left it once it loads (#29), its click's bar the song's,
     /// recording and listing the takes of `practicing`, the same person,
-    /// each take's row kept through `takeRows`.
+    /// each take's row kept through `takeRows`, by the choices in
+    /// `preferences`, the person practicing's.
     init(
         song: Song, stems: StemFiles, journal: Journal, problems: LibraryProblems,
-        person: Person?, practicing: LibraryProblems.Owner?, takeRows: TakeRows
+        person: Person?, practicing: LibraryProblems.Owner?, takeRows: TakeRows,
+        preferences: PreferencesModel
     ) {
         self.song = song
+        self.preferences = preferences
         self.stems = stems
         self.journal = journal
         self.problems = problems
@@ -668,7 +673,7 @@ extension PlayerModel {
         let model = PlayerModel(
             song: song, stems: PreviewLibrary.stems(in: song.folder), journal: journal,
             problems: problems, person: nil, practicing: practicing,
-            takeRows: .onDisk())
+            takeRows: .onDisk(), preferences: PreferencesModel())
         model.stemPeaks = stemPeaks
         model.peaks =
             WaveformPeaks(combining: Stem.allCases.compactMap { stemPeaks[$0] }, into: 800).values
@@ -708,7 +713,8 @@ extension PlayerModel {
         let model = PlayerModel(
             song: song, stems: PreviewLibrary.stems(in: song.folder),
             journal: PreviewLibrary.inMemoryJournal(), problems: LibraryProblems(),
-            person: nil, practicing: PreviewLibrary.practicing, takeRows: .onDisk())
+            person: nil, practicing: PreviewLibrary.practicing, takeRows: .onDisk(),
+            preferences: PreferencesModel())
         model.phase = .failed(failure)
         return model
     }

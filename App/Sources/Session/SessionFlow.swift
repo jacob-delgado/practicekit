@@ -14,6 +14,8 @@ final class SessionFlow {
     /// The window's journal, which a session is kept in; nil when the
     /// library's couldn't open.
     private let journal: Journal
+    /// The preferences of whoever practices, whose chime a session rings.
+    private let preferences: PreferencesModel
     /// The session, from Start until its summary closes.
     private(set) var session: SessionModel?
     /// Why the last Start failed, as a sentence; nil once it's seen.
@@ -23,9 +25,11 @@ final class SessionFlow {
     /// came from there.
     private(set) var origin = SidebarItem.today
 
-    /// No session yet, in the window whose library keeps `journal`.
-    init(journal: Journal) {
+    /// No session yet, in the window whose library keeps `journal`, its
+    /// steps' chime as `preferences` say.
+    init(journal: Journal, preferences: PreferencesModel) {
         self.journal = journal
+        self.preferences = preferences
     }
 
     /// The person is going to plan a session, from `row`.
@@ -69,7 +73,8 @@ final class SessionFlow {
                 targets: today.targets(songs: songs),
                 rules: today.rules,
                 playableSongs: Set(songs.filter(\.isPlayable).map(\.id)),
-                stepClick: stepClick, at: date)
+                stepClick: stepClick,
+                chimes: { [preferences] in preferences.playsStepChime }, at: date)
             today.sittingStarted()
             problem = nil
         } catch SessionPlan.Failure.tooShort(let minimum) {
@@ -139,7 +144,7 @@ extension SessionFlow {
     ) -> SessionFlow {
         let today = TodayModel.preview(
             library, length: .preset(minutes), song: song, drills: drills)
-        let flow = SessionFlow(journal: library.journal)
+        let flow = SessionFlow(journal: library.journal, preferences: today.preferences)
         flow.start(
             person: library.person, today: today, songs: PreviewLibrary.songs,
             stepClick: MetronomeModel(offline: true), at: startedAt)

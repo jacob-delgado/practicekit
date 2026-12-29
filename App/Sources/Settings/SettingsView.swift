@@ -14,6 +14,8 @@ struct SettingsView: View {
     let trash: SongTrash
     let problems: LibraryProblems
     let pedals: PedalsModel
+    /// The preferences of whoever practices, which General sets.
+    let preferences: PreferencesModel
     let updates: AppUpdates
     // Kept: Settings opens on the pane last viewed, as the HIG asks, and
     // a button elsewhere can open it on the pane it names.
@@ -24,7 +26,8 @@ struct SettingsView: View {
     var body: some View {
         TabView(selection: $pane) {
             Tab("General", systemImage: "gearshape", value: .general) {
-                GeneralSettingsView(updates: updates, people: people).settingsPane()
+                GeneralSettingsView(updates: updates, people: people, preferences: preferences)
+                    .settingsPane()
             }
             Tab("Library", systemImage: "externaldrive", value: .library) {
                 StorageSettingsView(
@@ -54,18 +57,13 @@ extension View {
     }
 }
 
-/// Appearance, the step chime and the break reminder, and what the person
-/// practicing lets PracticeKit look up online.
+/// The person practicing's appearance, guitar input, step chime and
+/// break reminder, and what they let PracticeKit look up online; and the
+/// Mac's update checks.
 struct GeneralSettingsView: View {
     @Bindable var updates: AppUpdates
     let people: PeopleModel
-    @AppStorage(AppSettings.appearance, store: AppSettings.store) private var appearance =
-        Person.Preferences.Appearance.system
-    @AppStorage(AppSettings.stepChime, store: AppSettings.store) private var playsStepChime = true
-    @AppStorage(AppSettings.breakReminder, store: AppSettings.store) private var plansBreaks = true
-    @AppStorage(AppSettings.opensOnTuner, store: AppSettings.store) private var opensOnTuner = true
-    @AppStorage(AppSettings.guitarInput, store: AppSettings.store) private var guitarInput =
-        InputChannel.first
+    let preferences: PreferencesModel
     /// The sound input chosen in System Settings, read again as it
     /// changes; a preview without one shows none.
     @Environment(MacInput.self) private var macInput: MacInput?
@@ -88,71 +86,116 @@ struct GeneralSettingsView: View {
 
     var body: some View {
         Form {
-            Picker("Appearance", selection: $appearance) {
-                ForEach(Person.Preferences.Appearance.allCases, id: \.self) {
-                    Text($0.title).tag($0)
+            Section {
+                personsSettings
+            } header: {
+                // Named when there is someone else, whose settings these
+                // aren't.
+                if let current = people.current, people.people.count > 1 {
+                    Text("For \(current.name)")
+                }
+            } footer: {
+                // Said once for this section and Online's, both theirs.
+                if people.people.count > 1 {
+                    Text(
+                        "Each person has their own settings here and online: choose someone else in Who's Practicing to change theirs."
+                    )
+                    .foregroundStyle(.primary)
                 }
             }
-            .pickerStyle(.radioGroup)
-            .onChange(of: appearance) { _, new in new.apply() }
-            Toggle("Open on the tuner", isOn: $opensOnTuner)
-                .accessibilityLabel("Open on the tuner")
-            if updates.isAvailable {
-                Toggle("Check for updates automatically", isOn: $updates.automaticChecks)
-                    .accessibilityLabel("Check for updates automatically")
-            }
-            // One row, as a switch with its description: the input on the
-            // right edge with the other controls, and on the left what it's
-            // an input of, where "Input 1" alone didn't say. A device with
-            // one input has nothing to choose. Named for the guitar, not
-            // for recording: a tuner that hears nothing sends a person
-            // looking for their guitar's input.
-            LabeledContent {
-                if macInput?.reading.offersAChoice == true {
-                    Picker("Guitar input", selection: $guitarInput) { GuitarInputChoices() }
-                        .pickerStyle(.segmented)
-                        .labelsHidden()
-                        .fixedSize()
-                        .help(GuitarInputPicker.help)
-                }
-            } label: {
-                Text("Guitar input")
-                // A label's second line is drawn small and gray, which
-                // fails the contrast audit (App/CLAUDE.md).
-                Text(guitarInputLine).font(.body).foregroundStyle(.primary)
-            }
-            Toggle("Chime when a step's time is up", isOn: $playsStepChime)
-                .accessibilityLabel("Chime when a step's time is up")
-            Toggle(isOn: $plansBreaks) {
-                Text("Plan a break in long sessions")
-                // As SessionPlan.suggest places breaks, by the person's rules.
-                let rules = PracticeRules()
-                // Body size and primary, not the small gray a switch gives
-                // its description, which fails the contrast audit.
-                Text(
-                    "Sessions over \(rules.longSessionMinutes) minutes are split into even stretches of up to \(rules.longestStretchMinutes) minutes, with \(rules.breakMinutes) minutes off the guitar between them."
-                )
-                .font(.body)
-                .foregroundStyle(.primary)
-            }
-            // A grouped form's switch shows its name beside it, not on it:
-            // name each one, so VoiceOver and tests find it by name.
-            .accessibilityLabel("Plan a break in long sessions")
             OnlineLookupsSection(people: people)
+            // The Mac's, whoever practices: last, apart from theirs.
+            if updates.isAvailable {
+                Section {
+                    Toggle("Check for updates automatically", isOn: $updates.automaticChecks)
+                        .accessibilityLabel("Check for updates automatically")
+                }
+            }
         }
+    }
+
+    /// The person practicing's own, each unavailable while no journal is
+    /// open to keep it in.
+    @ViewBuilder private var personsSettings: some View {
+        Picker(
+            "Appearance",
+            selection: Binding(
+                get: { preferences.appearance }, set: { preferences.set(\.appearance, to: $0) })
+        ) {
+            ForEach(Person.Preferences.Appearance.allCases, id: \.self) {
+                Text($0.title).tag($0)
+            }
+        }
+        .pickerStyle(.radioGroup)
+        .disabled(!preferences.canChange)
+        Toggle(
+            "Open on the tuner",
+            isOn: Binding(
+                get: { preferences.opensOnTuner }, set: { preferences.set(\.opensOnTuner, to: $0) })
+        )
+        .accessibilityLabel("Open on the tuner")
+        .disabled(!preferences.canChange)
+        // One row, as a switch with its description: the input on the
+        // right edge with the other controls, and on the left what it's
+        // an input of, where "Input 1" alone didn't say. A device with
+        // one input has nothing to choose. Named for the guitar, not
+        // for recording: a tuner that hears nothing sends a person
+        // looking for their guitar's input.
+        LabeledContent {
+            if macInput?.reading.offersAChoice == true {
+                Picker(
+                    "Guitar input",
+                    selection: Binding(
+                        get: { preferences.guitarInput },
+                        set: { preferences.set(\.guitarInput, to: $0) })
+                ) { GuitarInputChoices() }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .fixedSize()
+                .help(GuitarInputPicker.help)
+                .disabled(!preferences.canChange)
+            }
+        } label: {
+            Text("Guitar input")
+            // A label's second line is drawn small and gray, which
+            // fails the contrast audit (App/CLAUDE.md).
+            Text(guitarInputLine).font(.body).foregroundStyle(.primary)
+        }
+        Toggle(
+            "Chime when a step's time is up",
+            isOn: Binding(
+                get: { preferences.playsStepChime },
+                set: { preferences.set(\.playsStepChime, to: $0) })
+        )
+        .accessibilityLabel("Chime when a step's time is up")
+        .disabled(!preferences.canChange)
+        Toggle(
+            isOn: Binding(
+                get: { preferences.plansBreaks }, set: { preferences.set(\.plansBreaks, to: $0) })
+        ) {
+            Text("Plan a break in long sessions")
+            // As SessionPlan.suggest places breaks, by the person's rules.
+            let rules = PracticeRules()
+            // Body size and primary, not the small gray a switch gives
+            // its description, which fails the contrast audit.
+            Text(
+                "Sessions over \(rules.longSessionMinutes) minutes are split into even stretches of up to \(rules.longestStretchMinutes) minutes, with \(rules.breakMinutes) minutes off the guitar between them."
+            )
+            .font(.body)
+            .foregroundStyle(.primary)
+        }
+        // A grouped form's switch shows its name beside it, not on it:
+        // name each one, so VoiceOver and tests find it by name.
+        .accessibilityLabel("Plan a break in long sessions")
+        .disabled(!preferences.canChange)
     }
 }
 
-/// The Settings window on General, with the previews' settings at their
-/// defaults rather than the app's: a click in a live preview changes
-/// neither the person's appearance nor their chime.
+/// The Settings window on General, its settings Sam's, kept in a journal
+/// in memory: a click in a live preview changes no one's.
 @MainActor
 private func settingsPreview() -> some View {
-    let shown = [
-        AppSettings.settingsPane, AppSettings.appearance, AppSettings.stepChime,
-        AppSettings.breakReminder, AppSettings.opensOnTuner, AppSettings.guitarInput,
-    ]
-    shown.forEach(UserDefaults.previews.removeObject(forKey:))
+    UserDefaults.previews.removeObject(forKey: AppSettings.settingsPane)
     let library = PreviewLibrary.practiced()
     return SettingsView(
         storage: .preview(songs: PreviewLibrary.songs),
@@ -160,7 +203,7 @@ private func settingsPreview() -> some View {
             journal: library.journal, removedTakes: PreviewLibrary.removedTakes,
             problems: library.problems, defaults: .previews),
         trash: .preview, problems: library.problems, pedals: PedalsModel.preview(ControllerMap()),
-        updates: AppUpdates(enabled: false)
+        preferences: .preview(library), updates: AppUpdates(enabled: false)
     )
     .environment(MacInput.theMacsMicrophone)
 }
@@ -174,14 +217,17 @@ private func settingsPreview() -> some View {
         .preferredColorScheme(.dark)
 }
 
-#Preview("General, a two-input interface, its input to choose") {
-    UserDefaults.previews.removeObject(forKey: AppSettings.guitarInput)
+#Preview("General, two people, a two-input interface, its input to choose") {
     let library = PreviewLibrary.practiced()
+    library.problems.attempt(.notSaved("the preview's people")) {
+        _ = try library.journal.addPerson(named: "Ana", role: .student)
+    }
     return GeneralSettingsView(
         updates: AppUpdates(enabled: false),
         people: PeopleModel(
             journal: library.journal, removedTakes: PreviewLibrary.removedTakes,
             problems: library.problems, defaults: .previews),
+        preferences: .preview(library) { $0.guitarInput = .stereoPair }
     )
     .formStyle(.grouped)
     .frame(width: 560, height: 560)

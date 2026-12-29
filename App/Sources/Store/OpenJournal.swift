@@ -22,15 +22,26 @@ struct OpenJournal {
     /// Where each take's row is kept as its sound is saved, or waits for
     /// the next journal: the host's, which outlives this one.
     let takeRows: TakeRows
+    /// The preferences of whoever practices: the app's one model, bound
+    /// to this journal while it is open.
+    let preferences: PreferencesModel
 
     /// The models of `journal`, whose failures `library`'s problems say,
-    /// each take's row kept through `takeRows`.
-    init(_ journal: Journal, on library: OpenLibrary, takeRows: TakeRows) {
+    /// each take's row kept through `takeRows`, the app's `preferences`
+    /// bound to it and the first part of its switch, as other parts read
+    /// them as they build.
+    init(
+        _ journal: Journal, on library: OpenLibrary, takeRows: TakeRows,
+        preferences: PreferencesModel
+    ) {
         self.journal = journal
         self.takeRows = takeRows
+        self.preferences = preferences
         people = PeopleModel(
             journal: journal, removedTakes: RemovedPeoplesTakes(in: library.location),
             problems: library.problems)
+        preferences.bind(to: journal, problems: PreferencesSaying(problems: library.problems))
+        people.join(preferences)
         practiceHistory = PracticeHistoryUpdate(journal: journal)
         people.join(practiceHistory)
         tempoCorrector = TempoCorrector(journal: journal) {
@@ -57,7 +68,8 @@ struct OpenJournal {
             return journal.map { journal in
                 let takeRows = TakeRows.onDisk()
                 takeRows.opened(journal)
-                return OpenJournal(journal, on: library, takeRows: takeRows)
+                return OpenJournal(
+                    journal, on: library, takeRows: takeRows, preferences: PreferencesModel())
             }
         }
     #endif

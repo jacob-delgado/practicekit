@@ -214,7 +214,7 @@ extension PlayerModel {
         #if DEBUG
             if UITestLibrary.isActive, UITestLibrary.inputFailsToStart { throw .noInput }
         #endif
-        try player.startRecording(channel: AppSettings.inputChannel)
+        try player.startRecording(channel: preferences.guitarInput)
     }
 
     /// The run's take, arming or armed, isn't made.

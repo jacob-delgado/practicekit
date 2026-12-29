@@ -4,26 +4,14 @@ import Practice
 import PracticeVocabulary
 import Tuner
 
-/// The app's own settings. Settings that are not per person live in
-/// `UserDefaults`, not the journal (docs/design.md, *Data model*).
+/// The Mac's own settings, kept in `UserDefaults`: the library's place,
+/// import's housekeeping, windows' state. Each person's are in the
+/// journal (`PreferencesModel`; docs/design.md, *Data model*).
 enum AppSettings {
-    /// A `Person.Preferences.Appearance` raw value.
-    static let appearance = "appearance"
-    /// Whether a session chimes when a step's time is up.
-    static let stepChime = "playsStepChime"
-    /// Whether a long session plans a break.
-    static let breakReminder = "plansBreaks"
-    /// Whether the first window opens on the tuner.
-    static let opensOnTuner = "opensOnTuner"
     /// The library folder's path; empty for ~/Music/PracticeKit.
     static let libraryFolder = "libraryFolder"
     /// The song's volume against the guitar, kept from song to song.
     static let songVolume = "songVolume"
-    /// The guitar's input (Settings › General › Guitar input), an
-    /// `InputChannel`'s raw value: "1" for input 1 of the Mac's sound
-    /// input, "1+2" for a stereo pedal in its first two. The tuner, the amp
-    /// with its meter and looper, and takes hear it.
-    static let guitarInput = "guitarInput"
     /// The Settings pane last shown, which Settings opens on again.
     static let settingsPane = "settingsPane"
     /// Today's second sittings waiting, by person (``SecondSittings``).
@@ -51,12 +39,6 @@ enum AppSettings {
         return .standard
     }()
 
-    @MainActor static var playsStepChime: Bool { flag(stepChime) }
-    /// The guitar's input, as Settings › General › Guitar input chose.
-    @MainActor static var inputChannel: InputChannel {
-        store.string(forKey: guitarInput).flatMap(InputChannel.init(rawValue:)) ?? .first
-    }
-    @MainActor static var opensOnTunerAtLaunch: Bool { flag(opensOnTuner) }
     /// The pitch of A the app tunes to (``tuningPitch``): the standard
     /// unless changed.
     @MainActor static var tuningPitchOfA: PitchOfA {
@@ -66,18 +48,5 @@ enum AppSettings {
     /// The pitch of A at `hertz` as kept, within the pitches offered.
     static func pitchOfA(hertz: Double) -> PitchOfA {
         PitchOfA(hertz: min(max(hertz, PitchOfA.offered.lowerBound), PitchOfA.offered.upperBound))
-    }
-
-    /// The method's rules with the person's choices applied.
-    @MainActor static var rules: PracticeRules {
-        var rules = PracticeRules()
-        rules.takesBreaks = flag(breakReminder)
-        return rules
-    }
-
-    /// A Boolean setting that is on until turned off.
-    @MainActor private static func flag(_ key: String) -> Bool {
-        // bool(forKey:) also reads a launch argument's YES or NO.
-        store.object(forKey: key) == nil || store.bool(forKey: key)
     }
 }
