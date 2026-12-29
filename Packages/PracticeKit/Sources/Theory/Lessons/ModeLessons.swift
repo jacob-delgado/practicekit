@@ -69,7 +69,7 @@ extension TheoryLesson {
         return TheoryLesson(
             id: "modes.mixolydian", chapter: .modes, title: "Mixolydian: major with a flat 7th",
             text:
-                "\(bridge) Without major’s leading tone, \(change?.instead ?? ""), a half step under \(home) and pulling up to it, it sounds relaxed and bluesy: rock, blues and folk. \(along)",
+                "\(bridge) Without major’s leading tone, \(change?.instead ?? ""), a half step under \(home) and pulling up to it, it sounds relaxed and bluesy: rock, blues and folk, as in Lynyrd Skynyrd’s “Sweet Home Alabama”. \(along)",
             hear: Hear(
                 label: "Hear \(mixolydian.name) over Its Chords", sound: .chords(mixolydian))
         )
@@ -84,7 +84,7 @@ extension TheoryLesson {
         return TheoryLesson(
             id: "modes.dorian", chapter: .modes, title: "Dorian: minor with a raised 6th",
             text:
-                "\(bridge) Its raised 6th keeps it minor but warmer: funk and soul grooves between i and IV (\(chords.joined(separator: " – "))). Turn on Backing chords (Space), play \(dorian.name) over them, and land on \(change?.note ?? "") over the \(fourth) chord, where the raised 6th is the chord’s 3rd.",
+                "\(bridge) Its raised 6th keeps it minor but warmer: funk and soul grooves between i and IV (\(chords.joined(separator: " – "))), as in Santana’s “Oye Como Va”. Turn on Backing chords (Space), play \(dorian.name) over them, and land on \(change?.note ?? "") over the \(fourth) chord, where the raised 6th is the chord’s 3rd.",
             hear: Hear(
                 label: "Hear \(home) Natural Minor, Then \(dorian.name)",
                 sound: .comparison(dorian))
@@ -112,7 +112,7 @@ extension TheoryLesson {
         return TheoryLesson(
             id: "modes.phrygian", chapter: .modes, title: "Phrygian: minor with a flat 2nd",
             text:
-                "\(bridge) Its lowered 2nd, \(change?.note ?? ""), a half step above \(home), leans down onto home: the darkest mode you’ll drill, tense, heard in metal and Spanish-flavored guitar. \(along)",
+                "\(bridge) Its lowered 2nd, \(change?.note ?? ""), a half step above \(home), leans down onto home: the darkest mode you’ll drill, tense, heard in metal, as in Metallica’s “Wherever I May Roam”, and Spanish-flavored guitar. \(along)",
             hear: Hear(
                 label: "Hear \(home) Natural Minor, Then \(phrygian.name)",
                 sound: .comparison(phrygian)))

@@ -48,7 +48,7 @@ struct ModeLessonsTests {
         // Assert
         #expect(
             Self.onG[1].text
-                == "G Mixolydian is G major with F♯ lowered to F: the notes of C major, with G as home. Without major’s leading tone, F♯, a half step under G and pulling up to it, it sounds relaxed and bluesy: rock, blues and folk. Turn on Backing chords (Space): G – F/G, an F chord over G in the bass. Play G Mixolydian over them and lean on F over the G chord; end each phrase on G."
+                == "G Mixolydian is G major with F♯ lowered to F: the notes of C major, with G as home. Without major’s leading tone, F♯, a half step under G and pulling up to it, it sounds relaxed and bluesy: rock, blues and folk, as in Lynyrd Skynyrd’s “Sweet Home Alabama”. Turn on Backing chords (Space): G – F/G, an F chord over G in the bass. Play G Mixolydian over them and lean on F over the G chord; end each phrase on G."
         )
         #expect(
             onE[1].text.hasPrefix(
@@ -63,7 +63,7 @@ struct ModeLessonsTests {
         // Assert
         #expect(
             Self.onG[2].text
-                == "G Dorian is G minor with E♭ raised to E: the notes of F major, with G as home. Its raised 6th keeps it minor but warmer: funk and soul grooves between i and IV (Gm – C/G, a C chord over G in the bass). Turn on Backing chords (Space), play G Dorian over them, and land on E over the C chord, where the raised 6th is the chord’s 3rd."
+                == "G Dorian is G minor with E♭ raised to E: the notes of F major, with G as home. Its raised 6th keeps it minor but warmer: funk and soul grooves between i and IV (Gm – C/G, a C chord over G in the bass), as in Santana’s “Oye Como Va”. Turn on Backing chords (Space), play G Dorian over them, and land on E over the C chord, where the raised 6th is the chord’s 3rd."
         )
         #expect(
             onE[2].text.hasPrefix(
@@ -109,6 +109,18 @@ struct ModeLessonsTests {
         #expect(phrygian.hear?.label == "Hear G Natural Minor, Then G Phrygian")
         #expect(
             phrygian.hear?.sound == .comparison(ModalScale(home: PitchClass(7), mode: .phrygian)))
+    }
+
+    /// Each mode a student drills names a song to hear it in, as Lydian
+    /// names "Dreams".
+    @Test func eachDrilledModesLessonNamesASong() {
+        // Act
+        let (mixolydian, dorian, phrygian) = (Self.onG[1], Self.onG[2], Self.onG[4])
+
+        // Assert
+        #expect(mixolydian.text.contains("as in Lynyrd Skynyrd’s “Sweet Home Alabama”"))
+        #expect(dorian.text.contains("as in Santana’s “Oye Como Va”"))
+        #expect(phrygian.text.contains("as in Metallica’s “Wherever I May Roam”"))
     }
 
     @Test func theFamilyNamesTheParentKey() {
