@@ -118,7 +118,7 @@ struct ExportSheet: View {
                 // Both sentences laid out, the other unseen, so the choice
                 // below doesn't move as this one is pressed; at their
                 // whole height, which the form would cut to a line. The
-                // system draws a switch's second line small and gray,
+                // system draws a checkbox's second line small and gray,
                 // which fails contrast.
                 ZStack(alignment: .topLeading) {
                     Text(Self.equallyLoud).opacity(model.matchesLoudness ? 1 : 0)
@@ -139,11 +139,13 @@ struct ExportSheet: View {
     /// over its loudness is matched only as far as keeps them crisp
     /// (docs/design.md, *Export*).
     private static let equallyLoud =
-        "A mix with sharp drum hits, such as drums only, may come out a little quieter, "
+        "A mix with sharp hits, such as drums only, may come out quieter than the others, "
         + "so its hits stay crisp."
-    /// What the mixes are when not made equally loud.
+    /// What the mixes are when not made equally loud: each instrument as
+    /// loud as in the record, so a mix of fewer is quieter.
     private static let ownLevels =
-        "Each mix keeps the record's own level, so some are louder than others."
+        "Each instrument stays as loud as it is in the recording, so drums only is quieter "
+        + "than no guitar."
 
     /// What the choices make and where, the last count kept while the
     /// next is made, then each notice on a line of its own, never
