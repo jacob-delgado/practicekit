@@ -4,8 +4,8 @@ import XCTest
 /// theirs, and every screen that reads one follows.
 final class PersonPreferencesUITests: UITestCase {
     /// Each person's General settings are their own: Ana's step chime
-    /// turned off and her guitar in a stereo pedal leave Sam's as they
-    /// were, and come back with her. The pane says whose they are.
+    /// turned off and their guitar in a stereo pedal leave Sam's as they
+    /// were, and come back with them. The pane says whose they are.
     @MainActor
     func testEachPersonsGeneralSettingsAreTheirOwn() throws {
         // Arrange: Ana practicing, an interface with two inputs, General open
@@ -23,11 +23,11 @@ final class PersonPreferencesUITests: UITestCase {
         let inputOne = settings.radioButtons["Input 1"]
         XCTAssertTrue(Self.text("For Ana", in: settings).appears(within: 5))
 
-        // Act: Ana's chime off, her guitar in a stereo pedal
+        // Act: Ana's chime off, their guitar in a stereo pedal
         chime.click()
         stereo.click()
 
-        // Assert: hers changed
+        // Assert: Ana's changed
         XCTAssertTrue(chime.satisfies(within: 5) { $0.value as? Int == 0 }, "Ana's chime off")
         XCTAssertTrue(stereo.satisfies(within: 5) { $0.value as? Int == 1 }, "Ana's pedal")
 
@@ -46,17 +46,17 @@ final class PersonPreferencesUITests: UITestCase {
         app.popovers.buttons["Ana"].click()
         waitUntil(menu, reads: "Who's practicing: Ana")
 
-        // Assert: hers back
+        // Assert: Ana's back
         XCTAssertTrue(Self.text("For Ana", in: settings).appears(within: 10))
         XCTAssertTrue(chime.satisfies(within: 5) { $0.value as? Int == 0 }, "Ana's chime off")
         XCTAssertTrue(stereo.satisfies(within: 5) { $0.value as? Int == 1 }, "Ana's pedal")
     }
 
     /// The tuner follows the person practicing's pitch of A: Ana's 442
-    /// Hz, Sam's 440, and Ana's again as she is chosen again.
+    /// Hz, Sam's 440, and Ana's again as they are chosen again.
     @MainActor
     func testTheTunerTunesToThePitchOfAOfWhoeverPractices() throws {
-        // Arrange: Ana practicing, her A raised to 442 Hz, the Tuner open
+        // Arrange: Ana practicing, their A raised to 442 Hz, the Tuner open
         let app = FixtureLibrary(songs: ["Song A"], people: ["Sam", "Ana"]).launch()
         let menu = personMenu(in: app)
         waitUntil(menu, reads: "Who's practicing: Ana")
@@ -87,12 +87,12 @@ final class PersonPreferencesUITests: UITestCase {
         app.popovers.buttons["Ana"].click()
         waitUntil(menu, reads: "Who's practicing: Ana")
 
-        // Assert: hers back
+        // Assert: Ana's back
         XCTAssertTrue(at442.appears(within: 10), "Ana's A again")
     }
 
     /// Play's looper is open for whoever left it open: Ana's, opened, is
-    /// closed for Sam, and open again for her.
+    /// closed for Sam, and open again for them.
     @MainActor
     func testPlaysLooperIsOpenForWhoeverLeftItOpen() throws {
         // Arrange: Ana practicing, on Play
@@ -129,7 +129,7 @@ final class PersonPreferencesUITests: UITestCase {
         waitUntil(menu, reads: "Who's practicing: Ana")
         play.click()
 
-        // Assert: hers open again
+        // Assert: Ana's open again
         XCTAssertTrue(start.appears(within: 10), "Ana's looper open again")
     }
 

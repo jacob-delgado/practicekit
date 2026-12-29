@@ -48,7 +48,7 @@ final class WhoseSettingsUITests: UITestCase {
     /// Sam's, once, however often it is pressed.
     @MainActor
     func testAPedalSetUpForSomeoneElseSaysSoOnce() throws {
-        // Arrange: Ana's Page Down is her next step, then Sam chosen
+        // Arrange: Ana's Page Down is their next step, then Sam chosen
         let app = FixtureLibrary(songs: ["Song A"], people: ["Sam", "Ana"]).launch()
         let menu = personMenu(in: app)
         waitUntil(menu, reads: "Who's practicing: Ana")

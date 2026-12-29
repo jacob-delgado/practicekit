@@ -330,7 +330,7 @@ maps the rest.
   journal-timings` (`Tests/JournalTimingsTests`) seeds a decade once per
   journal shape and seed version (`TimingSeed.version`, raised with
   any change to what it writes), in one time zone: four people and 300
-  songs, one person on a single song for her last 1,000 days, another
+  songs, one person on a single song for their last 1,000 days, another
   on short plans that review nothing. It then times what each screen
   reads in a release build, each run on a fresh APFS clone of the seed:
   cold (a fresh context on a cold file, as the day's first launch), then
