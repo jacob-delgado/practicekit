@@ -73,4 +73,33 @@ struct OthersPedalsTests {
         // Assert
         #expect(others.owners(of: Self.footswitch) == [])
     }
+
+    @Test func aMIDIPedalSomeoneElseSetUpIsListenedFor() throws {
+        // Arrange
+        let journal = try Journal.inMemory()
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let ana = try journal.addPerson(named: "Ana", role: .student)
+        try journal.assign(Self.footswitch, to: .clean, for: ana)
+
+        // Act
+        let others = try journal.othersPedals(besides: sam)
+
+        // Assert
+        #expect(others.hasMIDIPedals)
+    }
+
+    @Test func aPageTurnerOrTheirOwnMIDIPedalNeedsNoListeningFor() throws {
+        // Arrange
+        let journal = try Journal.inMemory()
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let ana = try journal.addPerson(named: "Ana", role: .student)
+        try journal.assign(Self.footswitch, to: .clean, for: sam)
+        try journal.assign(Self.pageDown, to: .miss, for: ana)
+
+        // Act
+        let others = try journal.othersPedals(besides: sam)
+
+        // Assert
+        #expect(!others.hasMIDIPedals)
+    }
 }

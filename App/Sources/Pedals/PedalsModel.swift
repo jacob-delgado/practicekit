@@ -72,8 +72,9 @@ final class PedalsModel {
     }
 
     /// Switches to `person`'s pedals, read afresh even for the same
-    /// person, as the journal may be another; MIDI starts if any of them
-    /// is a MIDI pedal, so it plays before Settings or Play is opened.
+    /// person, as the journal may be another; MIDI starts if any of them,
+    /// or anyone else's, is a MIDI pedal, so it plays, or says whose it
+    /// is, before Settings or Play is opened.
     func use(person: Person?) {
         binding = binding.building(toward: person)
         cancelLearning()
@@ -81,7 +82,7 @@ final class PedalsModel {
         learnProblem = nil
         hasSaidWhosePedalItIs = false
         reload()
-        if !map.actions.isEmpty { start() }
+        if !map.actions.isEmpty || others.hasMIDIPedals { start() }
     }
 
     /// What `action` answers to, as Settings shows it: "CC 64, channel 1",

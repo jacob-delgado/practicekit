@@ -108,6 +108,10 @@ public struct OthersPedals: Equatable, Sendable {
     public func owners(of key: KeyTrigger) -> [String] {
         pedals.filter { $0.map.action(for: key) != nil }.map(\.name)
     }
+
+    /// Whether anyone set up a MIDI pedal, so MIDI is listened to for
+    /// its press to be said.
+    public var hasMIDIPedals: Bool { pedals.contains { !$0.map.actions.isEmpty } }
 }
 
 extension Journal {
