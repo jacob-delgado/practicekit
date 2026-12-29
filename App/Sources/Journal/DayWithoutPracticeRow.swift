@@ -33,7 +33,11 @@ struct DayWithoutPracticeRow: View {
                         .fontWeight(.medium)
                     if case .marked(let feeling) = lesson { LessonBadge(feeling: feeling) }
                     Spacer()
-                    Text("No practice")
+                    // Primary, as body text is: the secondary gray here
+                    // measured 3.95:1 on white, under the 4.5:1 body text
+                    // needs (App/CLAUDE.md, *Secondary color only for
+                    // large text*).
+                    Text(standing)
                 }
                 .alignmentGuide(.firstLineCenter) { $0[VerticalAlignment.center] }
                 if let quiz {
@@ -47,6 +51,15 @@ struct DayWithoutPracticeRow: View {
             .alignmentGuide(VerticalAlignment.center) { $0[.firstLineCenter] }
         }
     }
+
+    /// What the day's minutes would say: a lesson day counts as a full
+    /// day of practice, as the block and the streak count it
+    /// (docs/design.md, *Journal*); any other day had none, today none
+    /// yet, as it isn't over.
+    private var standing: String {
+        if case .marked = lesson { return "Counts as a full day" }
+        return Calendar.current.isDateInToday(date) ? "No practice yet" : "No practice"
+    }
 }
 
 extension QuizScoring.Day {
@@ -59,13 +72,14 @@ extension QuizScoring.Day {
 }
 
 #if DEBUG
-    /// The row for a day five days ago, a lesson day or not as `lesson`
-    /// says, with `quiz` if one was taken, open or not as `open` says.
+    /// The row for a day `daysAgo` days ago, a lesson day or not as
+    /// `lesson` says, with `quiz` if one was taken, open or not as `open`
+    /// says.
     @MainActor
     private func previewRow(
-        _ lesson: LessonMark, quiz: QuizScoring.Day? = nil, open: Bool = true
+        _ lesson: LessonMark, quiz: QuizScoring.Day? = nil, open: Bool = true, daysAgo: Int = 5
     ) -> some View {
-        let day = Calendar.current.date(byAdding: .day, value: -5, to: .now) ?? .now
+        let day = Calendar.current.date(byAdding: .day, value: -daysAgo, to: .now) ?? .now
         return DayWithoutPracticeRow(
             date: day, lesson: lesson, quiz: quiz, toggleLesson: {}, rateLesson: { _ in },
             isExpanded: .constant(open)
@@ -76,6 +90,10 @@ extension QuizScoring.Day {
 
     #Preview("Opened from the calendar") {
         previewRow(.notMarked)
+    }
+
+    #Preview("Today, opened") {
+        previewRow(.notMarked, daysAgo: 0)
     }
 
     #Preview("A lesson day, rated") {
