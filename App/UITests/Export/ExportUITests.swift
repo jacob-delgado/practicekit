@@ -175,7 +175,7 @@ final class ExportUITests: UITestCase {
             "New Setlist…", "Import Songs…", "Export Practice Mixes…", "Share Practice Report…",
         ]
         let inSong = [
-            "Rename…", "Add to Setlist › New Setlist with This Song",
+            "Rename…", "Choose Artwork…", "Add to Setlist › New Setlist with This Song",
             "Song Status › Working On", "Move to Trash…",
         ]
         let sheets = inFile + inSong

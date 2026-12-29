@@ -308,8 +308,8 @@ again, "PracticeKit couldn't save the new title for “Old Demo”, and
 trying again won't help.", with *OK* alone. And *Move to Trash…*
 (*Moving a song to the Trash*, under Settings). The row's menu, in
 order: *Import Again…* (only for a song that can't play) | *Add to
-Setlist* ▸ | the statuses | *Rename…*, *Move to Trash…*. After the
-songs, a *Trash* section lists the songs in the
+Setlist* ▸ | the statuses | *Rename…*, *Choose Artwork…* | *Move to
+Trash…*. After the songs, a *Trash* section lists the songs in the
 Trash by title alone, only while there is one, and folds, as Finder's
 sections do, kept folded or not between launches; folded, its header
 counts the songs in it, as Notes counts the notes in a folder, so a
@@ -325,8 +325,8 @@ after Go and before Playback (File · Edit · View · Go · Song · Playback
 · …), as Mail's Mailbox comes before Message; SwiftUI can't put a menu
 before View, where Music has its Song menu. In its groups:
 
-1. *Rename…*, *Song Tempo…* (⌥⌘B) and *Tuning and Capo…* (⌥⌘T): the
-   recording's own facts, set once per song;
+1. *Rename…*, *Choose Artwork…*, *Song Tempo…* (⌥⌘B) and *Tuning and
+   Capo…* (⌥⌘T): the recording's own facts, set once per song;
 2. *Song Status* ▸ and *Add to Setlist* ▸: where the person stands with
    it;
 3. *Import Tab…*, *Remove Tab*, *Import Lyrics File…*, *Remove Lyrics*:
@@ -341,6 +341,39 @@ keeps *New* ▸, *New Setlist…*, *Open Report or Reply…* (⌘O) | *Close*,
 *Close All* | *Import Songs…* (⇧⌘O), *Add Songs Again* | *Export
 Practice Mixes…* (⌘E), *Share Practice Report…*, *Send Reply…* (⌘↩) |
 *Who's Practicing* ▸.
+
+**Choose Artwork…** asks in a panel over the window: "Choose a picture,
+or a song file that has artwork, for “Harbor Road”.", its button
+*Choose*. It offers every picture ImageIO reads, so one it can't is
+never offered to be refused, and song files, as *Import Songs…* takes
+them, whose artwork is used. The picture is kept upright and no larger
+than 1400 pixels on its long side, as JPEG, or PNG where it's partly
+clear: the export's rule for a converted cover (`CoverArt.cover`); a
+JPEG or PNG already upright and within the size is kept as it is. It
+isn't cropped: a cover is drawn filling its square, centered, as Music
+draws one. It is written in the song's turn, as an import writes a
+cover, and every window reads the library again, so the sidebar, the
+player and the pickers show it; VoiceOver hears "Artwork changed".
+
+*Edit › Undo Artwork Change* puts the old cover back, or none, and Redo
+the new; each shows the song. Undo is held while the window is open,
+and ends once the song's cover changes another way (*Save Artwork
+Again*, *Separate Again*), so it never puts an older cover over a newer
+one. There is no confirmation and no copy in the Trash: Undo is enough,
+and choosing the song's own file brings its artwork back.
+
+What can't be used is said in an alert titled for the case, each with
+what to do: "“Harbor Road.m4a” Has No Artwork" ("Choose a picture, or a
+song file that has artwork."); "Couldn't Use “Poster.png”" (a damaged
+one: "It isn't a picture PracticeKit can read. Choose another picture,
+or a song file that has artwork.", or, for a file that couldn't be
+read, "PracticeKit couldn't read it. Choose it again, or another
+picture or song file."),
+each with *Choose Another File…* (Return) and *Cancel*; and "Couldn't
+Save the Artwork", why in Choose Artwork's own words (the library out of
+reach, the song in the Trash or gone, the disk full, a folder that
+can't be written), with *Try Again* where trying again can work, else
+*OK*.
 
 ### Navigation
 
@@ -3892,7 +3925,7 @@ suggestion the user takes is recorded.
   Plan…*, *Choose Scale…*, *Choose Changes…* and *Choose Part…*, File ›
   *Who's Practicing*, whose switch can ask a question of its own, and
   the Playback and Song items acting on the song behind (*Rename…*,
-  *Add to Setlist*, *Song Status*); the questions
+  *Choose Artwork…*, *Add to Setlist*, *Song Status*); the questions
   that come unasked, whether to download the instrument separator and
   about online lookups for someone chosen in another window, wait until
   their own window shows no sheet, whichever window is in front or

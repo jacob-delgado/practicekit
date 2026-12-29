@@ -34,6 +34,9 @@ struct LibraryCommands: Commands {
     @FocusedValue(\.reportSharing) private var reportSharing
     @FocusedValue(\.setlists) private var setlists
     @FocusedValue(\.sendReply) private var sendReply
+    #if DEBUG
+        @FocusedValue(\.songArtwork) private var songArtwork
+    #endif
     @Environment(\.openWindow) private var openWindow
 
     /// Whether the window in front shows a sheet: an export, a report
@@ -124,6 +127,17 @@ struct LibraryCommands: Commands {
     }
 
     #if DEBUG
+        /// The file `write` makes, chosen as the artwork of the song the
+        /// window shows, as Choose Artwork…'s panel would give it.
+        private func chooseArtwork(_ write: () throws -> URL) {
+            guard let song = library?.selectedSong else { return }
+            do {
+                songArtwork?.choose(try write(), for: song)
+            } catch {
+                // Not written: the test finds no change to undo, and fails there.
+            }
+        }
+
         /// What a UI test asks of the app that no person's command does,
         /// at the File menu's end, and only under UI test.
         @ViewBuilder private var uiTestCommands: some View {
@@ -157,6 +171,14 @@ struct LibraryCommands: Commands {
                     } catch {
                         // Not moved: the test finds no Trash, and fails there.
                     }
+                }
+                // What Choose Artwork…'s panel gives, which a test can't
+                // pick in it: a picture, and a song file without artwork.
+                Button("Choose a Picture as the Artwork") {
+                    chooseArtwork(UITestLibrary.writeArtworkPicture)
+                }
+                Button("Choose a Song File Without Artwork as the Artwork") {
+                    chooseArtwork(UITestLibrary.writeSongFileWithoutArtwork)
                 }
             }
         }
