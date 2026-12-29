@@ -13,13 +13,15 @@ import Quiz
 /// sitting, in the order Today offers them, and she practiced the morning
 /// of the day timed. Ben and Cara move to a new song every two weeks. Sam
 /// plays 6–10 minute plans, which review nothing, with three songs he
-/// could play before the decade began and never reviewed since.
+/// could play before the decade began and never reviewed since. Each set
+/// up their settings as the decade began: their preferences, all four
+/// rigs and three pedals, and Ana and Ben chose their sound devices.
 @MainActor
 struct TimingSeed {
     /// Raised with any change to what the seed writes, so a decade seeded
     /// otherwise is never timed as this one: the seed's folder is named
     /// by it.
-    static let version = 9
+    static let version = 10
     static let days = 3_650
     static let concentratedDays = 1_000
     /// Ana's last days on her song, played at its full speed.
@@ -82,6 +84,7 @@ struct TimingSeed {
         var seed = try TimingSeed(journal: Journal(storage: .folder(folder)))
         let people = try names.map { try seed.journal.addPerson(named: $0, role: .student) }
         try seed.begin(for: people)
+        try seed.keepSettings(of: people)
         for day in 0..<days {
             for (index, person) in people.enumerated() {
                 try seed.practice(day: day, as: index, person: person)
@@ -131,6 +134,44 @@ struct TimingSeed {
             try journal.setStatus(
                 .ableToPlay, of: song, for: people[Who.sam.rawValue], at: dayBefore)
         }
+    }
+
+    /// Each person's settings as someone who set them up keeps them:
+    /// their preferences, all four rigs, three pedals, and the sound
+    /// devices Ana and Ben chose.
+    private func keepSettings(of people: [Person]) throws {
+        for (index, person) in people.enumerated() {
+            try journal.updatePreferences(of: person, at: Self.first) {
+                $0.songVolume = 0.8
+                $0.loopRestSeconds = 2
+                $0.showsLooper = true
+                $0.pitchOfAHertz = 442
+            }
+            for slot in RigSlot.allCases {
+                var rig = Rig.starters[slot.rawValue]
+                var edit = RigEdit(of: rig)
+                rig.name = "\(Self.names[index])'s \(rig.name)"
+                edit.record(rig)
+                try journal.updateRig(in: slot, of: person, with: edit)
+            }
+            try keepPedals(of: person)
+            guard index < 2 else { continue }
+            for role in [Person.SoundDeviceRole.input, .output] {
+                try journal.chooseSoundDevice(
+                    Person.ChosenSoundDevice(
+                        uid: "Interface-\(index)", name: "Interface \(index)", modelUID: nil),
+                    as: role, of: person, at: Self.first)
+            }
+        }
+    }
+
+    /// A foot switch for play and pause, two for Clean and Miss.
+    private func keepPedals(of person: Person) throws {
+        try journal.assign(
+            MIDITrigger(kind: .controlChange, channel: 1, number: 64), to: .playPause, for: person)
+        try journal.assign(
+            MIDITrigger(kind: .controlChange, channel: 1, number: 65), to: .clean, for: person)
+        try journal.assign(KeyTrigger(keyCode: 46), to: .miss, for: person)
     }
 
     /// The song person `index` works on, `day` days in, and Ana's second

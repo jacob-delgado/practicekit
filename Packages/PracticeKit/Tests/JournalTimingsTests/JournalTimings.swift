@@ -55,9 +55,11 @@ struct JournalTimings {
         for screen in TimingScreens.all(shape) where Self.isTimed(screen) {
             rows.append(try await Self.time(screen, on: seeded))
         }
+        let open = try Self.timeTheOpen(on: seeded)
 
         // Assert: the decade is the shape the figures are quoted on
-        Self.report(rows, shape: shape, load: (loadBefore, LoadAverage()))
+        Self.report(rows, open: open, shape: shape, load: (loadBefore, LoadAverage()))
+        #expect(!open.foundValuesOfANewerBuild)
         #expect(shape.concentratedSessions >= 850)
         #expect(shape.daysHeld >= 100)
         #expect(shape.daysAtFullSpeed >= 30)
@@ -186,7 +188,44 @@ struct JournalTimings {
             writeAfter: writes.min() ?? 0)
     }
 
-    private static func median(_ values: [Double]) -> Double {
+    /// The journal's open, as at the day's first launch: the whole open,
+    /// and its check for values of a newer build alone, each cold.
+    struct OpenRow {
+        let open: [Double]
+        let check: [Double]
+        let foundValuesOfANewerBuild: Bool
+
+        var said: String {
+            let figures = { (values: [Double]) in
+                String(
+                    format: "%.1f least, %.1f median", values.min() ?? 0,
+                    JournalTimings.median(values))
+            }
+            return "The journal's open, cold: \(figures(open)); of it, the check for values of "
+                + "a newer build, which counts the rows of each stored enum's column: "
+                + "\(figures(check))."
+        }
+    }
+
+    /// The open's figures over ``runs`` runs, each on a fresh clone of
+    /// `seeded`, the check's on a clone of its own.
+    private static func timeTheOpen(on seeded: URL) throws -> OpenRow {
+        var (opens, checks) = ([Double](), [Double]())
+        var found = false
+        for _ in 0..<runs {
+            let folder = try clone(seeded)
+            opens.append(
+                milliseconds(
+                    try ContinuousClock().measure { _ = try Journal(storage: .folder(folder)) }))
+            let checked = try Journal.timedNewerValuesCheck(
+                inStoreAt: try clone(seeded).appending(path: "journal.store"))
+            checks.append(milliseconds(checked.took))
+            found = found || checked.holdsThem
+        }
+        return OpenRow(open: opens, check: checks, foundValuesOfANewerBuild: found)
+    }
+
+    nonisolated static func median(_ values: [Double]) -> Double {
         let sorted = values.sorted()
         guard !sorted.isEmpty else { return 0 }
         let middle = sorted.count / 2
@@ -195,7 +234,8 @@ struct JournalTimings {
 
     /// Prints the table, and keeps it beside the seed as `latest.md`.
     private static func report(
-        _ rows: [Row], shape: Shape, load: (before: LoadAverage, after: LoadAverage)
+        _ rows: [Row], open: OpenRow, shape: Shape,
+        load: (before: LoadAverage, after: LoadAverage)
     ) {
         var lines = [
             "Journal version \(Journal.schemaVersion), seed \(TimingSeed.version), folds "
@@ -225,6 +265,7 @@ struct JournalTimings {
                 "| \(row.screen) | \(figures.joined(separator: " | ")) "
                     + "| \(row.overTheBar) |")
         }
+        lines += ["", open.said]
         let table = lines.joined(separator: "\n")
         print(table)
         if let folder {

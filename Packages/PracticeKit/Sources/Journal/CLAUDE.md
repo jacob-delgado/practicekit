@@ -327,11 +327,12 @@ maps the rest.
   reads in a release build, each run on a fresh APFS clone of the seed:
   cold (a fresh context on a cold file, as the day's first launch), then
   warm (the same context), with the write after it; the least and the
-  median, and the load. A screen's main-actor waits, its longest turn
-  and the write after it, each aim at 50 ms or less for that person;
-  the table flags each over it. A screen whose reads change changes
-  there too, so the table stays the app's. So does a write that folds
-  days afresh as it saves (a session's end, a loop saved as a section,
+  median, and the load. The open is timed too, cold, and its check for
+  values of a newer build alone, as both run at every launch. A
+  screen's main-actor waits, its longest turn and the write after it,
+  each aim at 50 ms or less for that person; the table flags each over
+  it. A screen whose reads change changes there too, so the table stays
+  the app's. So does a write that folds days afresh as it saves (a session's end, a loop saved as a section,
   the update of a person's practice history, each turn of it), as it
   waits there as long as a read.
 - **No predicate crosses an optional to-one partway along a key path.**
