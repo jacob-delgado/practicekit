@@ -15,7 +15,8 @@ import PracticeVocabulary
     /// `PRACTICEKIT_UI_TEST_IMPORT="Song D;Song E"` names songs the app writes
     /// as short tones into its own temporary folder (the test runner's sandbox
     /// cannot hand it files) and queues for import at launch; "Notes.pdf"
-    /// is a file that isn't a song. Separation is a
+    /// is a file that isn't a song, and "Song F#cover" an M4A whose tags
+    /// hold a cover. Separation is a
     /// stand-in that returns quieter copies of the song, and the model counts
     /// as installed.
     @MainActor
@@ -36,7 +37,9 @@ import PracticeVocabulary
         /// the person downloads it; `model-download-fails` leaves it
         /// missing too, and its download fails;
         /// `stem-unreadable` damages each imported song's vocals track
-        /// (``damageAStem(of:)``).
+        /// (``damageAStem(of:)``); `cover-in-the-way` puts a folder where
+        /// each song's cover goes as the window opens, which a song in only
+        /// partly takes away (``putAFolderWhereCoversGo(in:)``).
         static let holdsVariable = "PRACTICEKIT_UI_TEST_IMPORT_HOLDS"
 
         /// Whether the model is downloaded as the app opens, as it is
@@ -120,6 +123,41 @@ import PracticeVocabulary
             }
         }
 
+        /// Puts a folder where each song of `library` saves its cover, as
+        /// the hold asks, so a cover saved with a song's new tracks can't
+        /// be written, as in a folder the Mac won't let PracticeKit write.
+        static func putAFolderWhereCoversGo(in library: LibraryLocation) {
+            guard ProcessInfo.processInfo.environment[holdsVariable] == "cover-in-the-way"
+            else { return }
+            do {
+                let songs = try FileManager.default.contentsOfDirectory(
+                    at: SongFolder.songs(in: library), includingPropertiesForKeys: nil,
+                    options: [.skipsHiddenFiles])
+                for song in songs {
+                    try FileManager.default.createDirectory(
+                        at: song.appending(path: "cover.png/in the way"),
+                        withIntermediateDirectories: true)
+                }
+            } catch {
+                // The test finds the artwork saved, and says so.
+                NSLog("UI test: putting a folder where covers go failed: \(error)")
+            }
+        }
+
+        /// Takes away the folder in the way of `song`'s cover, as its new
+        /// tracks come in without it, so Save Artwork Again finds the way
+        /// clear.
+        static func clearTheWayForTheCover(of song: SavedSong) {
+            guard ProcessInfo.processInfo.environment[holdsVariable] == "cover-in-the-way"
+            else { return }
+            do {
+                try FileManager.default.removeItem(at: song.folder.appending(path: "cover.png"))
+            } catch {
+                // The test finds the artwork unsaved again, and says so.
+                NSLog("UI test: clearing the way for a cover failed: \(error)")
+            }
+        }
+
         /// Damages the vocals of `stems`, just imported, as the hold
         /// asks: written over with bytes that aren't sound, so whatever
         /// reads it next fails as it would on a track damaged on disk.
@@ -135,12 +173,70 @@ import PracticeVocabulary
         }
 
         /// The files to queue at launch, written now.
-        static func files(from environment: [String: String]) -> [URL] {
+        static func files(from environment: [String: String]) async -> [URL] {
             guard let spec = environment[variable] else { return [] }
             let folder = FileManager.default.temporaryDirectory
                 .appending(path: "PracticeKitUITestImports-\(UUID().uuidString)")
             try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-            return spec.split(separator: ";").compactMap { write(String($0), in: folder) }
+            var files: [URL] = []
+            for entry in spec.split(separator: ";").map(String.init) {
+                let written =
+                    entry.hasSuffix(coverMark)
+                    ? await writeWithCover(String(entry.dropLast(coverMark.count)), in: folder)
+                    : write(entry, in: folder)
+                if let written { files.append(written) }
+            }
+            return files
+        }
+
+        /// What ends an entry for a song whose tags hold a cover.
+        private static let coverMark = "#cover"
+
+        /// Writes the song `entry` names, as ``write(_:in:)`` does, as an
+        /// M4A titled for it whose tags hold a small PNG cover.
+        private static func writeWithCover(_ entry: String, in folder: URL) async -> URL? {
+            let tones = folder.appending(path: "tones", directoryHint: .isDirectory)
+            let file = folder.appending(path: "\(entry.split(separator: "+")[0]).m4a")
+            do {
+                try FileManager.default.createDirectory(
+                    at: tones, withIntermediateDirectories: true)
+                guard let tone = write(entry, in: tones), let cover = coverPicture(),
+                    let session = AVAssetExportSession(
+                        asset: AVURLAsset(url: tone), presetName: AVAssetExportPresetAppleM4A)
+                else { return nil }
+                session.metadata = [
+                    tag(
+                        .commonIdentifierTitle,
+                        file.deletingPathExtension().lastPathComponent as NSString),
+                    tag(.commonIdentifierArtwork, cover as NSData),
+                ]
+                try await session.export(to: file, as: .m4a)
+                return file
+            } catch {
+                // The test finds the song missing from the list, and says so.
+                NSLog("UI test: writing a song with a cover failed: \(error)")
+                return nil
+            }
+        }
+
+        /// A small orange square, as PNG.
+        private static func coverPicture() -> Data? {
+            let image = NSImage(size: NSSize(width: 16, height: 16), flipped: false) { rect in
+                NSColor.orange.setFill()
+                rect.fill()
+                return true
+            }
+            guard let tiff = image.tiffRepresentation else { return nil }
+            return NSBitmapImageRep(data: tiff)?.representation(using: .png, properties: [:])
+        }
+
+        private static func tag(
+            _ identifier: AVMetadataIdentifier, _ value: some NSCopying & NSObjectProtocol
+        ) -> AVMetadataItem {
+            let item = AVMutableMetadataItem()
+            item.identifier = identifier
+            item.value = value
+            return item
         }
 
         /// Writes the file `entry` names: "Name" a two-second tone,

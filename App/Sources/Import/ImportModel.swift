@@ -299,6 +299,9 @@ final class ImportModel {
             await arrived(
                 item, as: song, said: "\(song.title) is in your library.", notifying: ending.notice)
         case .partlyImported(let song, let unsaved):
+            #if DEBUG
+                if UITestLibrary.isActive { UITestImport.clearTheWayForTheCover(of: song) }
+            #endif
             await arrived(
                 item, as: song, said: "\(song.title): \(unsaved.explanation)",
                 notifying: ending.notice)
