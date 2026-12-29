@@ -1,26 +1,26 @@
 #!/usr/bin/env bash
 #
-# Print the package's coverage report as llvm-cov JSON, from every test bundle.
+# Print the packages' coverage report as llvm-cov JSON, from every test bundle.
 #
 # Usage:
-#   scripts/package-coverage.sh <products-dir>
+#   scripts/package-coverage.sh <products-dir> <profile>
 #
-# <products-dir> is where `swift test --enable-code-coverage` left its test
-# bundles and codecov/default.profdata (.build/out/Products/Debug). SwiftPM's
-# own report (`swift test --show-codecov-path`) reads only the first test
-# bundle, so it measured a fraction of the package; this one passes every
-# bundle's binary to llvm-cov, so every module the tests run is counted.
+# <products-dir> holds the test bundles of a run with coverage, and
+# <profile> the coverage profile it wrote: under xcodebuild's DerivedData,
+# Build/Products/Debug and Build/ProfileData/<id>/Coverage.profdata.
+# Every bundle's binary goes to llvm-cov, so every module the tests run is
+# counted, with its regions, which xccov's report lacks and the region
+# floor reads (check-coverage.sh).
 set -euo pipefail
 
-if [[ $# -ne 1 ]]; then
+if [[ $# -ne 2 ]]; then
   sed -n '3,6p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//' >&2
   exit 2
 fi
-readonly products="$1"
-readonly profile="${products}/codecov/default.profdata"
+readonly products="$1" profile="$2"
 
 if [[ ! -f "${profile}" ]]; then
-  echo "package-coverage: no ${profile}; run swift test --enable-code-coverage first" >&2
+  echo "package-coverage: no coverage profile ${profile}; run the unit tests with coverage first (just test-cover)" >&2
   exit 2
 fi
 

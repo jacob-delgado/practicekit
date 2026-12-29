@@ -162,7 +162,7 @@ test-disk-images:
 test-cover:
     swift test --package-path {{ package }} --enable-code-coverage --quiet
     mkdir -p tmp
-    scripts/package-coverage.sh {{ package }}/.build/out/Products/Debug > tmp/package-coverage.json
+    scripts/package-coverage.sh {{ package }}/.build/out/Products/Debug {{ package }}/.build/out/Products/Debug/codecov/default.profdata > tmp/package-coverage.json
     scripts/check-coverage.sh tmp/package-coverage.json {{ coverage_min_lines }} {{ coverage_min_regions }}
 
 # UI tests, including Apple's accessibility audit

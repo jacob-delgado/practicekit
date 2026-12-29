@@ -32,6 +32,7 @@ report() {
 source_9_of_10="$(file_entry /r/Sources/Library/A.swift 9 10 9 10)"
 test_0_of_50="$(file_entry /r/Tests/LibraryTests/ATests.swift 0 50 0 50)"
 dependency_0_of_50="$(file_entry /r/.build/checkouts/x/Sources/X/Other.swift 0 50 0 50)"
+xcode_dependency_0_of_50="$(file_entry /d/SourcePackages/checkouts/x/Sources/X/Other.swift 0 50 0 50)"
 
 ninety="$(report ninety "${source_9_of_10}" "${test_0_of_50}" "${dependency_0_of_50}")"
 expect_exit pass "at the floor, ignoring tests and dependencies" "${check}" "${ninety}" 90 90
@@ -39,6 +40,9 @@ expect_exit fail "under the line floor" "${check}" "${ninety}" 91 90
 expect_exit fail "under the region floor" "${check}" "${ninety}" 90 91
 expect_output pass "prints the ratchet targets" "ratchet targets: lines 88, regions 88" \
   "${check}" "${ninety}" 0 0
+
+xcode="$(report xcode "${source_9_of_10}" "${xcode_dependency_0_of_50}")"
+expect_exit pass "ignoring a dependency xcodebuild checked out" "${check}" "${xcode}" 90 90
 
 two_files="$(report two "${source_9_of_10}" "$(file_entry /r/Sources/B/B.swift 1 10 5 10)")"
 expect_exit fail "sums across Sources files" "${check}" "${two_files}" 60 0
