@@ -39,6 +39,14 @@ public final class Person {
     /// (``Journal/derivedFactsFingerprint``); nil before they were ever
     /// built. Rows built with another are read only once rebuilt.
     var derivedFactsFingerprint: String?
+    /// The day a long day's second sitting waits for them, as a
+    /// ``DayNumber`` raw value; nil when none waits. Set with
+    /// ``secondSittingMinutes``, or neither.
+    var secondSittingDayValue: Int?
+    /// The minutes of the long day whose second sitting waits; nil when
+    /// none waits. A package seam for the face rule's test, which breaks
+    /// it from another context.
+    package var secondSittingMinutes: Int?
 
     /// A person called `name` in `role`.
     public init(name: String, role: Role, color: String) {

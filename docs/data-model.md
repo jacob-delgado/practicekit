@@ -158,6 +158,15 @@ It keeps the fingerprint of the folds its derived rows were built with
 current one, and a person whose fingerprint differs reads nothing
 derived until their rows are rebuilt.
 
+A long day's second sitting waiting for them is kept on them too: the
+day it waits on (`secondSittingDayValue`, a `DayNumber`) and the minutes
+of the day it is the second sitting of (`secondSittingMinutes`), both or
+neither. One at most, as Today only takes up the one waiting today;
+kept in the journal, it waits through a quit in the long break between
+the day's sittings, and goes with them (`keepSecondSitting`,
+`forgetSecondSitting`). It is a fact of the person's day, not of their
+practice, so no report carries it.
+
 ### `RemovedPerson`
 
 Someone removed, by their ID, their name, and when their removal began:
@@ -1073,6 +1082,8 @@ combinations their face reads.
 - `face StemStrip.volume`: a fader's gain, from silent, 0, up.
 - `face PersonPreferences.guitarInput`: one input has its index, 0 or
   more, and the pair none.
+- `face Person.secondSitting`: a second sitting waiting has its day and
+  its day's minutes, more than none; none waiting has neither.
 - `face PedalAssignment.trigger`: a MIDI message's channel, 1 to 16, and
   number, 0 to 127, and no key; a key's code and no channel or number.
 - `face TakeRecord.place`: a take starts at or after the song's first
