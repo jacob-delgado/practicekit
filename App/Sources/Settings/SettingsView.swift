@@ -91,12 +91,12 @@ struct GeneralSettingsView: View {
             } header: {
                 // Named when there is someone else, whose settings these
                 // aren't.
-                if let current = people.current, people.people.count > 1 {
-                    Text("For \(current.name)")
+                if let whose = people.whoseSettings {
+                    Text("For \(whose)")
                 }
             } footer: {
                 // Said once for this section and Online's, both theirs.
-                if people.people.count > 1 {
+                if people.whoseSettings != nil {
                     Text(
                         "Each person has their own settings here and online: choose someone else in Who's Practicing to change theirs."
                     )
