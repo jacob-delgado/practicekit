@@ -107,40 +107,71 @@ struct ArtworkAgainTests {
     /// tracks has it saved from its row's file, in a moment, without
     /// separating it once more: it is then in the library whole.
     @Test func saveArtworkAgainSavesTheArtworkWithoutSeparating() async throws {
-        // Arrange: Harbor Road separated again as its cover couldn't be
-        // written, a folder where it goes, since taken away
+        // Arrange
         let workspace = try Workspace()
         defer { workspace.remove() }
-        let separator = FakeSeparator()
-        let runner = try await ImportRunnerTests.runner(in: workspace, separator: separator)
-        let png = try CoverFixture.picture(as: .png)
-        runner.add([
-            try await workspace.writeTaggedSong(
-                named: "Harbor Road.m4a", title: "Harbor Road", artist: "The Tide", artwork: png)
-        ])
-        await runner.start()?.value
-        let item = try #require(runner.queue.items.first)
-        let song = try #require(workspace.listed().first)
-        let cover = song.folder.appending(path: CoverArt.fileName(for: png))
-        try FileManager.default.removeItem(at: cover)
-        try FileManager.default.createDirectory(
-            at: cover.appending(path: "in the way"), withIntermediateDirectories: true)
-        try runner.separateAgain(item.id)
-        await runner.start()?.value
-        try #require(runner.queue.items.first?.status.canSaveArtworkAgain == true)
-        try FileManager.default.removeItem(at: cover)
+        let partly = try await PartlyImported(in: workspace)
+        try FileManager.default.removeItem(at: partly.cover)
 
         // Act
-        let answer = try await runner.saveArtworkAgain(item.id)
+        let answer = try await partly.runner.saveArtworkAgain(partly.item.id).value
 
         // Assert
         #expect(answer == .saved(song: "Harbor Road"))
         #expect(
-            runner.queue.items.map(\.status.foundLeftOut) == [
+            partly.runner.queue.items.map(\.status.foundLeftOut) == [
                 .imported(as: "Harbor Road", found: nil)
             ])
-        #expect(try Data(contentsOf: try #require(workspace.listed().first?.coverArt)) == png)
-        #expect(separator.callCount == 2)
+        #expect(
+            try Data(contentsOf: try #require(workspace.listed().first?.coverArt)) == partly.png)
+        #expect(partly.separator.callCount == 2)
+    }
+
+    /// Pressed, the row is saving its artwork at once, before the write
+    /// begins, as Separate Again's row is back in line at once: a second
+    /// press meanwhile is refused as the button now rules it out.
+    @Test func saveArtworkAgainTakesTheRowToSavingAtOnce() async throws {
+        // Arrange
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let partly = try await PartlyImported(in: workspace)
+        try FileManager.default.removeItem(at: partly.cover)
+
+        // Act
+        let saving = try partly.runner.saveArtworkAgain(partly.item.id)
+
+        // Assert
+        guard case .savingArtwork = partly.runner.queue.items.first?.status else {
+            Issue.record("not saving: \(String(describing: partly.runner.queue.items.first))")
+            return
+        }
+        #expect(throws: ImportQueue.Refusal.wouldNotHelp) {
+            try partly.runner.saveArtworkAgain(partly.item.id)
+        }
+        #expect(await saving.value == .saved(song: "Harbor Road"))
+    }
+
+    /// A press that doesn't save the artwork leaves the row partly
+    /// imported, saying why, and its button there to try again.
+    @Test func artworkStillUnsavedLeavesTheButtonToTryAgain() async throws {
+        // Arrange: the row's file gone since
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let partly = try await PartlyImported(in: workspace)
+        try FileManager.default.removeItem(at: partly.cover)
+        try FileManager.default.removeItem(at: partly.item.file)
+
+        // Act
+        let answer = try await partly.runner.saveArtworkAgain(partly.item.id).value
+
+        // Assert
+        guard case .unsaved(let song, .artwork(_, let tried)) = answer else {
+            Issue.record("said \(answer)")
+            return
+        }
+        #expect(song == "Harbor Road")
+        #expect(tried == .missing)
+        #expect(partly.runner.queue.items.first?.status.canSaveArtworkAgain == true)
     }
 
     /// Harbor Road, with a PNG for its artwork, imported by `importer`
@@ -153,5 +184,39 @@ struct ArtworkAgainTests {
             artwork: try CoverFixture.picture(as: .png))
         let saved = try await importer.importSong(from: file)
         return (file, try #require(SongID(folderName: saved.folder.lastPathComponent)))
+    }
+}
+
+/// Harbor Road, imported by a runner, then separated again as its cover
+/// couldn't be written, a folder in the way where the cover goes.
+@MainActor
+struct PartlyImported {
+    let runner: ImportRunner
+    /// The song's row, partly imported for its artwork.
+    let item: ImportQueue.Item
+    /// Where the song's cover goes, a folder in the way.
+    let cover: URL
+    /// The artwork in the song's file.
+    let png: Data
+    let separator: FakeSeparator
+
+    init(in workspace: Workspace) async throws {
+        separator = FakeSeparator()
+        runner = try await ImportRunnerTests.runner(in: workspace, separator: separator)
+        png = try CoverFixture.picture(as: .png)
+        runner.add([
+            try await workspace.writeTaggedSong(
+                named: "Harbor Road.m4a", title: "Harbor Road", artist: "The Tide", artwork: png)
+        ])
+        await runner.start()?.value
+        item = try #require(runner.queue.items.first)
+        let song = try #require(workspace.listed().first)
+        cover = song.folder.appending(path: CoverArt.fileName(for: png))
+        try FileManager.default.removeItem(at: cover)
+        try FileManager.default.createDirectory(
+            at: cover.appending(path: "in the way"), withIntermediateDirectories: true)
+        try runner.separateAgain(item.id)
+        await runner.start()?.value
+        try #require(runner.queue.items.first?.status.canSaveArtworkAgain == true)
     }
 }

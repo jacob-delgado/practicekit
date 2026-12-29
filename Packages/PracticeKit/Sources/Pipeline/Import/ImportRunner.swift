@@ -439,21 +439,24 @@ extension ImportRunner {
 
     /// Saves the artwork of the song `id`, whose new tracks are in without
     /// it, from its file, in a moment, without separating it again
-    /// (``ImportQueue/saveArtworkAgain(_:)``), and returns how it went.
-    /// Refused where its row doesn't offer it.
+    /// (``ImportQueue/saveArtworkAgain(_:)``). The row is saving at once,
+    /// as the press returns, so a second press is refused; the task
+    /// returns how the save went. Refused where its row doesn't offer it.
     public func saveArtworkAgain(
         _ id: ImportQueue.Item.ID
-    ) async throws(ImportQueue.Refusal) -> ArtworkAnswer {
+    ) throws(ImportQueue.Refusal) -> Task<ArtworkAnswer, Never> {
         guard let item = queue.items.first(where: { $0.id == id }) else { throw .noSuchSong }
         let song = try queue.saveArtworkAgain(id)
         let title = item.songInLibrary ?? item.file.deletingPathExtension().lastPathComponent
-        do {
-            try await importer.saveArtworkAgain(from: item.file, toSong: song)
-            queue.noteArtworkSaved(id)
-            return .saved(song: title)
-        } catch {
-            queue.noteArtworkUnsaved(id, because: error)
-            return .unsaved(song: title, .artwork(of: song, tried: error))
+        return Task {
+            do throws(SongImporter.ArtworkFailure) {
+                try await importer.saveArtworkAgain(from: item.file, toSong: song)
+                queue.noteArtworkSaved(id)
+                return .saved(song: title)
+            } catch {
+                queue.noteArtworkUnsaved(id, because: error)
+                return .unsaved(song: title, .artwork(of: song, tried: error))
+            }
         }
     }
 }
