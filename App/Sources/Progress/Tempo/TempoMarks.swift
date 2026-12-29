@@ -1,5 +1,6 @@
 import Charts
 import Journal
+import Practice
 import SwiftUI
 
 /// The tempo chart's marks (docs/design.md, *Progress*): the line charted,
@@ -108,7 +109,7 @@ struct TempoMarks: ChartContent {
 @MainActor
 enum TempoSeries {
     /// The line's name, as the legend says it.
-    static var held: String { "\(AppSettings.rules.cleanToPass) clean runs in a row" }
+    static var held: String { "\(PracticeRules().cleanToPass) clean runs in a row" }
     /// The whole song's line behind a section's.
     static let wholeSong = "Whole song"
 

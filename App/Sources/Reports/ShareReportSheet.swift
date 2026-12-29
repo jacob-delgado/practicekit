@@ -299,7 +299,7 @@ struct ReportDraft {
     func made() throws -> (report: PracticeReport, recordings: [UUID: URL]) {
         var report = try PracticeReport.make(
             from: journal, for: person, in: interval, privateDays: privateDays,
-            cleanInARow: AppSettings.rules.cleanToPass)
+            cleanInARow: PracticeRules().cleanToPass)
         report.recordings = takes.map(\.recording)
         return (report, Dictionary(uniqueKeysWithValues: takes.map { ($0.recording.id, $0.file) }))
     }

@@ -29,7 +29,7 @@ extension ProgressModel {
         let tempos = GettingBetter.sharesOfOwnAverage(
             recent: heldTempos(in: recent), before: heldTempos(in: before))
         let comparison = Comparison(recent: tempos.recent, before: tempos.before)
-        let inARow = AppSettings.rules.cleanToPass
+        let inARow = PracticeRules().cleanToPass
         return Measure(
             name: "Best clean tempo", comparison: comparison,
             figures: comparison.changeFigure(more: "faster", fewer: "slower"),
@@ -134,7 +134,7 @@ extension ProgressModel {
             for (item, reps) in journal.itemReps(of: session) {
                 guard let item else { continue }
                 let days = Journal.heldTempoEachDay(
-                    of: reps, inARow: AppSettings.rules.cleanToPass)
+                    of: reps, inARow: PracticeRules().cleanToPass)
                 held[item, default: [:]].merge(days, uniquingKeysWith: max)
             }
         }

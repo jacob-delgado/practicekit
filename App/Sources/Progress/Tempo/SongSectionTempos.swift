@@ -1,4 +1,5 @@
 import Journal
+import Practice
 import PracticeVocabulary
 import SwiftUI
 
@@ -37,7 +38,7 @@ struct SongSectionTempos: View {
                 // What the buttons do and what their tempos are: "its
                 // latest tempo" left both unsaid.
                 Text(
-                    "Chart a section on its own; each shows the tempo it last held \(AppSettings.rules.cleanToPass) clean in a row:"
+                    "Chart a section on its own; each shows the tempo it last held \(PracticeRules().cleanToPass) clean in a row:"
                 )
                 .font(.subheadline.weight(.medium))
                 .fixedSize(horizontal: false, vertical: true)

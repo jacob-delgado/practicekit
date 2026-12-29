@@ -245,7 +245,7 @@ final class ProgressModel {
         figures.tempo = try await readTempo(
             of: person, canPlay: places.canPlayDates, in: span, now: now)
         figures.scaleStages = Self.scaleStages(
-            try journal.scaleFacts(for: person, rules: AppSettings.rules))
+            try journal.scaleFacts(for: person, rules: PracticeRules()))
         figures.cards = try Self.cardTally(of: person, in: journal)
         let firstTimes = try rightFirstTime(of: person, in: span)
         figures.cardsRightFirstTime =
@@ -345,7 +345,7 @@ final class ProgressModel {
     ) async throws -> TempoChart {
         let read = try await journal.tempoChartRead(
             of: person, from: interval.start, canPlay: canPlay, asOf: now,
-            coldRunDaysToPass: AppSettings.rules.coldRunDaysToPass, calendar: calendar)
+            coldRunDaysToPass: PracticeRules().coldRunDaysToPass, calendar: calendar)
         return TempoChart(read, charting: figures.tempo.line, calendar: calendar)
     }
 

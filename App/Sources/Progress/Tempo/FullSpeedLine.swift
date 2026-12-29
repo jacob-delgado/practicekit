@@ -1,5 +1,6 @@
 import Coaching
 import Journal
+import Practice
 import SwiftUI
 
 /// Under the tempo chart once its song holds full speed (docs/design.md,
@@ -13,9 +14,9 @@ struct FullSpeedLine: View {
     let isMarked: Bool
     let markAbleToPlay: () -> Void
 
-    private var inARow: String { "\(AppSettings.rules.cleanToPass) clean in a row" }
+    private var inARow: String { "\(PracticeRules().cleanToPass) clean in a row" }
     /// Days of cold runs with the guitar off the method asks for.
-    private var coldRunDaysNeeded: Int { AppSettings.rules.coldRunDaysToPass }
+    private var coldRunDaysNeeded: Int { PracticeRules().coldRunDaysToPass }
 
     var body: some View {
         switch stage {
