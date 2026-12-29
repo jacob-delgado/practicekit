@@ -23,6 +23,10 @@ final class JournalModel {
 
     private(set) var shown = Shown.notRead
     var expanded: Set<Date> = []
+    /// The day last opened from the calendar, for the page to bring into
+    /// view once its row is laid out: a scroll in the same turn as the
+    /// row's insertion finds nothing to scroll to.
+    private(set) var revealed: Revealed?
     /// The days without practice opened from the calendar, to mark as
     /// lesson days: each listed in its month while the page shows.
     private var openedWithoutPractice: Set<Date> = []
@@ -117,6 +121,18 @@ final class JournalModel {
         let day = calendar.startOfDay(for: date)
         if self.day(day) == nil { openedWithoutPractice.insert(day) }
         expanded.insert(day)
+        revealed = Revealed(day: day)
+    }
+
+    /// A day opened from the calendar, to bring into view: each opening
+    /// another, so the same day opened again is shown again.
+    struct Revealed: Equatable {
+        let day: Date
+        private let opening = UUID()
+
+        init(day: Date) {
+            self.day = day
+        }
     }
 
     /// The quiz taken on `date`'s day, if any.

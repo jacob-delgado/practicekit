@@ -111,6 +111,45 @@ final class LessonDayUITests: UITestCase {
         try app.auditAccessibility()
     }
 
+    /// A day without practice opened from the calendar, below a month of
+    /// practice, comes into view at once, its Mark as Lesson Day in sight
+    /// before anything scrolls to it.
+    @MainActor
+    func testAnEmptyDayOpenedBelowAMonthOfPracticeComesIntoView() throws {
+        // Arrange: practice on every day since last month's second
+        let calendar = Calendar.current
+        let thisMonth = try XCTUnwrap(calendar.dateInterval(of: .month, for: .now)?.start)
+        let lastMonth = try XCTUnwrap(calendar.date(byAdding: .month, value: -1, to: thisMonth))
+        let today = calendar.startOfDay(for: .now)
+        let daysSince = try XCTUnwrap(
+            calendar.dateComponents([.day], from: lastMonth, to: today).day)
+        let app = FixtureLibrary(songs: ["Song A"], notedDays: daysSince - 1).launch()
+        XCTAssertTrue(app.outlines["Songs"].appears(within: 10))
+        app.outlines["Songs"].staticTexts["Journal"].click()
+        XCTAssertTrue(app.buttons["Previous Month"].appears(within: 10))
+        app.buttons["Previous Month"].click()
+        let first = app.buttons.matching(
+            NSPredicate(
+                format: "label BEGINSWITH %@",
+                "\(lastMonth.formatted(.dateTime.month(.wide).day())): no practice")
+        ).element(boundBy: 0)
+        XCTAssertTrue(first.appears(within: 10), "last month's first, without practice")
+        let page = app.scrollViews.containing(
+            NSPredicate(format: "label == %@", "Previous Month")
+        ).element(boundBy: 0)
+
+        // Act
+        first.click()
+
+        // Assert: in sight, before anything scrolls to it
+        let mark = app.buttons["Mark as Lesson Day"]
+        XCTAssertTrue(mark.appears(within: 5), "the day opens to Mark as Lesson Day")
+        XCTAssertTrue(
+            eventually(within: 3, for: "Mark as Lesson Day in sight") {
+                page.frame.contains(mark.frame) && mark.isHittable
+            }, "the opened day comes into view")
+    }
+
     @MainActor
     func testAnOpenDayIsMarkedAsALessonDay() throws {
         // Arrange: one finished session today, its day open in the journal
