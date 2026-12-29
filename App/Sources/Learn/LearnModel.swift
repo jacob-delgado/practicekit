@@ -326,9 +326,11 @@ final class LearnModel {
         showView(.modes)
         turn(to: .modes(scale))
     }
+}
 
-    // MARK: Sound
+// MARK: Sound
 
+extension LearnModel {
     func play(note: FretNote) {
         sounds.stop()
         tone.pluck(
