@@ -65,12 +65,15 @@ struct MixRendererLoudMomentsTests {
         let clicks = Dictionary(uniqueKeysWithValues: (0..<4).map { ($0, Float(2)) })
         let counted = Self.drums(seconds: 60, hit: 1, louder: clicks)
         let plain = Self.drums(seconds: 60, hit: 1)
+        let hits = try #require(TruePeak(of: plain))
 
         // Act
         let countedGain = Self.matchingGain(of: counted, in: try Self.matched(counted))
         let plainGain = Self.matchingGain(of: plain, in: try Self.matched(plain))
 
-        // Assert
+        // Assert: both raised as far as takes the song's hits 3 dB past
+        // -1 dBTP
+        #expect(abs(hits.value + plainGain - 2) < 0.1)
         #expect(abs(countedGain - plainGain) < 0.2)
     }
 
@@ -83,12 +86,15 @@ struct MixRendererLoudMomentsTests {
         let hotter: [Int: Float] = [10: 1.26, 20: 1.12]
         let mix = Self.drums(seconds: 80, hit: 1, louder: hotter)
         let slower = Self.drums(seconds: 80 / 0.75, hit: 1, spacing: 0.5 / 0.75, louder: hotter)
+        let hits = try #require(TruePeak(of: Self.drums(seconds: 1, hit: 1)))
 
         // Act
         let mixGain = Self.matchingGain(of: mix, in: try Self.matched(mix))
         let slowerGain = Self.matchingGain(of: slower, in: try Self.matched(slower))
 
-        // Assert
+        // Assert: both raised as far as takes the hits that aren't hotter
+        // 3 dB past -1 dBTP
+        #expect(abs(hits.value + mixGain - 2) < 0.1)
         #expect(abs(mixGain - slowerGain) < 0.2)
     }
 
