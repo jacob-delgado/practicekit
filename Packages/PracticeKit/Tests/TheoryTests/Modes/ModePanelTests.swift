@@ -55,6 +55,22 @@ struct ModePanelTests {
         )
     }
 
+    /// A chord tile's help tag says it plays, and where its name has no
+    /// fret of its own, where it's played, as the tile has no room to.
+    @Test func aChordTilesHelpTagSaysItPlays() throws {
+        // Arrange
+        let mixolydian = try Self.scale("G", .mixolydian)
+        let cFlat = try #require(Key(named: "C♭")).mode(.ionian)
+
+        // Act
+        let flatSeven = mixolydian.chords()[6].help
+        let home = cFlat.chords()[0].help
+
+        // Assert
+        #expect(flatSeven == "Hear F")
+        #expect(home == "Hear C♭ (played as B)")
+    }
+
     @Test(arguments: [
         (Mode.dorian, "G Dorian, warmer minor: E (raised 6th)"),
         (.mixolydian, "G Mixolydian, bluesy major: F (flat 7)"),
