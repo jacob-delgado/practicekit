@@ -298,7 +298,9 @@ final class FlashCardUITests: UITestCase {
         // Assert: a mode, with its home when heard, on the card (the
         // home's draw is the unit tests')
         let modes = "(Dorian|Mixolydian|Phrygian|Lydian|Ionian|Aeolian)"
-        let named = "([A-G][♯♭]? \(modes): .*)|Lydian|Mixolydian|Dorian|Phrygian|Locrian"
+        // As VoiceOver says it, "C sharp Dorian", or as written.
+        let named =
+            "([A-G]([♯♭]| sharp| flat)? \(modes): .*)|Lydian|Mixolydian|Dorian|Phrygian|Locrian"
         let answer = app.groups["Flash card"].staticTexts.matching(
             NSPredicate(format: "value MATCHES %@ OR label MATCHES %@", named, named))
         XCTAssertTrue(answer.firstMatch.appears(within: 5))
