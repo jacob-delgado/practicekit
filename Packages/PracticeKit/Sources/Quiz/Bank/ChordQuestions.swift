@@ -105,9 +105,17 @@ extension QuizBank {
         }
     }
 
-    /// The notes of a chord as written: "C E G".
+    /// The notes of a chord as written: "C E G", as an answer, which the
+    /// journal keeps as the choice made.
     static func spelled(_ chord: Chord) -> String {
         Spelling.chord(root: chord.rootName, quality: chord.quality).joined(separator: " ")
+    }
+
+    /// The notes of a chord as a sentence says them: "C E G", joined by
+    /// no-break spaces, so a line never ends inside them.
+    static func spelledInLine(_ chord: Chord) -> String {
+        Spelling.chord(root: chord.rootName, quality: chord.quality)
+            .joined(separator: "\u{00A0}")
     }
 
     private static var namedFromShapes: [QuizQuestion] {
@@ -143,7 +151,7 @@ extension QuizBank {
     }
 
     private static func chordReason(_ entry: ChordVoicing) -> String {
-        let notes = spelled(entry.chord)
+        let notes = spelledInLine(entry.chord)
         let sounding = Set(entry.midiNotes.map { $0 % 12 })
         let fifth = (entry.chord.root.value + 7) % 12
         let dropped =
@@ -193,7 +201,7 @@ extension QuizBank {
             ranks[entry.name] = min(ranks[entry.name] ?? .expert, rank(of: entry))
         }
         return order.map { entry in
-            let notes = spelled(entry.chord)
+            let notes = spelledInLine(entry.chord)
             let rank = ranks[entry.name] ?? .expert
             return QuizQuestion(
                 id: "chords.notes.\(entry.name)", topic: .chords, rank: rank,

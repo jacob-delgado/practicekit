@@ -168,7 +168,8 @@ struct QuizBankTests {
     }
 
     @Test(arguments: [
-        ("chords.notes.E", "E G♯ B is E major: "), ("chords.notes.Am", "A C E is A minor: "),
+        ("chords.notes.E", "E\u{00A0}G♯\u{00A0}B is E major: "),
+        ("chords.notes.Am", "A\u{00A0}C\u{00A0}E is A minor: "),
         ("chords.spell.C", "C major stacks "),
     ])
     func whyNamesAMajorOrMinorChordInFull(id: String, opening: String) throws {
@@ -184,11 +185,11 @@ struct QuizBankTests {
     @Test(arguments: [
         (
             "chords.notes.D",
-            "D F♯ A is D major: a major third (4 half steps) and a perfect fifth (7 half steps) above D."
+            "D\u{00A0}F♯\u{00A0}A is D major: a major third (4 half steps) and a perfect fifth (7 half steps) above D."
         ),
         (
             "chords.notes.Bdim",
-            "B D F is Bdim: a minor third (3 half steps) and a flat fifth (6 half steps) above B."
+            "B\u{00A0}D\u{00A0}F is Bdim: a minor third (3 half steps) and a flat fifth (6 half steps) above B."
         ),
     ])
     func aRecipeCountsEveryIntervalInHalfSteps(id: String, explanation: String) throws {
@@ -274,7 +275,8 @@ struct QuizBankTests {
 
         // Assert
         #expect(
-            shape.explanation.contains("Those are the notes of E major (E G♯ B), with E lowest."),
+            shape.explanation.contains(
+                "Those are the notes of E major (E\u{00A0}G♯\u{00A0}B), with E lowest."),
             "\(shape.explanation)")
     }
 
