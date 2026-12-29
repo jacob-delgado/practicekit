@@ -62,6 +62,29 @@ paths:
   failure. A hook gets a glob so it runs only on relevant staged files.
 - **Coverage floors** (`coverage_min_*` in `justfile`) are regression
   guards; raise one deliberately, never automatically.
+- **Warnings** fail CI and never a build here. With `CI=true`, as
+  GitHub Actions sets it, a compiler warning is an error, Swift's and
+  C's, in the app, both packages and `Tools/TestShape`; without it a
+  warning stays one, so work in progress builds and runs. `CI=true just
+  check` holds a branch to CI's rule; each switch changes every
+  target's flags, so the build after it builds everything again.
+  - The project's own targets set `SWIFT_TREAT_WARNINGS_AS_ERRORS` and
+    `GCC_TREAT_WARNINGS_AS_ERRORS` to `$(PRACTICEKIT_WARNINGS_AS_ERRORS)`,
+    `NO` in the project and `YES` from the justfile's `strict` on CI.
+    The two set on xcodebuild's command line would reach the remote
+    packages too, which Xcode builds with `-suppress-warnings`, and
+    `-warnings-as-errors` beside it stops the build (Xcode 27.3,
+    2026-12-29).
+  - Each package's manifest reads `CI` itself and adds
+    `treatAllWarnings(as: .error)` to its own targets: Swift, and the C
+    and C++ that is this project's (`AccelerateFFT`, `FFTComparison`,
+    `CSignalsmith`). Xcode and `swift build` both read it, so
+    `release.yml`'s build is strict in the packages too.
+  - Vendored code shows none, so no warning in it hides one of ours:
+    LAME's sources build with `-w`, and Signalsmith's headers are
+    `-isystem` paths. A warning group kept as a warning goes by name
+    beside the setting that would make it an error, with its reason;
+    none is kept today.
 
 ## The project, and why it is so
 

@@ -90,3 +90,16 @@ let package = Package(
         .testTarget(name: "AccelerateFFTTests", dependencies: ["FFTComparison"]),
     ]
 )
+
+// On CI (CI=true) a warning in this project's code here fails the build,
+// as in PracticeKit's (its Package.swift says why it is set here). LAME's
+// own sources show none (withoutWarnings).
+if Context.environment["CI"] == "true" {
+    for target in package.targets where target.name != "CLAME" {
+        if target.name == "AccelerateFFT" || target.name == "FFTComparison" {
+            target.cSettings = (target.cSettings ?? []) + [.treatAllWarnings(as: .error)]
+        } else {
+            target.swiftSettings = (target.swiftSettings ?? []) + [.treatAllWarnings(as: .error)]
+        }
+    }
+}

@@ -26,3 +26,11 @@ let package = Package(
     ],
     swiftLanguageModes: [.v6]
 )
+
+// On CI (CI=true) a warning fails the build, as in the app's packages
+// (Packages/PracticeKit/Package.swift says why it is set here).
+if Context.environment["CI"] == "true" {
+    for target in package.targets {
+        target.swiftSettings = (target.swiftSettings ?? []) + [.treatAllWarnings(as: .error)]
+    }
+}

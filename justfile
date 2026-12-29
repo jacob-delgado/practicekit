@@ -21,7 +21,13 @@ coverage_min_regions := "70"
 app_coverage_min_lines := "80"
 # The app the UI tests launch, as the system shows it running.
 app_executable := derived_data + "/Build/Products/Debug/PracticeKit.app/Contents/MacOS/PracticeKit"
-xcodebuild := "xcodebuild -project PracticeKit.xcodeproj -scheme PracticeKit -destination 'platform=macOS' -derivedDataPath " + derived_data
+# On CI (CI=true, as GitHub Actions sets it) a compiler warning fails the
+# build; here it stays a warning, so work in progress still builds. The
+# project's own targets turn it on through their setting of their own, so
+# that it never reaches a remote package, and each package's manifest reads
+# CI itself (.claude/rules/build-tooling.md, *Warnings*).
+strict := if env("CI", "") == "true" { "PRACTICEKIT_WARNINGS_AS_ERRORS=YES" } else { "" }
+xcodebuild := "xcodebuild -project PracticeKit.xcodeproj -scheme PracticeKit -destination 'platform=macOS' -derivedDataPath " + derived_data + " " + strict
 # The UI suite's test plan: the scheme's default plan is the unit tests', so
 # every UI run names it. It fails a UI test after three minutes, with a
 # spindump, unless its runner hangs along with the app; on CI the hang
@@ -86,7 +92,7 @@ check-launch: build
 #
 # Build the app as a release builds it, without its version or update key, and check it ships as NOTICE says
 build-release: project
-    xcodebuild -project PracticeKit.xcodeproj -scheme PracticeKit -configuration Release -destination 'generic/platform=macOS' -derivedDataPath tmp/DerivedData.release.noindex ENABLE_CODE_COVERAGE=NO build -quiet
+    xcodebuild -project PracticeKit.xcodeproj -scheme PracticeKit -configuration Release -destination 'generic/platform=macOS' -derivedDataPath tmp/DerivedData.release.noindex ENABLE_CODE_COVERAGE=NO {{ strict }} build -quiet
     scripts/check-release-app.sh tmp/DerivedData.release.noindex/Build/Products/Release/PracticeKit.app tmp/DerivedData.release.noindex/SourcePackages
 
 # Build and open the app
@@ -102,8 +108,11 @@ xcode: project
     xed PracticeKit.xcodeproj
 
 # Unit tests (the packages and the TestShape tool) and the script tests
-test: test-scripts test-lame
+test: test-scripts test-lame test-testshape
     swift test --package-path {{ package }} --quiet
+
+# TestShape's own tests
+test-testshape:
     swift test --package-path Tools/TestShape --quiet
 
 # fft.c, which the app's LAME leaves out (NOTICE), is in a target only these
@@ -291,8 +300,7 @@ secrets-history:
     gitleaks git --redact --no-banner
 
 # The full gate CI runs (CI runs the UI tests apart, in parts: test-ui-shard)
-check: lint test-cover test-lame test-disk-images test-scripts secrets build-release
-    swift test --package-path Tools/TestShape --quiet
+check: lint test-cover test-lame test-disk-images test-scripts test-testshape secrets build-release
 
 # Remove build output
 clean:

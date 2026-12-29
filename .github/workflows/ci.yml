@@ -127,7 +127,7 @@ jobs:
       - run: just test-cover
       - run: just test-lame
       - run: just test-disk-images
-      - run: swift test --package-path Tools/TestShape --quiet
+      - run: just test-testshape
       - run: just test-scripts
       - run: just build-release
       # A test process that crashes leaves only "exited with unexpected
