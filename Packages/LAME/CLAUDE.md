@@ -24,7 +24,7 @@ transforms on Accelerate in place of `fft.c` (NOTICE).
 - **The vDSP setups are made once, under `pthread_once`, and only read
   after.** Encoders run on several threads at once; everything else is on the
   caller's stack.
-- **`just test-lame` checks the change against the exact transform, and
+- **`just test` checks the change against the exact transform, and
   `fft.c` too** (`Tests/`), as ⌘U does: the Unit plan runs LAME's tests.
   `FFTComparison` builds `fft.c` under other names: a target only the tests
   use, in no product. Xcode's Debug build for testing links `AccelerateFFT`

@@ -36,7 +36,7 @@ cloning: `mise trust && mise install && just setup`.
 | `just run` | build and open the app |
 | `just xcode` | open the project in Xcode |
 | `just test` | unit tests (the packages and TestShape) and the gate scripts' tests |
-| `just test-cover` | PracticeKit's unit tests with the coverage floors |
+| `just test-cover` | the packages' unit tests with the coverage floors |
 | `just test-ui` | UI tests and Apple's accessibility audit |
 | `just test-ui-only LearnUITests` | the named UI test suites only |
 | `just lint` | every `lint-*` recipe |
@@ -329,19 +329,24 @@ down.
   built them. A test target added to either package goes in
   `TestPlans/Unit.xctestplan` too: `just lint-testplan` fails until it
   does.
-- **The gate runs the same unit tests with `swift test`**, not the plan
-  (`just test-cover` and `just test-lame`, CI), until full plan runs are
-  measured green (#526). The guard that failed under load in either
-  runner (#529), a one-minute limit on a read that yields between its
-  slices, counted every other main-actor test's turn too: the read takes
-  half a second alone. It now stops a lost cursor by what it reads. A
-  time limit guards only a wait that might never end, never work that
-  yields to other tests, and it allows for the whole target's run, as
-  a target's tests start together (`Packages/PracticeKit/CLAUDE.md`,
-  *Tests*). One that fails in a full `RunAllTests`: read what it
-  guards. A limit on work comes out, as the read's did; one on a wait
-  gets room, as PipelineTests' did. Run its suite with `RunSomeTests`,
-  and let `just test-cover` decide.
+- **The gate runs the same plan**: `just test` and `just test-cover`,
+  and CI, build the `Unit` plan's tests with `xcodebuild` and run them,
+  as ⌘U does, its result bundle in `tmp/unit-tests.xcresult`.
+  `just test-cover` then holds the packages' code to the floors, from
+  the run's profile, by llvm-cov, which counts regions as well as lines
+  (`scripts/package-coverage.sh`). Only tools stay on `swift test`:
+  TestShape, which no plan holds, `just journal-shape` and `just
+  journal-timings`. A guard that failed under load (#529), a one-minute
+  limit on a read that yields between its slices, counted every other
+  main-actor test's turn too: the read takes half a second alone. It
+  now stops a lost cursor by what it reads. A time limit guards only a
+  wait that might never end, never work that yields to other tests,
+  and it allows for the whole target's run, as a target's tests start
+  together (`Packages/PracticeKit/CLAUDE.md`, *Tests*). One that fails
+  in a full `RunAllTests`: read what it guards. A limit on work comes
+  out, as the read's did; one on a wait gets room, as PipelineTests'
+  did. Run its suite with `RunSomeTests`, and let `just test-cover`
+  decide.
 - **The `UI` plan runs only through `just test-ui-only`**, never through
   `RunAllTests` or `RunSomeTests`: the whole suite takes over an hour and
   a half and holds the screen (*Testing*), and the recipe first checks

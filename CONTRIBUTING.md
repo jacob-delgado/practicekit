@@ -30,7 +30,7 @@
 | `just` | every recipe, with descriptions |
 | `just run` | build and open the app |
 | `just test` | unit tests (Swift Testing) and the gate scripts' tests |
-| `just test-cover` | PracticeKit's unit tests with the coverage floors |
+| `just test-cover` | the packages' unit tests with the coverage floors |
 | `just test-ui` | UI tests, including Apple's accessibility audit |
 | `just test-ui-only LearnUITests` | the named UI test suites only |
 | `just lint` | every linter |
@@ -77,7 +77,8 @@ labeled `ui-tests`, so these local runs are a pull request's UI check.
 
 - The app target (`App/`) is thin SwiftUI. Logic lives in the `PracticeKit`
   Swift package (`Packages/PracticeKit`), one module per responsibility, so it
-  builds and tests from the command line with `swift test`.
+  builds and tests from the command line with `swift test`. The gate runs
+  the same tests from the `Unit` test plan, as Xcode's ⌘U does.
 - Follow the [Swift API Design Guidelines](https://www.swift.org/documentation/api-design-guidelines/)
   and Apple's [Human Interface Guidelines](https://developer.apple.com/design/human-interface-guidelines/).
   `swift format` formats; SwiftLint enforces the rest.

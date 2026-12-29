@@ -1,7 +1,8 @@
 # PracticeKit package (`Packages/PracticeKit/`)
 
 All of the app's logic, as a Swift package that builds and tests from the
-command line (`swift test --package-path Packages/PracticeKit`). The root
+command line (`swift test --package-path Packages/PracticeKit`); the gate
+runs its tests from the `Unit` test plan (`just test`). The root
 `CLAUDE.md` still applies; this holds the Swift rules for the package.
 
 ## The baseline, and where we depart from it
