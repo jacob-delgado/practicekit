@@ -253,18 +253,18 @@ run the tests with `PRACTICEKIT_WRITE_CARD_SET=1`.
 
 | Prompt | Answer |
 | --- | --- |
-| How many semitones are in a minor second? | 1 |
-| How many semitones are in a major second? | 2 |
-| How many semitones are in a minor third? | 3 |
-| How many semitones are in a major third? | 4 |
-| How many semitones are in a perfect fourth? | 5 |
-| How many semitones are in a tritone? | 6 |
-| How many semitones are in a perfect fifth? | 7 |
-| How many semitones are in a minor sixth? | 8 |
-| How many semitones are in a major sixth? | 9 |
-| How many semitones are in a minor seventh? | 10 |
-| How many semitones are in a major seventh? | 11 |
-| How many semitones are in an octave? | 12 |
+| How many half steps (frets) are in a minor second? | 1 (1 fret) |
+| How many half steps (frets) are in a major second? | 2 (2 frets) |
+| How many half steps (frets) are in a minor third? | 3 (3 frets) |
+| How many half steps (frets) are in a major third? | 4 (4 frets) |
+| How many half steps (frets) are in a perfect fourth? | 5 (5 frets) |
+| How many half steps (frets) are in a tritone? | 6 (6 frets) |
+| How many half steps (frets) are in a perfect fifth? | 7 (7 frets) |
+| How many half steps (frets) are in a minor sixth? | 8 (8 frets) |
+| How many half steps (frets) are in a major sixth? | 9 (9 frets) |
+| How many half steps (frets) are in a minor seventh? | 10 (10 frets) |
+| How many half steps (frets) are in a major seventh? | 11 (11 frets) |
+| How many half steps (frets) are in an octave? | 12 (12 frets) |
 
 ## Major scales (15)
 

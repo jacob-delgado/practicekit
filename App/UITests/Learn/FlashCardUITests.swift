@@ -159,8 +159,8 @@ final class FlashCardUITests: UITestCase {
         let interval = app.staticTexts.matching(
             NSPredicate(
                 format: "label == %@ OR value == %@ OR label BEGINSWITH %@ OR value BEGINSWITH %@",
-                "Which interval do you hear?", "Which interval do you hear?", "How many semitones",
-                "How many semitones"))
+                "Which interval do you hear?", "Which interval do you hear?", "How many half steps",
+                "How many half steps"))
         XCTAssertTrue(interval.firstMatch.appears(within: 5))
 
         // Act: the Due deck, with only the card missed today answered
