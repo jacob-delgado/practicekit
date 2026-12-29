@@ -1,3 +1,4 @@
+import AudioEngine
 import Foundation
 import Journal
 import Library
@@ -17,7 +18,9 @@ final class LyricsLane {
     private let name: String
     /// The lyrics as the journal keeps them, once read; read as none for
     /// a song without.
-    private(set) var kept = JournalRead<SongLyrics?>.unread
+    private(set) var kept = JournalRead<SongLyrics?>.unread {
+        didSet { place.follow(lyrics) }
+    }
     /// What importing or looking lyrics up said, while it says something.
     var problem: String?
     /// Whether lyrics are being looked up now.
@@ -32,12 +35,21 @@ final class LyricsLane {
     /// Edit › Undo and Redo of removing the lyrics, offered while the
     /// song's view shows (`PlayerView`).
     @ObservationIgnored let undo = UndoOffers()
+    /// Where the song is playing, which follows the lyrics as they are
+    /// read, changed or removed.
+    @ObservationIgnored private let place: SongPlace
     @ObservationIgnored private let journal: Journal
     @ObservationIgnored private let problems: LibraryProblems
 
-    init(song: SongID, name: String, journal: Journal, problems: LibraryProblems) {
+    /// The lyrics of `song`, called `name`, the journal keeps, saying in
+    /// `problems` what fails; `place` follows them.
+    init(
+        song: SongID, name: String, journal: Journal, problems: LibraryProblems,
+        place: SongPlace
+    ) {
         self.song = song
         self.name = name
+        self.place = place
         self.journal = journal
         self.problems = problems
     }

@@ -421,7 +421,8 @@ final class PlayerModel {
             song: song, journal: journal, problems: problems, person: person,
             practicing: practicing, place: place)
         lyricsLane = LyricsLane(
-            song: song.id, name: song.name, journal: journal, problems: problems)
+            song: song.id, name: song.name, journal: journal, problems: problems,
+            place: place)
         bar = ClickBar(song.facts.bar)
     }
 
