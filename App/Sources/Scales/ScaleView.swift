@@ -180,7 +180,9 @@ struct ScaleView: View {
                         box.map { !$0.step.scale.contains(Self.pitch(of: note)) } ?? false
                     }
                     .map { "\($0.string)-\($0.fret)" }),
-                pentatonic: box.map { "\($0.step.scale.name)'s \($0.step.placeName)" },
+                addedAre: box.map {
+                    "Not in \($0.step.scale.name)'s \($0.step.placeName): added by \(step.scale.name)"
+                },
                 showsKey: true
             )
         }
