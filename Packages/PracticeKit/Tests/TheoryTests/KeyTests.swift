@@ -160,6 +160,36 @@ struct KeyTests {
         #expect(cadence.map(\.numeral) == numerals)
     }
 
+    /// The loop of four chords so many songs ride: a major's I, V, vi,
+    /// IV, and a minor's the same four from its own home, i, ♭VI, ♭III,
+    /// ♭VII, as the chord row numbers them.
+    @Test(arguments: [
+        ("G", Key.Ring.major, ["G", "D", "Em", "C"], ["I", "V", "vi", "IV"]),
+        ("C", .major, ["C", "G", "Am", "F"], ["I", "V", "vi", "IV"]),
+        ("G", .relativeMinor, ["Em", "C", "G", "D"], ["i", "♭VI", "♭III", "♭VII"]),
+    ])
+    func theFourChordLoopIsOneTheSongsRide(
+        tonic: String, ring: Key.Ring, names: [String], numerals: [String]
+    ) throws {
+        // Arrange
+        let scale = try Self.key(tonic).scale(on: ring)
+
+        // Act
+        let loop = try #require(scale.fourChordLoop)
+
+        // Assert
+        #expect(loop.map(\.name) == names)
+        #expect(loop.map(\.numeral) == numerals)
+    }
+
+    @Test func aModeHasNoFourChordLoop() {
+        // Act
+        let loop = ModalScale(home: PitchClass(7), mode: .mixolydian).fourChordLoop
+
+        // Assert
+        #expect(loop == nil)
+    }
+
     @Test(arguments: [("F♯", "G♭"), ("D♭", "C♯"), ("B", "C♭"), ("G♭", "F♯")])
     func keysWrittenEitherWayKnowTheirOtherName(tonic: String, other: String) throws {
         // Act

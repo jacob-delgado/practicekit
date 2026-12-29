@@ -20,6 +20,9 @@ final class LearnUITests: UITestCase {
             "the circle's caption")
         XCTAssertTrue(app.buttons["4: G major"].exists)
         XCTAssertTrue(app.buttons["Hear D major, G major, A major, D major"].exists)
+        XCTAssertTrue(
+            app.buttons["Hear D major, A major, B minor, G major"].exists,
+            "its I, V, vi, IV, the loop so many songs ride")
 
         // Assert: the circle shades the same seven, each said by what it
         // is to D major, C♯dim beside F♯m; F major isn't one of them
