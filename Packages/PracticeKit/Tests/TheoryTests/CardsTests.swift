@@ -109,6 +109,16 @@ struct CardsTests {
         #expect(card.sound == .notesThenChord(notes))
     }
 
+    /// The cards answered by ear play as they appear: Intervals by ear
+    /// and Which Mode. The rest are read, their sound an aid.
+    @Test func onlyTheEarDecksAreHeard() {
+        // Act
+        let heard = Card.Deck.allCases.filter(\.isHeard)
+
+        // Assert
+        #expect(heard == [.intervalsByEar, .modesByEar])
+    }
+
     @Test func everyCardIsUniqueAndEveryDeckHasCards() {
         // Act
         let cards = Cards.all
