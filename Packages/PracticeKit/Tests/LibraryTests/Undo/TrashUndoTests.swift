@@ -186,10 +186,11 @@ struct TrashUndoTests {
     /// there, not in the one the window has now: its target would be
     /// gone, and Undo would reach for it.
     @Test func whatWasOfferedEndsInTheUndoManagerItWasOfferedIn() async {
-        // Arrange
+        // Arrange: offered, then the window given another undo manager
         let window = Window(trash: Trash())
         window.menu.event { window.moveToTrash(SongID()) }
-        window.undo.undoManager = UndoManager()
+        let another = UndoManager()
+        window.undo.undoManager = another
 
         // Act
         window.undo.endAll()
@@ -197,6 +198,7 @@ struct TrashUndoTests {
 
         // Assert
         #expect(window.menu.undoName == nil)
+        withExtendedLifetime(another) {}
     }
 
     /// A window's offers go with it: the undo manager doesn't keep their
