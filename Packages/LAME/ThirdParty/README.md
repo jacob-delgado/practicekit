@@ -82,7 +82,7 @@ To update LAME:
    `Packages/LAME/AccelerateFFT/fft_accelerate.c` to match, and add a dated
    line for the change to its header and to `NOTICE`, keeping the earlier
    ones. A function `fft.h` adds is renamed in `Tests/FFTComparison/lame_fft.c`
-   too, as the others are, or the tests define it twice. `just test-lame`
+   too, as the others are, or the tests define it twice. `just test`
    checks both against the exact transform, building the new `fft.c` as
    released. If the release moves `fft.c`'s functions into another file,
    leave that file out of `CLAME` too, or the library defines them twice.

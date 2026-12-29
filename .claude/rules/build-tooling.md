@@ -150,10 +150,15 @@ The reasons behind the project's settings, which its JSON can't hold.
   the executable to run and profile.
 - **The `Unit` test plan**, the default, runs every test target of
   `Packages/PracticeKit` and `Packages/LAME` with code coverage
-  (`scripts/check-test-plan.sh` holds it to them). `Tools/TestShape`'s
-  tests stay out: a plan runs only the targets of packages the project
-  references, and referencing that lint tool would make every resolve
-  of the app's packages fetch swift-syntax too; `just test` runs them.
+  (`scripts/check-test-plan.sh` holds it to them), for ⌘U and the gate
+  alike: `just test` and `just test-cover` build its tests once
+  (`build-for-testing`) and run them (`test-without-building`), and `just
+  test-disk-images` runs its two suites from that build. The coverage
+  floors read the run's profile with llvm-cov, for its regions
+  (`scripts/package-coverage.sh`). `Tools/TestShape`'s tests stay out: a
+  plan runs only the targets of packages the project references, and
+  referencing that lint tool would make every resolve of the app's
+  packages fetch swift-syntax too; `just test` runs them.
 - **The `UI` test plan** runs only on purpose (`just test-ui-only`):
   - with coverage of the app's own code while the tests drive it, read
     by `scripts/check-app-coverage.sh`;

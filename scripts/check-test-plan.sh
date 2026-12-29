@@ -6,19 +6,20 @@
 # Usage:
 #   scripts/check-test-plan.sh
 #
-# TestPlans/Unit.xctestplan is the scheme's default plan: what ⌘U and the
-# Xcode MCP's RunAllTests run. Xcode reads its test targets from the plan
-# alone, so a test target added to Package.swift runs in
-# `swift test` but not there until the plan names it; one the plan names that
-# the package no longer has fails the run; and a target from anywhere else,
-# the UI tests above all, would make RunAllTests start the UI suite, which
-# takes over an hour and a half and holds the screen. A target the plan turns
-# off, or runs only part of (tests or tags skipped or selected), is refused
-# too: unchecking a test in Xcode's plan editor turns ⌘U green while the gate
-# still runs it. Each package's test targets come from its manifest (`swift
-# package dump-package`), not its folders, so a test target with a path of its
-# own counts too. LAME's are there so that ⌘U checks its FFTs, which
-# AccelerateFFT computes in place of fft.c, as `just test` does.
+# TestPlans/Unit.xctestplan is the scheme's default plan: what ⌘U, the Xcode
+# MCP's RunAllTests and the gate (`just test`, `just test-cover`) run. Xcode
+# reads its test targets from the plan alone, so a test target added to
+# Package.swift runs in `swift test` but nowhere else until the plan names it;
+# one the plan names that the package no longer has fails the run; and a
+# target from anywhere else, the UI tests above all, would make RunAllTests
+# start the UI suite, which takes over an hour and a half and holds the
+# screen. A target the plan turns off, or runs only part of (tests or tags
+# skipped or selected), is refused too: unchecking a test in Xcode's plan
+# editor would turn ⌘U and the gate green without it. Each package's test
+# targets come from its manifest (`swift package dump-package`), not its
+# folders, so a test target with a path of its own counts too. LAME's are
+# there so that ⌘U and the gate check its FFTs, which AccelerateFFT computes
+# in place of fft.c.
 #
 # Seams for the test: TEST_PLAN_ROOT, the repository root, and SWIFT, the
 # swift to ask.
