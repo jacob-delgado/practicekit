@@ -18,6 +18,18 @@ public struct Card: Hashable, Sendable, Identifiable {
         case modesByEar = "Modes by ear"
         case modeColors = "What makes each mode"
         case modesOnEveryHome = "Modes on every home"
+
+        /// Whether its cards are answered by ear, so they play as they
+        /// appear; the others are read, their sound an aid.
+        public var isHeard: Bool {
+            switch self {
+            case .intervalsByEar, .modesByEar: true
+            case .fretboard, .keySignatures, .relativeMinors, .primaryChords, .minorChords,
+                .majorChordNotes, .minorChordNotes, .intervalSizes, .majorScales, .circle,
+                .modeColors, .modesOnEveryHome:
+                false
+            }
+        }
     }
 
     /// What *Play the sound* plays: notes one after another or at once, a

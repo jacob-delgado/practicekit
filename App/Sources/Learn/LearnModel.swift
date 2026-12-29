@@ -38,7 +38,10 @@ final class LearnModel {
     /// The deck chosen: choosing one, even the same again, deals it anew.
     var deck: CardDeck {
         get { deal.deck }
-        set { dealAnew(newValue, on: .now, hearing: nextHearing()) }
+        set {
+            dealAnew(newValue, on: .now, hearing: nextHearing())
+            playIfHeard()
+        }
     }
     /// The person's answered cards, as last read from the journal: none
     /// until a person's are read.
@@ -514,6 +517,16 @@ extension LearnModel {
         deal = deal.dealtAgain(
             beside: page, standings: cardStandings, now: .now, hearing: nextHearing())
         cardMoves += 1
+        playIfHeard()
+    }
+
+    /// Plays the card asked if it is answered by ear, as it appears on the
+    /// person's own action: a deck chosen, Go Again, or the card before
+    /// answered. Never as the page opens or reads the cards again, which
+    /// would sound unasked.
+    private func playIfHeard() {
+        guard case .question(let card) = deal.face, card.deck.isHeard else { return }
+        playCard()
     }
 
     func showAnswer() {
@@ -551,6 +564,7 @@ extension LearnModel {
                 knewIt: knewIt, beside: page, standings: cardStandings, now: .now,
                 hearing: nextHearing())
             cardMoves += 1
+            playIfHeard()
         } catch {
             Self.nothingToDo(error)
         }
