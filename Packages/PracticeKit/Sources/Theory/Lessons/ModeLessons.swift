@@ -104,6 +104,8 @@ extension TheoryLesson {
                 label: "Hear \(home) Major, Then \(lydian.name)", sound: .comparison(lydian)))
     }
 
+    /// Spanish through its ♭II chord, the Andalusian cadence's, as
+    /// flamenco's own scale is Phrygian dominant, not Phrygian.
     private static func phrygianLesson(_ phrygian: ModalScale) -> TheoryLesson {
         let home = phrygian.notes[0]
         let change = phrygian.changes.first
@@ -112,7 +114,7 @@ extension TheoryLesson {
         return TheoryLesson(
             id: "modes.phrygian", chapter: .modes, title: "Phrygian: minor with a flat 2nd",
             text:
-                "\(bridge) Its lowered 2nd, \(change?.note ?? ""), a half step above \(home), leans down onto home: the darkest mode you’ll drill, tense, heard in metal, as in Metallica’s “Wherever I May Roam”, and Spanish-flavored guitar. \(along)",
+                "\(bridge) Its lowered 2nd, \(change?.note ?? ""), a half step above \(home), leans down onto home: the darkest mode you’ll drill, tense, heard in metal, as in Metallica’s “Wherever I May Roam”, and in Spanish-flavored guitar, from the \(phrygian.chords()[1].name) chord a half step above home. \(along)",
             hear: Hear(
                 label: "Hear \(home) Natural Minor, Then \(phrygian.name)",
                 sound: .comparison(phrygian)))
