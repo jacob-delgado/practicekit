@@ -17,7 +17,7 @@ are added as features land:
 | `PracticeVocabulary` | the words the journal stores and every module shares: a step's kind, what a step or goal works on, a quiz question's outcome, a quiz topic, rank and standing with its rating step, the day a row counts for, the stems and their fader strips, a song's own click, a song's facts with its tempo and key, and a person's gear: a rig, what each pedal does and the guitar's input; it depends only on Theory | started |
 | `Audio` | shared audio values (`AudioSamples`, `Semitones`, `Decibels`), a sound file playing, and sounds played in turn | started |
 | `Library` | where the song library lives and what is in it, and what failed in it and whose it is (`Problems/`: `LibraryProblems`, `PersonProblems`) | started |
-| `Analysis` | tempo, tuning, loudness, waveform peaks (Accelerate) | started |
+| `Analysis` | tempo, tuning, loudness, true peak, waveform peaks (Accelerate) | started |
 | `Separation` | Demucs `htdemucs_ft` on Core AI, model download and verification, writing stems | started |
 | `Stretch` | time-stretch and pitch-shift (Signalsmith Stretch, MIT) | started |
 | `AudioEngine` | live playback of four sample-locked stems, loops, the song's click, takes, the rig, the looper, what plays along (drone, grooves, chord loops), the metronome's player, and the live input the tuner hears (`LiveInput`) | started |
