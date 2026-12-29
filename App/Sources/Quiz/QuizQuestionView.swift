@@ -163,11 +163,12 @@ private enum ChoiceMark {
         }
     }
 
-    /// What VoiceOver says after the choice's words.
+    /// What VoiceOver says after the choice's words: the one chosen in
+    /// the right one's place is said to be wrong, as its red cross shows.
     var words: String {
         switch self {
         case .right: "Right answer"
-        case .chosen: "Your answer"
+        case .chosen: "Your answer, not right"
         }
     }
 }

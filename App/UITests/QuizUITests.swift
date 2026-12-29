@@ -167,7 +167,7 @@ final class QuizUITests: UITestCase {
         // Assert: the right answer and the one chosen, a chord's name
         // each, said with their marks, which the audit passes
         XCTAssertTrue(app.buttons["Next Question"].appears(within: 5), "the miss answered")
-        for mark in ["Right answer", "Your answer"].map({ ", \($0)" }) {
+        for mark in ["Right answer", "Your answer, not right"].map({ ", \($0)" }) {
             let marked = app.staticTexts.matching(
                 NSPredicate(format: "label ENDSWITH %@ OR value ENDSWITH %@", mark, mark))
             XCTAssertTrue(marked.firstMatch.exists, "a choice said ending \"\(mark)\"")
