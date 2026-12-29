@@ -4,9 +4,10 @@ import XCTest
 
 /// The Song menu: what acts on the song the window shows, after Go and
 /// before Playback, as Mail's Mailbox comes before Message. Its items,
-/// always listed, dim with no song shown. Choose Artwork… asks in a
-/// panel; a picture chosen is Undone and Redone from Edit, and a song
-/// file without artwork is said so, with another file to choose.
+/// always listed, dim with no song shown, and act on a session's song
+/// as on the one chosen. Choose Artwork… asks in a panel; a picture
+/// chosen is Undone and Redone from Edit, and a song file without
+/// artwork is said so, with another file to choose.
 final class SongMenuUITests: UITestCase {
     /// The items a playable song without tab or lyrics offers, and those
     /// it dims: nothing to remove, nothing to import again.
@@ -21,7 +22,8 @@ final class SongMenuUITests: UITestCase {
     /// items in their groups, every separator ("") pinned: the song's own
     /// facts, where it stands, its tab and lyrics files, then the file it
     /// came from and the Trash. On Today, with no song shown, every item
-    /// is there and dimmed; a song open, what it can do is offered.
+    /// is there and dimmed; a song open, what it can do is offered, and
+    /// so it is for a session's song, none chosen in the sidebar.
     @MainActor
     func testTheSongMenuFollowsGoAndActsOnTheSongShown() throws {
         // Arrange: on Today
@@ -58,6 +60,16 @@ final class SongMenuUITests: UITestCase {
         XCTAssertEqual(
             withTheSong, Self.songsItems.filter { !dimmed.contains($0) },
             "offered with the song, but what it has nothing for")
+
+        // Act: a session of Song A, from Today, none chosen in the sidebar
+        app.outlines["Songs"].staticTexts["Today"].click()
+        app.startSession(song: "Song A")
+        let inTheSession = app.enabledItems(in: "Song", of: Self.songsItems)
+
+        // Assert: every item acts on the session's song, as Song Tempo… does
+        XCTAssertEqual(
+            inTheSession, Self.songsItems.filter { !dimmed.contains($0) },
+            "offered for the session's song as for the song chosen")
     }
 
     /// Song › Choose Artwork… asks in a panel naming the song, which

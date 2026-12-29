@@ -47,9 +47,11 @@ struct SongCommands: Commands {
     private var windowShowsASheet: Bool { SheetInFront.shared.isShowing }
 
     /// The song the window shows, with the journal open and no sheet in
-    /// front: what the menu acts on.
+    /// front: what the menu acts on, every item alike. The one chosen in
+    /// the sidebar, or the one a session plays, as Song Tempo… acts on
+    /// the player's.
     private var song: Song? {
-        journal == nil || windowShowsASheet ? nil : library?.selectedSong
+        journal == nil || windowShowsASheet ? nil : library?.selectedSong ?? player?.song
     }
 
     /// The player in front, none while a sheet is: its sheets and panels
