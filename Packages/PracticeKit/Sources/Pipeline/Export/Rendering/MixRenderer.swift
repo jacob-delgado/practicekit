@@ -89,11 +89,17 @@ public enum MixRenderer {
     )
         -> [[Float]]
     {
+        Limiter.limit(raised(program.audio, by: change), ceiling: program.ceiling).channels
+    }
+
+    /// `audio` raised by `change`: as it is, uncopied, for none, as every
+    /// mix not made equally loud is.
+    private static func raised(_ audio: AudioSamples, by change: Decibels) -> AudioSamples {
+        guard change.value != 0 else { return audio }
         let factor = Float(pow(10, change.value / 20))
-        let raised = AudioSamples(
-            channels: program.audio.channels.map { vDSP.multiply(factor, $0) },
-            sampleRate: program.audio.sampleRate)
-        return Limiter.limit(raised, ceiling: program.ceiling).channels
+        return AudioSamples(
+            channels: audio.channels.map { vDSP.multiply(factor, $0) },
+            sampleRate: audio.sampleRate)
     }
 
     /// The ceiling for a mix asked to be at `loudness`, or too short or
