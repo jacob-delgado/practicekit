@@ -3558,9 +3558,8 @@ suggestion the user takes is recorded.
   which Export never reads, and nothing is deleted: Settings › Library
   counts them with the song's mixes, and its *Delete Mixes…* deletes
   them too. The question names the song and says which happens on its
-  disk ("…moved into an “Earlier mixes” folder in the song's folder, as
-  they were made from the old tracks. Settings › Library counts them
-  with its mixes, and Delete Mixes deletes them."). A song that leaves the
+  disk ("…set aside in its “Earlier mixes” folder, which Settings ›
+  Library counts and deletes with its mixes."). A song that leaves the
   library as it is separated again isn't made again, checked as the
   first track is written and again just before its folder could be made:
   the row says it was moved to the Trash only when it is there; moved out
