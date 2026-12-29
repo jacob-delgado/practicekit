@@ -25,7 +25,7 @@ struct LyricsPanel: View {
                     }
                 }
             if let lyrics = model.lyricsLane.lyrics {
-                LyricsLines(lyrics: lyrics, current: model.lyricsLine, chords: chords(over: lyrics))
+                LyricsLines(lyrics: lyrics, model: model, chords: chords(over: lyrics))
                     .contextMenu {
                         Button("Remove Lyrics", role: .destructive) { model.lyricsLane.remove() }
                     }
@@ -113,9 +113,14 @@ private struct LineChords: Equatable {
 /// writes them. Untimed lyrics are plain text to read along.
 private struct LyricsLines: View {
     let lyrics: SongLyrics
-    let current: Int?
+    /// Read for the line being sung, here alone: as the next line starts,
+    /// the lines are drawn again, not the panel, whose chords over every
+    /// line would be worked out again with it.
+    let model: PlayerModel
     /// Each line's chords; nil for none.
     let chords: [LineChords]?
+
+    private var current: Int? { model.lyricsLine }
 
     var body: some View {
         ScrollViewReader { reader in
