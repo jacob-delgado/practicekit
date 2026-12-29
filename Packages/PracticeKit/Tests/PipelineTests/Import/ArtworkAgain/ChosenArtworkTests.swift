@@ -1,0 +1,155 @@
+import Foundation
+import Library
+import Pipeline
+import PracticeVocabulary
+import Testing
+
+/// Song › Choose Artwork…: a picture, or a song file's artwork, becomes
+/// a library song's cover, and the cover it replaced comes back for Undo.
+@MainActor
+struct ChosenArtworkTests {
+    @Test func aPicturesFileGivesThePicture() async throws {
+        // Arrange
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let png = try CoverFixture.picture(as: .png)
+        let file = workspace.url.appending(path: "Poster.png")
+        try png.write(to: file)
+
+        // Act
+        let cover = try await ChosenArtwork.cover(from: file)
+
+        // Assert
+        #expect(cover == png)
+    }
+
+    @Test func aSongFilesArtworkIsTheCover() async throws {
+        // Arrange
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let jpeg = try CoverFixture.picture(as: .jpeg)
+        let file = try await workspace.writeTaggedSong(
+            named: "Harbor Road.m4a", title: "Harbor Road", artist: "The Tide", artwork: jpeg)
+
+        // Act
+        let cover = try await ChosenArtwork.cover(from: file)
+
+        // Assert
+        #expect(cover == jpeg)
+    }
+
+    @Test func aSongFileWithoutArtworkGivesNone() async throws {
+        // Arrange: a WAV, which carries no artwork
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let file = try workspace.writeSong(named: "Harbor Road.wav")
+
+        // Act & Assert
+        await #expect(throws: ChosenArtwork.Unusable.noArtwork) {
+            try await ChosenArtwork.cover(from: file)
+        }
+    }
+
+    @Test func aFileThatIsntAPictureIsRefused() async throws {
+        // Arrange: named as a picture, holding none
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let file = workspace.url.appending(path: "Poster.png")
+        try Data("not a picture".utf8).write(to: file)
+
+        // Act & Assert
+        await #expect(throws: ChosenArtwork.Unusable.notAPicture) {
+            try await ChosenArtwork.cover(from: file)
+        }
+    }
+
+    @Test func aFileNoLongerThereCantBeRead() async throws {
+        // Arrange
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let file = workspace.url.appending(path: "Poster.png")
+
+        // Act & Assert
+        await #expect(throws: ChosenArtwork.Unusable.unreadable) {
+            try await ChosenArtwork.cover(from: file)
+        }
+    }
+
+    @Test func aNewCoverReplacesTheOldWhichComesBack() async throws {
+        // Arrange: Harbor Road with a PNG cover
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let song = try CoverFixture.untracked("Harbor Road", in: workspace)
+        let png = try CoverFixture.picture(as: .png)
+        try png.write(to: song.folder.appending(path: "cover.png"))
+        let jpeg = try CoverFixture.picture(as: .jpeg)
+
+        // Act
+        let replaced = try await ChosenArtwork(library: workspace.library)
+            .replaceCover(of: song.id, with: jpeg)
+
+        // Assert: the JPEG its cover alone, the PNG handed back
+        #expect(replaced == png)
+        #expect(try Self.covers(of: song) == ["cover.jpg"])
+        #expect(try Data(contentsOf: song.folder.appending(path: "cover.jpg")) == jpeg)
+    }
+
+    @Test func noCoverTakesTheCoverAway() async throws {
+        // Arrange: what Undo puts back for a song that had no cover
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let song = try CoverFixture.untracked("Harbor Road", in: workspace)
+        let jpeg = try CoverFixture.picture(as: .jpeg)
+        try jpeg.write(to: song.folder.appending(path: "cover.jpg"))
+
+        // Act
+        let replaced = try await ChosenArtwork(library: workspace.library)
+            .replaceCover(of: song.id, with: nil)
+
+        // Assert
+        #expect(replaced == jpeg)
+        #expect(try Self.covers(of: song).isEmpty)
+    }
+
+    @Test func aSongGoneIsSaidGoneAndNeverMadeAgain() async throws {
+        // Arrange: the song's folder deleted as its cover was chosen
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let song = try CoverFixture.untracked("Harbor Road", in: workspace)
+        try FileManager.default.removeItem(at: song.folder)
+        let artwork = ChosenArtwork(library: workspace.library, trashFolder: { _ in nil })
+
+        // Act & Assert
+        await #expect(throws: SongImporter.ArtworkFailure.songGone) {
+            try await artwork.replaceCover(of: song.id, with: CoverFixture.picture(as: .jpeg))
+        }
+        #expect(!FileManager.default.fileExists(atPath: song.folder.path(percentEncoded: false)))
+    }
+
+    @Test(arguments: [
+        SongImporter.ArtworkFailure.libraryGone, .songInTheTrash, .diskFull, .unwritable,
+    ])
+    func aSaveThatCanWorkAgainEndsInTryAgain(failure: SongImporter.ArtworkFailure) {
+        // Act
+        let sentence = ChosenArtwork.unsaved(failure)
+
+        // Assert
+        #expect(failure.canTryAgain)
+        #expect(sentence.hasSuffix("choose Try Again."), "\(sentence)")
+    }
+
+    @Test func aSongGoneOffersNoTryAgain() {
+        // Act
+        let sentence = ChosenArtwork.unsaved(.songGone)
+
+        // Assert
+        #expect(!SongImporter.ArtworkFailure.songGone.canTryAgain)
+        #expect(!sentence.contains("Try Again"))
+    }
+
+    /// The covers in `song`'s folder, by name.
+    private static func covers(of song: Song) throws -> [String] {
+        try FileManager.default.contentsOfDirectory(atPath: song.folder.path(percentEncoded: false))
+            .filter { CoverArt.names.contains($0) }.sorted()
+    }
+}
