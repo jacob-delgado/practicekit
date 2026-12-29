@@ -771,7 +771,8 @@ Two strips stay visible on every screen, and the bar holds the click:
   who plays this song" under its bar, as the only other person is
   removed, and comes as someone is added, the song left open. The
   People pane's footer says "Everyone here keeps their own practice
-  history and takes on this Mac, and their own setup of each song: mix,
+  history and takes on this Mac, their own settings, rigs A to D and
+  pedals, and their own setup of each song: mix,
   speed, the Key you set, the click, Match Your Tuner, chord shapes,
   rigs and tab part. A person's history
   starts when they're added, so it may begin after PracticeKit started a
@@ -851,8 +852,8 @@ Two strips stay visible on every screen, and the bar holds the click:
   to listen."; "Two takes…"). Removing
   someone asks first, with the caution badge, naming what goes and
   counting their takes in every song ("Sam's practice history, goals,
-  setup of each song and 12 recorded takes are deleted from this Mac, and can't be
-  brought back. To keep Sam's recordings, close Settings, then choose
+  setup of each song, settings, rigs, pedals and 12 recorded takes are
+  deleted from this Mac, and can't be brought back. To keep Sam's recordings, close Settings, then choose
   File › Who's Practicing › Sam and File › Share Practice Report.
   Select “Days I Choose”, set From to any day before Sam started, and
   click Save Report."; "recorded takes", uncounted, when the practice

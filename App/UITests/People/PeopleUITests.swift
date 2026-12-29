@@ -128,8 +128,9 @@ final class PeopleUITests: UITestCase {
 
         // Assert: it counts Alex's take, gone for good, and says how to keep it
         let goes =
-            "Alex's practice history, goals, setup of each song and one recorded take are deleted "
-            + "from this Mac, and can't be brought back. To keep Alex's recordings, close Settings, then "
+            "Alex's practice history, goals, setup of each song, settings, rigs, pedals and one "
+            + "recorded take are deleted from this Mac, and can't be brought back. To keep Alex's "
+            + "recordings, close Settings, then "
             + "choose File › Who's Practicing › Alex and File › Share Practice Report. Select "
             + "“Days I Choose”, set From to any day before Alex started, and click Save Report."
         XCTAssertTrue(removal.contains(goes), "removing Alex counts their take, and how to keep it")
