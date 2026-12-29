@@ -141,7 +141,8 @@ public struct ImportQueue: Equatable, Sendable {
         return items.first { $0.status == .waiting }
     }
 
-    /// Whether any song is waiting or importing.
+    /// Whether any song is waiting, importing or stopping; one saving its
+    /// artwork isn't, as it writes no tracks.
     public var isBusy: Bool { items.contains { !$0.status.isSettled } }
 
     /// Adds `files` to the end of the queue. A file already queued and not
@@ -315,11 +316,14 @@ public struct ImportQueue: Equatable, Sendable {
     /// tracks that can't be read.
     public mutating func separateAgain(_ id: Item.ID) throws(Refusal) {
         let index = try existing(id)
-        let status = items[index].status
-        guard status.isImported, status.isSettled, items[index].songInLibrary != nil else {
+        switch items[index].status {
+        case .imported, .partlyImported:
+            guard items[index].songInLibrary != nil else { throw .wouldNotHelp }
+            items[index].status = .waiting
+        // Saving its artwork, it waits for the moment that takes.
+        case .waiting, .importing, .stopping, .savingArtwork, .alreadyInLibrary, .stopped, .failed:
             throw .wouldNotHelp
         }
-        items[index].status = .waiting
     }
 
     /// Save Artwork Again, pressed for the song `id`, whose new tracks are
@@ -415,11 +419,15 @@ extension ImportQueue {
         /// Could not be imported, for this reason.
         case failed(ImportFailure)
 
-        /// Whether its import is over, one way or another.
+        /// Whether its import is over, one way or another: nothing of it
+        /// is waiting or under way. A song saving its artwork is settled,
+        /// as that writes no tracks and takes a moment; the commands it
+        /// rules out refuse it by name.
         public var isSettled: Bool {
             switch self {
-            case .waiting, .importing, .stopping, .savingArtwork: false
-            case .imported, .partlyImported, .alreadyInLibrary, .stopped, .failed: true
+            case .waiting, .importing, .stopping: false
+            case .imported, .partlyImported, .savingArtwork, .alreadyInLibrary, .stopped, .failed:
+                true
             }
         }
 

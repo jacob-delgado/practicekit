@@ -237,8 +237,9 @@ final class QuitSaves {
         }
     }
 
-    /// The songs still to import, by name: those importing, or waiting
-    /// their turn, and those waiting for a separator that isn't coming.
+    /// The songs still to import, by name: those importing or saving
+    /// their artwork, or waiting their turn, and those waiting for a
+    /// separator that isn't coming.
     /// One stopping was stopped already, and a window closed imports
     /// nothing more, though its model may stay.
     private func songsToImport() -> (importing: [String], waiting: [String]) {
@@ -250,13 +251,12 @@ final class QuitSaves {
                 // Named as the import list names it.
                 let name = item.file.deletingPathExtension().lastPathComponent
                 switch item.status {
-                case .importing: importing.append(name)
+                // Saving its artwork may wait its turn behind another
+                // window's save of the song, which Quit would drop.
+                case .importing, .savingArtwork: importing.append(name)
                 case .waiting:
                     if separatorComes { importing.append(name) } else { waiting.append(name) }
-                // Its artwork's one write, in a moment: Quit meanwhile
-                // leaves the song in, with its artwork or without.
-                case .stopping, .imported, .partlyImported, .savingArtwork, .alreadyInLibrary,
-                    .stopped, .failed:
+                case .stopping, .imported, .partlyImported, .alreadyInLibrary, .stopped, .failed:
                     break
                 }
             }

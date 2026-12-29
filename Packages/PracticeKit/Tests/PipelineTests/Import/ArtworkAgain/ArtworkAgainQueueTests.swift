@@ -45,6 +45,27 @@ struct ArtworkAgainQueueTests {
         #expect(queue.items.map(\.id) == [item.id])
     }
 
+    /// A song saving its artwork writes no tracks and takes no space: the
+    /// queue has nothing to import for it, so no screen counts it as a
+    /// song still to import, warns of the space its tracks took, or waits
+    /// for the separator on its account.
+    @Test func aSongSavingItsArtworkHasNothingLeftToImport() throws {
+        // Arrange
+        var queue = ImportQueue(showing: [
+            .init(
+                file: first,
+                status: .partlyImported(as: "First", without: .artwork(of: Self.song), found: nil))
+        ])
+        let item = queue.items[0]
+
+        // Act
+        try queue.saveArtworkAgain(item.id)
+
+        // Assert
+        #expect(queue.items.first?.status.isSettled == true)
+        #expect(!queue.isBusy)
+    }
+
     /// Save Artwork Again takes a song whose new tracks are in without
     /// their artwork to saving it, into the song of the library it is,
     /// never back in line to be separated again.
@@ -66,7 +87,6 @@ struct ArtworkAgainQueueTests {
         #expect(saving == song)
         #expect(queue.items.first?.status == .savingArtwork(as: "First", of: song, found: found))
         #expect(queue.next == nil)
-        #expect(queue.items.first?.status.isSettled == false)
     }
 
     /// Its artwork saved, the song is in the library whole, as one
