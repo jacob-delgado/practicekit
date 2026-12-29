@@ -214,7 +214,9 @@ struct ImportQueueCommandTests {
     @Test(arguments: [
         ImportQueue.Status.imported(as: "First", found: nil),
         .partlyImported(
-            as: "First", without: .artwork(of: SongID(), because: .unwritable), found: nil),
+            as: "First",
+            without: .artwork(of: SongID(), because: .unwritable, tried: .withTheTracks), found: nil
+        ),
     ])
     func separateAgainPutsASongImportedHereBackInLine(status: ImportQueue.Status) throws {
         // Arrange

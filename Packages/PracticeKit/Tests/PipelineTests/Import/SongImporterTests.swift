@@ -605,7 +605,7 @@ struct SongImporterPlaceTests {
 
         // Assert: the new tracks in, and what wasn't saved named, and why
         guard
-            case .tracksInWithout(.artwork(let unsaved, let why), let saved) =
+            case .tracksInWithout(.artwork(let unsaved, let why, .withTheTracks), let saved) =
                 Self.failure(of: result)
         else {
             Issue.record("said \(String(describing: Self.failure(of: result)))")

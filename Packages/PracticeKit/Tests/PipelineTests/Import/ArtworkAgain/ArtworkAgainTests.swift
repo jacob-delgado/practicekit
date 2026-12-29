@@ -165,12 +165,12 @@ struct ArtworkAgainTests {
         let answer = try await partly.runner.saveArtworkAgain(partly.item.id).value
 
         // Assert
-        guard case .unsaved(let song, .artwork(_, let tried)) = answer else {
+        guard case .unsaved(let song, let failure) = answer else {
             Issue.record("said \(answer)")
             return
         }
         #expect(song == "Harbor Road")
-        #expect(tried == .missing)
+        #expect(failure == .missing)
         #expect(partly.runner.queue.items.first?.status.canSaveArtworkAgain == true)
     }
 

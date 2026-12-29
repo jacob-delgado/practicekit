@@ -26,20 +26,21 @@ extension SongImporter {
             }
         }
 
-        /// The sentence the import screen shows, and VoiceOver says: that
-        /// the artwork still isn't saved, why, and what to do.
-        public var explanation: String {
+        /// Why the artwork isn't saved, and what to do, in the sentences
+        /// that follow the one saying it isn't
+        /// (``SongImporter/Unsaved/explanation``).
+        var whyAndWhatToDo: String {
             switch self {
             case .missing:
-                "The new tracks are in, but PracticeKit can't find this file to save its artwork from. If it's on a disk that was disconnected, connect it, then choose Save Artwork Again."
+                "PracticeKit can't find this file. If it's on a disk that was disconnected, connect it, then choose Save Artwork Again."
             case .noArtwork:
-                "The new tracks are in, but this file has no artwork PracticeKit can read now, so there's none to save."
+                "This file has no artwork PracticeKit can read now, so there's none to save."
             case .songGone:
-                "The song was moved to the Trash, out of your library or deleted, so its artwork wasn't saved. If you put it back in your library, choose Save Artwork Again."
+                "The song was moved to the Trash, out of your library or deleted. If you put it back in your library, choose Save Artwork Again."
             case .diskFull:
-                "The new tracks are in, but there isn't enough free space on your library's disk for its artwork. Make room, then choose Save Artwork Again."
+                "There isn't enough free space on your library's disk for it. Make room, then choose Save Artwork Again."
             case .unwritable:
-                "The new tracks are in, but its artwork couldn't be saved in your library. \(LibraryLocation.checkTheFolder) Then choose Save Artwork Again."
+                "It couldn't be written in your library. \(LibraryLocation.checkTheFolder) Then choose Save Artwork Again."
             }
         }
     }
