@@ -2,6 +2,7 @@ import AudioEngine
 import Foundation
 import Observation
 import Theory
+import Tuner
 
 /// Plays the scale step's sounds (``StepSound``): the scale after its
 /// home's major or minor, a mode's backing chords, a drone on home. While
@@ -20,9 +21,13 @@ final class ScaleListener {
     /// The bar's click, which a sound that clicks the beat takes, and
     /// gives back as it stops.
     @ObservationIgnored private weak var click: MetronomeModel?
+    /// The person practicing's pitch of A, read as each note sounds.
+    @ObservationIgnored private let readPitchOfA: @MainActor () -> PitchOfA
 
-    init(offline: Bool = false) {
+    /// Plays at the A `pitchOfA` reads, silent `offline`.
+    init(offline: Bool = false, pitchOfA: @escaping @MainActor () -> PitchOfA) {
         backing = BackingPlayer(silent: offline)
+        readPitchOfA = pitchOfA
     }
 
     /// Changes to `next` for `scale` at the click's tempo, handing the
@@ -127,7 +132,7 @@ final class ScaleListener {
     /// pitch of A.
     private func samples(of scale: Hearable, tempoBPM: Double) -> [Float]? {
         let bass = 36 + scale.home.value
-        let pitchOfA = AppSettings.tuningPitchOfA
+        let pitchOfA = readPitchOfA()
         switch sound {
         case .silent:
             return nil

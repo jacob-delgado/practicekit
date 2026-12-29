@@ -412,7 +412,7 @@ private func chordStepPreview(
         if let person = library.person {
             ChordStepModel(
                 journal: journal, problems: library.problems.owned(by: nil), person: person,
-                source: source, silent: true)
+                source: source, silent: true, pitchOfA: { .standard })
         } else {
             nil
         }

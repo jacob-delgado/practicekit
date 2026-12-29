@@ -16,8 +16,6 @@ struct PracticeKitApp: App {
     @State private var preferences: PreferencesModel
     @State private var tuner: TunerModel
     @AppStorage(AppSettings.libraryFolder, store: AppSettings.store) private var libraryFolder = ""
-    @AppStorage(AppSettings.tuningPitch, store: AppSettings.store) private var tuningPitch =
-        PitchOfA.standard.hertz
     @State private var pedals: PedalsModel
     /// The sound input chosen in System Settings, read again as it
     /// changes: the Tuner, Play and Settings offer its inputs.
@@ -40,7 +38,7 @@ struct PracticeKitApp: App {
         // Before the tuner, which hears the guitar's input it chose.
         let preferences = Self.makePreferences()
         let tuner = TunerModel(
-            source: Self.tunerInput(preferences), pitchOfA: AppSettings.tuningPitchOfA,
+            source: Self.tunerInput(preferences), pitchOfA: { preferences.pitchOfA },
             silentReference: Self.isUITest, hearsItsReference: Self.tunerHearsItsReference())
         let pedals = PedalsModel()
         _metronome = State(initialValue: metronome)
@@ -84,7 +82,6 @@ struct PracticeKitApp: App {
         }
         // The tuner, in every window, tunes to the pitch of A set in
         // Settings › Advanced as soon as it changes.
-        .onChange(of: tuningPitch) { tuner.pitchOfA = AppSettings.tuningPitchOfA }
         // A tuner listening hears the input chosen in Settings at once.
         .onChange(of: preferences.guitarInput) { tuner.inputChannelChanged() }
         // Every window takes the appearance of whoever practices, at

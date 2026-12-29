@@ -2,6 +2,7 @@ import AudioEngine
 import Foundation
 import Observation
 import Theory
+import Tuner
 
 /// What to play along with on Play (docs/design.md, *Play*): nothing, the
 /// metronome (its own window), a drone in a key, or a drum groove. The drone
@@ -38,14 +39,20 @@ final class PlayAlongModel {
     /// Playing, stopped, or unable to start.
     private(set) var state = PlayAlongState.stopped
     @ObservationIgnored private let backing: BackingPlayer
+    /// The person practicing's pitch of A, read as each note sounds.
+    @ObservationIgnored private let readPitchOfA: @MainActor () -> PitchOfA
 
     static let bpmRange = 40.0...220.0
 
-    /// What plays along, silent `offline`; `choice` and `state` other
-    /// than nothing and stopped show it so with nothing started, for
-    /// previews.
-    init(offline: Bool = false, choice: Choice = .nothing, state: PlayAlongState = .stopped) {
+    /// What plays along, at the A `pitchOfA` reads, silent `offline`;
+    /// `choice` and `state` other than nothing and stopped show it so
+    /// with nothing started, for previews.
+    init(
+        offline: Bool = false, pitchOfA: @escaping @MainActor () -> PitchOfA,
+        choice: Choice = .nothing, state: PlayAlongState = .stopped
+    ) {
         backing = BackingPlayer(silent: offline)
+        readPitchOfA = pitchOfA
         backing.volume = volume
         self.choice = choice
         self.state = state
@@ -63,7 +70,7 @@ final class PlayAlongModel {
     /// The drone's root, in the octave from C2, around the guitar's lowest
     /// notes (about 65 to 123 Hz at A = 440 Hz), at the person's pitch of A.
     var droneHertz: Double {
-        AppSettings.tuningPitchOfA.hertz(ofMIDI: 36 + droneKey.value)
+        readPitchOfA().hertz(ofMIDI: 36 + droneKey.value)
     }
 
     func toggle() {

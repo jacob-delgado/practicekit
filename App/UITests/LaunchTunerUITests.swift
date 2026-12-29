@@ -101,6 +101,35 @@ final class LaunchTunerUITests: UITestCase {
         XCTAssertTrue(tile("Tune", in: app).exists)
     }
 
+    /// The tuner the app opens on tunes to the A the person practicing
+    /// set, read as it tunes, not as the app began, before any journal
+    /// was open to read it from.
+    @MainActor
+    func testTheTunerAtLaunchTunesToThePersonsRaisedA() throws {
+        // Arrange: A raised to 442 Hz in Advanced, over the tuner
+        var library = FixtureLibrary(songs: ["Song A"])
+        library.opensOnTuner = true
+        let app = library.launch()
+        XCTAssertTrue(app.staticTexts["Tune Up"].appears(within: 10))
+        app.typeKey(",", modifierFlags: .command)
+        XCTAssertTrue(app.toolbars.buttons["Advanced"].appears(within: 10))
+        app.toolbars.buttons["Advanced"].click()
+        XCTAssertTrue(app.buttons["Raise A"].appears(within: 5))
+        app.buttons["Raise A"].click()
+        app.buttons["Raise A"].click()
+        app.typeKey("q", modifierFlags: .command)
+        XCTAssertTrue(app.wait(for: .notRunning, timeout: 10), "quit")
+
+        // Act
+        app.relaunch()
+
+        // Assert
+        XCTAssertTrue(app.staticTexts["Tune Up"].appears(within: 10))
+        XCTAssertTrue(
+            app.staticTexts["Tuning to A = 442 Hz, as set in Settings › Advanced"]
+                .appears(within: 5))
+    }
+
     /// The setting it turns off is the person practicing's, kept in the
     /// test's own journal, so this never changes the Mac user's.
     @MainActor

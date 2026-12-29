@@ -316,14 +316,13 @@ private func lessonsPreview(
     let library = PreviewLibrary.empty()
     let model = LearnModel(
         for: library.person, journal: library.journal, problems: library.problems.owned(by: nil),
-        silent: true,
-        defaults: .previews)
+        silent: true, pitchOfA: { .standard }, defaults: .previews)
     model.refresh()
     for lesson in model.lessons.prefix(done) { model.markDone(lesson) }
     model.refresh()
     model.deck = deck
     return Lessons(model: model)
-        .environment(ScaleListener(offline: true))
+        .environment(ScaleListener(offline: true, pitchOfA: { .standard }))
         .environment(MetronomeModel(offline: true))
         .frame(width: width)
         .padding()
@@ -359,8 +358,7 @@ private func lessonsPreview(
     let library = PreviewLibrary.empty()
     let model = LearnModel(
         for: library.person, journal: library.journal, problems: library.problems.owned(by: nil),
-        silent: true,
-        defaults: .previews)
+        silent: true, pitchOfA: { .standard }, defaults: .previews)
     model.refresh()
     model.showView(.modes)
     return NextLesson(model: model).frame(width: 712).padding()

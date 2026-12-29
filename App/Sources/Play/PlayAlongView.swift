@@ -136,14 +136,15 @@ struct PlayAlongView: View {
 
 #Preview("Nothing to play along with") {
     PlayAlongView(
-        model: PlayAlongModel(offline: true), songs: [], playSong: { _ in }, importSongs: {}
+        model: PlayAlongModel(offline: true, pitchOfA: { .standard }), songs: [],
+        playSong: { _ in }, importSongs: {}
     )
     .frame(width: 720, alignment: .leading)
     .padding()
 }
 
 #Preview("A drone in E") {
-    let model = PlayAlongModel(offline: true)
+    let model = PlayAlongModel(offline: true, pitchOfA: { .standard })
     model.choice = .drone
     return PlayAlongView(model: model, songs: [], playSong: { _ in }, importSongs: {})
         .frame(width: 720, alignment: .leading)
@@ -151,7 +152,7 @@ struct PlayAlongView: View {
 }
 
 #Preview("A drone in E, narrow") {
-    let model = PlayAlongModel(offline: true)
+    let model = PlayAlongModel(offline: true, pitchOfA: { .standard })
     model.choice = .drone
     return PlayAlongView(model: model, songs: [], playSong: { _ in }, importSongs: {})
         .frame(width: 560, alignment: .leading)
@@ -159,7 +160,7 @@ struct PlayAlongView: View {
 }
 
 #Preview("A drum groove playing") {
-    let model = PlayAlongModel(offline: true)
+    let model = PlayAlongModel(offline: true, pitchOfA: { .standard })
     model.choice = .groove
     model.toggle()
     return PlayAlongView(model: model, songs: [], playSong: { _ in }, importSongs: {})
@@ -168,14 +169,15 @@ struct PlayAlongView: View {
 }
 
 #Preview("A drum groove that couldn't start") {
-    let model = PlayAlongModel(offline: true, choice: .groove, state: .couldNotStart)
+    let model = PlayAlongModel(
+        offline: true, pitchOfA: { .standard }, choice: .groove, state: .couldNotStart)
     return PlayAlongView(model: model, songs: [], playSong: { _ in }, importSongs: {})
         .frame(width: 720, alignment: .leading)
         .padding()
 }
 
 #Preview("Songs to play along with") {
-    let model = PlayAlongModel(offline: true)
+    let model = PlayAlongModel(offline: true, pitchOfA: { .standard })
     model.choice = .song
     return PlayAlongView(
         model: model, songs: PreviewLibrary.playableSongs, playSong: { _ in }, importSongs: {}
@@ -185,7 +187,7 @@ struct PlayAlongView: View {
 }
 
 #Preview("No songs to play along with") {
-    let model = PlayAlongModel(offline: true)
+    let model = PlayAlongModel(offline: true, pitchOfA: { .standard })
     model.choice = .song
     return PlayAlongView(model: model, songs: [], playSong: { _ in }, importSongs: {})
         .frame(width: 720, alignment: .leading)

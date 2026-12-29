@@ -1,10 +1,12 @@
 import AppKit
 import Audio
+import Journal
 import Library
 import Pipeline
 import Practice
 import PracticeVocabulary
 import SwiftUI
+import Tuner
 
 /// One song in the queue: its name, what is happening to it, and what can be
 /// done about it.
@@ -22,6 +24,11 @@ struct ImportRow: View {
         /// Whether the songs waiting wait for the separator, not their turn.
         var keepsSongsWaiting: Bool { self == .beingChecked || self == .notReady }
     }
+
+    /// The person practicing's, whose tuner's A the found pitch is said
+    /// from; a preview without them, at the standard.
+    @Environment(PreferencesModel.self) private var preferences: PreferencesModel?
+    private var tunersA: PitchOfA { preferences?.pitchOfA ?? .standard }
 
     /// The song's Match Your Tuner, which its found pitch's words follow.
     enum MatchYourTuner {
@@ -212,7 +219,7 @@ struct ImportRow: View {
         }
         if let offset = found.tuningOffset {
             let pitch = RecordingPitch(offset: offset)
-            let tuner = Semitones(AppSettings.tuningPitchOfA.semitonesFromStandard)
+            let tuner = Semitones(tunersA.semitonesFromStandard)
             let said =
                 switch matchYourTuner {
                 case .notKnownYet: pitch.howItSits(fromTunerAt: tuner)
@@ -230,7 +237,7 @@ struct ImportRow: View {
     /// that, as the plain words go from it; none before it is measured.
     private var foundPitch: String {
         guard let offset = found?.tuningOffset else { return "" }
-        let tuner = AppSettings.tuningPitchOfA
+        let tuner = tunersA
         let said = RecordingPitch(offset: offset).said(
             tunerAt: Semitones(tuner.semitonesFromStandard), hertz: tuner.shownHertz)
         return "Recorded \(said)."

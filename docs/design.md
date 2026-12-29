@@ -4913,7 +4913,12 @@ A report is one `.practicekit` file sent by AirDrop, Messages, Mail or Files.
   strums, the scale step's sounds and Play's drone, which is held, not
   plucked) and songs with Match Your Tuner on follow. Exported mixes are
   tuned to A = 440 Hz, for other players. Its line, three at most, says
-  so, and that most music today is tuned to A = 440 Hz.
+  so, and that most music today is tuned to A = 440 Hz. It is the person
+  practicing's, kept with their preferences, named in the section's
+  header with someone else to choose ("Pitch of A, for Sam"): each of
+  them reads it as it sounds or tunes, so the tuner open as someone else
+  is chosen tunes to theirs at once, and the one the app opens on to
+  the pitch the person chosen last set.
 - Every tab is the same size, as in System Settings; a longer pane scrolls.
 
 ### About

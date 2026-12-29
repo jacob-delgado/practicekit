@@ -189,8 +189,7 @@ private func dueCardPreview(_ card: Card? = Cards.all.first) -> some View {
     }
     let model = LearnModel(
         for: library.person, journal: library.journal, problems: library.problems.owned(by: nil),
-        silent: true,
-        defaults: .previews)
+        silent: true, pitchOfA: { .standard }, defaults: .previews)
     model.refresh()
     model.deck = .due
     return FlashCard(model: model)
@@ -226,8 +225,7 @@ private func dueCardPreview(_ card: Card? = Cards.all.first) -> some View {
     }
     let model = LearnModel(
         for: library.person, journal: library.journal, problems: library.problems.owned(by: nil),
-        silent: true,
-        defaults: .previews)
+        silent: true, pitchOfA: { .standard }, defaults: .previews)
     model.refresh()
     model.choose(Key(PitchClass(7)), on: .relativeMinor)
     model.deck = .due

@@ -563,7 +563,7 @@ private func sessionPreview(
             Text(flow.problem ?? "The session didn't start.")
         }
     }
-    .environment(ScaleListener(offline: true))
+    .environment(ScaleListener(offline: true, pitchOfA: { .standard }))
     .environment(MetronomeModel(offline: true))
     .frame(width: 1000, height: 680)
 }

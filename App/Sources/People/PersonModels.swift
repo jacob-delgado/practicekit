@@ -51,8 +51,12 @@ final class PersonModels: Identifiable {
             for: person, journal: journal, problems: problems, preferences: preferences)
         journalScreen = JournalModel(for: person, journal: journal, problems: problems)
         progress = ProgressModel(for: person, journal: journal, problems: problems)
-        learn = LearnModel(for: person, journal: journal, problems: problems, silent: offline)
-        quiz = QuizModel(for: person, journal: journal, problems: problems, silent: offline)
+        learn = LearnModel(
+            for: person, journal: journal, problems: problems, silent: offline,
+            pitchOfA: { preferences.pitchOfA })
+        quiz = QuizModel(
+            for: person, journal: journal, problems: problems, silent: offline,
+            pitchOfA: { preferences.pitchOfA })
         setlists = SetlistsModel(for: person, journal: journal, problems: problems)
         songStatus = SongStatusModel(for: person, journal: journal, problems: problems)
         reportSharing = ReportSharing(for: person, problems: problems)

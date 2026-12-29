@@ -179,7 +179,7 @@ private func minutePreview(
         if let person = library.person {
             ChordStepModel(
                 journal: journal, problems: library.problems.owned(by: nil), person: person,
-                source: .pair(gToC), silent: true)
+                source: .pair(gToC), silent: true, pitchOfA: { .standard })
         } else {
             nil
         }

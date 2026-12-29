@@ -42,7 +42,7 @@ struct SettingsView: View {
                 PedalsSettingsView(model: pedals).settingsPane()
             }
             Tab("Advanced", systemImage: "gearshape.2", value: .advanced) {
-                AdvancedSettingsView().settingsPane()
+                AdvancedSettingsView(people: people, preferences: preferences).settingsPane()
             }
         }
     }

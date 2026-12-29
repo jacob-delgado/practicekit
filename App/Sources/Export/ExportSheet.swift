@@ -1,8 +1,10 @@
 import AppKit
 import Audio
+import Journal
 import Library
 import Pipeline
 import SwiftUI
+import Tuner
 
 /// The Export Practice Mixes sheet: what to export and how, then progress.
 struct ExportSheet: View {
@@ -16,6 +18,9 @@ struct ExportSheet: View {
     var importSongs: (() -> Void)?
     /// Whether what the file names mean is shown, closed as the sheet opens.
     @State private var showsFileNames = false
+    /// The person practicing's, whose tuner's A the notices compare with;
+    /// a preview without them, at the standard.
+    @Environment(PreferencesModel.self) private var preferences: PreferencesModel?
 
     /// The sheet's one height, whatever it shows: nothing moves under the
     /// pointer as a choice changes what is said, and at the main window's
@@ -124,7 +129,9 @@ struct ExportSheet: View {
             )
             .fixedSize(horizontal: false, vertical: true)
             if isRead {
-                ForEach(model.notices, id: \.self) { notice in
+                ForEach(
+                    model.notices(tunerAt: preferences?.pitchOfA ?? .standard), id: \.self
+                ) { notice in
                     TintedIconLabel.notice(notice)
                 }
             }

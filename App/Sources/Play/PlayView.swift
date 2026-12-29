@@ -295,7 +295,7 @@ private func playPreview(
         journal: library.journal, problems: library.problems, offline: true, state: state)
     setUp(play)
     return PlayView(
-        model: play, along: PlayAlongModel(offline: true),
+        model: play, along: PlayAlongModel(offline: true, pitchOfA: { .standard }),
         looper: LooperModel(play: play, offline: true), person: library.person,
         songs: PreviewLibrary.playableSongs, playSong: { _ in }, importSongs: {},
         startSession: {}

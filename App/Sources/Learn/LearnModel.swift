@@ -6,6 +6,7 @@ import Library
 import Observation
 import Practice
 import Theory
+import Tuner
 
 /// Theory and cards (docs/design.md, *Theory and cards*): a key chosen on
 /// the circle of fifths, shown on the fretboard, flash cards in Leitner
@@ -66,13 +67,16 @@ final class LearnModel {
     @ObservationIgnored private let sounds = SoundSequence()
     /// Keys or Modes, as each person last chose it.
     @ObservationIgnored private let viewChoices: TheoryViewChoices
+    /// The person practicing's pitch of A, read as each note sounds.
+    @ObservationIgnored private let readPitchOfA: @MainActor () -> PitchOfA
 
     /// The page for `person`, on `journal`, keeping each person's choice of
     /// Keys or Modes in `defaults`: the app's settings, or a preview's own.
     init(
         for person: Person?, journal: Journal, problems: PersonProblems, silent: Bool,
-        defaults: UserDefaults = AppSettings.store
+        pitchOfA: @escaping @MainActor () -> PitchOfA, defaults: UserDefaults = AppSettings.store
     ) {
+        readPitchOfA = pitchOfA
         self.person = person
         self.journal = journal
         self.problems = problems
@@ -330,12 +334,12 @@ final class LearnModel {
     func play(note: FretNote) {
         sounds.stop()
         tone.pluck(
-            Fretboard.midi(string: note.string, fret: note.fret), at: AppSettings.tuningPitchOfA)
+            Fretboard.midi(string: note.string, fret: note.fret), at: readPitchOfA())
     }
 
     func play(chord: Chord) {
         sounds.stop()
-        tone.strum(Self.triad(chord), at: AppSettings.tuningPitchOfA)
+        tone.strum(Self.triad(chord), at: readPitchOfA())
     }
 
     /// The chosen key's home, away and home again: a major's I, IV, V, I,
@@ -345,7 +349,7 @@ final class LearnModel {
     /// The cadence played: away from home and back.
     func playCadence() {
         let chords = cadence.map(\.chord)
-        let pitchOfA = AppSettings.tuningPitchOfA
+        let pitchOfA = readPitchOfA()
         sounds.play(
             SoundSequence.Step.each(of: chords, apart: .milliseconds(800)) { [tone] chord in
                 tone.strum(Self.triad(chord), at: pitchOfA)
@@ -354,7 +358,7 @@ final class LearnModel {
 
     func playCard() {
         sounds.stop()
-        let pitchOfA = AppSettings.tuningPitchOfA
+        let pitchOfA = readPitchOfA()
         switch deal.face.card?.sound {
         case .melody(let notes): playMelody(notes)
         case .chord(let notes): tone.strum(notes, at: pitchOfA)
@@ -382,7 +386,7 @@ final class LearnModel {
     /// Plucks `notes`, MIDI note numbers, one after another, at the
     /// person's pitch of A.
     func playMelody(_ notes: [Int]) {
-        let pitchOfA = AppSettings.tuningPitchOfA
+        let pitchOfA = readPitchOfA()
         sounds.play(
             SoundSequence.Step.each(of: notes, apart: .milliseconds(380)) { [tone] note in
                 tone.pluck(note, at: pitchOfA)
@@ -567,7 +571,7 @@ extension LearnModel {
     static func preview() -> LearnModel {
         LearnModel(
             for: nil, journal: PreviewLibrary.inMemoryJournal(),
-            problems: LibraryProblems().owned(by: nil), silent: true,
+            problems: LibraryProblems().owned(by: nil), silent: true, pitchOfA: { .standard },
             defaults: .previews)
     }
 

@@ -73,8 +73,7 @@ final class SessionFlow {
                 targets: today.targets(songs: songs),
                 rules: today.rules,
                 playableSongs: Set(songs.filter(\.isPlayable).map(\.id)),
-                stepClick: stepClick,
-                chimes: { [preferences] in preferences.playsStepChime }, at: date)
+                stepClick: stepClick, preferences: preferences, at: date)
             today.sittingStarted()
             problem = nil
         } catch SessionPlan.Failure.tooShort(let minimum) {

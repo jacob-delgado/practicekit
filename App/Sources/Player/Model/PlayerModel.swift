@@ -313,9 +313,9 @@ final class PlayerModel {
     /// person changes a control that ends part of it.
     @ObservationIgnored var testSetUpChanged: ((TestSetUp) -> Void)?
 
-    /// The A this Mac's tuner tunes to, as ``followTunersA()`` last read
-    /// it from Settings › Advanced.
-    private(set) var tunersA = AppSettings.tuningPitchOfA
+    /// The A the person practicing's tuner tunes to, as the player was
+    /// made or ``followTunersA()`` last read it from their preferences.
+    private(set) var tunersA: PitchOfA
 
     /// Whether a recording that is off the tuner's pitch of A is pulled to
     /// it.
@@ -362,7 +362,8 @@ final class PlayerModel {
     /// in its place: a speed changed during the run is for the run.
     @ObservationIgnored var keptSpeed: Double?
     @ObservationIgnored private var lastOfflineRender: Date?
-    /// The preferences of whoever practices: the input a take records.
+    /// The preferences of whoever practices: the input a take records,
+    /// and the A their tuner tunes to.
     @ObservationIgnored let preferences: PreferencesModel
 
     /// The player for `song`, set up as `person`, the person practicing,
@@ -377,6 +378,7 @@ final class PlayerModel {
     ) {
         self.song = song
         self.preferences = preferences
+        tunersA = preferences.pitchOfA
         self.stems = stems
         self.journal = journal
         self.problems = problems
@@ -489,7 +491,7 @@ extension PlayerModel {
     /// Your Tuner pulls the recording to the new one now, not at the
     /// song's next visit, and a take being recorded ends there.
     func followTunersA() {
-        tunersA = AppSettings.tuningPitchOfA
+        tunersA = preferences.pitchOfA
         playOtherwise(.tunersA) { applyPitch() }
     }
 

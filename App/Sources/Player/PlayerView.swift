@@ -449,11 +449,9 @@ extension PlayerView {
 /// Advanced now, not at the song's next visit.
 private struct FollowsPitchOfA: ViewModifier {
     let model: PlayerModel
-    @AppStorage(AppSettings.tuningPitch, store: AppSettings.store) private var pitchOfA =
-        PitchOfA.standard.hertz
 
     func body(content: Content) -> some View {
-        content.onChange(of: pitchOfA) { model.followTunersA() }
+        content.onChange(of: model.preferences.pitchOfA) { model.followTunersA() }
     }
 }
 

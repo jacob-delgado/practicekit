@@ -22,9 +22,10 @@ final class TunerModel {
 
     /// Why the tuner cannot listen, if it cannot.
     var problem: InputProblem? { listening.failure.map(InputProblem.init) }
-    /// The pitch of A4 in hertz, as the app's settings give it: 440 unless
-    /// the person changes it in Settings › Advanced.
-    var pitchOfA: PitchOfA
+    /// The pitch of A4, the person practicing's, read as the tuner uses
+    /// it: 440 Hz unless they change it in Settings › Advanced.
+    var pitchOfA: PitchOfA { readPitchOfA() }
+    @ObservationIgnored private let readPitchOfA: @MainActor () -> PitchOfA
     /// The tuning, and the string measured from.
     private(set) var target = TuningTarget()
     /// The tuning to tune to; a song's own when its player asks. Another
@@ -64,19 +65,21 @@ final class TunerModel {
     typealias HearsItsReference =
         @MainActor (GuitarString, ContinuousClock.Instant?) -> OwnReference
 
-    /// A tuner hearing `source` once `mayListen` says so, by default once
+    /// A tuner hearing `source`, tuning to the A `pitchOfA` reads as it
+    /// tunes, once `mayListen` says so, by default once
     /// the person allows the microphone, asked the first time; the screens
     /// hearing it as `listening` says, closed but in a preview. Its
     /// reference is heard as `hearsItsReference` says, by default as the
     /// Mac's sound path is.
     init(
-        source: any SampleSource, pitchOfA: PitchOfA, silentReference: Bool = false,
+        source: any SampleSource, pitchOfA: @escaping @MainActor () -> PitchOfA,
+        silentReference: Bool = false,
         hearsItsReference: @escaping HearsItsReference = TunerModel.throughTheSoundPath,
         mayListen: @escaping @MainActor () async -> Bool = InputProblem.microphoneAllowed,
         listening: TunerListening = .closed(lastFailure: nil)
     ) {
         input = TunerInput(source: source, mayListen: mayListen, listening: listening)
-        self.pitchOfA = pitchOfA
+        readPitchOfA = pitchOfA
         tone = ReferenceTone(silent: silentReference)
         self.hearsItsReference = hearsItsReference
     }
@@ -230,7 +233,7 @@ extension TunerModel {
         }
         if allowed, waitingOutItsReference { listening = .listening(screens: 1, reading: nil) }
         let model = TunerModel(
-            source: SynthesizedInput(signal), pitchOfA: pitch, silentReference: true,
+            source: SynthesizedInput(signal), pitchOfA: { pitch }, silentReference: true,
             mayListen: { allowed }, listening: listening)
         model.target = target
         if waitingOutItsReference, let string {

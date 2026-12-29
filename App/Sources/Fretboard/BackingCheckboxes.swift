@@ -53,7 +53,7 @@ struct BackingCheckboxes: View {
 }
 
 #Preview("G Mixolydian: chords, the slash chord, a drone") {
-    let listener = ScaleListener(offline: true)
+    let listener = ScaleListener(offline: true, pitchOfA: { .standard })
     let metronome = MetronomeModel(offline: true)
     let scale = Scale(key: PitchClass(7), type: .mixolydian)
     listener.play(.chords(drone: true), of: Hearable(scale), click: metronome)
@@ -68,7 +68,7 @@ struct BackingCheckboxes: View {
     BackingCheckboxes(
         hearable: Hearable(Scale(key: PitchClass(9), type: .minorPentatonic)), home: "A"
     )
-    .environment(ScaleListener(offline: true))
+    .environment(ScaleListener(offline: true, pitchOfA: { .standard }))
     .environment(MetronomeModel(offline: true))
     .frame(width: 360, alignment: .leading)
     .padding()
