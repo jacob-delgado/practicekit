@@ -105,7 +105,7 @@ final class TabUITests: UITestCase {
         let tab = app.descendants(matching: .any)["Chart: Tab"]
         XCTAssertTrue(tab.appears(within: 5))
 
-        // Act: Remove Tab, from the tab's menu, not the File menu's
+        // Act: Remove Tab, from the tab's menu, not the Song menu's
         tab.rightClick()
         app.windows.firstMatch.menuItems["Remove Tab"].click()
 
@@ -152,16 +152,16 @@ final class TabUITests: UITestCase {
         XCTAssertFalse(tab.exists)
     }
 
-    /// File › Import Tab… opens the chooser over the song, and Cancel
-    /// leaves its tab as it was; File › Remove Tab removes it.
+    /// Song › Import Tab… opens the chooser over the song, and Cancel
+    /// leaves its tab as it was; Song › Remove Tab removes it.
     @MainActor
-    func testTheFileMenuImportsAndRemovesTheTab() throws {
+    func testTheSongMenuImportsAndRemovesTheTab() throws {
         // Arrange
         let app = openTab()
         XCTAssertTrue(app.descendants(matching: .any)["Chart: Tab"].appears(within: 5))
 
-        // Act: File › Import Tab…
-        app.menuBars.menuBarItems["File"].click()
+        // Act: Song › Import Tab…
+        app.menuBars.menuBarItems["Song"].click()
         app.menuBars.menuItems["Import Tab…"].click()
 
         // Assert: the chooser over the song
@@ -175,13 +175,13 @@ final class TabUITests: UITestCase {
         XCTAssertTrue(chooser.disappears(within: 5), "the chooser gone")
         XCTAssertTrue(app.descendants(matching: .any)["Chart: Tab"].exists, "the tab kept")
 
-        // Act: File › Remove Tab
-        app.menuBars.menuBarItems["File"].click()
+        // Act: Song › Remove Tab
+        app.menuBars.menuBarItems["Song"].click()
         app.menuItems["Remove Tab"].click()
 
         // Assert
         XCTAssertTrue(app.buttons["Import Tab…"].appears(within: 5))
-        app.menuBars.menuBarItems["File"].click()
+        app.menuBars.menuBarItems["Song"].click()
         XCTAssertFalse(app.menuItems["Remove Tab"].isEnabled, "nothing left to remove")
         app.typeKey(.escape, modifierFlags: [])
     }

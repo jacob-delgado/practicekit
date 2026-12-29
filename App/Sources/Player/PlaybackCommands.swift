@@ -238,12 +238,6 @@ struct PlaybackCommands: Commands {
             Button("Key Up") { playerWithoutASheet.map { $0.keyShift = $0.keyShift.raised } }
                 .keyboardShortcut(.upArrow, modifiers: .option)
                 .disabled(playerWithoutASheet.map { $0.keyShift.raised == $0.keyShift } != false)
-            Button("Tuning and Capo…") { playerWithoutASheet?.isShowingTuning = true }
-                .keyboardShortcut("t", modifiers: [.command, .option])
-                .disabled(playerWithoutASheet == nil)
-            Button("Song Tempo…") { playerWithoutASheet?.isShowingTempo = true }
-                .keyboardShortcut("b", modifiers: [.command, .option])
-                .disabled(playerWithoutASheet == nil)
             Divider()
             // The song against the guitar, from the keyboard: in a narrow
             // window the bar's volume is a button, which Space and Return

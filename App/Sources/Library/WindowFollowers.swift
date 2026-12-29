@@ -4,7 +4,7 @@ import Pipeline
 import Practice
 import SwiftUI
 
-/// Offers the person's setlists to the File menu to add to; ends a run
+/// Offers the person's setlists to the Song menu to add to; ends a run
 /// through one when the window goes anywhere but the song it is playing.
 struct FollowsSetlists: ViewModifier {
     let selection: SidebarItem?
@@ -117,7 +117,7 @@ extension NavigationSplitViewVisibility: @retroactive SidebarColumns {
 }
 
 /// Moving songs to the Trash from the window, asked as everywhere, for its
-/// sidebar and the File menu; a song going to the Trash from anywhere
+/// sidebar and the Song menu; a song going to the Trash from anywhere
 /// closes here first, so nothing of it is written after its folder has
 /// gone.
 struct FollowsRemoval: ViewModifier {

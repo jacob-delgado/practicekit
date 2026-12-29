@@ -39,7 +39,7 @@ struct SongTrash {
 }
 
 /// Moving a song to the Trash, from Settings › Library, the song's row in
-/// the sidebar or File › Move to Trash, all asking alike: what goes with
+/// the sidebar or Song › Move to Trash…, all asking alike: what goes with
 /// it, what emptying the Trash frees, and that it can be put back; and
 /// putting it back. Each is offered to Edit › Undo and Redo in the window
 /// (``TrashUndo``). Before its folder goes, every window showing the song

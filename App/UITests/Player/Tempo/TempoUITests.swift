@@ -144,9 +144,11 @@ final class TempoUITests: UITestCase {
     /// the song open, no loop set, at full speed and in its own key.
     private static let songsPlaybackItems = [
         "Record", "Set Loop Start", "Set Loop End", "Next Section", "Previous Section",
-        "Slower", "Faster", "Key Down", "Key Up", "Tuning and Capo…", "Song Tempo…",
-        "No Guitar",
+        "Slower", "Faster", "Key Down", "Key Up", "No Guitar",
     ]
+
+    /// The Song menu's items that open a sheet over the song.
+    private static let songsSheetItems = ["Song Tempo…", "Tuning and Capo…"]
 
     /// The View menu's items that show the song's lanes and panels, or
     /// zoom its waveform.
@@ -155,8 +157,8 @@ final class TempoUITests: UITestCase {
         "Zoom Out", "Whole Song",
     ]
 
-    /// Under the player's own sheet the Playback and View menus' items
-    /// for the song behind it are dimmed, as their keys don't reach it
+    /// Under the player's own sheet the Playback, View and Song menus'
+    /// items for the song behind it are dimmed, as their keys don't reach it
     /// there (`TempoUITests.testPlaybackKeysDontActOnTheSongBehindSongTempo`).
     @MainActor
     func testThePlaybackMenuDimsTheSongsItemsUnderSongTempo() throws {
@@ -168,10 +170,12 @@ final class TempoUITests: UITestCase {
         // Act: the menus with the song in front
         let withTheSong = app.enabledItems(in: "Playback", of: Self.songsPlaybackItems)
         let viewedWithTheSong = app.enabledItems(in: "View", of: Self.songsViewItems)
+        let sheetsWithTheSong = app.enabledItems(in: "Song", of: Self.songsSheetItems)
 
         // Assert: each offered
-        XCTAssertEqual(withTheSong, Self.songsPlaybackItems)
-        XCTAssertEqual(viewedWithTheSong, Self.songsViewItems)
+        XCTAssertEqual(withTheSong, Self.songsPlaybackItems, "Playback's offered")
+        XCTAssertEqual(viewedWithTheSong, Self.songsViewItems, "View's offered")
+        XCTAssertEqual(sheetsWithTheSong, Self.songsSheetItems, "Song's sheets offered")
 
         // Act: the menus with Song Tempo open over the song
         app.typeKey("b", modifierFlags: [.command, .option])
@@ -179,10 +183,12 @@ final class TempoUITests: UITestCase {
         XCTAssertTrue(sheet.appears(within: 10))
         let underTheSheet = app.enabledItems(in: "Playback", of: Self.songsPlaybackItems)
         let viewedUnderTheSheet = app.enabledItems(in: "View", of: Self.songsViewItems)
+        let sheetsUnderTheSheet = app.enabledItems(in: "Song", of: Self.songsSheetItems)
 
         // Assert: each dimmed
-        XCTAssertEqual(underTheSheet, [])
-        XCTAssertEqual(viewedUnderTheSheet, [])
+        XCTAssertEqual(underTheSheet, [], "Playback's dimmed")
+        XCTAssertEqual(viewedUnderTheSheet, [], "View's dimmed")
+        XCTAssertEqual(sheetsUnderTheSheet, [], "Song's sheets dimmed")
         sheet.buttons["Not Now"].click()
     }
 

@@ -64,7 +64,7 @@ final class PersonModels: Identifiable {
 
     /// Reads what the window shows of the person beside its screens, which
     /// read their own as they open: the songs' groups in the sidebar and
-    /// the setlists the File menu adds to.
+    /// the setlists the Song menu adds to.
     func read() {
         songStatus.refresh()
         setlists.refresh()

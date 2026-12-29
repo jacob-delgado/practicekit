@@ -297,7 +297,7 @@ of the same recording, known by its length, goes into the song's own
 folder, replacing only the tracks (and the cover, if the file has one),
 and a tempo the person confirmed stays. Every *Import Again…* opens the
 file panel saying "Choose the file “Old Demo” came from." Every row's menu offers
-*Rename…*, as *File › Rename Song…* does for the song the window shows
+*Rename…*, as *Song › Rename…* does for the song the window shows
 (the HIG asks a context menu's commands to be in the menu bar too), which
 asks for the song's title in a sheet titled "Rename
 Song", its title filled in; a title the journal couldn't save is said in
@@ -306,10 +306,10 @@ Try Again to save it once more.", with *Try Again* (Return) and
 *Cancel*; one the journal refused as invalid, which it would refuse
 again, "PracticeKit couldn't save the new title for “Old Demo”, and
 trying again won't help.", with *OK* alone. And *Move to Trash…*
-(*Moving a song to the Trash*, under Settings). With another window in
-front (Settings, the Metronome, a Review window), File keeps *Add to
-Setlist*, *Song Status* and *Rename Song…*, dimmed, so the menu keeps
-its shape; while the journal isn't open, File shows none of them. After the songs, a *Trash* section lists the songs in the
+(*Moving a song to the Trash*, under Settings). The row's menu, in
+order: *Import Again…* (only for a song that can't play) | *Add to
+Setlist* ▸ | the statuses | *Rename…*, *Move to Trash…*. After the
+songs, a *Trash* section lists the songs in the
 Trash by title alone, only while there is one, and folds, as Finder's
 sections do, kept folded or not between launches; folded, its header
 counts the songs in it, as Notes counts the notes in a folder, so a
@@ -317,6 +317,30 @@ song moved there is seen to go somewhere. *Put Back* is in each
 row's menu (*Putting a song back*, under Settings). Every
 row's help gives the song's whole name, which a narrow sidebar cuts
 short.
+
+### The Song menu
+
+What acts on the song the window shows has a menu of its own, **Song**,
+after Go and before Playback (File · Edit · View · Go · Song · Playback
+· …), as Mail's Mailbox comes before Message; SwiftUI can't put a menu
+before View, where Music has its Song menu. In its groups:
+
+1. *Rename…*, *Song Tempo…* (⌥⌘B) and *Tuning and Capo…* (⌥⌘T): the
+   recording's own facts, set once per song;
+2. *Song Status* ▸ and *Add to Setlist* ▸: where the person stands with
+   it;
+3. *Import Tab…*, *Remove Tab*, *Import Lyrics File…*, *Remove Lyrics*:
+   each file's import beside its removal;
+4. *Import Again…* (for a song that can't play) and *Move to Trash…*
+   (⌘⌫; *Put Back* for a song chosen in the Trash).
+
+"Rename…", as the menu's name says Song. Every item is always there,
+dimmed where it can't act: no song shown, the journal not open, or a
+sheet in front, so the menu keeps its shape (HIG, *The menu bar*). File
+keeps *New* ▸, *New Setlist…*, *Open Report or Reply…* (⌘O) | *Close*,
+*Close All* | *Import Songs…* (⇧⌘O), *Add Songs Again* | *Export
+Practice Mixes…* (⌘E), *Share Practice Report…*, *Send Reply…* (⌘↩) |
+*Who's Practicing* ▸.
 
 ### Navigation
 
@@ -3526,7 +3550,7 @@ suggestion the user takes is recorded.
   ("…connect it, then choose Save Artwork Again.") or unreadable just
   now (try once more); the library out of reach (connect its drive);
   the song moved to the Trash ("Put it back (in the Trash, choose
-  File › Put Back), then choose Save Artwork Again."), never its folder
+  Song › Put Back), then choose Save Artwork Again."), never its folder
   made again; the song moved out of the library or deleted, which
   turns the row into *Import Again*, to import the file as a new song;
   a full disk; or a folder that can't be written in. A file with no
@@ -3861,14 +3885,14 @@ suggestion the user takes is recorded.
   the copy; a folder chosen that can't be changed is said before any
   is copied). *Done*, or Escape, closes the end, nothing being left to
   cancel. While
-  any sheet, panel or alert shows on the window, the File menu's commands that would show
-  another (*New Setlist…*, *Import Songs…*, *Export Practice Mixes…*,
-  *Move to Trash…*, *Share Practice Report…*) are dimmed, as one asked
+  any sheet, panel or alert shows on the window, the File and Song menus' commands that
+  would show another (*New Setlist…*, *Import Songs…*, *Export Practice
+  Mixes…*, *Share Practice Report…*, *Move to Trash…*) are dimmed, as one asked
   for meanwhile kept the first from closing, and so are Session's *Edit
   Plan…*, *Choose Scale…*, *Choose Changes…* and *Choose Part…*, File ›
   *Who's Practicing*, whose switch can ask a question of its own, and
-  the Playback and File items acting on the song behind (*Add to
-  Setlist*, *Song Status*, *Rename Song…*); the questions
+  the Playback and Song items acting on the song behind (*Rename…*,
+  *Add to Setlist*, *Song Status*); the questions
   that come unasked, whether to download the instrument separator and
   about online lookups for someone chosen in another window, wait until
   their own window shows no sheet, whichever window is in front or
@@ -4622,7 +4646,7 @@ read as written.
 ### Setlists
 
 A person's ordered lists of songs (#8). *New Setlist…* names one; *Add
-Songs…*, a song's *Add to Setlist* menu or *File › Add to Setlist* (for
+Songs…*, a song's *Add to Setlist* menu or *Song › Add to Setlist* (for
 the song the window shows) fills it; songs can be dragged
 into order or moved with the context menu (and VoiceOver actions). Each
 row says, under the song's name, what the guitar needs changed from the
@@ -5081,7 +5105,7 @@ A report is one `.practicekit` file sent by AirDrop, Messages, Mail or Files.
 - **Putting a song back**: the sidebar ends with a *Trash* section while
   the Trash holds a song moved there: each row its title, with no
   button, as Mac sidebars put none in rows; *Put Back* in its menu, and
-  *File › Put Back* (⌘⌫, in place of *Move to Trash…*, as Finder's File
+  *Song › Put Back* (⌘⌫, in place of *Move to Trash…*, as Finder's File
   menu swaps them) while the row is chosen, which shows "“Harbor Road”
   Is in the Trash", "Moved to the Trash yesterday. Put it back to
   practice it again. Emptying the Trash removes it for good, with every

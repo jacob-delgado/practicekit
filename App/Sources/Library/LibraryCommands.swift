@@ -11,26 +11,16 @@ extension FocusedValues {
     @Entry var exporter: ExportModel?
     /// The window in front's Share Practice Report sheet.
     @Entry var reportSharing: ReportSharing?
-    /// The window in front's way to move a song to the Trash.
-    @Entry var songRemoval: SongRemoval?
     /// The window in front's setlists, for File › New Setlist….
     @Entry var setlists: SetlistsModel?
-    /// Where the window in front's person stands with each song, for File
-    /// › Song Status.
-    @Entry var songStatus: SongStatusModel?
-    /// The window in front's way to rename a song, for File › Rename Song….
-    @Entry var songRename: SongRename?
 }
 
 /// The library's commands in the File menu, in the HIG's order (*The
-/// menu bar*, File menu: New, Open, Close, Rename…, Move To…, Export
-/// As…): New Setlist… and Open Report or Reply… beside New; after Close,
-/// for the song the window shows, Add to Setlist, Song Status, Rename
-/// Song… and Move to Trash… (Put Back for a song chosen in the Trash),
-/// then Import Songs… and Add Songs Again; then Export Practice Mixes…,
-/// Share Practice Report…, and the review window's Send Reply…. A song
-/// row's menu has the same, and the HIG asks a context menu's commands
-/// to be in the menu bar too.
+/// menu bar*, File menu: New, Open, Close, Export As…): New Setlist…
+/// and Open Report or Reply… beside New; after Close, Import Songs… and
+/// Add Songs Again; then Export Practice Mixes…, Share Practice
+/// Report…, and the review window's Send Reply…. What acts on the song
+/// the window shows is the Song menu's (`SongCommands`).
 struct LibraryCommands: Commands {
     /// The open journal, which a reply is taken into; nil while it isn't
     /// open.
@@ -42,10 +32,7 @@ struct LibraryCommands: Commands {
     @FocusedValue(\.exporter) private var exporter
     @FocusedValue(\.library) private var library
     @FocusedValue(\.reportSharing) private var reportSharing
-    @FocusedValue(\.songRemoval) private var songRemoval
     @FocusedValue(\.setlists) private var setlists
-    @FocusedValue(\.songStatus) private var songStatus
-    @FocusedValue(\.songRename) private var songRename
     @FocusedValue(\.sendReply) private var sendReply
     @Environment(\.openWindow) private var openWindow
 
@@ -57,18 +44,10 @@ struct LibraryCommands: Commands {
     var body: some Commands {
         // A window app's File menu holds no `.saveItem` group: Close
         // stands alone, and nothing placed beside Save shows. What follows
-        // Close goes before `.importExport`, where the player's tab and
-        // lyrics go after it (`GuideCommands`), and what goes out before
-        // `.printItem`. Groups placed before and after one placement meet
-        // with no separator: the library's imports end with their own, so
-        // Import Tab… doesn't read as one of them.
+        // Close goes before `.importExport`, and what goes out before
+        // `.printItem`.
         CommandGroup(after: .newItem) { newAndOpen }
-        CommandGroup(before: .importExport) {
-            songCommands
-            Divider()
-            imports
-            Divider()
-        }
+        CommandGroup(before: .importExport) { imports }
         CommandGroup(before: .printItem) { exports }
         #if DEBUG
             CommandGroup(after: .printItem) { uiTestCommands }
@@ -103,50 +82,6 @@ struct LibraryCommands: Commands {
         // ⌘O, a Mac app's Open…: the app's only Open, Import Songs… being
         // ⇧⌘O.
         .keyboardShortcut("o", modifiers: .command)
-    }
-
-    /// The song the window shows: Add to Setlist, Song Status, Rename
-    /// Song… and Move to Trash…, or Put Back for a song chosen in the Trash.
-    @ViewBuilder private var songCommands: some View {
-        // Nothing of a journal while it isn't open; dimmed, as the items
-        // beside them are, in a window that shows no song.
-        if journal != nil {
-            AddToSetlistMenu(song: library?.selectedSong, setlists: setlists) {
-                library?.selection = .setlists
-            }
-            .disabled(windowShowsASheet)
-            statusMenu
-            // Named for what it renames, as File holds more than songs; the
-            // row's menu, on the song, says "Rename…".
-            Button("Rename Song…") {
-                SheetInFront.unlessShowing {
-                    if let song = library?.selectedSong { songRename?.asked = song }
-                }
-            }
-            .disabled(library?.selectedSong == nil || songRename == nil || windowShowsASheet)
-        }
-        // The song the window shows, or Put Back for one chosen in the
-        // Trash, as Finder's File menu swaps them; dimmed while a field
-        // types, as ⌘⌫ there deletes to the start of the line.
-        if let trashed = library?.selectedTrashed {
-            Button("Put Back") {
-                SheetInFront.unlessShowing {
-                    songRemoval?.putBack(trashed)
-                }
-            }
-            .keyboardShortcut(.delete, modifiers: .command)
-            .disabled(songRemoval == nil || TextFieldTyping.shared.isTyping || windowShowsASheet)
-        } else {
-            Button("Move to Trash…") {
-                SheetInFront.unlessShowing {
-                    if let song = library?.selectedSong { songRemoval?.ask(about: song) }
-                }
-            }
-            .keyboardShortcut(.delete, modifiers: .command)
-            .disabled(
-                library?.selectedSong == nil || songRemoval == nil
-                    || TextFieldTyping.shared.isTyping || windowShowsASheet)
-        }
     }
 
     /// File › Import Songs…, and Add Songs Again while the window's
@@ -226,27 +161,4 @@ struct LibraryCommands: Commands {
             }
         }
     #endif
-
-    /// The song the window shows: where its person stands with it, checked,
-    /// to set as its row's menu and the player do. Its items are dimmed
-    /// with no song chosen, nobody practicing, or a sheet showing, as a
-    /// change of the song behind it would be made unseen; its title stays
-    /// available, as the HIG asks of a submenu.
-    private var statusMenu: some View {
-        let song = library?.selectedSong
-        return Menu("Song Status") {
-            ForEach(SongProgress.Status.allCases, id: \.self) { status in
-                Toggle(
-                    SongStatusModel.title(status),
-                    isOn: Binding {
-                        song.flatMap { songStatus?.status(of: $0) } == status
-                    } set: { chosen in
-                        if chosen, let song, !SheetInFront.isShowingNow {
-                            songStatus?.set(status, for: song)
-                        }
-                    })
-            }
-        }
-        .disabled(song == nil || songStatus?.person == nil || windowShowsASheet)
-    }
 }

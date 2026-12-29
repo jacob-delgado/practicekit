@@ -150,11 +150,11 @@ final class LibraryWindowUITests: UITestCase {
 
     /// The File menu keeps the HIG's order (*The menu bar*, File menu),
     /// every item and every separator ("") pinned: what makes something
-    /// new, then Open, then Close; what renames or moves the song chosen;
-    /// what comes into the library, apart from what comes into the song
-    /// open; what goes out, a reply too; and who's practicing, before the
-    /// UI tests' own commands. Close below a dozen of the app's own
-    /// commands was hard to find (2026-12-14's HIG review).
+    /// new, then Open, then Close; what comes into the library; what goes
+    /// out, a reply too; and who's practicing, before the UI tests' own
+    /// commands. Close below a dozen of the app's own commands was hard to
+    /// find (2026-12-14's HIG review); what acts on the song chosen is the
+    /// Song menu's (`SongMenuUITests`).
     @MainActor
     func testTheFileMenuKeepsTheHIGsOrder() throws {
         // Arrange
@@ -166,9 +166,7 @@ final class LibraryWindowUITests: UITestCase {
         // they are pinned as found, not chosen.
         let order = [
             "New", "New Setlist…", "Open Report or Reply…", "", "", "Close", "Close All", "",
-            "Add to Setlist", "Song Status", "Rename Song…", "Move to Trash…", "",
-            "Import Songs…", "", "Import Tab…", "Import Lyrics File…", "Remove Tab",
-            "Remove Lyrics", "", "Export Practice Mixes…", "Share Practice Report…",
+            "Import Songs…", "", "Export Practice Mixes…", "Share Practice Report…",
             "Send Reply…", "", "Who's Practicing", "Review This Week's Report",
             "Review This Week's Report From a Copy", "Take In a Reply to This Week's Report",
             "Let the Practice History Update", "Pedal: Clean", "Move Song B to the Trash in Finder",
@@ -237,11 +235,11 @@ final class LibraryWindowUITests: UITestCase {
 
     /// A song renamed from its row keeps its place, its practice and its
     /// files: only its title changes, in the list and as it opens. Along
-    /// the way, the only check of File › Rename Song…, the row's Rename…
-    /// in the menu bar, as the HIG asks: it renames the song the window
+    /// the way, the only check of Song › Rename…, the row's Rename… in
+    /// the menu bar, as the HIG asks: it renames the song the window
     /// shows.
     @MainActor
-    func testASongRenamedFromItsRowOrFileIsListedByItsNewTitle() throws {
+    func testASongRenamedFromItsRowOrTheSongMenuIsListedByItsNewTitle() throws {
         // Arrange: the sheet, asking with the song's title
         let app = FixtureLibrary(songs: ["Song A", "Song B"]).launch()
         let songs = app.outlines["Songs"]
@@ -268,17 +266,17 @@ final class LibraryWindowUITests: UITestCase {
         songs.staticTexts["Harbor Road"].click()
         XCTAssertTrue(app.buttons["Play"].appears(within: 10))
 
-        // Act: File › Rename Song…, the song open
-        app.menuBars.menuBarItems["File"].click()
-        app.menuBars.menuItems["Rename Song…"].click()
-        XCTAssertTrue(
-            sheet.staticTexts["Rename Song"].appears(within: 5), "File › Rename Song… asks")
+        // Act: Song › Rename…, the song open
+        app.menuBars.menuBarItems["Song"].click()
+        app.menuBars.menuItems["Rename…"].click()
+        XCTAssertTrue(sheet.staticTexts["Rename Song"].appears(within: 5), "Song › Rename… asks")
         XCTAssertEqual(field.value as? String, "Harbor Road", "the song the window shows")
         field.click()
         field.typeKey("a", modifierFlags: .command)
         field.typeText("Night Drive\r")
 
         // Assert
-        XCTAssertTrue(songs.staticTexts["Night Drive"].appears(within: 10), "renamed from File")
+        XCTAssertTrue(
+            songs.staticTexts["Night Drive"].appears(within: 10), "renamed from the Song menu")
     }
 }
