@@ -167,6 +167,27 @@ struct MixRendererTests {
         #expect(abs(measured.value + Self.matchingGain(of: drums, in: mix) + 16) < 0.01)
     }
 
+    /// Keeping a mix's hits within 3 dB of the ceiling only stops it
+    /// being raised further: a mix under -16 LUFS whose hits stand more
+    /// than 3 dB over the ceiling already is left as loud as it was, its
+    /// hits limited, never turned down.
+    @Test func aQuietMixIsNeverTurnedDownToKeepItsHitsCrisp() throws {
+        // Arrange: drums at -20 LUFS, their hits near +4 dBTP
+        var stems = Self.stems()
+        let loud = Self.drums(hit: 3)
+        let measured = try #require(Loudness.integrated(of: loud))
+        let drums = Self.gained(loud, by: -20 - measured.value)
+        stems[.drums] = drums
+
+        // Act
+        let mix = try MixRenderer.render(
+            stems, storedGain: Decibels(0), variant: try Self.variant("drums only"),
+            tuningOffset: nil, loudness: Loudness(-16))
+
+        // Assert: as loud as it was, read off the tone before the first hit
+        #expect(abs(Self.matchingGain(of: drums, in: mix)) < 0.01)
+    }
+
     /// One moment far louder than the rest of a mix, as a rimshot, a
     /// count-in's click or a separation's artifact, doesn't hold the whole
     /// mix down: matching goes by the peaks its loud moments reach, and

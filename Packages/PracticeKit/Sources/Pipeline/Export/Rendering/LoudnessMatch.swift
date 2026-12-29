@@ -4,9 +4,10 @@ import Audio
 import Foundation
 
 /// How far matching a mix's loudness raises or lowers it: to the
-/// loudness asked for, unless that would push its peaks more than
+/// loudness asked for, unless raising it would push its peaks more than
 /// ``deepestCut`` past the ceiling it is limited to; then only that far,
-/// and the mix is left a little quieter. A dynamic mix, as drums only
+/// never below where it was, and the mix is left quieter. A mix lowered
+/// to the loudness is lowered in full. A dynamic mix, as drums only
 /// from a lightly compressed record, keeps the snap of its hits, where
 /// the limiter would otherwise take as much off each as it stands over
 /// the ceiling, and still leave the mix short of the loudness. Its peaks
@@ -32,8 +33,8 @@ enum LoudnessMatch {
         of mix: AudioSamples, measured: Loudness, to target: Loudness, ceiling: TruePeak
     ) -> Double {
         var change = target.value - measured.value
-        if let peak = loudMomentsPeak(of: mix) {
-            change = min(change, ceiling.value + deepestCut.value - peak.value)
+        if change > 0, let peak = loudMomentsPeak(of: mix) {
+            change = min(change, max(0, ceiling.value + deepestCut.value - peak.value))
         }
         return min(max(change, range.lowerBound), range.upperBound)
     }
