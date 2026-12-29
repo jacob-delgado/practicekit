@@ -2,10 +2,12 @@
     import AppKit
     import Audio
     import AudioEngine
+    import ImageIO
     import Journal
     import Library
     import PracticeVocabulary
     import Theory
+    import UniformTypeIdentifiers
     import Foundation
 
     /// A synthesized song library for UI tests, built by the app itself.
@@ -547,6 +549,52 @@
         private static func writeTrack(_ audio: AudioSamples, to file: URL) throws {
             try AudioFile.write(audio, to: file, as: .flac)
             try StemFiles.tag(file, storedAt: Decibels(0))
+        }
+    }
+
+    extension UITestLibrary {
+        /// A picture, an orange square, as Choose Artwork…'s panel would
+        /// give one: written in a hidden folder of the test's library,
+        /// which lists no songs from it.
+        static func writeArtworkPicture() throws -> URL {
+            let file = try chosenFolder().appending(path: "Poster.png")
+            let side = 64
+            guard
+                let context = CGContext(
+                    data: nil, width: side, height: side, bitsPerComponent: 8, bytesPerRow: 0,
+                    space: CGColorSpaceCreateDeviceRGB(),
+                    bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)
+            else { throw CocoaError(.fileWriteUnknown) }
+            context.setFillColor(red: 1, green: 0.5, blue: 0, alpha: 1)
+            context.fill(CGRect(x: 0, y: 0, width: side, height: side))
+            guard let image = context.makeImage(),
+                let destination = CGImageDestinationCreateWithURL(
+                    file as CFURL, UTType.png.identifier as CFString, 1, nil)
+            else { throw CocoaError(.fileWriteUnknown) }
+            CGImageDestinationAddImage(destination, image, nil)
+            guard CGImageDestinationFinalize(destination) else {
+                throw CocoaError(.fileWriteUnknown)
+            }
+            return file
+        }
+
+        /// A second of a tone as a song file without artwork, "No
+        /// Artwork.flac", beside ``writeArtworkPicture()``'s.
+        static func writeSongFileWithoutArtwork() throws -> URL {
+            let file = try chosenFolder().appending(path: "No Artwork.flac")
+            let tone = (0..<44_100).map { Float(0.2 * sin(2 * .pi * 220 * Double($0) / 44_100)) }
+            try AudioFile.write(
+                AudioSamples(channels: [tone, tone], sampleRate: 44_100), to: file, as: .flac)
+            return file
+        }
+
+        /// The hidden folder of the test's library the files chosen in
+        /// its stead are written in.
+        private static func chosenFolder() throws -> URL {
+            guard let folder else { throw CocoaError(.fileNoSuchFile) }
+            let chosen = folder.appending(path: ".Chosen", directoryHint: .isDirectory)
+            try FileManager.default.createDirectory(at: chosen, withIntermediateDirectories: true)
+            return chosen
         }
     }
 

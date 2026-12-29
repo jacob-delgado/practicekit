@@ -28,6 +28,7 @@ struct MainWindow: View {
     /// The song opened from Play to play along with, guitar part off.
     @State private var removal: SongRemoval
     @State private var rename: SongRename
+    @State private var artwork: SongArtwork
     private let tempoCorrector: TempoCorrector
     @State private var columns = NavigationSplitViewVisibility.all
     /// Whether the window shows a sheet, for the questions it asks with
@@ -76,6 +77,8 @@ struct MainWindow: View {
         preferences = opened.preferences
         takeRows = opened.takeRows
         _rename = State(initialValue: SongRename(journal: opened.journal))
+        _artwork = State(
+            initialValue: SongArtwork(library: library.location) { library.selection = .song($0) })
         tempoCorrector = opened.tempoCorrector
         people = opened.people
         practiceHistory = opened.practiceHistory
@@ -265,6 +268,7 @@ struct MainWindow: View {
             }
             .modifier(FollowsRemoval(library: library, removal: removal))
             .modifier(AsksForSongTitle(rename: rename))
+            .modifier(ChoosesArtwork(artwork: artwork, songs: library.songs))
             .modifier(TakesDroppedSongs(queue: queue, problems: problems))
             .modifier(ChoosesSongFiles(imports: imports, queue: queue))
             .modifier(AsksToDownload(imports: imports, sheet: sheetInWindow))
@@ -359,7 +363,8 @@ extension MainWindow {
     }
 
     /// A song row's menu: import it again if it can't play, add it to a
-    /// setlist, set how it's going, rename it, or move it to the Trash.
+    /// setlist, set how it's going, rename it or choose its artwork, or
+    /// move it to the Trash.
     @ViewBuilder
     private func songMenu(_ song: Song) -> some View {
         if !song.isPlayable {
@@ -381,6 +386,8 @@ extension MainWindow {
         }
         Divider()
         Button("Rename…") { rename.asked = song }
+        Button("Choose Artwork…") { artwork.asked = song }
+        Divider()
         Button("Move to Trash…") { removal.ask(about: song) }
     }
 

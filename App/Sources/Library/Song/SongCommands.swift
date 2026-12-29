@@ -11,13 +11,16 @@ extension FocusedValues {
     @Entry var songStatus: SongStatusModel?
     /// The window in front's way to rename a song, for Song › Rename….
     @Entry var songRename: SongRename?
+    /// The window in front's way to choose a song's artwork, for Song ›
+    /// Choose Artwork….
+    @Entry var songArtwork: SongArtwork?
 }
 
 /// The Song menu: what acts on the song the window shows, after Go and
 /// before Playback, as Mail's Mailbox comes before Message (HIG, *The
 /// menu bar*: an app's own menus between View and Window). Its groups:
-/// the recording's own facts, set once per song (Rename…, Song Tempo…
-/// and Tuning and Capo…); where the person stands
+/// the recording's own facts, set once per song (Rename…, Choose
+/// Artwork…, Song Tempo… and Tuning and Capo…); where the person stands
 /// with it (Song Status, Add to Setlist); its tab's and lyrics' files,
 /// each import beside its removal; then the file it came from and the
 /// Trash. A song row's menu has the same, as the HIG asks a context
@@ -32,6 +35,7 @@ struct SongCommands: Commands {
     let journal: OpenJournal?
     @FocusedValue(\.library) private var library
     @FocusedValue(\.songRename) private var songRename
+    @FocusedValue(\.songArtwork) private var songArtwork
     @FocusedValue(\.songStatus) private var songStatus
     @FocusedValue(\.setlists) private var setlists
     @FocusedValue(\.songRemoval) private var songRemoval
@@ -76,8 +80,8 @@ struct SongCommands: Commands {
         }
     }
 
-    /// Rename…, Song Tempo… and Tuning and Capo…: the recording's own
-    /// facts, set once per song.
+    /// Rename…, Choose Artwork…, Song Tempo… and Tuning and Capo…: the
+    /// recording's own facts, set once per song.
     @ViewBuilder private var facts: some View {
         Button("Rename…") {
             SheetInFront.unlessShowing {
@@ -85,6 +89,12 @@ struct SongCommands: Commands {
             }
         }
         .disabled(song == nil || songRename == nil)
+        Button("Choose Artwork…") {
+            SheetInFront.unlessShowing {
+                if let song { songArtwork?.asked = song }
+            }
+        }
+        .disabled(song == nil || songArtwork == nil)
         Button("Song Tempo…") { playerWithoutASheet?.isShowingTempo = true }
             .keyboardShortcut("b", modifiers: [.command, .option])
             .disabled(playerWithoutASheet == nil)
