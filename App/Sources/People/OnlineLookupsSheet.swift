@@ -51,6 +51,7 @@ struct OnlineLookupsSection: View {
             } header: {
                 // Named when there is someone else, whose choice this isn't.
                 Text(people.whoseSettings.map { "Online, for \($0)" } ?? "Online")
+                    .accessibilityAddTraits(.isHeader)
             } footer: {
                 Text("No name or account is sent, only the song's details.")
                     .foregroundStyle(.primary)

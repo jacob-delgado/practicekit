@@ -37,6 +37,7 @@ struct AdvancedSettingsView: View {
             } header: {
                 // Named when there is someone else, whose pitch this isn't.
                 Text(people.whoseSettings.map { "Pitch of A, for \($0)" } ?? "Pitch of A")
+                    .accessibilityAddTraits(.isHeader)
             } footer: {
                 EveryoneHasTheirOwnSettings(people: people)
             }

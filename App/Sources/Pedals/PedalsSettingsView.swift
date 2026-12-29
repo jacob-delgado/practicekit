@@ -60,7 +60,9 @@ struct PedalAssignments: View {
             // Named when there is someone else, whose pedals these aren't.
             Text(
                 people?.whoseSettings.map { "What each pedal does, for \($0)" }
-                    ?? "What each pedal does")
+                    ?? "What each pedal does"
+            )
+            .accessibilityAddTraits(.isHeader)
         }
         Section("MIDI devices") {
             if model.devices.isEmpty {

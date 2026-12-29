@@ -108,7 +108,7 @@ struct GeneralSettingsView: View {
                 // Named when there is someone else, whose settings these
                 // aren't.
                 if let whose = people.whoseSettings {
-                    Text("For \(whose)")
+                    Text("For \(whose)").accessibilityAddTraits(.isHeader)
                 }
             } footer: {
                 // Said once for this section and Online's, both theirs.
@@ -123,7 +123,7 @@ struct GeneralSettingsView: View {
                         .accessibilityLabel("Check for updates automatically")
                 } header: {
                     if people.whoseSettings != nil {
-                        Text("Updates, for everyone on this Mac")
+                        Text("Updates, for everyone on this Mac").accessibilityAddTraits(.isHeader)
                     }
                 }
             }
