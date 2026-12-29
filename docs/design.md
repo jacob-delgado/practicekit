@@ -3646,9 +3646,9 @@ suggestion the user takes is recorded.
   the same audio whichever format was chosen. Matching −16 LUFS never
   pushes a mix's loud moments more than 3 dB past the ceiling: a mix
   whose peaks stand far over its loudness, as drums only from a lightly
-  compressed record, is raised, or lowered, only so far, but never
-  turned down for it from under −16 LUFS, and is left quieter, and the
-  limiter takes at most 3 dB off its hits, as a mastering engineer's
+  compressed record, is raised, or lowered, only so far, and is left
+  quieter, at one loudness wherever it starts, from under −16 LUFS as
+  from over it, and the limiter takes at most 3 dB off its hits, as a mastering engineer's
   does on a drum bus, so they keep their snap; only its loudest
   moments, set aside below, lose more. Measured on synthesized drums
   whose loud moments stand 20–24 dB over their loudness, the mix lands
