@@ -37,6 +37,48 @@ struct SongTagsTests {
         #expect(tags == SongTags())
     }
 
+    @Test func aFilesArtworkIsReadAlone() async throws {
+        // Arrange
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let file = try await workspace.writeTaggedSong(
+            named: "Track 01.m4a", title: "Morning Tone", artist: "The Sines", artwork: Self.artwork
+        )
+
+        // Act
+        let artwork = try await SongTags.artwork(of: file)
+
+        // Assert
+        #expect(artwork == Self.artwork)
+    }
+
+    /// A file read whole that has no picture has none: not an error.
+    @Test func aFileReadWithoutArtworkHasNone() async throws {
+        // Arrange
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let file = try workspace.writeSong(named: "Song.wav")
+
+        // Act
+        let artwork = try await SongTags.artwork(of: file)
+
+        // Assert
+        #expect(artwork == nil)
+    }
+
+    /// A file that can't be read throws, never said to have no artwork:
+    /// a read that fails now may not fail next time.
+    @Test func aFileThatCantBeReadThrowsForItsArtwork() async throws {
+        // Arrange
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let file = workspace.url.appending(path: "Song.m4a")
+        try Data(repeating: 0x42, count: 4_096).write(to: file)
+
+        // Act & Assert
+        await #expect(throws: (any Error).self) { try await SongTags.artwork(of: file) }
+    }
+
     @Test func importingKeepsTheSongsArtworkAndTags() async throws {
         // Arrange
         let workspace = try Workspace()

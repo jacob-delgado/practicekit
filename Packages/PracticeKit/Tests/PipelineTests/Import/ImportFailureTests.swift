@@ -230,6 +230,11 @@ struct ImportFailureTests {
                 + "that was disconnected, connect it, then choose Save Artwork Again."
         ),
         (
+            .unreadable,
+            "Its artwork still wasn't saved. This file couldn't be read just now. Choose Save "
+                + "Artwork Again to try once more."
+        ),
+        (
             .noArtwork,
             "Its artwork still wasn't saved. This file has no artwork PracticeKit can read now, "
                 + "so there's none to save."
