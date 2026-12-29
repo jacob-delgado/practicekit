@@ -6,7 +6,9 @@ import SwiftUI
 extension PlayerModel {
     /// Says in an alert that the take recorded along with the song `name`
     /// couldn't be saved, for `error`, its screen gone: with what to do,
-    /// and a button that does the first of it, when there is one.
+    /// and a button that does the first of it, when there is one, the
+    /// default before OK, as the HIG keeps OK for an alert that only
+    /// informs.
     static func sayTakeNotSaved(_ error: any Error, recordedWith name: String) {
         guard !(error is TakeGoneWithItsSong) else {
             sayTakeGoneWithItsSong(recordedWith: name)
@@ -16,9 +18,11 @@ extension PlayerModel {
         let alert = NSAlert()
         alert.messageText = takeNotSavedTitle
         alert.informativeText = takeNotSaved(failure, recordedWith: name)
+        let action = takeNotSavedAction(failure)
+        if let action { alert.addButton(withTitle: action) }
         alert.addButton(withTitle: "OK")
-        if let action = takeNotSavedAction(failure) { alert.addButton(withTitle: action) }
-        guard alert.runModal() == .alertSecondButtonReturn else { return }
+        let answer = alert.runModal()
+        guard action != nil, answer == .alertFirstButtonReturn else { return }
         if let folder = failure.folderToShow {
             NSWorkspace.shared.activateFileViewerSelecting([folder])
         } else {
@@ -56,9 +60,9 @@ extension PlayerModel {
             + failure.whatToDo(song: name, then: "record another take")
     }
 
-    /// The button after OK that does the first of what to do: Show in
-    /// Finder for a folder that can't be changed, or one that frees
-    /// space on a full drive; none for anything else.
+    /// The button before OK, the default, that does the first of what to
+    /// do: Show in Finder for a folder that can't be changed, or one that
+    /// frees space on a full drive; none for anything else.
     static func takeNotSavedAction(_ failure: LibraryProblems.TakeFolderFailure) -> String? {
         if failure.folderToShow != nil { return "Show in Finder" }
         return failure.spaceToFree.map { FreeUpSpaceButton.title($0) }
@@ -80,7 +84,7 @@ extension PlayerModel {
         AlertWords(
             title: PlayerModel.takeNotSavedTitle,
             message: PlayerModel.takeNotSaved(failure, recordedWith: "Harbor Road"),
-            buttons: ["OK"] + [PlayerModel.takeNotSavedAction(failure)].compactMap(\.self))
+            buttons: [PlayerModel.takeNotSavedAction(failure)].compactMap(\.self) + ["OK"])
     }
 
     #Preview("A take not saved, its folder locked") {
