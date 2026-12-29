@@ -164,6 +164,10 @@ final class LearnUITests: UITestCase {
         XCTAssertTrue(
             app.staticTexts["Your songs that use A minor’s notes"].appears(within: 5),
             "the song listed under its key")
+        XCTAssertTrue(
+            app.staticTexts[
+                "Over any of these, your minor pentatonic box 1 fits at fret 5: A minor pentatonic."
+            ].exists, "the box that fits over the key's songs")
         app.links["Song Long (A minor)"].click()
         XCTAssertTrue(app.links["Learn This Key"].appears(within: 30))
     }
