@@ -68,10 +68,14 @@
                 == "muted-chords-on-the-neck"
         }
 
-        /// Whether the tuner hears the A string in tune, where it hears it
-        /// 8 cents sharp unless asked.
-        static var tunerHearsInTune: Bool {
-            ProcessInfo.processInfo.environment["PRACTICEKIT_UI_TEST_TUNER"] == "in-tune"
+        /// What the tuner hears: the A string 8 cents sharp unless asked,
+        /// in tune, or nothing, as from a guitar in another input.
+        static var tunerHears: SynthesizedInput.Signal {
+            switch ProcessInfo.processInfo.environment["PRACTICEKIT_UI_TEST_TUNER"] {
+            case "in-tune": .aString(cents: 0)
+            case "nothing": .silence
+            default: .aString(cents: 8)
+            }
         }
 
         /// Whether the tuner's input hears its own reference, though
