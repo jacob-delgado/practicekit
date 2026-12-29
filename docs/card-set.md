@@ -203,7 +203,7 @@ run the tests with `PRACTICEKIT_WRITE_CARD_SET=1`.
 | Which notes are in the B♭m chord? | B♭ D♭ F (root, ♭3rd, 5th) |
 | Which notes are in the Fm chord? | F A♭ C (root, ♭3rd, 5th) |
 
-## Notes in seventh chords (12)
+## Notes in 7 chords (E7, A7…) (12)
 
 | Prompt | Answer |
 | --- | --- |
