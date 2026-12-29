@@ -49,22 +49,7 @@ final class WhoseSettingsUITests: UITestCase {
     @MainActor
     func testAPedalSetUpForSomeoneElseSaysSoOnce() throws {
         // Arrange: Ana's Page Down is their next step, then Sam chosen
-        let app = FixtureLibrary(songs: ["Song A"], people: ["Sam", "Ana"]).launch()
-        let menu = personMenu(in: app)
-        waitUntil(menu, reads: "Who's practicing: Ana")
-        app.outlines["Songs"].staticTexts["Play"].click()
-        XCTAssertTrue(app.buttons["Pedals…"].appears(within: 5))
-        app.buttons["Pedals…"].click()
-        let assign = app.sheets.buttons["Assign a pedal to Next step"]
-        XCTAssertTrue(assign.appears(within: 5))
-        assign.click()
-        XCTAssertTrue(app.sheets.staticTexts["Press the pedal…"].appears(within: 5))
-        app.typeKey(.pageDown, modifierFlags: [])
-        XCTAssertTrue(app.sheets.staticTexts["Page Down"].appears(within: 5), "Ana's pedal")
-        app.sheets.buttons["Done"].click()
-        menu.click()
-        app.popovers.buttons["Sam"].click()
-        waitUntil(menu, reads: "Who's practicing: Sam")
+        let app = pageDownSetUpForAnaThenSamChosen()
         let note =
             "Page Down is a pedal set up for Ana, not for Sam. Choose what it does for Sam in "
             + "Settings › Pedals."
@@ -81,6 +66,28 @@ final class WhoseSettingsUITests: UITestCase {
 
         // Assert: still said once, the notice no longer for being said twice
         XCTAssertTrue(said.stays(for: 2), "said once")
+    }
+
+    /// The note of whose pedal a press was is for the person practicing:
+    /// choosing someone else takes it back.
+    @MainActor
+    func testChoosingSomeoneElseTakesBackWhosePedalItWas() throws {
+        // Arrange: Sam presses Ana's Page Down
+        let app = pageDownSetUpForAnaThenSamChosen()
+        let note = app.staticTexts.matching(
+            NSPredicate(
+                format: "label BEGINSWITH %@ OR value BEGINSWITH %@", "Page Down is",
+                "Page Down is")
+        ).element(boundBy: 0)
+        app.typeKey(.pageDown, modifierFlags: [])
+        XCTAssertTrue(note.appears(within: 5), "said for Sam")
+
+        // Act
+        personMenu(in: app).click()
+        app.popovers.buttons["Ana"].click()
+
+        // Assert
+        XCTAssertTrue(note.disappears(within: 5), "taken back for Ana")
     }
 
     /// The Tuner window says whose guitar input and pitch of A it tunes
@@ -110,6 +117,29 @@ final class WhoseSettingsUITests: UITestCase {
         XCTAssertTrue(
             Self.text("Using Sam's guitar input and pitch of A.", in: tuner).appears(within: 10),
             "Sam's")
+    }
+
+    /// The app with Ana's Page Down set up as their next step on Play's
+    /// Pedals…, then Sam chosen, for whom it does nothing.
+    @MainActor
+    private func pageDownSetUpForAnaThenSamChosen() -> XCUIApplication {
+        let app = FixtureLibrary(songs: ["Song A"], people: ["Sam", "Ana"]).launch()
+        let menu = personMenu(in: app)
+        waitUntil(menu, reads: "Who's practicing: Ana")
+        app.outlines["Songs"].staticTexts["Play"].click()
+        XCTAssertTrue(app.buttons["Pedals…"].appears(within: 5))
+        app.buttons["Pedals…"].click()
+        let assign = app.sheets.buttons["Assign a pedal to Next step"]
+        XCTAssertTrue(assign.appears(within: 5))
+        assign.click()
+        XCTAssertTrue(app.sheets.staticTexts["Press the pedal…"].appears(within: 5))
+        app.typeKey(.pageDown, modifierFlags: [])
+        XCTAssertTrue(app.sheets.staticTexts["Page Down"].appears(within: 5), "Ana's pedal")
+        app.sheets.buttons["Done"].click()
+        menu.click()
+        app.popovers.buttons["Sam"].click()
+        waitUntil(menu, reads: "Who's practicing: Sam")
+        return app
     }
 
     /// The text `words` in `element`, read as its label or, as macOS 27.0

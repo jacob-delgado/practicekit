@@ -165,17 +165,17 @@ final class PedalsModel {
     /// Says, once for the person practicing, that a press which does
     /// nothing for them is a pedal `owners` set up, and where to choose
     /// what it does for them: a pedal someone else set up is otherwise
-    /// silent. Nothing for a press no one set up.
+    /// silent. Nothing for a press no one set up. The note is theirs, so
+    /// choosing someone else takes it back.
     private func sayWhosePedal(_ owners: [String], is pedal: String) {
         guard !owners.isEmpty, !hasSaidWhosePedalItIs,
             case .practicing(let person, _, let problems) = binding
         else { return }
         hasSaidWhosePedalItIs = true
         let name = person.name
-        problems.tell(
+        problems.owned(by: LibraryProblems.Owner(person)).tell(
             "\(pedal) set up for \(owners.formatted(.list(type: .and))), not for \(name). "
-                + "Choose what it does for \(name) in Settings › Pedals.",
-            showing: [])
+                + "Choose what it does for \(name) in Settings › Pedals.")
     }
 
     private func finishLearning() {
