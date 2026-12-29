@@ -36,7 +36,8 @@ struct MixerInspector: View {
                         stem: stem,
                         settings: Binding(
                             get: { model.mixerStrips[stem] },
-                            set: { model.changeStrip(stem, to: $0) }))
+                            set: { model.changeStrip(stem, to: $0) }),
+                        model: model)
                 } header: {
                     Text(stem.displayName)
                 } footer: {
@@ -117,6 +118,7 @@ struct MixerInspector: View {
 private struct StemStrip: View {
     let stem: Stem
     @Binding var settings: StemSettings
+    let model: PlayerModel
 
     private var name: String { stem.displayName }
 
@@ -131,26 +133,95 @@ private struct StemStrip: View {
             Text(level).monospacedDigit().frame(minWidth: 34, alignment: .trailing)
                 .accessibilityHidden(true)
         }
-        Toggle("Mute", isOn: $settings.isMuted)
-            .accessibilityLabel("Mute \(name)")
+        // Each holds only its own value, so a fader dragged beside them,
+        // which changes the strip many times a second, leaves them alone:
+        // bound to the whole strip, each was updated at every step, and
+        // the speaker's segmented control laid the form out again.
+        MuteSwitch(stem: stem, isOn: settings.isMuted, model: model).equatable()
+        SoloSwitch(stem: stem, isOn: settings.isSoloed, model: model).equatable()
+        SpeakerPicker(stem: stem, placement: settings.placement, model: model).equatable()
+    }
+
+    private var level: String {
+        settings.volume == 0 ? "Off" : "\(Int((settings.volume * 100).rounded()))%"
+    }
+}
+
+/// A strip's Mute. Holds only its value, its stem and the model, and
+/// makes its binding as it is drawn: a binding held would differ at
+/// every step of a fader's drag.
+private struct MuteSwitch: View, Equatable {
+    let stem: Stem
+    let isOn: Bool
+    let model: PlayerModel
+
+    var body: some View {
+        Toggle("Mute", isOn: model.stripBinding(stem, \.isMuted, showing: isOn))
+            .accessibilityLabel("Mute \(stem.displayName)")
             .help("Silences \(stem.holds)")
+    }
+
+    nonisolated static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.stem == rhs.stem && lhs.isOn == rhs.isOn && lhs.model === rhs.model
+    }
+}
+
+/// A strip's Solo, held apart as Mute is.
+private struct SoloSwitch: View, Equatable {
+    let stem: Stem
+    let isOn: Bool
+    let model: PlayerModel
+
+    var body: some View {
         // "Solo" can read as a guitar solo; the help and VoiceOver say
         // what it does, and that two parts set to Solo both play.
-        Toggle("Solo", isOn: $settings.isSoloed)
-            .accessibilityLabel("Solo \(name)")
+        Toggle("Solo", isOn: model.stripBinding(stem, \.isSoloed, showing: isOn))
+            .accessibilityLabel("Solo \(stem.displayName)")
             .accessibilityHint("Plays only this part.")
-            .help("Hear only \(name), and any other part set to Solo")
-        Picker("Speaker", selection: $settings.placement) {
+            .help("Hear only \(stem.displayName), and any other part set to Solo")
+    }
+
+    nonisolated static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.stem == rhs.stem && lhs.isOn == rhs.isOn && lhs.model === rhs.model
+    }
+}
+
+/// A strip's speaker, held apart as Mute is: updating its segmented
+/// control lays the whole form out again.
+private struct SpeakerPicker: View, Equatable {
+    let stem: Stem
+    let placement: Placement
+    let model: PlayerModel
+
+    var body: some View {
+        Picker("Speaker", selection: model.stripBinding(stem, \.placement, showing: placement)) {
             Text("Left").tag(Placement.left)
             Text("Center").tag(Placement.center)
             Text("Right").tag(Placement.right)
         }
         .pickerStyle(.segmented)
-        .accessibilityLabel("\(name) speaker")
+        .accessibilityLabel("\(stem.displayName) speaker")
     }
 
-    private var level: String {
-        settings.volume == 0 ? "Off" : "\(Int((settings.volume * 100).rounded()))%"
+    nonisolated static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.stem == rhs.stem && lhs.placement == rhs.placement && lhs.model === rhs.model
+    }
+}
+
+extension PlayerModel {
+    /// A binding to one control of `stem`'s strip that shows `shown`, the
+    /// value its view holds, and changes only that control, keeping the
+    /// rest of the strip as it is now.
+    fileprivate func stripBinding<Value>(
+        _ stem: Stem, _ control: WritableKeyPath<StemSettings, Value>, showing shown: Value
+    ) -> Binding<Value> {
+        Binding(
+            get: { shown },
+            set: { value in
+                var strip = self.mixerStrips[stem]
+                strip[keyPath: control] = value
+                self.changeStrip(stem, to: strip)
+            })
     }
 }
 
