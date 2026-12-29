@@ -218,7 +218,7 @@ struct ModePanelTests {
             "F♯",
             [
                 "B Lydian", "F♯ Ionian", "C♯ Mixolydian", "G♯ Dorian", "D♯ Aeolian",
-                "A♯ Phrygian", "F Locrian",
+                "A♯ Phrygian", "E♯ Locrian",
             ]
         ),
         (
@@ -230,7 +230,7 @@ struct ModePanelTests {
         ),
     ])
     func aFamilyIsSpelledAsItsKeyIs(key: String, names: [String]) throws {
-        // Arrange: F♯ major's Locrian is F, as E♯ minor would need F𝄪
+        // Arrange: F♯ major's Locrian is E♯ Locrian, spelled as the key is
         let parent = try #require(Key(named: key))
 
         // Act

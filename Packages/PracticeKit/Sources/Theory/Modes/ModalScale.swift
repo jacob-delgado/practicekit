@@ -210,7 +210,10 @@ public struct ModalScale: Hashable, Sendable {
 
     /// The notes that make it a mode, as the fretboard's key names its
     /// diamonds: "F (♭7): the note that turns G major into G Mixolydian".
-    /// Nil for major and minor themselves.
+    /// Where its major or minor would need a double sharp or flat, the
+    /// notes are set against it by their step alone: "F♯ (♭2) and B (♭5):
+    /// the notes that make E♯ Locrian, each a half step under minor’s". Nil
+    /// for major and minor themselves.
     public var whatMakesIt: String? {
         let changes = changes
         guard !changes.isEmpty else { return nil }
@@ -218,6 +221,12 @@ public struct ModalScale: Hashable, Sendable {
         // locale's list format: the app is in English.
         let notes = changes.map(Self.saidWithItsFret).joined(separator: " and ")
         let plain = mode.yardstick.plainName ?? mode.yardstick.name
+        if yardstickNeedsADouble {
+            let these = changes.count == 1 ? "the note that makes" : "the notes that make"
+            let step = "\(changes.count == 1 ? "" : "each ")a half step"
+            let side = raises.first == true ? "above" : "under"
+            return "\(notes): \(these) \(name), \(step) \(side) \(plain)’s"
+        }
         let these = changes.count == 1 ? "the note that turns" : "the notes that turn"
         return "\(notes): \(these) \(self.notes[0]) \(plain) into \(name)"
     }
@@ -227,6 +236,19 @@ public struct ModalScale: Hashable, Sendable {
     private static func saidWithItsFret(_ change: Change) -> String {
         let played = Spelling.playedAs(change.note).map { ", played as \($0)" } ?? ""
         return "\(change.note) (\(change.said)\(played))"
+    }
+
+    /// Whether each change raises a note of major or minor, in the order
+    /// ``changes`` lists them; else it lowers one.
+    var raises: [Bool] {
+        zip(mode.intervals, mode.yardstick.intervals).filter { $0 != $1 }.map { $0 > $1 }
+    }
+
+    /// Whether its major or minor, spelled from home as it writes home,
+    /// needs a double sharp or flat: E♯ minor's F𝄪 beside E♯ Locrian.
+    var yardstickNeedsADouble: Bool {
+        ModalScale(home: home, mode: mode.yardstick, writtenAs: notes[0]).notes.contains(
+            where: Spelling.isDouble)
     }
 
     /// The step from the next brighter mode on this home, as any mode is

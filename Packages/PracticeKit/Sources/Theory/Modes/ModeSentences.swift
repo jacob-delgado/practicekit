@@ -1,33 +1,65 @@
 extension ModeGuide {
     /// How the mode turns major or minor on its home into its parent key's
     /// notes: "G Mixolydian is G major with F♯ lowered to F: the notes of C
-    /// major, with G as home." None for major and minor themselves.
+    /// major, with G as home." Where that major or minor, spelled from
+    /// the mode's home, would need a double sharp or flat, the parent comes
+    /// first and each change is said by its degree and the mode's own note,
+    /// as nobody writes E♯ minor's F𝄪: "E♯ Locrian is F♯ major’s notes with
+    /// E♯ (played as F) as home: minor with its 2nd and 5th lowered, to F♯
+    /// (♭2) and B (♭5)." None for major and minor themselves.
     public static func bridge(of scale: ModalScale) -> String? {
-        let mode = scale.mode
-        guard !mode.isYardstick else { return nil }
-        let raises = zip(mode.intervals, mode.yardstick.intervals).filter { $0 != $1 }.map {
-            $0 > $1
+        guard !scale.mode.isYardstick else { return nil }
+        let home = Spelling.played(scale.notes[0])
+        if scale.yardstickNeedsADouble {
+            let changes = scale.changes
+            let degrees = changes.map { String(ordinal(of: $0)) }.joined(separator: " and ")
+            let notes = changes.map(Self.noteAndDegree).joined(separator: " and ")
+            let quality = scale.mode.isMajor ? "major" : "minor"
+            let moved = scale.raises.first == true ? "raised" : "lowered"
+            return
+                "\(scale.name) is \(scale.parent.name)’s notes with \(home) as home: \(quality) with its \(degrees) \(moved), to \(notes)."
         }
-        let moves = zip(scale.changes, raises).map { change, raised in
+        let moves = zip(scale.changes, scale.raises).map { change, raised in
             "\(Spelling.played(change.instead)) \(raised ? "raised" : "lowered") to \(Spelling.played(change.note))"
         }
         return
-            "\(scale.name) is \(yardstick(of: scale)) with \(moves.joined(separator: " and ")): the notes of \(scale.parent.name), with \(Spelling.played(scale.notes[0])) as home."
+            "\(scale.name) is \(yardstick(of: scale)) with \(moves.joined(separator: " and ")): the notes of \(scale.parent.name), with \(home) as home."
     }
 
     /// The mode in one line, as a chooser lists it under its name: "G major
     /// with F, not F♯." Major and minor are the everyday bright and dark
-    /// scales.
+    /// scales. Where that major or minor would need a double sharp or flat,
+    /// each change is said by its degree: "Minor with a flat 2nd, F♯, and a
+    /// flat 5th, B."
     public static func brief(of scale: ModalScale) -> String {
         switch scale.mode {
         case .ionian: return "The everyday bright scale."
         case .aeolian: return "The everyday dark scale."
-        default:
+        case .lydian, .mixolydian, .dorian, .phrygian, .locrian:
+            if scale.yardstickNeedsADouble {
+                let changes = scale.changes.map {
+                    "a \(ModalScale.Change.words(for: $0.degree)), \(Spelling.played($0.note))"
+                }
+                let quality = scale.mode.isMajor ? "Major" : "Minor"
+                return "\(quality) with \(changes.joined(separator: ", and "))."
+            }
             let changes = scale.changes.map {
                 "\(Spelling.played($0.note)), not \(Spelling.played($0.instead))"
             }
             return "\(yardstick(of: scale)) with \(changes.joined(separator: " and "))."
         }
+    }
+
+    /// The degree's number as an ordinal: "2nd" for "♭2", "6th" for "♮6".
+    static func ordinal(of change: ModalScale.Change) -> Substring {
+        ModalScale.Change.words(for: change.degree).split(separator: " ").last ?? ""
+    }
+
+    /// "F♯ (♭2)", or "B♭" alone for Dorian's ♮6, whose sign beside a flat
+    /// note would read as a contradiction.
+    static func noteAndDegree(_ change: ModalScale.Change) -> String {
+        let note = Spelling.played(change.note)
+        return change.said == change.degree ? "\(note) (\(change.degree))" : note
     }
 
     /// The mode's major or minor, spelled as the mode spells home: "D♯
@@ -247,15 +279,13 @@ extension Key {
     /// major, F Lydian, C Ionian, G Mixolydian, D Dorian, A Aeolian, E
     /// Phrygian and B Locrian, which run clockwise round the circle. Each
     /// is spelled as the key is, so G♭ major's are C♭ Lydian to F Locrian
-    /// and F♯ major's B Lydian to A♯ Phrygian, but never with a double
-    /// sharp or flat said of it: F♯ major's Locrian is F Locrian.
+    /// and F♯ major's B Lydian to E♯ Locrian.
     public var modes: [ModalScale] { Mode.allCases.map(mode) }
 
     /// The key's mode `mode`, on its degree of the key and spelled as the
-    /// key is: G major's Ionian is G Ionian, its Lydian C Lydian. Where its
-    /// major or minor, spelled from that home, would need a double sharp or
-    /// flat, it is written as the mode on its own is: F♯ major's Locrian is
-    /// F Locrian, as E♯ minor would need F𝄪.
+    /// key is: G major's Ionian is G Ionian, its Lydian C Lydian, and F♯
+    /// major's Locrian E♯ Locrian, whose sentences say its changes by
+    /// degree, as E♯ minor would need F𝄪 (``ModeGuide/bridge(of:)``).
     public func mode(_ mode: Mode) -> ModalScale {
         let rotations: [Mode: Int] = [
             .ionian: 0, .dorian: 1, .phrygian: 2, .lydian: 3, .mixolydian: 4, .aeolian: 5,
@@ -263,10 +293,7 @@ extension Key {
         ]
         let degree = rotations[mode] ?? 0
         let home = PitchClass(tonic.value + Mode.ionian.intervals[degree])
-        let spelled = ModalScale(home: home, mode: mode, writtenAs: spelledScale[degree])
-        let yardstick = ModalScale(home: home, mode: mode.yardstick, writtenAs: spelled.notes[0])
-        return yardstick.notes.contains(where: Spelling.isDouble)
-            ? ModalScale(home: home, mode: mode) : spelled
+        return ModalScale(home: home, mode: mode, writtenAs: spelledScale[degree])
     }
 }
 

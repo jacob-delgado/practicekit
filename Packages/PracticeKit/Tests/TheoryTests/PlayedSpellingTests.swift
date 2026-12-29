@@ -91,6 +91,29 @@ struct PlayedSpellingTests {
         #expect(unglossed.isEmpty, "\(unglossed)")
     }
 
+    @Test func aModeWhoseMajorOrMinorNeedsADoubleSharpSaysItsChangesByDegree() throws {
+        // Arrange
+        let fSharp = try #require(Key(named: "F♯"))
+
+        // Act
+        let locrian = fSharp.mode(.locrian)
+
+        // Assert
+        #expect(locrian.name == "E♯ Locrian")
+        #expect(
+            ModeGuide.bridge(of: locrian)
+                == "E♯ Locrian is F♯ major’s notes with E♯ (played as F) as home: minor with its 2nd and 5th lowered, to F♯ (♭2) and B (♭5)."
+        )
+        #expect(ModeGuide.brief(of: locrian) == "Minor with a flat 2nd, F♯, and a flat 5th, B.")
+        #expect(
+            locrian.whatMakesIt
+                == "F♯ (♭2) and B (♭5): the notes that make E♯ Locrian, each a half step under minor’s"
+        )
+        #expect(ModeGuide.ladderLabel(locrian) == "F♯ B (♭2\u{A0}♭5)")
+        #expect(
+            locrian.chords().map(\.name) == ["E♯dim", "F♯", "G♯m", "A♯m", "B", "C♯", "D♯m"])
+    }
+
     /// What a mode's page, the neck and its lessons say of `scale`.
     private static func texts(of scale: ModalScale) -> [String] {
         let sentences: [String?] = [
