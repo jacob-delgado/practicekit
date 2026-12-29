@@ -89,7 +89,8 @@ struct ImportView: View {
                             separator: separator, mixesGoToTheTrash: model.libraryHasTrash,
                             stop: { model.stop(item.id) }, remove: { model.remove(item.id) },
                             importAgain: { model.importAgain(item.id) },
-                            separateAgain: { model.separateAgain(item.id) })
+                            separateAgain: { model.separateAgain(item.id) },
+                            saveArtworkAgain: { model.saveArtworkAgain(item.id) })
                     }
                 }
             }
@@ -293,7 +294,11 @@ private let previewSeparating = ImportModel.PreviewSong(
         .init(file: "Interrupted.m4a", status: .failed(.unexpected)),
         .init(
             file: "Late Rain.m4a",
-            status: .partlyImported(as: "Late Rain", without: .artwork, found: nil)),
+            status: .partlyImported(as: "Late Rain", without: .artwork(of: SongID()), found: nil)),
+        .init(
+            file: "Salt Flats.m4a",
+            status: .partlyImported(
+                as: "Salt Flats", without: .artwork(of: SongID(), tried: .missing), found: nil)),
         .init(
             file: "First Light.m4a",
             status: .partlyImported(as: "First Light", without: .details, found: nil)),

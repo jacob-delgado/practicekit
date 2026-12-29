@@ -6,11 +6,12 @@ import PracticeVocabulary
 /// each: a song's modes, moved only by the transitions below. Imports run
 /// one at a time: ``beginNext()`` begins the first song still waiting.
 ///
-/// The person's commands (Stop, Don't Import, Import Again) throw a
-/// ``Refusal`` when the song isn't where they apply, as when a row's
-/// button is pressed as its song moves on, and change nothing. What the
-/// import's work reports (a stage, what was found, a stem saved, how it
-/// ended) concerns only the song importing, and leaves any other as it is.
+/// The person's commands (Stop, Don't Import, Import Again, Save Artwork
+/// Again) throw a ``Refusal`` when the song isn't where they apply, as
+/// when a row's button is pressed as its song moves on, and change
+/// nothing. What the import's work reports (a stage, what was found, a
+/// stem saved, how it ended) concerns only the song importing, and
+/// leaves any other as it is.
 public struct ImportQueue: Equatable, Sendable {
     /// How far a song importing has come.
     public struct Progress: Equatable, Sendable {
@@ -99,7 +100,7 @@ public struct ImportQueue: Equatable, Sendable {
             self.concerns = concerns
             switch status {
             case .imported(let song, _), .partlyImported(let song, _, _),
-                .alreadyInLibrary(let song):
+                .savingArtwork(let song, _, _), .alreadyInLibrary(let song):
                 songInLibrary = song
             case .waiting, .importing, .stopping, .stopped, .failed: songInLibrary = nil
             }
@@ -116,7 +117,8 @@ public struct ImportQueue: Equatable, Sendable {
         case saving
         /// Don't Import or Remove from List, for the song importing.
         case importing
-        /// Import Again, where it can't help (``Status/canImportAgain``).
+        /// Import Again or Save Artwork Again, where it can't help
+        /// (``Status/canImportAgain``, ``Status/canSaveArtworkAgain``).
         case wouldNotHelp
     }
 
@@ -253,7 +255,9 @@ public struct ImportQueue: Equatable, Sendable {
             // Gone from the library: importing the file again makes it anew.
             if failure.songLeftTheLibrary { items[index].songInLibrary = nil }
         case .stopping: items[index].status = .stopped
-        case .waiting, .imported, .partlyImported, .alreadyInLibrary, .stopped, .failed: return
+        case .waiting, .imported, .partlyImported, .savingArtwork, .alreadyInLibrary, .stopped,
+            .failed:
+            return
         }
     }
 
@@ -266,7 +270,9 @@ public struct ImportQueue: Equatable, Sendable {
         switch items[index].status {
         case .importing: items[index].status = .waiting
         case .stopping: items[index].status = .stopped
-        case .waiting, .imported, .partlyImported, .alreadyInLibrary, .stopped, .failed: return
+        case .waiting, .imported, .partlyImported, .savingArtwork, .alreadyInLibrary, .stopped,
+            .failed:
+            return
         }
     }
 
@@ -303,10 +309,46 @@ public struct ImportQueue: Equatable, Sendable {
     /// tracks that can't be read.
     public mutating func separateAgain(_ id: Item.ID) throws(Refusal) {
         let index = try existing(id)
-        guard items[index].status.isImported, items[index].songInLibrary != nil else {
+        let status = items[index].status
+        guard status.isImported, status.isSettled, items[index].songInLibrary != nil else {
             throw .wouldNotHelp
         }
         items[index].status = .waiting
+    }
+
+    /// Save Artwork Again, pressed for the song `id`, whose new tracks are
+    /// in without their artwork: its artwork is being saved, from its
+    /// file, into the song of the library it returns. Refused unless it
+    /// can be (``Status/canSaveArtworkAgain``).
+    @discardableResult
+    public mutating func saveArtworkAgain(_ id: Item.ID) throws(Refusal) -> SongID {
+        let index = try existing(id)
+        guard items[index].status.canSaveArtworkAgain,
+            case .partlyImported(let title, .artwork(let song, _), let found) =
+                items[index].status
+        else { throw .wouldNotHelp }
+        items[index].status = .savingArtwork(as: title, of: song, found: found)
+        return song
+    }
+
+    /// The song `id`'s artwork is saved: it is in the library whole.
+    public mutating func noteArtworkSaved(_ id: Item.ID) {
+        guard let index = index(of: id),
+            case .savingArtwork(let title, _, let found) = items[index].status
+        else { return }
+        items[index].status = .imported(as: title, found: found)
+    }
+
+    /// The song `id`'s artwork, saved again, still isn't, for `failure`,
+    /// which its row now says.
+    public mutating func noteArtworkUnsaved(
+        _ id: Item.ID, because failure: SongImporter.ArtworkFailure
+    ) {
+        guard let index = index(of: id),
+            case .savingArtwork(let title, let song, let found) = items[index].status
+        else { return }
+        items[index].status = .partlyImported(
+            as: title, without: .artwork(of: song, tried: failure), found: found)
     }
 
     /// Takes every song finished with (``Status/isFinished``) out of the
@@ -333,7 +375,9 @@ public struct ImportQueue: Equatable, Sendable {
         case .stopping(var progress):
             change(&progress)
             items[index].status = .stopping(progress)
-        case .waiting, .imported, .partlyImported, .alreadyInLibrary, .stopped, .failed: return
+        case .waiting, .imported, .partlyImported, .savingArtwork, .alreadyInLibrary, .stopped,
+            .failed:
+            return
         }
     }
 }
@@ -354,6 +398,10 @@ extension ImportQueue {
         /// In the library, as `song`, its new tracks in, but `unsaved` not
         /// saved with them: said apart, as the song has changed.
         case partlyImported(as: String, without: SongImporter.Unsaved, found: ImportFindings?)
+        /// In the library, as `song`, the library's song `of`, its new
+        /// tracks in, its artwork being saved from its file: Save Artwork
+        /// Again, which takes a moment.
+        case savingArtwork(as: String, of: SongID, found: ImportFindings?)
         /// Left alone because the library already has it, as `song`.
         case alreadyInLibrary(as: String)
         /// Stopped by the person before it finished.
@@ -364,21 +412,22 @@ extension ImportQueue {
         /// Whether its import is over, one way or another.
         public var isSettled: Bool {
             switch self {
-            case .waiting, .importing, .stopping: false
+            case .waiting, .importing, .stopping, .savingArtwork: false
             case .imported, .partlyImported, .alreadyInLibrary, .stopped, .failed: true
             }
         }
 
         /// Whether the person is finished with it: in the library, or
         /// failed for good, or in it without what its command can't save.
-        /// A song stopped, or failed or partly imported where importing it
-        /// again may help, isn't: it waits for Import Again.
+        /// A song stopped, or failed where importing it again may help,
+        /// isn't: it waits for Import Again; nor is one without artwork Save
+        /// Artwork Again can save.
         public var isFinished: Bool {
             switch self {
             case .imported, .alreadyInLibrary: true
             case .failed(let failure): !failure.canTryAgain
             case .partlyImported(_, let unsaved, _): !unsaved.canTryAgain
-            case .waiting, .importing, .stopping, .stopped: false
+            case .waiting, .importing, .stopping, .stopped, .savingArtwork: false
             }
         }
 
@@ -386,21 +435,30 @@ extension ImportQueue {
         public var progress: Progress? {
             switch self {
             case .importing(let progress), .stopping(let progress): progress
-            case .waiting, .imported, .partlyImported, .alreadyInLibrary, .stopped, .failed: nil
+            case .waiting, .imported, .partlyImported, .savingArtwork, .alreadyInLibrary, .stopped,
+                .failed:
+                nil
             }
         }
 
         /// Whether importing it again can help: a song in the library can
-        /// be repaired, a stopped one finished, a song separated again
-        /// given its artwork, and some failures may not happen twice. A
-        /// song just imported would only be made again the same.
+        /// be repaired, a stopped one finished, and some failures may not
+        /// happen twice. A song just imported would only be made again the
+        /// same, and one without its artwork has it saved alone
+        /// (``canSaveArtworkAgain``).
         public var canImportAgain: Bool {
             switch self {
             case .alreadyInLibrary, .stopped: true
-            case .partlyImported(_, let unsaved, _): unsaved.canTryAgain
             case .failed(let failure): failure.canTryAgain
-            case .waiting, .importing, .stopping, .imported: false
+            case .waiting, .importing, .stopping, .imported, .partlyImported, .savingArtwork: false
             }
+        }
+
+        /// Whether Save Artwork Again can save what it lacks: its artwork,
+        /// unsaved with its new tracks, from a file that has it still.
+        public var canSaveArtworkAgain: Bool {
+            guard case .partlyImported(_, let unsaved, _) = self else { return false }
+            return unsaved.canTryAgain
         }
 
         /// Whether Stop can stop it: while it imports, before it is saved.
@@ -416,7 +474,7 @@ extension ImportQueue {
         /// tracks in, all else saved or not.
         public var isImported: Bool {
             switch self {
-            case .imported, .partlyImported: true
+            case .imported, .partlyImported, .savingArtwork: true
             case .waiting, .importing, .stopping, .alreadyInLibrary, .stopped, .failed: false
             }
         }

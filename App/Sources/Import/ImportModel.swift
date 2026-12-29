@@ -171,6 +171,22 @@ final class ImportModel {
         }
     }
 
+    /// Saves the artwork of the song `id`, whose new tracks came in
+    /// without it, from its file, in a moment, and says how that went:
+    /// what its button rules out elsewhere is refused.
+    func saveArtworkAgain(_ id: ImportQueue.Item.ID) {
+        Task {
+            do {
+                let answer = try await runner.saveArtworkAgain(id)
+                // The library's list shows the song's new cover.
+                if case .saved = answer { onImported() }
+                say(answer.announcement)
+            } catch {
+                Mistake.report("Save Artwork Again was refused off its row: \(error)")
+            }
+        }
+    }
+
     func clearFinished() {
         runner.clearFinished()
         letGoOfPreviewsOffTheList()
@@ -279,9 +295,9 @@ final class ImportModel {
             await arrived(
                 item, as: song, said: "\(song.title) is in your library.", notifying: ending.notice)
         case .partlyImported(let song, let unsaved):
-            let explanation = unsaved.explanation(naming: .separateAgain(song: song.title))
             await arrived(
-                item, as: song, said: "\(song.title): \(explanation)", notifying: ending.notice)
+                item, as: song, said: "\(song.title): \(unsaved.explanation)",
+                notifying: ending.notice)
         case .stopped: break
         case .failed(let failure): say(item.announcement(of: failure))
         }

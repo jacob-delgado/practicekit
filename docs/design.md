@@ -3508,8 +3508,18 @@ suggestion the user takes is recorded.
   whose *Try Again* opens it afresh, and that first look at the
   library lists the song; so *Clear Finished* takes it;
   a song separated again whose artwork couldn't be written, "The new
-  tracks are in, but its artwork wasn't saved. Separate Again saves it,
-  and takes a few minutes."
+  tracks are in, but its artwork wasn't saved. Save Artwork Again saves
+  it from this file in a moment.", its row's *Save Artwork Again*
+  saving only the artwork from the row's file, into the song, never
+  separating it again; the row says "Saving its artwork…" meanwhile,
+  its buttons dimmed. Saved, the row is *Imported* and VoiceOver says
+  "Harbor Road: its artwork is saved."; not saved, the row says why and
+  what to do: the file gone ("…connect it, then choose Save Artwork
+  Again."), the song gone from the library (moved to the Trash, out of
+  the library or deleted: put back, the button saves it, and the song's
+  folder is never made again), a full disk, or a folder that can't be
+  written in; a file with no artwork now has none to save, and *Clear
+  Finished* takes it.
 - **A song's title** is its file's title tag, else the file's name, and
   *Rename…* in its row's menu changes it; its folder in the library's
   `Songs/` is named for its ID, so a rename moves nothing and its practice

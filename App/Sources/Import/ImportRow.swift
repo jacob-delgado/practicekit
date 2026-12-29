@@ -53,6 +53,9 @@ struct ImportRow: View {
     /// Makes the tracks of the song imported here again from its file:
     /// Separate Again… for its tracks that can't be read.
     let separateAgain: () -> Void
+    /// Saves the artwork of the song imported here, which its new tracks
+    /// came in without, from its file, without separating it again.
+    let saveArtworkAgain: () -> Void
     @State private var isAskingToReplace = false
     /// Whether the row is too narrow for a progress bar beside its words,
     /// which it squeezed into a word a line: the bar goes under them.
@@ -69,13 +72,20 @@ struct ImportRow: View {
         if case .importing(let progress) = item.status { progress.stage } else { nil }
     }
 
+    /// Whether its artwork is being saved: Save Artwork Again's moment.
+    private var isSavingArtwork: Bool {
+        if case .savingArtwork = item.status { true } else { false }
+    }
+
     /// The stems saved so far, each appearing as its file is written.
     private var savedStems: [Stem] { item.status.progress?.savedStems ?? [] }
 
     /// What analysis found: so far, while it imports, and once imported.
     private var found: ImportFindings? {
         switch item.status {
-        case .imported(_, let found), .partlyImported(_, _, let found): return found
+        case .imported(_, let found), .partlyImported(_, _, let found),
+            .savingArtwork(_, _, let found):
+            return found
         case .waiting, .importing, .stopping, .alreadyInLibrary, .stopped, .failed: break
         }
         return item.status.progress?.found
@@ -172,7 +182,16 @@ struct ImportRow: View {
                 }
             }
         }
+        // Kept, dimmed, the moment it saves, so the row doesn't move
+        // under the pointer.
+        if item.status.canSaveArtworkAgain || isSavingArtwork {
+            Button("Save Artwork Again", action: saveArtworkAgain)
+                .help("Saves this song's artwork from this file, without separating it again")
+                .disabled(isSavingArtwork)
+        }
         switch item.status {
+        case .savingArtwork:
+            Button("Remove from List", action: remove).disabled(true)
         case .imported, .partlyImported, .alreadyInLibrary, .stopped, .failed:
             if item.songInLibrary == nil {
                 Button("Remove from List", action: remove)
@@ -249,7 +268,7 @@ struct ImportRow: View {
         case .importing, .stopping: "waveform"
         case .imported: "checkmark.circle"
         // In, with something it was saved without.
-        case .partlyImported: "checkmark.circle.trianglebadge.exclamationmark"
+        case .partlyImported, .savingArtwork: "checkmark.circle.trianglebadge.exclamationmark"
         // The song's own note: the list of notes is Setlists'.
         case .alreadyInLibrary: "music.note"
         case .stopped: "stop.circle"
@@ -287,7 +306,8 @@ struct ImportRow: View {
             // other reasons too, as when that folder is an album's.
             "Imported as “\(song)”, beside the \(name) already in your library"
         case .imported: "Imported"
-        case .partlyImported(_, let unsaved, _): unsaved.explanation(naming: item.again)
+        case .partlyImported(_, let unsaved, _): unsaved.explanation
+        case .savingArtwork: "Saving its artwork…"
         case .alreadyInLibrary(let song) where song != name: "Already in your library as “\(song)”"
         case .alreadyInLibrary: "Already in your library"
         case .stopped: "Stopped. Your library is as it was."
@@ -328,7 +348,35 @@ struct ImportRow: View {
                     (stem, StemPreviewModel.previewPeaks(beat: 4 + Double(index), level: 0.9))
                 })),
         matchYourTuner: .on, separator: .separatingIt, mixesGoToTheTrash: true,
-        stop: {}, remove: {}, importAgain: { .nothing }, separateAgain: {}
+        stop: {}, remove: {}, importAgain: { .nothing }, separateAgain: {}, saveArtworkAgain: {}
+    )
+    .frame(width: 640)
+    .padding()
+}
+
+#Preview("Separated again, its artwork not saved") {
+    ImportRow(
+        item: ImportQueue.Item(
+            file: URL(filePath: "/Previews/Harbor Road.m4a"),
+            status: .partlyImported(
+                as: "Harbor Road", without: .artwork(of: SongID()),
+                found: ImportFindings(tempoBPM: 92, tuningOffset: nil))),
+        preview: nil, separator: .separatingIt, mixesGoToTheTrash: true,
+        stop: {}, remove: {}, importAgain: { .nothing }, separateAgain: {}, saveArtworkAgain: {}
+    )
+    .frame(width: 640)
+    .padding()
+}
+
+#Preview("Saving its artwork") {
+    ImportRow(
+        item: ImportQueue.Item(
+            file: URL(filePath: "/Previews/Harbor Road.m4a"),
+            status: .savingArtwork(
+                as: "Harbor Road", of: SongID(),
+                found: ImportFindings(tempoBPM: 92, tuningOffset: nil))),
+        preview: nil, separator: .separatingIt, mixesGoToTheTrash: true,
+        stop: {}, remove: {}, importAgain: { .nothing }, separateAgain: {}, saveArtworkAgain: {}
     )
     .frame(width: 640)
     .padding()
