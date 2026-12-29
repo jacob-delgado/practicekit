@@ -3635,8 +3635,8 @@ suggestion the user takes is recorded.
   setting for how far a mix is matched. Every mix's true peak, between samples too, is limited to
   −1 dBTP as ITU-R BS.1770 measures it, the ceiling Apple and EBU
   R 128 recommend for audio that will be AAC or MP3, and Spotify for a
-  master no louder than −14 LUFS. A mix louder than that as it reaches
-  the limiter, which only a mix not made equally loud can be, is
+  master no louder than −14 LUFS. A mix louder than that, at its own
+  level, as only a mix not made equally loud can be, is
   limited to −2 dBTP, as Spotify asks of a master that loud, because
   lossy encoding overshoots more on dense, loud audio: −14 LUFS stands
   for that density. The same in every format, as a lossless mix is
