@@ -322,6 +322,9 @@ extension SongExporter {
                 let toMake = try songOptions.pending(for: song).count
                 let renamed = try songOptions.retagged(for: song).count
                 plan.add(renamed: renamed)
+                if toMake < every.count, try songOptions.madeBeforeTheArtwork(of: song) {
+                    plan.add(keptBeforeArtwork: song.name)
+                }
                 plan.add(
                     song.id, toMake: toMake, kept: every.count - toMake,
                     retuning: ExportPlan.Retuning(tuning, of: song.name),
@@ -354,6 +357,30 @@ extension SongExporter.Options {
             }
         }
         .sorted()
+    }
+
+    /// Whether a mix of `song` these options keep was made before its
+    /// artwork was written, carrying the artwork it had then. Throws
+    /// ``SongExporter/Failure/mixesNotRead`` when the song's mixes folder
+    /// can't be read.
+    func madeBeforeTheArtwork(of song: Song) throws -> Bool {
+        guard let written = song.coverArt?.written else { return false }
+        let mixes = song.folder.appending(path: "mixes")
+        return try made(for: song).contains { name in
+            Self.written(mixes.appending(path: name)).map { $0 < written } ?? false
+        }
+    }
+
+    /// When `file` was last written; nil when that can't be read.
+    private static func written(_ file: URL) -> Date? {
+        do {
+            return try file.resourceValues(forKeys: [.contentModificationDateKey])
+                .contentModificationDate
+        } catch {
+            // Gone since its folder was read, or unreadable: not said to
+            // be older than the artwork, which would only be a guess.
+            return nil
+        }
     }
 
     /// The mixes of `song` made for a tempo it no longer has, by variant,

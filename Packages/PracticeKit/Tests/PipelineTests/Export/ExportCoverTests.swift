@@ -91,4 +91,40 @@ struct ExportCoverTests {
         let cover = try #require(try await Fixture.cover(in: made.files))
         #expect(try Fixture.shownSize(of: cover) == (1400, 1050))
     }
+
+    /// Mixes made before a song's artwork changed keep the artwork they
+    /// were made with, and the sheet says how to put the new one on them;
+    /// mixes made after it say nothing.
+    @Test(arguments: [(-3_600.0, true), (3_600.0, false)])
+    func mixesMadeBeforeTheArtworkChangedAreSaid(
+        mixesAge: TimeInterval, isSaid: Bool
+    ) async throws {
+        // Arrange: 2 mixes made an hour before or after the cover
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let made = try ExportFixtures.song("Harbor Road", in: workspace, mixesMade: 2)
+        let mixes = made.folder.appending(path: "mixes")
+        let cover = made.folder.appending(path: "cover.jpg")
+        try Fixture.picture(as: .jpeg).write(to: cover)
+        let coverWritten = Date.now
+        for name in try FileManager.default.contentsOfDirectory(
+            atPath: mixes.path(percentEncoded: false))
+        {
+            try FileManager.default.setAttributes(
+                [.modificationDate: coverWritten.addingTimeInterval(mixesAge)],
+                ofItemAtPath: mixes.appending(path: name).path(percentEncoded: false))
+        }
+        let song = Song(
+            id: made.id, folder: made.folder, stems: nil, facts: made.facts,
+            coverArt: CoverArtFile(url: cover, written: coverWritten))
+
+        // Act
+        let plan = await SongExporter.plan(.chosen(song), options: SongExporter.Options())
+
+        // Assert
+        let said =
+            "Harbor Road's artwork changed after its mixes were made. Turn on “Replace mixes "
+            + "already made” to put it on them."
+        #expect(plan.notices(tunerAt: 440).contains(said) == isSaid)
+    }
 }
