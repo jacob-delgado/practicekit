@@ -45,12 +45,17 @@ struct ChordDiagramView: View {
             context.stroke(line, with: .color(.secondary), lineWidth: 1)
         }
         if voicing.capo > 0 {
+            // Over the top fret's line, ending a point above the first
+            // row's dots, which it overlapped when centered on the line.
+            let bottom = box.top + box.row / 2 - box.radius - 1
             let bar = CGRect(
-                x: box.x(0) - 6, y: box.top - 7, width: box.x(5) - box.x(0) + 12, height: 14)
+                x: box.x(0) - 6, y: bottom - 12, width: box.x(5) - box.x(0) + 12, height: 12)
             // Opaque, as a capo is: a see-through bar let the strings and
-            // the top fret's line run through its label.
+            // the top fret's line run through its label. Against the window
+            // it measures only 1.37:1 in light and 1.77:1 in dark, so the
+            // label carries what it is, never the color alone.
             context.fill(
-                Path(roundedRect: bar, cornerRadius: 7),
+                Path(roundedRect: bar, cornerRadius: 6),
                 with: .color(Color(nsColor: .unemphasizedSelectedContentBackgroundColor)))
             context.draw(
                 Text("Capo \(voicing.capo)").font(.caption2.bold()),
