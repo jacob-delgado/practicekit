@@ -46,6 +46,18 @@ public struct SongTags: Equatable, Sendable {
         return tags
     }
 
+    /// The artwork embedded in `file`; nil when the file, read, has none.
+    /// Throws when it can't be read: unlike ``read(from:)``, whose tags
+    /// are a nicety, this is all Save Artwork Again reads it for, and a
+    /// read that fails now may not next time.
+    public static func artwork(of file: URL) async throws -> Data? {
+        let items = try await AVURLAsset(url: file).load(.commonMetadata)
+        guard let artwork = items.first(where: { $0.commonKey == .commonKeyArtwork }) else {
+            return nil
+        }
+        return try await artwork.load(.dataValue)
+    }
+
     /// The title tag of `file`, read at once, as the library is searched
     /// for the song a file holds before it is imported; nil when it has
     /// none, or it can't be read. Read by Audio Toolbox, which reads it

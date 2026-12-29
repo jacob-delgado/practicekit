@@ -65,6 +65,25 @@ struct ArtworkAgainTests {
         }
     }
 
+    /// A file that can't be read now isn't said to have no artwork, which
+    /// ends the row: it may read once more, as a disk wakes or a copy
+    /// finishes, so Save Artwork Again stays to try.
+    @Test func aFileThatCantBeReadIsSaidSoToTryAgain() async throws {
+        // Arrange: its file since overwritten with what no Mac reads
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let importer = SongImporter(
+            library: workspace.library, songs: workspace.songs, separator: FakeSeparator())
+        let (file, song) = try await Self.imported(by: importer, in: workspace)
+        try Data(repeating: 0x42, count: 4_096).write(to: file)
+
+        // Act & Assert
+        await #expect(throws: SongImporter.ArtworkFailure.unreadable) {
+            try await importer.saveArtworkAgain(from: file, toSong: song)
+        }
+        #expect(SongImporter.ArtworkFailure.unreadable.canTryAgain)
+    }
+
     /// A library out of reach, its disk disconnected, is said so, never
     /// that the song left it: once the disk is back, the song is too.
     @Test func aLibraryOutOfReachIsSaidSo() async throws {

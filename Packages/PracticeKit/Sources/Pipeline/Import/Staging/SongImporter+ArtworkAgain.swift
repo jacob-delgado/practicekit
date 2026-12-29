@@ -7,7 +7,9 @@ extension SongImporter {
     public enum ArtworkFailure: Error, Equatable, Sendable {
         /// The file isn't where it was, as on a disk since disconnected.
         case missing
-        /// The file has no artwork PracticeKit can read now.
+        /// The file couldn't be read, which may not happen twice.
+        case unreadable
+        /// The file, read, has no artwork.
         case noArtwork
         /// The library couldn't be reached: its disk disconnected, most
         /// likely.
@@ -25,7 +27,7 @@ extension SongImporter {
         public var canTryAgain: Bool {
             switch self {
             case .noArtwork: false
-            case .missing, .libraryGone, .songGone, .diskFull, .unwritable: true
+            case .missing, .unreadable, .libraryGone, .songGone, .diskFull, .unwritable: true
             }
         }
 
@@ -36,6 +38,8 @@ extension SongImporter {
             switch self {
             case .missing:
                 "PracticeKit can't find this file. If it's on a disk that was disconnected, connect it, then choose Save Artwork Again."
+            case .unreadable:
+                "This file couldn't be read just now. Choose Save Artwork Again to try once more."
             case .noArtwork:
                 "This file has no artwork PracticeKit can read now, so there's none to save."
             case .libraryGone:
@@ -58,7 +62,13 @@ extension SongImporter {
     /// the library stays gone.
     public func saveArtworkAgain(from file: URL, toSong song: SongID) async throws(ArtworkFailure) {
         guard Self.exists(file) else { throw .missing }
-        guard let artwork = await SongTags.read(from: file).artwork else { throw .noArtwork }
+        let read: Data?
+        do {
+            read = try await SongTags.artwork(of: file)
+        } catch {
+            throw .unreadable
+        }
+        guard let artwork = read else { throw .noArtwork }
         let folder = SongFolder.folder(of: song, in: library)
         do {
             try await SongSaves.shared.oneAtATime(.tracks(of: song)) {
