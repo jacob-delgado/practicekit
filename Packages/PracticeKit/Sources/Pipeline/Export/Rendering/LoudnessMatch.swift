@@ -25,13 +25,18 @@ enum LoudnessMatch {
     static let largestRaise = Decibels(15)
     /// The stretches a mix's loud moments are measured over.
     private static let stretchSeconds = 0.1
-    /// The share of a mix's stretches its loudest moments, set aside, may
-    /// take: a count-in, a rimshot, a few hotter hits or a separation's
-    /// artifact, which the limiter takes instead. A share, not a count,
-    /// so a slower copy of a mix, longer, is matched as the mix is; 1%,
-    /// as 0.1% left a count-in of four clicks holding a three-minute song
-    /// down by as much as they stood over its hits.
+    /// The share of a mix's stretches that sound its loudest moments, set
+    /// aside, may take: a count-in, a rimshot, a few hotter hits or a
+    /// separation's artifact, which the limiter takes instead. A share,
+    /// not a count, so a slower copy of a mix, longer, is matched as the
+    /// mix is; 1%, as 0.1% left a count-in of four clicks holding a
+    /// three-minute song down by as much as they stood over its hits.
     private static let setAside = 0.01
+    /// The quietest a stretch's true peak is and still sounds, counted in
+    /// the share: -70 dBFS, as BS.1770 gates silence out of loudness, so
+    /// a stem that plays a fill in a long song isn't matched as though
+    /// its silence were loud moments' room, every hit set aside.
+    private static let soundingPeak = Float(pow(10, -70.0 / 20))
 
     /// A program the limiter takes on its own, the whole mix or a side of
     /// the split mix, and its ceiling.
@@ -67,17 +72,17 @@ enum LoudnessMatch {
     /// The true peak `audio`'s loud moments reach: its 100 ms stretches'
     /// true peaks, one moment to a stretch louder than its neighbors, so
     /// a hit across the line between two is one moment, its loudest set
-    /// aside, as many as 1% of its stretches and at least one, read
-    /// between the moments either side of that many, so the peak moves
-    /// smoothly as a mix grows longer; nil for silence. The limiter
-    /// meters the same peaks again, times the gain: it takes audio
-    /// alone, and handing it these would take a frame-length array
+    /// aside, as many as 1% of its stretches that sound and at least
+    /// one, read between the moments either side of that many, so the
+    /// peak moves smoothly as a mix grows longer; nil for silence. The
+    /// limiter meters the same peaks again, times the gain: it takes
+    /// audio alone, and handing it these would take a frame-length array
     /// beside the audio, to save one pass.
     private static func loudMomentsPeak(of audio: AudioSamples) -> TruePeak? {
         let stretches = stretchPeaks(of: audio)
         let moments = loudestMomentsFirst(of: stretches)
         guard let loudest = moments.first, loudest > 0 else { return nil }
-        let rank = max(1, setAside * Double(stretches.count))
+        let rank = max(1, setAside * Double(stretches.count { $0 > soundingPeak }))
         let below = min(Int(rank), moments.count - 1)
         let above = min(below + 1, moments.count - 1)
         let between = rank - rank.rounded(.down)

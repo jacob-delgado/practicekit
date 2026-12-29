@@ -111,4 +111,29 @@ struct MixRendererLoudMomentsTests {
         // Assert: how far under -16 LUFS the gain leaves the drums
         #expect(short.contains(-16 - measured.value - Self.matchingGain(of: drums, in: mix)))
     }
+
+    /// A fill in a long silence, as a stem that plays a few bars of a
+    /// song, is matched by its own hits: the share set aside is of the
+    /// stretches that sound, so its hits aren't all set aside, and the
+    /// limiter takes at most 3 dB off them.
+    @Test func aFillInALongSilenceKeepsItsHitsWithinThreeDecibels() throws {
+        // Arrange: 3 s of drums whose hits stand about 20 dB over their
+        // loudness, after 57 s of silence
+        let silence = [Float](repeating: 0, count: Int(Self.rate * 57))
+        let wave = silence + Self.drums(seconds: 3, hit: 1).channels[0]
+        let stem = AudioSamples(channels: [wave, wave], sampleRate: Self.rate)
+        let hits = try #require(TruePeak(of: stem))
+
+        // Act
+        let mix = try Self.matched(stem)
+
+        // Assert: the hits raised, as read off the fill's tone before its
+        // first, at most 3 dB past where the limiter left them
+        let beforeHits = silence.count..<(silence.count + Int(Self.rate * 0.4))
+        let peak = { (samples: [Float]) in beforeHits.map { abs(samples[$0]) }.max() ?? 0 }
+        let gain = 20 * log10(Double(peak(mix.channels[0]) / peak(stem.channels[0])))
+        let limited = try #require(TruePeak(of: mix))
+        #expect(hits.value + gain - limited.value < 3.05)
+        #expect(gain > 1)
+    }
 }
