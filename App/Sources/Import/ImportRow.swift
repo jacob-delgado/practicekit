@@ -386,3 +386,34 @@ struct ImportRow: View {
     .frame(width: 640)
     .padding()
 }
+
+#Preview("Its artwork still not saved, for its file") {
+    artworkStillUnsaved(for: [.missing, .unreadable, .noArtwork])
+}
+
+#Preview("Its artwork still not saved, for the library") {
+    artworkStillUnsaved(for: [.libraryGone, .songInTheTrash, .songGone, .diskFull, .unwritable])
+}
+
+/// A row for each of `reasons` Save Artwork Again didn't save a song's
+/// artwork, as its row says it.
+@MainActor
+private func artworkStillUnsaved(for reasons: [SongImporter.ArtworkFailure]) -> some View {
+    VStack(alignment: .leading, spacing: 12) {
+        ForEach(Array(reasons.enumerated()), id: \.offset) { _, reason in
+            ImportRow(
+                item: ImportQueue.Item(
+                    file: URL(filePath: "/Previews/Harbor Road.m4a"),
+                    status: .partlyImported(
+                        as: "Harbor Road",
+                        without: .artwork(of: SongID(), because: reason, tried: .again),
+                        found: nil)),
+                preview: nil, separator: .separatingIt, mixesGoToTheTrash: true,
+                stop: {}, remove: {}, importAgain: { .nothing }, separateAgain: {},
+                saveArtworkAgain: {})
+        }
+    }
+    .fixedSize(horizontal: false, vertical: true)
+    .frame(width: 640)
+    .padding()
+}
