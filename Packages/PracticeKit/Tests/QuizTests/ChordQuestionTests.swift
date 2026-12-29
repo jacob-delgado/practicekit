@@ -42,4 +42,32 @@ struct ChordQuestionTests {
         #expect(shape.choices.count >= 4)
         #expect(Set(shape.choices.dropFirst()).isSubset(of: firstChords), "\(shape.choices)")
     }
+
+    /// A chord's notes stay on one line where a question's text says them,
+    /// "(F A C)", never "(F A" over "C)", as a narrow window broke them;
+    /// its answer, which the journal keeps as the choice made and matches
+    /// against today's choices, keeps plain spaces.
+    @Test(arguments: [
+        ("chords.notes.F", "F\u{00A0}A\u{00A0}C"), ("chords.spell.F", "F\u{00A0}A\u{00A0}C"),
+        ("chords.notes.Am7", "A\u{00A0}C\u{00A0}E\u{00A0}G"),
+    ])
+    func aChordsNotesAreSaidOnOneLine(id: String, unbroken: String) throws {
+        // Act
+        let question = try #require(QuizBank.all.first { $0.id == id })
+
+        // Assert
+        #expect(
+            (question.prompt + question.explanation).contains(unbroken),
+            "\(question.prompt) \(question.explanation)")
+        #expect(!question.answer.contains("\u{00A0}"), "\(question.answer)")
+    }
+
+    @Test func aShapesWhySaysItsChordsNotesOnOneLine() throws {
+        // Act: the open E, a box or dots
+        let shape = try #require(
+            QuizBank.all.first { $0.prompt == "What chord is this?" && $0.answer == "E" })
+
+        // Assert
+        #expect(shape.explanation.contains("(E\u{00A0}G♯\u{00A0}B)"), "\(shape.explanation)")
+    }
 }
