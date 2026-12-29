@@ -101,6 +101,27 @@ struct MixRendererTests {
         #expect(peak.value > ceiling - 0.1)
     }
 
+    /// A loud mix matched down to -16 LUFS is limited to -1 dBTP, as
+    /// every matched mix is: only a mix left at its own level can reach
+    /// the limiter louder than -14 LUFS.
+    @Test func aLoudMixMatchedDownIsLimitedToMinusOneDBTP() throws {
+        // Arrange: drums at -10 LUFS, their hits far over either ceiling
+        var stems = Self.stems()
+        let drums = Self.drums(hit: 1)
+        let measured = try #require(Loudness.integrated(of: drums))
+        stems[.drums] = Self.gained(drums, by: -10 - measured.value)
+
+        // Act
+        let mix = try MixRenderer.render(
+            stems, storedGain: Decibels(0), variant: try Self.variant("drums only"),
+            tuningOffset: nil, loudness: Loudness(-16))
+
+        // Assert: at -1 dBTP, not under it
+        let peak = try #require(TruePeak(of: mix))
+        #expect(peak <= TruePeak(-1))
+        #expect(peak.value > -1.1)
+    }
+
     /// Matching a dynamic mix to -16 LUFS, as drums only from a lightly
     /// compressed record, pushes its peaks at most 3 dB past the ceiling,
     /// for the limiter to take off: the mix is left a little quieter,
