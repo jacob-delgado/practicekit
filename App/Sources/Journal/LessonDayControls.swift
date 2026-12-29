@@ -9,13 +9,13 @@ enum LessonMark: Equatable {
     /// was written about it.
     case marked(PracticeSession.Feeling?, note: String = "")
 
-    /// The note's first line, for the day closed: "Lesson notes: Chorus
-    /// at 80 BPM". Nil on a day without a lesson or without a note.
+    /// The note's first line with words, for the day closed: "Lesson
+    /// notes: Chorus at 80 BPM". Nil on a day without a lesson or without
+    /// a note.
     var noteLine: String? {
         guard case .marked(_, let note) = self,
-            let first = note.split(whereSeparator: \.isNewline).first?
-                .trimmingCharacters(in: .whitespaces),
-            !first.isEmpty
+            let first = note.split(whereSeparator: \.isNewline).lazy
+                .map({ $0.trimmingCharacters(in: .whitespaces) }).first(where: { !$0.isEmpty })
         else { return nil }
         return "Lesson notes: \(first)"
     }
@@ -82,13 +82,17 @@ private struct LessonNote: View {
                 // VoiceOver hears the label with the field it names.
                 .accessibilityHidden(true)
             CommentEditor(
-                name: "Lesson notes", prompt: "What did your teacher ask you to work on?",
-                text: $note
+                name: "Lesson notes",
+                prompt: "What did your teacher ask you to work on or remember?", text: $note
             )
             .scrollContentBackground(.hidden)
             .padding(4)
             .background(.background, in: .rect(cornerRadius: 6))
-            .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(.separator))
+            // The label color's secondary gray, not the separator's,
+            // which measured 1.25:1 on white: a field's edge carries
+            // meaning, so it meets 3:1 (App/CLAUDE.md). Measured in the
+            // previews' renders: 3.95:1 light, 5.92:1 dark.
+            .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(.secondary))
             .frame(maxWidth: .infinity, minHeight: 60, maxHeight: 100)
         }
     }

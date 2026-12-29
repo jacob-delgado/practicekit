@@ -5,7 +5,7 @@ import SwiftUI
 /// the reply (File › Send Reply…). A text field would end the comment at
 /// Return instead and select all of it, so the next key typed replaced
 /// it. Named `name` for VoiceOver, it shows `prompt` while empty, as a
-/// field would.
+/// field would, and gives it to VoiceOver as its hint.
 struct CommentEditor: View {
     let name: String
     let prompt: String
@@ -27,6 +27,8 @@ struct CommentEditor: View {
                 }
             }
             .accessibilityLabel(name)
+            // VoiceOver hears the prompt the field shows while empty.
+            .accessibilityHint(text.isEmpty ? prompt : "")
     }
 }
 

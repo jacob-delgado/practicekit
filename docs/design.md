@@ -4046,16 +4046,20 @@ suggestion the user takes is recorded.
   Day*); on a lesson day, above it, "How was the lesson?" with the same
   Too Hard, About Right and Too Easy, and the badge then reads "Lesson:
   Too Easy"; under it, **Lesson notes**, a label over a text area whose
-  prompt asks "What did your teacher ask you to work on?". Homework is
-  a list, so Return starts a new line, as in a reply's comments: a
+  prompt asks "What did your teacher ask you to work on or remember?",
+  which VoiceOver hears as the field's hint, its edge in the secondary
+  label gray, which holds 3:1, not the separator's faint line. Homework
+  is a list, so Return starts a new line, as in a reply's comments: a
   field would end at Return and select it all, and the next key wiped
   it. The note is kept as it's typed, each change, as Session Saved's
   note is, so quitting, closing the window or choosing someone else
   loses none of it; it never takes the focus by itself, so the page
-  keeps Space and Return. Unmarking a lesson day removes the lesson,
-  its rating and note with it (the journal keeps no lesson for a day
-  that isn't one), and *Edit › Undo Unmark Lesson Day* brings all three
-  back, on Today too, while the page shows. The note stays in the
+  keeps Space and Return. A day closed shows the note's first line with
+  words ("Lesson notes: Chorus at 80 BPM"). Unmarking a lesson day
+  removes the lesson, its rating and note with it (the journal keeps no
+  lesson for a day that isn't one), and *Edit › Undo Unmark Lesson
+  Day* brings all three back, on Today too, while the page shows. The
+  note stays in the
   journal: a report carries none yet (a report file change, for a
   later release). A day without practice is listed too when it is a lesson
   day, has a Daily Quiz, or was opened from the calendar. Where the
