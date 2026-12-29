@@ -58,13 +58,12 @@ public struct TruePeak: Comparable, Sendable {
     /// before and after them.
     private static func pointsBetweenSamples(of channel: [Float]) -> [Float] {
         let edge = [Float](repeating: 0, count: taps - 1)
-        // vDSP's convolution leaves out the last full overlap: one more zero
-        // keeps the last point.
-        let padded = edge + channel + edge + [0]
-        var loudest = [Float](repeating: 0, count: channel.count + taps - 1)
+        let padded = edge + channel + edge
+        var points = [Float](repeating: 0, count: channel.count + taps - 1)
+        var loudest = points
         for phase in phases {
-            loudest = vDSP.maximum(
-                loudest, vDSP.absolute(vDSP.convolve(padded, withKernel: phase)))
+            vDSP.convolve(padded, withKernel: phase, result: &points)
+            loudest = vDSP.maximum(loudest, vDSP.absolute(points))
         }
         return loudest
     }
