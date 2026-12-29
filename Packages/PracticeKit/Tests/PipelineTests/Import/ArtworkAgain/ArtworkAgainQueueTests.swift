@@ -28,6 +28,23 @@ struct ArtworkAgainQueueTests {
         #expect(queue.items.first?.status == .savingArtwork(as: "First", of: song, found: nil))
     }
 
+    /// Remove from List waits for the moment a song's artwork saves: the
+    /// row would go with what the save comes to say.
+    @Test func removeFromListIsRefusedWhileTheArtworkIsSaved() throws {
+        // Arrange
+        var queue = ImportQueue(showing: [
+            .init(
+                file: first,
+                status: .partlyImported(as: "First", without: .artwork(of: Self.song), found: nil))
+        ])
+        let item = queue.items[0]
+        try queue.saveArtworkAgain(item.id)
+
+        // Act & Assert
+        #expect(throws: ImportQueue.Refusal.saving) { try queue.leaveOut(item.id) }
+        #expect(queue.items.map(\.id) == [item.id])
+    }
+
     /// Save Artwork Again takes a song whose new tracks are in without
     /// their artwork to saving it, into the song of the library it is,
     /// never back in line to be separated again.
