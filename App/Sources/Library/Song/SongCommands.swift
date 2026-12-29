@@ -100,8 +100,9 @@ struct SongCommands: Commands {
         Button("Song Tempo…") { playerWithoutASheet?.isShowingTempo = true }
             .keyboardShortcut("b", modifiers: [.command, .option])
             .disabled(playerWithoutASheet == nil)
+        // ⌥⌘U, as ⌥⌘T is the Mac's Show Toolbar (the HIG's *Keyboards*).
         Button("Tuning and Capo…") { playerWithoutASheet?.isShowingTuning = true }
-            .keyboardShortcut("t", modifiers: [.command, .option])
+            .keyboardShortcut("u", modifiers: [.command, .option])
             .disabled(playerWithoutASheet == nil)
     }
 

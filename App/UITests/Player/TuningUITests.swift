@@ -199,7 +199,7 @@ final class TuningUITests: UITestCase {
         app.buttons["Miss"].click()
         app.typeKey(.delete, modifierFlags: [])
         app.typeKey(.delete, modifierFlags: [])
-        app.typeKey("t", modifierFlags: [.command, .option])
+        app.typeKey("u", modifierFlags: [.command, .option])
         let sheet = app.sheets.firstMatch
         XCTAssertTrue(sheet.appears(within: 10))
 
