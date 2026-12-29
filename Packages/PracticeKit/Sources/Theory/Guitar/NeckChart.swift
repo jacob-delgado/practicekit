@@ -194,7 +194,9 @@ public struct NeckChart: Sendable {
         let makes = changes.count > 1 ? "make" : "makes"
         let degreesNamed = changes.map(\.said).joined(separator: " and ")
         return box
-            + " It adds \(squaresNamed), \(squares.count > 1 ? "the squares" : "a square"), and \(changedNotes.joined(separator: " and ")), \(diamonds): the \(degreesNamed) that \(makes) it \(modeName)."
+            // "Marked by squares": a note is drawn wherever the box
+            // reaches it, so one note can be two squares.
+            + " It adds \(squaresNamed), marked by squares, and \(changedNotes.joined(separator: " and ")), \(diamonds): the \(degreesNamed) that \(makes) it \(modeName)."
             + faded
     }
 

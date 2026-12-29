@@ -208,7 +208,7 @@ struct NeckChartTests {
         ),
         (
             .fromPentatonic,
-            "The major pentatonic's position 1 (the minor pentatonic's box 2 shape), moved to G, bright. It adds C, a square, and F, the diamond: the ♭7 that makes it Mixolydian. Faded: the rest of the scale."
+            "The major pentatonic's position 1 (the minor pentatonic's box 2 shape), moved to G, bright. It adds C, marked by squares, and F, the diamond: the ♭7 that makes it Mixolydian. Faded: the rest of the scale."
         ),
     ])
     func eachViewSaysWhatItShows(view: NeckChart.View, legend: String) {
