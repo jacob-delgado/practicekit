@@ -239,6 +239,10 @@ jobs:
         run: |
           set -o pipefail
           bundle=tmp/thread-sanitizer.xcresult
+          if [ ! -d "${bundle}" ]; then
+            echo "No result bundle: the tests' build failed, above."
+            exit 0
+          fi
           xcrun xcresulttool get test-results summary --path "${bundle}" | jq '.testFailures' \
             || echo "::warning::The result bundle couldn't be read: the run stopped before its tests ended."
           xcrun xcresulttool export diagnostics --path "${bundle}" \
