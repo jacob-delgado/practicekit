@@ -488,7 +488,10 @@ The root's binding references apply; these are the decisions already made:
   group, so nothing placed beside `.saveItem` shows: what follows Close
   goes before `.importExport`, what goes out before `.printItem`, and a
   group placed before one and one after it meet with no separator, so a
-  group that needs one ends with a `Divider()`.
+  group that needs one ends with a `Divider()`. Two groups placed alike
+  appear in no order SwiftUI documents (Send Reply…'s own group, before
+  `.printItem`, came before the exports'), so what must follow an item
+  goes in that item's group, even from another window's command.
   `LibraryWindowUITests.testTheFileMenuKeepsTheHIGsOrder` pins every
   item and separator; a new File item goes in its group, and in the
   test's list.
