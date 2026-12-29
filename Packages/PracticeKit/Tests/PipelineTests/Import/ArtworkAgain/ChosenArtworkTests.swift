@@ -115,13 +115,42 @@ struct ChosenArtworkTests {
         let jpeg = try CoverFixture.picture(as: .jpeg)
 
         // Act
-        let replaced = try await ChosenArtwork(library: workspace.library)
+        let change = try await ChosenArtwork(library: workspace.library)
             .replaceCover(of: song.id, with: jpeg)
 
-        // Assert: the JPEG its cover alone, the PNG handed back
-        #expect(replaced == png)
+        // Assert: the JPEG its cover alone, as the library lists it, the
+        // PNG handed back
+        #expect(change.replaced == png)
+        #expect(change.cover?.url.lastPathComponent == "cover.jpg")
+        #expect(change.cover?.written != nil)
         #expect(try Self.covers(of: song) == ["cover.jpg"])
         #expect(try Data(contentsOf: song.folder.appending(path: "cover.jpg")) == jpeg)
+    }
+
+    @Test func coversAskedAtOnceAreWrittenInTheOrderAsked() async throws {
+        // Arrange: Harbor Road with a PNG cover, as quick Undos and Redos
+        // ask for covers one after another
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let song = try CoverFixture.untracked("Harbor Road", in: workspace)
+        let png = try CoverFixture.picture(as: .png)
+        try png.write(to: song.folder.appending(path: "cover.png"))
+        let jpeg = try CoverFixture.picture(as: .jpeg)
+        let writes = ChosenArtwork.Writes(ChosenArtwork(library: workspace.library))
+
+        // Act: the JPEG, none, then the PNG again, asked before any is
+        // written
+        let asked = [
+            writes.replaceCover(of: song.id, with: jpeg),
+            writes.replaceCover(of: song.id, with: nil),
+            writes.replaceCover(of: song.id, with: png),
+        ]
+        var replaced: [Data?] = []
+        for write in asked { replaced.append(try await write.value.get().replaced) }
+
+        // Assert: each replaced the one asked before it, the last kept
+        #expect(replaced == [png, jpeg, nil])
+        #expect(try Self.covers(of: song) == ["cover.png"])
     }
 
     @Test func noCoverTakesTheCoverAway() async throws {
@@ -133,11 +162,12 @@ struct ChosenArtworkTests {
         try jpeg.write(to: song.folder.appending(path: "cover.jpg"))
 
         // Act
-        let replaced = try await ChosenArtwork(library: workspace.library)
+        let change = try await ChosenArtwork(library: workspace.library)
             .replaceCover(of: song.id, with: nil)
 
         // Assert
-        #expect(replaced == jpeg)
+        #expect(change.replaced == jpeg)
+        #expect(change.cover == nil)
         #expect(try Self.covers(of: song).isEmpty)
     }
 

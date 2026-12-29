@@ -14,8 +14,21 @@ import UniformTypeIdentifiers
 @MainActor
 @Observable
 final class SongArtwork {
+    /// Where Choose Artwork… stands: one song at a time, from the panel
+    /// to its cover saved or what's said about it.
+    enum Mode: Equatable {
+        /// Nothing under way: Choose Artwork… can ask.
+        case idle
+        /// The panel asks for `song`'s artwork.
+        case asking(Song)
+        /// The file chosen for `song` is read, and its cover saved.
+        case saving(Song)
+        /// An alert says why a file gave no cover, or it wasn't saved.
+        case saying(Said)
+    }
+
     /// What an alert says, while it does.
-    enum Said: Equatable, Identifiable {
+    enum Said: Equatable {
         /// `file`, a song file chosen for `song`, has no artwork.
         case noArtwork(file: String, song: Song)
         /// `file`, chosen for `song`, gives no cover, `because`: nil
@@ -23,15 +36,6 @@ final class SongArtwork {
         case unusable(file: String?, song: Song, because: ChosenArtwork.Unusable)
         /// `cover`, or none, wasn't saved as `song`'s, `because`.
         case unsaved(SongImporter.ArtworkFailure, cover: Data?, song: Song)
-
-        var id: String {
-            switch self {
-            case .noArtwork(let file, let song): "no artwork \(file) \(song.id)"
-            case .unusable(let file, let song, let why):
-                "unusable \(file ?? "") \(song.id) \(why)"
-            case .unsaved(let why, _, let song): "unsaved \(why) \(song.id)"
-            }
-        }
 
         /// The song the file was chosen for.
         var song: Song {
@@ -44,13 +48,14 @@ final class SongArtwork {
     /// What Edit › Undo and Redo name a change of a song's artwork.
     static let changeName = "Artwork Change"
 
-    /// The song whose artwork the panel asks for, while it does.
-    var asked: Song?
-    /// What an alert says, while it does.
-    var said: Said?
+    /// Where Choose Artwork… stands.
+    private(set) var mode = Mode.idle
     /// Edit › Undo and Redo Artwork Change, while the window shows.
     @ObservationIgnored let undo = UndoOffers()
-    @ObservationIgnored private let chosen: ChosenArtwork
+    /// Every cover written here, one after another in the order asked.
+    @ObservationIgnored private let writes: ChosenArtwork.Writes
+    /// How many writes asked here haven't been kept as left yet.
+    @ObservationIgnored private var writesUnkept = 0
     @ObservationIgnored private let show: (SongID) -> Void
     /// The cover each song changed here was left with, and when, for
     /// Undo to stand on: one changed another way since (Save Artwork
@@ -67,8 +72,39 @@ final class SongArtwork {
     /// Chooses covers for the songs of `library`, showing a song with
     /// `show` as its change is undone or redone.
     init(library: LibraryLocation, show: @escaping (SongID) -> Void) {
-        chosen = ChosenArtwork(library: library)
+        writes = ChosenArtwork.Writes(ChosenArtwork(library: library))
         self.show = show
+    }
+
+    /// The song whose artwork the panel asks for, while it does.
+    var asked: Song? {
+        if case .asking(let song) = mode { song } else { nil }
+    }
+
+    /// What an alert says, while it does.
+    var said: Said? {
+        if case .saying(let said) = mode { said } else { nil }
+    }
+
+    /// Whether Choose Artwork… can ask now: not while the panel or an
+    /// alert shows, nor while a file chosen is saved, which a second
+    /// would race.
+    var canAsk: Bool { mode == .idle }
+
+    /// Opens the panel for `song`'s artwork, if Choose Artwork… can ask.
+    func ask(for song: Song) {
+        guard canAsk else { return }
+        mode = .asking(song)
+    }
+
+    /// The panel closed: with nothing chosen, nothing under way.
+    func panelClosed() {
+        if case .asking = mode { mode = .idle }
+    }
+
+    /// The alert closed: nothing more to say.
+    func alertClosed() {
+        if case .saying = mode { mode = .idle }
     }
 
     /// The files the panel offers: every picture ImageIO reads, and song
@@ -86,40 +122,54 @@ final class SongArtwork {
 
     /// Takes the cover `file` gives as `song`'s, or says why it can't.
     func choose(_ file: URL, for song: Song) {
+        mode = .saving(song)
         Task {
             let cover: Data
             do throws(ChosenArtwork.Unusable) {
                 cover = try await ChosenArtwork.cover(from: file)
             } catch .noArtwork {
-                said = .noArtwork(file: file.lastPathComponent, song: song)
+                mode = .saying(.noArtwork(file: file.lastPathComponent, song: song))
                 return
             } catch {
-                said = .unusable(file: file.lastPathComponent, song: song, because: error)
+                mode = .saying(.unusable(file: file.lastPathComponent, song: song, because: error))
                 return
             }
             await save(cover, for: song)
         }
     }
 
-    /// What the panel answered for `song`: its file, or a failure to open
-    /// it, said as a file that couldn't be read.
-    func panelAnswered(_ answer: Result<URL, any Error>, for song: Song) {
+    /// What the panel answered for the song it asked about: its file, or
+    /// a failure to open it, said as a file that couldn't be read.
+    func panelAnswered(_ answer: Result<URL, any Error>) {
+        guard let song = asked else { return }
         switch answer {
         case .success(let file): choose(file, for: song)
         case .failure:
-            said = .unusable(file: nil, song: song, because: .unreadable)
+            mode = .saying(.unusable(file: nil, song: song, because: .unreadable))
         }
     }
 
-    /// Saves `cover`, or none, as `song`'s again, for the alert's Try
-    /// Again.
-    func tryAgain(_ cover: Data?, for song: Song) {
-        Task { await save(cover, for: song) }
+    /// The alert's `answer` to `said`.
+    func answer(_ answer: Said.Answer, to said: Said) {
+        switch answer {
+        case .chooseAnother:
+            // On the next turn, once the alert has closed, for the panel
+            // to open in its place.
+            Task { ask(for: said.song) }
+        case .tryAgain:
+            if case .unsaved(_, let cover, let song) = said { saveAgain(cover, for: song) }
+        case .cancel, .okay:
+            // Nothing more: the alert closes.
+            break
+        }
     }
 
     /// Ends Undo and Redo here once a song changed here was listed with
-    /// another cover written since, or isn't listed at all.
+    /// another cover written since, or isn't listed at all. A list read
+    /// while a write here is under way is left for the one read after
+    /// it, as the cover it wrote isn't kept as left yet.
     func libraryRead(_ songs: [Song]) {
+        guard writesUnkept == 0 else { return }
         for (id, left) in left {
             let listed = songs.first { $0.id == id }
             guard let listed else { return endUndo() }
@@ -128,15 +178,38 @@ final class SongArtwork {
         }
     }
 
+    /// Saves `cover`, or none, as `song`'s again, for the alert's Try
+    /// Again.
+    private func saveAgain(_ cover: Data?, for song: Song) {
+        mode = .saving(song)
+        Task { await save(cover, for: song) }
+    }
+
     /// Puts `cover`, or none, in as `song`'s, and offers putting back the
     /// one it replaced.
     private func save(_ cover: Data?, for song: Song) async {
-        do throws(SongImporter.ArtworkFailure) {
-            let replaced = try await chosen.replaceCover(of: song.id, with: cover)
-            saved(song)
+        switch await write(cover, for: song).value {
+        case .success(let replaced):
+            mode = .idle
             offerStep(song, to: replaced, from: cover)
-        } catch {
-            said = .unsaved(error, cover: cover, song: song)
+        case .failure(let failure):
+            mode = .saying(.unsaved(failure, cover: cover, song: song))
+        }
+    }
+
+    /// Writes `cover`, or none, as `song`'s, after every write asked here
+    /// before it, keeping it as left once written; the cover it replaced
+    /// comes back.
+    private func write(
+        _ cover: Data?, for song: Song
+    ) -> Task<Result<Data?, SongImporter.ArtworkFailure>, Never> {
+        let write = writes.replaceCover(of: song.id, with: cover)
+        writesUnkept += 1
+        return Task {
+            defer { writesUnkept -= 1 }
+            let change = await write.value
+            if case .success(let change) = change { saved(song, as: change.cover) }
+            return change.map(\.replaced)
         }
     }
 
@@ -149,29 +222,24 @@ final class SongArtwork {
     }
 
     /// Edit › Undo or Redo Artwork Change: the opposite offered at once,
-    /// while the undo manager is stepping, before the save, which waits
-    /// its turn; the song shown, as what changed is seen there.
+    /// while the undo manager is stepping, and the write asked at once,
+    /// so steps taken quickly land in the order taken; the song shown,
+    /// as what changed is seen there.
     private func step(_ song: Song, to cover: Data?, from current: Data?) {
         offerStep(song, to: current, from: cover)
         show(song.id)
+        let write = write(cover, for: song)
         Task {
-            do throws(SongImporter.ArtworkFailure) {
-                _ = try await chosen.replaceCover(of: song.id, with: cover)
-                saved(song)
-            } catch {
+            if case .failure(let failure) = await write.value {
                 endUndo()
-                said = .unsaved(error, cover: cover, song: song)
+                mode = .saying(.unsaved(failure, cover: cover, song: song))
             }
         }
     }
 
-    /// `song`'s cover changed here: kept as it was left, read again by
-    /// every window, and said to VoiceOver.
-    private func saved(_ song: Song) {
-        let folder = song.folder
-        let cover = CoverArt.names.lazy.map { folder.appending(path: $0) }
-            .first { FileManager.default.fileExists(atPath: $0.path(percentEncoded: false)) }
-            .map(CoverArtFile.init(at:))
+    /// `song`'s cover changed here to `cover`: kept as it was left, read
+    /// again by every window, and said to VoiceOver.
+    private func saved(_ song: Song, as cover: CoverArtFile?) {
         left[song.id] = Left(cover: cover, since: cover?.written ?? .now)
         NotificationCenter.default.post(name: .libraryChanged, object: nil)
         AccessibilityNotification.Announcement("Artwork changed").post()
@@ -184,6 +252,22 @@ final class SongArtwork {
 }
 
 extension SongArtwork.Said {
+    /// An answer the alert offers.
+    enum Answer: String {
+        case chooseAnother = "Choose Another File…"
+        case tryAgain = "Try Again"
+        case cancel = "Cancel"
+        case okay = "OK"
+
+        /// The button's role: Cancel's and OK's close the alert alone.
+        var role: ButtonRole? {
+            switch self {
+            case .cancel, .okay: .cancel
+            case .chooseAnother, .tryAgain: nil
+            }
+        }
+    }
+
     /// The alert's title.
     var title: String {
         switch self {
@@ -208,20 +292,15 @@ extension SongArtwork.Said {
         }
     }
 
-    /// The alert's buttons, the default first: another file to choose, or
+    /// The alert's answers, the default first: another file to choose, or
     /// Try Again where it can work, and Cancel; OK alone where nothing
     /// can.
-    var buttons: [String] {
+    var answers: [Answer] {
         switch self {
-        case .noArtwork, .unusable: [Self.chooseAnother, Self.cancel]
-        case .unsaved(let why, _, _): why.canTryAgain ? [Self.tryAgain, Self.cancel] : [Self.okay]
+        case .noArtwork, .unusable: [.chooseAnother, .cancel]
+        case .unsaved(let why, _, _): why.canTryAgain ? [.tryAgain, .cancel] : [.okay]
         }
     }
-
-    static let chooseAnother = "Choose Another File…"
-    static let tryAgain = "Try Again"
-    static let cancel = "Cancel"
-    static let okay = "OK"
 }
 
 /// Choose Artwork…'s panel on the window, and its alerts; the window's
@@ -242,7 +321,13 @@ struct ChoosesArtwork: ViewModifier {
             .alert(
                 artwork.said?.title ?? "", isPresented: isSaying, presenting: artwork.said
             ) { said in
-                buttons(for: said)
+                ForEach(said.answers, id: \.self) { answer in
+                    Button(answer.rawValue, role: answer.role) {
+                        artwork.answer(answer, to: said)
+                    }
+                    .keyboardShortcut(
+                        answer == said.answers.first && answer.role == nil ? .defaultAction : nil)
+                }
             } message: { said in
                 Text(said.message)
             }
@@ -256,40 +341,18 @@ struct ChoosesArtwork: ViewModifier {
     private var panel: some View {
         Color.clear
             .fileImporter(isPresented: isAsking, allowedContentTypes: SongArtwork.types) { answer in
-                if let song = artwork.asked { artwork.panelAnswered(answer, for: song) }
-                artwork.asked = nil
+                artwork.panelAnswered(answer)
             }
             .fileDialogMessage(artwork.asked.map { Text(SongArtwork.panelMessage(for: $0)) })
             .fileDialogConfirmationLabel(Text("Choose"))
     }
 
-    @ViewBuilder
-    private func buttons(for said: SongArtwork.Said) -> some View {
-        switch said {
-        case .noArtwork, .unusable:
-            Button(SongArtwork.Said.chooseAnother) {
-                // On the next turn, once the alert has closed, for the
-                // panel to open in its place.
-                Task { artwork.asked = said.song }
-            }
-            .keyboardShortcut(.defaultAction)
-            Button(SongArtwork.Said.cancel, role: .cancel) {}
-        case .unsaved(let why, let cover, let song):
-            if why.canTryAgain {
-                Button(SongArtwork.Said.tryAgain) { artwork.tryAgain(cover, for: song) }
-                    .keyboardShortcut(.defaultAction)
-                Button(SongArtwork.Said.cancel, role: .cancel) {}
-            } else {
-                Button(SongArtwork.Said.okay, role: .cancel) {}
-            }
-        }
-    }
-
+    /// Whether the panel shows; closed, nothing is asked.
     private var isAsking: Binding<Bool> {
         Binding {
             artwork.asked != nil
         } set: {
-            if !$0 { artwork.asked = nil }
+            if !$0 { artwork.panelClosed() }
         }
     }
 
@@ -298,52 +361,48 @@ struct ChoosesArtwork: ViewModifier {
         Binding {
             artwork.said != nil
         } set: {
-            if !$0 { artwork.said = nil }
+            if !$0 { artwork.alertClosed() }
         }
     }
 }
 
 #if DEBUG
+    /// `said`'s words, as its alert shows them.
+    @MainActor
+    private func words(_ said: SongArtwork.Said) -> some View {
+        AlertWords(title: said.title, message: said.message, buttons: said.answers.map(\.rawValue))
+    }
+
     #Preview("A song file without artwork") {
-        let said = SongArtwork.Said.noArtwork(
-            file: "Harbor Road.m4a", song: PreviewLibrary.typicalSong)
-        return AlertWords(title: said.title, message: said.message, buttons: said.buttons)
+        words(.noArtwork(file: "Harbor Road.m4a", song: PreviewLibrary.typicalSong))
     }
 
     #Preview("A file that isn't a picture") {
-        let said = SongArtwork.Said.unusable(
-            file: "Poster.png", song: PreviewLibrary.typicalSong, because: .notAPicture)
-        return AlertWords(title: said.title, message: said.message, buttons: said.buttons)
+        words(
+            .unusable(file: "Poster.png", song: PreviewLibrary.typicalSong, because: .notAPicture))
     }
 
     #Preview("A song file whose artwork isn't a picture") {
-        let said = SongArtwork.Said.unusable(
-            file: "Harbor Road.m4a", song: PreviewLibrary.typicalSong,
-            because: .artworkNotAPicture)
-        return AlertWords(title: said.title, message: said.message, buttons: said.buttons)
+        words(
+            .unusable(
+                file: "Harbor Road.m4a", song: PreviewLibrary.typicalSong,
+                because: .artworkNotAPicture))
     }
 
     #Preview("A file that couldn't be read") {
-        let said = SongArtwork.Said.unusable(
-            file: "Poster.heic", song: PreviewLibrary.typicalSong, because: .unreadable)
-        return AlertWords(title: said.title, message: said.message, buttons: said.buttons)
+        words(
+            .unusable(file: "Poster.heic", song: PreviewLibrary.typicalSong, because: .unreadable))
     }
 
     #Preview("A file the panel couldn't give") {
-        let said = SongArtwork.Said.unusable(
-            file: nil, song: PreviewLibrary.typicalSong, because: .unreadable)
-        return AlertWords(title: said.title, message: said.message, buttons: said.buttons)
+        words(.unusable(file: nil, song: PreviewLibrary.typicalSong, because: .unreadable))
     }
 
     #Preview("Artwork not saved, the disk full") {
-        let said = SongArtwork.Said.unsaved(
-            .diskFull, cover: nil, song: PreviewLibrary.typicalSong)
-        return AlertWords(title: said.title, message: said.message, buttons: said.buttons)
+        words(.unsaved(.diskFull, cover: nil, song: PreviewLibrary.typicalSong))
     }
 
     #Preview("Artwork not saved, the song gone") {
-        let said = SongArtwork.Said.unsaved(
-            .songGone, cover: nil, song: PreviewLibrary.typicalSong)
-        return AlertWords(title: said.title, message: said.message, buttons: said.buttons)
+        words(.unsaved(.songGone, cover: nil, song: PreviewLibrary.typicalSong))
     }
 #endif

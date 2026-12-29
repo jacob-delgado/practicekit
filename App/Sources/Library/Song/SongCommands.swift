@@ -91,10 +91,10 @@ struct SongCommands: Commands {
         .disabled(song == nil || songRename == nil)
         Button("Choose Artwork…") {
             SheetInFront.unlessShowing {
-                if let song { songArtwork?.asked = song }
+                if let song { songArtwork?.ask(for: song) }
             }
         }
-        .disabled(song == nil || songArtwork == nil)
+        .disabled(song == nil || songArtwork?.canAsk != true)
         Button("Song Tempo…") { playerWithoutASheet?.isShowingTempo = true }
             .keyboardShortcut("b", modifiers: [.command, .option])
             .disabled(playerWithoutASheet == nil)
