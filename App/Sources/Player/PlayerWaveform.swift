@@ -15,37 +15,19 @@ struct PlayerWaveform: View {
         // mixer and the zoom.
         let mixed = model.zoom > 1 || model.showsStems ? model.mixedPeaks : model.peaks
         VStack(alignment: .leading, spacing: 6) {
-            if model.zoom > 1 {
-                // Zoomed in, the song scrolls under the playhead, so all of
-                // it is drawn again on every display frame while playing.
-                TimelineView(.animation(paused: !model.scrollsWaveform)) { _ in
-                    let position = model.livePositionSeconds()
-                    let window = model.window(around: position)
-                    VStack(alignment: .leading, spacing: 2) {
-                        // Where in the song isn't seen at a glance.
-                        if let window {
-                            TimeRuler(window: window)
-                        }
-                        shapes(
-                            mixed: mixed,
-                            at: LaneSpan(
-                                playhead: WaveformPlayhead(
-                                    seconds: { position }, place: model.place),
-                                window: window))
+            // One timeline at every zoom, so the waveforms keep their place
+            // as the zoom changes, and with it VoiceOver's cursor and the
+            // pointer's line. It runs only while a zoomed song scrolls under
+            // the playhead, drawing all of it on every display frame.
+            TimelineView(.animation(paused: !model.scrollsWaveform)) { _ in
+                let span = laneSpan()
+                VStack(alignment: .leading, spacing: 2) {
+                    // Where in the song isn't seen at a glance.
+                    if let window = span.window {
+                        TimeRuler(window: window)
                     }
+                    shapes(mixed: mixed, at: span)
                 }
-            } else {
-                // The whole song: only the playhead moves, in a view of its
-                // own, at the position the model already tells of about
-                // thirty times a second, so the shapes under it are drawn
-                // once and no timeline runs the window's every display
-                // frame.
-                shapes(
-                    mixed: mixed,
-                    at: LaneSpan(
-                        playhead: WaveformPlayhead(
-                            seconds: { model.positionSeconds }, place: model.place),
-                        window: nil))
             }
             controls
         }
@@ -56,6 +38,22 @@ struct PlayerWaveform: View {
     private struct LaneSpan {
         let playhead: WaveformPlayhead
         let window: ClosedRange<Double>?
+    }
+
+    /// The whole song: only the playhead moves, in a view of its own, at
+    /// the position the model already tells of about thirty times a
+    /// second, so the shapes under it are drawn once. Zoomed in, the
+    /// seconds around the position heard at this display frame.
+    private func laneSpan() -> LaneSpan {
+        guard model.zoom > 1 else {
+            return LaneSpan(
+                playhead: WaveformPlayhead(seconds: { model.positionSeconds }, place: model.place),
+                window: nil)
+        }
+        let position = model.livePositionSeconds()
+        return LaneSpan(
+            playhead: WaveformPlayhead(seconds: { position }, place: model.place),
+            window: model.window(around: position))
     }
 
     /// The mix's waveform, or with Each instrument a lane for each.
