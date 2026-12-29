@@ -61,20 +61,20 @@ extension Journal {
     /// between the move and its note, or a folder moved there in Finder.
     /// Only a song ready and unchanged since a scan began at
     /// `scanStartedAt` that didn't find its folder: a note since, of its
-    /// move or a Put Back, says where it is. Returns whether it noted any.
-    func noteFoundInTrash(_ found: [SongID: URL], scanStartedAt: Date) throws -> Bool {
-        guard !found.isEmpty else { return false }
+    /// move or a Put Back, says where it is. Returns the songs it noted.
+    func noteFoundInTrash(_ found: [SongID: URL], scanStartedAt: Date) throws -> Set<SongID> {
+        guard !found.isEmpty else { return [] }
         let records = try context.fetch(FetchDescriptor<SongRecord>()).filter {
             found[$0.songID] != nil && $0.state == .ready && $0.stateChangedAt < scanStartedAt
         }
-        guard !records.isEmpty else { return false }
+        guard !records.isEmpty else { return [] }
         try write {
             for record in records {
                 guard let folder = found[record.songID] else { continue }
                 record.change(to: try record.state.trashed(to: folder), at: .now)
             }
         }
-        return true
+        return Set(records.map(\.songID))
     }
 
     /// Notes that `song`'s folder is back in the library at `date`: it is

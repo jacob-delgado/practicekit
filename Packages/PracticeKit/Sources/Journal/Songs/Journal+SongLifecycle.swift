@@ -89,7 +89,8 @@ extension Journal {
     /// of each song it is asked about that it holds: one there is noted
     /// in the Trash (``noteFoundInTrash(_:scanStartedAt:)``), as a crash
     /// between a move to the Trash and its note, or Finder's Move to
-    /// Trash, leaves it. Throws `CancellationError` once its task is given
+    /// Trash, leaves it; the read says which it noted, for the other
+    /// windows to read again. Throws `CancellationError` once its task is given
     /// up, at any point, the looks in the Trash included: a window's list
     /// read again gives up the read before it, and the read given up must
     /// show nothing it found, nor note it.
@@ -98,13 +99,17 @@ extension Journal {
         findingInTheTrashBy foldersInTrash: @Sendable (Set<SongID>) async throws -> [SongID: URL],
         lookingInTheTrashBy stillHeld: @Sendable ([TrashedSong]) async throws -> [TrashedSong] =
             TrashedSong.stillHeld
-    ) async throws -> (songs: LibrarySongs, trashed: [TrashedSong]) {
+    ) async throws -> LibraryRead {
         try Task.checkCancellation()
         var songs = try syncSongs(folders, scanStartedAt: scanStartedAt)
+        var noted: Set<SongID> = []
         if !songs.notFound.isEmpty {
             let inTrash = try await foldersInTrash(songs.notFound)
             try Task.checkCancellation()
-            if try noteFoundInTrash(inTrash, scanStartedAt: scanStartedAt) {
+            noted = try noteFoundInTrash(inTrash, scanStartedAt: scanStartedAt)
+            // Read again whenever the Trash held one, noted here or not:
+            // another window's read may have noted it as this one looked.
+            if !inTrash.isEmpty {
                 songs = try syncSongs(folders, scanStartedAt: scanStartedAt)
             }
         }
@@ -112,7 +117,7 @@ extension Journal {
         // Back on the journal's actor, the caller's: given up after the
         // look's last check, the read stops here.
         try Task.checkCancellation()
-        return (songs, trashed)
+        return LibraryRead(songs: songs, trashed: trashed, notedInTrash: noted)
     }
 
     /// Adds the song `found` again: a folder in the library the journal

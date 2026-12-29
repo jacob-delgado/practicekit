@@ -128,6 +128,7 @@ struct SongTrashTests {
         // Assert
         #expect(listed.trashed.map(\.id) == [song])
         #expect(listed.trashed.map(\.folder) == [folder])
+        #expect(listed.notedInTrash == [song])
         #expect(Set(listed.songs.listed.keys) == [found])
         #expect(try journal.invariantViolations().isEmpty)
 
@@ -136,6 +137,32 @@ struct SongTrashTests {
 
         // Assert
         #expect(try journal.songs(withIDs: [song]).keys.contains(song))
+    }
+
+    /// Two windows' reads at once: the other read notes the song in the
+    /// Trash as this one searches, and this one lists it there too,
+    /// having noted nothing itself; the read that noted it says so, for
+    /// every window to read again.
+    @Test func aReadListsASongAnotherReadNotedAsItSearched() async throws {
+        // Arrange
+        let folder = try Self.trashedFolder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let (journal, song) = try Self.journal(with: .ready, trashedAt: folder)
+        let search: @Sendable (Set<SongID>) async throws -> [SongID: URL] = { _ in
+            // The other window's read notes it first.
+            try await MainActor.run {
+                try journal.moveToTrash(song, to: folder, at: Self.noon + 30)
+            }
+            return [song: folder]
+        }
+
+        // Act
+        let listed = try await journal.songsListed(
+            among: [], scanStartedAt: Self.noon + 60, findingInTheTrashBy: search)
+
+        // Assert
+        #expect(listed.trashed.map(\.id) == [song])
+        #expect(listed.notedInTrash.isEmpty)
     }
 
     /// A song changed since the scan began, as a move to the Trash put
