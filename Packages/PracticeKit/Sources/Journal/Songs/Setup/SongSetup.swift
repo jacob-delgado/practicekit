@@ -162,6 +162,14 @@ final class StemStrip {
 }
 
 extension StemStrip {
+    /// Makes the row `stem`'s strip at its defaults, as a new row for
+    /// `stem` would be, a placement this build doesn't know included.
+    func reset(to stem: Stem) {
+        stemValue = stem.rawValue
+        placementValue = Placement.center.rawValue
+        settings = StemSettings()
+    }
+
     /// `volume` as a gain from silent, 0, up; as separated, 1, for what is
     /// no number.
     fileprivate static func gain(_ volume: Float) -> Double {

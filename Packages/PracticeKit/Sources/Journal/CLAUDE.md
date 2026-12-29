@@ -235,6 +235,32 @@ maps the rest.
   a row the journal refuses gets its sound back, and a sound the Trash
   lost takes its row back out. The file moves are the app's
   `TakeFiles`, passed in. Tests: `TakeDeletionTests`.
+- **A write that sets a column of a list's holder never both deletes
+  from that list and inserts into it.** On CI's macOS 27.0.1,
+  SwiftData's rollback of such a write traps putting the deleted row
+  back, casting the list's saved value, still unread, to the list's
+  type (`DefaultStoreSnapshotValueFuture` to `Array<StemStrip>`). It
+  trapped for a column set before the rows changed, even to the value
+  it had, with the list set again or not, for a setup's strips and
+  chord shapes, a setlist's entries and a song's chords; rows only
+  deleted or only inserted, or deleted and inserted with no column of
+  the holder set first, rolled back. So such a write gives a row it
+  would delete to a row it would insert, and deletes or inserts only
+  the rest, as Song Setup's write gives a stem's strip to another stem
+  (`keepStrips`). Nothing in the rollback held: fetching the holder
+  first, its list prefetched or not, deleting the inserts first and
+  `processPendingChanges()` still trapped on 27.0.1, and inserting the
+  deleted rows again, which SwiftData documents nowhere, rolled back on
+  27.0.1 and 27.3 but left the row put back refused the next time it
+  changed on the iOS 26.5 simulator. Setting the columns after the rows
+  meets another defect, on 27.3 and 27.0.1: a strip deleted, the
+  setup's strips set again, and the write rolled back, with no column
+  of the setup set before the delete, left the strip put back refused
+  as invalid (`modelValidationFailure`) the next time it alone changed;
+  the real writes measured (Song Setup's, chord shapes', rigs', a
+  song's sections, chords and timeline) didn't. A write that deletes or
+  inserts a child row has a test of it refused, which CI's unit job
+  runs on 27.0.x.
 - **A write rolled back fetches the parents of its child rows**
   (`rollBack()`, `ChildRow.swift`). On macOS 27.0.x, SwiftData's
   rollback leaves a row the write inserted in the list of the row it
