@@ -14,7 +14,7 @@ struct HandoffTests {
         // Arrange: A handed over
         let handoff = Handoff<Box>()
         var first: Box? = Box()
-        weak var handedFirst = first
+        weak let handedFirst = first
         handoff.hand(first)
         first = nil
 
@@ -36,7 +36,7 @@ struct HandoffTests {
         // Arrange: A taken, then B handed over and taken
         let handoff = Handoff<Box>()
         var first: Box? = Box()
-        weak var handedFirst = first
+        weak let handedFirst = first
         handoff.hand(first)
         first = nil
         _ = handoff.take()
@@ -56,7 +56,7 @@ struct HandoffTests {
         // Arrange
         let handoff = Handoff<Box>()
         var first: Box? = Box()
-        weak var handedFirst = first
+        weak let handedFirst = first
         handoff.hand(first)
         first = nil
 

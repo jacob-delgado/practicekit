@@ -268,7 +268,7 @@ struct InvariantTests {
         ]
 
         // Act
-        try journal.startSession(for: sam, song: song, steps: plans, at: .now)
+        _ = try journal.startSession(for: sam, song: song, steps: plans, at: .now)
 
         // Assert
         let broken = try journal.invariantViolations().map(\.rule)

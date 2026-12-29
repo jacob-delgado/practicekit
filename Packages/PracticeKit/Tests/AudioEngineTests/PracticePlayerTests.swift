@@ -279,7 +279,7 @@ struct PracticePlayerTests {
         let player = try player()
         player.play()
         var first: TakeList? = TakeList([])
-        weak var handedFirst = first
+        weak let handedFirst = first
         player.use(try #require(first))
         first = nil
         _ = try player.renderOffline(frames: 512)
