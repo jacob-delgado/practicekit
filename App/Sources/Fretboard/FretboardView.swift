@@ -338,11 +338,22 @@ struct FretboardView: View {
     }
 }
 
+/// A digit's color on a dot filled with `fill`, resolved as it is drawn,
+/// so a view outside a canvas reads only the environment it draws in, not
+/// the whole of it, which would redraw it on any change there.
+struct DotInkStyle: ShapeStyle {
+    let fill: Color
+
+    func resolve(in environment: EnvironmentValues) -> Color {
+        FretboardView.ink(on: fill, in: environment)
+    }
+}
+
 extension FretboardView {
     /// A digit's color on a dot filled with `fill`, as `environment` draws
     /// it: black or white, whichever reads better (``DotInk``). An open
     /// string's ring is empty, so its digit is in the text color instead.
-    static func ink(on fill: Color, in environment: EnvironmentValues) -> Color {
+    nonisolated static func ink(on fill: Color, in environment: EnvironmentValues) -> Color {
         let drawn = fill.resolve(in: environment)
         let ink = DotInk(
             onLinearRed: Double(drawn.linearRed), green: Double(drawn.linearGreen),

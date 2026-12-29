@@ -5,8 +5,6 @@ import Theory
 /// shows, drawn as the board draws them, so a beginner can read the board
 /// without being told.
 struct FretboardKey: View {
-    @Environment(\.self) private var environment
-
     /// A mark the board can show.
     enum Mark: Hashable {
         case home, finger
@@ -135,7 +133,7 @@ struct FretboardKey: View {
             Circle().fill(Color.accentColor)
                 .overlay {
                     Text("1").font(.system(size: FretboardLayout.smallestLabel, weight: .semibold))
-                        .foregroundStyle(FretboardView.ink(on: .accentColor, in: environment))
+                        .foregroundStyle(DotInkStyle(fill: .accentColor))
                 }
         case .lifted:
             // A finger's dot in its dashed ring, as much smaller as the
