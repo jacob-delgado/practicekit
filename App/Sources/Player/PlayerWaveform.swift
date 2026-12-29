@@ -18,7 +18,7 @@ struct PlayerWaveform: View {
             if model.zoom > 1 {
                 // Zoomed in, the song scrolls under the playhead, so all of
                 // it is drawn again on every display frame while playing.
-                TimelineView(.animation(paused: !model.animatesPlayhead)) { _ in
+                TimelineView(.animation(paused: !model.scrollsWaveform)) { _ in
                     let position = model.livePositionSeconds()
                     let window = model.window(around: position)
                     VStack(alignment: .leading, spacing: 2) {
@@ -36,13 +36,15 @@ struct PlayerWaveform: View {
                 }
             } else {
                 // The whole song: only the playhead moves, in a view of its
-                // own, so the shapes under it are drawn once.
+                // own, at the position the model already tells of about
+                // thirty times a second, so the shapes under it are drawn
+                // once and no timeline runs the window's every display
+                // frame.
                 shapes(
                     mixed: mixed,
                     at: Frame(
                         playhead: WaveformPlayhead(
-                            seconds: { model.livePositionSeconds() },
-                            moves: model.animatesPlayhead, place: model.place),
+                            seconds: { model.positionSeconds }, place: model.place),
                         window: nil))
             }
             controls

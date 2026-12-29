@@ -25,8 +25,8 @@ struct WaveformView: View {
     var body: some View {
         GeometryReader { geometry in
             // The shape, drawn again only as it changes; the playhead
-            // over it in a view of its own, which a song playing draws
-            // again on every display frame; the pointer over both.
+            // over it in a view of its own, which a song playing moves;
+            // the pointer over both.
             Canvas { context, size in
                 drawLoop(in: &context, size: size)
                 drawPeaks(in: context, size: size)
@@ -209,11 +209,9 @@ struct WaveformView: View {
 /// Where a waveform draws the play position, and the whole seconds
 /// VoiceOver hears of it.
 struct WaveformPlayhead {
-    /// The play position, read each time the playhead is drawn.
+    /// The play position, read in the playhead's own body, so a position
+    /// read from the model moves the playhead alone.
     let seconds: () -> Double
-    /// Whether the playhead is drawn again on every display frame: a song
-    /// playing, its whole length shown.
-    var moves = false
     /// The whole seconds played, which VoiceOver hears.
     let place: SongPlace
 
@@ -225,22 +223,24 @@ struct WaveformPlayhead {
     }
 }
 
-/// The playhead alone, which a song playing draws again on every display
-/// frame, so it moves smoothly: the shape under it stays as drawn.
+/// The playhead alone: a two-point line moved over the shape, not drawn
+/// again, so a song playing moves one layer and the window draws nothing
+/// new. Rounded to the display's pixels, a line that moves less than a
+/// pixel at a time steps a pixel at a time, its edges steady.
 private struct PlayheadLine: View {
     let playhead: WaveformPlayhead
     let shown: ClosedRange<Double>
+    @Environment(\.displayScale) private var displayScale
 
     var body: some View {
-        TimelineView(.animation(paused: !playhead.moves)) { _ in
-            let seconds = playhead.seconds()
-            Canvas { context, size in
-                let position = WaveformView.x(seconds, in: shown, width: size.width)
-                context.fill(
-                    Path(CGRect(x: position - 1, y: 0, width: 2, height: size.height)),
-                    with: .color(.accentColor))
-            }
+        let seconds = playhead.seconds()
+        GeometryReader { geometry in
+            let position = WaveformView.x(seconds, in: shown, width: geometry.size.width)
+            Color.accentColor
+                .frame(width: 2, height: geometry.size.height)
+                .offset(x: (position * displayScale).rounded() / displayScale - 1)
         }
+        .clipped()
         .allowsHitTesting(false)
     }
 }
