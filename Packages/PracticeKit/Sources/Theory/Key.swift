@@ -189,3 +189,15 @@ extension PitchClass {
         return other.map { "\(written)/\($0)" } ?? written
     }
 }
+
+extension Key {
+    /// What fits over every song in the key's notes, its relative minor's
+    /// and modes' too: the minor pentatonic box 1 the Keys lessons lean
+    /// on, on the relative minor's home, and where it sits.
+    public var boxThatFitsItsSongs: String {
+        let pentatonic = Scale(key: relativeMinor, type: .minorPentatonic)
+        let fret = Fretboard.frets(of: pentatonic, in: .number(1)).lowerBound
+        return
+            "Over any of these, your minor pentatonic box 1 fits at fret \(fret): \(relativeMinorName) minor pentatonic."
+    }
+}

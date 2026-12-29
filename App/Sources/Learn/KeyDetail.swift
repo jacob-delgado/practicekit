@@ -95,8 +95,12 @@ struct KeyDetail: View {
                 }
                 Button("Show Its Modes") { model.showView(.modes) }
             }
-            songList("Your songs that use \(shown.everydayName)’s notes", songs) {
-                $0.everydayName
+            // Each with where it rests, as a mode of the key rests elsewhere.
+            songList(
+                "Your songs that use \(shown.everydayName)’s notes", songs,
+                fits: key.boxThatFitsItsSongs
+            ) {
+                $0.listed(under: shown)
             }
             // Each with the notes it plays instead of the key's, as the
             // heading alone read as a second list of the same songs.
@@ -134,12 +138,13 @@ struct KeyDetail: View {
         .help("Up and down over a steady \(model.modal.notes[0])")
     }
 
-    /// `listed` under `heading`, each a link that opens it, its key as
-    /// `described` says it after its name, the first few until *Show
-    /// All*; nothing when there are none.
+    /// `listed` under `heading`, with what `fits` over all of them if
+    /// said, each a link that opens it, its key as `described` says it
+    /// after its name, the first few until *Show All*; nothing when there
+    /// are none.
     @ViewBuilder
     private func songList(
-        _ heading: String, _ listed: [(song: Song, key: ModalScale)],
+        _ heading: String, _ listed: [(song: Song, key: ModalScale)], fits: String? = nil,
         described: @escaping (ModalScale) -> String
     )
         -> some View
@@ -147,6 +152,9 @@ struct KeyDetail: View {
         if !listed.isEmpty {
             let all = showingAll.contains(heading)
             Text(heading).font(.headline)
+            if let fits {
+                Text(fits).fixedSize(horizontal: false, vertical: true)
+            }
             let shown = all ? listed : Array(listed.prefix(Self.shortList))
             ForEach(shown, id: \.song.id) { song, songKey in
                 Button {
