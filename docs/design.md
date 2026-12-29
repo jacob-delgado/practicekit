@@ -327,7 +327,8 @@ or the one a session plays, every item alike, has a menu of its own,
 put a menu before View, where Music has its Song menu. In its groups:
 
 1. *Rename…*, *Choose Artwork…*, *Song Tempo…* (⌥⌘B) and *Tuning and
-   Capo…* (⌥⌘T): the recording's own facts, set once per song;
+   Capo…* (⌥⌘U, as ⌥⌘T is the Mac's Show Toolbar): the recording's
+   own facts, set once per song;
 2. *Song Status* ▸ and *Add to Setlist* ▸: where the person stands with
    it;
 3. *Import Tab…*, *Remove Tab*, *Import Lyrics File…*, *Remove Lyrics*:
