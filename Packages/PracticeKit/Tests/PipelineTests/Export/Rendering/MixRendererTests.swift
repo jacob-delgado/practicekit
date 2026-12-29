@@ -215,12 +215,14 @@ struct MixRendererTests {
     /// One moment far louder than the rest of a mix, as a rimshot, a
     /// count-in's click or a separation's artifact, doesn't hold the whole
     /// mix down: matching goes by the peaks its loud moments reach, and
-    /// the limiter takes the rest.
-    @Test func oneHitFarLouderThanTheRestDoesNotHoldAMixDown() throws {
+    /// the limiter takes the rest. Across the line between two 100 ms
+    /// stretches, it is still one moment.
+    @Test(arguments: [1.25, 1.199])
+    func oneHitFarLouderThanTheRestDoesNotHoldAMixDown(rimshotSeconds: Double) throws {
         // Arrange: drums matched in full alone, and one hit 15 dB louder
-        // than the others, 1.25 s in
+        // than the others, mid-stretch or across two
         var wave = Self.drums(hit: 0.5).channels[0]
-        let rimshot = Int(Self.rate * 1.25)
+        let rimshot = Int(Self.rate * rimshotSeconds)
         for offset in 0..<Int(Self.rate / 500) {
             wave[rimshot + offset] += 3 * Float(sin(2 * .pi * 1_000 * Double(offset) / Self.rate))
         }
