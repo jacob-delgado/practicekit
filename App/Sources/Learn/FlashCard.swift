@@ -66,15 +66,12 @@ struct FlashCard: View {
             if let counting = card.counting {
                 Text(counting).fixedSize(horizontal: false, vertical: true)
             }
-            HStack(spacing: 12) {
-                Button("Not Yet") { model.answer(knewIt: false) }
-                    .keyboardShortcut(
-                        keys.takesDelete ? KeyboardShortcut(.delete, modifiers: []) : nil
-                    )
-                    .keyHint(keys.deleteKey, naming: "Not Yet")
-                Button("I Knew It") { model.answer(knewIt: true) }
-                    .keyboardShortcut(keys.takesReturn ? .defaultAction : nil)
-                    .keyHint(keys.returnKey, naming: "I Knew It")
+            // The keys named where they fit, as symbols where they don't,
+            // else one pair under the other.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 20) { answers(.named) }
+                HStack(spacing: 20) { answers(.symbolOnly) }
+                VStack(alignment: .leading) { answers(.named) }
             }
         case .empty where model.deck == .due:
             // A way on, not only a sentence: to the cards that wait first.
@@ -135,7 +132,19 @@ struct FlashCard: View {
             .accessibilityFocused($focus, equals: .prompt)
         // P is the Cards menu's, which always plays the card's sound.
         Button("Play the Sound", systemImage: "speaker.wave.2") { model.playCard() }
-            .keyHint("P", naming: "Play the Sound")
+            .keyHint(.letterP, naming: "Play the Sound", style: .symbolOnly)
+    }
+
+    /// Not Yet and I Knew It, each with its key, `style` saying how much
+    /// of it shows.
+    @ViewBuilder
+    private func answers(_ style: KeyCap.Style) -> some View {
+        Button("Not Yet") { model.answer(knewIt: false) }
+            .keyboardShortcut(keys.takesDelete ? KeyboardShortcut(.delete, modifiers: []) : nil)
+            .keyHint(keys.deleteKey, naming: "Not Yet", style: style)
+        Button("I Knew It") { model.answer(knewIt: true) }
+            .keyboardShortcut(keys.takesReturn ? .defaultAction : nil)
+            .keyHint(keys.returnKey, naming: "I Knew It", style: style)
     }
 
     /// The deck's end: "That's all 12 Intervals cards, each asked once.
@@ -198,25 +207,29 @@ struct FlashCard: View {
 }
 
 extension CardKeys {
-    /// The key named beside a button Return presses, while the card takes
-    /// it.
-    fileprivate var returnKey: String? { takesReturn ? "Return" : nil }
-    /// The key named beside Not Yet, while the card takes Delete.
-    fileprivate var deleteKey: String? { takesDelete ? "Delete" : nil }
+    /// The key beside a button Return presses, while the card takes it.
+    fileprivate var returnKey: CardKey? { takesReturn ? .returnKey : nil }
+    /// The key beside Not Yet, while the card takes Delete.
+    fileprivate var deleteKey: CardKey? { takesDelete ? .delete : nil }
 }
 
 extension View {
-    /// The button with `key`, the key that presses it, named beside it and
-    /// in its help tag, "I Knew It (Return)", so a person learns the key
-    /// without opening the Cards menu; the button alone while the card
-    /// gives the key up. The name beside it is hidden from VoiceOver,
-    /// which says the help tag.
-    fileprivate func keyHint(_ key: String?, naming title: String) -> some View {
-        HStack(spacing: 6) {
-            help(key.map { "\(title) (\($0))" } ?? "")
-            if let key {
-                Text(key).font(.caption).accessibilityHidden(true)
+    /// The button with `key`, the key that presses it, beside it as the
+    /// keyboard marks it and named in its help tag, "I Knew It (Return)",
+    /// so a person learns the key without opening the Cards menu; the
+    /// button alone, with no help tag, while the card gives the key up.
+    /// The cap is hidden from VoiceOver, which says the help tag.
+    @ViewBuilder
+    fileprivate func keyHint(
+        _ key: CardKey?, naming title: String, style: KeyCap.Style = .named
+    ) -> some View {
+        if let key {
+            HStack(spacing: 4) {
+                help(key.help(naming: title))
+                KeyCap(symbol: key.symbol, key: key.name, style: style)
             }
+        } else {
+            self
         }
     }
 }
