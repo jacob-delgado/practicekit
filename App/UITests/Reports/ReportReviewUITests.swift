@@ -95,14 +95,14 @@ final class ReportReviewUITests: UITestCase {
     }
 
     /// A report another version of PracticeKit wrote opens to a page that
-    /// says so and what to do next, with nothing to press: an older one's
-    /// asks its person to update and share it again; a newer one's, in a
-    /// build that can't update itself, as a UI test's, says to install the
-    /// newest PracticeKit, with no Check for Updates (its preview shows
-    /// the button, pressed by Return). ⌘W closes each, and the audit runs
-    /// on both. The sentences are `ReportFileTests`'; this is the only
-    /// check of `ReviewView`'s glue into them: whether it says the app
-    /// can check for updates.
+    /// says so and what to do next, with nothing to press: an earlier
+    /// one's asks its person to update and share a new report; a newer
+    /// one's, in a build that can't update itself, as a UI test's, says to
+    /// install the newest PracticeKit, with no Check for Updates (its
+    /// preview shows the button, pressed by Return). ⌘W closes each, and
+    /// the audit runs on both. The sentences are `ReportFileTests`'; this
+    /// is the only check of `ReviewView`'s glue into them: whether it says
+    /// the app can check for updates.
     @MainActor
     func testAReportAnotherVersionWroteSaysWhatToDoNext() throws {
         // Arrange
@@ -111,7 +111,7 @@ final class ReportReviewUITests: UITestCase {
         let app = library.launch()
         XCTAssertTrue(app.outlines["Songs"].appears(within: 10))
         let older =
-            "This report is from an older version of PracticeKit, which this one can't read. Ask "
+            "This report was made by an earlier PracticeKit, which this one can't read, and "
         let newer =
             "This report is from a newer version of PracticeKit. Install the newest PracticeKit "
             + "to open it."
@@ -119,13 +119,13 @@ final class ReportReviewUITests: UITestCase {
         // Act: review this week's report, as an older PracticeKit wrote it
         let review = reviewThisWeek(in: app)
 
-        // Assert: it asks its person to update and share it again
+        // Assert: it asks its person to update and share a new report
         XCTAssertTrue(review.appears(within: 10), "the review window opens")
         XCTAssertTrue(
             review.staticTexts.matching(
                 NSPredicate(format: "label BEGINSWITH %@ OR value BEGINSWITH %@", older, older)
             ).firstMatch.appears(within: 5),
-            "the page says an older PracticeKit wrote it, and to ask its person to update")
+            "the page says an earlier PracticeKit made it, which this one can't read")
         XCTAssertFalse(review.buttons["Check for Updates…"].exists, "nothing to update here")
         try app.auditAccessibility()
 
