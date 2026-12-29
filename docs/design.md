@@ -3605,8 +3605,9 @@ suggestion the user takes is recorded.
   turns the row into *Import Again*, to import the file as a new song;
   a full disk; or a folder that can't be written in. A file with no
   artwork now has none to save: the song plays as it is, *Clear
-  Finished* takes it, and the row points to *Song › Choose Artwork…*
-  and to *Look up missing artwork* in Settings › General.
+  Finished* takes it, and the row offers *Choose Artwork…*, which asks
+  for a picture or a song file in a panel as Song › Choose Artwork…
+  does, and points to *Look up missing artwork* in Settings › General.
 - **A song's title** is its file's title tag, else the file's name, and
   *Rename…* in its row's menu changes it; its folder in the library's
   `Songs/` is named for its ID, so a rename moves nothing and its practice

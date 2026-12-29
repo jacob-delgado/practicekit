@@ -484,6 +484,16 @@ extension ImportQueue {
             return unsaved.canTryAgain
         }
 
+        /// The song whose file had no artwork, for its row to offer a
+        /// picture or another file of the person's own (Choose
+        /// Artwork…); nil for any other.
+        public var songWithoutArtwork: SongID? {
+            guard case .partlyImported(_, .artwork(let song, .noArtwork, _), _) = self else {
+                return nil
+            }
+            return song
+        }
+
         /// Whether Stop can stop it: while it imports, before it is saved.
         /// Saving takes seconds and isn't stopped partway, so a library
         /// never keeps half a song.

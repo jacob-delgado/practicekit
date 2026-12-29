@@ -11,6 +11,9 @@ import SwiftUI
 /// *Import*).
 struct ImportView: View {
     @Bindable var model: ImportModel
+    /// Asks for the artwork of a song imported whose file had none
+    /// (Choose Artwork… on its row).
+    let chooseArtwork: (SongID) -> Void
     @AppStorage(AppSettings.importKeepsMacAwake, store: AppSettings.store) private var keepAwake =
         true
     @AppStorage(AppSettings.importNotifiesWhenReady, store: AppSettings.store) private var notify =
@@ -90,7 +93,10 @@ struct ImportView: View {
                             stop: { model.stop(item.id) }, remove: { model.remove(item.id) },
                             importAgain: { model.importAgain(item.id) },
                             separateAgain: { model.separateAgain(item.id) },
-                            saveArtworkAgain: { model.saveArtworkAgain(item.id) })
+                            saveArtworkAgain: { model.saveArtworkAgain(item.id) },
+                            chooseArtwork: {
+                                item.status.songWithoutArtwork.map(chooseArtwork)
+                            })
                     }
                 }
             }
@@ -167,7 +173,7 @@ private func importPreview(
     _ model: ImportModel, width: CGFloat = 760, height: CGFloat = 640, notifies: Bool = false
 ) -> some View {
     UserDefaults.previews.set(notifies, forKey: AppSettings.importNotifiesWhenReady)
-    return ImportView(model: model)
+    return ImportView(model: model, chooseArtwork: { _ in })
         .frame(width: width, height: height)
 }
 
