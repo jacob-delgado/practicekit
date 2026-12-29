@@ -142,6 +142,10 @@ final class LibraryWindowUITests: UITestCase {
         // Arrange
         let app = FixtureLibrary(songs: ["Song A"]).launch()
         XCTAssertTrue(app.outlines["Songs"].appears(within: 10))
+        // The two separators before Close are SwiftUI's own, around the
+        // empty Save group: a bare app of two WindowGroups and Settings,
+        // with no commands, draws them the same (measured 2026-12-29), so
+        // they are pinned as found, not chosen.
         let order = [
             "New", "New Setlist…", "Open Report or Reply…", "", "", "Close", "Close All", "",
             "Add to Setlist", "Song Status", "Rename Song…", "Move to Trash…", "",
