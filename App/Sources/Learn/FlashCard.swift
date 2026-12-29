@@ -77,6 +77,9 @@ struct FlashCard: View {
             // A way on, not only a sentence: to the cards that wait first.
             Text(nothingDue).fixedSize(horizontal: false, vertical: true)
                 .accessibilityFocused($focus, equals: .prompt)
+            if let comingBack {
+                Text(comingBack)
+            }
             // One above the other: side by side, the card's width cuts
             // Choose Another Key short.
             VStack(alignment: .leading) {
@@ -151,6 +154,15 @@ struct FlashCard: View {
         let newCards = "new cards about \(model.fifthUpSaid), or choose another deck above."
         guard let waiting else { return "No cards are due. Learn \(newCards)" }
         return "\(waiting) Or learn \(newCards)"
+    }
+
+    /// When caught up, how many cards come back tomorrow: "6 cards come
+    /// back tomorrow."; nil for someone who has answered none, or with
+    /// none coming.
+    private var comingBack: String? {
+        let count = model.dueTomorrow
+        guard model.newCardsDeck == .fifthUp, count > 0 else { return nil }
+        return count == 1 ? "1 card comes back tomorrow." : "\(count) cards come back tomorrow."
     }
 
     /// The cards due that wait for the page to turn, as this page shows

@@ -527,6 +527,9 @@ extension LearnModel {
         CardDeck.heldBack(beside: page, standings: standings, now: .now).count
     }
 
+    /// How many answered cards come back tomorrow, not due today.
+    var dueTomorrow: Int { CardDeck.dueTomorrow(standings: standings, now: .now) }
+
     /// The page's key or mode as its heading names it: "E minor", "G
     /// Mixolydian".
     var pageName: String { showing == .keys ? modal.everydayName : modal.name }
