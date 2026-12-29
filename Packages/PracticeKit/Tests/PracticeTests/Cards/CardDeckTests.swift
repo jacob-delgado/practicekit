@@ -71,4 +71,16 @@ struct CardDeckTests {
         // Assert: A, two fifths up, as D's page answers D's cards
         #expect(another == next)
     }
+
+    /// The decks in the order a beginner meets them: what is due, then the
+    /// notes on the neck, chords' notes and intervals, the first lessons'
+    /// cards, then a key or mode a fifth up and telling modes apart, which
+    /// build on them.
+    @Test func theDecksComeInTheOrderABeginnerMeetsThem() {
+        // Act
+        let order = CardDeck.allCases
+
+        // Assert
+        #expect(order == [.due, .fretboard, .chordNotes, .intervals, .fifthUp, .modes])
+    }
 }

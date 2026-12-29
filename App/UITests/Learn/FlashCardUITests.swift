@@ -60,8 +60,20 @@ final class FlashCardUITests: UITestCase {
         app.typeKey(.return, modifierFlags: [])
 
         // Assert: the Fretboard deck, its first card from the low E string
-        XCTAssertTrue(app.buttons["Show Answer"].appears(within: 5))
-        XCTAssertTrue(app.radioButtons["Fretboard"].isSelected)
+        XCTAssertTrue(app.buttons["Show Answer"].appears(within: 5), "a Fretboard card asked")
+        XCTAssertTrue(app.radioButtons["Fretboard"].isSelected, "the Fretboard deck chosen")
+
+        // Assert: the decks in the order a beginner meets them, Which Mode
+        // last, side by side or one above the other
+        let decks = ["Due", "Fretboard", "Chord Notes", "Intervals", "Which Mode"].map {
+            app.radioButtons[$0].frame
+        }
+        for (earlier, later) in zip(decks, decks.dropFirst()) {
+            let sameRow = abs(earlier.midY - later.midY) < 2
+            XCTAssertTrue(
+                sameRow ? earlier.midX < later.midX : earlier.midY < later.midY,
+                "the decks in a beginner's order: \(decks)")
+        }
     }
 
     /// The Cards menu shows a card's answer and answers it; and the Chord
