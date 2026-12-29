@@ -30,6 +30,8 @@ public struct Card: Hashable, Sendable, Identifiable {
         case overDrone([Int])
         /// Chords strummed one after another.
         case progression([[Int]])
+        /// A chord's notes one after another, then together.
+        case notesThenChord([Int])
         /// A mode's backing chords, in time, over a bass and a drone on
         /// `homeMIDI`.
         case chordsOverDrone(homeMIDI: Int, [ModeGuide.BackingChord])
@@ -265,7 +267,7 @@ public enum Cards {
             quality == .minor ? .minorChordNotes : .majorChordNotes,
             key.tonicName + quality.rawValue,
             "Which notes are in the \(chord.symbol) chord?", "\(notes) (root, \(third), 5th)",
-            .chord(triad(key.tonic, quality: quality)))
+            .notesThenChord(triad(key.tonic, quality: quality)))
     }
 
     private static var intervals: [Card] {

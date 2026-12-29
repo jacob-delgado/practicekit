@@ -97,6 +97,18 @@ struct CardsTests {
         #expect(notTheNeck.allSatisfy { $0.counting == nil })
     }
 
+    /// A Chord Notes card plays what it asks, the root, 3rd and 5th one by
+    /// one, then the chord they make, as a teacher plays it.
+    @Test(arguments: [("D", [62, 66, 69]), ("Am", [69, 72, 76])])
+    func aChordNotesCardPlaysEachNoteThenTheChord(chord: String, notes: [Int]) throws {
+        // Act
+        let card = try #require(
+            Cards.all.first { $0.prompt == "Which notes are in the \(chord) chord?" })
+
+        // Assert
+        #expect(card.sound == .notesThenChord(notes))
+    }
+
     @Test func everyCardIsUniqueAndEveryDeckHasCards() {
         // Act
         let cards = Cards.all
