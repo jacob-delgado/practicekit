@@ -15,10 +15,10 @@ import Testing
     .enabled(if: ProcessInfo.processInfo.environment["DISK_IMAGE_TESTS"] == "1"),
     .serialized)
 struct FullDiskTests {
-    @Test func aJournalOnAFullDiskClosesAndOpensAfreshWithoutWhatFailed() throws {
+    @Test func aJournalOnAFullDiskClosesAndOpensAfreshWithoutWhatFailed() async throws {
         // Arrange: Ana saved on a small disk, then the disk filled up
         let disk = try DiskImage(megabytes: Self.megabytes)
-        defer { disk.detach() }
+        defer { await disk.detach() }
         let folder = disk.folder.appending(path: "Journal", directoryHint: .isDirectory)
         let journal = try Journal(storage: .folder(folder))
         try journal.addPerson(named: "Ana", role: .student)
@@ -47,10 +47,10 @@ struct FullDiskTests {
         #expect(try Journal(storage: .folder(folder)).people().map(\.name) == saved)
     }
 
-    @Test func aFullDiskRefusesToOpenAJournal() throws {
+    @Test func aFullDiskRefusesToOpenAJournal() async throws {
         // Arrange: Ana's journal, on a disk that filled up since
         let disk = try DiskImage(megabytes: Self.megabytes)
-        defer { disk.detach() }
+        defer { await disk.detach() }
         let folder = disk.folder.appending(path: "Journal", directoryHint: .isDirectory)
         try Journal(storage: .folder(folder)).addPerson(named: "Ana", role: .student)
         _ = try disk.fill()
@@ -62,10 +62,10 @@ struct FullDiskTests {
         #expect(Journal.whyUnavailable(in: folder) == .full)
     }
 
-    @Test func aNewJournalWithoutRoomPutsBackTheOneSetAside() throws {
+    @Test func aNewJournalWithoutRoomPutsBackTheOneSetAside() async throws {
         // Arrange: a file where the journal goes, on a disk with 10 MB free
         let disk = try DiskImage(megabytes: Self.megabytes)
-        defer { disk.detach() }
+        defer { await disk.detach() }
         let folder = disk.folder.appending(path: "Journal")
         try Data("in the way".utf8).write(to: folder)
         _ = try disk.fill(leavingMegabytes: 10)
@@ -131,14 +131,33 @@ private struct DiskImage {
     }
 
     /// Detaches the disk and removes it.
-    func detach() {
+    func detach() async {
         do {
-            try Self.hdiutil("detach", "-quiet", "-force", folder.path(percentEncoded: false))
+            try await Self.detaching(folder)
             try FileManager.default.removeItem(at: work)
         } catch {
             Issue.record(error, "The disk image stayed at \(work.path(percentEncoded: false))")
         }
     }
+
+    /// Detaches the disk at `folder`, again while hdiutil finds it busy
+    /// (status 16): a moment after a test, something can still hold the
+    /// volume, even for a forced detach, as it once did on CI.
+    private static func detaching(_ folder: URL) async throws {
+        var attemptsLeft = 5
+        while true {
+            do {
+                try hdiutil("detach", "-quiet", "-force", folder.path(percentEncoded: false))
+                return
+            } catch let failure as Failure where failure.status == busy && attemptsLeft > 1 {
+                attemptsLeft -= 1
+                try await Task.sleep(for: .seconds(1))
+            }
+        }
+    }
+
+    /// hdiutil's status for a volume in use (`EBUSY`).
+    private static let busy: Int32 = 16
 
     /// Whether `piece` fit on the disk.
     private static func write(_ piece: Data, to handle: FileHandle) -> Bool {
