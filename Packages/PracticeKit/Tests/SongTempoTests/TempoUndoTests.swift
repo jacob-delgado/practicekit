@@ -16,10 +16,10 @@ struct TempoUndoTests {
         let corrector = TempoCorrector(journal: song.journal)
         let halved = try corrector.save(try corrector.saving(.halve, for: song.song))
         let typed = try corrector.save(try corrector.saving(.typed(bpm: 120), for: song.song))
-        try corrector.undo(typed)
+        _ = try corrector.undo(typed)
 
         // Act
-        try corrector.undo(halved)
+        _ = try corrector.undo(halved)
 
         // Assert: estimated again, as found
         #expect(song.saved == SongTempo(foundBPM: 184))

@@ -82,7 +82,7 @@ struct TempoCorrectorTests {
         let saved = try corrector.save(try corrector.saving(.halve, for: song.song))
 
         // Act
-        try corrector.undo(saved)
+        _ = try corrector.undo(saved)
 
         // Assert: estimated again, as found
         #expect(song.saved == SongTempo(foundBPM: 184))

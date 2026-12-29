@@ -88,7 +88,7 @@ struct RendererFadeTests {
         let renderer = try Self.renderer()
         var control = PlaybackControl()
         control.isPlaying = true
-        Self.play(renderer, control, blocks: 10)
+        _ = Self.play(renderer, control, blocks: 10)
         control.isPlaying = false
         let paused = Self.play(renderer, control, blocks: 4)
 
