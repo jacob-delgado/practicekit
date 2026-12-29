@@ -86,10 +86,26 @@ struct BarDisplay: View {
             .font(.callout.weight(.semibold)).lineLimit(1)
             // VoiceOver hears the whole title, however short it shows.
             .accessibilityLabel(title)
-        Strip(segments: segments)
+        strip
             .frame(height: 5)
             .accessibilityHidden(true)
         detailLine
+    }
+
+    /// Session steps done, on and to come; or how far the song has
+    /// played, drawn by a view of its own (``PlayedStrip``).
+    @ViewBuilder
+    private var strip: some View {
+        if let session {
+            Strip(
+                segments: session.kinds.indices.map { index in
+                    index < session.index ? .done : index == session.index ? .current : .later
+                })
+        } else if let player, player.durationSeconds > 0 {
+            PlayedStrip(player: player)
+        } else {
+            Strip(segments: [.later])
+        }
     }
 
     /// In a session the step's title whole, "Step 2 of 6: Cold run", or
@@ -157,17 +173,6 @@ struct BarDisplay: View {
 
     /// The title in fewer whole words: in a session, the step's name alone.
     private var shortTitle: String { session?.stepTitle ?? title }
-
-    /// Session steps done, on and to come; or how far the song has played.
-    private var segments: [Strip.Segment] {
-        if let session {
-            return session.kinds.indices.map { index in
-                index < session.index ? .done : index == session.index ? .current : .later
-            }
-        }
-        guard let player, player.durationSeconds > 0 else { return [.later] }
-        return [.fraction(player.positionSeconds / player.durationSeconds)]
-    }
 
     /// The song's tempo as it plays, but in a step with a tempo of its
     /// own, the step's click's until the song plays on its beats: that
@@ -237,6 +242,17 @@ private struct Figure: View {
         } else {
             figure
         }
+    }
+}
+
+/// How far the song has played, as one bar filling: a view of its own,
+/// as the play position it reads moves about thirty times a second, so
+/// only the strip is drawn again as it does, never the display.
+private struct PlayedStrip: View {
+    let player: PlayerModel
+
+    var body: some View {
+        Strip(segments: [.fraction(player.positionSeconds / player.durationSeconds)])
     }
 }
 

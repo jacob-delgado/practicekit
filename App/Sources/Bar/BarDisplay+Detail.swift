@@ -1,3 +1,4 @@
+import AudioEngine
 import Practice
 import SwiftUI
 
@@ -69,20 +70,7 @@ extension BarDisplay {
         } else if let session {
             notTimed(session)
         } else if let player, player.durationSeconds > 0 {
-            let position = WaveformView.clock(player.positionSeconds)
-            let length = WaveformView.clock(player.durationSeconds)
-            // The position alone where both don't fit, never a length cut
-            // mid-number: the strip above shows how far through it is, and
-            // VoiceOver, which reads the text shown, still hears the length.
-            // Even digits, so the line doesn't shift as they tick.
-            ViewThatFits(in: .horizontal) {
-                Self.ticking(
-                    Text("\(position) of \(length)"),
-                    steadyAs: Text("\(Self.steady(position)) of \(Self.steady(length))"))
-                Self.ticking(
-                    Text(position).accessibilityLabel("\(position) of \(length)"),
-                    steadyAs: Text(Self.steady(position)))
-            }
+            SongPosition(place: player.place, durationSeconds: player.durationSeconds)
         } else if let player {
             notPlayable(player)
         } else {
@@ -161,12 +149,48 @@ extension BarDisplay {
     /// every digit a 0 (``steady(_:)``), as wide in even digits: the bar is
     /// laid out again only when the count of digits changes, not every
     /// second.
-    private static func ticking(_ live: Text, steadyAs steady: Text) -> some View {
+    fileprivate static func ticking(_ live: Text, steadyAs steady: Text) -> some View {
         live.monospacedDigit().fixedSize().laidOut(as: steady.monospacedDigit())
     }
 
     /// `text` with every digit a 0.
-    private static func steady(_ text: String) -> String {
+    fileprivate static func steady(_ text: String) -> String {
         String(text.map { $0.isNumber ? "0" : $0 })
     }
+}
+
+/// The song's position and its length, "0:12 of 1:04", or the position
+/// alone where both don't fit, never a length cut mid-number: the strip
+/// above shows how far through it is, and VoiceOver, which reads the
+/// text shown, still hears the length. Even digits, so the line doesn't
+/// shift as they tick. A view of its own, reading the clock's whole
+/// seconds, so it is drawn again once a second as the song plays, and
+/// the display around it not at all.
+private struct SongPosition: View {
+    let place: SongPlace
+    let durationSeconds: Double
+
+    var body: some View {
+        let position = WaveformView.clock(Double(place.wholeSeconds))
+        let length = WaveformView.clock(durationSeconds)
+        ViewThatFits(in: .horizontal) {
+            BarDisplay.ticking(
+                Text("\(position) of \(length)"),
+                steadyAs: Text("\(BarDisplay.steady(position)) of \(BarDisplay.steady(length))"))
+            BarDisplay.ticking(
+                Text(position).accessibilityLabel("\(position) of \(length)"),
+                steadyAs: Text(BarDisplay.steady(position)))
+        }
+    }
+}
+
+#Preview("The position and the length, then the position alone where narrow") {
+    let place = SongPlace()
+    place.move(to: 72.4)
+    return VStack(alignment: .leading, spacing: 12) {
+        SongPosition(place: place, durationSeconds: 204)
+        SongPosition(place: place, durationSeconds: 204)
+            .frame(width: 40, alignment: .leading)
+    }
+    .padding()
 }
