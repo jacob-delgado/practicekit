@@ -44,7 +44,17 @@ maps the rest.
   `inTrash(at:)`, the state carrying where its folder went (kept as
   `trashedPath`, which only the state sets), and Put Back
   `ready` again (`moveToTrash(_:to:at:)`, `putBack(_:at:)`); each is
-  written after its folder moved, in the same main-actor turn. A write that names a song finds
+  written after its folder moved, in the same main-actor turn. A read
+  of the library notes one in the Trash too, in a later turn: a ready
+  song whose folder its scan didn't find and the Trash holds, unchanged
+  since the scan began, as a crash between a move and its note, or
+  Finder's Move to Trash, leaves it (`songsListed`,
+  `noteFoundInTrash`, `Songs/Journal+Trash.swift`). It dates the note
+  by when the disk says the folder went there, never before the record
+  last changed; on a disk that keeps no such date, by the read, and
+  the journal knows the song as found, not moved, only while it stays
+  open (`songsFoundInTrash`), as the record keeps no more than its
+  state and when it changed. A write that names a song finds
   its record with `record(of:)`, which refuses one it doesn't know or
   that is still importing (`Failure.songUnknown`), so history names only
   songs listed; a read that only looks uses `existingRecord(of:)`. A
