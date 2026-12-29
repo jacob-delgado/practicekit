@@ -26,9 +26,10 @@ final class PlaybackRedrawUITests: UITestCase {
     /// second, some 120 in the time watched (114 with the window's read
     /// put back, 2026-12-29), and still 20 on a runner starved to five
     /// frames a second. Playing itself builds none; a run here built the
-    /// window once and the player twice, for what else the song's first
-    /// seconds bring, so eight leaves that room four times over on a
-    /// slower runner.
+    /// window and the bar once and the player twice, as the song's details
+    /// were saved when its analysis landed a few seconds in (traced with
+    /// `Self._logChanges()`, 2026-12-29), so eight leaves that room four
+    /// times over on a slower runner.
     private static let mostBuilds = 8
     /// What the app counts, in the order its line says them.
     private static let parts = ["window", "player", "bar", "peaks"]
