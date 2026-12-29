@@ -366,8 +366,10 @@ extension LearnModel {
             SoundSequence.Step.each(of: chords.map(\.chord), apart: .milliseconds(800), strum))
     }
 
+    /// Plays the card's sound, after stopping whatever plays: a drone
+    /// left from the card before would run on under a melody.
     func playCard() {
-        sounds.stop()
+        stopSounds()
         let pitchOfA = preferences.pitchOfA
         switch deal.face.card?.sound {
         case .melody(let notes): playMelody(notes)
