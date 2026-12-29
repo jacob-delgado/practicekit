@@ -22,12 +22,14 @@ extension FocusedValues {
     @Entry var songRename: SongRename?
 }
 
-/// File → New Setlist…, Import Songs…, Add Songs Again, Export Practice
-/// Mixes…, then for the song the window shows, Add to Setlist, Song
-/// Status, Rename Song… and Move to Trash… (Put Back for a song chosen in the
-/// Trash), beside New (HIG: "The menu bar"). A song row's menu has the
-/// same, and the HIG asks a context menu's commands to be in the menu
-/// bar too.
+/// The library's commands in the File menu, in the HIG's order (*The
+/// menu bar*, File menu: New, Open, Close, Rename…, Move To…, Export
+/// As…): New Setlist… and Open Report or Reply… beside New; after Close,
+/// for the song the window shows, Add to Setlist, Song Status, Rename
+/// Song… and Move to Trash… (Put Back for a song chosen in the Trash),
+/// then Import Songs… and Add Songs Again; then Export Practice Mixes…
+/// and Share Practice Report…. A song row's menu has the same, and the
+/// HIG asks a context menu's commands to be in the menu bar too.
 struct LibraryCommands: Commands {
     /// The open journal, which a reply is taken into; nil while it isn't
     /// open.
@@ -51,102 +53,21 @@ struct LibraryCommands: Commands {
     private var windowShowsASheet: Bool { SheetInFront.shared.isShowing }
 
     var body: some Commands {
-        CommandGroup(after: .newItem) {
-            // From any screen: on to Setlists, which asks for its name.
-            Button("New Setlist…") {
-                SheetInFront.unlessShowing {
-                    library?.selection = .setlists
-                    setlists?.isAskingForNewSetlist = true
-                }
-            }
-            .keyboardShortcut("n", modifiers: [.command, .option])
-            .disabled(library == nil || setlists == nil || windowShowsASheet)
-            Button("Import Songs…") { SheetInFront.unlessShowing { importer?.chooseFiles() } }
-                .keyboardShortcut("o", modifiers: [.command, .shift])
-                .disabled(importer == nil || windowShowsASheet)
-            // Only while the window's library has songs without details:
-            // after a fresh start, or a song from another Mac, as Finder
-            // shows Put Back only for what is in the Trash.
-            if let library, !library.withoutDetails.folders.isEmpty {
-                Button("Add Songs Again") { library.addAgain() }
-                    .disabled(!library.withoutDetails.canAddAgain || windowShowsASheet)
-            }
-            Button("Export Practice Mixes…") {
-                // While an export runs, its sheet shows it already.
-                SheetInFront.unlessShowing { exporter?.present() }
-            }
-            .keyboardShortcut("e", modifiers: .command)
-            .disabled(exporter == nil || windowShowsASheet)
+        // A window app's File menu holds no `.saveItem` group: Close
+        // stands alone, and nothing placed beside Save shows. What follows
+        // Close goes before `.importExport`, where the player's tab and
+        // lyrics go after it (`GuideCommands`), and what goes out before
+        // `.printItem`.
+        CommandGroup(after: .newItem) { newAndOpen }
+        CommandGroup(before: .importExport) {
+            songCommands
             Divider()
-            // Nothing of a journal while it isn't open; dimmed, as the
-            // items beside them are, in a window that shows no song.
-            if journal != nil {
-                AddToSetlistMenu(song: library?.selectedSong, setlists: setlists) {
-                    library?.selection = .setlists
-                }
-                .disabled(windowShowsASheet)
-                statusMenu
-                // Named for what it renames, as File holds more than songs;
-                // the row's menu, on the song, says "Rename…".
-                Button("Rename Song…") {
-                    SheetInFront.unlessShowing {
-                        if let song = library?.selectedSong { songRename?.asked = song }
-                    }
-                }
-                .disabled(library?.selectedSong == nil || songRename == nil || windowShowsASheet)
-            }
-            // The song the window shows, or Put Back for one chosen in the
-            // Trash, as Finder's File menu swaps them; dimmed while a field
-            // types, as ⌘⌫ there deletes to the start of the line.
-            if let trashed = library?.selectedTrashed {
-                Button("Put Back") {
-                    SheetInFront.unlessShowing {
-                        songRemoval?.putBack(trashed)
-                    }
-                }
-                .keyboardShortcut(.delete, modifiers: .command)
-                .disabled(
-                    songRemoval == nil || TextFieldTyping.shared.isTyping || windowShowsASheet)
-            } else {
-                Button("Move to Trash…") {
-                    SheetInFront.unlessShowing {
-                        if let song = library?.selectedSong { songRemoval?.ask(about: song) }
-                    }
-                }
-                .keyboardShortcut(.delete, modifiers: .command)
-                .disabled(
-                    library?.selectedSong == nil || songRemoval == nil
-                        || TextFieldTyping.shared.isTyping || windowShowsASheet)
-            }
-            Divider()
-            Button("Share Practice Report…") {
-                SheetInFront.unlessShowing { reportSharing?.open() }
-            }
-            .disabled(reportSharing == nil || windowShowsASheet)
-            Button("Open Report or Reply…") {
-                ReportFiles.open(into: journal, checkForUpdates: checkForUpdates) {
-                    openWindow(id: "review", value: $0)
-                }
-            }
-            #if DEBUG
-                if UITestLibrary.isActive {
-                    Button("Review This Week’s Report") { reportSharing?.reviewsThisWeek = true }
-                    Button("Review This Week’s Report From a Copy") {
-                        reportSharing?.reviewsThisWeekFromACopy = true
-                    }
-                    // What only time would do: the practice history's
-                    // update, held while the test reads it, goes on.
-                    Button("Let the Practice History Update") {
-                        UITestJournal.practiceHistoryUpdateGoesOn = true
-                    }
-                    // What a MIDI pedal sends, which no key press can.
-                    Button("Pedal: Clean") {
-                        NotificationCenter.default.post(
-                            name: .controlAction, object: ControlAction.clean.rawValue)
-                    }
-                }
-            #endif
+            imports
         }
+        CommandGroup(before: .printItem) { exports }
+        #if DEBUG
+            CommandGroup(after: .printItem) { uiTestCommands }
+        #endif
         CommandMenu("Go") {
             Button("Back") { library?.goBack() }
                 .keyboardShortcut("[", modifiers: .command)
@@ -156,6 +77,122 @@ struct LibraryCommands: Commands {
                 .disabled(library?.history.canGoForward != true)
         }
     }
+
+    /// File › New Setlist… and Open Report or Reply…: what makes something
+    /// new, and Open.
+    @ViewBuilder private var newAndOpen: some View {
+        // From any screen: on to Setlists, which asks for its name.
+        Button("New Setlist…") {
+            SheetInFront.unlessShowing {
+                library?.selection = .setlists
+                setlists?.isAskingForNewSetlist = true
+            }
+        }
+        .keyboardShortcut("n", modifiers: [.command, .option])
+        .disabled(library == nil || setlists == nil || windowShowsASheet)
+        Button("Open Report or Reply…") {
+            ReportFiles.open(into: journal, checkForUpdates: checkForUpdates) {
+                openWindow(id: "review", value: $0)
+            }
+        }
+    }
+
+    /// The song the window shows: Add to Setlist, Song Status, Rename
+    /// Song… and Move to Trash…, or Put Back for a song chosen in the Trash.
+    @ViewBuilder private var songCommands: some View {
+        // Nothing of a journal while it isn't open; dimmed, as the items
+        // beside them are, in a window that shows no song.
+        if journal != nil {
+            AddToSetlistMenu(song: library?.selectedSong, setlists: setlists) {
+                library?.selection = .setlists
+            }
+            .disabled(windowShowsASheet)
+            statusMenu
+            // Named for what it renames, as File holds more than songs; the
+            // row's menu, on the song, says "Rename…".
+            Button("Rename Song…") {
+                SheetInFront.unlessShowing {
+                    if let song = library?.selectedSong { songRename?.asked = song }
+                }
+            }
+            .disabled(library?.selectedSong == nil || songRename == nil || windowShowsASheet)
+        }
+        // The song the window shows, or Put Back for one chosen in the
+        // Trash, as Finder's File menu swaps them; dimmed while a field
+        // types, as ⌘⌫ there deletes to the start of the line.
+        if let trashed = library?.selectedTrashed {
+            Button("Put Back") {
+                SheetInFront.unlessShowing {
+                    songRemoval?.putBack(trashed)
+                }
+            }
+            .keyboardShortcut(.delete, modifiers: .command)
+            .disabled(songRemoval == nil || TextFieldTyping.shared.isTyping || windowShowsASheet)
+        } else {
+            Button("Move to Trash…") {
+                SheetInFront.unlessShowing {
+                    if let song = library?.selectedSong { songRemoval?.ask(about: song) }
+                }
+            }
+            .keyboardShortcut(.delete, modifiers: .command)
+            .disabled(
+                library?.selectedSong == nil || songRemoval == nil
+                    || TextFieldTyping.shared.isTyping || windowShowsASheet)
+        }
+    }
+
+    /// File › Import Songs…, and Add Songs Again while the window's
+    /// library has songs without details.
+    @ViewBuilder private var imports: some View {
+        Button("Import Songs…") { SheetInFront.unlessShowing { importer?.chooseFiles() } }
+            .keyboardShortcut("o", modifiers: [.command, .shift])
+            .disabled(importer == nil || windowShowsASheet)
+        // Only while the window's library has songs without details: after
+        // a fresh start, or a song from another Mac, as Finder shows Put
+        // Back only for what is in the Trash.
+        if let library, !library.withoutDetails.folders.isEmpty {
+            Button("Add Songs Again") { library.addAgain() }
+                .disabled(!library.withoutDetails.canAddAgain || windowShowsASheet)
+        }
+    }
+
+    /// File › Export Practice Mixes… and Share Practice Report…: what goes
+    /// out, as Export As… does.
+    @ViewBuilder private var exports: some View {
+        Button("Export Practice Mixes…") {
+            // While an export runs, its sheet shows it already.
+            SheetInFront.unlessShowing { exporter?.present() }
+        }
+        .keyboardShortcut("e", modifiers: .command)
+        .disabled(exporter == nil || windowShowsASheet)
+        Button("Share Practice Report…") {
+            SheetInFront.unlessShowing { reportSharing?.open() }
+        }
+        .disabled(reportSharing == nil || windowShowsASheet)
+    }
+
+    #if DEBUG
+        /// What a UI test asks of the app that no person's command does,
+        /// at the File menu's end, and only under UI test.
+        @ViewBuilder private var uiTestCommands: some View {
+            if UITestLibrary.isActive {
+                Button("Review This Week’s Report") { reportSharing?.reviewsThisWeek = true }
+                Button("Review This Week’s Report From a Copy") {
+                    reportSharing?.reviewsThisWeekFromACopy = true
+                }
+                // What only time would do: the practice history's update,
+                // held while the test reads it, goes on.
+                Button("Let the Practice History Update") {
+                    UITestJournal.practiceHistoryUpdateGoesOn = true
+                }
+                // What a MIDI pedal sends, which no key press can.
+                Button("Pedal: Clean") {
+                    NotificationCenter.default.post(
+                        name: .controlAction, object: ControlAction.clean.rawValue)
+                }
+            }
+        }
+    #endif
 
     /// The song the window shows: where its person stands with it, checked,
     /// to set as its row's menu and the player do. Its items are dimmed

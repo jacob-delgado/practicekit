@@ -130,6 +130,31 @@ final class LibraryWindowUITests: UITestCase {
             isOffered ? "offered under the sheet" : "dimmed under the sheet")
     }
 
+    /// The File menu keeps the HIG's order (*The menu bar*, File menu):
+    /// what makes something new, then Open, then Close, then what renames
+    /// or moves the song chosen, then what comes in and what goes out;
+    /// who's practicing follows. Close below a dozen of the app's own
+    /// commands was hard to find (2026-12-14's HIG review).
+    @MainActor
+    func testTheFileMenuKeepsTheHIGsOrder() throws {
+        // Arrange
+        let app = FixtureLibrary(songs: ["Song A"]).launch()
+        XCTAssertTrue(app.outlines["Songs"].appears(within: 10))
+        let order = [
+            "New", "New Setlist…", "Open Report or Reply…", "Close", "Rename Song…",
+            "Move to Trash…", "Import Songs…", "Import Tab…", "Export Practice Mixes…",
+            "Share Practice Report…", "Who's Practicing",
+        ]
+
+        // Act
+        let titles = app.titles(inMenu: "File")
+
+        // Assert
+        XCTAssertEqual(
+            titles.filter(order.contains), order,
+            "the File menu in the HIG's order: \(titles.joined(separator: " | "))")
+    }
+
     @MainActor
     func testMainWindowPassesTheAccessibilityAudit() throws {
         // Arrange
