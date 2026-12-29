@@ -2,6 +2,9 @@
 
 import PackageDescription
 
+// A module's CLAUDE.md, its rules for whoever changes it, is no source.
+let guide = ["CLAUDE.md"]
+
 let package = Package(
     name: "PracticeKit",
     platforms: [.macOS("27.0")],
@@ -39,12 +42,12 @@ let package = Package(
         .package(path: "../LAME"),
     ],
     targets: [
-        .target(name: "Audio"),
+        .target(name: "Audio", exclude: guide),
         .testTarget(name: "AudioTests", dependencies: ["Audio"]),
         // What the journal stores, in words every module shares: only the
         // music's own values, so the journal can name it without Practice
         // or Library.
-        .target(name: "PracticeVocabulary", dependencies: ["Theory"]),
+        .target(name: "PracticeVocabulary", dependencies: ["Theory"], exclude: guide),
         .testTarget(
             name: "PracticeVocabularyTests", dependencies: ["PracticeVocabulary", "Theory"]),
         .target(name: "Library", dependencies: ["Audio", "PracticeVocabulary", "Theory"]),
@@ -77,7 +80,8 @@ let package = Package(
             name: "AudioEngine",
             dependencies: [
                 "Audio", "Library", "PracticeVocabulary", "Stretch", "Metronome", "Theory", "Tuner",
-            ]),
+            ],
+            exclude: guide),
         .testTarget(
             name: "AudioEngineTests",
             dependencies: [
@@ -99,7 +103,8 @@ let package = Package(
             dependencies: [
                 "Audio", "Library", "Analysis", "PracticeVocabulary", "Separation", "Stretch",
                 .product(name: "LAME", package: "LAME"),
-            ]),
+            ],
+            exclude: guide),
         // LAME too, to check that the encoder's LAME is a library of its own.
         .testTarget(
             name: "PipelineTests",
@@ -107,7 +112,7 @@ let package = Package(
                 "Pipeline", "Audio", "Library", "PracticeVocabulary", "Separation",
                 .product(name: "LAME", package: "LAME"),
             ]),
-        .target(name: "Journal", dependencies: ["PracticeVocabulary", "Theory"]),
+        .target(name: "Journal", dependencies: ["PracticeVocabulary", "Theory"], exclude: guide),
         // Quiz only as the oracle a quiz day's kept standings must equal
         // (QuizRating), which Journal itself can't import.
         .testTarget(
@@ -125,7 +130,7 @@ let package = Package(
             ]),
         .target(name: "Navigation"),
         .testTarget(name: "NavigationTests", dependencies: ["Navigation"]),
-        .target(name: "Practice", dependencies: ["PracticeVocabulary", "Theory"]),
+        .target(name: "Practice", dependencies: ["PracticeVocabulary", "Theory"], exclude: guide),
         .testTarget(
             name: "PracticeTests", dependencies: ["Practice", "PracticeVocabulary", "Theory"]),
         .target(name: "Metronome"),
@@ -134,7 +139,9 @@ let package = Package(
         .testTarget(name: "TunerTests", dependencies: ["Tuner", "Theory"]),
         .target(name: "Theory"),
         .testTarget(name: "TheoryTests", dependencies: ["Theory"]),
-        .target(name: "Quiz", dependencies: ["Practice", "PracticeVocabulary", "Theory"]),
+        .target(
+            name: "Quiz", dependencies: ["Practice", "PracticeVocabulary", "Theory"], exclude: guide
+        ),
         .testTarget(name: "QuizTests", dependencies: ["Quiz", "PracticeVocabulary", "Theory"]),
         .target(name: "Tabs", dependencies: ["Library", "PracticeVocabulary", "Theory"]),
         .testTarget(
@@ -142,7 +149,8 @@ let package = Package(
         .target(name: "Controllers", dependencies: ["PracticeVocabulary"]),
         .testTarget(name: "ControllersTests", dependencies: ["Controllers"]),
         .target(
-            name: "Reports", dependencies: ["Journal", "Practice", "PracticeVocabulary", "Theory"]),
+            name: "Reports", dependencies: ["Journal", "Practice", "PracticeVocabulary", "Theory"],
+            exclude: guide),
         .testTarget(name: "ReportsTests", dependencies: ["Reports", "Journal"]),
         .target(name: "Coaching", dependencies: ["Journal", "Practice", "Theory"]),
         .testTarget(
