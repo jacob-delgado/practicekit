@@ -51,7 +51,7 @@ final class WhoseSettingsUITests: UITestCase {
         // Arrange: Ana's Page Down is their next step, then Sam chosen
         let app = pageDownSetUpForAnaThenSamChosen()
         let note =
-            "Page Down is a pedal set up for Ana, not for Sam. Choose what it does for Sam in "
+            "Page Down is Ana's pedal, not Sam's. Choose what it does for Sam in "
             + "Settings › Pedals."
         let said = Self.text(note, in: app)
 

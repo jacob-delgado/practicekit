@@ -1117,13 +1117,14 @@ change another's ("Everyone chooses what their pedals do. To change
 someone else's, choose them in File › Who's Practicing."), above the
 list, not in a footer under its fifteen rows. A pedal someone else set
 up does nothing for the person practicing, so its press is said, once
-each time someone is chosen, in the window's notice: "That pedal is set
-up for Ana, not for Sam. Choose what it does for Sam in Settings ›
-Pedals.", or, for a page turner's key, "Page Down is a pedal set up
-for…". The note is Sam's: choosing someone else takes it back. MIDI is
-listened to from the start whenever anyone's pedal is
-a MIDI one, so a press of someone else's is heard too. A key pressed
-with ⌘, ⌥ or ⌃ is the keyboard's, and says nothing.
+each time someone is chosen, in the window's notice: "That pedal is
+Ana's, not Sam's. Choose what it does for Sam in Settings › Pedals.",
+or, for a page turner's key, named and said to be a pedal, as a
+keyboard's own key can't be told from a page turner's, "Page Down is
+Ana's pedal, not Sam's. …". The note is Sam's: choosing someone else
+takes it back. MIDI is listened to from the start whenever anyone's
+pedal is a MIDI one, so a press of someone else's is heard too. A key
+pressed with ⌘, ⌥ or ⌃ is the keyboard's, and says nothing.
 How to assign one comes first too, above the list:
 "Press Assign…, then the pedal. A page turner's key works too; Escape
 cancels." Each action's row says its pedal under its name ("CC 64,

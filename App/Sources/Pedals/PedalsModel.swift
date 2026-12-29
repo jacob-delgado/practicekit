@@ -130,7 +130,7 @@ final class PedalsModel {
         } else if let action = map.action(for: trigger) {
             send(action)
         } else {
-            sayWhosePedal(others.owners(of: trigger), is: "That pedal is")
+            sayWhosePedal(.midi(trigger))
         }
     }
 
@@ -153,8 +153,7 @@ final class PedalsModel {
             // A page turner sends plain keys; one with ⌘, ⌥ or ⌃ is the
             // keyboard's, a shortcut.
             if event.modifierFlags.isDisjoint(with: [.command, .option, .control]) {
-                let name = KeyNames.name(of: key.keyCode)
-                sayWhosePedal(others.owners(of: key), is: "\(name) is a pedal")
+                sayWhosePedal(.key(key))
             }
             return false
         }
@@ -162,20 +161,21 @@ final class PedalsModel {
         return true
     }
 
-    /// Says, once for the person practicing, that a press which does
-    /// nothing for them is a pedal `owners` set up, and where to choose
-    /// what it does for them: a pedal someone else set up is otherwise
-    /// silent. Nothing for a press no one set up. The note is theirs, so
-    /// choosing someone else takes it back.
-    private func sayWhosePedal(_ owners: [String], is pedal: String) {
+    /// Says, once for the person practicing, whose pedal `press` is, as
+    /// it does nothing for them, and where to choose what it does for
+    /// them: a pedal someone else set up is otherwise silent. Nothing for
+    /// a press no one else set up. The note is theirs, so choosing
+    /// someone else takes it back.
+    private func sayWhosePedal(_ press: UnusedPress) {
+        let owners = press.owners(in: others)
         guard !owners.isEmpty, !hasSaidWhosePedalItIs,
             case .practicing(let person, _, let problems) = binding
         else { return }
         hasSaidWhosePedalItIs = true
         let name = person.name
         problems.owned(by: LibraryProblems.Owner(person)).tell(
-            "\(pedal) set up for \(owners.formatted(.list(type: .and))), not for \(name). "
-                + "Choose what it does for \(name) in Settings › Pedals.")
+            press.whose(owners, notFor: name)
+                + " Choose what it does for \(name) in Settings › Pedals.")
     }
 
     private func finishLearning() {
@@ -228,6 +228,33 @@ final class PedalsModel {
     private struct PedalOf: Hashable {
         let person: UUID
         let action: ControlAction
+    }
+}
+
+/// A press that does nothing for the person practicing: a MIDI pedal's,
+/// or a key, which may be a page turner's.
+private enum UnusedPress {
+    case midi(MIDITrigger)
+    case key(KeyTrigger)
+
+    /// Who else set it up, by name.
+    func owners(in others: OthersPedals) -> [String] {
+        switch self {
+        case .midi(let trigger): others.owners(of: trigger)
+        case .key(let key): others.owners(of: key)
+        }
+    }
+
+    /// Whose pedal it is, `owners`', not `name`'s: "That pedal is Ana's,
+    /// not Sam's.", or, for a key, named as the keyboard layout reads it
+    /// and said to be a pedal, as a keyboard's own key can't be told from
+    /// a page turner's, "Page Down is Ana's pedal, not Sam's."
+    func whose(_ owners: [String], notFor name: String) -> String {
+        let theirs = owners.map { "\($0)'s" }.formatted(.list(type: .and))
+        return switch self {
+        case .midi: "That pedal is \(theirs), not \(name)'s."
+        case .key(let key): "\(KeyNames.name(of: key.keyCode)) is \(theirs) pedal, not \(name)'s."
+        }
     }
 }
 
