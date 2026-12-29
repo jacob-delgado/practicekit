@@ -283,6 +283,9 @@ private struct Ladder: View {
             // The row is one stop on the way round the window.
             .focusable(false)
             .accessibilityLabel(ModeGuide.spokenRung(scale))
+            // Its place in the row, as VoiceOver says a radio button's, so
+            // the seven read as one choice.
+            .accessibilityValue("\(mode.brightness + 1) of \(Mode.allCases.count)")
             .accessibilityAddTraits(isShown ? .isSelected : [])
             // The row's keys, which nothing on it shows.
             .help("Show \(scale.name); ← and → step brighter or darker, Space plays the scale")
