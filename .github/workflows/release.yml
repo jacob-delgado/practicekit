@@ -321,10 +321,20 @@ jobs:
           set -euo pipefail
           prerelease=()
           if [[ "${TAG}" == *-* ]]; then prerelease=(--prerelease); fi
+          version="${TAG#v}"
+          notes="${RUNNER_TEMP}/notes.md"
+          : >"${notes}"
+          # What someone updating does first, for a release that needs it:
+          # the top of the release page, which Sparkle's update window shows
+          before="scripts/release/before-you-update/${version}.md"
+          if [[ -f "${before}" ]]; then
+            cat "${before}" >>"${notes}"
+            echo >>"${notes}"
+          fi
           # How to install and allow the first launch, above the changes
-          sed "s/<version>/${TAG#v}/" scripts/release/install-notes.md >"${RUNNER_TEMP}/notes.md"
+          sed "s/<version>/${version}/" scripts/release/install-notes.md >>"${notes}"
           gh release create "${TAG}" release-assets/* --verify-tag --generate-notes \
-            --notes-file "${RUNNER_TEMP}/notes.md" --title "PracticeKit ${TAG#v}" "${prerelease[@]}"
+            --notes-file "${notes}" --title "PracticeKit ${version}" "${prerelease[@]}"
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         if: ${{ !contains(github.ref_name, '-') }}
