@@ -1,7 +1,8 @@
 import XCTest
 
 /// With someone else practicing here too, each screen of a person's own
-/// settings says whose they are.
+/// settings says whose they are, and a pedal set up only for someone
+/// else says so as it is pressed.
 final class WhoseSettingsUITests: UITestCase {
     /// How each screen of a person's settings says another's are changed.
     private static let pedalsAreEach =
@@ -40,6 +41,46 @@ final class WhoseSettingsUITests: UITestCase {
             Self.text("What each pedal does, for Ana", in: sheet).appears(within: 5),
             "Play's sheet says whose")
         XCTAssertTrue(Self.text(Self.pedalsAreEach, in: sheet).exists, "and how to change")
+    }
+
+    /// A page turner's key Ana set up does nothing for Sam: pressed with
+    /// Sam practicing, the notice says whose it is and where to set up
+    /// Sam's, once, however often it is pressed.
+    @MainActor
+    func testAPedalSetUpForSomeoneElseSaysSoOnce() throws {
+        // Arrange: Ana's Page Down is her next step, then Sam chosen
+        let app = FixtureLibrary(songs: ["Song A"], people: ["Sam", "Ana"]).launch()
+        let menu = personMenu(in: app)
+        waitUntil(menu, reads: "Who's practicing: Ana")
+        app.outlines["Songs"].staticTexts["Play"].click()
+        XCTAssertTrue(app.buttons["Pedals…"].appears(within: 5))
+        app.buttons["Pedals…"].click()
+        let assign = app.sheets.buttons["Assign a pedal to Next step"]
+        XCTAssertTrue(assign.appears(within: 5))
+        assign.click()
+        XCTAssertTrue(app.sheets.staticTexts["Press the pedal…"].appears(within: 5))
+        app.typeKey(.pageDown, modifierFlags: [])
+        XCTAssertTrue(app.sheets.staticTexts["Page Down"].appears(within: 5), "Ana's pedal")
+        app.sheets.buttons["Done"].click()
+        menu.click()
+        app.popovers.buttons["Sam"].click()
+        waitUntil(menu, reads: "Who's practicing: Sam")
+        let note =
+            "Page Down is a pedal set up for Ana, not for Sam. Choose what it does for Sam in "
+            + "Settings › Pedals."
+        let said = Self.text(note, in: app)
+
+        // Act
+        app.typeKey(.pageDown, modifierFlags: [])
+
+        // Assert: said
+        XCTAssertTrue(said.appears(within: 5), "says whose pedal it is, and what to do")
+
+        // Act: pressed again
+        app.typeKey(.pageDown, modifierFlags: [])
+
+        // Assert: still said once, the notice no longer for being said twice
+        XCTAssertTrue(said.stays(for: 2), "said once")
     }
 
     /// The text `words` in `element`, read as its label or, as macOS 27.0

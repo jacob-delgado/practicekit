@@ -72,3 +72,49 @@ extension Journal {
                 predicate: #Predicate { $0.person.persistentModelID == personID }))
     }
 }
+
+/// Everyone else's pedals, besides the person practicing's: whose a
+/// press is that does nothing for them, so it can be said, as a pedal
+/// set up only for someone else is otherwise silent.
+public struct OthersPedals: Equatable, Sendable {
+    /// Each other person who set up a pedal, by name, with what theirs
+    /// do, in the order they were added.
+    private let pedals: [Pedals]
+
+    /// One person's name and what their pedals do.
+    private struct Pedals: Equatable, Sendable {
+        let name: String
+        let map: ControllerMap
+    }
+
+    /// No one else's.
+    public static let none = OthersPedals(pedals: [])
+
+    private init(pedals: [Pedals]) {
+        self.pedals = pedals
+    }
+
+    /// `people`'s pedals, each with their name, in their order.
+    fileprivate init(_ people: [(name: String, map: ControllerMap)]) {
+        pedals = people.map { Pedals(name: $0.name, map: $0.map) }
+    }
+
+    /// Who set up `trigger` as a pedal, by name; none when no one did.
+    public func owners(of trigger: MIDITrigger) -> [String] {
+        pedals.filter { $0.map.action(for: trigger) != nil }.map(\.name)
+    }
+
+    /// Who set up `key` as a pedal, by name; none when no one did.
+    public func owners(of key: KeyTrigger) -> [String] {
+        pedals.filter { $0.map.action(for: key) != nil }.map(\.name)
+    }
+}
+
+extension Journal {
+    /// The pedals of everyone but `person` and anyone being removed: a
+    /// read of each one's, as a household is a few people.
+    public func othersPedals(besides person: Person) throws -> OthersPedals {
+        let others = try people().filter { $0.id != person.id }
+        return OthersPedals(try others.map { (name: $0.name, map: try pedals(of: $0)) })
+    }
+}
