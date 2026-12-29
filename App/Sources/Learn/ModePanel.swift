@@ -188,21 +188,27 @@ struct ModePanel: View {
 
 /// "Its chords" over a key's or a mode's chord row, with the switch
 /// between triads and sevenths beside it, or under it where the panel is
-/// too narrow for both. One switch for the Keys and Modes views.
+/// too narrow for both, and a line saying the tiles play. One switch for
+/// the Keys and Modes views.
 struct ChordsHeading: View {
     @Binding var sevenths: Bool
 
     var body: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack {
-                Text("Its chords").font(.headline).fixedSize()
-                Spacer()
-                chordsAs
+        VStack(alignment: .leading, spacing: 4) {
+            ViewThatFits(in: .horizontal) {
+                HStack {
+                    Text("Its chords").font(.headline).fixedSize()
+                    Spacer()
+                    chordsAs
+                }
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Its chords").font(.headline)
+                    chordsAs
+                }
             }
-            VStack(alignment: .leading, spacing: 6) {
-                Text("Its chords").font(.headline)
-                chordsAs
-            }
+            // The tiles read as labels; say they play, as the neck's key
+            // says of its notes, for a person who never rests on one.
+            Text("Click a chord to hear it.").font(.callout).foregroundStyle(.secondary)
         }
     }
 

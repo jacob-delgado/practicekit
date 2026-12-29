@@ -78,18 +78,18 @@ struct KeyDetail: View {
                     "Hear "
                         + cadence.map { Spelling.spoken(chord: $0.chord, as: $0.name) }
                         .joined(separator: ", "))
+                // Named for what it is, beside the cadence's chords, as two
+                // buttons of chords read as the same thing twice; its
+                // chords are in its help tag and VoiceOver label.
                 if let loop = model.modal.fourChordLoop {
-                    Button(
-                        "Hear \(loop.map(\.name).joined(separator: ", "))",
-                        systemImage: "play.fill"
-                    ) {
+                    Button("Hear the Four-Chord Loop", systemImage: "play.fill") {
                         model.play(chords: loop)
                     }
                     .help(
-                        "\(loop.map(\.numeral).joined(separator: ", ")): the loop of four chords so many songs ride"
+                        "\(loop.map(\.name).joined(separator: ", ")), \(loop.map(\.numeral).joined(separator: ", ")): the loop of four chords so many songs ride"
                     )
                     .accessibilityLabel(
-                        "Hear "
+                        "Hear the four-chord loop: "
                             + loop.map { Spelling.spoken(chord: $0.chord, as: $0.name) }
                             .joined(separator: ", "))
                 }
