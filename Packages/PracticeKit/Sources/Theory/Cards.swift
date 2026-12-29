@@ -45,6 +45,10 @@ public struct Card: Hashable, Sendable, Identifiable {
     public let answer: String
     /// What *Play the sound* plays.
     public let sound: Sound?
+    /// How a Fretboard card's answer is counted out, up from the nearest
+    /// landmark: "From fret 7, B: C (8), C♯ (9), D (10)"; nil for an
+    /// open string, and for every other card.
+    public let counting: String?
 }
 
 /// The generated card set.
@@ -74,9 +78,12 @@ public enum Cards {
     ]
 
     static func card(
-        _ deck: Card.Deck, _ id: String, _ prompt: String, _ answer: String, _ sound: Card.Sound?
+        _ deck: Card.Deck, _ id: String, _ prompt: String, _ answer: String, _ sound: Card.Sound?,
+        counting: String? = nil
     ) -> Card {
-        Card(id: "\(deck)-\(id)", deck: deck, prompt: prompt, answer: answer, sound: sound)
+        Card(
+            id: "\(deck)-\(id)", deck: deck, prompt: prompt, answer: answer, sound: sound,
+            counting: counting)
     }
 
     /// `cards` in an order of the day: the same all day, another tomorrow,
@@ -178,7 +185,30 @@ public enum Cards {
             : "fret \(fret) on the \(stringNames[string - 1]) string"
         return card(
             .fretboard, "\(string)-\(fret)", "Which note is \(place)?", name,
-            .melody([Fretboard.openStrings[string - 1] + fret]))
+            .melody([Fretboard.openStrings[string - 1] + fret]),
+            counting: counting(string: string, fret: fret))
+    }
+
+    /// How the note at `fret` on `string` is counted out, a fret a half
+    /// step, up from the nearest landmark below it whose note is natural,
+    /// so known by name: "From fret 7, B: C (8), C♯ (9), D (10)". Fret 12
+    /// is the open string's note again; an open string counts nothing.
+    private static func counting(string: Int, fret: Int) -> String? {
+        let open = Fretboard.pitch(string: string, fret: 0).name()
+        guard fret != 12 else { return "Fret 12 is the open string's \(open), an octave up" }
+        guard
+            let from = landmarkFrets.filter({
+                $0 < fret && Fretboard.pitch(string: string, fret: $0).name().count == 1
+            }).max()
+        else { return nil }
+        let start =
+            from == 0
+            ? "the open string, \(open)"
+            : "fret \(from), \(Fretboard.pitch(string: string, fret: from).name())"
+        let steps = (from + 1...fret).map {
+            "\(Fretboard.pitch(string: string, fret: $0).name()) (\($0))"
+        }
+        return "From \(start): \(steps.joined(separator: ", "))"
     }
 
     private static func tonic(_ key: Key) -> Int { 60 + key.tonic.value }

@@ -67,6 +67,36 @@ struct CardsTests {
         }
     }
 
+    /// A Fretboard card's answer counts up to it, a fret a half step,
+    /// from the nearest landmark below with a natural note: the open
+    /// string or a dotted fret, as a teacher counts it. Fret 12 is the
+    /// open string's note again, and an open string counts nothing.
+    @Test(arguments: [
+        ("fret 3 on the low E string", "From the open string, E: F (1), F♯ (2), G (3)"),
+        ("fret 8 on the low E string", "From fret 7, B: C (8)"),
+        ("fret 10 on the low E string", "From fret 7, B: C (8), C♯ (9), D (10)"),
+        ("fret 2 on the G string", "From the open string, G: G♯ (1), A (2)"),
+        ("fret 12 on the A string", "Fret 12 is the open string's A, an octave up"),
+    ])
+    func aFretboardCardsAnswerCountsUpFromALandmark(place: String, counting: String) throws {
+        // Act
+        let card = try #require(Cards.all.first { $0.prompt == "Which note is \(place)?" })
+
+        // Assert
+        #expect(card.counting == counting)
+    }
+
+    @Test func onlyAFrettedFretboardCardCounts() throws {
+        // Act
+        let open = try #require(
+            Cards.all.first { $0.prompt == "Which note is the open 5th string?" })
+        let notTheNeck = Cards.all.filter { $0.deck != .fretboard }
+
+        // Assert
+        #expect(open.counting == nil)
+        #expect(notTheNeck.allSatisfy { $0.counting == nil })
+    }
+
     @Test func everyCardIsUniqueAndEveryDeckHasCards() {
         // Act
         let cards = Cards.all

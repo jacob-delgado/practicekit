@@ -105,7 +105,7 @@ extension Cards {
             // so one spelling (G♭ only in Lydian) would give it away.
             prompt:
                 "Listen: a drone on \(hearing.home.bothNames), then \(over) over it. Which mode?",
-            answer: "\(modal.name): \(color(of: modal))", sound: sound)
+            answer: "\(modal.name): \(color(of: modal))", sound: sound, counting: nil)
     }
 
     /// Which mode is major with a flat 7th (♭7)? One for each mode that
