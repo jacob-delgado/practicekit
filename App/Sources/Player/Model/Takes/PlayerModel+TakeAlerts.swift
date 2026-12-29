@@ -45,7 +45,7 @@ extension PlayerModel {
     /// The title of the alert a take not saved shows.
     static let takeNotSavedTitle = "Couldn't Save the Take"
     /// The title of the alert a take gone with its song shows.
-    static let takeGoneTitle = "The Take Went to the Trash with Its Song"
+    static let takeGoneTitle = "The take went to the Trash with its song."
 
     /// A take recorded along with the song `name` not saved, for
     /// `failure`, and what to do.

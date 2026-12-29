@@ -172,7 +172,7 @@ final class LaunchTunerUITests: UITestCase {
 
         // Assert: the setting turned off is Sam's
         XCTAssertTrue(
-            app.staticTexts["PracticeKit Will Open on Play for Sam"].appears(within: 5),
+            app.staticTexts["PracticeKit will open on Play for Sam."].appears(within: 5),
             "names whose setting it turns off")
     }
 
