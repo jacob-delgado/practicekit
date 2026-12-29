@@ -78,8 +78,10 @@ applies.
   callback, or the shapes the rules' comment in `.swiftlint.yml` names.
   No test can reach the block a sink holds: a sink doesn't run in
   manual rendering mode. A source's block runs on the thread that calls
-  `renderOffline`, and the players are main-actor types, so in every
-  test that is the main actor, where the check passes.
+  `renderOffline`, and the players are main-actor types, so in most
+  tests that is the main actor, where the check passes. The song's runs
+  on a thread of its own in `RenderThreadTests`, which a block of the
+  main actor's would abort.
 - **A device change is heard off the main actor and acted on there.**
   As the sound devices change under an engine (an audio interface
   plugged in or out), it stops itself and posts
@@ -553,15 +555,30 @@ recorded, never listed, played, changed or sent for anyone else.
   from the read: the sound path's rule on the transports and sources
   this Mac's devices report (`SoundPathTests`), and an input's count
   over its streams (`SoundDeviceTests`).
+- **Two threads, where a test can.** The ring and the hand-off cross
+  between a thread of the test's own and the main actor
+  (`ThreadCrossingTests`), as the input and render threads cross them, and
+  the song renders on a thread of the test's own, through the engine the
+  test gave its player, while the main actor changes it
+  (`RenderThreadTests`). Nightly CI runs this module's tests under Thread
+  Sanitizer (`just test-tsan`, `.claude/rules/ci-cd.md`), which reports a
+  read on one thread of what another writes unordered, and knows
+  Synchronization's atomics and `Mutex`. It sees only code built with it:
+  a test reads what crossed by subscript, in its own code, never through a
+  standard library copy or iterator (`append(contentsOf:)`, `for sample in
+  buffer`), whose code was built without it (2026-12-29: the ring's store
+  made `.relaxed` showed nothing until the test read by subscript). A test
+  that crosses threads goes in `TestPlans/ThreadSanitizer.xctestplan`, by
+  its target.
 - **A test can't check** the rules above. Nothing counts allocations or
   lock waits, so "never allocates" holds by construction and review, and
-  both sides of a crossing run on one thread, so no test sees a race. Nor
-  can it see a device: offline `presentationLatency` is 0, a player's
-  blocks carry no host time (no take anchor is published), and recording
-  offline records silence from where the song plays once the take began:
-  the position, or where a seek since moved it, as Play's own jump does.
-  No test opens the speakers or an input (`.speakers`, `RigPlayer()`,
-  `LiveInput(channel:)`); CI has none.
+  the other players' blocks run on the test's thread, so no test sees a
+  race of theirs. Nor can it see a device: offline `presentationLatency`
+  is 0, a player's blocks carry no host time (no take anchor is
+  published), and recording offline records silence from where the song
+  plays once the take began: the position, or where a seek since moved it,
+  as Play's own jump does. No test opens the speakers or an input
+  (`.speakers`, `RigPlayer()`, `LiveInput(channel:)`); CI has none.
 
 ## Explicit state machines
 

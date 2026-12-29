@@ -18,7 +18,8 @@ paths:
   `needs:`; a job may be skipped only if `ci-gate` says so by name
   (`commit-lint` is pull-request-only; the macOS `test` and `codeql-swift`
   only when `scope` decides a light run; `ui-test` and `ui-coverage` only
-  when `scope` decides the UI suite needn't run).
+  when `scope` decides the UI suite needn't run; `thread-sanitizer` only
+  when the run isn't nightly).
 - **The UI tests run in parts.** `ui-test` is a matrix of runners, each
   running the suites `scripts/ui-test-shard.sh` deals it, and `ui-coverage`
   checks the app's coverage across all the parts. To change how many,
@@ -95,6 +96,21 @@ paths:
   or job id starts a new code-scanning configuration: the old one stays on
   `main` as stale until it is deleted in the repository's code scanning
   settings.
+- **Thread Sanitizer runs nightly** (`thread-sanitizer`, `just
+  test-tsan`), and on a run started by hand, which is how a branch tries
+  it: the tests whose code crosses threads, the `ThreadSanitizer` test
+  plan's (`TestPlans/`), built instrumented, a build of their own.
+  Every pull request would wait for that build; one night's delay
+  costs a race nothing it can't afford. It follows `codeql-swift` onto
+  the runner the scan frees. A report is a race in the code: the run
+  stays red for a person (`rerun-frozen-parts.sh`), and, as any red
+  nightly, holds merges until its cause is fixed. No report is
+  suppressed without its reason and the maintainer's agreement; none is
+  today. It stays if it runs clean in reasonable time: under its limit,
+  and no report it can't explain, over its first five nights (#526).
+  Which tests it runs is the plan's choice: a test whose code crosses
+  threads goes in it, and `just lint-testplan` holds what it names to
+  the packages' test targets, each whole, with the sanitizer on.
 - **macOS jobs run on the `xcode-27` runner** (macOS 27; `macos-latest` is
   still macOS 26 with Xcode 26) and use `.github/actions/setup-macos`, which
   selects the Xcode `.xcode-version` pins and then installs mise tools; pass
