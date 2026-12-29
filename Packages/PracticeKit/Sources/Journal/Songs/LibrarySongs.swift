@@ -56,3 +56,18 @@ public struct LibrarySongs: Equatable, Sendable {
         self.notFound = notFound
     }
 }
+
+/// What a read of the library lists
+/// (``Journal/songsListed(among:scanStartedAt:findingInTheTrashBy:lookingInTheTrashBy:)``):
+/// its songs, those in the Trash Put Back can bring back, and those it
+/// noted in the Trash itself, which every other window, Today and
+/// Settings read again to list there too.
+public struct LibraryRead: Equatable, Sendable {
+    /// The songs, as their records give them.
+    public let songs: LibrarySongs
+    /// The songs in the Trash whose folders it still holds, the newest
+    /// first.
+    public let trashed: [TrashedSong]
+    /// The songs this read found in the Trash unnoted, and noted there.
+    public let notedInTrash: Set<SongID>
+}

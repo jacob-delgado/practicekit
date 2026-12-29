@@ -142,9 +142,9 @@ final class LibraryModel {
                 return
             }
             guard let self else { return }
-            let (songs, trashed): (LibrarySongs, [TrashedSong])
+            let read: LibraryRead
             do {
-                (songs, trashed) = try await journal.songsListed(
+                read = try await journal.songsListed(
                     among: scan.ids, scanStartedAt: scanStartedAt,
                     findingInTheTrashBy: AppTrash.songFolders(of: location))
             } catch is CancellationError {
@@ -152,9 +152,16 @@ final class LibraryModel {
                 // finds, this one nothing.
                 return
             }
+            let songs = read.songs
             listing = .listed(scan.songs(knowing: songs.listed))
             names = songs.names
-            self.trashed = trashed
+            trashed = read.trashed
+            // A song noted in the Trash here is listed there by every
+            // window, Today and Settings, read again; that read notes
+            // nothing more.
+            if !read.notedInTrash.isEmpty {
+                NotificationCenter.default.post(name: .libraryChanged, object: nil)
+            }
             followPutBack()
             guard scan.unopenedFolders.isEmpty else {
                 throw LibraryProblems.FoldersNotOpened(scan.unopenedFolders, in: location.folder)
