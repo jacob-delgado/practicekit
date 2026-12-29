@@ -74,6 +74,14 @@ Prescriptive defaults. Override only when the user explicitly asks.
   the journal only grows (`docs/data-model.md`, *How the shape changes*).
   Any other feature goes after 1.0 unless the maintainer says otherwise.
   One feature per release; a release is numbered when it's next.
+- **A minor release's follow-ups ship in its patch.** A follow-up issue
+  or a nit written while a 0.x.0 release is built goes in 0.x.1's
+  milestone (nits on its tracker issue), and 0.x.1 is released only once
+  every one is fixed. One written during a patch is fixed before that
+  patch ships. A follow-up that changes stored data is a breaking change,
+  so it waits for the next minor release. Why: findings parked for
+  "later" piled up (one review issue grew past 90 items); a patch after
+  each minor release keeps them few and finished.
 - **Releases are the maintainer's to publish. Claude prepares, never ships.**
   Claude may write commits that feed a release, but must not, without an
   instruction naming that exact action in the moment, merge a release PR,

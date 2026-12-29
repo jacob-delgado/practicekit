@@ -158,6 +158,12 @@ own (0.6, 0.7, …): the last commit of its pull request carries a
 `Release-As: 0.6.0` footer, which sets the next release's number whatever
 the commits since the last release would give.
 
+Each minor release has a patch after it. Follow-up issues and nits written
+while 0.x.0 is built go in 0.x.1's milestone, nits on its tracker issue,
+and 0.x.1 is released when every one is fixed; one written during a patch
+is fixed before that patch ships. A follow-up that changes stored data is
+a breaking change, so it waits for the next minor release.
+
 One-time setup, in the repository's settings:
 
 1. Make the update signing key with Sparkle 2's `generate_keys` (in Sparkle's
