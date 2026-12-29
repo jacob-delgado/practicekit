@@ -1,3 +1,4 @@
+import AudioEngine
 import SwiftUI
 
 /// The song's shape, with the loop and the play position drawn over it.
@@ -7,7 +8,8 @@ import SwiftUI
 struct WaveformView: View {
     let peaks: [Float]
     let durationSeconds: Double
-    let positionSeconds: Double
+    /// Where the play position is drawn, and what VoiceOver hears of it.
+    let playhead: WaveformPlayhead
     let loop: ClosedRange<Double>?
     let seek: (Double) -> Void
     let setLoop: (ClosedRange<Double>) -> Void
@@ -22,11 +24,17 @@ struct WaveformView: View {
 
     var body: some View {
         GeometryReader { geometry in
+            // The shape, drawn again only as it changes; the playhead
+            // over it in a view of its own, which a song playing draws
+            // again on every display frame; the pointer over both.
             Canvas { context, size in
                 drawLoop(in: &context, size: size)
                 drawPeaks(in: context, size: size)
-                drawPlayhead(in: &context, size: size)
-                drawPointer(in: &context, size: size)
+            }
+            .overlay { PlayheadLine(playhead: playhead, shown: shown) }
+            .overlay {
+                Canvas { context, size in drawPointer(in: &context, size: size) }
+                    .allowsHitTesting(false)
             }
             .contentShape(Rectangle())
             .gesture(drag(width: geometry.size.width))
@@ -42,14 +50,9 @@ struct WaveformView: View {
         }
         .frame(minHeight: minHeight)
         // To VoiceOver the waveform is a slider over the song's length, so it
-        // gets the standard role and adjust gestures. No `step`: SwiftUI traps
-        // when a step exceeds the range, which a short song would hit.
+        // gets the standard role and adjust gestures.
         .accessibilityRepresentation {
-            Slider(
-                value: Binding(get: { positionSeconds }, set: { seek($0) }),
-                in: 0...max(durationSeconds, 1)
-            ) { Text("Song position") }
-            .accessibilityValue("\(Self.clock(positionSeconds)) of \(Self.clock(durationSeconds))")
+            PositionSlider(place: playhead.place, durationSeconds: durationSeconds, seek: seek)
         }
     }
 
@@ -145,8 +148,15 @@ struct WaveformView: View {
     }
 
     private func x(_ seconds: Double, _ size: CGSize) -> CGFloat {
+        Self.x(seconds, in: shown, width: size.width)
+    }
+
+    /// Where `seconds` falls across `width` points showing `shown`.
+    fileprivate static func x(
+        _ seconds: Double, in shown: ClosedRange<Double>, width: CGFloat
+    ) -> CGFloat {
         let span = shown.upperBound - shown.lowerBound
-        return span > 0 ? CGFloat((seconds - shown.lowerBound) / span) * size.width : 0
+        return span > 0 ? CGFloat((seconds - shown.lowerBound) / span) * width : 0
     }
 
     private func drawLoop(in context: inout GraphicsContext, size: CGSize) {
@@ -194,19 +204,71 @@ struct WaveformView: View {
         }
         inside.fill(path, with: .color(.secondary.opacity(isFaded ? 0.3 : 1)))
     }
+}
 
-    private func drawPlayhead(in context: inout GraphicsContext, size: CGSize) {
-        let position = x(positionSeconds, size)
-        context.fill(
-            Path(CGRect(x: position - 1, y: 0, width: 2, height: size.height)),
-            with: .color(.accentColor))
+/// Where a waveform draws the play position, and the whole seconds
+/// VoiceOver hears of it.
+struct WaveformPlayhead {
+    /// The play position, read each time the playhead is drawn.
+    let seconds: () -> Double
+    /// Whether the playhead is drawn again on every display frame: a song
+    /// playing, its whole length shown.
+    var moves = false
+    /// The whole seconds played, which VoiceOver hears.
+    let place: SongPlace
+
+    /// A playhead that stands at `seconds`, for a preview.
+    @MainActor static func standing(at seconds: Double) -> WaveformPlayhead {
+        let place = SongPlace()
+        place.move(to: seconds)
+        return WaveformPlayhead(seconds: { seconds }, place: place)
+    }
+}
+
+/// The playhead alone, which a song playing draws again on every display
+/// frame, so it moves smoothly: the shape under it stays as drawn.
+private struct PlayheadLine: View {
+    let playhead: WaveformPlayhead
+    let shown: ClosedRange<Double>
+
+    var body: some View {
+        TimelineView(.animation(paused: !playhead.moves)) { _ in
+            let seconds = playhead.seconds()
+            Canvas { context, size in
+                let position = WaveformView.x(seconds, in: shown, width: size.width)
+                context.fill(
+                    Path(CGRect(x: position - 1, y: 0, width: 2, height: size.height)),
+                    with: .color(.accentColor))
+            }
+        }
+        .allowsHitTesting(false)
+    }
+}
+
+/// The waveform to VoiceOver: a slider over the song's length at the
+/// whole seconds played, so it changes once a second, not on every frame
+/// the playhead is drawn. No `step`: SwiftUI traps when a step exceeds
+/// the range, which a short song would hit.
+private struct PositionSlider: View {
+    let place: SongPlace
+    let durationSeconds: Double
+    let seek: (Double) -> Void
+
+    var body: some View {
+        let seconds = Double(place.wholeSeconds)
+        Slider(
+            value: Binding(get: { seconds }, set: { seek($0) }),
+            in: 0...max(durationSeconds, 1)
+        ) { Text("Song position") }
+        .accessibilityValue(
+            "\(WaveformView.clock(seconds)) of \(WaveformView.clock(durationSeconds))")
     }
 }
 
 #Preview("Whole song") {
     WaveformView(
         peaks: PlayerModel.previewStemPeaks[.other] ?? [],
-        durationSeconds: PlayerModel.previewSeconds, positionSeconds: 30, loop: nil,
+        durationSeconds: PlayerModel.previewSeconds, playhead: .standing(at: 30), loop: nil,
         seek: { _ in }, setLoop: { _ in }
     )
     .frame(width: 720)
@@ -256,7 +318,8 @@ struct TimeRuler: View {
         TimeRuler(window: 40...91)
         WaveformView(
             peaks: PlayerModel.previewStemPeaks[.other] ?? [],
-            durationSeconds: PlayerModel.previewSeconds, positionSeconds: 52, loop: 48...80,
+            durationSeconds: PlayerModel.previewSeconds, playhead: .standing(at: 52),
+            loop: 48...80,
             seek: { _ in }, setLoop: { _ in }, window: 40...91
         )
     }
@@ -267,7 +330,8 @@ struct TimeRuler: View {
 #Preview("A loop, zoomed in 4×") {
     WaveformView(
         peaks: PlayerModel.previewStemPeaks[.other] ?? [],
-        durationSeconds: PlayerModel.previewSeconds, positionSeconds: 52, loop: 48...80,
+        durationSeconds: PlayerModel.previewSeconds, playhead: .standing(at: 52),
+        loop: 48...80,
         seek: { _ in }, setLoop: { _ in }, window: 40...91
     )
     .frame(width: 720)
@@ -277,7 +341,7 @@ struct TimeRuler: View {
 #Preview("A stem not heard") {
     WaveformView(
         peaks: PlayerModel.previewStemPeaks[.vocals] ?? [],
-        durationSeconds: PlayerModel.previewSeconds, positionSeconds: 30, loop: nil,
+        durationSeconds: PlayerModel.previewSeconds, playhead: .standing(at: 30), loop: nil,
         seek: { _ in }, setLoop: { _ in }, minHeight: 44, isFaded: true
     )
     .frame(width: 720)
@@ -286,7 +350,7 @@ struct TimeRuler: View {
 
 #Preview("Nothing to draw") {
     WaveformView(
-        peaks: [], durationSeconds: 0, positionSeconds: 0, loop: nil, seek: { _ in },
+        peaks: [], durationSeconds: 0, playhead: .standing(at: 0), loop: nil, seek: { _ in },
         setLoop: { _ in }
     )
     .frame(width: 720)

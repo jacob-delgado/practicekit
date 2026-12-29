@@ -15,56 +15,82 @@ struct PlayerWaveform: View {
         // mixer and the zoom.
         let mixed = model.zoom > 1 || model.showsStems ? model.mixedPeaks : model.peaks
         VStack(alignment: .leading, spacing: 6) {
-            // Redrawn on every display frame while playing, so the playhead,
-            // and a zoomed waveform scrolling under it, move smoothly.
-            TimelineView(.animation(paused: !model.animatesPlayhead)) { _ in
-                let position = model.livePositionSeconds()
-                VStack(alignment: .leading, spacing: 2) {
-                    // Zoomed in, where in the song isn't seen at a glance.
-                    if let window = model.window(around: position) {
-                        TimeRuler(window: window)
-                    }
-                    if model.showsStems {
-                        lanes(mixed: mixed, at: position)
-                    } else {
-                        waveform(peaks: mixed, at: position, height: 120)
+            if model.zoom > 1 {
+                // Zoomed in, the song scrolls under the playhead, so all of
+                // it is drawn again on every display frame while playing.
+                TimelineView(.animation(paused: !model.animatesPlayhead)) { _ in
+                    let position = model.livePositionSeconds()
+                    let window = model.window(around: position)
+                    VStack(alignment: .leading, spacing: 2) {
+                        // Where in the song isn't seen at a glance.
+                        if let window {
+                            TimeRuler(window: window)
+                        }
+                        shapes(
+                            mixed: mixed,
+                            at: Frame(
+                                playhead: WaveformPlayhead(
+                                    seconds: { position }, place: model.place),
+                                window: window))
                     }
                 }
+            } else {
+                // The whole song: only the playhead moves, in a view of its
+                // own, so the shapes under it are drawn once.
+                shapes(
+                    mixed: mixed,
+                    at: Frame(
+                        playhead: WaveformPlayhead(
+                            seconds: { model.livePositionSeconds() },
+                            moves: model.animatesPlayhead, place: model.place),
+                        window: nil))
             }
             controls
         }
     }
 
-    private func lanes(mixed: [Float], at position: Double) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            lane("What you hear", peaks: mixed, at: position, height: 70, faded: false)
-            ForEach(Stem.allCases, id: \.self) { stem in
-                lane(
-                    stem.displayName, peaks: model.stemPeaks[stem] ?? [], at: position,
-                    height: 44, faded: !model.isHeard(stem))
+    /// Where a waveform's lanes stand: the playhead, and the seconds
+    /// shown when zoomed in.
+    private struct Frame {
+        let playhead: WaveformPlayhead
+        let window: ClosedRange<Double>?
+    }
+
+    /// The mix's waveform, or with Each instrument a lane for each.
+    @ViewBuilder
+    private func shapes(mixed: [Float], at frame: Frame) -> some View {
+        if model.showsStems {
+            VStack(alignment: .leading, spacing: 4) {
+                lane("What you hear", peaks: mixed, at: frame, height: 70, faded: false)
+                ForEach(Stem.allCases, id: \.self) { stem in
+                    lane(
+                        stem.displayName, peaks: model.stemPeaks[stem] ?? [], at: frame,
+                        height: 44, faded: !model.isHeard(stem))
+                }
             }
+        } else {
+            waveform(peaks: mixed, at: frame, height: 120)
         }
     }
 
     private func lane(
-        _ name: String, peaks: [Float], at position: Double, height: CGFloat, faded: Bool
+        _ name: String, peaks: [Float], at frame: Frame, height: CGFloat, faded: Bool
     ) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(faded ? "\(name) (not heard)" : name)
                 .font(.caption)
-            waveform(peaks: peaks, at: position, height: height, faded: faded)
+            waveform(peaks: peaks, at: frame, height: height, faded: faded)
                 .accessibilityLabel("\(name) waveform")
         }
     }
 
     private func waveform(
-        peaks: [Float], at position: Double, height: CGFloat, faded: Bool = false
+        peaks: [Float], at frame: Frame, height: CGFloat, faded: Bool = false
     ) -> some View {
         WaveformView(
-            peaks: peaks, durationSeconds: model.durationSeconds,
-            positionSeconds: position, loop: model.loop,
-            seek: { model.seek(toSeconds: $0) }, setLoop: { model.setLoop($0) },
-            window: model.window(around: position), minHeight: height, isFaded: faded)
+            peaks: peaks, durationSeconds: model.durationSeconds, playhead: frame.playhead,
+            loop: model.loop, seek: { model.seek(toSeconds: $0) }, setLoop: { model.setLoop($0) },
+            window: frame.window, minHeight: height, isFaded: faded)
     }
 
     /// What else the player shows, and zoom: on one line where they fit,
