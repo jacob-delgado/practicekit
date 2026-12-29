@@ -1,4 +1,5 @@
 import AudioEngine
+import Journal
 import SwiftUI
 
 /// Back to the loop's start, play or pause, stop, and the song's volume:
@@ -55,13 +56,16 @@ private struct SongVolumeSlider: View {
     let player: PlayerModel?
     var width: CGFloat = 80
     @Environment(\.isEnabled) private var isEnabled
+    /// The person practicing's, whose song volume the next song plays at;
+    /// a preview without them, at full.
+    @Environment(PreferencesModel.self) private var preferences: PreferencesModel?
 
     var body: some View {
         HStack(spacing: 4) {
             speaker("speaker.fill")
             Slider(
                 value: Binding(
-                    get: { player?.songVolume ?? PlayerModel.savedSongVolume },
+                    get: { player?.songVolume ?? Float(preferences?.songVolume ?? 1) },
                     set: { player?.songVolume = $0 }),
                 in: 0...1
             ) { Text("Song volume") }
@@ -94,6 +98,9 @@ private struct SongVolumeButton: View {
     let player: PlayerModel?
     let step: Int?
     @State private var isOpen = false
+    /// The person practicing's, whose song volume the next song plays at;
+    /// a preview without them, at full.
+    @Environment(PreferencesModel.self) private var preferences: PreferencesModel?
 
     var body: some View {
         // As wide whatever its waves, so nothing beside it moves as the
@@ -123,7 +130,8 @@ private struct SongVolumeButton: View {
 
     /// The level as a whole percent, as it's said.
     private var percent: Double {
-        (Double(player?.songVolume ?? PlayerModel.savedSongVolume) * 100).rounded() / 100
+        let volume = player.map { Double($0.songVolume) } ?? preferences?.songVolume ?? 1
+        return (volume * 100).rounded() / 100
     }
 
     /// Silent, with a slash, wherever it's said as 0%; else one to three

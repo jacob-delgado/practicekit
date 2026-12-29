@@ -236,18 +236,15 @@ final class PlayerModel {
     @ObservationIgnored private(set) lazy var songClick = SongClickModel(
         isSongPlaying: { [weak self] in self?.isPlaying == true },
         settingChanged: { [weak self] in self?.saveSettings() })
-    /// The whole song's volume against the guitar, kept from song to song.
-    var songVolume: Float = PlayerModel.savedSongVolume {
-        didSet {
-            player?.volume = songVolume
-            AppSettings.store.set(songVolume, forKey: AppSettings.songVolume)
+    /// The whole song's volume against the guitar, the person
+    /// practicing's, kept from song to song: every window's song plays at
+    /// it.
+    var songVolume: Float {
+        get { Float(preferences.songVolume) }
+        set {
+            preferences.set(\.songVolume, to: Double(newValue))
+            player?.volume = newValue
         }
-    }
-
-    /// The song's volume kept from song to song, which the next song
-    /// opens at.
-    static var savedSongVolume: Float {
-        AppSettings.store.object(forKey: AppSettings.songVolume) as? Float ?? 1
     }
 
     /// Song Louder or Song Quieter, 5% a press onto whole 5%s.
@@ -362,8 +359,9 @@ final class PlayerModel {
     /// in its place: a speed changed during the run is for the run.
     @ObservationIgnored var keptSpeed: Double?
     @ObservationIgnored private var lastOfflineRender: Date?
-    /// The preferences of whoever practices: the input a take records,
-    /// and the A their tuner tunes to.
+    /// The preferences of whoever practices: the song's volume, the
+    /// loop's lead-in and rest, the input a take records, and the A their
+    /// tuner tunes to.
     @ObservationIgnored let preferences: PreferencesModel
 
     /// The player for `song`, set up as `person`, the person practicing,

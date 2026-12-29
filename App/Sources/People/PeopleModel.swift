@@ -328,10 +328,9 @@ final class PeopleModel {
     }
 
     /// Forgets what the app's settings keep for the person `id`, removed:
-    /// a second sitting waiting and Keys or Modes.
+    /// a second sitting waiting.
     private func forgetSettings(of id: UUID) {
         SecondSittings(defaults: defaults).forget(id)
-        TheoryViewChoices(defaults: defaults).forget(id)
     }
 
     /// Reads the people again after the journal changed without this

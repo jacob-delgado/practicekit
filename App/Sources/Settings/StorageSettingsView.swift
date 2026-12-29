@@ -9,7 +9,7 @@ import SwiftUI
 struct StorageSettingsView: View {
     @State private var model: StorageModel
     @State private var removal: SongRemoval
-    @AppStorage(ImportModel.Setting.keepAwake, store: AppSettings.store) private var keepAwake =
+    @AppStorage(AppSettings.importKeepsMacAwake, store: AppSettings.store) private var keepAwake =
         true
     @State private var isChoosingFolder = false
 
@@ -238,7 +238,7 @@ extension SongStorageRow {
 /// library.
 @MainActor
 private func storagePreview(_ model: StorageModel) -> some View {
-    [AppSettings.libraryFolder, ImportModel.Setting.keepAwake].forEach(
+    [AppSettings.libraryFolder, AppSettings.importKeepsMacAwake].forEach(
         UserDefaults.previews.removeObject(forKey:))
     return StorageSettingsView(
         model: model, trash: .preview,

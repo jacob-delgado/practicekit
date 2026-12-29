@@ -13,11 +13,6 @@ import PracticeVocabulary
 @MainActor
 @Observable
 final class ImportModel {
-    enum Setting {
-        static let keepAwake = "importKeepsMacAwake"
-        static let notify = "importNotifiesWhenReady"
-    }
-
     /// The songs, imported one at a time.
     let runner: ImportRunner
     /// The window's closing, watched to end its importing.
@@ -65,7 +60,7 @@ final class ImportModel {
                 library: library, songs: songs, separation: separation,
                 trashItem: AppTrash.moveItem, trashHolds: AppTrash.holds
             ) {
-                AppSettings.store.object(forKey: Setting.keepAwake) as? Bool ?? true
+                AppSettings.store.object(forKey: AppSettings.importKeepsMacAwake) as? Bool ?? true
             }, library: library, notifier: notifier, correctsTuning: correctsTuning)
     }
 
@@ -307,7 +302,7 @@ final class ImportModel {
         matchesTuner[item.id] = id.map(correctsTuning) ?? SongSettings().correctsTuning
         onImported()
         say(sentence)
-        if let notice, AppSettings.store.bool(forKey: Setting.notify) {
+        if let notice, AppSettings.store.bool(forKey: AppSettings.importNotifiesWhenReady) {
             await notifier.announce(notice)
         }
     }

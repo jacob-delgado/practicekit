@@ -1,4 +1,5 @@
 import AudioEngine
+import Journal
 import Practice
 import SwiftUI
 import Theory
@@ -316,7 +317,8 @@ private func lessonsPreview(
     let library = PreviewLibrary.empty()
     let model = LearnModel(
         for: library.person, journal: library.journal, problems: library.problems.owned(by: nil),
-        silent: true, pitchOfA: { .standard }, defaults: .previews)
+        silent: true,
+        preferences: PreferencesModel())
     model.refresh()
     for lesson in model.lessons.prefix(done) { model.markDone(lesson) }
     model.refresh()
@@ -358,7 +360,8 @@ private func lessonsPreview(
     let library = PreviewLibrary.empty()
     let model = LearnModel(
         for: library.person, journal: library.journal, problems: library.problems.owned(by: nil),
-        silent: true, pitchOfA: { .standard }, defaults: .previews)
+        silent: true,
+        preferences: PreferencesModel())
     model.refresh()
     model.showView(.modes)
     return NextLesson(model: model).frame(width: 712).padding()

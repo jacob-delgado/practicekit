@@ -20,7 +20,9 @@ struct PlayView: View {
     let importSongs: () -> Void
     /// Goes to Today to start a session.
     let startSession: () -> Void
-    @AppStorage("rigControlsAsSliders", store: AppSettings.store) private var asSlider = false
+    /// The person practicing's preferences; a preview without them shows
+    /// the defaults.
+    @Environment(PreferencesModel.self) private var preferences: PreferencesModel?
     @Environment(PedalsModel.self) private var pedals: PedalsModel?
     @State private var showsPedals = false
 
@@ -79,7 +81,15 @@ struct PlayView: View {
             HStack {
                 Text("Rig").font(.headline)
                 Spacer()
-                Toggle("Show knobs as sliders", isOn: $asSlider)
+                if let preferences {
+                    Toggle(
+                        "Show knobs as sliders",
+                        isOn: Binding(
+                            get: { preferences.rigControlsAsSliders },
+                            set: { preferences.set(\.rigControlsAsSliders, to: $0) })
+                    )
+                    .disabled(!preferences.canChange)
+                }
             }
             .frame(maxWidth: 640)
             board.disabled(model.passesThrough).opacity(model.passesThrough ? 0.45 : 1)

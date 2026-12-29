@@ -91,6 +91,48 @@ final class PersonPreferencesUITests: UITestCase {
         XCTAssertTrue(at442.appears(within: 10), "Ana's A again")
     }
 
+    /// Play's looper is open for whoever left it open: Ana's, opened, is
+    /// closed for Sam, and open again for her.
+    @MainActor
+    func testPlaysLooperIsOpenForWhoeverLeftItOpen() throws {
+        // Arrange: Ana practicing, on Play
+        let app = FixtureLibrary(songs: ["Song A"], people: ["Sam", "Ana"]).launch()
+        let menu = personMenu(in: app)
+        waitUntil(menu, reads: "Who's practicing: Ana")
+        let play = app.outlines["Songs"].staticTexts["Play"]
+        play.click()
+        XCTAssertTrue(app.buttons["Turn Amp On"].appears(within: 5))
+        let looper = app.scrollViews.containing(.button, identifier: "Turn Amp On").firstMatch
+            .disclosureTriangles.firstMatch
+        let start = app.buttons["Start Looper"]
+
+        // Act: Ana opens the looper
+        app.scrollPlay(toShow: looper)
+        looper.click()
+
+        // Assert: open
+        XCTAssertTrue(start.appears(within: 5), "Ana's looper open")
+
+        // Act: Sam chosen, on Play
+        menu.click()
+        app.popovers.buttons["Sam"].click()
+        waitUntil(menu, reads: "Who's practicing: Sam")
+        play.click()
+
+        // Assert: Sam's closed
+        XCTAssertTrue(app.buttons["Turn Amp On"].appears(within: 10))
+        XCTAssertFalse(start.exists, "Sam's looper closed")
+
+        // Act: Ana again, on Play
+        menu.click()
+        app.popovers.buttons["Ana"].click()
+        waitUntil(menu, reads: "Who's practicing: Ana")
+        play.click()
+
+        // Assert: hers open again
+        XCTAssertTrue(start.appears(within: 10), "Ana's looper open again")
+    }
+
     /// The text `words` in `window`, read as its label or, as macOS 27.0
     /// reads some, its value.
     @MainActor

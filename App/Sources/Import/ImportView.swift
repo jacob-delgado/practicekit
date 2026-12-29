@@ -11,9 +11,10 @@ import SwiftUI
 /// *Import*).
 struct ImportView: View {
     @Bindable var model: ImportModel
-    @AppStorage(ImportModel.Setting.keepAwake, store: AppSettings.store) private var keepAwake =
+    @AppStorage(AppSettings.importKeepsMacAwake, store: AppSettings.store) private var keepAwake =
         true
-    @AppStorage(ImportModel.Setting.notify, store: AppSettings.store) private var notify = false
+    @AppStorage(AppSettings.importNotifiesWhenReady, store: AppSettings.store) private var notify =
+        false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -164,7 +165,7 @@ private let previewWaiting: [ImportModel.PreviewSong] = [
 private func importPreview(
     _ model: ImportModel, width: CGFloat = 760, height: CGFloat = 640, notifies: Bool = false
 ) -> some View {
-    UserDefaults.previews.set(notifies, forKey: ImportModel.Setting.notify)
+    UserDefaults.previews.set(notifies, forKey: AppSettings.importNotifiesWhenReady)
     return ImportView(model: model)
         .frame(width: width, height: height)
 }

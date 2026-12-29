@@ -140,6 +140,16 @@ custom_rules:
     excluded_match_kinds: *not_code
     message: "Keep the setting in AppSettings.store, or in the package in the defaults the app hands in: .standard carries one UI test's settings into the next and a live preview's into the Debug app (App/CLAUDE.md, Settings)."
     severity: error
+  # A person's settings are their preferences, in the journal; the Mac's
+  # are AppSettings' keys, each named once with what it keeps. A literal
+  # key or another type's constant is a setting kept where no one looks.
+  app_storage_key:
+    name: "@AppStorage key outside AppSettings"
+    regex: '@AppStorage\((?!\s*AppSettings\.)'
+    included: '/App/Sources/'
+    excluded_match_kinds: *not_code
+    message: "Name the key in AppSettings, the Mac's settings: a person's own settings are PreferencesModel's, kept in the journal (App/CLAUDE.md, Settings)."
+    severity: error
   app_storage_store:
     name: "@AppStorage without a store"
     regex: '@AppStorage\((?![^)]*\bstore:)'

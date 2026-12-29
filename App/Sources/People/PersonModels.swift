@@ -53,7 +53,7 @@ final class PersonModels: Identifiable {
         progress = ProgressModel(for: person, journal: journal, problems: problems)
         learn = LearnModel(
             for: person, journal: journal, problems: problems, silent: offline,
-            pitchOfA: { preferences.pitchOfA })
+            preferences: preferences)
         quiz = QuizModel(
             for: person, journal: journal, problems: problems, silent: offline,
             pitchOfA: { preferences.pitchOfA })
