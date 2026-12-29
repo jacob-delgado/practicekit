@@ -60,6 +60,9 @@ struct FixtureLibrary {
     var clickBPM: Int?
     /// How the journal starts, if not as a new one.
     var journal: JournalSetUp?
+    /// Whether the Journal's month read takes a second a part, so keys
+    /// typed land while one is under way.
+    var journalReadsSlowly = false
     /// A song in the library whose folder the app may not open, if any.
     var lockedSong: String?
     /// Songs in the library the journal has no details for, as after a
@@ -259,6 +262,7 @@ struct FixtureLibrary {
             "PRACTICEKIT_UI_TEST_LYRICS": lookedUpLyrics,
             "PRACTICEKIT_UI_TEST_LATER_LYRICS": laterLookedUpLyrics,
             "PRACTICEKIT_UI_TEST_JOURNAL": journal?.rawValue,
+            "PRACTICEKIT_UI_TEST_JOURNAL_READS": journalReadsSlowly ? "slow" : nil,
             "PRACTICEKIT_UI_TEST_LOCKED_SONG": lockedSong,
             "PRACTICEKIT_UI_TEST_UNKNOWN_SONGS": songsWithoutDetails.isEmpty
                 ? nil : songsWithoutDetails.joined(separator: ";"),

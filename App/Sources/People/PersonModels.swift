@@ -49,7 +49,9 @@ final class PersonModels: Identifiable {
         self.practicing = practicing
         today = TodayModel(
             for: person, journal: journal, problems: problems, preferences: preferences)
-        journalScreen = JournalModel(for: person, journal: journal, problems: problems)
+        journalScreen = JournalModel(
+            for: person, journal: journal, problems: problems,
+            between: Self.betweenMonthReadParts)
         progress = ProgressModel(for: person, journal: journal, problems: problems)
         learn = LearnModel(
             for: person, journal: journal, problems: problems, silent: offline,
@@ -60,6 +62,16 @@ final class PersonModels: Identifiable {
         setlists = SetlistsModel(for: person, journal: journal, problems: problems)
         songStatus = SongStatusModel(for: person, journal: journal, problems: problems)
         reportSharing = ReportSharing(for: person, problems: problems)
+    }
+
+    /// What the Journal's month read runs between its parts: anything
+    /// else the main actor has to do, or what a UI test asks for.
+    private static var betweenMonthReadParts: @MainActor () async -> Void {
+        #if DEBUG
+            UITestJournal.betweenMonthReadParts
+        #else
+            { await Task.yield() }
+        #endif
     }
 
     /// Reads what the window shows of the person beside its screens, which

@@ -189,6 +189,25 @@
             throw CocoaError(.fileReadUnknown)
         }
 
+        /// Whether the test asks the Journal's month read to take a while
+        /// (`PRACTICEKIT_UI_TEST_JOURNAL_READS=slow`).
+        private static let monthReadsSlowly =
+            ProcessInfo.processInfo.environment["PRACTICEKIT_UI_TEST_JOURNAL_READS"] == "slow"
+
+        /// What the Journal's month read runs between its parts: under a
+        /// test that asks for slow reads, a second, so keys typed land
+        /// while a read is under way; otherwise anything else the main
+        /// actor has to do.
+        static func betweenMonthReadParts() async {
+            guard monthReadsSlowly else {
+                await Task.yield()
+                return
+            }
+            // Cancelled, a newer read took over, and this one stops at its
+            // next check.
+            try? await Task.sleep(for: .seconds(1))
+        }
+
         /// What the practice history's update runs between its writes:
         /// under a test that asks for it out of date, the first two
         /// updates fail, at launch and at the first Try Again, unless the

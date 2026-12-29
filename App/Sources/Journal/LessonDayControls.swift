@@ -56,7 +56,7 @@ struct LessonDayControls: View {
                 question: "How was the lesson?",
                 choice: Binding(get: { feeling }, set: { $0.map(rateLesson) }),
                 aboutRightMeans: PracticeSession.Feeling.aboutRightLessonMeans)
-            LessonNote(note: Binding(get: { note }, set: { keepNote($0) }))
+            LessonNote(saved: note, keep: keepNote)
         }
         let button = Button(
             lesson == .notMarked ? "Mark as Lesson Day" : "Unmark Lesson Day",
@@ -74,7 +74,21 @@ struct LessonDayControls: View {
 /// as "How was the lesson?" is, since its prompt goes as typing starts;
 /// never focused by itself, so the page keeps Space and Return.
 private struct LessonNote: View {
-    @Binding var note: String
+    /// The note as the journal has it.
+    let saved: String
+    /// Keeps the note, as it's typed.
+    let keep: (String) -> Void
+    /// The note as typed, the field's own: a month read landing as it's
+    /// typed never puts older text back. It follows `saved` while the
+    /// field isn't typed in, as when Undo puts a note back.
+    @State private var typed: String
+    @FocusState private var isTyping: Bool
+
+    init(saved: String, keep: @escaping (String) -> Void) {
+        self.saved = saved
+        self.keep = keep
+        _typed = State(initialValue: saved)
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -83,8 +97,9 @@ private struct LessonNote: View {
                 .accessibilityHidden(true)
             CommentEditor(
                 name: "Lesson notes",
-                prompt: "What did your teacher ask you to work on or remember?", text: $note
+                prompt: "What did your teacher ask you to work on or remember?", text: $typed
             )
+            .focused($isTyping)
             .scrollContentBackground(.hidden)
             .padding(4)
             .background(.background, in: .rect(cornerRadius: 6))
@@ -94,6 +109,12 @@ private struct LessonNote: View {
             // previews' renders: 3.95:1 light, 5.92:1 dark.
             .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(.secondary))
             .frame(maxWidth: .infinity, minHeight: 60, maxHeight: 100)
+        }
+        .onChange(of: typed) { _, typed in
+            if typed != saved { keep(typed) }
+        }
+        .onChange(of: saved) { _, saved in
+            if !isTyping { typed = saved }
         }
     }
 }
