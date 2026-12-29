@@ -154,12 +154,14 @@ public struct SongImporter: Sendable {
     private let moveItem: ImportStaging.Move
     private let trashItem: ImportStaging.Trash
     private let trashHolds: @Sendable (URL) -> Bool
+    let trashFolder: @Sendable (URL) -> URL?
 
     /// An importer adding songs to `library`, which the journal knows as
     /// `songs`, separating them with `separator`, in `launch`, the app's
     /// run, moving its files into place with `moveItem`, and to the Trash
     /// with `trashItem`, which returns where each went; `trashHolds` says
-    /// whether an item is in the Trash.
+    /// whether an item is in the Trash, and `trashFolder` where the Trash
+    /// of an item's disk is.
     public init(
         library: LibraryLocation, songs: any ImportedSongs, separator: any StemSeparating,
         launch: ImportLaunch = .current,
@@ -167,7 +169,8 @@ public struct SongImporter: Sendable {
             try FileManager.default.moveItem(at: $0, to: $1)
         },
         trashItem: @escaping @Sendable (URL) throws -> URL,
-        trashHolds: @escaping @Sendable (URL) -> Bool = SongImporter.trashHolds
+        trashHolds: @escaping @Sendable (URL) -> Bool = SongImporter.trashHolds,
+        trashFolder: @escaping @Sendable (URL) -> URL? = SongImporter.trashFolder
     ) {
         self.library = library
         self.songs = songs
@@ -176,6 +179,7 @@ public struct SongImporter: Sendable {
         self.moveItem = moveItem
         self.trashItem = trashItem
         self.trashHolds = trashHolds
+        self.trashFolder = trashFolder
     }
 
     /// Clears away, at `now`, what imports left in the library as Quit, a
@@ -465,6 +469,17 @@ extension SongImporter {
         var trashed: NSURL?
         try FileManager.default.trashItem(at: item, resultingItemURL: &trashed)
         return (trashed as URL?) ?? item
+    }
+
+    /// The Trash of the disk `item` is on; nil for a disk without one.
+    public static let trashFolder: @Sendable (URL) -> URL? = { item in
+        do {
+            return try FileManager.default.url(
+                for: .trashDirectory, in: .userDomainMask, appropriateFor: item, create: false)
+        } catch {
+            // A network disk, or another without a Trash: nothing went to one.
+            return nil
+        }
     }
 
     /// Whether `item` is in the Trash of its disk.

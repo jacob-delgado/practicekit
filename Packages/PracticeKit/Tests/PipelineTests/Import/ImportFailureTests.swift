@@ -245,9 +245,14 @@ struct ImportFailureTests {
                 + "external drive, connect the drive, then choose Save Artwork Again."
         ),
         (
+            .songInTheTrash,
+            "Its artwork still wasn't saved. The song was moved to the Trash. Put it back (in the "
+                + "Trash, choose File › Put Back), then choose Save Artwork Again."
+        ),
+        (
             .songGone,
-            "Its artwork still wasn't saved. The song was moved to the Trash, out of your library "
-                + "or deleted. If you put it back in your library, choose Save Artwork Again."
+            "Its artwork still wasn't saved. The song was moved out of your library or deleted. "
+                + "Choose Import Again to import this file as a new song."
         ),
         (
             .diskFull,

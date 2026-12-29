@@ -166,6 +166,60 @@ struct ArtworkAgainQueueTests {
         #expect(queue.items.first?.status == status)
     }
 
+    /// A song moved out of the library, or deleted, as its artwork was
+    /// saved isn't the row's any more: Import Again imports the file as a
+    /// new song, and the row is finished, for Clear Finished to take.
+    @Test func aSongGoneFromTheLibraryLeavesItsRowToImportAnew() throws {
+        // Arrange
+        var queue = ImportQueue(showing: [
+            .init(
+                file: first,
+                status: .partlyImported(
+                    as: "First",
+                    without: .artwork(of: Self.song, because: .unwritable, tried: .withTheTracks),
+                    found: nil))
+        ])
+        let item = queue.items[0]
+        try queue.saveArtworkAgain(item.id)
+
+        // Act
+        queue.noteArtworkUnsaved(item.id, because: .songGone)
+
+        // Assert
+        let row = try #require(queue.items.first)
+        #expect(row.songInLibrary == nil)
+        #expect(row.again == .importAgain)
+        #expect(row.status.canImportAgain)
+        #expect(!row.status.canSaveArtworkAgain)
+        #expect(row.status.isFinished)
+    }
+
+    /// A song moved to the Trash is the library's again once put back:
+    /// its row keeps Save Artwork Again, and the song.
+    @Test func aSongInTheTrashKeepsItsRowToSaveTheArtwork() throws {
+        // Arrange
+        var queue = ImportQueue(showing: [
+            .init(
+                file: first,
+                status: .partlyImported(
+                    as: "First",
+                    without: .artwork(of: Self.song, because: .unwritable, tried: .withTheTracks),
+                    found: nil))
+        ])
+        let item = queue.items[0]
+        try queue.saveArtworkAgain(item.id)
+
+        // Act
+        queue.noteArtworkUnsaved(item.id, because: .songInTheTrash)
+
+        // Assert
+        let row = try #require(queue.items.first)
+        #expect(row.songInLibrary == "First")
+        #expect(row.status.canSaveArtworkAgain)
+        #expect(!row.status.canImportAgain)
+        #expect(!row.status.isFinished)
+    }
+
     /// What a save of artwork reports concerns only a song saving it.
     @Test func anArtworkSaveReportedForASongNotSavingItChangesNothing() {
         // Arrange
