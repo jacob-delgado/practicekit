@@ -22,8 +22,10 @@ extension ProgressModel {
         /// Boxes 1 to 3, each with its count; empty with no cards reviewed.
         let boxes: [CardBox]
         let reviews: Int
-        /// Cards in the last box: learned.
-        var learned: Int { boxes.last?.cards ?? 0 }
+        /// Cards learned (``Leitner/isLearned(box:)``).
+        var learned: Int {
+            boxes.filter { Leitner.isLearned(box: $0.box) }.map(\.cards).reduce(0, +)
+        }
     }
 
     /// `person`'s cards in each box, and their answers in all, as

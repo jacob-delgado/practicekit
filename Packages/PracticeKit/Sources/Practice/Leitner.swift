@@ -8,6 +8,11 @@ public enum Leitner {
     /// Days between reviews for boxes 1, 2 and 3.
     public static let days = [1, 3, 7]
 
+    /// Whether a card in `box` is learned: in the last box, the weekly
+    /// one. The one meaning of "learned" wherever the app counts cards,
+    /// as a card answered right once has only left the daily box.
+    public static func isLearned(box: Int) -> Bool { box == days.count }
+
     /// How often a card in `box` comes up: "Every day", "Every 3 days",
     /// "Every week". Plainer than a box number.
     public static func howOften(box: Int) -> String {

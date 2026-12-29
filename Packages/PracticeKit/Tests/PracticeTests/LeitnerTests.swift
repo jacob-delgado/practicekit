@@ -4,6 +4,14 @@ import Testing
 import Theory
 
 struct LeitnerTests {
+    /// Learned is the last box, the weekly one, wherever the app says
+    /// "learned": the deck's line and Progress's count.
+    @Test(arguments: [(1, false), (2, false), (3, true)])
+    func aCardIsLearnedInTheWeeklyBox(box: Int, learned: Bool) {
+        // Act & Assert
+        #expect(Leitner.isLearned(box: box) == learned)
+    }
+
     private static var calendar: Calendar {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(identifier: "UTC") ?? .gmt
