@@ -11,6 +11,7 @@ public struct Card: Hashable, Sendable, Identifiable {
         case minorChords = "ii, iii and vi in each key"
         case majorChordNotes = "Notes in major chords"
         case minorChordNotes = "Notes in minor chords"
+        case seventhChordNotes = "Notes in seventh chords"
         case intervalsByEar = "Intervals by ear"
         case intervalSizes = "Interval sizes"
         case majorScales = "Major scales"
@@ -25,7 +26,8 @@ public struct Card: Hashable, Sendable, Identifiable {
             switch self {
             case .intervalsByEar, .modesByEar: true
             case .fretboard, .keySignatures, .relativeMinors, .primaryChords, .minorChords,
-                .majorChordNotes, .minorChordNotes, .intervalSizes, .majorScales, .circle,
+                .majorChordNotes, .minorChordNotes, .seventhChordNotes, .intervalSizes,
+                .majorScales, .circle,
                 .modeColors, .modesOnEveryHome:
                 false
             }
@@ -144,18 +146,25 @@ public enum Cards {
     }
 
     /// The Chord Notes decks in an order of the day, the open chords a
-    /// beginner plays first (E, Em, A, Am, D, Dm, G, C), then the rest.
+    /// beginner plays first (E, Em, A, Am, D, Dm, G, C), then the rest of
+    /// the triads; then the open sevenths (E7, A7, D7, G7, C7, B7), then
+    /// the rest.
     public static func chordNotesInDailyOrder(
         on date: Date, pass: Int = 0, calendar: Calendar = .current
     ) -> [Card] {
-        let openChords: [(Int, ChordQuality)] = [
+        let openChords: [(Int, ChordShape)] = [
             (4, .major), (4, .minor), (9, .major), (9, .minor), (2, .major), (2, .minor),
             (7, .major), (0, .major),
         ]
+        let openSevenths: [(Int, ChordShape)] = [4, 9, 2, 7, 0, 11].map { ($0, .seventh) }
         let open = openChords.map { chordNotes(of: Key(PitchClass($0)), $1) }
-        let openIDs = Set(open.map(\.id))
-        let rest = chordNotes.filter { !openIDs.contains($0.id) }
-        return [open, rest].flatMap { inDailyOrder($0, on: date, pass: pass, calendar: calendar) }
+        let openSeventhCards = openSevenths.map { chordNotes(of: Key(PitchClass($0)), $1) }
+        let firstIDs = Set((open + openSeventhCards).map(\.id))
+        let rest = triadNotes.filter { !firstIDs.contains($0.id) }
+        let restSevenths = seventhNotes.filter { !firstIDs.contains($0.id) }
+        return [open, rest, openSeventhCards, restSevenths].flatMap {
+            inDailyOrder($0, on: date, pass: pass, calendar: calendar)
+        }
     }
 
     /// FNV-1a over the day and pass, then the card's id: a scramble that
@@ -263,23 +272,58 @@ public enum Cards {
         }
     }
 
-    private static var chordNotes: [Card] {
+    private static var chordNotes: [Card] { triadNotes + seventhNotes }
+
+    private static var triadNotes: [Card] {
         Key.circle.flatMap { key in [chordNotes(of: key, .major), chordNotes(of: key, .minor)] }
     }
 
-    /// The card asking the notes of `key`'s tonic chord of `quality`,
-    /// naming what each note is to the root.
-    private static func chordNotes(of key: Key, _ quality: ChordQuality) -> Card {
+    private static var seventhNotes: [Card] { Key.circle.map { chordNotes(of: $0, .seventh) } }
+
+    /// The chords whose notes the Chord Notes decks ask: a major or minor
+    /// triad, or a seventh chord, the dominant seventh a beginner meets
+    /// first (A7, E7).
+    private enum ChordShape {
+        case major, minor, seventh
+
+        var quality: ChordQuality {
+            switch self {
+            case .major: .major
+            case .minor: .minor
+            case .seventh: .dominant7
+            }
+        }
+
+        var deck: Card.Deck {
+            switch self {
+            case .major: .majorChordNotes
+            case .minor: .minorChordNotes
+            case .seventh: .seventhChordNotes
+            }
+        }
+
+        /// What each note is to the root.
+        var roles: String {
+            switch self {
+            case .major: "root, 3rd, 5th"
+            case .minor: "root, ♭3rd, 5th"
+            case .seventh: "root, 3rd, 5th, ♭7th"
+            }
+        }
+    }
+
+    /// The card asking the notes of `key`'s tonic chord of `shape`, naming
+    /// what each note is to the root.
+    private static func chordNotes(of key: Key, _ shape: ChordShape) -> Card {
         // Spelled as charts write it (C♯m, not D♭m); the id stays the
         // key's, so reviews from before carry over.
-        let chord = Chord(root: key.tonic, quality: quality)
-        let notes = Spelling.chord(root: chord.rootName, quality: quality).joined(separator: " ")
-        let third = quality == .minor ? "♭3rd" : "3rd"
+        let chord = Chord(root: key.tonic, quality: shape.quality)
+        let notes = Spelling.chord(root: chord.rootName, quality: shape.quality)
+            .joined(separator: " ")
         return card(
-            quality == .minor ? .minorChordNotes : .majorChordNotes,
-            key.tonicName + quality.rawValue,
-            "Which notes are in the \(chord.symbol) chord?", "\(notes) (root, \(third), 5th)",
-            .notesThenChord(triad(key.tonic, quality: quality)))
+            shape.deck, key.tonicName + shape.quality.rawValue,
+            "Which notes are in the \(chord.symbol) chord?", "\(notes) (\(shape.roles))",
+            .notesThenChord(chord.intervalsFromRoot.map { 60 + key.tonic.value + $0 }))
     }
 
     private static var intervals: [Card] {

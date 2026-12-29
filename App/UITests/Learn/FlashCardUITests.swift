@@ -146,6 +146,9 @@ final class FlashCardUITests: UITestCase {
                     "(label BEGINSWITH %@ AND label ENDSWITH %@) OR (value BEGINSWITH %@ AND value ENDSWITH %@)",
                 "Which notes are in the", " chord?", "Which notes are in the", " chord?"))
         XCTAssertTrue(chordNotes.firstMatch.appears(within: 5))
+        XCTAssertTrue(
+            app.staticTexts["Chord Notes: 0 of 36 learned"].exists,
+            "the 24 triads and 12 seventh chords")
 
         // Act: the Intervals deck
         app.chooseDeck("Intervals")

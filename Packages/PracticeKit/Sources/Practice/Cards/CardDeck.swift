@@ -80,7 +80,9 @@ public enum CardDeck: CaseIterable, Hashable, Identifiable, Sendable {
         case .modes: cards = Cards.modes
         case .fretboard: cards = Cards.all.filter { $0.deck == .fretboard }
         case .chordNotes:
-            cards = Cards.all.filter { [.majorChordNotes, .minorChordNotes].contains($0.deck) }
+            cards = Cards.all.filter {
+                [.majorChordNotes, .minorChordNotes, .seventhChordNotes].contains($0.deck)
+            }
         case .intervals: cards = Self.intervalCards
         }
         let learned = cards.filter { (standings[$0.id]?.box ?? 1) > 1 }

@@ -22,12 +22,30 @@ struct CardsTests {
         let order = Cards.chordNotesInDailyOrder(on: Date(timeIntervalSince1970: 0))
 
         // Assert: the eight open chords a beginner plays first, then the
-        // rest of the 24
+        // rest of the 24 triads, then the open sevenths and the rest of
+        // the 12
         let open = ["E", "Em", "A", "Am", "D", "Dm", "G", "C"].map {
             "Which notes are in the \($0) chord?"
         }
+        let openSevenths = ["E7", "A7", "D7", "G7", "C7", "B7"].map {
+            "Which notes are in the \($0) chord?"
+        }
         #expect(Set(order.prefix(8).map(\.prompt)) == Set(open))
-        #expect(order.count == 24)
+        #expect(order.prefix(24).allSatisfy { $0.deck != .seventhChordNotes })
+        #expect(Set(order.dropFirst(24).prefix(6).map(\.prompt)) == Set(openSevenths))
+        #expect(order.count == 36)
+    }
+
+    /// A seventh chord's card spells its four notes as charts write them,
+    /// its ♭7th named, and plays each, then the chord.
+    @Test func aSeventhChordsCardSpellsItsFourNotes() throws {
+        // Act
+        let a7 = try #require(Cards.all.first { $0.prompt == "Which notes are in the A7 chord?" })
+
+        // Assert
+        #expect(a7.deck == .seventhChordNotes)
+        #expect(a7.answer == "A C♯ E G (root, 3rd, 5th, ♭7th)")
+        #expect(a7.sound == .notesThenChord([69, 73, 76, 79]))
     }
 
     /// The low E's eight natural notes, then the A's, where root notes are
@@ -126,7 +144,7 @@ struct CardsTests {
         // Assert
         #expect(Set(cards.map(\.id)).count == cards.count)
         #expect(Set(cards.map(\.deck)) == Set(Card.Deck.allCases))
-        #expect(cards.count == 716)
+        #expect(cards.count == 728)
     }
 
     @Test func everyCardHasAPromptAnAnswerAndASound() {
