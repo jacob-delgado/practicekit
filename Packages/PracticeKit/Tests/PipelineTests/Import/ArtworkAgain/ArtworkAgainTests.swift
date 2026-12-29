@@ -65,6 +65,24 @@ struct ArtworkAgainTests {
         }
     }
 
+    /// A library out of reach, its disk disconnected, is said so, never
+    /// that the song left it: once the disk is back, the song is too.
+    @Test func aLibraryOutOfReachIsSaidSo() async throws {
+        // Arrange
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let importer = SongImporter(
+            library: workspace.library, songs: workspace.songs, separator: FakeSeparator())
+        let (file, song) = try await Self.imported(by: importer, in: workspace)
+        try FileManager.default.removeItem(at: workspace.library.folder)
+
+        // Act & Assert
+        await #expect(throws: SongImporter.ArtworkFailure.libraryGone) {
+            try await importer.saveArtworkAgain(from: file, toSong: song)
+        }
+        #expect(!FileManager.default.fileExists(atPath: workspace.library.folder.path()))
+    }
+
     /// A song moved to the Trash since stays there: its folder is never
     /// made again for the library to list.
     @Test func aSongGoneFromTheLibraryStaysGone() async throws {

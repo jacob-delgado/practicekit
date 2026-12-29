@@ -235,6 +235,11 @@ struct ImportFailureTests {
                 + "so there's none to save."
         ),
         (
+            .libraryGone,
+            "Its artwork still wasn't saved. PracticeKit can't reach your library. If it's on an "
+                + "external drive, connect the drive, then choose Save Artwork Again."
+        ),
+        (
             .songGone,
             "Its artwork still wasn't saved. The song was moved to the Trash, out of your library "
                 + "or deleted. If you put it back in your library, choose Save Artwork Again."

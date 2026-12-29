@@ -446,7 +446,7 @@ public struct SongImporter: Sendable {
         } catch {
             throw Failure.tracksInWithout(
                 .artwork(
-                    of: found.id, because: ArtworkFailure(writing: error, in: song),
+                    of: found.id, because: artworkFailure(writing: error, in: song),
                     tried: .withTheTracks),
                 song: saved)
         }
