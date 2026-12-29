@@ -4114,7 +4114,9 @@ suggestion the user takes is recorded.
   plays the alert sound; on any other day they open it as a click
   does. With Keyboard navigation off a button takes no focus, so the
   open day's *Mark as Lesson Day* can't be reached by Tab: Session's
-  item does it instead.
+  item does it instead. With it on, a day without practice opened from
+  the calendar moves the focus to *Mark as Lesson Day*, a lesson day
+  never to *Unmark Lesson Day*, which stays a click away.
 - A lesson day is marked from the open day, a calendar day's menu
   (Control-click), or the Session menu: *Mark Today as a Lesson Day*
   (*Unmark Today as a Lesson Day*) on Today or the Journal, or, while

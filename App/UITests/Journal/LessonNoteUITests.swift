@@ -34,7 +34,7 @@ final class LessonNoteUITests: UITestCase {
     /// next, and is kept as it's typed: the app quit and opened again,
     /// it's there, and its first line shows on the closed day. Along the
     /// way, the field takes no key until clicked, so the page keeps
-    /// Space.
+    /// Space, which leaves the lesson day marked.
     @MainActor
     func testALessonsNoteIsKeptAsItIsTyped() throws {
         // Arrange
@@ -42,6 +42,7 @@ final class LessonNoteUITests: UITestCase {
         let (app, note) = (open.app, open.note)
         app.typeKey(.space, modifierFlags: [])
         let tookNoKey = (note.value as? String)?.isEmpty == true
+        let stillMarked = app.buttons["Unmark Lesson Day"].exists
 
         // Act: two lines, then the app quit and opened on the Journal
         note.click()
@@ -55,6 +56,7 @@ final class LessonNoteUITests: UITestCase {
 
         // Assert: its first line on the closed day, both lines in it
         XCTAssertTrue(tookNoKey, "the field took Space as the day opened")
+        XCTAssertTrue(stillMarked, "Space left the lesson day marked")
         let firstLine = app.staticTexts.matching(
             NSPredicate(
                 format: "label == %@ OR value == %@", "Lesson notes: Chorus at 80 BPM",

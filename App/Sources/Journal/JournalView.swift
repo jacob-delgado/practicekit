@@ -17,7 +17,8 @@ struct JournalView: View {
     let startSession: () -> Void
     /// The day in the list whose Mark as Lesson Day holds the keyboard's
     /// focus: a day without practice opened from the calendar takes it,
-    /// as it was opened to be marked.
+    /// as it was opened to be marked; a lesson day doesn't, as its button
+    /// would unmark it.
     @FocusState private var focusedDay: Date?
     /// The window's, for Edit › Undo and Redo of a lesson day.
     @Environment(\.undoManager) private var undoManager
@@ -35,8 +36,11 @@ struct JournalView: View {
                     // A practiced day's row has nothing that takes the
                     // focus, nor does a button with Keyboard navigation
                     // off: set to either, the focus would leave the
-                    // calendar for nowhere.
-                    if model.day(revealed.day) == nil, NSApp.isFullKeyboardAccessEnabled {
+                    // calendar for nowhere. A lesson day's button is
+                    // Unmark, which Space would press: the focus stays.
+                    if model.day(revealed.day) == nil, !model.isLessonDay(revealed.day),
+                        NSApp.isFullKeyboardAccessEnabled
+                    {
                         focusedDay = revealed.day
                     }
                     AccessibilityNotification.Announcement(
