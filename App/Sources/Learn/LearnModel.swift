@@ -441,6 +441,15 @@ extension LearnModel {
 
     func box(of card: Card) -> Int { standings[card.id]?.box ?? 1 }
 
+    /// How much of the deck chosen is learned: "Fretboard: 14 of 48
+    /// learned"; nil for Due, and while the person's cards are unread.
+    var deckLearned: String? {
+        guard case .read = cardStandings,
+            let learned = deck.learned(beside: page, standings: standings)
+        else { return nil }
+        return "\(title(of: deck)): \(learned.count) of \(learned.of) learned"
+    }
+
     /// Where each card answered stands now, as far as known.
     private var standings: [String: Leitner.Standing] { cardStandings.known }
 
