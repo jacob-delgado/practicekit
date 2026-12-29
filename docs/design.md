@@ -3878,7 +3878,10 @@ suggestion the user takes is recorded.
 
 - **Left:** a month calendar (dot size is minutes; today's number in a
   filled circle, as a calendar marks it; days still to come without a
-  practice mark, where an empty ring read as a day missed; a lesson day
+  practice mark, where an empty ring read as a day missed, nor days
+  before the person's history began, read out as "before you started", so
+  a new person's first month isn't a month of days missed (the history
+  begins the day they were added, or on an earlier day practiced); a lesson day
   drawn as a full day, with its cap, as the block and the streak count it,
   and read out as "lesson day, counts as a full day", never "no practice";
   every row as tall whatever its days' marks, so marking one moves no row

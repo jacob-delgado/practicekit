@@ -123,8 +123,8 @@ struct JournalDayTests {
 
         // Act
         let day = CalendarDay(
-            on: Self.start + daysAway * Self.day, practice: practice, isLesson: false, at: now,
-            calendar: Self.calendar)
+            on: Self.start + daysAway * Self.day, practice: practice, isLesson: false,
+            historyBegan: nil, at: now, calendar: Self.calendar)
 
         // Assert
         #expect(day.when == when)
@@ -146,11 +146,41 @@ struct JournalDayTests {
 
         // Act
         let day = CalendarDay(
-            on: Self.start - Self.day, practice: practice, isLesson: true, at: now,
-            calendar: Self.calendar)
+            on: Self.start - Self.day, practice: practice, isLesson: true, historyBegan: nil,
+            at: now, calendar: Self.calendar)
 
         // Assert
         #expect(day.mark == .full)
+        #expect(day.meaning == meaning)
+    }
+
+    /// A day before the person's history began, at 3 PM two days ago, has
+    /// no mark, as a day still to come has none: an empty ring would read
+    /// as a day missed by someone not using the app yet. Practice or a
+    /// lesson that day still shows.
+    @Test(arguments: [
+        (-3.0, JournalDay.Kind?.none, false, CalendarDay.Mark.hidden, "before you started"),
+        (-2.0, nil, false, .none, "no practice"),
+        (-1.0, nil, false, .none, "no practice"),
+        (-3.0, .short, false, .short, "short practice"),
+        (-3.0, nil, true, .full, "lesson day, counts as a full day"),
+    ])
+    func aDayBeforeTheHistoryBeganHasNoMark(
+        daysAway: Double, practice: JournalDay.Kind?, isLesson: Bool, mark: CalendarDay.Mark,
+        meaning: String
+    ) {
+        // Arrange: Friday at 10 AM; the history began Wednesday at 3 PM
+        let now = Self.start + 10 * 3_600
+        let began = Self.start - 2 * Self.day + 15 * 3_600
+
+        // Act
+        let day = CalendarDay(
+            on: Self.start + daysAway * Self.day, practice: practice, isLesson: isLesson,
+            historyBegan: began, at: now, calendar: Self.calendar)
+
+        // Assert
+        #expect(day.when == .past)
+        #expect(day.mark == mark)
         #expect(day.meaning == meaning)
     }
 

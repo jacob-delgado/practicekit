@@ -75,8 +75,8 @@ public struct CalendarDay: Equatable, Sendable {
         case short
         /// No practice on a day that could have had some: an empty ring.
         case none
-        /// No mark: a day still to come, where an empty ring read as a
-        /// day missed.
+        /// No mark: a day still to come, or one before the person's
+        /// history began, where an empty ring read as a day missed.
         case hidden
     }
 
@@ -85,16 +85,18 @@ public struct CalendarDay: Equatable, Sendable {
     /// Its mark.
     public let mark: Mark
     /// What its mark says: "practiced" or "short practice"; with neither,
-    /// "still to come" after today, else "no practice". A lesson day says
+    /// "still to come" after today, "before you started" before the
+    /// history began, else "no practice". A lesson day says
     /// so after any practice, and that it counts as a full day where its
     /// practice alone isn't one, so it never reads as no practice.
     public let meaning: String
 
     /// `date`, practiced as `practice`, and a lesson day as `isLesson`
-    /// says, seen at `now` on `calendar`.
+    /// says, seen at `now` on `calendar`, of a person whose history
+    /// began at `historyBegan`, if it is known.
     public init(
-        on date: Date, practice: JournalDay.Kind?, isLesson: Bool, at now: Date,
-        calendar: Calendar
+        on date: Date, practice: JournalDay.Kind?, isLesson: Bool, historyBegan: Date?,
+        at now: Date, calendar: Calendar
     ) {
         if calendar.isDate(date, inSameDayAs: now) {
             when = .today
@@ -104,7 +106,9 @@ public struct CalendarDay: Equatable, Sendable {
             when = .past
         }
         // What a day without practice that shows no ring is instead.
-        let unmarked: String? = when == .toCome ? "still to come" : nil
+        let isBeforeTheHistory = historyBegan.map { date < calendar.startOfDay(for: $0) } ?? false
+        let unmarked: String? =
+            when == .toCome ? "still to come" : isBeforeTheHistory ? "before you started" : nil
         mark = Self.mark(practice, isLesson: isLesson, isUnmarked: unmarked != nil)
         meaning = Self.meaning(practice, isLesson: isLesson, unmarked: unmarked)
     }

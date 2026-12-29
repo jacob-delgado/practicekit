@@ -116,7 +116,8 @@ final class LessonDayUITests: UITestCase {
     /// before anything scrolls to it.
     @MainActor
     func testAnEmptyDayOpenedBelowAMonthOfPracticeComesIntoView() throws {
-        // Arrange: practice on every day since last month's second
+        // Arrange: practice on every day since last month's second, the
+        // first before it began
         let calendar = Calendar.current
         let thisMonth = try XCTUnwrap(calendar.dateInterval(of: .month, for: .now)?.start)
         let lastMonth = try XCTUnwrap(calendar.date(byAdding: .month, value: -1, to: thisMonth))
@@ -131,9 +132,9 @@ final class LessonDayUITests: UITestCase {
         let first = app.buttons.matching(
             NSPredicate(
                 format: "label BEGINSWITH %@",
-                "\(lastMonth.formatted(.dateTime.month(.wide).day())): no practice")
+                "\(lastMonth.formatted(.dateTime.month(.wide).day())): before you started")
         ).element(boundBy: 0)
-        XCTAssertTrue(first.appears(within: 10), "last month's first, without practice")
+        XCTAssertTrue(first.appears(within: 10), "last month's first, before practice began")
         let page = app.scrollViews.containing(
             NSPredicate(format: "label == %@", "Previous Month")
         ).element(boundBy: 0)
