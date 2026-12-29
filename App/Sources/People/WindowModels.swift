@@ -82,10 +82,13 @@ final class WindowModels: PersonSwitchParticipant {
     }
 
     /// The window is gone, or built anew on the journal opened afresh for
-    /// another library: Today's reload under way stops, so what it read
-    /// never goes on to be written (a goal it found met) through the
-    /// journal replaced, beside the one opened afresh.
+    /// another library: Play's rig change waiting its half second is
+    /// saved, as nothing is left to save it after, and Today's reload
+    /// under way stops, so what it read never goes on to be written (a
+    /// goal it found met) through the journal replaced, beside the one
+    /// opened afresh.
     func windowGone() {
+        play.saveRigsNow()
         personal.today.stopReading()
     }
 
