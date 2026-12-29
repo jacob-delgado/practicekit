@@ -161,7 +161,9 @@ builds anew for the one chosen (`PersonSwitchParticipant.take`).
   `AsksAboutOnlineLookups` does.
 - **An app-wide part joins on its own:** the metronome, the pedals and
   the tuner are kept by `PracticeKitApp` and joined by `JournalHost` to
-  each journal's people as it opens; another scene's part joins as its view appears
+  each journal's people as it opens, one that keeps the person's
+  settings in the journal (`JournalBound`: the pedals) bound to it
+  first and let go as it closes; another scene's part joins as its view appears
   and leaves as it goes (`ReviewTakes`). A part is held weakly, so keep
   it; a stage runs synchronously and never posts a notification or runs
   a modal.
@@ -276,7 +278,7 @@ setting is read and written there:
   `.defaultAppStorage` wouldn't reach them.
 - A model reads and writes it. One a preview builds with settings of
   its own takes them as `defaults`, defaulting to `AppSettings.store`
-  (`PeopleModel`, `TodayModel`, `PedalsModel`, `LearnModel`).
+  (`PeopleModel`, `TodayModel`, `LearnModel`).
 - SwiftLint refuses the rest, in the app and the package:
   `UserDefaults.standard` or `UserDefaults()`, `.standard` handed in as
   defaults or a store (`settings_in_store`), and an `@AppStorage`

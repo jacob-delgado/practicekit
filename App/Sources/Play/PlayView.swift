@@ -344,6 +344,6 @@ private func playPreview(
 // preview needs no device.
 #Preview("Pedals, a page turner assigned") {
     var map = ControllerMap()
-    map.map(KeyTrigger(keyCode: 121, name: "Page Down"), to: .clean)
+    map.map(KeyTrigger(keyCode: 121), to: .clean)
     return PedalsSheet(model: PedalsModel.preview(map))
 }

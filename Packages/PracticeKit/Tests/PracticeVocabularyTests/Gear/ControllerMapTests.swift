@@ -46,24 +46,19 @@ struct ControllerMapTests {
         #expect(map.trigger(for: .playPause) == second)
     }
 
-    @Test func aMapSurvivesBeingSaved() throws {
-        // Arrange
-        var map = ControllerMap()
-        map.map(MIDITrigger(kind: .note, channel: 10, number: 36), to: .clean)
-        map.map(MIDITrigger(kind: .programChange, channel: 1, number: 0), to: .nextStep)
-
-        // Act
-        let saved = try JSONDecoder().decode(ControllerMap.self, from: JSONEncoder().encode(map))
-
-        // Assert
-        #expect(saved == map)
-        #expect(
-            MIDITrigger(kind: .programChange, channel: 1, number: 0).name == "Program 1, channel 1")
+    @Test(arguments: [
+        (MIDITrigger(kind: .note, channel: 10, number: 36), "Note 36, channel 10"),
+        (MIDITrigger(kind: .controlChange, channel: 1, number: 64), "CC 64, channel 1"),
+        (MIDITrigger(kind: .programChange, channel: 1, number: 0), "Program 1, channel 1"),
+    ])
+    func aMIDIPressReadsAsItsKindAndChannel(trigger: MIDITrigger, name: String) {
+        // Act & Assert
+        #expect(trigger.name == name)
     }
 }
 
 struct KeyTriggerTests {
-    private static let pageDown = KeyTrigger(keyCode: 121, name: "Page Down")
+    private static let pageDown = KeyTrigger(keyCode: 121)
 
     @Test func aPageTurnersKeyCanDoAnAction() {
         // Arrange
@@ -74,7 +69,7 @@ struct KeyTriggerTests {
 
         // Assert
         #expect(map.action(for: Self.pageDown) == .nextStep)
-        #expect(map.assignment(for: .nextStep) == "Page Down")
+        #expect(map.key(for: .nextStep) == Self.pageDown)
     }
 
     @Test func anActionAnswersToAKeyOrAMIDIPressNotBoth() {
@@ -92,28 +87,8 @@ struct KeyTriggerTests {
         // Assert
         #expect(byKey)
         #expect(map.action(for: Self.pageDown) == nil)
-        #expect(map.assignment(for: .playPause) == "CC 64, channel 1")
-    }
-
-    @Test func aKeyIsTheSameKeyWhateverItWasCalled() {
-        // Act & Assert: a key is its key code
-        #expect(
-            KeyTrigger(keyCode: 121, name: "Page Down") == KeyTrigger(keyCode: 121, name: "PgDn"))
-    }
-
-    @Test func keysSurviveBeingSavedAndOldMapsStillRead() throws {
-        // Arrange
-        var map = ControllerMap()
-        map.map(Self.pageDown, to: .nextStep)
-        let old = Data(#"{"actions":[]}"#.utf8)
-
-        // Act
-        let saved = try JSONDecoder().decode(ControllerMap.self, from: JSONEncoder().encode(map))
-        let fromBefore = try JSONDecoder().decode(ControllerMap.self, from: old)
-
-        // Assert
-        #expect(saved.assignment(for: .nextStep) == "Page Down")
-        #expect(fromBefore == ControllerMap())
+        #expect(map.key(for: .playPause) == nil)
+        #expect(map.trigger(for: .playPause) == footswitch)
     }
 }
 

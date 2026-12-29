@@ -2,20 +2,19 @@ import AppKit
 import Controllers
 import Foundation
 import Journal
+import Library
 import Observation
 import PracticeVocabulary
 
 /// Pedals and controllers for the whole app: which press does what, for
-/// each person (kept in the defaults it is handed: the app's settings, or
-/// a preview's own), learning a new one, and sending each action to the
-/// window in front. MIDI pedals send presses; page-turner pedals type
-/// keys, which can be learned the same way.
+/// the person practicing, kept in the journal bound to it, learning a new
+/// one, and sending each action to the window in front. MIDI pedals send
+/// presses; page-turner pedals type keys, which can be learned the same
+/// way.
 @MainActor
 @Observable
 final class PedalsModel {
-    static let settingsKey = "pedalMap"
-
-    private(set) var map: ControllerMap
+    private(set) var map = ControllerMap()
     /// The action waiting for its pedal to be pressed, while assigning.
     private(set) var learning: ControlAction?
     /// Why the last Assign… stopped without a pedal, and for which action,
@@ -24,10 +23,14 @@ final class PedalsModel {
     private(set) var learnProblem: LearnProblem?
     private(set) var isAvailable = false
     /// Whose pedals these are; nil before a person is known.
-    private(set) var personID: UUID?
+    private(set) var person: Person?
+    /// Whether a pedal can be assigned or cleared: only with a journal to
+    /// keep it in, and someone practicing.
+    private(set) var canAssign = false
     @ObservationIgnored private let listener = MIDIListener()
-    /// Where each person's pedals are kept.
-    @ObservationIgnored private let defaults: UserDefaults
+    /// The journal the pedals are kept in, and its library's problems,
+    /// while one is open.
+    @ObservationIgnored private var bound: (journal: Journal, problems: LibraryProblems)?
     @ObservationIgnored private var keyMonitor: Any?
     @ObservationIgnored private var learnTimeout: Task<Void, Never>?
 
@@ -41,11 +44,8 @@ final class PedalsModel {
         return 10
     }
 
-    /// The pedals kept in `defaults`, the app's settings unless a preview
-    /// hands it others (``AppSettings/store``, a UI test's own under test).
-    init(defaults: UserDefaults = AppSettings.store) {
-        self.defaults = defaults
-        map = Self.load(key: Self.settingsKey, from: defaults)
+    /// No pedals, until a journal is bound and someone practices.
+    init() {
         keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
             guard let self else { return event }
             return self.handle(event) ? nil : event
@@ -67,17 +67,23 @@ final class PedalsModel {
         listener.sourceNames.map { ($0, DeviceStatus.text(lastPress: listener.lastPress[$0])) }
     }
 
-    /// Switches to `person`'s pedals. Someone without their own yet starts
-    /// from the pedals set up before pedals were kept per person.
-    func use(person id: UUID?) {
-        guard id != personID else { return }
-        personID = id
+    /// Switches to `person`'s pedals, read afresh even for the same
+    /// person, as the journal may be another; MIDI starts if any of them
+    /// is a MIDI pedal, so it plays before Settings or Play is opened.
+    func use(person: Person?) {
+        self.person = person
         cancelLearning()
         // The pedal that sent nothing was the last person's.
         learnProblem = nil
-        map =
-            id.flatMap { Self.stored(key: Self.key(for: $0), from: defaults) }
-            ?? Self.load(key: Self.settingsKey, from: defaults)
+        reload()
+        if !map.actions.isEmpty { start() }
+    }
+
+    /// What `action` answers to, as Settings shows it: "CC 64, channel 1",
+    /// or a key named as the keyboard layout reads it, "Page Down"; nil
+    /// when nothing does.
+    func assignment(for action: ControlAction) -> String? {
+        map.trigger(for: action)?.name ?? map.key(for: action).map { KeyNames.name(of: $0.keyCode) }
     }
 
     /// Waits for the next press or key and makes it do `action`, for at
@@ -107,15 +113,14 @@ final class PedalsModel {
     }
 
     func clear(_ action: ControlAction) {
-        map.unmap(action)
-        save()
+        keep(action) { journal, person in try journal.unassign(action, for: person) }
     }
 
     /// A MIDI press: assigned while learning, otherwise sent to the window.
     func pressed(_ trigger: MIDITrigger) {
         if let action = learning {
-            map.map(trigger, to: action)
             finishLearning()
+            keep(action) { journal, person in try journal.assign(trigger, to: action, for: person) }
         } else if let action = map.action(for: trigger) {
             send(action)
         }
@@ -128,12 +133,13 @@ final class PedalsModel {
             if event.keyCode == 53 {  // Escape cancels
                 cancelLearning()
             } else {
-                map.map(KeyTrigger(keyCode: event.keyCode, name: Self.name(of: event)), to: action)
+                let key = KeyTrigger(keyCode: event.keyCode)
                 finishLearning()
+                keep(action) { journal, person in try journal.assign(key, to: action, for: person) }
             }
             return true
         }
-        let key = KeyTrigger(keyCode: event.keyCode, name: "")
+        let key = KeyTrigger(keyCode: event.keyCode)
         guard let action = map.action(for: key), !TextFieldTyping.isTypingNow else { return false }
         send(action)
         return true
@@ -142,57 +148,46 @@ final class PedalsModel {
     private func finishLearning() {
         learnTimeout?.cancel()
         learning = nil
-        save()
     }
 
     private func send(_ action: ControlAction) {
         NotificationCenter.default.post(name: .controlAction, object: action.rawValue)
     }
 
-    /// How a key reads in Settings: "Page Down", "→", "F5", "B".
-    static func name(of event: NSEvent) -> String {
-        let named: [UInt16: String] = [
-            123: "←", 124: "→", 125: "↓", 126: "↑", 116: "Page Up", 121: "Page Down",
-            115: "Home", 119: "End", 49: "Space", 36: "Return", 48: "Tab",
-            122: "F1", 120: "F2", 99: "F3", 118: "F4", 96: "F5", 97: "F6", 98: "F7",
-            100: "F8", 101: "F9", 109: "F10", 103: "F11", 111: "F12",
-        ]
-        if let name = named[event.keyCode] { return name }
-        let characters = event.charactersIgnoringModifiers?.uppercased() ?? ""
-        return characters.isEmpty ? "Key \(event.keyCode)" : characters
+    /// Writes `change` to the person practicing's pedals for `action`,
+    /// then reads them back, so the map shows what the journal keeps
+    /// whether or not the write was saved.
+    private func keep(
+        _ action: ControlAction, _ change: @escaping @MainActor (Journal, Person) throws -> Void
+    ) {
+        guard let bound, let person else { return }
+        let pedal = PedalOf(person: person.id, action: action)
+        bound.problems.owned(by: LibraryProblems.Owner(person)).attempt(
+            .notSaved("your pedal for \(action.title)", of: pedal)
+        ) { try change(bound.journal, person) }
+        reload()
     }
 
-    private func save() {
-        let key = personID.map(Self.key(for:)) ?? Self.settingsKey
-        do {
-            defaults.set(try JSONEncoder().encode(map), forKey: key)
-        } catch {
-            // A map of keys and actions always encodes; were it ever not
-            // to, the map saved before stays, rather than none.
+    /// Reads the person practicing's pedals; none while no journal is
+    /// bound or nobody practices. One that can't be read is said, with Try
+    /// Again, and leaves no pedal doing anything meanwhile.
+    private func reload() {
+        canAssign = bound != nil && person != nil
+        guard let bound, let person else {
+            map = ControllerMap()
+            return
         }
+        map =
+            bound.problems.owned(by: LibraryProblems.Owner(person)).read(
+                .notRead("your pedals"), readAgain: { [weak self] in self?.reload() },
+                { try bound.journal.pedals(of: person) }) ?? ControllerMap()
     }
 
-    /// Forgets `person`'s pedals, kept in `defaults`: they were removed.
-    static func forget(_ person: UUID, in defaults: UserDefaults) {
-        defaults.removeObject(forKey: key(for: person))
-    }
-
-    private static func key(for person: UUID) -> String { "\(settingsKey).\(person.uuidString)" }
-
-    private static func stored(key: String, from defaults: UserDefaults) -> ControllerMap? {
-        guard let data = defaults.data(forKey: key) else { return nil }
-        do {
-            return try JSONDecoder().decode(ControllerMap.self, from: data)
-        } catch {
-            // A map this version can't read (a newer PracticeKit's) falls
-            // back to the shared or default pedals, as a person with none
-            // set does.
-            return nil
-        }
-    }
-
-    private static func load(key: String, from defaults: UserDefaults) -> ControllerMap {
-        stored(key: key, from: defaults) ?? ControllerMap()
+    /// One of a person's pedals, as a failed save names it, so a later
+    /// save of the same action replaces it.
+    private struct PedalOf: Hashable {
+        let person: UUID
+        let action: ControlAction
     }
 }
 
@@ -215,7 +210,20 @@ extension PedalsModel: PersonSwitchParticipant {
         switch stage {
         case .stopping, .saving: break
         case .closing: cancelLearning()
-        case .building: use(person: person?.id)
+        case .building: use(person: person)
         }
+    }
+}
+
+/// The pedals are kept in each journal as it opens, and in none while
+/// it is closed.
+extension PedalsModel: JournalBound {
+    func bind(to journal: Journal, problems: LibraryProblems) {
+        bound = (journal, problems)
+    }
+
+    func unbind() {
+        bound = nil
+        use(person: nil)
     }
 }

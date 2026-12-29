@@ -47,6 +47,8 @@ enum RowsOfEveryKind {
         var rig = RigEdit(of: Rig.starters[1])
         rig.record(Rig(name: "Mine"))
         try journal.updateRig(in: .rigB, of: person, with: rig)
+        try journal.assign(
+            MIDITrigger(kind: .controlChange, channel: 1, number: 64), to: .playPause, for: person)
         try journal.addTake(
             TakeFacts(sourceStartStemFrame: 0, speed: 1, recordedAt: date), of: song,
             recordedBy: person)
