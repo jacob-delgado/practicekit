@@ -4,10 +4,11 @@ import Testing
 
 /// A journal holding a raw value no case of its enum has: one only a
 /// newer PracticeKit writes, as a raw value added raises no version. An
-/// open refuses it as newer, so the window offers Check for Updates, but
-/// for the quiz's topics and ranks, which it reads unnamed; and opens
-/// every value this build has, and nothing where a column may hold
-/// nothing.
+/// open after another build's refuses it as newer, so the window offers
+/// Check for Updates, but for the quiz's topics and ranks, which it reads
+/// unnamed; and opens every value this build has, and nothing where a
+/// column may hold nothing. An open after this build's own counts
+/// nothing, as only this build writes under its values.
 @MainActor
 struct NewerValueTests {
     /// The committed listing, line by line, which `JournalShapeTests`
@@ -64,7 +65,8 @@ struct NewerValueTests {
     }
 
     /// Keeps a journal in `folder` holding a row of every model, its
-    /// column `column` holding `filling`.
+    /// column `column` holding `filling`, as another build would: its
+    /// version file names that build's values.
     private static func keepEveryKindOfRow(
         in folder: TemporaryFolder, filling column: String, with filling: Journal.StoredEnumFilling
     ) throws {
@@ -74,6 +76,7 @@ struct NewerValueTests {
         try RowsOfEveryKind.practice(in: journal, for: sam)
         let rows = try journal.fill(column, with: filling)
         try #require(rows > 0, "No row of \(parts(of: column).model) holds \(column)")
+        try folder.writeVersion(knowing: TemporaryFolder.anotherBuildsValues)
     }
 
     @Test(arguments: refusedColumns)
@@ -89,6 +92,39 @@ struct NewerValueTests {
         }
         #expect(try folder.text(of: "journal.version") == version)
         #expect(try folder.asides().isEmpty)
+    }
+
+    /// A version file that names no values, as builds before the
+    /// fingerprint wrote, is counted as another build's.
+    @Test func aValueNoCaseHasIsRefusedWhereTheVersionFileNamesNoValues() throws {
+        // Arrange
+        let folder = try TemporaryFolder()
+        try Self.keepEveryKindOfRow(in: folder, filling: "Goal.kindValue", with: .valueNoCaseHas)
+        try folder.writeVersion(knowing: nil)
+        let version = try folder.text(of: "journal.version")
+
+        // Act & Assert
+        #expect(throws: Journal.OpenFailure.newer) {
+            try Journal(storage: .folder(folder.journal))
+        }
+        #expect(try folder.text(of: "journal.version") == version)
+        #expect(try folder.asides().isEmpty)
+    }
+
+    /// Only this build keeps rows under its values, and it writes only
+    /// values it has, so the open counts nothing: one put there past its
+    /// checks opens.
+    @Test func anOpenAfterThisBuildsOwnCountsNothing() throws {
+        // Arrange
+        let folder = try TemporaryFolder()
+        try Self.keepEveryKindOfRow(in: folder, filling: "Goal.kindValue", with: .valueNoCaseHas)
+        try folder.writeVersion(knowing: Journal.knownValuesFingerprint)
+
+        // Act
+        let reopened = try Journal(storage: .folder(folder.journal))
+
+        // Assert
+        #expect(try reopened.rowCounts()["Goal", default: 0] > 0)
     }
 
     @Test(arguments: quizColumns)
@@ -124,10 +160,12 @@ struct NewerValueTests {
         let values = try #require(Journal.shape.rawValues[column]).count
         try Self.keepEveryKindOfRow(in: folder, filling: column, with: .value(at: 0))
 
-        // Act & Assert: each value kept, then the journal opened again
+        // Act & Assert: each value kept, as another build would, then the
+        // journal opened again
         for index in 1..<values {
             let journal = try Journal(storage: .folder(folder.journal))
             #expect(try journal.fill(column, with: .value(at: index)) > 0)
+            try folder.writeVersion(knowing: TemporaryFolder.anotherBuildsValues)
         }
         let reopened = try Journal(storage: .folder(folder.journal))
         #expect(try reopened.rowCounts()[Self.parts(of: column).model, default: 0] > 0)

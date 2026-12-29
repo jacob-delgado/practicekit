@@ -75,9 +75,9 @@ the journal keeps in the product's words.
   - going back to an earlier build isn't supported, for now (decided
     2026-12-27; #625 may revisit this). A stored enum's new raw value
     doesn't raise `Journal.schemaVersion`, so an older build checks every
-    stored enum's column as it opens the journal, and refuses one holding
-    a value it has no case for as a newer PracticeKit's, offering Check
-    for Updates rather than Start Over. The quiz's topics and ranks
+    stored enum's column as it opens a journal another build kept last,
+    and refuses one holding a value it has no case for as a newer
+    PracticeKit's, offering Check for Updates rather than Start Over. The quiz's topics and ranks
     (`QuizAnswer.rank`, `QuizDayStanding`'s `best` and `topicValue`) are
     the exception: its bank tunes them between versions, so its folds read
     one they don't name, and the rebuild writes a standing's afresh.
@@ -1209,10 +1209,15 @@ person being removed.
   Nothing else in the journal's shape lives outside it. A UI test's launch
   keeps its folder in its library's temporary folder; previews and unit
   tests keep the journal in memory (`Journal.Storage`).
-- **`journal.version`**, beside the store, is two lines: `version`
-  followed by `Journal.schemaVersion`, and `shape` followed by the fingerprint of the shape listing's layout lines.
+- **`journal.version`**, beside the store, is three lines: `version`
+  followed by `Journal.schemaVersion`, `shape` followed by the fingerprint of the shape listing's layout lines,
+  and `values` followed by `Journal.knownValuesFingerprint`, the
+  SHA-256 of the raw values the build that kept the journal last has for
+  each column the open counts (below); a file without it, as builds
+  before it wrote, names none.
   It is written whole or not at all, after the first open that finds none,
-  or one of this version that names another shape. An open reads it before
+  or one of this version that names another shape or another build's
+  values, before that open returns, so before any row the build writes. An open reads it before
   the store: one above this build's version is refused as newer, before
   any other file of it is checked; before 1.0, one of a lower version is
   set aside (below) and a new journal made; one that can't be read is a journal that
@@ -1228,7 +1233,14 @@ person being removed.
   leaves it as it was, and in it one count for each stored enum's column
   of the rows holding a raw value this build has no case for, which
   refuses the journal as newer (`NewerValueTests`): only a newer build
-  writes one, as a raw value added raises no version. The quiz's topics
+  writes one, as a raw value added raises no version. The counts run
+  only when the version file names another build's values, or none: a
+  build writes only values it has, and names its own before it writes
+  any, and `journal.lock` keeps every other copy out while it runs, so
+  under its own the rows hold no others. A usual launch counts nothing;
+  the first after an update, or after another build, counts once
+  (`KnownValuesFingerprintTests`; half a second cold on the timed
+  decade, `just journal-timings`). The quiz's topics
   and ranks (`QuizAnswer.rank`, `QuizDayStanding`'s `best` and
   `topicValue`) aren't counted: the quiz bank tunes them between
   versions, its folds read one they don't name, and the rebuild writes a

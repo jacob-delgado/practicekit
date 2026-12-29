@@ -91,7 +91,8 @@ extension Journal {
 
     /// This build's version file.
     private static var currentVersion: VersionFile {
-        VersionFile(version: schemaVersion, shape: shape.fingerprint)
+        VersionFile(
+            version: schemaVersion, shape: shape.fingerprint, values: knownValuesFingerprint)
     }
 
     /// Lets go of SwiftData's record of changes made before `cutoff`.

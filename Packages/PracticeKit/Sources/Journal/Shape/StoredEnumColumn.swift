@@ -179,7 +179,7 @@ extension Journal {
     /// The open's check for values of a newer build, on the store at
     /// `store` opened read-only as the open opens it: how long the check
     /// alone took, and what it found. `just journal-timings`' seam, as
-    /// the check counts rows at every open.
+    /// the check counts rows at the first open after another build's.
     package static func timedNewerValuesCheck(
         inStoreAt store: URL
     ) throws -> (took: Duration, holdsThem: Bool) {

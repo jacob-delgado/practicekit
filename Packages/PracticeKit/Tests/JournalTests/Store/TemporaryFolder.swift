@@ -32,6 +32,20 @@ final class TemporaryFolder {
         try Journal(storage: .folder(journal)).addPerson(named: name, role: role)
     }
 
+    /// Writes the journal's version file as a build of this version and
+    /// shape writes it, naming the raw values it knew, `values`, or, as
+    /// builds before the fingerprint did, none.
+    @MainActor
+    func writeVersion(knowing values: String?) throws {
+        let text =
+            "version \(Journal.schemaVersion)\nshape \(Journal.shape.fingerprint)\n"
+            + (values.map { "values \($0)\n" } ?? "")
+        try Data(text.utf8).write(to: file("journal.version"))
+    }
+
+    /// The fingerprint of the raw values a build other than this one knew.
+    static let anotherBuildsValues = String(repeating: "f", count: 64)
+
     /// The journal's file `name`.
     func file(_ name: String) -> URL { journal.appending(path: name) }
 
