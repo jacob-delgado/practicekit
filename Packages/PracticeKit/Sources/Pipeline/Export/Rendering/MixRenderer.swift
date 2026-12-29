@@ -6,7 +6,8 @@ import PracticeVocabulary
 import Stretch
 
 /// Renders one practice mix from a song's stems: sum the recipe's stems, change speed and key (with tuning
-/// correction), match the loudness, and limit the true peak.
+/// correction), match the loudness, and limit the true peak: with one gain for both sides, but for the split
+/// mix's, each a mix of its own.
 public enum MixRenderer {
     /// The true-peak ceiling: -1 dBTP as ITU-R BS.1770 measures it, the
     /// ceiling Apple, Spotify and EBU R 128 recommend for audio that will
@@ -42,7 +43,9 @@ public enum MixRenderer {
                 channels: mix.channels.map { vDSP.multiply(factor, $0) }, sampleRate: mix.sampleRate
             )
         }
-        return Limiter.limit(mix, ceiling: ceiling)
+        return variant.recipe.isSplit
+            ? Limiter.limitEachChannel(mix, ceiling: ceiling)
+            : Limiter.limit(mix, ceiling: ceiling)
     }
 
     /// The key change that retunes a recording `offset` from A = 440 Hz

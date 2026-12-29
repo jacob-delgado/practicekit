@@ -286,6 +286,25 @@ struct LimiterTests {
         #expect(lowered.channels == quiet.channels)
     }
 
+    /// Channels that are mixes of their own are limited each on its own:
+    /// a loud one beside a quiet one leaves the quiet one as it was.
+    @Test func eachChannelIsLimitedOnItsOwn() throws {
+        // Arrange
+        let quiet = Self.tone(150, amplitude: 0.5)
+        let audio = AudioSamples(
+            channels: [Self.tone(100, amplitude: 2), quiet], sampleRate: Self.rate)
+
+        // Act
+        let limited = Limiter.limitEachChannel(audio, ceiling: Self.ceiling)
+
+        // Assert: the loud one at the ceiling, the quiet one as it was
+        let loudPeak = try #require(
+            TruePeak(of: AudioSamples(channels: [limited.channels[0]], sampleRate: Self.rate)))
+        #expect(loudPeak <= Self.ceiling)
+        #expect(loudPeak.value > -1.05)
+        #expect(limited.channels[1] == quiet)
+    }
+
     @Test func theLimiterLeavesQuietAudioAlone() {
         // Arrange
         let quiet = AudioSamples(channels: [Self.tone(100, amplitude: 0.5)], sampleRate: Self.rate)
