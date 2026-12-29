@@ -10,8 +10,11 @@ public struct ChosenArtwork: Sendable {
     public enum Unusable: Error, Equatable, Sendable {
         /// A song file without artwork.
         case noArtwork
-        /// A picture ImageIO can't read whole, or artwork that isn't one.
+        /// A file ImageIO can't read whole as a picture.
         case notAPicture
+        /// A song file whose artwork ImageIO can't read whole as a
+        /// picture.
+        case artworkNotAPicture
         /// The file couldn't be read: gone since it was chosen, or not
         /// read just now.
         case unreadable
@@ -31,28 +34,36 @@ public struct ChosenArtwork: Sendable {
     }
 
     /// The cover `file` gives, as a song's cover is kept
-    /// (``CoverArt/cover(from:)``): the picture it is, or, for a song
-    /// file, the artwork it carries.
+    /// (``CoverArt/cover(at:)``): for a song file, audio or video, the
+    /// artwork it carries; for any other, the picture it is, as ImageIO
+    /// reads more kinds of picture than are known as pictures.
     public static func cover(from file: URL) async throws(Unusable) -> Data {
-        let picture: Data
+        let path = file.path(percentEncoded: false)
+        guard FileManager.default.isReadableFile(atPath: path) else { throw .unreadable }
+        let type: UTType?
         do {
-            let type = try file.resourceValues(forKeys: [.contentTypeKey]).contentType
-            if type?.conforms(to: .image) == true {
-                picture = try Data(contentsOf: file)
-            } else if let artwork = try await SongTags.artwork(of: file) {
-                picture = artwork
-            } else {
-                throw Unusable.noArtwork
-            }
-        } catch let unusable as Unusable {
-            throw unusable
+            type = try file.resourceValues(forKeys: [.contentTypeKey]).contentType
         } catch {
             throw .unreadable
         }
+        guard let type, type.conforms(to: .audiovisualContent) else {
+            do {
+                return try CoverArt.cover(at: file)
+            } catch {
+                throw .notAPicture
+            }
+        }
+        let artwork: Data?
         do {
-            return try CoverArt.cover(from: picture)
+            artwork = try await SongTags.artwork(of: file)
         } catch {
-            throw .notAPicture
+            throw .unreadable
+        }
+        guard let artwork else { throw .noArtwork }
+        do {
+            return try CoverArt.cover(from: artwork)
+        } catch {
+            throw .artworkNotAPicture
         }
     }
 

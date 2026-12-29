@@ -200,7 +200,9 @@ extension SongArtwork.Said {
         case .noArtwork: "Choose a picture, or a song file that has artwork."
         case .unusable(_, _, .unreadable):
             "PracticeKit couldn't read it. Choose it again, or another picture or song file."
-        case .unusable:
+        case .unusable(_, _, .artworkNotAPicture):
+            "Its artwork isn't a picture PracticeKit can read. Choose a picture, or another song file that has artwork."
+        case .unusable(_, _, .notAPicture), .unusable(_, _, .noArtwork):
             "It isn't a picture PracticeKit can read. Choose another picture, or a song file that has artwork."
         case .unsaved(let why, _, _): ChosenArtwork.unsaved(why)
         }
@@ -311,6 +313,13 @@ struct ChoosesArtwork: ViewModifier {
     #Preview("A file that isn't a picture") {
         let said = SongArtwork.Said.unusable(
             file: "Poster.png", song: PreviewLibrary.typicalSong, because: .notAPicture)
+        return AlertWords(title: said.title, message: said.message, buttons: said.buttons)
+    }
+
+    #Preview("A song file whose artwork isn't a picture") {
+        let said = SongArtwork.Said.unusable(
+            file: "Harbor Road.m4a", song: PreviewLibrary.typicalSong,
+            because: .artworkNotAPicture)
         return AlertWords(title: said.title, message: said.message, buttons: said.buttons)
     }
 
