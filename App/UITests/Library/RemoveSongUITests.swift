@@ -1,7 +1,7 @@
 import XCTest
 
 /// Moving a song to the Trash, from Settings › Library, the song's row in
-/// the sidebar or File › Move to Trash (⌘⌫): asked first alike, saying
+/// the sidebar or Song › Move to Trash… (⌘⌫): asked first alike, saying
 /// what goes and what stays, then gone from the window's list.
 final class RemoveSongUITests: UITestCase {
     @MainActor
@@ -158,7 +158,7 @@ final class RemoveSongUITests: UITestCase {
         XCTAssertTrue(app.staticTexts["Today"].appears(within: 10))
 
         // Act
-        app.menuBars.menuBarItems["File"].click()
+        app.menuBars.menuBarItems["Song"].click()
 
         // Assert
         let item = app.menuBars.menuItems["Move to Trash…"]

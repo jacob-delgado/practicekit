@@ -9,9 +9,9 @@ import XCTest
 /// Try Again, and a failed save closing the journal (`Journal.onClose`).
 final class JournalUnavailableUITests: UITestCase {
     /// A file stands where the journal's folder goes, in the app's folder.
-    /// Also checks that Settings shows the screen too, and that File has
-    /// no Who's Practicing, nor the song's Add to Setlist, Song Status or
-    /// Rename Song…, while the journal is shut.
+    /// Also checks that Settings shows the screen too, that File has no
+    /// Who's Practicing, and that the Song menu's Add to Setlist, Song
+    /// Status and Rename… are dimmed, while the journal is shut.
     @MainActor
     func testAJournalThatCantOpenShowsTheJournalScreenEverywhere() throws {
         // Arrange
@@ -39,10 +39,14 @@ final class JournalUnavailableUITests: UITestCase {
         app.menuBars.menuBarItems["File"].click()
         XCTAssertTrue(app.menuItems["New Window"].appears(within: 5), "the File menu opens")
         XCTAssertFalse(app.menuItems["Who's Practicing"].exists, "File has no people to choose")
-        for item in ["Add to Setlist", "Song Status", "Rename Song…"] {
-            XCTAssertFalse(app.menuItems[item].exists, "File has no \(item)")
-        }
         app.typeKey(.escape, modifierFlags: [])
+        let offered = app.enabledItems(
+            in: "Song",
+            of: [
+                "Add to Setlist › New Setlist with This Song", "Song Status › Working On",
+                "Rename…",
+            ])
+        XCTAssertEqual(offered, [], "the Song menu's items are dimmed")
 
         // Act: Settings
         app.typeKey(",", modifierFlags: .command)

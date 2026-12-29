@@ -118,7 +118,9 @@ package's Journal module, where its transitions are tested).
   screen while it isn't. A command reads `host.opened` and shows
   nothing of a journal without one; one that needs what a main window
   shows (a song chosen) is dimmed in another window, never hidden, so
-  the menu keeps its shape (HIG, *The menu bar*).
+  the menu keeps its shape (HIG, *The menu bar*). A menu of the app's
+  own whose every item needs the journal keeps them, dimmed, so it
+  never opens empty (`SongCommands`).
 - **The journal is the app's, not the library's:** the host opens
   `Journal/` in the app's own folder in Application Support (a UI
   test's, `UITestJournal.appFolder`, in its library's temporary
@@ -494,11 +496,13 @@ The root's binding references apply; these are the decisions already made:
 - **The File menu keeps the HIG's order** (*The menu bar*, File menu:
   New, Open, Close, Save, Duplicate, Rename…, Move To…, Export As…,
   Print…): what makes something new and Open beside New Window, then
-  Close; what renames or moves the song chosen; what comes into the
-  library, set apart from what comes into the song open (Import Tab…,
-  whose "tab" a separator keeps from reading as a window's); then what
-  goes out, Send Reply… too; Who's Practicing, which the list doesn't
-  name, at the end. SwiftUI places a group by the system's
+  Close; what comes into the library; then what goes out, Send Reply…
+  too; Who's Practicing, which the list doesn't name, at the end. What
+  acts on the song chosen (renaming it, its artwork, tempo and tuning,
+  its status, its tab and lyrics files, the Trash) is the Song menu's,
+  after Go and before Playback (`SongCommands`), its order pinned by
+  `SongMenuUITests`, as Music and Mail give what they act on a menu of
+  its own. SwiftUI places a group by the system's
   (`CommandGroupPlacement`), and a window app's File menu has no Save
   group, so nothing placed beside `.saveItem` shows: what follows Close
   goes before `.importExport`, what goes out before `.printItem`, and a

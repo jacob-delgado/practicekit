@@ -201,7 +201,7 @@ final class LyricsUITests: UITestCase {
         XCTAssertTrue(app.staticTexts["First line"].exists, "those saved show")
     }
 
-    /// Remove Lyrics, from the lines' menu: the window's, not the File
+    /// Remove Lyrics, from the lines' menu: the window's, not the Song
     /// menu's.
     @MainActor
     private func removeLyrics(in app: XCUIApplication) {

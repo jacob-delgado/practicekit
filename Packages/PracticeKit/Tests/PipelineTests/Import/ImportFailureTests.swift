@@ -248,7 +248,7 @@ struct ImportFailureTests {
         (
             .songInTheTrash,
             "Its artwork still wasn't saved. The song was moved to the Trash. Put it back (in the "
-                + "Trash, choose File › Put Back), then choose Save Artwork Again."
+                + "Trash, choose Song › Put Back), then choose Save Artwork Again."
         ),
         (
             .songGone,

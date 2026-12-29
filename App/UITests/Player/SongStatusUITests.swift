@@ -26,11 +26,11 @@ final class SongStatusUITests: UITestCase {
         XCTAssertFalse(accept.exists, "answered")
     }
 
-    /// Along the way, the only check of File › Song Status, the row's
+    /// Along the way, the only check of Song › Song Status, the row's
     /// menu's in the menu bar, as the HIG asks: it sets the status of the
     /// song chosen through `SongStatusModel.set`, as the row's does; and,
-    /// with Settings in front, it stays in File with its items dimmed, as
-    /// Add to Setlist's and Rename Song… are, rather than leave the menu's
+    /// with Settings in front, it stays in Song with its items dimmed, as
+    /// Add to Setlist's and Rename… are, rather than leave the menu's
     /// shape changed.
     @MainActor
     func testASongMovesToTheGroupChosenForIt() throws {
@@ -47,10 +47,10 @@ final class SongStatusUITests: UITestCase {
         // Assert: a Working On group now holds it
         XCTAssertTrue(sidebar.staticTexts["Working On"].appears(within: 5))
 
-        // Act: Song B chosen, then File › Song Status › Mastered
+        // Act: Song B chosen, then Song › Song Status › Mastered
         sidebar.staticTexts["Song B"].click()
         XCTAssertTrue(app.buttons["Play"].appears(within: 10), "Song B opens")
-        app.menuBars.menuBarItems["File"].click()
+        app.menuBars.menuBarItems["Song"].click()
         app.menuBars.menuItems["Song Status"].hover()
         let fullyLearned = app.menuBars.menuItems["Mastered"]
         XCTAssertTrue(fullyLearned.appears(within: 5), "Song Status opens")
@@ -59,17 +59,17 @@ final class SongStatusUITests: UITestCase {
         // Assert: the Able to Play group, which holds Mastered too, now
         // holds it
         XCTAssertTrue(
-            sidebar.staticTexts["Able to Play"].appears(within: 5), "File › Song Status sets it")
+            sidebar.staticTexts["Able to Play"].appears(within: 5), "Song › Song Status sets it")
 
-        // Act: Settings in front, then File
+        // Act: Settings in front, then Song
         app.typeKey(",", modifierFlags: .command)
         XCTAssertTrue(
             app.windows["com_apple_SwiftUI_Settings_window"].appears(within: 10), "Settings opens")
         let offered = app.enabledItems(
-            in: "File",
+            in: "Song",
             of: [
                 "Add to Setlist › New Setlist with This Song", "Song Status › Mastered",
-                "Rename Song…",
+                "Rename…",
             ])
 
         // Assert: the song's items there, dimmed

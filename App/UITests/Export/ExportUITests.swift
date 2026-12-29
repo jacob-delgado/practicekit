@@ -162,23 +162,29 @@ final class ExportUITests: UITestCase {
         XCTAssertTrue(line.appears(within: 10))
     }
 
-    /// While the export sheet shows, the File menu's commands that would
-    /// show another sheet or a panel are dimmed, as one asked for meanwhile kept the
-    /// first from closing, and so are those that change the song behind
-    /// it; Cancel brings them back, and ⌘E dims them again.
+    /// While the export sheet shows, the File and Song menus' commands
+    /// that would show another sheet or a panel are dimmed, as one asked
+    /// for meanwhile kept the first from closing, and so are those that
+    /// change the song behind it; Cancel brings them back, and ⌘E dims
+    /// them again.
     @MainActor
-    func testTheFileMenusSheetsAreDimmedUnderTheExportSheet() throws {
+    func testTheMenusSheetsAreDimmedUnderTheExportSheet() throws {
         // Arrange
         let app = openExportSheet()
-        let sheets = [
-            "New Setlist…", "Import Songs…", "Export Practice Mixes…",
-            "Add to Setlist › New Setlist with This Song", "Song Status › Working On",
-            "Rename Song…", "Move to Trash…", "Share Practice Report…",
+        let inFile = [
+            "New Setlist…", "Import Songs…", "Export Practice Mixes…", "Share Practice Report…",
         ]
-        let enabledInFile = { app.enabledItems(in: "File", of: sheets) }
+        let inSong = [
+            "Rename…", "Add to Setlist › New Setlist with This Song",
+            "Song Status › Working On", "Move to Trash…",
+        ]
+        let sheets = inFile + inSong
+        let enabledInMenus = {
+            app.enabledItems(in: "File", of: inFile) + app.enabledItems(in: "Song", of: inSong)
+        }
 
-        // Act: the File menu, the sheet in front
-        let underTheSheet = enabledInFile()
+        // Act: the menus, the sheet in front
+        let underTheSheet = enabledInMenus()
 
         // Assert
         XCTAssertEqual(underTheSheet, [], "dimmed under the sheet")
@@ -186,7 +192,7 @@ final class ExportUITests: UITestCase {
         // Act: Cancel
         app.sheets.buttons["Cancel"].click()
         XCTAssertTrue(app.sheets.firstMatch.disappears(within: 5))
-        let afterCancel = enabledInFile()
+        let afterCancel = enabledInMenus()
 
         // Assert
         XCTAssertEqual(afterCancel, sheets, "back once the sheet is gone")
@@ -194,7 +200,7 @@ final class ExportUITests: UITestCase {
         // Act: the sheet again
         app.typeKey("e", modifierFlags: .command)
         XCTAssertTrue(app.sheets.staticTexts["Export Practice Mixes"].appears(within: 10))
-        let underItAgain = enabledInFile()
+        let underItAgain = enabledInMenus()
 
         // Assert
         XCTAssertEqual(underItAgain, [], "dimmed again under the sheet shown again")

@@ -1,7 +1,7 @@
 import XCTest
 
 /// A song moved to the Trash and put back: the sidebar's Trash section,
-/// Edit › Undo and Redo of each, and Put Back by File › Put Back's ⌘⌫ on
+/// Edit › Undo and Redo of each, and Put Back by Song › Put Back's ⌘⌫ on
 /// a Trash row and by the row's menu. Which songs the Trash lists, and
 /// that one emptied from it is listed nowhere, are pinned in the package
 /// (`SongTrashTests`), Put Back's refusals (`SongStorageTests`), and the
@@ -62,11 +62,11 @@ final class TrashUITests: UITestCase {
         XCTAssertTrue(app.windows["Song B"].appears(within: 5), "the window titled for the song")
         try app.auditAccessibility()
 
-        // Act: File › Put Back's ⌘⌫
+        // Act: Song › Put Back's ⌘⌫
         app.typeKey(.delete, modifierFlags: .command)
 
         // Assert: put back, and open: only the player has a song volume
-        XCTAssertTrue(app.trashSection.disappears(within: 10), "File › Put Back puts it back")
+        XCTAssertTrue(app.trashSection.disappears(within: 10), "Song › Put Back puts it back")
         XCTAssertTrue(app.sliders["Song volume"].appears(within: 10), "the song opens")
 
         // Act: moved once more, its Trash row chosen, then Edit › Undo
@@ -192,11 +192,11 @@ final class TrashUITests: UITestCase {
         ).firstMatch
         XCTAssertTrue(found.appears(within: 5), "its screen says it was found in the Trash")
 
-        // Act: File › Put Back's ⌘⌫ on its row
+        // Act: Song › Put Back's ⌘⌫ on its row
         app.typeKey(.delete, modifierFlags: .command)
 
         // Assert: put back, and open
-        XCTAssertTrue(app.trashSection.disappears(within: 10), "File › Put Back puts it back")
+        XCTAssertTrue(app.trashSection.disappears(within: 10), "Song › Put Back puts it back")
         XCTAssertTrue(app.sliders["Song volume"].appears(within: 10), "the song opens")
     }
 
@@ -283,7 +283,7 @@ final class TrashUITests: UITestCase {
     ) {
         let songs = app.outlines["Songs"]
         songs.staticTexts["Song B"].rightClick()
-        // The row's menu, not File's item of the same name.
+        // The row's menu, not the Song menu's item of the same name.
         let item = songs.menuItems["Move to Trash…"]
         XCTAssertTrue(item.appears(within: 5), "the row's menu opens", file: file, line: line)
         item.click()

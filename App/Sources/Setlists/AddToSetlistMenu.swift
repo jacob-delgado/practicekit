@@ -3,7 +3,7 @@ import SwiftUI
 
 /// Add to Setlist, for a song: each of the person's setlists, then a new
 /// one with the song, which opens Setlists. In the song's row menu and in
-/// the File menu, as the HIG asks a context menu's commands to be in the
+/// the Song menu, as the HIG asks a context menu's commands to be in the
 /// menu bar too. Its items are dimmed with no song, or one that can't
 /// play, and still listed: a submenu's title stays available, as the HIG
 /// asks, so opening it shows what it would do, never an empty menu.

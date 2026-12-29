@@ -5,7 +5,7 @@ import SwiftUI
 /// The songs in the Trash, after the library's songs in the sidebar, only
 /// while the Trash holds one, in a section that folds as Finder's do: each
 /// by its whole title, with Put Back in its menu, on the screen it shows
-/// once chosen (``TrashedSongScreen``) and as File › Put Back (⌘⌫). A song
+/// once chosen (``TrashedSongScreen``) and as Song › Put Back (⌘⌫). A song
 /// emptied from the Trash is listed nowhere (`TrashedSong.stillHeld(_:)`).
 /// Folded, its header counts the songs in it (``TrashHeader``).
 struct TrashSection: View {

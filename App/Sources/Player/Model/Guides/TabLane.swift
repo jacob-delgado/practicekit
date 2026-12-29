@@ -29,7 +29,7 @@ final class TabLane {
     private(set) var sync: TabSync?
     /// Whether the tab shows under the waveform (View › Show Tab).
     var isShown = false
-    /// Whether a tab file is being chosen to import (File › Import Tab…).
+    /// Whether a tab file is being chosen to import (Song › Import Tab…).
     var isChoosingFile = false
     /// What went wrong, while it says something.
     private(set) var problem: String?

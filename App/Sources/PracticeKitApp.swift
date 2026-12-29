@@ -95,8 +95,10 @@ struct PracticeKitApp: App {
             LibraryCommands(
                 journal: host.opened,
                 checkForUpdates: updates.isAvailable ? { updates.check() } : nil)
+            // After Go, before Playback: what acts on the song, then
+            // playing it.
+            SongCommands(journal: host.opened)
             PlaybackCommands(metronome: metronome, preferences: preferences)
-            GuideCommands()
             RigCommands()
             SessionCommands()
             LearnCommands()
