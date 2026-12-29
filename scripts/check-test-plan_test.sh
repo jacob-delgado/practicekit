@@ -182,5 +182,7 @@ expect fail "the sanitizer's plan names no test target" \
   "$(sanitized "$(planned_root sanitized-none "${package}:AudioTests")" \
     '{"threadSanitizerEnabled": true}')" \
   "$(fake_swift sanitized-none AudioTests)"
+expect_output 2 "an argument is refused, with the usage" "Usage:
+  scripts/check-test-plan.sh" "${check}" extra
 
 finish_tests

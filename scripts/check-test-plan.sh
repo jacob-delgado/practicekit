@@ -33,7 +33,7 @@
 set -euo pipefail
 
 usage() {
-  sed -n '6,7p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//' >&2
+  sed -n '/^# Usage:/,/^#$/{/^#$/d;s/^# \{0,1\}//;p;}' "${BASH_SOURCE[0]}" >&2
 }
 
 if (($# != 0)); then
