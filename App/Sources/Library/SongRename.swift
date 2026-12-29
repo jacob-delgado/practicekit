@@ -54,13 +54,15 @@ final class SongRename {
 
     /// What a rename that couldn't be saved says: both titles, and,
     /// where trying again can't help, that the song keeps its name.
+    /// Where it can, the alert's Try Again is the next step, which the
+    /// HIG asks the words not to explain.
     static func sentence(_ failed: Failed) -> String {
         let couldnt =
             "PracticeKit couldn't save “\(failed.title)” as the title of “\(failed.song.name)”"
         guard failed.canTryAgain else {
             return "\(couldnt), and trying again won't help. The song keeps its name."
         }
-        return "\(couldnt). Click Try Again to save it."
+        return "\(couldnt)."
     }
 }
 
