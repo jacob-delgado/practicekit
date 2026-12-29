@@ -55,9 +55,10 @@ struct MixRendererTests {
             variant: try Self.variant("drums+bass+vocals (no guitar)"), tuningOffset: nil,
             loudness: nil)
 
-        // Assert
+        // Assert: at the ceiling, not under it
         let peak = try #require(TruePeak(of: mix))
         #expect(peak <= TruePeak(-1))
+        #expect(peak.value > -1.1)
     }
 
     @Test func theSplitMixPutsTheGuitarLeftAndTheBandRight() throws {
