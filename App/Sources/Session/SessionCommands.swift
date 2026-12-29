@@ -28,12 +28,21 @@ struct LessonDayCommand {
     let toggle: () -> Void
 
     /// "Mark Today as a Lesson Day", or for another day "Unmark Dec 12
-    /// as a Lesson Day".
+    /// as a Lesson Day", "Mark Dec 12, 2025 as a Lesson Day" in another
+    /// year.
     var title: String {
-        let name =
-            Calendar.current.isDateInToday(day)
-            ? "Today" : day.formatted(.dateTime.month(.abbreviated).day())
-        return "\(isLesson ? "Unmark" : "Mark") \(name) as a Lesson Day"
+        "\(isLesson ? "Unmark" : "Mark") \(name) as a Lesson Day"
+    }
+
+    /// The day as the title names it: "Today", "Dec 12", or "Dec 12,
+    /// 2025" in another year than this one.
+    private var name: String {
+        let calendar = Calendar.current
+        if calendar.isDateInToday(day) { return "Today" }
+        let isThisYear = calendar.isDate(day, equalTo: .now, toGranularity: .year)
+        return isThisYear
+            ? day.formatted(.dateTime.month(.abbreviated).day())
+            : day.formatted(.dateTime.month(.abbreviated).day().year())
     }
 
     /// Whether it can change: a day to come can't be marked, as no lesson
