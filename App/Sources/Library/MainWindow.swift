@@ -198,10 +198,7 @@ struct MainWindow: View {
         // A tempo corrected mid-session moves the tempo the coach's next
         // time steps from.
         .onChange(of: tempoCorrector.corrections.count) { session?.tempoMoved() }
-        // A song whose sections have rigs switches the live rig as it plays.
-        .onChange(of: player?.sectionRigSlot) { _, slot in
-            if let slot, play.isPlaying { play.slot = slot.rawValue }
-        }
+        .modifier(FollowsSectionRigs(player: player, play: play))
         // The amp, on, plays the input chosen in Settings at once.
         .onChange(of: preferences.guitarInput) { play.inputChannelChanged() }
         // Tuned at launch in any window, this window's plan replans.
