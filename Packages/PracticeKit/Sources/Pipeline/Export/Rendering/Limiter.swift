@@ -34,9 +34,21 @@ public enum Limiter {
     private static let margin = Decibels(-0.03)
 
     /// `audio` with its true peak brought to at or under `ceiling`, and
-    /// the audio away from its peaks as it was.
+    /// the audio away from its peaks as it was. Every channel takes the
+    /// same gain, so a stereo image holds.
     public static func limit(_ audio: AudioSamples, ceiling: TruePeak) -> AudioSamples {
         evenlyLowered(shaped(audio, under: ceiling), under: ceiling)
+    }
+
+    /// `audio` with each channel limited on its own, as ``limit(_:ceiling:)``
+    /// limits a whole mix: for channels that are mixes of their own, as the
+    /// split mix's guitar and band are, so one's peaks never turn the other
+    /// down.
+    public static func limitEachChannel(_ audio: AudioSamples, ceiling: TruePeak) -> AudioSamples {
+        let rate = audio.sampleRate
+        let alone = audio.channels.map { AudioSamples(channels: [$0], sampleRate: rate) }
+        return AudioSamples(
+            channels: alone.flatMap { limit($0, ceiling: ceiling).channels }, sampleRate: rate)
     }
 
     /// `audio` lowered evenly, if its true peak is over `ceiling`, to the

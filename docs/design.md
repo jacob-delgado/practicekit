@@ -3632,7 +3632,10 @@ suggestion the user takes is recorded.
   and EBU R 128 recommend for audio that will be AAC or MP3. The gain
   comes down over 5 ms before a peak and recovers with a 100 ms time
   constant, at any depth, so a bass note is turned down, not
-  reshaped.
+  reshaped. Both sides of a mix take one gain, so its stereo image
+  holds, but for the split mix's: each side is a mix of its own,
+  limited on its own, so the guitar never dips with the band's drums
+  when the balance control fades the band out.
   *This song* is dimmed with no song chosen. As the choices
   change, the sheet counts and says what they make, each mix named in
   plain words: "Makes 4 mixes of Harbor Road: no guitar, guitar quiet,
