@@ -66,6 +66,38 @@ struct LessonDaysTests {
         #expect(lesson?.note == "Barre chords clicked")
     }
 
+    @Test func aLessonsNoteIsWrittenKeepingHowItFelt() throws {
+        // Arrange
+        let journal = try Journal.inMemory()
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        try journal.rateLesson(
+            on: Self.tuesdayNoon, for: sam, feeling: .tooEasy, note: "", calendar: Self.calendar)
+
+        // Act
+        try journal.setLessonNote(
+            "Chorus at 80 BPM\nIntro riff", on: Self.tuesdayNoon + 3_600, for: sam,
+            calendar: Self.calendar)
+
+        // Assert
+        let lesson = try journal.lesson(on: Self.tuesdayNoon, for: sam, calendar: Self.calendar)
+        #expect(lesson?.note == "Chorus at 80 BPM\nIntro riff")
+        #expect(lesson?.feeling == .tooEasy)
+    }
+
+    @Test func aNoteMarksNoLessonDay() throws {
+        // Arrange: a day unmarked in another window as the note was typed
+        let journal = try Journal.inMemory()
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        let week = DateInterval(start: Self.tuesdayNoon - 3 * 86_400, duration: 7 * 86_400)
+
+        // Act
+        try journal.setLessonNote(
+            "Chorus at 80 BPM", on: Self.tuesdayNoon, for: sam, calendar: Self.calendar)
+
+        // Assert
+        #expect(try journal.lessonDays(for: sam, in: week, calendar: Self.calendar).isEmpty)
+    }
+
     @Test func lessonsComeOldestFirstWithHowEachFelt() throws {
         // Arrange: Thursday's rated, then Tuesday's marked
         let journal = try Journal.inMemory()

@@ -19,6 +19,8 @@ struct JournalView: View {
     /// focus: a day without practice opened from the calendar takes it,
     /// as it was opened to be marked.
     @FocusState private var focusedDay: Date?
+    /// The window's, for Edit › Undo Unmark Lesson Day.
+    @Environment(\.undoManager) private var undoManager
     /// The calendar's place on the page, to scroll back to.
     private static let calendarID = "calendar"
 
@@ -43,7 +45,12 @@ struct JournalView: View {
                 }
         }
         .navigationTitle("Journal")
-        .onDisappear { model.forgetOpened() }
+        .onAppear { model.undo.open(on: undoManager) }
+        .onChange(of: undoManager) { _, undoManager in model.undo.open(on: undoManager) }
+        .onDisappear {
+            model.forgetOpened()
+            model.undo.close()
+        }
         .task { model.refresh() }
         .onReceive(NotificationCenter.default.publisher(for: .replyTakenIn)) { note in
             if note.object as? UUID == model.person?.id { model.refresh() }
@@ -106,24 +113,25 @@ struct JournalView: View {
         if let day = model.day(date) {
             DayRow(
                 day: day, names: names,
-                lesson: model.isLessonDay(day.day)
-                    ? .marked(model.lessonFeeling(day.day)) : .notMarked,
+                lesson: model.lesson(on: day.day),
                 comments: model.comments,
                 dayComments: model.dayComments[day.day] ?? [],
                 help: model.help, sessionDetails: model.details,
                 quiz: model.quiz(date),
                 toggleLesson: { model.toggleLesson(day.day) },
                 rateLesson: { model.rateLesson(day.day, $0) },
+                keepNote: { model.keepLessonNote(day.day, $0) },
                 isExpanded: isExpanded(day.day)
             )
             .id(date)
         } else {
             DayWithoutPracticeRow(
                 date: date,
-                lesson: model.isLessonDay(date) ? .marked(model.lessonFeeling(date)) : .notMarked,
+                lesson: model.lesson(on: date),
                 quiz: model.quiz(date),
                 toggleLesson: { model.toggleLesson(date) },
                 rateLesson: { model.rateLesson(date, $0) },
+                keepNote: { model.keepLessonNote(date, $0) },
                 isExpanded: isExpanded(date), focus: $focusedDay
             )
             .id(date)
@@ -182,6 +190,8 @@ private struct DayRow: View {
     let toggleLesson: () -> Void
     /// Saves how hard the day's lesson felt.
     let rateLesson: (PracticeSession.Feeling) -> Void
+    /// Keeps the lesson's note, as it's typed.
+    let keepNote: (String) -> Void
     @Binding var isExpanded: Bool
 
     var body: some View {
@@ -204,7 +214,8 @@ private struct DayRow: View {
                     )
                 }
                 LessonDayControls(
-                    lesson: lesson, toggleLesson: toggleLesson, rateLesson: rateLesson)
+                    lesson: lesson, toggleLesson: toggleLesson, rateLesson: rateLesson,
+                    keepNote: keepNote)
             }
             .padding(.top, 6)
         } label: {
@@ -212,15 +223,19 @@ private struct DayRow: View {
                 HStack {
                     Text(day.day.formatted(.dateTime.weekday(.wide).month().day()))
                         .fontWeight(.medium)
-                    if case .marked(let feeling) = lesson { LessonBadge(feeling: feeling) }
+                    if case .marked(let feeling, _) = lesson { LessonBadge(feeling: feeling) }
                     Spacer()
                     Text(summary).monospacedDigit()
                 }
                 .alignmentGuide(.firstLineCenter) { $0[VerticalAlignment.center] }
                 // The day at a glance, without opening it (docs/design.md,
-                // *Journal*): how it felt and what was played.
+                // *Journal*): how it felt and what was played, and the
+                // lesson's homework.
                 if let details {
                     Text(details).font(.caption).lineLimit(1)
+                }
+                if let noteLine = lesson.noteLine {
+                    Text(noteLine).font(.caption).lineLimit(1)
                 }
                 if let quiz {
                     Label(quiz.journalLine, systemImage: "checklist")

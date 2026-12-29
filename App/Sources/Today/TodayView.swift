@@ -13,6 +13,8 @@ struct TodayView: View {
     /// Opens the import panel, for a library with no song to work on.
     let importSongs: () -> Void
     @State private var isAddingGoal = false
+    /// The window's, for Edit › Undo Unmark Lesson Day.
+    @Environment(\.undoManager) private var undoManager
 
     var body: some View {
         ScrollView {
@@ -49,6 +51,9 @@ struct TodayView: View {
             }
         }
         .task { model.refresh() }
+        .onAppear { model.lessonUndo.open(on: undoManager) }
+        .onChange(of: undoManager) { _, undoManager in model.lessonUndo.open(on: undoManager) }
+        .onDisappear { model.lessonUndo.close() }
         .onReceive(NotificationCenter.default.publisher(for: .replyTakenIn)) { note in
             if note.object as? UUID == model.person?.id { model.refresh() }
         }

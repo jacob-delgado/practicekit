@@ -1,12 +1,24 @@
 import Journal
 import SwiftUI
 
-/// Whether a day is a lesson day, and how the lesson went.
+/// Whether a day is a lesson day, how the lesson went, and its note.
 enum LessonMark: Equatable {
     /// Not a lesson day.
     case notMarked
-    /// A lesson day: how the lesson felt, nil until it is rated.
-    case marked(PracticeSession.Feeling?)
+    /// A lesson day: how the lesson felt, nil until it is rated, and what
+    /// was written about it.
+    case marked(PracticeSession.Feeling?, note: String = "")
+
+    /// The note's first line, for the day closed: "Lesson notes: Chorus
+    /// at 80 BPM". Nil on a day without a lesson or without a note.
+    var noteLine: String? {
+        guard case .marked(_, let note) = self,
+            let first = note.split(whereSeparator: \.isNewline).first?
+                .trimmingCharacters(in: .whitespaces),
+            !first.isEmpty
+        else { return nil }
+        return "Lesson notes: \(first)"
+    }
 }
 
 /// A lesson day's badge on its row in the journal: "Lesson", or how the
@@ -22,26 +34,29 @@ struct LessonBadge: View {
 }
 
 /// The foot of a day open in the journal: on a lesson day, "How was the
-/// lesson?", then Mark as Lesson Day, or Unmark Lesson Day.
+/// lesson?" and its notes, then Mark as Lesson Day, or Unmark Lesson Day.
 struct LessonDayControls: View {
     let lesson: LessonMark
     /// Marks the day as a lesson day, or unmarks it.
     let toggleLesson: () -> Void
     /// Saves how hard the day's lesson felt.
     let rateLesson: (PracticeSession.Feeling) -> Void
+    /// Keeps the lesson's note, as it's typed.
+    let keepNote: (String) -> Void
     /// The journal's focus, which Mark as Lesson Day takes as it equals
     /// the day: a day without practice opened from the calendar, for the
     /// keyboard to mark it. Nil where nothing moves focus here.
     var focus: DayFocus?
 
     var body: some View {
-        if case .marked(let feeling) = lesson {
+        if case .marked(let feeling, let note) = lesson {
             // Rated here, on its day, not after practice: a lesson isn't a
             // session, and is often had away from the Mac.
             FeelingChoice(
                 question: "How was the lesson?",
                 choice: Binding(get: { feeling }, set: { $0.map(rateLesson) }),
                 aboutRightMeans: PracticeSession.Feeling.aboutRightLessonMeans)
+            LessonNote(note: Binding(get: { note }, set: { keepNote($0) }))
         }
         let button = Button(
             lesson == .notMarked ? "Mark as Lesson Day" : "Unmark Lesson Day",
@@ -50,6 +65,31 @@ struct LessonDayControls: View {
             button.focused(focus.focused, equals: focus.day)
         } else {
             button
+        }
+    }
+}
+
+/// A lesson's notes: what the teacher asked to work on, a list most
+/// often, so Return starts a new line (``CommentEditor``). Labeled above,
+/// as "How was the lesson?" is, since its prompt goes as typing starts;
+/// never focused by itself, so the page keeps Space and Return.
+private struct LessonNote: View {
+    @Binding var note: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("Lesson notes").font(.headline)
+                // VoiceOver hears the label with the field it names.
+                .accessibilityHidden(true)
+            CommentEditor(
+                name: "Lesson notes", prompt: "What did your teacher ask you to work on?",
+                text: $note
+            )
+            .scrollContentBackground(.hidden)
+            .padding(4)
+            .background(.background, in: .rect(cornerRadius: 6))
+            .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(.separator))
+            .frame(maxWidth: .infinity, minHeight: 60, maxHeight: 100)
         }
     }
 }
@@ -63,7 +103,8 @@ struct DayFocus {
 
 #Preview("A day not marked") {
     VStack(alignment: .leading, spacing: 12) {
-        LessonDayControls(lesson: .notMarked, toggleLesson: {}, rateLesson: { _ in })
+        LessonDayControls(
+            lesson: .notMarked, toggleLesson: {}, rateLesson: { _ in }, keepNote: { _ in })
     }
     .padding()
     .frame(width: 420, alignment: .leading)
@@ -72,7 +113,20 @@ struct DayFocus {
 #Preview("A lesson day, rated") {
     VStack(alignment: .leading, spacing: 12) {
         LessonBadge(feeling: .tooEasy)
-        LessonDayControls(lesson: .marked(.tooEasy), toggleLesson: {}, rateLesson: { _ in })
+        LessonDayControls(
+            lesson: .marked(.tooEasy), toggleLesson: {}, rateLesson: { _ in }, keepNote: { _ in })
+    }
+    .padding()
+    .frame(width: 420, alignment: .leading)
+}
+
+#Preview("A lesson day with notes") {
+    VStack(alignment: .leading, spacing: 12) {
+        LessonBadge(feeling: .aboutRight)
+        LessonDayControls(
+            lesson: .marked(
+                .aboutRight, note: "Chorus at 80 BPM, five clean in a row\nIntro riff, slowly"),
+            toggleLesson: {}, rateLesson: { _ in }, keepNote: { _ in })
     }
     .padding()
     .frame(width: 420, alignment: .leading)
