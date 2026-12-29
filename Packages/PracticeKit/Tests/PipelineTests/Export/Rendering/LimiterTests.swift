@@ -50,6 +50,42 @@ struct LimiterTests {
         return harmonics.map { $0 * $0 }.reduce(0, +).squareRoot() / magnitude(of: 1)
     }
 
+    /// The level of the steady channel ``burstBesideASteadyLevel(decibelsOver:)``
+    /// gives, from which ``cut(in:)`` reads the gain.
+    private static let steady: Float = 0.1
+
+    /// The frames the gain takes to come down: 5 ms.
+    private static let attackFrames = Int((rate * 0.005).rounded())
+
+    /// Left, 50 ms of a 1 kHz tone `decibelsOver` the ceiling half a
+    /// second in; right, a steady quiet level, so the gain the channels
+    /// share can be read from it.
+    private static func burstBesideASteadyLevel(decibelsOver: Double) -> AudioSamples {
+        let start = Int(rate / 2)
+        let end = start + Int(rate * 0.05)
+        let amplitude = pow(10, (ceiling.value + decibelsOver) / 20)
+        let burst = (0..<Int(rate)).map { index -> Float in
+            guard (start..<end).contains(index) else { return 0 }
+            return Float(amplitude * cos(2 * .pi * 1_000 * Double(index - start) / rate))
+        }
+        let level = [Float](repeating: steady, count: burst.count)
+        return AudioSamples(channels: [burst, level], sampleRate: rate)
+    }
+
+    /// The cut, in decibels, at each frame of the steady channel.
+    private static func cut(in limited: AudioSamples) -> [Double] {
+        limited.channels[1].map { -20 * log10(Double($0 / steady)) }
+    }
+
+    /// The first through the last frame of `audio` over the ceiling.
+    private static func framesOver(in audio: AudioSamples) throws -> ClosedRange<Int> {
+        let limit = Float(pow(10, ceiling.value / 20))
+        let peaks = TruePeak.framePeaks(of: audio)
+        let first = try #require(peaks.firstIndex { $0 > limit })
+        let last = try #require(peaks.lastIndex { $0 > limit })
+        return first...last
+    }
+
     @Test func theLimiterBringsLoudAudioToTheCeiling() throws {
         // Arrange
         let loud = AudioSamples(
@@ -155,36 +191,39 @@ struct LimiterTests {
     /// share every moment, to 1/e of itself in 100 ms.
     @Test(arguments: [1.0, 6.0])
     func theGainTakesTheSameTimeAtAnyDepth(decibelsOver: Double) throws {
-        // Arrange: left, 50 ms of a 1 kHz tone `decibelsOver` the ceiling
-        // half a second in; right, a steady quiet level, so the gain the
-        // channels share can be read from it
-        let start = Int(Self.rate / 2)
-        let end = start + Int(Self.rate * 0.05)
-        let amplitude = pow(10, (Self.ceiling.value + decibelsOver) / 20)
-        let left = (0..<Int(Self.rate)).map { index -> Float in
-            guard (start..<end).contains(index) else { return 0 }
-            return Float(amplitude * cos(2 * .pi * 1_000 * Double(index - start) / Self.rate))
-        }
-        let steady: Float = 0.1
-        let right = [Float](repeating: steady, count: left.count)
-        let audio = AudioSamples(channels: [left, right], sampleRate: Self.rate)
-        let limit = Float(pow(10, Self.ceiling.value / 20))
-        let peaks = TruePeak.framePeaks(of: audio)
-        let firstOver = try #require(peaks.firstIndex { $0 > limit })
-        let lastOver = try #require(peaks.lastIndex { $0 > limit })
+        // Arrange
+        let audio = Self.burstBesideASteadyLevel(decibelsOver: decibelsOver)
+        let over = try Self.framesOver(in: audio)
 
         // Act
         let limited = Limiter.limit(audio, ceiling: Self.ceiling)
 
         // Assert: down over the 5 ms before the first frame over; eased
         // off 5 ms after the last, then a time constant of 100 ms
-        let cut = limited.channels[1].map { -20 * log10(Double($0 / steady)) }
+        let cut = Self.cut(in: limited)
         let firstLowered = try #require(cut.firstIndex { $0 > 0 })
-        let window = Int((Self.rate * 0.005).rounded())
-        #expect(firstOver - firstLowered == window - 1)
-        let eased = lastOver + window
+        #expect(over.lowerBound - firstLowered == Self.attackFrames - 1)
+        let eased = over.upperBound + Self.attackFrames
         let timeConstant = Int(Self.rate * 0.1)
         #expect(abs(cut[eased + timeConstant] / cut[eased] - exp(-1)) < 0.001)
+    }
+
+    /// The gain comes down in a straight line in decibels across the
+    /// whole 5 ms, not all at once: a step in the gain would click on
+    /// whatever plays under the loud moment.
+    @Test(arguments: [1.0, 6.0], [0.25, 0.5, 0.75])
+    func theGainComesDownInAStraightLine(decibelsOver: Double, share: Double) throws {
+        // Arrange
+        let audio = Self.burstBesideASteadyLevel(decibelsOver: decibelsOver)
+        let firstOver = try Self.framesOver(in: audio).lowerBound
+
+        // Act
+        let limited = Limiter.limit(audio, ceiling: Self.ceiling)
+
+        // Assert: `share` of the cut `share` of the way down
+        let cut = Self.cut(in: limited)
+        let frame = firstOver - Int((Double(Self.attackFrames - 1) * (1 - share)).rounded())
+        #expect(abs(cut[frame] / cut[firstOver] - share) < 0.02)
     }
 
     /// What the shaped gain leaves over the ceiling, which music never
