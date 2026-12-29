@@ -152,7 +152,8 @@ private func peoplePreview(_ library: PreviewLibrary) -> some View {
         return AlertWords(
             title: PeopleSettingsView.question(asked),
             message: PeopleSettingsView.consequence(asked),
-            buttons: [PeopleSettingsView.answer(asked), "Cancel"])
+            buttons: [PeopleSettingsView.answer(asked), "Cancel"],
+            destructive: PeopleSettingsView.answer(asked), hasDefault: false)
     }
 
     #Preview("Remove, with 12 recorded takes") {

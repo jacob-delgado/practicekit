@@ -467,7 +467,8 @@ struct ConfirmsSongRemoval: ViewModifier {
             isShared: isShared)
         return AlertWords(
             title: SongRemoval.question(asked), message: SongRemoval.consequence(asked),
-            buttons: [SongRemoval.moveAnswer, "Cancel"])
+            buttons: [SongRemoval.moveAnswer, "Cancel"], destructive: SongRemoval.moveAnswer,
+            hasDefault: false)
     }
 
     #Preview("Move to the Trash, with 7 recorded takes, practicing alone") {

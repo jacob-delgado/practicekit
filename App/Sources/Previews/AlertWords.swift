@@ -10,6 +10,15 @@
         let message: String
         /// The buttons' titles, the default (Return's) first.
         var buttons: [String] = []
+        /// The title of the button given the destructive role, if any,
+        /// drawn red, as the Mac draws it.
+        var destructive: String?
+        /// Whether the first button is the default, Return's. In a
+        /// SwiftUI alert or confirmation dialog whose first button is
+        /// destructive, neither it nor Cancel is, Cancel taking Escape,
+        /// unless the alert makes it the default (measured in a bare app
+        /// on macOS 27.3).
+        var hasDefault = true
 
         var body: some View {
             VStack(spacing: 12) {
@@ -23,7 +32,7 @@
                 .fixedSize(horizontal: false, vertical: true)
                 AlertButtons {
                     ForEach(Array(buttons.enumerated()), id: \.offset) { index, title in
-                        button(title, isDefault: index == 0)
+                        button(title, isDefault: hasDefault && index == 0)
                     }
                 }
                 .controlSize(.large)
@@ -32,15 +41,18 @@
             .padding(20)
         }
 
-        /// A button titled `title`, prominent when it is the default.
+        /// A button titled `title`, prominent when it is the default, and
+        /// red when it is the destructive one.
         @ViewBuilder
         private func button(_ title: String, isDefault: Bool) -> some View {
+            let isDestructive = title == destructive
             let button = Button {
             } label: {
                 Text(title).frame(maxWidth: .infinity)
+                    .foregroundStyle(isDestructive && !isDefault ? .red : .primary)
             }
             if isDefault {
-                button.buttonStyle(.borderedProminent)
+                button.buttonStyle(.borderedProminent).tint(isDestructive ? .red : .accentColor)
             } else {
                 button
             }
@@ -114,6 +126,12 @@
             message: "“Harbor Road” couldn't be moved to the Trash. Check that you can open "
                 + "its folder in Finder, then try again.",
             buttons: ["Try Again", "Show in Finder", "OK"])
+    }
+
+    #Preview("A destructive answer, no default") {
+        AlertWords(
+            title: "Delete “Take 3”?", message: "It can't be put back.",
+            buttons: ["Delete", "Cancel"], destructive: "Delete", hasDefault: false)
     }
 
     #Preview("Two answers too long to sit side by side") {
