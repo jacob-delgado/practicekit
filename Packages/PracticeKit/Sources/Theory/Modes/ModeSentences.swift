@@ -204,6 +204,13 @@ extension ModeGuide {
         return Spelling.spoken("\(scale.name), \(feel(of: scale.mode)): \(label)")
     }
 
+    /// A rung's help tag: what it shows and the row's keys, which nothing on
+    /// it shows. Space starts the backing chords with nothing sounding and
+    /// stops any sound, as the Playback menu names it.
+    public static func rungHelp(_ scale: ModalScale) -> String {
+        "Show \(scale.name); ← and → step brighter or darker, and Space starts the backing chords or stops what’s playing"
+    }
+
     /// Each rung's step on `shown`'s ladder from the rung before it, as the
     /// row writes both: "One step darker than G Ionian: F♯ becomes F."
     /// Where home is written anew it says so, "from here" only when every
