@@ -65,11 +65,12 @@ struct ChordDiagramView: View {
         }
     }
 
-    /// Each string's name under it, low E first: E A D G B e.
+    /// Each string's name under it, low E first: E A D G B e, in the label
+    /// color, as a beginner tells e from E by it.
     private func drawStringNames(in context: GraphicsContext, _ box: Box) {
         for string in 0..<6 {
             context.draw(
-                Text(Fretboard.stringName(6 - string)).font(.caption2).foregroundStyle(.secondary),
+                Text(Fretboard.stringName(6 - string)).font(.caption2).foregroundStyle(.primary),
                 at: CGPoint(x: box.x(string), y: box.bottom + 10))
         }
     }
