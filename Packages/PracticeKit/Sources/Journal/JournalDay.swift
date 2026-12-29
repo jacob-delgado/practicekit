@@ -58,23 +58,44 @@ public struct JournalDay: Identifiable {
 }
 
 /// A day on the journal's calendar as it stands at a moment: gone by,
-/// today, or still to come, which can't have been practiced yet; and what
-/// its practice mark says.
+/// today, or still to come, which can't have been practiced yet; the
+/// mark what it counts as gives it, and what that says.
 public struct CalendarDay: Equatable, Sendable {
     /// Where a day falls against the day it is.
     public enum When: Equatable, Sendable {
         case past, today, toCome
     }
 
+    /// The mark a day shows for what it counts as.
+    public enum Mark: Equatable, Sendable {
+        /// A full day: practiced ``JournalDay/fullDayMinutes`` or more,
+        /// or a lesson day, which counts as one.
+        case full
+        /// Practiced, for less than a full day.
+        case short
+        /// No practice on a day that could have had some: an empty ring.
+        case none
+        /// No mark: a day still to come, where an empty ring read as a
+        /// day missed.
+        case hidden
+    }
+
     /// Where it falls.
     public let when: When
-    /// What its mark says: "practiced" or "short practice"; with none,
-    /// "still to come" after today, where an empty mark read as a day
-    /// missed, else "no practice".
+    /// Its mark.
+    public let mark: Mark
+    /// What its mark says: "practiced" or "short practice"; with neither,
+    /// "still to come" after today, else "no practice". A lesson day says
+    /// so after any practice, and that it counts as a full day where its
+    /// practice alone isn't one, so it never reads as no practice.
     public let meaning: String
 
-    /// `date`, practiced as `practice`, seen at `now` on `calendar`.
-    public init(on date: Date, practice: JournalDay.Kind?, at now: Date, calendar: Calendar) {
+    /// `date`, practiced as `practice`, and a lesson day as `isLesson`
+    /// says, seen at `now` on `calendar`.
+    public init(
+        on date: Date, practice: JournalDay.Kind?, isLesson: Bool, at now: Date,
+        calendar: Calendar
+    ) {
         if calendar.isDate(date, inSameDayAs: now) {
             when = .today
         } else if date > calendar.startOfDay(for: now) {
@@ -82,12 +103,40 @@ public struct CalendarDay: Equatable, Sendable {
         } else {
             when = .past
         }
-        meaning =
+        // What a day without practice that shows no ring is instead.
+        let unmarked: String? = when == .toCome ? "still to come" : nil
+        mark = Self.mark(practice, isLesson: isLesson, isUnmarked: unmarked != nil)
+        meaning = Self.meaning(practice, isLesson: isLesson, unmarked: unmarked)
+    }
+
+    /// The mark of a day practiced as `practice`, a lesson day as
+    /// `isLesson` says, which shows no ring without practice when
+    /// `isUnmarked`.
+    private static func mark(
+        _ practice: JournalDay.Kind?, isLesson: Bool, isUnmarked: Bool
+    ) -> Mark {
+        if isLesson { return .full }
+        return switch practice {
+        case .full: .full
+        case .short: .short
+        case nil: isUnmarked ? .hidden : .none
+        }
+    }
+
+    /// What that mark says: a day without practice that shows no ring is
+    /// what `unmarked` says.
+    private static func meaning(
+        _ practice: JournalDay.Kind?, isLesson: Bool, unmarked: String?
+    ) -> String {
+        let practiced: String? =
             switch practice {
             case .full: "practiced"
             case .short: "short practice"
-            case nil: when == .toCome ? "still to come" : "no practice"
+            case nil: nil
             }
+        guard isLesson else { return practiced ?? unmarked ?? "no practice" }
+        let lesson = practice == .full ? "lesson day" : "lesson day, counts as a full day"
+        return [practiced, lesson].compactMap(\.self).joined(separator: ", ")
     }
 }
 

@@ -26,7 +26,7 @@ final class LessonDayUITests: UITestCase {
         let captionBefore = caption.frame
         cell.rightClick()
         app.menuItems["Mark as Lesson Day"].click()
-        let marked = cell.satisfies(within: 5) { $0.label.hasSuffix("lesson day") }
+        let marked = cell.satisfies(within: 5) { $0.label.hasSuffix(Self.lessonDay) }
         let captionMarked = caption.frame
 
         // Act: practice Song A and finish, then open the day
@@ -102,8 +102,8 @@ final class LessonDayUITests: UITestCase {
 
         // Assert: marked, asking how the lesson went
         XCTAssertTrue(
-            cell.satisfies(within: 5) { $0.label.hasSuffix("lesson day") },
-            "the day is a lesson day")
+            cell.satisfies(within: 5) { $0.label.hasSuffix(Self.lessonDay) },
+            "the day is a lesson day, which counts as a full day")
         XCTAssertTrue(
             app.staticTexts["How was the lesson?"].appears(within: 5),
             "it asks how the lesson went")
@@ -223,6 +223,10 @@ final class LessonDayUITests: UITestCase {
         app.typeKey(.escape, modifierFlags: [])
     }
 
+    /// How a calendar day without practice that is a lesson day ends,
+    /// as VoiceOver reads it: counted as a full day, as the row says.
+    private static let lessonDay = ": lesson day, counts as a full day"
+
     /// The first of the month after this one.
     private static var firstOfNextMonth: Date {
         let calendar = Calendar.current
@@ -252,7 +256,8 @@ final class LessonDayUITests: UITestCase {
             NSPredicate(format: "label BEGINSWITH %@", "Today, \(today):")
         ).firstMatch
         XCTAssertTrue(app.buttons["Unmark Lesson Day"].appears(within: 5))
-        XCTAssertTrue(cell.label.hasSuffix("lesson day"), cell.label)
+        XCTAssertTrue(
+            cell.label.hasSuffix(": short practice, lesson day, counts as a full day"), cell.label)
     }
 
     @MainActor
