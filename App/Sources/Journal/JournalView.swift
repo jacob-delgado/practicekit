@@ -276,9 +276,13 @@ private struct DayCell: View {
         .accessibilityHint(hint)
         .contextMenu {
             Button(isLesson ? "Unmark Lesson Day" : "Mark as Lesson Day", action: toggleLesson)
+                .disabled(!canChangeLesson)
         }
-        .accessibilityAction(
-            named: isLesson ? "Unmark Lesson Day" : "Mark as Lesson Day", toggleLesson)
+        .accessibilityActions {
+            if canChangeLesson {
+                Button(isLesson ? "Unmark Lesson Day" : "Mark as Lesson Day", action: toggleLesson)
+            }
+        }
     }
 
     @ViewBuilder private var number: some View {
@@ -293,6 +297,10 @@ private struct DayCell: View {
     }
 
     private var isToday: Bool { onTheCalendar.when == .today }
+
+    /// Whether the day's lesson can change: a day to come can't be marked
+    /// one, as no lesson was had yet, though one marked can be unmarked.
+    private var canChangeLesson: Bool { isLesson || !isToCome }
 
     /// What a click does: opens the day, one without practice to mark it
     /// a lesson day; nothing for a day to come.
