@@ -129,13 +129,15 @@ struct FlashCard: View {
             }
         }
         .font(.caption)
-        if let advice = model.deckAdvice {
-            Text(advice).font(.callout).fixedSize(horizontal: false, vertical: true)
-        }
         Text(card.prompt).font(.title3.weight(.semibold))
             .accessibilityLabel(Spelling.spoken(card.prompt))
             .fixedSize(horizontal: false, vertical: true)
             .accessibilityFocused($focus, equals: .prompt)
+        // After the prompt, where VoiceOver goes as a card comes, so it's
+        // read next rather than passed.
+        if let advice = model.deckAdvice {
+            Text(advice).font(.callout).fixedSize(horizontal: false, vertical: true)
+        }
         // P is the Cards menu's, which always plays the card's sound.
         Button("Play the Sound", systemImage: "speaker.wave.2") { model.playCard() }
             .keyHint(.letterP, naming: "Play the Sound", style: .symbolOnly)
