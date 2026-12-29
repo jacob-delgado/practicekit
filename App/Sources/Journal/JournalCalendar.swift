@@ -305,3 +305,31 @@ private struct DayCell: View {
         }
     }
 }
+
+#if DEBUG
+    #Preview("A month of practice") {
+        JournalCalendar(model: .preview(.practiced())) {}
+            .padding()
+            .frame(width: 680)
+    }
+
+    #Preview("Days, the keyboard on each") {
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: .now)
+        let days = [-3, -1, 0, 2].compactMap { calendar.date(byAdding: .day, value: $0, to: today) }
+        return Grid(horizontalSpacing: 4, verticalSpacing: 4) {
+            ForEach([false, true], id: \.self) { isKeyboardDay in
+                GridRow {
+                    ForEach(Array(days.enumerated()), id: \.offset) { index, date in
+                        DayCell(
+                            date: date, day: nil, isLesson: index == 0, historyBegan: nil,
+                            quizTaken: index == 1, isKeyboardDay: isKeyboardDay, open: {},
+                            toggleLesson: {})
+                    }
+                }
+            }
+        }
+        .padding()
+        .frame(width: 360)
+    }
+#endif
