@@ -4,8 +4,8 @@ import Foundation
 
 /// The true-peak level of audio in dBTP: how high its waveform rises
 /// between samples as well as at them, as ITU-R BS.1770-4 (Annex 2)
-/// measures it. A sample peak can read a few decibels under the waveform
-/// a player or an encoder rebuilds, which then clips.
+/// measures it. A sample peak can read decibels under the waveform a
+/// player or an encoder rebuilds, which can then clip.
 public struct TruePeak: Comparable, Sendable {
     /// The level in dBTP, decibels relative to full scale; 0 is full
     /// scale.
@@ -42,9 +42,10 @@ public struct TruePeak: Comparable, Sendable {
 
     /// Each frame's peak, as a linear amplitude (1 at full scale), the
     /// loudest of its channels': the frame's own samples, and every point
-    /// between samples that the oversampling filter rebuilds from it. A gain
-    /// of `ceiling / peak` on every frame from one before a point to the
-    /// frame the point falls on brings that point down to `ceiling`.
+    /// between samples that the oversampling filter rebuilds from it. A
+    /// point lies between two frames and is rebuilt from the 12 around
+    /// it, six either side, so a gain of `ceiling / peak` brings it down
+    /// to `ceiling` only when that gain is the same on all 12.
     package static func framePeaks(of buffer: AudioSamples) -> [Float] {
         var meter = BlockMeter(of: buffer)
         var peaks = [Float]()
@@ -168,9 +169,12 @@ public struct TruePeak: Comparable, Sendable {
 
     /// BS.1770-4 Annex 2's 48-tap interpolating filter for 4x oversampling,
     /// as its four phases of 12 taps, to the digit the standard prints.
-    /// Four times the rate it was given at 48 kHz, so 4x at 44.1 kHz, the
-    /// rate of a song's tracks, too: the standard asks for at least 192 kHz,
-    /// and prefers more.
+    /// It is given for 48 kHz, and used at a song's 44.1 kHz too, so there
+    /// it oversamples to 176.4 kHz, and its band ends near 18 kHz. Measured
+    /// there, it reads EBU Tech 3341's true-peak cases within -0.30 and
+    /// +0.05 dB, steady tones within +0.22 dB (its middle phases' ripple)
+    /// and -0.02 dB, and music about 0.3 dB under the waveform an ideal
+    /// player rebuilds, more where it is loud above 18 kHz.
     private static let phases: [[Float]] = [
         [
             0.0017089843750, 0.0109863281250, -0.0196533203125, 0.0332031250000,

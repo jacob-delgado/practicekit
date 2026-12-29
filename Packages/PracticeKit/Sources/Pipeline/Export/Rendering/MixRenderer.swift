@@ -8,8 +8,9 @@ import Stretch
 /// Renders one practice mix from a song's stems: sum the recipe's stems, change speed and key (with tuning
 /// correction), match the loudness, and limit the true peak.
 public enum MixRenderer {
-    /// The true-peak ceiling, -1 dBTP: the headroom an AAC or MP3
-    /// encoder needs, as its own peaks rise past the mix's.
+    /// The true-peak ceiling: -1 dBTP as ITU-R BS.1770 measures it, the
+    /// ceiling Apple, Spotify and EBU R 128 recommend for audio that will
+    /// be AAC or MP3, as an encoder's own peaks rise past the mix's.
     public static let ceiling = TruePeak(-1)
     /// The largest loudness change applied, down and up, so a near-silent
     /// mix is not blown up into noise.

@@ -47,7 +47,8 @@ struct MixRendererTests {
     }
 
     /// Stems loud enough together to pass full scale make a mix limited
-    /// to -1 dBTP, the headroom an AAC or MP3 encoder's own peaks need.
+    /// to -1 dBTP as ITU-R BS.1770 measures it, the ceiling Apple, Spotify
+    /// and EBU R 128 recommend.
     @Test func aMixsTruePeakStaysUnderMinusOneDBTP() throws {
         // Act
         let mix = try MixRenderer.render(
