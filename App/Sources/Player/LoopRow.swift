@@ -1,3 +1,4 @@
+import AudioEngine
 import SwiftUI
 
 /// The line under the waveform: where the song is, its length, and while
@@ -93,7 +94,7 @@ struct LoopRow: View {
     }
 
     private var position: some View {
-        Text(WaveformView.clock(model.positionSeconds))
+        PlayedClock(place: model.place)
     }
 
     private var length: some View {
@@ -155,6 +156,16 @@ struct LoopRow: View {
 
     private var clearLoop: some View {
         Button("Clear Loop") { model.setLoop(nil) }.fixedSize()
+    }
+}
+
+/// The whole seconds played: a view of its own, drawn again once a
+/// second as the song plays, and the row around it not at all.
+private struct PlayedClock: View {
+    let place: SongPlace
+
+    var body: some View {
+        Text(WaveformView.clock(Double(place.wholeSeconds)))
     }
 }
 
