@@ -84,4 +84,55 @@ struct CircleChordsTests {
             ])
         #expect(home == "the 1 chord of F sharp major")
     }
+
+    /// Every chord of the chosen key is written on the circle as its
+    /// chord row writes it, so one wedge never mixes sharps and flats:
+    /// C♯ beside F♯ major, not D♭, and G♯ beside C♯ major, where the
+    /// circle has no G♯ major to show.
+    @Test(arguments: Key.all.flatMap { key in [Key.Ring.major, .relativeMinor].map { (key, $0) } })
+    func theWedgeIsWrittenAsTheChordRowWritesIt(key: Key, ring: Key.Ring) {
+        // Act
+        let inKey = key.circleKeys(on: ring).filter { $0.chord != nil }
+
+        // Assert
+        #expect(inKey.count == 6)
+        #expect(inKey.allSatisfy { $0.name == $0.chord?.chord.name })
+    }
+
+    /// A key written both ways shows the chosen key's chord's spelling
+    /// large and chooses that key; where no key has that spelling, the
+    /// circle's key is chosen, its name small.
+    @Test func aChordWrittenTheOtherWayIsLargeOverTheCirclesName() throws {
+        // Arrange
+        let fSharp = try #require(Key(named: "F♯"))
+        let cSharp = try #require(Key(named: "C♯"))
+
+        // Act
+        let beside = { (key: Key, place: Int) in
+            key.circleKeys(on: .major).filter { $0.place == place }.map {
+                "\($0.name)/\($0.otherName ?? "-") chooses \($0.key.name)"
+            }
+        }
+
+        // Assert: F♯ major's V and iii; C♯ major's V and iii
+        #expect(beside(fSharp, 7) == ["C♯/D♭ chooses C♯ major", "A♯m/B♭m chooses C♯ major"])
+        #expect(beside(cSharp, 8) == ["G♯/A♭ chooses A♭ major", "E♯m/Fm chooses A♭ major"])
+    }
+
+    /// Away from the chosen key's chords, the circle writes each key its
+    /// own way, the other spelling small where there is one.
+    @Test func aKeyOutsideTheWedgeIsTheCirclesOwn() {
+        // Arrange
+        let g = Key(PitchClass(7))
+
+        // Act
+        let keys = g.circleKeys(on: .major)
+        let bottom = keys.filter { $0.place == 6 }.map { "\($0.name)/\($0.otherName ?? "-")" }
+        let top = keys.filter { $0.place == 0 }.map { "\($0.name)/\($0.otherName ?? "-")" }
+
+        // Assert
+        #expect(keys.count == 24)
+        #expect(bottom == ["F♯/G♭", "D♯m/E♭m"])
+        #expect(top == ["C/-", "Am/-"])
+    }
 }
