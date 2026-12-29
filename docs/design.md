@@ -3881,9 +3881,11 @@ suggestion the user takes is recorded.
   so behind an information sign, as the mixes are made and Export Again
   wouldn't change it. It says how to add artwork and put it in the
   mixes made already ("Harbor Road's mixes have no artwork, as its
-  saved artwork isn't a picture PracticeKit can read. To add some,
-  choose Song › Choose Artwork…, then export again with “Replace mixes
-  already made” on."); a cover whose file the disk wouldn't give, which
+  saved artwork isn't a picture PracticeKit can read. To give it
+  artwork, choose Harbor Road in the sidebar, then Song › Choose
+  Artwork…, and export again with “Replace mixes already made” on."),
+  naming the song, as the window may show another once the sheet
+  closes; a cover whose file the disk wouldn't give, which
   may be a picture, is said apart, with no advice ("Harbor Road's mixes
   have no artwork, as its artwork couldn't be read from your library's
   disk.");

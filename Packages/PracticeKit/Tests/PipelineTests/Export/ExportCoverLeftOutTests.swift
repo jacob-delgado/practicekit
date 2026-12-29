@@ -173,8 +173,9 @@ struct ExportCoverLeftOutTests {
         #expect(
             report.notes == [
                 "Night Drive's mixes have no artwork, as its saved artwork isn't a picture "
-                    + "PracticeKit can read. To add some, choose Song › Choose Artwork…, then "
-                    + "export again with “Replace mixes already made” on.",
+                    + "PracticeKit can read. To give it artwork, choose Night Drive in the "
+                    + "sidebar, then Song › Choose Artwork…, and export again with “Replace "
+                    + "mixes already made” on.",
                 "Morning Light's mixes have no artwork, as its artwork couldn't be read "
                     + "from your library's disk.",
             ])
