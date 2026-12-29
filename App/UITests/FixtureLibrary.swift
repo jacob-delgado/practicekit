@@ -207,6 +207,9 @@ struct FixtureLibrary {
         /// cover saved with new tracks can't be written; taken away once
         /// the tracks are in without it.
         case coverInTheWay = "cover-in-the-way"
+        /// The same folder, and the cover taken out of the song's file
+        /// once its tracks are in, so Save Artwork Again finds none.
+        case coverInTheWayThenGone = "cover-in-the-way-then-gone"
     }
 
     /// Which version of PracticeKit wrote a report, as the app's UI-test

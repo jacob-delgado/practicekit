@@ -237,8 +237,8 @@ struct ImportFailureTests {
         (
             .noArtwork,
             "Its artwork still wasn't saved. This file has no artwork PracticeKit can read. The "
-                + "song plays as it is, and Clear Finished takes it off this list. To add some, "
-                + "choose Song › Choose Artwork…, or turn on Look up missing artwork in "
+                + "song plays as it is, and Clear Finished takes it off this list. To give it "
+                + "artwork, click Choose Artwork…, or turn on Look up missing artwork in "
                 + "Settings › General."
         ),
         (

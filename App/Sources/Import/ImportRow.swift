@@ -56,6 +56,10 @@ struct ImportRow: View {
     /// Saves the artwork of the song imported here, which its new tracks
     /// came in without, from its file, without separating it again.
     let saveArtworkAgain: () -> Void
+    /// Asks for a picture, or another song file, as the artwork of the
+    /// song imported here, whose file had none: Song › Choose Artwork…
+    /// for it, which the Import page, choosing no song, can't reach.
+    let chooseArtwork: () -> Void
     @State private var isAskingToReplace = false
     /// Whether the row is too narrow for a progress bar beside its words,
     /// which it squeezed into a word a line: the bar goes under them.
@@ -192,6 +196,10 @@ struct ImportRow: View {
             Button("Save Artwork Again", action: saveArtworkAgain)
                 .help("Saves this song's artwork from this file, without separating it again")
                 .disabled(isSavingArtwork)
+        }
+        if item.status.songWithoutArtwork != nil {
+            Button("Choose Artwork…", action: chooseArtwork)
+                .help("Gives this song a picture of your own, or another song file's artwork")
         }
         switch item.status {
         case .savingArtwork:
@@ -352,7 +360,8 @@ struct ImportRow: View {
                     (stem, StemPreviewModel.previewPeaks(beat: 4 + Double(index), level: 0.9))
                 })),
         matchYourTuner: .on, separator: .separatingIt, mixesGoToTheTrash: true,
-        stop: {}, remove: {}, importAgain: { .nothing }, separateAgain: {}, saveArtworkAgain: {}
+        stop: {}, remove: {}, importAgain: { .nothing }, separateAgain: {}, saveArtworkAgain: {},
+        chooseArtwork: {}
     )
     .frame(width: 640)
     .padding()
@@ -367,7 +376,8 @@ struct ImportRow: View {
                 without: .artwork(of: SongID(), because: .unwritable, tried: .withTheTracks),
                 found: ImportFindings(tempoBPM: 92, tuningOffset: nil))),
         preview: nil, separator: .separatingIt, mixesGoToTheTrash: true,
-        stop: {}, remove: {}, importAgain: { .nothing }, separateAgain: {}, saveArtworkAgain: {}
+        stop: {}, remove: {}, importAgain: { .nothing }, separateAgain: {}, saveArtworkAgain: {},
+        chooseArtwork: {}
     )
     .frame(width: 640)
     .padding()
@@ -381,7 +391,8 @@ struct ImportRow: View {
                 as: "Harbor Road", of: SongID(),
                 found: ImportFindings(tempoBPM: 92, tuningOffset: nil))),
         preview: nil, separator: .separatingIt, mixesGoToTheTrash: true,
-        stop: {}, remove: {}, importAgain: { .nothing }, separateAgain: {}, saveArtworkAgain: {}
+        stop: {}, remove: {}, importAgain: { .nothing }, separateAgain: {}, saveArtworkAgain: {},
+        chooseArtwork: {}
     )
     .frame(width: 640)
     .padding()
@@ -410,7 +421,7 @@ private func artworkStillUnsaved(for reasons: [SongImporter.ArtworkFailure]) -> 
                         found: nil)),
                 preview: nil, separator: .separatingIt, mixesGoToTheTrash: true,
                 stop: {}, remove: {}, importAgain: { .nothing }, separateAgain: {},
-                saveArtworkAgain: {})
+                saveArtworkAgain: {}, chooseArtwork: {})
         }
     }
     .fixedSize(horizontal: false, vertical: true)

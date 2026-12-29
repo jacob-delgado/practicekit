@@ -315,6 +315,24 @@ struct ImportQueueTests {
         #expect(status.isFinished == !offered)
     }
 
+    /// A song whose file had no artwork offers its own Choose Artwork…:
+    /// its row is read on Import, where no song is chosen for Song ›
+    /// Choose Artwork… to act on.
+    @Test(arguments: [
+        (SongImporter.ArtworkFailure.noArtwork, true), (.unwritable, false), (.songGone, false),
+    ])
+    func onlyASongWhoseFileHadNoArtworkOffersChoosingIt(
+        failure: SongImporter.ArtworkFailure, offered: Bool
+    ) {
+        // Arrange
+        let song = SongID()
+        let status = ImportQueue.Status.partlyImported(
+            as: "First", without: .artwork(of: song, because: failure, tried: .again), found: nil)
+
+        // Act & Assert
+        #expect(status.songWithoutArtwork == (offered ? song : nil))
+    }
+
     @Test(arguments: [
         (ImportFailure.songInTheTrash, false), (.songGone("First", now: nil), false),
         (.libraryGone, true),

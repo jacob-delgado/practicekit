@@ -39,7 +39,10 @@ import PracticeVocabulary
         /// `stem-unreadable` damages each imported song's vocals track
         /// (``damageAStem(of:)``); `cover-in-the-way` puts a folder where
         /// each song's cover goes as the window opens, which a song in only
-        /// partly takes away (``putAFolderWhereCoversGo(in:)``).
+        /// partly takes away (``putAFolderWhereCoversGo(in:)``);
+        /// `cover-in-the-way-then-gone` does too, and takes the cover out
+        /// of the song's file as well, so Save Artwork Again finds none
+        /// (``clearTheWayForTheCover(of:from:)``).
         static let holdsVariable = "PRACTICEKIT_UI_TEST_IMPORT_HOLDS"
 
         /// Whether the model is downloaded as the app opens, as it is
@@ -127,8 +130,7 @@ import PracticeVocabulary
         /// the hold asks, so a cover saved with a song's new tracks can't
         /// be written, as in a folder the Mac won't let PracticeKit write.
         static func putAFolderWhereCoversGo(in library: LibraryLocation) {
-            guard ProcessInfo.processInfo.environment[holdsVariable] == "cover-in-the-way"
-            else { return }
+            guard holdsACoverInTheWay else { return }
             do {
                 let songs = try FileManager.default.contentsOfDirectory(
                     at: SongFolder.songs(in: library), includingPropertiesForKeys: nil,
@@ -144,18 +146,47 @@ import PracticeVocabulary
             }
         }
 
+        /// Whether the hold puts a folder where covers go.
+        private static var holdsACoverInTheWay: Bool {
+            let holds = ProcessInfo.processInfo.environment[holdsVariable]
+            return holds == "cover-in-the-way" || holds == "cover-in-the-way-then-gone"
+        }
+
         /// Takes away the folder in the way of `song`'s cover, as its new
         /// tracks come in without it, so Save Artwork Again finds the way
-        /// clear.
-        static func clearTheWayForTheCover(of song: SavedSong) {
-            guard ProcessInfo.processInfo.environment[holdsVariable] == "cover-in-the-way"
-            else { return }
+        /// clear; and, as the hold asks, the cover out of `file`, the
+        /// song's own, so it finds no artwork there either.
+        static func clearTheWayForTheCover(of song: SavedSong, from file: URL) async {
+            guard holdsACoverInTheWay else { return }
             do {
                 try FileManager.default.removeItem(at: song.folder.appending(path: "cover.png"))
+                if ProcessInfo.processInfo.environment[holdsVariable]
+                    == "cover-in-the-way-then-gone"
+                {
+                    try await takeTheCover(outOf: file)
+                }
             } catch {
-                // The test finds the artwork unsaved again, and says so.
+                // The test finds the artwork unsaved again, or saved, and
+                // says so.
                 NSLog("UI test: clearing the way for a cover failed: \(error)")
             }
+        }
+
+        /// Writes `file`, an M4A, again with its title alone in its tags.
+        private static func takeTheCover(outOf file: URL) async throws {
+            let plain = file.deletingLastPathComponent().appending(path: "\(UUID()).m4a")
+            guard
+                let session = AVAssetExportSession(
+                    asset: AVURLAsset(url: file), presetName: AVAssetExportPresetPassthrough)
+            else { throw CocoaError(.fileWriteUnknown) }
+            // Metadata given replaces the file's own, the cover with it.
+            session.metadata = [
+                tag(
+                    .commonIdentifierTitle,
+                    file.deletingPathExtension().lastPathComponent as NSString)
+            ]
+            try await session.export(to: plain, as: .m4a)
+            _ = try FileManager.default.replaceItemAt(file, withItemAt: plain)
         }
 
         /// Damages the vocals of `stems`, just imported, as the hold
