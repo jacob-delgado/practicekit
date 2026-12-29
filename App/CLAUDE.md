@@ -373,6 +373,18 @@ and checks the picture against the HIG. A view without one ships unseen.
 
 - **Every file that declares a `View` has at least one `#Preview`**, named
   for the state it shows (`#Preview("Empty library")`).
+- **So does every file that presents an alert or a dialog, View or not**:
+  one whose code calls `.alert(` or `.confirmationDialog(`, or makes an
+  `NSAlert(`. Its title, message and buttons are written there and show
+  in no other preview. An alert presented in a preview crashes the
+  preview's host (Xcode 27.3), so the preview draws them with
+  `AlertWords`, one preview for each message a person can be shown, from
+  the same named strings the alert reads (`SessionFlow.tooShort`,
+  `ReportFiles.couldNotOpen`). `scripts/check-previews.sh` holds that such
+  a file has a `#Preview` and calls `AlertWords(` in its code, comments
+  and strings aside; its header says what is exempt and why: a sheet,
+  popover or inspector, previewed in its own view's file, and a call of
+  the app's own alert function, whose file makes the `NSAlert`.
 - **Cover the states a person can reach**: empty, typical, and long content
   (a long song title, many sections), plus any error or busy state the view
   draws. A screen's main view also gets a dark-appearance preview
@@ -464,6 +476,22 @@ The root's binding references apply; these are the decisions already made:
   while no question in front asks; a view publishes its answers
   (`\.answers`) and gives its buttons no shortcut of their own, as the
   flash card leaves its keys to the Cards menu.
+- **The File menu keeps the HIG's order** (*The menu bar*, File menu:
+  New, Open, Close, Save, Duplicate, Rename…, Move To…, Export As…,
+  Print…): what makes something new and Open beside New Window, then
+  Close; what renames or moves the song chosen; what comes into the
+  library, set apart from what comes into the song open (Import Tab…,
+  whose "tab" a separator keeps from reading as a window's); then what
+  goes out, Send Reply… too; Who's Practicing, which the list doesn't
+  name, at the end. SwiftUI places a group by the system's
+  (`CommandGroupPlacement`), and a window app's File menu has no Save
+  group, so nothing placed beside `.saveItem` shows: what follows Close
+  goes before `.importExport`, what goes out before `.printItem`, and a
+  group placed before one and one after it meet with no separator, so a
+  group that needs one ends with a `Divider()`.
+  `LibraryWindowUITests.testTheFileMenuKeepsTheHIGsOrder` pins every
+  item and separator; a new File item goes in its group, and in the
+  test's list.
 - **A submenu's title stays available; its items dim.** The HIG asks it
   (*Menus*, Submenus: a submenu "remains available even when its nested
   menu items are unavailable", so people can open it and learn what it
