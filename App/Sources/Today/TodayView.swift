@@ -13,7 +13,7 @@ struct TodayView: View {
     /// Opens the import panel, for a library with no song to work on.
     let importSongs: () -> Void
     @State private var isAddingGoal = false
-    /// The window's, for Edit › Undo Unmark Lesson Day.
+    /// The window's, for Edit › Undo and Redo of a lesson day.
     @Environment(\.undoManager) private var undoManager
 
     var body: some View {

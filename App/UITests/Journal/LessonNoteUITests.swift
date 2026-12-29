@@ -67,9 +67,9 @@ final class LessonNoteUITests: UITestCase {
     }
 
     /// Unmarking a lesson day takes its rating and note with it; Edit ›
-    /// Undo brings both back.
+    /// Undo brings both back, and Edit › Redo unmarks it again.
     @MainActor
-    func testUndoBringsBackAnUnmarkedLessonsNote() throws {
+    func testUndoBringsBackAnUnmarkedLessonsNoteAndRedoUnmarksIt() throws {
         // Arrange
         let open = openTodaysLesson()
         let (app, note) = (open.app, open.note)
@@ -83,7 +83,7 @@ final class LessonNoteUITests: UITestCase {
         app.menuBars.menuBarItems["Edit"].click()
         app.menuItems["undo:"].click()
 
-        // Assert
+        // Assert: the note and rating back
         XCTAssertTrue(noteWent, "unmarked, the note goes")
         XCTAssertTrue(
             note.satisfies(within: 5) { ($0.value as? String) == "Chorus at 80 BPM" },
@@ -97,5 +97,13 @@ final class LessonNoteUITests: UITestCase {
         ).firstMatch
         XCTAssertTrue(rated.appears(within: 5), "the rating is back")
         XCTAssertTrue(app.buttons["Unmark Lesson Day"].exists, "the day is a lesson day")
+
+        // Act: Edit › Redo
+        app.menuBars.menuBarItems["Edit"].click()
+        app.menuItems["redo:"].click()
+
+        // Assert: unmarked again
+        XCTAssertTrue(note.disappears(within: 5), "the note goes again")
+        XCTAssertTrue(app.buttons["Mark as Lesson Day"].appears(within: 5), "unmarked again")
     }
 }

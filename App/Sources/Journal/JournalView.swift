@@ -19,7 +19,7 @@ struct JournalView: View {
     /// focus: a day without practice opened from the calendar takes it,
     /// as it was opened to be marked.
     @FocusState private var focusedDay: Date?
-    /// The window's, for Edit › Undo Unmark Lesson Day.
+    /// The window's, for Edit › Undo and Redo of a lesson day.
     @Environment(\.undoManager) private var undoManager
     /// The calendar's place on the page, to scroll back to.
     private static let calendarID = "calendar"

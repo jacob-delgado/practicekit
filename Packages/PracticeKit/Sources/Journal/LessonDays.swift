@@ -55,13 +55,55 @@ extension Journal {
         }
     }
 
+    /// Marks `date`'s day in `calendar` a lesson day for `person`: whether
+    /// it was marked now, not already one, whose rating and note stay.
+    public func markLesson(
+        on date: Date, for person: Person, calendar: Calendar = .current
+    ) throws -> Bool {
+        guard try lesson(on: date, for: person, calendar: calendar) == nil else { return false }
+        try write { try markLessonDay(true, on: date, for: person, calendar: calendar) }
+        return true
+    }
+
+    /// Unmarks `person`'s lesson on `date`'s day in `calendar`, its rating
+    /// and note with it: what was unmarked, to put back, or nil where the
+    /// day wasn't a lesson day.
+    public func unmarkLesson(
+        on date: Date, for person: Person, calendar: Calendar = .current
+    ) throws -> UnmarkedLesson? {
+        guard let lesson = try lesson(on: date, for: person, calendar: calendar) else {
+            return nil
+        }
+        let unmarked = UnmarkedLesson(day: lesson.day, feeling: lesson.feeling, note: lesson.note)
+        try write { context.delete(lesson) }
+        return unmarked
+    }
+
+    /// Puts `lesson` back for `person` as it was unmarked: whether it was,
+    /// as a day marked again since keeps the rating and note it has now.
+    public func putBack(_ lesson: UnmarkedLesson, for person: Person) throws -> Bool {
+        guard try self.lesson(on: lesson.day, for: person) == nil else { return false }
+        try write {
+            let putBack = LessonDay(person: person, day: lesson.day)
+            putBack.feeling = lesson.feeling
+            putBack.note = lesson.note
+            context.insert(putBack)
+        }
+        return true
+    }
+
     /// `person`'s lesson on `date`'s day in `calendar`, if it was a lesson
     /// day.
     public func lesson(
         on date: Date, for person: Person, calendar: Calendar = .current
     ) throws -> LessonDay? {
+        try lesson(on: DayNumber(date, in: calendar), for: person)
+    }
+
+    /// `person`'s lesson on `day`, if it was a lesson day.
+    func lesson(on day: DayNumber, for person: Person) throws -> LessonDay? {
         let id = person.persistentModelID
-        let day = DayNumber(date, in: calendar).rawValue
+        let day = day.rawValue
         var descriptor = FetchDescriptor<LessonDay>(
             predicate: #Predicate { $0.person.persistentModelID == id && $0.dayValue == day })
         descriptor.fetchLimit = 1
@@ -130,4 +172,15 @@ extension Journal {
             lesson.note = note
         }
     }
+}
+
+/// A lesson as it was unmarked: its day, how it felt and its note, which
+/// ``Journal/putBack(_:for:)`` puts back.
+public struct UnmarkedLesson: Equatable, Sendable {
+    /// The lesson's day.
+    public let day: DayNumber
+    /// How it felt; nil if it wasn't rated.
+    public let feeling: PracticeSession.Feeling?
+    /// What was written about it.
+    public let note: String
 }
