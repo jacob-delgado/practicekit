@@ -29,7 +29,7 @@ struct ArtworkAgainTests {
 
         // Assert: its cover saved, its tracks the ones it had
         let listed = try #require(try workspace.listed().first)
-        #expect(try Data(contentsOf: try #require(listed.coverArt)) == png)
+        #expect(try Data(contentsOf: try #require(listed.coverArt?.url)) == png)
         #expect(listed.stems?.folder.lastPathComponent == saved.stems.folder.lastPathComponent)
         #expect(separator.callCount == 1)
     }
@@ -180,7 +180,8 @@ struct ArtworkAgainTests {
                 .imported(as: "Harbor Road", found: nil)
             ])
         #expect(
-            try Data(contentsOf: try #require(workspace.listed().first?.coverArt)) == partly.png)
+            try Data(contentsOf: try #require(workspace.listed().first?.coverArt?.url))
+                == partly.png)
         #expect(partly.separator.callCount == 2)
     }
 

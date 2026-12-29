@@ -184,7 +184,8 @@ final class ImportModel {
         }
         Task {
             let answer = await saving.value
-            // The library's list shows the song's new cover.
+            // Looked at again, the library carries when the cover was
+            // written, so each view of it draws the new one.
             if case .saved = answer { onImported() }
             say(answer.announcement)
         }

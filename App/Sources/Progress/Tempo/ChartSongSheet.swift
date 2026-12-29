@@ -14,7 +14,7 @@ import SwiftUI
 struct ChartSongSheet: View {
     let choices: [TempoLineChoice]
     /// A song's cover art.
-    let coverArt: (SongID) -> URL?
+    let coverArt: (SongID) -> CoverArtFile?
     let choose: (TempoLine) -> Void
     @State private var selection: TempoLine?
     @State private var query = ""
@@ -23,7 +23,8 @@ struct ChartSongSheet: View {
     @Environment(\.dismiss) private var dismiss
 
     init(
-        choices: [TempoLineChoice], chosen: TempoLine?, coverArt: @escaping (SongID) -> URL?,
+        choices: [TempoLineChoice], chosen: TempoLine?,
+        coverArt: @escaping (SongID) -> CoverArtFile?,
         choose: @escaping (TempoLine) -> Void
     ) {
         self.choices = choices
@@ -52,7 +53,7 @@ struct ChartSongSheet: View {
                         // the list, failed the name's contrast, 11:1 alone.
                         HStack(alignment: .top, spacing: 8) {
                             CoverArtView(
-                                url: coverArt(choice.line.song), fallbackSymbol: "music.note",
+                                cover: coverArt(choice.line.song), fallbackSymbol: "music.note",
                                 size: 18)
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(choice.name)

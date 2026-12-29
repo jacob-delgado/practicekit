@@ -281,7 +281,26 @@ struct LibraryScannerTests {
         let songs = try folder.songs()
 
         // Assert
-        #expect(songs.first?.coverArt?.lastPathComponent == file)
+        #expect(songs.first?.coverArt?.url.lastPathComponent == file)
+    }
+
+    /// A cover saved again over the old, under its name, is told apart
+    /// from it, so a view drawing the cover draws the new one.
+    @Test func aCoverSavedAgainIsToldApartFromTheOld() throws {
+        // Arrange
+        let folder = try TemporaryFolder()
+        defer { folder.remove() }
+        let id = try folder.writeSong(title: "Song")
+        let cover = "\(folder.songPath(id))/cover.png"
+        try folder.write("image", at: cover)
+        let before = try #require(try folder.songs().first?.coverArt)
+
+        // Act
+        try folder.write("another image", at: cover)
+        let after = try #require(try folder.songs().first?.coverArt)
+
+        // Assert
+        #expect(after != before)
     }
 
     @Test func aSongWithoutCoverArtHasNone() throws {

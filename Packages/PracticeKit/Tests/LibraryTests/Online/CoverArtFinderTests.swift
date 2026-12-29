@@ -58,7 +58,7 @@ struct CoverArtFinderTests {
         #expect(asked.terms.sorted() == ["The Band Found", "The Band Missing"])
         #expect(given == 1)
         let again = try library.songs()
-        #expect(again.first { $0.name == "Found" }?.coverArt?.lastPathComponent == "cover.jpg")
+        #expect(again.first { $0.name == "Found" }?.coverArt?.url.lastPathComponent == "cover.jpg")
         #expect(again.first { $0.name == "Missing" }?.coverArt == nil)
         #expect(noted.songs == songs.filter { $0.name == "Missing" }.map(\.id))
     }

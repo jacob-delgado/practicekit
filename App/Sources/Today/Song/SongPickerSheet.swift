@@ -38,7 +38,8 @@ struct SongPickerSheet: View {
                         // whole frame, and the cover's square, 2.9:1 against
                         // the list, failed the name's contrast, 11:1 alone.
                         HStack(alignment: .top, spacing: 8) {
-                            CoverArtView(url: song.coverArt, fallbackSymbol: "music.note", size: 18)
+                            CoverArtView(
+                                cover: song.coverArt, fallbackSymbol: "music.note", size: 18)
                             Text(song.name)
                         }
                         .tag(Choice(song: song.id, sectionID: nil))

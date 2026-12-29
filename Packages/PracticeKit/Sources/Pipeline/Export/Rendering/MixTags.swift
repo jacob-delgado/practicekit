@@ -87,7 +87,7 @@ struct MixTags {
     /// apart from one that isn't a picture, as Separate Again brings a
     /// cover only for the second.
     private static func cover(of song: Song) -> Cover {
-        guard let url = song.coverArt else { return .none }
+        guard let url = song.coverArt?.url else { return .none }
         let data: Data
         do {
             data = try Data(contentsOf: url)

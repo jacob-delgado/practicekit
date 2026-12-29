@@ -33,7 +33,7 @@ struct SeparateAgainCoverTests {
 
         // Assert
         let song = try #require(try workspace.listed().first)
-        let cover = try #require(song.coverArt)
+        let cover = try #require(song.coverArt?.url)
         #expect(cover.lastPathComponent == "cover.png")
         #expect(try Data(contentsOf: cover) == png)
         #expect(
