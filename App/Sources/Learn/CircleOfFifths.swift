@@ -149,10 +149,14 @@ struct CircleOfFifths: View {
     }
 }
 
-/// One of the chosen key's chords, shaded and outlined, so the wedge is
-/// told by its outline as well as its color: the accent's outline
-/// measured 5.9:1 against the window in the light appearance and 4.9:1 in
-/// the dark, over the 3:1 a mark needs.
+/// One of the chosen key's chords, outlined in the label color over a
+/// faint fill of the accent, so the wedge is told by its outline whatever
+/// accent the person chose, and never reads as the accent-colored focus
+/// ring. The outline measured 15.7:1 against the light preview's white
+/// (about 13:1 on the window's gray) and 12.5:1 against the dark window,
+/// with the blue accent and with yellow alike, as it never takes the
+/// accent: over the 3:1 a mark needs. On the selected key it takes the
+/// selection's white text color.
 private struct InKey: ViewModifier {
     let isInKey: Bool
 
@@ -162,7 +166,7 @@ private struct InKey: ViewModifier {
                 isInKey ? AnyShapeStyle(.tint.opacity(0.15)) : AnyShapeStyle(.clear), in: .capsule
             )
             .overlay {
-                if isInKey { Capsule().strokeBorder(.tint, lineWidth: 1.5) }
+                if isInKey { Capsule().strokeBorder(.primary, lineWidth: 1.5) }
             }
     }
 }
@@ -202,6 +206,17 @@ private func circlePreview(_ key: Key, on ring: Key.Ring = .major) -> some View 
 
 #Preview("G♭ chosen: written large on F♯'s button") {
     circlePreview(Key(named: "G♭") ?? Key(PitchClass(6)))
+}
+
+#Preview("G chosen, a yellow accent") {
+    circlePreview(Key(PitchClass(7)))
+        .tint(.yellow)
+}
+
+#Preview("G chosen, a yellow accent, dark") {
+    circlePreview(Key(PitchClass(7)))
+        .tint(.yellow)
+        .preferredColorScheme(.dark)
 }
 
 #Preview("C♭ chosen: F♭ and D♭m over E and C♯m") {
