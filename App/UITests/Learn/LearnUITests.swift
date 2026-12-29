@@ -11,8 +11,12 @@ final class LearnUITests: UITestCase {
         app.buttons["D major"].click()
 
         // Assert: D major's chords, with C♯dim as its seventh, and its
-        // I, IV, V, I named by them
+        // I, IV, V, I named by them, under a circle that says what its
+        // counts are
         XCTAssertTrue(app.buttons["7: C sharp diminished"].appears(within: 5))
+        XCTAssertTrue(
+            app.staticTexts["Outside each key: its number of sharps or flats."].exists,
+            "the circle's caption")
         XCTAssertTrue(app.buttons["4: G major"].exists)
         XCTAssertTrue(app.buttons["Hear D major, G major, A major, D major"].exists)
 

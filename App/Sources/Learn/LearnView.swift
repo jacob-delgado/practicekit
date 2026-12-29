@@ -114,9 +114,14 @@ struct LearnView: View {
     private var circle: some View {
         switch model.showing {
         case .keys:
-            // Hidden while a card asks what it shows, as the neck hides
-            // its names.
-            CircleOfFifths(selected: model.key, ring: model.ring) { model.choose($0, on: $1) }
+            // Room under the circle for the counts outside it at the
+            // bottom, two deep where a key is written both ways.
+            VStack(spacing: 12) {
+                // Hidden while a card asks what it shows, as the neck hides
+                // its names.
+                CircleOfFifths(selected: model.key, ring: model.ring) {
+                    model.choose($0, on: $1)
+                }
                 .opacity(model.circleAnswersTheCard ? 0 : 1)
                 .accessibilityHidden(model.circleAnswersTheCard)
                 .disabled(model.circleAnswersTheCard)
@@ -128,6 +133,13 @@ struct LearnView: View {
                     }
                 }
                 .frame(width: circleSize, height: circleSize)
+                // "1♯" read alone can pass for a degree, as "♯4" is one
+                // on the Modes view's tiles.
+                Text("Outside each key: its number of sharps or flats.")
+                    .font(.callout)
+                    .frame(width: circleSize)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         case .modes:
             VStack(spacing: 4) {
                 ModeCircle(
