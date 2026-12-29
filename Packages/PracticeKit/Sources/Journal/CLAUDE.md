@@ -579,6 +579,10 @@ rows instead of a history.
   preferences for the whole app: it reads the one chosen's as the switch
   builds, keeps a change as its field alone, a slider's once it rests,
   and saves one still moving as the switch saves, for the person who
-  moved it. Tests: `PreferencesModelTests`. It lives here, beside the
+  moved it. Which journal it keeps in, and whose they are, is a
+  `SettingsBinding` (`unbound`, `bound` for no one, `practicing`), as
+  the app's pedals' is: no one, or a read that failed, shows the
+  defaults, never the last person's. Tests: `PreferencesModelTests`,
+  `SettingsBindingTests`. It lives here, beside the
   SwiftData models, because what it switches between is the journal's
   `Person`. Tests: `PersonSwitchTests`, `PersonSwitcherTests`.

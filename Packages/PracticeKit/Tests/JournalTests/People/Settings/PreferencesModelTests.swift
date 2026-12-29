@@ -167,6 +167,60 @@ struct PreferencesModelTests {
         #expect(try journal.preferences(of: alex).opensOnTuner)
     }
 
+    /// A failed read is said, with Try Again, and shows the defaults
+    /// meanwhile: never the last person's, for the one chosen.
+    @Test func aFailedReadOfSomeoneChosenShowsTheDefaultsNotTheLastPersons() throws {
+        // Arrange: Alex at 442 Hz on a stereo pair, practicing
+        try journal.updatePreferences(of: alex, at: .now) {
+            $0.pitchOfAHertz = 442
+            $0.guitarInput = .stereoPair
+        }
+        let model = bound(for: alex)
+        problems.readsFail(for: sam)
+
+        // Act
+        model.take(.building, toward: sam)
+
+        // Assert
+        #expect(model.pitchOfAHertz == Person.Preferences().pitchOfAHertz)
+        #expect(model.guitarInput == Person.Preferences().guitarInput)
+        #expect(problems.failures == [.reading(sam.id)])
+    }
+
+    /// As Start Over's empty journal opens: no one to read, so the
+    /// defaults, through the launch's overrides, and nothing to change.
+    @Test func noOneChosenShowsTheDefaultsThroughTheOverrides() throws {
+        // Arrange
+        try journal.updatePreferences(of: alex, at: .now) {
+            $0.pitchOfAHertz = 442
+            $0.appearance = .dark
+            $0.opensOnTuner = true
+        }
+        let model = bound(PreferencesModel { $0.opensOnTuner = false }, for: alex)
+
+        // Act
+        model.take(.building, toward: nil)
+
+        // Assert
+        #expect(model.pitchOfAHertz == Person.Preferences().pitchOfAHertz)
+        #expect(model.appearance == Person.Preferences().appearance)
+        #expect(!model.opensOnTuner)
+        #expect(!model.canChange)
+    }
+
+    @Test func anotherJournalBoundShowsTheDefaultsUntilSomeoneIsChosen() throws {
+        // Arrange
+        try journal.updatePreferences(of: alex, at: .now) { $0.pitchOfAHertz = 442 }
+        let model = bound(for: alex)
+
+        // Act
+        model.bind(to: try Journal.inMemory(), problems: problems)
+
+        // Assert
+        #expect(model.pitchOfAHertz == Person.Preferences().pitchOfAHertz)
+        #expect(!model.canChange)
+    }
+
     @Test func aChangeThatFailsIsSaidForItsPerson() throws {
         // Arrange: Sam's removal begun under the model
         let model = bound(for: sam)
@@ -206,6 +260,13 @@ private final class RecordedProblems: PreferencesProblems {
     }
 
     private(set) var failures: [Failure] = []
+    /// Whose reads fail, as a read that throws does.
+    private var failingReads: Set<UUID> = []
+
+    /// Makes every read of `person`'s preferences fail.
+    func readsFail(for person: Person) {
+        failingReads.insert(person.id)
+    }
 
     func attempt(
         saving field: PartialKeyPath<Person.Preferences>, of person: Person,
@@ -223,6 +284,7 @@ private final class RecordedProblems: PreferencesProblems {
         _ read: @MainActor () throws -> Person.Preferences
     ) -> Person.Preferences? {
         do {
+            guard !failingReads.contains(person.id) else { throw ReadFailed() }
             return try read()
         } catch {
             failures.append(.reading(person.id))
@@ -230,3 +292,6 @@ private final class RecordedProblems: PreferencesProblems {
         }
     }
 }
+
+/// A read that failed, as an unreadable store's does.
+private struct ReadFailed: Error {}

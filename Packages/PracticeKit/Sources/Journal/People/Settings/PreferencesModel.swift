@@ -28,7 +28,9 @@ public protocol PreferencesProblems {
 /// second on, or as the switch saves, for the person who moved it; every
 /// other change at once. Each preference is a property of its own, so a
 /// change redraws only what reads it. While no journal is bound it keeps
-/// showing what it last read, and changes nothing (``canChange``).
+/// showing what it last read, and changes nothing (``canChange``); a
+/// journal bound for no one, or someone whose read failed, shows the
+/// defaults, never the last person's.
 @MainActor
 @Observable
 public final class PreferencesModel: PersonSwitchParticipant {
@@ -60,7 +62,10 @@ public final class PreferencesModel: PersonSwitchParticipant {
     public private(set) var theoryView = Person.Preferences().theoryView
     /// Whether a change can be kept: a journal is bound and someone
     /// practices. Whatever sets a preference is unavailable otherwise.
-    public private(set) var canChange = false
+    public var canChange: Bool { binding.canChange }
+    /// Which journal the preferences are read from and kept in, and
+    /// whose they are.
+    private(set) var binding = SettingsBinding<any PreferencesProblems>.unbound
 
     /// The preferences a slider sets, kept once it rests.
     private static let keptOnceAtRest: Set<PartialKeyPath<Person.Preferences>> = [
@@ -69,8 +74,6 @@ public final class PreferencesModel: PersonSwitchParticipant {
 
     @ObservationIgnored private let overrides: @MainActor (inout Person.Preferences) -> Void
     @ObservationIgnored private let restingTime: Duration
-    @ObservationIgnored private var bound: (journal: Journal, problems: any PreferencesProblems)?
-    @ObservationIgnored private var person: Person?
     /// The writes waiting for a slider to rest, a field each, each holding
     /// the person and the journal it was moved for.
     @ObservationIgnored private var waiting: [PartialKeyPath<Person.Preferences>: Write] = [:]
@@ -88,8 +91,6 @@ public final class PreferencesModel: PersonSwitchParticipant {
     ) {
         self.overrides = overrides
         self.restingTime = restingTime
-        var defaults = Person.Preferences()
-        overrides(&defaults)
         show(defaults)
     }
 
@@ -113,12 +114,12 @@ public final class PreferencesModel: PersonSwitchParticipant {
     }
 
     /// Reads and writes through `journal` from now on, saying what fails
-    /// in `problems`, until ``unbind()``: it reads, and can change, once
-    /// the journal's switch builds for someone (``take(_:toward:)``).
+    /// in `problems`, until ``unbind()``: it shows the defaults, and reads,
+    /// and can change, once the journal's switch builds for someone
+    /// (``take(_:toward:)``).
     public func bind(to journal: Journal, problems: some PreferencesProblems) {
-        bound = (journal, problems)
-        person = nil
-        canChange = false
+        binding = .bound(journal, problems)
+        show(defaults)
     }
 
     /// Lets the journal go, as it closes: a slider's change still moving
@@ -126,8 +127,7 @@ public final class PreferencesModel: PersonSwitchParticipant {
     public func unbind() {
         restTimer?.cancel()
         waiting = [:]
-        bound = nil
-        canChange = false
+        binding = .unbound
     }
 
     /// Shows `value` as the field `field` of the person practicing's
@@ -137,13 +137,13 @@ public final class PreferencesModel: PersonSwitchParticipant {
     public func set<Value>(
         _ field: WritableKeyPath<Person.Preferences, Value> & Sendable, to value: Value
     ) {
-        guard let person, let bound else { return }
+        guard case .practicing(let person, let journal, let problems) = binding else { return }
         var changed = preferences
         changed[keyPath: field] = value
         show(changed)
         let write: Write = {
-            bound.problems.attempt(saving: field, of: person) {
-                try bound.journal.updatePreferences(of: person, at: .now) {
+            problems.attempt(saving: field, of: person) {
+                try journal.updatePreferences(of: person, at: .now) {
                     $0[keyPath: field] = value
                 }
             }
@@ -175,22 +175,39 @@ public final class PreferencesModel: PersonSwitchParticipant {
         }
     }
 
+    /// Shows the preferences of `person`, or the defaults for no one, or
+    /// for someone whose read failed; while no journal is bound, what is
+    /// shown stays.
     private func read(for person: Person?) {
-        self.person = person
-        canChange = bound != nil && person != nil
-        readAgain()
+        binding = binding.building(toward: person)
+        if case .unbound = binding { return }
+        show(readPreferences() ?? defaults)
     }
 
     /// Reads the person practicing's preferences, through the overrides;
-    /// a read that failed keeps what is shown.
-    private func readAgain() {
-        guard let person, let bound else { return }
-        let read = bound.problems.read(
+    /// nil when no one practices, or the read failed, which is said, for
+    /// Try Again to read them again.
+    private func readPreferences() -> Person.Preferences? {
+        guard case .practicing(let person, let journal, let problems) = binding else { return nil }
+        let read = problems.read(
             of: person, readAgain: { [weak self] in self?.readAgain() },
-            { try bound.journal.preferences(of: person) })
-        guard var read else { return }
+            { try journal.preferences(of: person) })
+        guard var read else { return nil }
         overrides(&read)
-        show(read)
+        return read
+    }
+
+    /// Try Again's read: shows what it reads, and leaves what is shown
+    /// when it fails again.
+    private func readAgain() {
+        if let read = readPreferences() { show(read) }
+    }
+
+    /// The defaults, through the overrides.
+    private var defaults: Person.Preferences {
+        var defaults = Person.Preferences()
+        overrides(&defaults)
+        return defaults
     }
 
     /// Starts the wait for the sliders to rest afresh.
