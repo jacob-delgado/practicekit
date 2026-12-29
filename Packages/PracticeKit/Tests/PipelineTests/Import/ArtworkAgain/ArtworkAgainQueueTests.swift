@@ -194,6 +194,21 @@ struct ArtworkAgainQueueTests {
         #expect(row.status.isFinished)
     }
 
+    /// A preview's row of a song gone as its artwork was saved shows it
+    /// as the queue leaves it: no song in the library, Import Again.
+    @Test func aRowShownWithItsSongGoneHasNoSongInTheLibrary() {
+        // Act
+        let item = ImportQueue.Item(
+            file: first,
+            status: .partlyImported(
+                as: "First", without: .artwork(of: Self.song, because: .songGone, tried: .again),
+                found: nil))
+
+        // Assert
+        #expect(item.songInLibrary == nil)
+        #expect(item.again == .importAgain)
+    }
+
     /// A song moved to the Trash is the library's again once put back:
     /// its row keeps Save Artwork Again, and the song.
     @Test func aSongInTheTrashKeepsItsRowToSaveTheArtwork() throws {

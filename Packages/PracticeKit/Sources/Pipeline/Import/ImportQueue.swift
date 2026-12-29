@@ -100,6 +100,10 @@ public struct ImportQueue: Equatable, Sendable {
             self.estimate = estimate
             self.concerns = concerns
             switch status {
+            // Gone from the library as its artwork was saved, as the
+            // queue leaves it (``noteArtworkUnsaved(_:because:)``).
+            case .partlyImported(_, .artwork(_, let failure, _), _) where failure.songLeftTheLibrary:
+                songInLibrary = nil
             case .imported(let song, _), .partlyImported(let song, _, _),
                 .savingArtwork(let song, _, _), .alreadyInLibrary(let song):
                 songInLibrary = song
