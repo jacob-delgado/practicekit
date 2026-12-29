@@ -189,7 +189,8 @@ final class LearnUITests: UITestCase {
         try app.auditAccessibility()
     }
 
-    /// Along the way, the relative minor's lesson has its button too.
+    /// Along the way, the relative minor's lesson has its button too, and
+    /// the chapter ends on finding a song's key.
     @MainActor
     func testTheIntervalsLessonHasItsSoundOnTheKeysPage() throws {
         // Arrange: lesson 1 chosen, which has no sound
@@ -213,6 +214,17 @@ final class LearnUITests: UITestCase {
         XCTAssertTrue(
             app.buttons["Hear G Major’s Notes over G, Then over E"].appears(within: 5),
             "the relative minor lesson's button")
+
+        // Act: the chapter's last lesson
+        app.buttons["9. Find a song’s key"].click()
+
+        // Assert: its task, on the person's own songs
+        let rests = "the chord it rests on"
+        XCTAssertTrue(
+            app.staticTexts.matching(
+                NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", rests, rests)
+            ).firstMatch.appears(within: 5),
+            "the lesson that finds a song's key")
     }
 
     @MainActor
