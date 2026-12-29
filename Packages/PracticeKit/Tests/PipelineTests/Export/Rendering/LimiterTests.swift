@@ -61,12 +61,13 @@ struct LimiterTests {
     }
 
     /// A loud moment in quiet music is brought down on its own: the gain
-    /// comes down 5 ms before it and back over 50 ms after, and the rest
-    /// plays as it was.
-    @Test func theLimiterLowersOnlyAroundALoudMoment() {
-        // Arrange: a quiet tone, and 10 ms half a second in at 0 dBTP
+    /// comes down before it and recovers after, and the rest plays as it
+    /// was.
+    @Test func theLimiterLowersOnlyAroundALoudMoment() throws {
+        // Arrange: a quiet tone, and 50 ms half a second in about 7 dB
+        // over the ceiling
         let quiet = Self.tone(220, amplitude: 0.1, seconds: 1)
-        let burst = Self.toneBetweenSamples(amplitude: 1, seconds: 0.01)
+        let burst = Self.toneBetweenSamples(amplitude: 2, seconds: 0.05)
         let start = Int(Self.rate / 2)
         var wave = quiet
         for (offset, sample) in burst.enumerated() { wave[start + offset] += sample }
@@ -75,10 +76,16 @@ struct LimiterTests {
         // Act
         let limited = Limiter.limit(audio, ceiling: Self.ceiling)
 
-        // Assert: the first and last 300 ms as they were
-        let edge = Int(Self.rate * 0.3)
-        #expect(limited.channels[0].prefix(edge) == wave.prefix(edge))
-        #expect(limited.channels[0].suffix(edge) == wave.suffix(edge))
+        // Assert: the moment is at the ceiling; the audio before the
+        // gain comes down (5 ms, and the filter's 12 frames) and after it
+        // recovers (50 ms) as it was
+        let peak = try #require(TruePeak(of: limited))
+        #expect(peak <= Self.ceiling)
+        #expect(peak.value > -1.05)
+        let before = start - Int(Self.rate * 0.006)
+        let after = start + burst.count + Int(Self.rate * 0.051)
+        #expect(limited.channels[0][..<before] == wave[..<before])
+        #expect(limited.channels[0][after...] == wave[after...])
     }
 
     @Test func theLimiterLeavesQuietAudioAlone() {
