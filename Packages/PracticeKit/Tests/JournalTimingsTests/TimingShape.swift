@@ -56,8 +56,8 @@ struct Shape {
                 + "\(daysAtFullSpeed) of them at full speed; \(noTempoSessions) on a song of "
                 + "no tempo; \(learnedSongs) songs learned, reviewed in Today's order; "
                 + "sessions the morning of the day timed: \(practicedToday).",
-            "Sam: \(sam.sessionsOnSong) sessions on his song now, on 6–10 minute plans, "
-                + "which review nothing, with songs he could play before the decade began and "
+            "Sam: \(sam.sessionsOnSong) sessions on their song now, on 6–10 minute plans, "
+                + "which review nothing, with songs they could play before the decade began and "
                 + "never reviewed.",
         ]
     }
