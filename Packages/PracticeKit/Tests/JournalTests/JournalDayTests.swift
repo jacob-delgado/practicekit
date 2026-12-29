@@ -107,26 +107,50 @@ struct JournalDayTests {
     }
 
     @Test(arguments: [
-        (0.0, JournalDay.Kind?.none, CalendarDay.When.today, "no practice"),
-        (0.0, .short, .today, "short practice"),
-        (1.0, nil, .toCome, "still to come"),
-        (6.0, nil, .toCome, "still to come"),
-        (-1.0, nil, .past, "no practice"),
-        (-1.0, .full, .past, "practiced"),
+        (0.0, JournalDay.Kind?.none, CalendarDay.When.today, CalendarDay.Mark.none, "no practice"),
+        (0.0, .short, .today, .short, "short practice"),
+        (1.0, nil, .toCome, .hidden, "still to come"),
+        (6.0, nil, .toCome, .hidden, "still to come"),
+        (-1.0, nil, .past, .none, "no practice"),
+        (-1.0, .full, .past, .full, "practiced"),
     ])
     func aCalendarDaySaysWhetherItIsTodayGoneOrToCome(
-        daysAway: Double, practice: JournalDay.Kind?, when: CalendarDay.When, meaning: String
+        daysAway: Double, practice: JournalDay.Kind?, when: CalendarDay.When,
+        mark: CalendarDay.Mark, meaning: String
     ) {
         // Arrange: Friday at 10 AM, its days at their start
         let now = Self.start + 10 * 3_600
 
         // Act
         let day = CalendarDay(
-            on: Self.start + daysAway * Self.day, practice: practice, at: now,
+            on: Self.start + daysAway * Self.day, practice: practice, isLesson: false, at: now,
             calendar: Self.calendar)
 
         // Assert
         #expect(day.when == when)
+        #expect(day.mark == mark)
+        #expect(day.meaning == meaning)
+    }
+
+    /// A lesson day counts as a full day, as the block and the streak
+    /// count it, so its mark is a full day's and it never reads as no
+    /// practice; the practice it had, if any, is said first.
+    @Test(arguments: [
+        (JournalDay.Kind?.none, "lesson day, counts as a full day"),
+        (.short, "short practice, lesson day, counts as a full day"),
+        (.full, "practiced, lesson day"),
+    ])
+    func aLessonDayIsMarkedAndReadAsAFullDay(practice: JournalDay.Kind?, meaning: String) {
+        // Arrange: yesterday, from Friday at 10 AM
+        let now = Self.start + 10 * 3_600
+
+        // Act
+        let day = CalendarDay(
+            on: Self.start - Self.day, practice: practice, isLesson: true, at: now,
+            calendar: Self.calendar)
+
+        // Assert
+        #expect(day.mark == .full)
         #expect(day.meaning == meaning)
     }
 

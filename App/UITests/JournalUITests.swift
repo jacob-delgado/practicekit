@@ -148,7 +148,7 @@ final class JournalUITests: UITestCase {
         // Assert: the day opens, and clicking did not mark a lesson
         let opened = app.disclosureTriangles.matching(NSPredicate(format: "value == 1")).firstMatch
         XCTAssertTrue(opened.appears(within: 5))
-        XCTAssertFalse(cell.label.hasSuffix("lesson day"))
+        XCTAssertFalse(cell.label.contains("lesson day"))
         XCTAssertTrue(app.staticTexts["Song, Song A: not played"].exists, "no run, not played")
     }
 

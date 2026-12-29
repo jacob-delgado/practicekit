@@ -210,8 +210,9 @@ struct JournalView: View {
 
 /// A calendar day: its number, a mark for a full or short practice day, and
 /// a mark for a lesson. Today's number is in a filled circle, as a
-/// calendar marks it; a day still to come has no practice mark, where an
-/// empty ring read as a day missed. Clicking a day, today or before,
+/// calendar marks it; a lesson day has a full day's mark, as it counts as
+/// one; a day still to come has no practice mark, where an empty ring read
+/// as a day missed. Clicking a day, today or before,
 /// opens it below, one without practice to mark it a lesson day;
 /// Control-clicking marks or unmarks a lesson day.
 private struct DayCell: View {
@@ -240,7 +241,8 @@ private struct DayCell: View {
         self.quizTaken = quizTaken
         self.open = open
         self.toggleLesson = toggleLesson
-        onTheCalendar = CalendarDay(on: date, practice: day?.kind, at: .now, calendar: .current)
+        onTheCalendar = CalendarDay(
+            on: date, practice: day?.kind, isLesson: isLesson, at: .now, calendar: .current)
     }
 
     var body: some View {
@@ -253,9 +255,10 @@ private struct DayCell: View {
                     // Hidden, not left out, so every row keeps its height.
                     Image(systemName: symbol)
                         .foregroundStyle(
-                            day == nil ? AnyShapeStyle(.secondary) : AnyShapeStyle(.success)
+                            onTheCalendar.mark == .none
+                                ? AnyShapeStyle(.secondary) : AnyShapeStyle(.success)
                         )
-                        .opacity(isToCome ? 0 : 1)
+                        .opacity(onTheCalendar.mark == .hidden ? 0 : 1)
                     if isLesson {
                         Image(systemName: "graduationcap.fill").foregroundStyle(.purple)
                     }
@@ -271,7 +274,7 @@ private struct DayCell: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(
-            "\(isToday ? "Today, " : "")\(date.formatted(.dateTime.month(.wide).day())): \(onTheCalendar.meaning)\(isLesson ? ", lesson day" : "")\(quizTaken ? ", daily quiz" : "")"
+            "\(isToday ? "Today, " : "")\(date.formatted(.dateTime.month(.wide).day())): \(onTheCalendar.meaning)\(quizTaken ? ", daily quiz" : "")"
         )
         .accessibilityHint(hint)
         .contextMenu {
@@ -312,10 +315,10 @@ private struct DayCell: View {
     private var isToCome: Bool { onTheCalendar.when == .toCome }
 
     private var symbol: String {
-        switch day?.kind {
+        switch onTheCalendar.mark {
         case .full: "circle.fill"
         case .short: "circle.lefthalf.filled"
-        case nil: "circle"
+        case .none, .hidden: "circle"
         }
     }
 }
