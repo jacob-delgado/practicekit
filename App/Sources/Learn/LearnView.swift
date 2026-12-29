@@ -136,10 +136,13 @@ struct LearnView: View {
                 .frame(width: circleSize, height: circleSize)
                 // "1♯" read alone can pass for a degree, as "♯4" is one
                 // on the Modes view's tiles.
+                // Hidden with the circle, whose counts it points to.
                 Text("Outside each key: its number of sharps or flats.")
                     .font(.callout)
                     .frame(width: circleSize)
                     .fixedSize(horizontal: false, vertical: true)
+                    .opacity(model.circleAnswersTheCard ? 0 : 1)
+                    .accessibilityHidden(model.circleAnswersTheCard)
             }
         case .modes:
             VStack(spacing: 4) {
@@ -308,6 +311,19 @@ private func mixolydian(showing neckView: NeckChart.View = .fromPentatonic) -> L
 #Preview("Keys, a Fretboard card asking") {
     let model = LearnModel.preview()
     model.deck = .fretboard
+    return learnPreview(model)
+}
+
+#Preview("Keys, a card the circle answers: the circle and its caption hidden") {
+    let model = LearnModel.preview()
+    // Opened already, so the page's first refresh keeps the card dealt.
+    model.refresh()
+    model.deck = .fifthUp
+    // No person, so no answer is saved: each turns to the next.
+    while case .question = model.deal.face, !model.circleAnswersTheCard {
+        model.showAnswer()
+        model.answer(knewIt: true)
+    }
     return learnPreview(model)
 }
 
