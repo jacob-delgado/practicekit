@@ -68,8 +68,9 @@ struct PracticeKitApp: App {
             WhileJournalOpen(host: host, updates: updates) { opened in
                 MainWindow(
                     open: .current(), journal: opened,
-                    trash: SongTrash(journal: opened.journal, host: host), separation: separation)
-                    .environment(opened.people)
+                    trash: SongTrash(journal: opened.journal, host: host), separation: separation
+                )
+                .environment(opened.people)
             }
             .modifier(StartedFreshAlert(host: host))
             .environment(preferences)
@@ -124,8 +125,9 @@ struct PracticeKitApp: App {
                         readSongs: StorageModel.songsOnDisk(knownBy: opened.journal)),
                     people: opened.people, trash: SongTrash(journal: opened.journal, host: host),
                     problems: open.problems, pedals: pedals, preferences: preferences,
-                    updates: updates)
-                    .environment(opened.people)
+                    updates: updates
+                )
+                .environment(opened.people)
             }
             .environment(preferences)
             .environment(macInput)
