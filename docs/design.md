@@ -3627,12 +3627,14 @@ suggestion the user takes is recorded.
   four mixes also at 75% (so named, as only those four are slowed),
   equal loudness (−16 LUFS), and *Replace mixes already made* (never
   "Make mixes again that already exist", which hides that it writes over
-  them). Equal loudness says under its switch what it does, on: "A mix
-  with sharp drum hits, such as drums only, may come out a little
-  quieter, so its hits stay crisp.", and off: "Each mix keeps the
-  record's own level, so some are louder than others." Each takes the
-  room of the longer, so the switch under it never moves; there is no
-  setting for how far a mix is matched. Every mix's true peak, between samples too, is limited to
+  them). Equal loudness says under its checkbox what it does, on: "A
+  mix with sharp hits, such as drums only, may come out quieter than
+  the others, so its hits stay crisp.", and off: "Each instrument stays
+  as loud as it is in the recording, so drums only is quieter than no
+  guitar.", which says what off means for the mixes a person compares,
+  not the record's level. Each takes the room of the longer, so the
+  checkbox under it never moves; there is no setting for how far a mix
+  is matched. Every mix's true peak, between samples too, is limited to
   −1 dBTP as ITU-R BS.1770 measures it, the ceiling Apple and EBU
   R 128 recommend for audio that will be AAC or MP3, and Spotify for a
   master no louder than −14 LUFS. A mix louder than that, at its own
@@ -3642,13 +3644,17 @@ suggestion the user takes is recorded.
   for that density. The same in every format, as a lossless mix is
   often made AAC later, by syncing it to an iPhone, and a mix should be
   the same audio whichever format was chosen. Matching −16 LUFS never
-  pushes a mix's peaks more than 3 dB past the ceiling: a mix whose
-  peaks stand far over its loudness, as drums only from a lightly
+  pushes a mix's loud moments more than 3 dB past the ceiling: a mix
+  whose peaks stand far over its loudness, as drums only from a lightly
   compressed record, is raised, or lowered, only so far, but never
-  turned down for it from under −16 LUFS, and left a little quieter, and the limiter takes at most 3 dB off its hits, as a
-  mastering engineer's does on a drum bus, so they keep their snap.
-  Matched in full, its hits would lose as much as they stood over,
-  5–9 dB on such a record, and it would still land short. Its peaks
+  turned down for it from under −16 LUFS, and is left quieter, and the
+  limiter takes at most 3 dB off its hits, as a mastering engineer's
+  does on a drum bus, so they keep their snap; only its loudest
+  moments, set aside below, lose more. Measured on synthesized drums
+  whose loud moments stand 20–24 dB over their loudness, the mix lands
+  0.5–4.2 LU under −16 LUFS, and its loudest 1% of moments lose up to
+  5.3–7.4 dB. Matched in full, every hit would lose as much as it stood
+  over, 5–9 dB on such a record, and it would still land short. Its peaks
   are those its loud moments reach: the true peaks of its 100 ms
   stretches, a hit across two counted once, its loudest 1% set aside
   (at least its loudest), so a count-in, a rimshot, a few hotter hits
