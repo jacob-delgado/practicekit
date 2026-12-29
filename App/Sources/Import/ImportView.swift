@@ -295,11 +295,14 @@ private let previewSeparating = ImportModel.PreviewSong(
         .init(
             file: "Late Rain.m4a",
             status: .partlyImported(
-                as: "Late Rain", without: .artwork(of: SongID(), because: .unwritable), found: nil)),
+                as: "Late Rain",
+                without: .artwork(of: SongID(), because: .unwritable, tried: .withTheTracks),
+                found: nil)),
         .init(
             file: "Salt Flats.m4a",
             status: .partlyImported(
-                as: "Salt Flats", without: .artwork(of: SongID(), because: .missing), found: nil)),
+                as: "Salt Flats", without: .artwork(of: SongID(), because: .missing, tried: .again),
+                found: nil)),
         .init(
             file: "First Light.m4a",
             status: .partlyImported(as: "First Light", without: .details, found: nil)),

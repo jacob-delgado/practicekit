@@ -150,7 +150,9 @@ struct ImportFailureTests {
     /// sentence, where a long title can't push the words out of sight.
     @Test(arguments: [
         ImportEnding.imported(Self.harborRoad),
-        .partlyImported(Self.harborRoad, without: .artwork(of: SongID(), because: .unwritable)),
+        .partlyImported(
+            Self.harborRoad,
+            without: .artwork(of: SongID(), because: .unwritable, tried: .withTheTracks)),
     ])
     func aSongInTheLibraryIsNotifiedReady(ending: ImportEnding) {
         // Act
@@ -188,45 +190,76 @@ struct ImportFailureTests {
         #expect(ending.notice == nil)
     }
 
-    /// Each reason Save Artwork Again didn't save a song's artwork, and
-    /// what its row says: why, and what to do, where anything helps.
-    private static let artworkStillUnsaved: [(SongImporter.ArtworkFailure, String)] = [
+    /// Why a song's artwork wasn't saved with its new tracks, as its row
+    /// says before Save Artwork Again is pressed: that the tracks are in,
+    /// why the artwork isn't, and what to do.
+    @Test(arguments: [
         (
-            .missing,
-            "The new tracks are in, but PracticeKit can't find this file to save its artwork "
-                + "from. If it's on a disk that was disconnected, connect it, then choose Save "
-                + "Artwork Again."
-        ),
-        (
-            .noArtwork,
-            "The new tracks are in, but this file has no artwork PracticeKit can read now, so "
-                + "there's none to save."
-        ),
-        (
-            .songGone,
-            "The song was moved to the Trash, out of your library or deleted, so its artwork "
-                + "wasn't saved. If you put it back in your library, choose Save Artwork Again."
-        ),
-        (
-            .diskFull,
-            "The new tracks are in, but there isn't enough free space on your library's disk "
-                + "for its artwork. Make room, then choose Save Artwork Again."
+            SongImporter.ArtworkFailure.diskFull,
+            "The new tracks are in, but its artwork wasn't saved. There isn't enough free space "
+                + "on your library's disk for it. Make room, then choose Save Artwork Again."
         ),
         (
             .unwritable,
-            "The new tracks are in, but its artwork couldn't be saved in your library. Check "
-                + "that your library's folder opens in Finder (Settings › Library › Show in "
-                + "Finder). If it's on an external drive, check that the drive is connected. "
-                + "Then choose Save Artwork Again."
+            "The new tracks are in, but its artwork wasn't saved. It couldn't be written in your "
+                + "library. Check that your library's folder opens in Finder (Settings › Library "
+                + "› Show in Finder). If it's on an external drive, check that the drive is "
+                + "connected. Then choose Save Artwork Again."
+        ),
+    ])
+    func artworkUnsavedWithTheTracksSaysWhyAndWhatToDo(
+        failure: SongImporter.ArtworkFailure, sentence: String
+    ) {
+        // Act
+        let said = SongImporter.Unsaved.artwork(
+            of: SongID(), because: failure, tried: .withTheTracks
+        ).explanation
+
+        // Assert
+        #expect(said == sentence)
+    }
+
+    /// Each reason Save Artwork Again didn't save a song's artwork, and
+    /// what its row says: the result first, so a press that failed
+    /// never looks as if nothing happened, then why, and what to do,
+    /// where anything helps.
+    private static let artworkStillUnsaved: [(SongImporter.ArtworkFailure, String)] = [
+        (
+            .missing,
+            "Its artwork still wasn't saved. PracticeKit can't find this file. If it's on a disk "
+                + "that was disconnected, connect it, then choose Save Artwork Again."
+        ),
+        (
+            .noArtwork,
+            "Its artwork still wasn't saved. This file has no artwork PracticeKit can read now, "
+                + "so there's none to save."
+        ),
+        (
+            .songGone,
+            "Its artwork still wasn't saved. The song was moved to the Trash, out of your library "
+                + "or deleted. If you put it back in your library, choose Save Artwork Again."
+        ),
+        (
+            .diskFull,
+            "Its artwork still wasn't saved. There isn't enough free space on your library's "
+                + "disk for it. Make room, then choose Save Artwork Again."
+        ),
+        (
+            .unwritable,
+            "Its artwork still wasn't saved. It couldn't be written in your library. Check that "
+                + "your library's folder opens in Finder (Settings › Library › Show in Finder). "
+                + "If it's on an external drive, check that the drive is connected. Then choose "
+                + "Save Artwork Again."
         ),
     ]
 
     @Test(arguments: artworkStillUnsaved)
-    func artworkStillUnsavedSaysWhyAndWhatToDo(
+    func artworkStillUnsavedSaysSoFirstThenWhyAndWhatToDo(
         failure: SongImporter.ArtworkFailure, sentence: String
     ) {
         // Act
-        let said = SongImporter.Unsaved.artwork(of: SongID(), because: failure).explanation
+        let said = SongImporter.Unsaved.artwork(of: SongID(), because: failure, tried: .again)
+            .explanation
 
         // Assert
         #expect(said == sentence)
@@ -240,9 +273,9 @@ struct ImportFailureTests {
             "Harbor Road: its artwork is saved."
         ),
         (
-            .unsaved(song: "Harbor Road", .artwork(of: SongID(), because: .diskFull)),
-            "Harbor Road: The new tracks are in, but there isn't enough free space on your "
-                + "library's disk for its artwork. Make room, then choose Save Artwork Again."
+            .unsaved(song: "Harbor Road", because: .diskFull),
+            "Harbor Road: its artwork still wasn't saved. There isn't enough free space on your "
+                + "library's disk for it. Make room, then choose Save Artwork Again."
         ),
     ])
     func howSaveArtworkAgainWentIsAnnounced(answer: ImportRunner.ArtworkAnswer, said: String) {

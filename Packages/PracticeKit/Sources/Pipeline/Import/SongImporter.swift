@@ -96,6 +96,14 @@ public struct SongImporter: Sendable {
         case tracksInWithout(Unsaved, song: SavedSong)
     }
 
+    /// When a song's artwork wasn't saved.
+    public enum ArtworkTry: Equatable, Sendable {
+        /// As the import saved its new tracks.
+        case withTheTracks
+        /// On Save Artwork Again, once more.
+        case again
+    }
+
     /// What couldn't be saved with a song's tracks.
     public enum Unsaved: Equatable, Sendable {
         /// That a new song is ready: its details are saved, but it isn't
@@ -103,8 +111,9 @@ public struct SongImporter: Sendable {
         /// journal can write.
         case details
         /// The artwork of the song `of`, separated again, not saved
-        /// `because`, which Save Artwork Again saves from the file.
-        case artwork(of: SongID, because: ArtworkFailure)
+        /// `because`, when `tried`, which Save Artwork Again saves from
+        /// the file.
+        case artwork(of: SongID, because: ArtworkFailure, tried: ArtworkTry)
 
         /// Whether the row's command saves it: Save Artwork Again writes
         /// the artwork, unless the file has none now, but a song unlisted
@@ -112,13 +121,15 @@ public struct SongImporter: Sendable {
         public var canTryAgain: Bool {
             switch self {
             case .details: false
-            case .artwork(_, let failure): failure.canTryAgain
+            case .artwork(_, let failure, _): failure.canTryAgain
             }
         }
 
-        /// The sentence the import screen shows: the tracks are in, what
-        /// wasn't saved and why, and what saves it: the journal, for a new
-        /// song, or Save Artwork Again.
+        /// The sentence the import screen shows: what wasn't saved, and
+        /// why, and what saves it: the journal, for a new song, or Save
+        /// Artwork Again. Once Save Artwork Again was pressed, the row
+        /// says first that the artwork still isn't saved, so a press that
+        /// failed never looks as if nothing happened.
         public var explanation: String {
             switch self {
             case .details:
@@ -128,7 +139,10 @@ public struct SongImporter: Sendable {
                 "The song's tracks are in, but it couldn't be added to your songs while your "
                     + "practice history can't be saved. Once Try Again opens your practice "
                     + "history, the song is added."
-            case .artwork(_, let failure): failure.explanation
+            case .artwork(_, let failure, .withTheTracks):
+                "The new tracks are in, but its artwork wasn't saved. \(failure.whyAndWhatToDo)"
+            case .artwork(_, let failure, .again):
+                "Its artwork still wasn't saved. \(failure.whyAndWhatToDo)"
             }
         }
     }
@@ -431,7 +445,9 @@ public struct SongImporter: Sendable {
             try CoverArt.save(artwork, in: song)
         } catch {
             throw Failure.tracksInWithout(
-                .artwork(of: found.id, because: ArtworkFailure(writing: error, in: song)),
+                .artwork(
+                    of: found.id, because: ArtworkFailure(writing: error, in: song),
+                    tried: .withTheTracks),
                 song: saved)
         }
         return saved

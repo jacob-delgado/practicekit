@@ -425,14 +425,15 @@ extension ImportRunner {
         /// The artwork of `song`, by its title in the library, is saved:
         /// the song is in whole.
         case saved(song: String)
-        /// The artwork of `song` still isn't saved, as `unsaved` says.
-        case unsaved(song: String, SongImporter.Unsaved)
+        /// The artwork of `song` still isn't saved, `because`.
+        case unsaved(song: String, because: SongImporter.ArtworkFailure)
 
         /// What VoiceOver says as it ends, the song named first.
         public var announcement: String {
             switch self {
             case .saved(let song): "\(song): its artwork is saved."
-            case .unsaved(let song, let unsaved): "\(song): \(unsaved.explanation)"
+            case .unsaved(let song, let failure):
+                "\(song): its artwork still wasn't saved. \(failure.whyAndWhatToDo)"
             }
         }
     }
@@ -455,7 +456,7 @@ extension ImportRunner {
                 return .saved(song: title)
             } catch {
                 queue.noteArtworkUnsaved(id, because: error)
-                return .unsaved(song: title, .artwork(of: song, because: error))
+                return .unsaved(song: title, because: error)
             }
         }
     }

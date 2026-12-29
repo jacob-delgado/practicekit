@@ -334,7 +334,7 @@ public struct ImportQueue: Equatable, Sendable {
     public mutating func saveArtworkAgain(_ id: Item.ID) throws(Refusal) -> SongID {
         let index = try existing(id)
         guard items[index].status.canSaveArtworkAgain,
-            case .partlyImported(let title, .artwork(let song, _), let found) =
+            case .partlyImported(let title, .artwork(let song, _, _), let found) =
                 items[index].status
         else { throw .wouldNotHelp }
         items[index].status = .savingArtwork(as: title, of: song, found: found)
@@ -358,7 +358,7 @@ public struct ImportQueue: Equatable, Sendable {
             case .savingArtwork(let title, let song, let found) = items[index].status
         else { return }
         items[index].status = .partlyImported(
-            as: title, without: .artwork(of: song, because: failure), found: found)
+            as: title, without: .artwork(of: song, because: failure, tried: .again), found: found)
     }
 
     /// Takes every song finished with (``Status/isFinished``) out of the
