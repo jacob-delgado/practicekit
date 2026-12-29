@@ -7,8 +7,8 @@ import Foundation
 /// loudness asked for, unless that would leave the peaks of a part the
 /// limiter takes on its own (the whole mix, or a side of the split mix)
 /// more than ``deepestCut`` past that part's ceiling; then only so far,
-/// and the mix is left quieter, but a mix under the loudness is never
-/// turned down for it. A dynamic mix, as drums only
+/// and the mix is left quieter, at one loudness wherever it starts, from
+/// under the loudness as from over it. A dynamic mix, as drums only
 /// from a lightly compressed record, keeps the snap of its hits, where
 /// the limiter would otherwise take as much off each as it stands over
 /// the ceiling, and still leave the mix short of the loudness. Its peaks
@@ -48,15 +48,17 @@ enum LoudnessMatch {
     }
 
     /// `asked`, or less, so no part's loud moments end more than
-    /// ``deepestCut`` past its ceiling: a raise never below no change, a
-    /// cut as deep as that takes, within ``largestCut``.
+    /// ``deepestCut`` past its ceiling, within ``largestCut``: one bound
+    /// whichever way the mix is asked to move, so where it lands moves
+    /// smoothly with its own level, never a step apart either side of
+    /// the loudness asked.
     static func capped(_ asked: Decibels, within parts: [Part]) -> Decibels {
         let room = parts.compactMap { part in
             loudMomentsPeak(of: part.audio).map { part.ceiling.value + deepestCut.value - $0.value }
         }
         .min()
-        guard let room, room < asked.value else { return asked }
-        return Decibels(asked.value > 0 ? max(0, room) : max(largestCut.value, room))
+        guard let room else { return asked }
+        return Decibels(max(largestCut.value, min(asked.value, room)))
     }
 
     /// The true peak `audio`'s loud moments reach: its 100 ms stretches'

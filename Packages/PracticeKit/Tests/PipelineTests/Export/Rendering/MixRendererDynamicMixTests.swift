@@ -9,6 +9,18 @@ import Testing
 /// How far a dynamic mix is matched: its hits pushed at most 3 dB past
 /// the ceiling, for the limiter to take off, rather than flattened.
 struct MixRendererDynamicMixTests: MixRenderFixtures {
+    /// The loudness `drums` (``drums(hit:)``), at `level` LUFS, land at
+    /// in drums only matched to -16 LUFS: its level and the gain read off
+    /// the tone before the first hit.
+    private static func landing(of drums: AudioSamples, at level: Double) throws -> Double {
+        var stems = Self.stems()
+        stems[.drums] = drums
+        let mix = try MixRenderer.render(
+            stems, storedGain: Decibels(0), variant: try Self.variant("drums only"),
+            tuningOffset: nil, loudness: Loudness(-16))
+        return level + matchingGain(of: drums, in: mix)
+    }
+
     /// Matching a dynamic mix to -16 LUFS, as drums only from a lightly
     /// compressed record, pushes its peaks at most 3 dB past the ceiling,
     /// for the limiter to take off: the mix is left a little quieter,
@@ -78,25 +90,45 @@ struct MixRendererDynamicMixTests: MixRenderFixtures {
         #expect(abs(measured.value + Self.matchingGain(of: drums, in: mix) + 16) < 0.01)
     }
 
-    /// Keeping a mix's hits within 3 dB of the ceiling only stops it
-    /// being raised further: a mix under -16 LUFS whose hits stand more
-    /// than 3 dB over the ceiling already is left as loud as it was, its
-    /// hits limited, never turned down.
-    @Test func aQuietMixIsNeverTurnedDownToKeepItsHitsCrisp() throws {
-        // Arrange: drums at -20 LUFS, their hits near +4 dBTP
-        var stems = Self.stems()
+    /// A dynamic mix lands at one loudness wherever it starts: as loud as
+    /// keeps its hits within 3 dB of the ceiling, turned down to it from
+    /// under -16 LUFS as from over it.
+    @Test func aDynamicMixLandsAtOneLoudnessWhereverItStarts() throws {
+        // Arrange: drums whose hits stand about 24 dB over their loudness,
+        // at -20 LUFS and at -15.9
         let loud = Self.drums(hit: 3)
         let measured = try #require(Loudness.integrated(of: loud))
-        let drums = Self.gained(loud, by: -20 - measured.value)
-        stems[.drums] = drums
 
         // Act
-        let mix = try MixRenderer.render(
-            stems, storedGain: Decibels(0), variant: try Self.variant("drums only"),
-            tuningOffset: nil, loudness: Loudness(-16))
+        let landed = try [-20.0, -15.9].map { level in
+            try Self.landing(of: Self.gained(loud, by: level - measured.value), at: level)
+        }
 
-        // Assert: as loud as it was, read off the tone before the first hit
-        #expect(abs(Self.matchingGain(of: drums, in: mix)) < 0.01)
+        // Assert: within a tenth of a LU, and short of -16 LUFS
+        #expect(abs(landed[0] - landed[1]) < 0.1)
+        #expect(landed[0] < -18)
+    }
+
+    /// Where a mix lands moves smoothly with its own level across the
+    /// loudness asked: a tenth of a LU louder in lands no more than a
+    /// tenth louder, never a few LU apart either side of -16 LUFS.
+    @Test func whereAMixLandsStepsNoMoreThanItsOwnLevelAcrossMinusSixteenLUFS() throws {
+        // Arrange: drums whose hits stand about 24 dB over their loudness,
+        // a tenth of a LU apart from -16.2 to -15.8 LUFS
+        let loud = Self.drums(hit: 3)
+        let measured = try #require(Loudness.integrated(of: loud))
+        let levels = [-16.2, -16.1, -16.0, -15.9, -15.8]
+
+        // Act
+        let landed = try levels.map { level in
+            try Self.landing(of: Self.gained(loud, by: level - measured.value), at: level)
+        }
+
+        // Assert: each a tenth or less from the one before, and none quieter
+        for (before, after) in zip(landed, landed.dropFirst()) {
+            #expect(after - before < 0.11, "\(landed)")
+            #expect(after - before > -0.01, "\(landed)")
+        }
     }
 
     /// A loud mix whose hits stand far over its loudness, lowered to
