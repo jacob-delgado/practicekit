@@ -71,11 +71,11 @@ struct ModeCardsTests {
                 "D Mixolydian has the same notes as which major key?",
                 "Home D, chords D – C. Which mode?",
                 "Which notes are in D Mixolydian?",
-                "D Mixolydian grows from which pentatonic, adding which notes?",
+                "D Mixolydian is D major pentatonic plus which two notes?",
                 "On the low E string, D is at fret 10. Where is C, the ♭7 that makes D Mixolydian?",
             ])
         #expect(cards[3].answer == "D E F♯ G A B C")
-        #expect(cards[4].answer == "D major pentatonic, adding G and C")
+        #expect(cards[4].answer == "G and C")
     }
 
     @Test func everyHomeHasEachModesCardsButIonianItsOwnKey() {
@@ -92,7 +92,7 @@ struct ModeCardsTests {
             ionian.map(\.prompt) == [
                 "What is D Ionian better known as?", "Home D, chords D – G – A. Which mode?",
                 "Which notes are in D Ionian?",
-                "D Ionian grows from which pentatonic, adding which notes?",
+                "D Ionian is D major pentatonic plus which two notes?",
             ])
     }
 

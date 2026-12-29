@@ -174,9 +174,8 @@ extension Cards {
         let grown = modal.fromPentatonic.map { base in
             card(
                 .modesOnEveryHome, "\(id)-pentatonic",
-                "\(modal.name) grows from which pentatonic, adding which notes?",
-                "\(base.name), adding \(base.added.map { Spelling.played($0) }.joined(separator: " and "))",
-                sound)
+                "\(modal.name) is \(base.name) plus which two notes?",
+                base.added.map { Spelling.played($0) }.joined(separator: " and "), sound)
         }
         // The changed degrees, in the order `changes` lists them.
         let changed = zip(modal.mode.intervals, modal.mode.yardstick.intervals).enumerated()
