@@ -64,9 +64,9 @@ public final class TakeRows {
     public private(set) var waiting: [SavedTake] = []
     /// The rows waiting for their songs to come back from the Trash,
     /// oldest first: kept only while the app runs, as their sounds wait
-    /// in the Trash too, and Quit, which can't bring them back, doesn't
-    /// ask about them.
-    private var waitingForSongs: [SavedTake] = []
+    /// in the Trash too, so Quit asks about them, as a song put back
+    /// first lists them.
+    public private(set) var waitingForSongs: [SavedTake] = []
     private var journal: Journal?
     private let deleteSound: (URL) throws -> Void
     private let soundExists: (URL) -> Bool

@@ -131,6 +131,19 @@ struct LibrarySwitchQuestionTests {
         #expect(!question.needsAsking)
     }
 
+    /// Takes waiting for their songs in the Trash wait on as another
+    /// library is chosen, as the app keeps them: this library chosen
+    /// again, a song put back lists them. Nothing to ask.
+    @Test func takesWaitingForTheirSongsInTheTrashArentAskedAbout() {
+        // Arrange
+        let question = LeavingQuestion(
+            .choosingAnotherLibrary, takesWaitingForSongs: [UUID(): "Harbor Road"],
+            everythingElseIsSaved: true)
+
+        // Act & Assert
+        #expect(!question.needsAsking)
+    }
+
     /// What the person accepted losing before the switch ended what it
     /// ends isn't asked about again, as Quit doesn't.
     @Test func aLossAcceptedBeforeTheSwitchEndedThingsIsntAskedAgain() {

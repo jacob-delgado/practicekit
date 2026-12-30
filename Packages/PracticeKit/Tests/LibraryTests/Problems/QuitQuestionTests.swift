@@ -421,3 +421,46 @@ struct QuitQuestionTests {
         #expect(again.needsAsking)
     }
 }
+
+/// Takes waiting for their songs in the Trash.
+extension QuitQuestionTests {
+    private static let takesInTheTrashSaid = [
+        TakesWaiting(
+            songs: ["Harbor Road"], title: "A take waits for its song in the Trash",
+            said: "If you quit now, the take recorded along with Harbor Road leaves PracticeKit "
+                + "for good: its recording stays in the song's folder, in the Trash, but can't be "
+                + "listed again. Put Harbor Road back from the sidebar's Trash first, and it's "
+                + "listed."),
+        TakesWaiting(
+            songs: ["Harbor Road", "Night Drive"],
+            title: "Two takes wait for their songs in the Trash",
+            said: "If you quit now, the takes recorded along with Harbor Road and Night Drive "
+                + "leave PracticeKit for good: their recordings stay in their songs' folders, in "
+                + "the Trash, but can't be listed again. Put Harbor Road and Night Drive back "
+                + "from the sidebar's Trash first, and they're listed."),
+    ]
+
+    /// A take saved as its song went to the Trash waits, while the app
+    /// runs, for the song to come back: quitting loses its row for good,
+    /// so Quit asks, naming the song, with Cancel first, as putting the
+    /// song back from the sidebar's Trash lists it.
+    @Test(arguments: takesInTheTrashSaid)
+    func takesWaitingForTheirSongsInTheTrashAreAskedWithCancelFirst(waiting: TakesWaiting) {
+        // Arrange
+        let question = LeavingQuestion(
+            .quitting,
+            takesWaitingForSongs: Dictionary(
+                uniqueKeysWithValues: waiting.songs.map { (UUID(), $0) }),
+            everythingElseIsSaved: true)
+
+        // Act
+        let choices = question.choices
+
+        // Assert
+        #expect(question.needsAsking)
+        #expect(question.title == waiting.title)
+        #expect(question.text == waiting.said + "\n\nEverything else is saved.")
+        #expect(choices.map(\.title) == ["Cancel", "Quit Anyway"])
+        #expect(choices.map(\.answer) == [.stay, .leave])
+    }
+}

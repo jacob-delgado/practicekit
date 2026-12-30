@@ -225,9 +225,8 @@ final class QuitSaves {
             leaving,
             notSaved: problems.lost(by: leaving),
             takesSaving: takesSaving,
-            takesWaiting: Dictionary(
-                (takeRows?.waiting ?? []).map { ($0.facts.id, $0.songName) },
-                uniquingKeysWith: { first, _ in first }),
+            takesWaiting: Self.songs(of: takeRows?.waiting ?? []),
+            takesWaitingForSongs: Self.songs(of: takeRows?.waitingForSongs ?? []),
             replies: open.compactMap(\.lostAtQuitByReply),
             songsImporting: songs.importing,
             songsWaiting: songs.waiting,
@@ -238,6 +237,13 @@ final class QuitSaves {
             // written to it.
             everythingElseIsSaved: driveAnswers,
             phase: phase)
+    }
+
+    /// The title of the song each of `takes` was recorded along with, by
+    /// take ID.
+    private static func songs(of takes: [SavedTake]) -> [UUID: String] {
+        Dictionary(
+            takes.map { ($0.facts.id, $0.songName) }, uniquingKeysWith: { first, _ in first })
     }
 
     /// Opens the journal, if it isn't, and writes the rows of takes
