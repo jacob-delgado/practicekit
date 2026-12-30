@@ -27,11 +27,18 @@
 #   component the NOTICE lists, one to a bulleted line, "- <name> <version>",
 #   "- <name> (<note>)" or both, and the NOTICE has no bulleted line of another
 #   shape; and they give LAME's copyright notice;
+# - every framework in Contents/Frameworks is named in the NOTICE
+#   (<name>.framework), so none ships without its component;
 # - the app holds no Markdown (*.md) file.
 # Given source-packages, the folder of the build's package checkouts
 # (DerivedData's SourcePackages), a license text copied from a package must
 # also match that package's own, so a version whose license changed can't
-# ship with the old one; and at least one must have been compared.
+# ship with the old one; at least one must have been compared; and every
+# package the build checked out must have had its license compared: the
+# NOTICE names one in Licenses/<checkout>/. Each ships in the app today;
+# a package the build uses but the app doesn't ship would need its own
+# exception here, with its reason. check-notice.sh holds the NOTICE to the
+# repository's pins, vendored code and models.
 set -euo pipefail
 
 usage() {
@@ -208,6 +215,34 @@ check_licenses() {
   fi
 }
 
+# check_frameworks refuses a framework in Contents/Frameworks that the
+# NOTICE doesn't name.
+check_frameworks() {
+  local notice="${resources}/Licenses/NOTICE" framework bundle
+  [[ -s "${notice}" && -d "${app}/Contents/Frameworks" ]] || return 0
+  while IFS= read -r -d '' framework; do
+    bundle="${framework##*/}"
+    if ! grep -q -F -- "${bundle}" "${notice}"; then
+      refuse "Contents/Frameworks/${bundle} ships in the app, but the NOTICE names no ${bundle}: list its component, with its license"
+    fi
+  done < <(find "${app}/Contents/Frameworks" -mindepth 1 -maxdepth 1 -name '*.framework' -print0)
+}
+
+# check_checkouts refuses a package the build checked out whose license
+# the NOTICE doesn't name, in a Licenses/ folder named as SwiftPM names
+# its checkout: its license would be compared with nothing, and missing
+# from the app, unseen.
+check_checkouts() {
+  local notice="${resources}/Licenses/NOTICE" checkout folder
+  [[ -n "${packages}" && -s "${notice}" ]] || return 0
+  while IFS= read -r -d '' checkout; do
+    folder="${checkout##*/}"
+    if ! grep -q -F -- "Licenses/${folder}/" "${notice}"; then
+      refuse "the build checked out ${folder}, but the NOTICE names no license of it in Licenses/${folder}/: every package the build checks out ships in the app, so its license ships too, in a folder named as its checkout (${checkout})"
+    fi
+  done < <(find "${packages}/checkouts" -mindepth 1 -maxdepth 1 -type d -print0)
+}
+
 # components reads a NOTICE's bulleted lines, each one component's: at the
 # start of a line, "- <name> <version>", "- <name> (<note>)" or both,
 # "- <name> <version> (<note>)", where the name holds no comma, parenthesis
@@ -286,10 +321,12 @@ check_lame_ffts
 check_binaries
 check_markdown
 check_licenses
+check_checkouts
+check_frameworks
 check_credits
 
 if ((problems > 0)); then
   echo "check-release-app: ${problems} problem(s) in ${app}" >&2
   exit 1
 fi
-echo "check-release-app: ${app} ships LAME as its own library, without coverage or Markdown, with its licenses and credits"
+echo "check-release-app: ${app} ships LAME as its own library, without coverage or Markdown, with its licenses and credits, every framework and package in its NOTICE"
