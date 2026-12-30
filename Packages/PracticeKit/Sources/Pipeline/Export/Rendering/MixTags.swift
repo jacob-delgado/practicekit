@@ -77,6 +77,9 @@ struct MixTags {
         format == .mp3 || format.carriesTags
     }
 
+    /// Whether the song's cover goes in its mixes: it has one, a picture.
+    var hasPicture: Bool { picture != nil }
+
     private var picture: Data? {
         guard case .picture(let picture) = cover else { return nil }
         return picture

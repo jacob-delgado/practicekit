@@ -195,7 +195,10 @@ public final class ExportRunner {
             let mixes = try await export(song, options, number: number)
             report.add(filesMade: mixes.files.count)
             report.add(filesRenamed: mixes.renamed.count)
+            report.add(filesGivenArtwork: mixes.givenArtwork.count)
             if let why = mixes.coverLeftOut { report.add(coverLeftOutOf: song.name, because: why) }
+            report.add(
+                artworkNotPutOn: mixes.artworkNotPut.map(\.lastPathComponent), of: song.name)
             note(mixes.files, of: song)
             return SongMade(count: mixes.files.count, ending: mixes.isWhole ? .whole : .stopped)
         } catch is CancellationError {

@@ -65,6 +65,75 @@ struct ExportReportTests {
         #expect(report.summary == "No mixes were made.")
     }
 
+    /// What an export did beside giving mixes their song's new artwork,
+    /// and what its end says.
+    struct GivenArtwork: Sendable {
+        let made: Int
+        var renamed = 0
+        var stopped = false
+        let given: Int
+        let summary: String
+    }
+
+    private static let givenArtworkSaid = [
+        GivenArtwork(made: 0, given: 1, summary: "Put the new artwork on 1 mix."),
+        GivenArtwork(made: 0, given: 12, summary: "Put the new artwork on 12 mixes."),
+        GivenArtwork(made: 4, given: 12, summary: "Made 4 mixes. Put the new artwork on 12 mixes."),
+        GivenArtwork(
+            made: 4, renamed: 3, given: 12,
+            summary: "Made 4 mixes, and renamed 3 for the song's tempo now. Put the new artwork "
+                + "on 12 mixes."),
+        GivenArtwork(
+            made: 4, stopped: true, given: 2,
+            summary: "Stopped after making 4 mixes. Put the new artwork on 2 mixes."),
+    ]
+
+    /// Mixes given their song's new artwork are said after what else
+    /// the export did: nothing was made of them again.
+    @Test(arguments: givenArtworkSaid)
+    func mixesGivenNewArtworkAreSaid(export: GivenArtwork) {
+        // Arrange
+        var report = ExportReport()
+        report.add(filesMade: export.made)
+        report.add(filesRenamed: export.renamed)
+        if export.stopped { report.stop() }
+
+        // Act
+        report.add(filesGivenArtwork: export.given)
+
+        // Assert
+        #expect(report.summary == export.summary)
+    }
+
+    /// Mixes that couldn't take their song's new artwork are named, up to
+    /// three, with what to do: the next export tries them again, as they
+    /// are still older than it.
+    @Test(
+        arguments: [
+            (
+                ["Harbor Road - guitar only.m4a"],
+                "Harbor Road's mix “Harbor Road - guitar only.m4a” still has its old artwork, as "
+                    + "it couldn't be changed. Choose Harbor Road in the sidebar and export it "
+                    + "again to try once more."
+            ),
+            (
+                ["A.m4a", "B.m4a", "C.m4a", "D.m4a"],
+                "Harbor Road's mixes “A.m4a”, “B.m4a”, “C.m4a”, and 1 more still have its old "
+                    + "artwork, as they couldn't be changed. Choose Harbor Road in the sidebar and "
+                    + "export it again to try once more."
+            ),
+        ] as [([String], String)])
+    func mixesThatCouldntTakeTheNewArtworkAreNamed(mixes: [String], note: String) {
+        // Arrange
+        var report = ExportReport()
+
+        // Act
+        report.add(artworkNotPutOn: mixes, of: "Harbor Road")
+
+        // Assert
+        #expect(report.notes == [note])
+    }
+
     /// Mixes renamed for a song's tempo now are said apart from those
     /// made: they weren't made again, and only their names gave the old
     /// tempo.

@@ -48,7 +48,8 @@ public struct SongExporter: Sendable {
 
     /// What a song's export made: `files`, of the `total` mixes it had to
     /// make; fewer when it was stopped. And the mixes made before it
-    /// that it `renamed` for the song's tempo now, not made again.
+    /// that it `renamed` for the song's tempo now, or gave the song's
+    /// artwork, changed since they were made: none made again.
     public struct Made: Equatable, Sendable {
         /// The mixes made, each a file in the song's mixes folder.
         public let files: [URL]
@@ -61,17 +62,27 @@ public struct SongExporter: Sendable {
         /// song has a cover and their format carries one; nil when they
         /// have it, or the song has none.
         public let coverLeftOut: ExportReport.CoverLeftOut?
+        /// The mixes made before the song's artwork changed, given it,
+        /// their audio as it was.
+        public let givenArtwork: [URL]
+        /// The mixes made before the song's artwork changed that couldn't
+        /// be given it, and still carry the artwork they were made with.
+        public let artworkNotPut: [URL]
 
-        /// `files` made of `total`, and `renamed`, with no cover art where
-        /// `coverLeftOut`.
+        /// `files` made of `total`, `renamed`, with no cover art where
+        /// `coverLeftOut`, and the mixes `givenArtwork` the song's new
+        /// artwork, or not, `artworkNotPut`.
         public init(
             files: [URL], total: Int, renamed: [URL] = [],
-            coverLeftOut: ExportReport.CoverLeftOut? = nil
+            coverLeftOut: ExportReport.CoverLeftOut? = nil, givenArtwork: [URL] = [],
+            artworkNotPut: [URL] = []
         ) {
             self.files = files
             self.total = total
             self.renamed = renamed
             self.coverLeftOut = coverLeftOut
+            self.givenArtwork = givenArtwork
+            self.artworkNotPut = artworkNotPut
         }
 
         /// Whether every mix the song had to make was made.
@@ -119,7 +130,9 @@ public struct SongExporter: Sendable {
     }
 
     /// Makes every pending variant of `song`, reporting how many are done of
-    /// how many, and returns the files made. Cancelling stops between files
+    /// how many, and returns the files made, after giving the mixes made
+    /// before its artwork changed the new artwork
+    /// (``Options/madeBeforeTheArtwork(of:)``). Cancelling stops between files
     /// and returns those already made, which stay. Throws
     /// ``Failure/songGone`` when the song's folder is gone, and
     /// ``Failure/songChanged`` when its tracks are made again as they are
@@ -133,11 +146,13 @@ public struct SongExporter: Sendable {
         else { throw Failure.songGone }
         let tags = MixTags(song)
         let renamed = try await retag(tags)
+        let artwork = try await giveArtwork(tags)
         let variants = try options.pending(for: song)
         guard !variants.isEmpty else {
             return Made(
                 files: [], total: 0, renamed: renamed,
-                coverLeftOut: tags.leavesCoverOut(of: renamed.count, as: options.format))
+                coverLeftOut: tags.leavesCoverOut(of: renamed.count, as: options.format),
+                givenArtwork: artwork.given, artworkNotPut: artwork.notPut)
         }
         guard let stemFiles = song.stems else { throw Failure.noStems }
         let tracks = Tracks(stemFiles)
@@ -167,43 +182,80 @@ public struct SongExporter: Sendable {
         return Made(
             files: made, total: variants.count, renamed: renamed,
             coverLeftOut: tags.leavesCoverOut(
-                of: made.count + renamed.count, as: options.format))
+                of: made.count + renamed.count, as: options.format),
+            givenArtwork: artwork.given, artworkNotPut: artwork.notPut)
     }
 
     /// Renames and retags each mix of the song `tags` tags made for a
     /// tempo it no longer has (``Options/retagged(for:)``) for the one it
-    /// has, its audio left as it is: written to a hidden working file,
-    /// moved in as the mix, then the earlier name removed. Returns where
-    /// they went; stopped, it returns those renamed so far.
+    /// has, its audio left as it is, then removes the earlier name.
+    /// Returns where they went; stopped, it returns those renamed so far.
     private func retag(_ tags: MixTags) async throws -> [URL] {
         let song = tags.song
         let mixes = SongFolder.mixes(in: song.folder)
-        let format = options.format
         var renamed: [URL] = []
         for (variant, name) in try options.retagged(for: song) {
             guard !Task.isCancelled else { break }
             let earlier = mixes.appending(path: name)
             let final = mixes.appending(
                 path: variant.fileName(
-                    title: song.name, tempo: song.tempo.bpm, fileExtension: format.fileExtension))
-            let part = mixes.appending(path: ".\(UUID().uuidString).\(format.fileExtension)")
-            defer { FileManager.default.removeWorkingItem(at: part) }
-            switch format {
-            case .mp3:
-                try MP3Encoder.retag(earlier, as: part, tags: tags.mp3(for: variant))
-            case _ where format.carriesTags:
-                let metadata = tags.metadata(for: variant)
-                // Runs to the end even when the export is stopped, as in
-                // ``make(_:tagged:from:storedGain:in:)``.
-                try await Task { try await tag(earlier, as: part, metadata: metadata) }.value
-            default:
-                try FileManager.default.copyItem(at: earlier, to: part)
-            }
-            try replace(final, with: part)
+                    title: song.name, tempo: song.tempo.bpm,
+                    fileExtension: options.format.fileExtension))
+            try await retag(earlier, as: final, variant: variant, tags: tags)
             try FileManager.default.removeItem(at: earlier)
             renamed.append(final)
         }
         return renamed
+    }
+
+    /// Gives the song `tags` tags its artwork, changed since some of its
+    /// mixes were made (``Options/madeBeforeTheArtwork(of:)``), on each
+    /// of those, its audio left as it is: none where the song's cover
+    /// can't go in a mix, as a song with none gives none. A mix that
+    /// can't be retagged keeps the artwork it had, to say, and the next
+    /// export tries it again, as it is still older than the artwork.
+    /// Stopped, it returns those given it so far.
+    private func giveArtwork(_ tags: MixTags) async throws -> (given: [URL], notPut: [URL]) {
+        guard tags.hasPicture else { return ([], []) }
+        let mixes = SongFolder.mixes(in: tags.song.folder)
+        var given: [URL] = []
+        var notPut: [URL] = []
+        for (variant, name) in try options.madeBeforeTheArtwork(of: tags.song) {
+            guard !Task.isCancelled else { break }
+            let mix = mixes.appending(path: name)
+            do {
+                try await retag(mix, as: mix, variant: variant, tags: tags)
+                given.append(mix)
+            } catch {
+                // Kept as it was, with the artwork it had: said at the end.
+                notPut.append(mix)
+            }
+        }
+        return (given, notPut)
+    }
+
+    /// Writes `earlier`, the mix `variant`, again as `final`, tagged with
+    /// `tags`, its audio left as it is: to a hidden working file beside
+    /// `final`, then moved in as it, over the mix there, `earlier` too.
+    private func retag(
+        _ earlier: URL, as final: URL, variant: ExportVariant, tags: MixTags
+    ) async throws {
+        let format = options.format
+        let part = final.deletingLastPathComponent().appending(
+            path: ".\(UUID().uuidString).\(format.fileExtension)")
+        defer { FileManager.default.removeWorkingItem(at: part) }
+        switch format {
+        case .mp3:
+            try MP3Encoder.retag(earlier, as: part, tags: tags.mp3(for: variant))
+        case _ where format.carriesTags:
+            let metadata = tags.metadata(for: variant)
+            // Runs to the end even when the export is stopped, as in
+            // ``make(_:tagged:from:storedGain:in:)``.
+            try await Task { try await tag(earlier, as: part, metadata: metadata) }.value
+        default:
+            try FileManager.default.copyItem(at: earlier, to: part)
+        }
+        try replace(final, with: part)
     }
 
     private func make(
@@ -320,11 +372,8 @@ extension SongExporter {
                 let every = ExportVariant.all(
                     transpose: songOptions.transpose, speeds: songOptions.slowerSpeeds)
                 let toMake = try songOptions.pending(for: song).count
-                let renamed = try songOptions.retagged(for: song).count
-                plan.add(renamed: renamed)
-                if toMake < every.count, try songOptions.madeBeforeTheArtwork(of: song) {
-                    plan.add(keptBeforeArtwork: song.name)
-                }
+                plan.add(renamed: try songOptions.retagged(for: song).count)
+                plan.add(givenArtwork: try songOptions.madeBeforeTheArtwork(of: song).count)
                 plan.add(
                     song.id, toMake: toMake, kept: every.count - toMake,
                     retuning: ExportPlan.Retuning(tuning, of: song.name),
@@ -359,15 +408,28 @@ extension SongExporter.Options {
         .sorted()
     }
 
-    /// Whether a mix of `song` these options keep was made before its
-    /// artwork was written, carrying the artwork it had then. Throws
-    /// ``SongExporter/Failure/mixesNotRead`` when the song's mixes folder
-    /// can't be read.
-    func madeBeforeTheArtwork(of song: Song) throws -> Bool {
-        guard let written = song.coverArt?.written else { return false }
+    /// The mixes of `song` these options keep that were made before its
+    /// artwork was written, carrying the artwork it had then, by
+    /// variant, each a file's name in its mixes folder: those an export
+    /// gives the artwork, never making them again. None where these
+    /// options make every mix again, or their format carries no
+    /// artwork. Throws ``SongExporter/Failure/mixesNotRead`` when the
+    /// song's mixes folder can't be read.
+    func madeBeforeTheArtwork(
+        of song: Song
+    ) throws -> [(variant: ExportVariant, file: String)] {
+        guard !replacesExisting, MixTags.carriesCover(format),
+            let written = song.coverArt?.written
+        else { return [] }
         let mixes = song.folder.appending(path: "mixes")
-        return try made(for: song).contains { name in
-            Self.written(mixes.appending(path: name)).map { $0 < written } ?? false
+        let variants = ExportVariant.all(transpose: transpose, speeds: slowerSpeeds)
+        return try made(for: song).compactMap { name in
+            guard Self.written(mixes.appending(path: name)).map({ $0 < written }) == true,
+                let variant = variants.first(where: {
+                    $0.names(name, fileExtension: format.fileExtension)
+                })
+            else { return nil }
+            return (variant, name)
         }
     }
 

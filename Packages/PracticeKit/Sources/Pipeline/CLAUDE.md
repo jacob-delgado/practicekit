@@ -231,7 +231,14 @@ The rules at the top are import's; export writes into each song's
   (`Options.retagged(for:)`), its audio copied as it is into a hidden
   working file (an M4A passed through, an MP3's ID3 tag replaced in
   front of its frames), moved in as the mix, and then its earlier name
-  removed. A song separated again has every mix to make: its
+  removed. A mix kept that was made before its song's cover was written
+  (Choose Artwork…, a lookup) is given the cover the same way, under
+  its own name (`Options.madeBeforeTheArtwork(of:)`,
+  `SongExporter.Made.givenArtwork`), so a changed cover reaches every
+  mix with no audio made again; one that can't be is named at the end
+  (`Made.artworkNotPut`), and, still older than the cover, tried again
+  by the next export (`ExportRetagTests`). A song separated again has
+  every mix to make: its
   old ones went to the Trash with its old tracks, as import's rules
   above say (`SongExporterTests.aSongSeparatedAgainHasEveryMixToMakeAgain`).
 - **Never a song's folder.** An export makes only `mixes/`: a song moved

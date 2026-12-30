@@ -114,12 +114,11 @@ struct ExportCoverTests {
         #expect(try Fixture.shownSize(of: cover) == (1400, 1050))
     }
 
-    /// Mixes made before a song's artwork changed keep the artwork they
-    /// were made with, and the sheet says how to put the new one on them;
-    /// mixes made after it say nothing.
-    @Test(arguments: [(-3_600.0, true), (3_600.0, false)])
-    func mixesMadeBeforeTheArtworkChangedAreSaid(
-        mixesAge: TimeInterval, isSaid: Bool
+    /// Mixes made before a song's artwork changed are counted, for the
+    /// export to put the new one on them; mixes made after it aren't.
+    @Test(arguments: [(-3_600.0, 2), (3_600.0, 0)])
+    func mixesMadeBeforeTheArtworkChangedAreCounted(
+        mixesAge: TimeInterval, given: Int
     ) async throws {
         // Arrange: 2 mixes made an hour before or after the cover
         let workspace = try Workspace()
@@ -144,9 +143,6 @@ struct ExportCoverTests {
         let plan = await SongExporter.plan(.chosen(song), options: SongExporter.Options())
 
         // Assert
-        let said =
-            "Harbor Road's artwork changed after its mixes were made. Turn on “Replace mixes "
-            + "already made” to put it on them."
-        #expect(plan.notices(tunerAt: 440).contains(said) == isSaid)
+        #expect(plan.filesGivenArtwork == given)
     }
 }

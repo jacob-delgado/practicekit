@@ -8,6 +8,8 @@ public struct ExportReport: Equatable, Sendable {
     public private(set) var filesMade = 0
     /// The mixes renamed and retagged for their song's tempo now.
     public private(set) var filesRenamed = 0
+    /// The mixes made before their song's artwork changed, given it.
+    public private(set) var filesGivenArtwork = 0
     /// A sentence for each song that couldn't be exported, saying what to do.
     public private(set) var problems: [String] = []
     /// A sentence for each song whose mixes were made without something it
@@ -47,7 +49,8 @@ public struct ExportReport: Equatable, Sendable {
     /// Notes that `song`'s mixes were made without its artwork, and
     /// `why`: for artwork that isn't a picture, how to choose some, from
     /// the song chosen in the sidebar, as the sheet's own song may not be
-    /// the window's once it closes, and put it in the mixes made already;
+    /// the window's once it closes, which the next export puts on these
+    /// mixes;
     /// for artwork its disk wouldn't give, only that, as it may be a
     /// picture choosing again wouldn't change.
     public mutating func add(coverLeftOutOf song: String, because why: CoverLeftOut) {
@@ -55,14 +58,35 @@ public struct ExportReport: Equatable, Sendable {
         case .notAPicture:
             notes.append(
                 "\(song)'s mixes have no artwork, as its saved artwork isn't a picture "
-                    + "PracticeKit can read. To give it artwork, choose \(song) in the sidebar, "
-                    + "then Song › Choose Artwork…, and export again with “Replace mixes already "
-                    + "made” on.")
+                    + "PracticeKit can read. To add one, choose \(song) in the sidebar, then "
+                    + "Song › Choose Artwork…; the next export puts it on these mixes.")
         case .fileUnreadable:
             notes.append(
                 "\(song)'s mixes have no artwork, as its artwork couldn't be read from your "
                     + "library's disk.")
         }
+    }
+
+    /// Counts the mixes one song's export gave its artwork, changed
+    /// since they were made.
+    public mutating func add(filesGivenArtwork count: Int) {
+        filesGivenArtwork += count
+    }
+
+    /// Notes that `mixes` of `song`, each a file's name, couldn't be given
+    /// its new artwork, naming up to three, and what to do: export the
+    /// song again, which tries them again, as they are still older than
+    /// it. A note, as the song's mixes are all there.
+    public mutating func add(artworkNotPutOn mixes: [String], of song: String) {
+        guard !mixes.isEmpty else { return }
+        let named = ExportPlan.named(mixes.map { "“\($0)”" })
+        let still =
+            mixes.count == 1
+            ? "mix \(named) still has its old artwork, as it couldn't be changed."
+            : "mixes \(named) still have its old artwork, as they couldn't be changed."
+        notes.append(
+            "\(song)'s \(still) Choose \(song) in the sidebar and export it again to try once "
+                + "more.")
     }
 
     /// Notes that the person stopped it.
@@ -71,9 +95,18 @@ public struct ExportReport: Equatable, Sendable {
     }
 
     /// What it came to, in a sentence: "Made 12 mixes.", "Every mix was
-    /// already there.", or that it was stopped. Each file is a mix, as the
-    /// sheet and its progress count them.
+    /// already there.", or that it was stopped; then the mixes given their
+    /// song's new artwork, if any: "Put the new artwork on 12 mixes.". Each
+    /// file is a mix, as the sheet and its progress count them.
     public var summary: String {
+        guard filesGivenArtwork > 0 else { return made }
+        let artwork = "Put the new artwork on \(ExportPlan.mixes(filesGivenArtwork))."
+        guard wasStopped || filesMade > 0 || filesRenamed > 0 else { return artwork }
+        return "\(made) \(artwork)"
+    }
+
+    /// What it made, or that it was stopped, in a sentence.
+    private var made: String {
         let mixes = ExportPlan.mixes(filesMade)
         if wasStopped {
             return filesMade == 0

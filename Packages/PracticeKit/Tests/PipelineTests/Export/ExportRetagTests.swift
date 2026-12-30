@@ -6,9 +6,10 @@ import Pipeline
 import PracticeVocabulary
 import Testing
 
-/// A song's mixes made before its tempo was set or changed: renamed and
-/// retagged for the tempo it has now, never made again, their audio
-/// left as it was.
+/// A song's mixes made before its tempo was set or changed, or before
+/// its artwork changed: renamed and retagged for the tempo it has now,
+/// or given the new artwork, never made again, their audio left as it
+/// was.
 @MainActor
 struct ExportRetagTests {
     /// The song in `workspace`'s library, imported from a tagged file.
@@ -54,6 +55,36 @@ struct ExportRetagTests {
         return audio
     }
 
+    /// The names of `files`.
+    private static func names(of files: [URL]) -> [String] {
+        files.map(\.lastPathComponent)
+    }
+
+    /// Dates each of `files` `date`, as if written then.
+    private static func date(_ files: [URL], _ date: Date) throws {
+        for file in files {
+            try FileManager.default.setAttributes(
+                [.modificationDate: date], ofItemAtPath: file.path(percentEncoded: false))
+        }
+    }
+
+    /// `song`'s mixes made an hour ago with `format`, then its new
+    /// cover, 64 pixels wide, saved now: the song as the library lists
+    /// it then, and its mixes.
+    private static func newArtwork(
+        after format: AudioFileFormat, in workspace: Workspace
+    ) async throws -> (song: Song, mixes: [URL]) {
+        let imported = try await importedSong(in: workspace)
+        let mixes = try await SongExporter(
+            options: options(format), trashItem: workspace.trash.trash
+        ).export(imported).files
+        try #require(!mixes.isEmpty)
+        try date(mixes, .now - 3_600)
+        try CoverArt.save(
+            try CoverFixture.picture(as: .png, width: 64, height: 64), in: imported.folder)
+        return (try #require(try workspace.listed().first), mixes)
+    }
+
     private static func titleTag(of file: URL) async throws -> String? {
         let metadata = try await AVURLAsset(url: file).load(.commonMetadata)
         return try await metadata.first { $0.commonKey == .commonKeyTitle }?.load(.stringValue)
@@ -94,6 +125,141 @@ struct ExportRetagTests {
             #expect(try await Self.audio(of: file) == earlier, "\(name)")
             #expect(try await Self.titleTag(of: file)?.hasSuffix(" (76 BPM)") == true, "\(name)")
         }
+    }
+
+    /// A song's artwork changed after its mixes were made: the next
+    /// export puts the new artwork on each, makes none again, and changes
+    /// no byte of their audio.
+    @Test(arguments: [AudioFileFormat.aac, .mp3])
+    func mixesMadeBeforeTheArtworkChangedTakeItTheirSoundKept(
+        format: AudioFileFormat
+    ) async throws {
+        // Arrange: every mix made an hour before the new cover
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let (song, mixes) = try await Self.newArtwork(after: format, in: workspace)
+        var audio: [URL: Data] = [:]
+        for mix in mixes { audio[mix] = try await Self.audio(of: mix) }
+        try #require(audio.values.allSatisfy { !$0.isEmpty }, "the mixes' audio read")
+
+        // Act
+        let made = try await SongExporter(
+            options: Self.options(format), trashItem: workspace.trash.trash
+        ).export(song)
+
+        // Assert: none made again; each with the new artwork, its audio
+        // byte for byte as it was
+        #expect(made.files.isEmpty)
+        #expect(Set(made.givenArtwork.map(\.lastPathComponent)) == Set(Self.names(of: mixes)))
+        #expect(made.artworkNotPut.isEmpty)
+        for (mix, earlier) in audio {
+            #expect(try await Self.audio(of: mix) == earlier, "\(mix.lastPathComponent)")
+            let cover = try #require(await SongTags.read(from: mix).artwork)
+            #expect(CoverFixture.read(cover).width == 64, "\(mix.lastPathComponent)")
+        }
+    }
+
+    /// A mix made after its song's artwork changed carries it already,
+    /// and is left as it is.
+    @Test func mixesMadeAfterTheArtworkChangedAreLeftAlone() async throws {
+        // Arrange: every mix made, dated an hour after the new cover
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let (song, mixes) = try await Self.newArtwork(after: .aac, in: workspace)
+        try Self.date(mixes, .now + 3_600)
+        var bytes: [URL: Data] = [:]
+        for mix in mixes { bytes[mix] = try Data(contentsOf: mix) }
+
+        // Act
+        let made = try await SongExporter(
+            options: Self.options(.aac), trashItem: workspace.trash.trash
+        ).export(song)
+
+        // Assert
+        #expect(made.givenArtwork.isEmpty)
+        for (mix, earlier) in bytes {
+            #expect(try Data(contentsOf: mix) == earlier, "\(mix.lastPathComponent)")
+        }
+    }
+
+    /// A mix that can't be retagged keeps its old artwork, and is named,
+    /// never passed over unsaid; the rest take the new artwork.
+    @Test func aMixThatCantTakeTheNewArtworkIsNamed() async throws {
+        // Arrange: every mix made before the new cover, the first unreadable
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let (song, mixes) = try await Self.newArtwork(after: .aac, in: workspace)
+        let locked = try #require(mixes.first)
+        try FileManager.default.setAttributes(
+            [.posixPermissions: 0], ofItemAtPath: locked.path(percentEncoded: false))
+
+        // Act
+        let made = try await SongExporter(
+            options: Self.options(.aac), trashItem: workspace.trash.trash
+        ).export(song)
+
+        // Assert
+        #expect(made.artworkNotPut.map(\.lastPathComponent) == [locked.lastPathComponent])
+        #expect(
+            Set(made.givenArtwork.map(\.lastPathComponent))
+                == Set(Self.names(of: Array(mixes.dropFirst()))))
+    }
+
+    /// The sheet counts mixes made before their song's artwork changed,
+    /// to give it to, and says so: Export has work to do, though every
+    /// mix is made. A format that carries no artwork has none to give.
+    @Test(arguments: [(AudioFileFormat.aac, true), (.flac, false)])
+    func theSheetSaysMixesMadeBeforeTheArtworkChangedTakeIt(
+        format: AudioFileFormat, takesIt: Bool
+    ) async throws {
+        // Arrange
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let (song, mixes) = try await Self.newArtwork(after: format, in: workspace)
+
+        // Act
+        let plan = await SongExporter.plan(.chosen(song), options: Self.options(format))
+
+        // Assert
+        #expect(plan.filesToMake == 0)
+        #expect(plan.filesGivenArtwork == (takesIt ? mixes.count : 0))
+        #expect(plan.makesNothing == !takesIt)
+        let said =
+            "Puts the new artwork on \(mixes.count) mixes made before their song's artwork "
+            + "changed. Their sound doesn't change."
+        #expect(plan.sentence.hasSuffix(said) == takesIt)
+    }
+
+    /// The export's end says how many mixes took the new artwork, and
+    /// names those that couldn't, with what to do: the runner's glue.
+    @Test func theEndSaysTheMixesGivenTheNewArtworkAndNamesThoseNot() async throws {
+        // Arrange: Harbor Road gives 3 mixes the new artwork, and not 1
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let song = try CoverFixture.untracked("Harbor Road", in: workspace)
+        let mixes = (1...4).map { URL(filePath: "/mixes/Harbor Road - \($0).m4a") }
+        let runner = ExportRunner(library: workspace.library) { _, _, _ in
+            SongExporter.Made(
+                files: [], total: 0, givenArtwork: Array(mixes.dropFirst()),
+                artworkNotPut: [mixes[0]])
+        }
+        runner.open()
+
+        // Act
+        try await runner.start([song], options: Self.options(.aac)).value
+
+        // Assert
+        guard case .finished(let report, _) = runner.run.mode else {
+            Issue.record("Not finished: \(runner.run.mode)")
+            return
+        }
+        #expect(report.summary == "Put the new artwork on 3 mixes.")
+        #expect(
+            report.notes == [
+                "Harbor Road's mix “Harbor Road - 1.m4a” still has its old artwork, as it "
+                    + "couldn't be changed. Choose Harbor Road in the sidebar and export it "
+                    + "again to try once more."
+            ])
     }
 
     /// The sheet counts a mix made at another tempo as made, to rename

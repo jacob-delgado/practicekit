@@ -3920,10 +3920,16 @@ suggestion the user takes is recorded.
   exports then left at the record's pitch, may be kept: "Harbor Road's
   mixes already made may be at the recording's pitch. Turn on “Replace
   mixes already made” to make them in tune." Mixes kept that were made
-  before the song's artwork changed (*Choose Artwork…*) carry the
-  artwork they were made with: "Harbor Road's artwork changed after
-  its mixes were made. Turn on “Replace mixes already made” to put it
-  on them." The sheet opens as tall
+  before the song's artwork changed (*Choose Artwork…*, or a cover
+  looked up online) are given the new artwork, their sound left as it
+  was, counted as made and said apart, as a rename is ("Puts the new
+  artwork on 12 mixes made before their song's artwork changed. Their
+  sound doesn't change."); a mix made after it is left alone. Its end
+  says so ("Put the new artwork on 12 mixes."), and names a mix that
+  couldn't take it, with what to do ("Harbor Road's mix “Harbor Road -
+  1.m4a” still has its old artwork, as it couldn't be changed. Choose
+  Harbor Road in the sidebar and export it again to try once more.").
+  The sheet opens as tall
   as the window lets it, from a least height that at the smallest
   window ends above the window's bottom, Cancel and Export in reach,
   to 600 points, room for the count and a few notices, and keeps that
@@ -4014,9 +4020,9 @@ suggestion the user takes is recorded.
   so behind an information sign, as the mixes are made and Export Again
   wouldn't change it. It says how to add artwork and put it in the
   mixes made already ("Harbor Road's mixes have no artwork, as its
-  saved artwork isn't a picture PracticeKit can read. To give it
-  artwork, choose Harbor Road in the sidebar, then Song › Choose
-  Artwork…, and export again with “Replace mixes already made” on."),
+  saved artwork isn't a picture PracticeKit can read. To add one,
+  choose Harbor Road in the sidebar, then Song › Choose Artwork…; the
+  next export puts it on these mixes."),
   naming the song, as the window may show another once the sheet
   closes; a cover whose file the disk wouldn't give, which
   may be a picture, is said apart, with no advice ("Harbor Road's mixes
