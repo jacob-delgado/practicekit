@@ -188,6 +188,12 @@ extension PlayerModel {
         barLengths.seconds(over: range)
     }
 
+    /// Has ``place`` follow the loop, with a bar where it lies as the
+    /// leeway past a section's edges that is still that section's.
+    func followLoop() {
+        place.follow(loopMarker, leeway: loopMarker.range.map(barSeconds(over:)) ?? barSeconds)
+    }
+
     /// How long the song's bars last where in it, by the beats found.
     var barLengths: BarLengths {
         BarLengths(songBarSeconds: barSeconds, beats: beatTimes)

@@ -155,9 +155,7 @@ final class PlayerModel {
     /// Nothing, a marked start, or a loop (`LoopMarker`).
     /// Set through the loop functions in PlayerModel+Loop.swift.
     var loopMarker = LoopMarker.none {
-        didSet {
-            place.follow(loopMarker, leeway: loopMarker.range.map(barSeconds(over:)) ?? barSeconds)
-        }
+        didSet { followLoop() }
     }
     /// The end ] last tried that didn't come after the loop's start, until
     /// the loop or its start changes.
@@ -225,7 +223,11 @@ final class PlayerModel {
     var beatStrengths: [Double] = []
     /// When each beat found falls, in seconds, for the notes' beat and bar
     /// lines; empty until found.
-    var beatTimes: [Double] = []
+    var beatTimes: [Double] = [] {
+        // A loop reaching a bar past a section's edges is its, measured
+        // again by the beats there.
+        didSet { followLoop() }
+    }
     /// The person practicing's takes of this song, oldest first.
     var takes: [TakeFiles.Kept] = []
     /// The takes whose sound is missing or couldn't be read, to delete.
