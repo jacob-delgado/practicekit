@@ -23,7 +23,8 @@ struct TakeRowsTests {
                     deleted.append($0)
                     present.remove($0)
                 },
-                soundExists: { [unowned self] in present.contains($0) })
+                soundExists: { [unowned self] in present.contains($0) },
+                reportingRefusal: TakeRowsTests.unexpected)
         }
     }
 
@@ -34,7 +35,7 @@ struct TakeRowsTests {
     }
 
     /// A refusal no test here expects, recorded as an issue.
-    private static func unexpected(_ refusal: Journal.Failure) {
+    fileprivate static func unexpected(_ refusal: Journal.Failure) {
         Issue.record("Refused: \(refusal)")
     }
 
@@ -118,7 +119,7 @@ struct TakeRowsTests {
         // Act: Try Again opens the journal afresh, room made
         let reopened = try Journal(storage: .folder(folder.journal))
         rows.opened(reopened)
-        rows.writeWaiting(reportingRefusal: Self.unexpected)
+        rows.writeWaiting()
 
         // Assert: kept there
         let samAgain = try #require(try reopened.people().first)
@@ -138,7 +139,7 @@ struct TakeRowsTests {
         // Act
         let outcome = rows.save(take)
         rows.opened(journal)
-        rows.writeWaiting(reportingRefusal: Self.unexpected)
+        rows.writeWaiting()
 
         // Assert
         #expect(outcome == .waiting)
@@ -180,7 +181,7 @@ struct TakeRowsTests {
 
         // Act
         rows.opened(journal)
-        rows.writeWaiting(reportingRefusal: Self.unexpected)
+        rows.writeWaiting()
 
         // Assert
         #expect(rows.waiting.isEmpty)
@@ -249,7 +250,7 @@ struct TakeRowsTests {
 
         // Act
         rows.opened(opened)
-        let unlisted = rows.writeWaiting(reportingRefusal: Self.unexpected)
+        let unlisted = rows.writeWaiting()
 
         // Assert
         #expect(rows.waiting.isEmpty)
@@ -274,7 +275,7 @@ struct TakeRowsTests {
 
         // Act
         rows.opened(journal)
-        let unlisted = rows.writeWaiting(reportingRefusal: Self.unexpected)
+        let unlisted = rows.writeWaiting()
 
         // Assert
         #expect(rows.waiting.isEmpty)
@@ -297,7 +298,7 @@ struct TakeRowsTests {
 
         // Act
         rows.opened(opened)
-        let unlisted = rows.writeWaiting(reportingRefusal: Self.unexpected)
+        let unlisted = rows.writeWaiting()
 
         // Assert
         #expect(rows.waiting.isEmpty)
@@ -332,7 +333,7 @@ struct TakeRowsTests {
 
         // Act
         rows.opened(try Journal(storage: .inMemory))
-        let unlisted = rows.writeWaiting(reportingRefusal: Self.unexpected)
+        let unlisted = rows.writeWaiting()
 
         // Assert
         #expect(unlisted?.sounds == takes.map(\.sound))

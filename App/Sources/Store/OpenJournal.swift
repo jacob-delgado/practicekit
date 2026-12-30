@@ -81,6 +81,7 @@ extension TakeRows {
     static func onDisk() -> TakeRows {
         TakeRows(
             deleteSound: TakeFiles.deleteSound(at:),
-            soundExists: { FileManager.default.fileExists(atPath: $0.path(percentEncoded: false)) })
+            soundExists: { FileManager.default.fileExists(atPath: $0.path(percentEncoded: false)) },
+            reportingRefusal: TakeRows.report)
     }
 }

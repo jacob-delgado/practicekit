@@ -25,7 +25,7 @@ struct WhileJournalOpen<Content: View>: View {
                 // the last open left unfinished never holds up the next.
                 .task(id: host.generation) {
                     let rows = opened.takeRows
-                    if let unlisted = rows.writeWaiting(reportingRefusal: TakeRows.report) {
+                    if let unlisted = rows.writeWaiting() {
                         OpenLibrary.current().problems.tell(
                             unlisted.sentence, showing: unlisted.sounds)
                     }
