@@ -130,7 +130,8 @@ private struct AcknowledgmentView: View {
 }
 
 /// What the window says if the app's license texts can't be read: a
-/// damaged copy of the app, which downloading it again mends.
+/// damaged copy of the app, which downloading it again mends, and the
+/// NOTICE of this version, at its tag, to read meanwhile.
 private struct AcknowledgmentsMissingView: View {
     @Environment(\.openURL) private var openURL
 
@@ -139,16 +140,27 @@ private struct AcknowledgmentsMissingView: View {
             title: "Acknowledgments Missing",
             symbol: "doc.questionmark",
             message: "This copy of PracticeKit is missing its license texts. "
-                + "Download PracticeKit again, or read them on GitHub.",
+                + "Download PracticeKit again, or read what it uses on GitHub.",
             actions: [
-                .init(title: "Read on GitHub") {
-                    if let notice = URL(string: Self.notice) { openURL(notice) }
-                }
+                .init(title: "Download PracticeKit") { open(Self.releases) },
+                .init(title: "Read on GitHub") { open(Self.notice) },
             ]
         )
     }
 
-    private static let notice = "https://github.com/jacob-delgado/practicekit/blob/main/NOTICE"
+    private func open(_ address: String) {
+        if let url = URL(string: address) { openURL(url) }
+    }
+
+    private static let repository = "https://github.com/jacob-delgado/practicekit"
+    private static let releases = repository + "/releases/latest"
+
+    /// This version's NOTICE, at the tag it was released from.
+    private static var notice: String {
+        let version =
+            Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
+        return repository + "/blob/" + (version.map { "v\($0)" } ?? "main") + "/NOTICE"
+    }
 }
 
 /// Help › Acknowledgments.
