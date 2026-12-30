@@ -54,12 +54,13 @@ struct ScalePathCard: View {
         }
     }
 
-    /// Green for passed, as the gate's checks are; the accent for the one
-    /// learned now; gray for the rest.
+    /// Green for passed, as the gate's checks are; the label color for
+    /// the one learned now, never the accent, which the person picks: a
+    /// yellow arrow all but vanished; gray for the rest.
     private static func color(_ status: ScalePath.Row.Status) -> Color {
         switch status {
         case .passed: .success
-        case .now: .accentColor
+        case .now: .primary
         case .next, .notYet: .secondary
         }
     }
