@@ -41,7 +41,6 @@ struct MainWindow: View {
     @MainActor private static var tunedThisLaunch = false
     @Environment(TunerModel.self) private var tuner: TunerModel?
     @Environment(\.openWindow) private var openWindow
-    @Environment(\.appearsActive) private var isInFront
     @Environment(MetronomeModel.self) private var metronome
     /// The preferences of whoever practices: the app's one model.
     private let preferences: PreferencesModel
@@ -441,12 +440,13 @@ extension MainWindow {
     /// the key, else, on the Theory page in the window in front, the
     /// flash card's Return and Not Yet. Never the card while another
     /// window's session holds who's practicing: that window marks its
-    /// run with the same press, in front or not.
+    /// run with the same press, in front or not. Whether this window is
+    /// in front is read as the press comes, not kept for it.
     private func mark(_ rep: Rep) {
         let anotherWindowHoldsASession = session == nil && people.hold != nil
         let cardTakesIt =
             session?.canMark(rep) != true && !anotherWindowHoldsASession
-            && isInFront && sidebarSelection.wrappedValue == .learn
+            && models.window?.isKeyWindow == true && sidebarSelection.wrappedValue == .learn
             && !SheetInFront.isShowingNow
         guard cardTakesIt else {
             session?.record(rep)
