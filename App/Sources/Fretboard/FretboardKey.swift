@@ -77,8 +77,11 @@ struct FretboardKey: View {
             VStack(alignment: .leading, spacing: 4) { entries }
         }
         .font(.callout)
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel(Spelling.spoken("Marks: " + marks.map(\.words).joined(separator: "; ")))
+        // A container of the marks' words, a text each, as one element
+        // holding the swatches too was read by Apple's audit as a text in
+        // a swatch's color, and failed in Light Mode (2026-12-30).
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Marks")
     }
 
     private var entries: some View {
@@ -106,7 +109,15 @@ struct FretboardKey: View {
             // Wraps when stacked: the longest row must not set how
             // narrow the screen can be.
             Text(mark.words).fixedSize(horizontal: false, vertical: true)
+                .accessibilityLabel(Spelling.spoken(mark.words))
+                // In the marks' order, two columns' too, which read across.
+                .accessibilitySortPriority(order(of: mark))
         }
+    }
+
+    /// Where VoiceOver reads `mark`: the first highest.
+    private func order(of mark: Mark) -> Double {
+        Double(marks.count - (marks.firstIndex(of: mark) ?? marks.count))
     }
 
     /// Room for the widest symbol: the faded row's two swatches.

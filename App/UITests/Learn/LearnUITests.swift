@@ -43,11 +43,9 @@ final class LearnUITests: UITestCase {
             "F major, outside the key, not shaded")
 
         // Assert: the neck's diamond, D major's newest sharp
-        let key = app.descendants(matching: .any).matching(
-            NSPredicate(format: "label BEGINSWITH 'Marks:' OR value BEGINSWITH 'Marks:'")
-        ).firstMatch
+        let key = app.neckKey
         XCTAssertTrue(key.appears(within: 5), "the key under the neck")
-        let marks = [key.label, key.value as? String ?? ""].joined(separator: " ")
+        let marks = key.textsWords
         XCTAssertTrue(marks.contains("C sharp: the newest sharp"), marks)
 
         // Act: its chords as sevenths

@@ -201,11 +201,9 @@ final class ModesUITests: UITestCase {
         app.radioButtons["Targets"].click()
 
         // Assert: the key says what the bright dots are, and that notes play
-        let key = app.descendants(matching: .any).matching(
-            NSPredicate(format: "label BEGINSWITH 'Marks:' OR value BEGINSWITH 'Marks:'")
-        ).firstMatch
-        XCTAssertTrue(key.appears(within: 5))
-        let marks = [key.label, key.value as? String ?? ""].joined(separator: " ")
+        let key = app.neckKey
+        XCTAssertTrue(key.appears(within: 5), "the key under the neck")
+        let marks = key.textsWords
         XCTAssertTrue(marks.contains("Bright: the chord's notes, to land on"), marks)
         XCTAssertTrue(marks.contains("Click any note to hear it"), marks)
     }
@@ -249,10 +247,7 @@ final class ModesUITests: UITestCase {
                 NSPredicate(format: "label == %@ OR value == %@", legend, legend)
             )
             .firstMatch.appears(within: 5))
-        let key = app.staticTexts.matching(
-            NSPredicate(format: "label BEGINSWITH 'Marks:' OR value BEGINSWITH 'Marks:'")
-        ).firstMatch
-        let marks = [key.label, key.value as? String ?? ""].joined(separator: " ")
+        let marks = app.neckKey.textsWords
         XCTAssertTrue(
             marks.contains("F (flat 7): the note that turns G major into G Mixolydian"), marks)
         XCTAssertTrue(

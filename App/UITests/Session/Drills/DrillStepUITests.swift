@@ -60,10 +60,9 @@ final class DrillStepUITests: UITestCase {
         // Assert: their faded rings are in the key, as not played here,
         // and no open string is listed as played; its fingers' numbers
         // are said not to be degrees
-        let key = app.staticTexts
-            .matching(NSPredicate(format: "value BEGINSWITH 'Marks:'")).firstMatch
-        XCTAssertTrue(key.appears(within: 5))
-        let marks = key.value as? String ?? ""
+        let key = app.neckKey
+        XCTAssertTrue(key.appears(within: 5), "the key under the neck")
+        let marks = key.textsWords
         XCTAssertTrue(
             marks.contains("Numbers in the dots are fingers, not scale degrees: 1 index"), marks)
         XCTAssertTrue(
