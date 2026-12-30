@@ -37,10 +37,13 @@ struct OneWayLink {
 
     /// How a person's rows of one kind go with them.
     struct Removal {
+        /// What runs after each statement: a yield, or a test's step.
+        typealias Step = () async throws -> Void
+
         /// Deletes the rows of the person given, a statement at a time,
-        /// each saved on its own; false when it stopped as its task was
-        /// cancelled.
-        let removeRows: @MainActor (Journal, PersistentIdentifier) async throws -> Bool
+        /// each saved on its own, running the step given after each;
+        /// false when it stopped as its task was cancelled.
+        let removeRows: @MainActor (Journal, PersistentIdentifier, Step) async throws -> Bool
         /// Whether any row of the person given is left.
         let hasRows: @MainActor (Journal, PersistentIdentifier) throws -> Bool
     }
@@ -73,15 +76,16 @@ struct OneWayLink {
                     FetchDescriptor(predicate: LinkPredicate.rows(whose: link, isAmong: $1)))
             },
             removal: Removal(
-                removeRows: { journal, person in
-                    try await journal.removeRows(linkedBy: link, to: person, split: split)
+                removeRows: { journal, person, between in
+                    try await journal.removeRows(
+                        linkedBy: link, to: person, split: split, between: between)
                 },
                 hasRows: { journal, person in try journal.hasRows(linkedBy: link, to: person) }))
     }
 
     /// The link `link` from a person's preferences to them, whose
     /// removal takes the sound devices only they chose in the same write
-    /// (``Journal/removePreferences(of:)``): a removal cut short there
+    /// (``Journal/removePreferences(of:between:)``): a removal cut short there
     /// leaves no device that no choice names.
     static func preferences(
         _ link: KeyPath<PersonPreferences, Person> & Sendable
@@ -91,7 +95,9 @@ struct OneWayLink {
             model: theirs.model, link: theirs.link, parent: theirs.parent, role: theirs.role,
             danglingRows: theirs.danglingRows, rowsNaming: theirs.rowsNaming,
             removal: Removal(
-                removeRows: { journal, person in try await journal.removePreferences(of: person) },
+                removeRows: { journal, person, between in
+                    try await journal.removePreferences(of: person, between: between)
+                },
                 hasRows: { journal, person in try journal.hasRows(linkedBy: link, to: person) }))
     }
 
