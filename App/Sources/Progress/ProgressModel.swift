@@ -1,3 +1,4 @@
+import Analysis
 import Coaching
 import Foundation
 import Journal
@@ -409,8 +410,9 @@ extension ProgressModel {
     /// where each charted section starts, for those that share a name with
     /// another of their song's (a found song's choruses are all "Chorus"),
     /// and the way back out from each to the whole song, for its note,
-    /// through the sections it lies in, suggestions too, each named as a
-    /// session's steps and the coach name it ("all of Chorus 2").
+    /// through the sections it lies in, suggestions too, allowing for how
+    /// late their edges are found, each named as a session's steps and
+    /// the coach name it ("all of Chorus 2").
     func readSongSections() {
         let tempo = figures.tempo
         let lines = tempo.lines.filter { $0.sectionID != nil }
@@ -421,6 +423,9 @@ extension ProgressModel {
         let journal = journal
         problems.attempt(.notRead("your progress")) { [self] in
             let songs = try journal.sections(ofSongs: Set(lines.map(\.song)))
+            // A suggestion's start is as found, which can differ by up to
+            // half a bar from where the player shows it until the beats
+            // are stored.
             let current = Dictionary(
                 songs.values.flatMap(\.all).map { ($0.id, $0.start) },
                 uniquingKeysWith: { first, _ in first })
@@ -432,7 +437,9 @@ extension ProgressModel {
             }
             waysOut = lines.reduce(into: [:]) { waysOut, line in
                 guard let id = line.sectionID, let sections = songs[line.song] else { return }
-                waysOut[line] = sections.numberedAsParts().wayOut(from: id)
+                waysOut[line] = sections.suggestionsReaching(
+                    edgesLateBy: SectionFinder.edgeLateSeconds
+                ).numberedAsParts().wayOut(from: id)
             }
         }
     }

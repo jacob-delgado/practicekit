@@ -172,4 +172,46 @@ struct PartInContextTests {
         // Assert: passed over the section, whose line charts those runs
         #expect(coach.passedOver == saved)
     }
+
+    /// A verse and a chorus found on whole seconds, the chorus heard from
+    /// 0:15.3.
+    private static let verseAndChorusFound = [
+        SongSection(id: .verse, name: "Verse", start: 0, end: 15.3, isConfirmed: false),
+        SongSection(id: .chorus, name: "Chorus", start: 15.3, end: 31.3, isConfirmed: false),
+    ]
+
+    @Test func aPartOnTheBarAChorusWasFoundJustAfterLiesInsideIt() {
+        // Arrange: a hit on the chorus's first bar, from 0:15, in a solo
+        // saved over the chorus and the next verse, both on bar starts
+        let solo = SongSection(id: .chorus2, name: "Solo", start: 15, end: 47)
+        let hit = SongSection(id: .riff, name: "Hit", start: 15, end: 17)
+        let sections = SongSections(Self.verseAndChorusFound + [solo, hit])
+
+        // Act
+        let reaching = sections.suggestionsReaching(edgesLateBy: 0.5)
+
+        // Assert: inside the chorus, then the solo, as the way out says
+        #expect(insideIDs(reaching.setting(of: hit)) == [.chorus, .chorus2])
+        #expect(reaching.wayOut(from: .riff) == "all of Chorus, then all of Solo")
+    }
+
+    @Test func aPartASecondBeforeWhereAChorusWasFoundIsNotInsideIt() {
+        // Arrange: a hit from 0:14.3, a second before the chorus was found
+        let hit = SongSection(id: .riff, name: "Hit", start: 14.3, end: 17)
+        let sections = SongSections(Self.verseAndChorusFound + [hit])
+
+        // Act
+        let reaching = sections.suggestionsReaching(edgesLateBy: 0.5)
+
+        // Assert: across the chorus's start, inside nothing
+        #expect(insideIDs(reaching.setting(of: hit)) == [])
+        #expect(reaching.wayOut(from: .riff) == "from Verse into Chorus")
+    }
+
+    /// The identities of the sections `setting` lies inside, the
+    /// innermost first; none for any other setting.
+    private func insideIDs(_ setting: SongSections.Setting?) -> [SectionID] {
+        guard case .inside(let around) = setting else { return [] }
+        return around.map(\.id)
+    }
 }
