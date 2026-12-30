@@ -297,19 +297,23 @@ extension PlayerControls {
 
     /// The song's tempo, its full speed, and the way to Song Tempo: to
     /// check an estimate by ear, change a tempo, or set one never found.
-    /// The button's title is never cut short: where the line and it don't
-    /// fit side by side, it goes under the line, the same button, so it
-    /// keeps the keyboard's focus as the line changes.
+    /// While a song with none has its beats sought, which may give it one,
+    /// it says so, and the button keeps its place hidden, as the key's
+    /// link does (``KeyLine``). The button's title is never cut short:
+    /// where the line and it don't fit side by side, it goes under the
+    /// line, the same button, so it keeps the keyboard's focus as the line
+    /// changes.
     fileprivate var tempo: some View {
-        let line = model.tempoLine ?? "Not found"
+        let line = model.tempoLine ?? (model.isFindingTempo ? "Finding the tempo…" : "Not found")
         return BesideOrUnder(width: valuesWidth, besideSpacing: 12, underSpacing: 6) {
             Text(line)
                 .accessibilityLabel("Song Tempo")
                 .accessibilityValue(line)
                 .fixedSize(horizontal: false, vertical: true)
-            Button(tempoAction.title) { model.isShowingTempo = true }
+            let songTempo = Button(tempoAction.title) { model.isShowingTempo = true }
                 .help(tempoAction.help + " (⌥⌘B)")
                 .fixedSize()
+            if model.isFindingTempo { songTempo.hidden() } else { songTempo }
         }
     }
 

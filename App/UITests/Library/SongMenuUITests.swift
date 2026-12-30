@@ -50,9 +50,11 @@ final class SongMenuUITests: UITestCase {
         // Assert
         XCTAssertEqual(onToday, [], "dimmed with no song shown")
 
-        // Act: Song A open
+        // Act: Song A open, its tempo found from its beats, as Song Tempo…
+        // waits for them
         app.outlines["Songs"].staticTexts["Song A"].click()
         XCTAssertTrue(app.buttons["Play"].appears(within: 10), "Song A opens")
+        XCTAssertTrue(app.songTempo(reading: "120 BPM, estimated").appears(within: 30))
         let withTheSong = app.enabledItems(in: "Song", of: Self.songsItems)
 
         // Assert

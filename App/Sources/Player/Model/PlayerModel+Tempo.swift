@@ -8,12 +8,19 @@ import SongTempo
 /// The song's tempo, its full speed: found on import, an estimate until
 /// the person says it looks right or corrects it (docs/design.md, *Songs*).
 extension PlayerModel {
-    /// "92 BPM, estimated" until confirmed, then "92 BPM"; nil when no
-    /// tempo was found.
+    /// "92 BPM, estimated" until confirmed, then "92 BPM"; nil when the
+    /// song has no tempo.
     var tempoLine: String? {
         guard let bpm = song.tempo.fullSpeedBPM else { return nil }
         let tempo = "\(bpm) BPM"
         return song.tempo.isConfirmed ? tempo : "\(tempo), estimated"
+    }
+
+    /// Whether the song has no tempo while its beats, which may give it
+    /// one, are still sought: Song Tempo waits for them, so what it offers
+    /// can't change under a person, as the key waits (``KeyLine``).
+    var isFindingTempo: Bool {
+        song.tempo.bpm == nil && beatSearch == .underWay
     }
 
     /// Whether the tempo is as found, neither confirmed nor corrected.
