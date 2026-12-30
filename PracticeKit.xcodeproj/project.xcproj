@@ -254,6 +254,10 @@
         }, {
           "product-name": "Updates",
           "build-phase": { "build-phase": "frameworks" },
+        }, {
+          "package": "PracticeKit",
+          "product-name": "Acknowledgements",
+          "build-phase": { "build-phase": "frameworks" },
         },
       ],
       "build-settings": {
