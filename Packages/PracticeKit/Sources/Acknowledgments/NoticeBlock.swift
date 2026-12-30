@@ -48,8 +48,7 @@ struct NoticeBlock {
     func acknowledgment(licenseTexts: [String]) -> Acknowledgment {
         Acknowledgment(
             name: name, version: version, license: field(Self.license),
-            supplier: field(Self.supplier), source: URL(string: field(Self.source)),
-            about: about, licenseTexts: licenseTexts)
+            source: URL(string: field(Self.source)), about: about, licenseTexts: licenseTexts)
     }
 
     /// Where the name ends: at the first space before a digit, the

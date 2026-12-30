@@ -8,8 +8,6 @@ public struct Acknowledgment: Identifiable, Hashable, Sendable {
     public let version: String?
     /// Its license, as an SPDX expression.
     public let license: String
-    /// Who supplies it.
-    public let supplier: String
     /// Where its source is.
     public let source: URL?
     /// What the NOTICE says of it, line by line as written: its copyright,
@@ -19,17 +17,16 @@ public struct Acknowledgment: Identifiable, Hashable, Sendable {
     /// component the app downloads.
     public let licenseTexts: [String]
 
-    /// A component named `name`, at `version`, under `license`, from
-    /// `supplier`, whose source is at `source`, with what the NOTICE says
-    /// of it and the texts of its licenses.
+    /// A component named `name`, at `version`, under `license`, whose
+    /// source is at `source`, with what the NOTICE says of it and the
+    /// texts of its licenses.
     public init(
-        name: String, version: String?, license: String, supplier: String, source: URL?,
-        about: String, licenseTexts: [String]
+        name: String, version: String?, license: String, source: URL?, about: String,
+        licenseTexts: [String]
     ) {
         self.name = name
         self.version = version
         self.license = license
-        self.supplier = supplier
         self.source = source
         self.about = about
         self.licenseTexts = licenseTexts
