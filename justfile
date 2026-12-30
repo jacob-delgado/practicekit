@@ -227,7 +227,7 @@ test-ui-coverage folder:
     scripts/check-app-coverage.sh {{ app_coverage_min_lines }} "{{ folder }}"/*.json
 
 # Every linter (each lint-* recipe)
-lint: lint-format lint-swiftlint lint-testshape lint-testplan lint-targets lint-privacy lint-filelength lint-packagesize lint-journal-versions lint-previews lint-shell lint-yaml lint-actions lint-markdown lint-toml lint-typos lint-xcode lint-just
+lint: lint-format lint-swiftlint lint-testshape lint-testplan lint-targets lint-privacy lint-notice lint-filelength lint-packagesize lint-journal-versions lint-previews lint-shell lint-yaml lint-actions lint-markdown lint-toml lint-typos lint-xcode lint-just
 
 # swift-format, as a check
 lint-format:
@@ -252,6 +252,10 @@ lint-targets: project
 # No personal detail in a tracked file: a home folder's path, a team, a name
 lint-privacy:
     scripts/check-privacy.sh
+
+# Every package, vendored folder and model the app ships is in NOTICE, under an allowed license
+lint-notice:
+    scripts/check-notice.sh
 
 # Source files under their length ceilings
 lint-filelength:

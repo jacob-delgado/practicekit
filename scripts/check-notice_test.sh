@@ -1,0 +1,165 @@
+#!/usr/bin/env bash
+#
+# Tests for check-notice.sh, on small repositories made here: a package
+# pinning one remote package, vendored code of two licenses, a model the
+# app downloads, and a NOTICE that lists them, changed one way per case.
+#
+# Usage:
+#   scripts/check-notice_test.sh
+set -euo pipefail
+
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+readonly script="${here}/check-notice.sh"
+
+# shellcheck source=lib/testing.sh
+source "${here}/lib/testing.sh"
+
+readonly revision=0123456789abcdef0123456789abcdef01234567
+readonly other_revision=fedcba9876543210fedcba9876543210fedcba98
+
+# notice writes a NOTICE listing what the repository ships, with the
+# lines given after it.
+#   notice <root> [line...]
+notice() {
+  local root="$1"
+  shift
+  printf '%s\n' "PracticeKit" "Copyright (c) 2026 Someone" "" \
+    "- Widget 2.0.0 (acme/widget)" "  Copyright (c) Acme. MIT License." \
+    "  SPDX-License-Identifier: MIT" "  Supplier: Acme" "  Source: https://github.com/acme/widget" \
+    "" "- Fast Math 1.0" "  Vendored in" "  Packages/Kit/ThirdParty/fastmath/." \
+    "  SPDX-License-Identifier: (BSD-3-Clause OR Zlib)" "  Supplier: Fast People" \
+    "  Source: https://example.com/fastmath" \
+    "" "- Thing 3.1" "  Vendored in Packages/Lib/ThirdParty/libthing/, built as Thing.framework." \
+    "  SPDX-License-Identifier: LGPL-2.0-or-later AND LGPL-2.1-or-later" \
+    "  Supplier: Thing Project" "  Source: https://thing.example.org" \
+    "" "Models downloaded at run time:" "" "- Big Model (weights)" \
+    "  At revision ${revision}." "  SPDX-License-Identifier: Apache-2.0" "  Supplier: Acme" \
+    "  Source: https://huggingface.co/acme/big-model" "$@" >"${root}/NOTICE"
+}
+
+# model writes the app's model list, its source at the revision given.
+#   model <root> <repository> <revision>
+model() {
+  mkdir -p "$1/Packages/Kit/Sources/Models"
+  printf '%s\n' "public struct ModelAsset {" "    public init(name: String, source: String, files: [String]) {}" \
+    "    public static let big = ModelAsset(" '        name: "big.aimodel",' \
+    "        source: \"https://huggingface.co/$2/resolve/\"" \
+    "            + \"$3/big.aimodel\"," "        files: [])" "}" \
+    >"$1/Packages/Kit/Sources/Models/ModelAsset.swift"
+}
+
+# repo makes a repository that ships what NOTICE lists, and prints its
+# root. Its files are left unstaged: the gate reads what git would commit.
+#   repo <name>
+repo() {
+  local root="${workdir}/$1"
+  mkdir -p "${root}/Packages/Kit/ThirdParty/fastmath" "${root}/Packages/Kit/ThirdParty/licenses/widget" \
+    "${root}/Packages/Lib/ThirdParty/libthing" "${root}/Packages/Lib/Sources/Lib"
+  git -C "${root}" init -q
+  printf '%s\n' '.package(url: "https://github.com/acme/widget.git", exact: "2.0.0"),' \
+    >"${root}/Packages/Kit/Package.swift"
+  printf '%s\n' '{' '  "pins" : [' '    {' '      "identity" : "widget",' \
+    '      "location" : "https://github.com/acme/widget.git",' \
+    '      "state" : { "revision" : "abc", "version" : "2.0.0" }' '    }' '  ],' '  "version" : 3' '}' \
+    >"${root}/Packages/Kit/Package.resolved"
+  echo "int fast(void);" >"${root}/Packages/Kit/ThirdParty/fastmath/fast.h"
+  echo "# Third-party code" >"${root}/Packages/Kit/ThirdParty/README.md"
+  echo "MIT License" >"${root}/Packages/Kit/ThirdParty/licenses/widget/LICENSE"
+  echo "int thing(void);" >"${root}/Packages/Lib/ThirdParty/libthing/thing.h"
+  echo "// swift-tools-version: 6.2" >"${root}/Packages/Lib/Package.swift"
+  echo "struct Lib {}" >"${root}/Packages/Lib/Sources/Lib/Lib.swift"
+  model "${root}" acme/big-model "${revision}"
+  notice "${root}"
+  echo "${root}"
+}
+
+# edit changes a file with sed, as BSD and GNU sed both read it.
+#   edit <file> <sed-expression>
+edit() {
+  sed -e "$2" "$1" >"$1.edited"
+  mv "$1.edited" "$1"
+}
+
+# gate runs the gate on a repository.
+#   gate <root>
+gate() {
+  NOTICE_ROOT="$1" "${script}"
+}
+
+shipped="$(repo shipped)"
+
+unlisted_package="$(repo unlisted-package)"
+edit "${unlisted_package}/NOTICE" '/^- Widget/,/^$/d'
+other_version="$(repo other-version)"
+edit "${other_version}/NOTICE" 's/^- Widget 2.0.0/- Widget 1.9.0/'
+unpinned="$(repo unpinned)"
+mkdir -p "${unpinned}/Packages/Other"
+echo '.package(url: "https://github.com/acme/gadget.git", exact: "1.0.0"),' \
+  >"${unpinned}/Packages/Other/Package.swift"
+new_vendored="$(repo new-vendored)"
+mkdir -p "${new_vendored}/Packages/Kit/ThirdParty/newcode/src"
+echo "int new(void);" >"${new_vendored}/Packages/Kit/ThirdParty/newcode/src/new.h"
+ignored_vendored="$(repo ignored-vendored)"
+mkdir -p "${ignored_vendored}/Packages/Kit/ThirdParty/build"
+echo "build/" >"${ignored_vendored}/Packages/Kit/ThirdParty/.gitignore"
+echo "scratch" >"${ignored_vendored}/Packages/Kit/ThirdParty/build/out.o"
+new_revision="$(repo new-revision)"
+model "${new_revision}" acme/big-model "${other_revision}"
+new_model="$(repo new-model)"
+model "${new_model}" acme/bigger-model "${revision}"
+not_allowed="$(repo not-allowed)"
+edit "${not_allowed}/NOTICE" '/^- Widget/,/^$/s/Identifier: MIT/Identifier: GPL-3.0-only/'
+lgpl_inside="$(repo lgpl-inside)"
+edit "${lgpl_inside}/NOTICE" 's/, built as Thing.framework\././'
+no_license="$(repo no-license)"
+edit "${no_license}/NOTICE" '/^- Widget/,/^$/{/SPDX-License-Identifier/d;}'
+no_supplier="$(repo no-supplier)"
+edit "${no_supplier}/NOTICE" '/^- Fast Math/,/^$/{/Supplier:/d;}'
+no_source="$(repo no-source)"
+# shellcheck disable=SC2016 # sed's $, the last line, not bash's
+edit "${no_source}/NOTICE" '/^- Big Model/,${/Source:/d;}'
+nothing_listed="$(repo nothing-listed)"
+echo "PracticeKit ships nothing of anyone else's." >"${nothing_listed}/NOTICE"
+nothing_shipped="${workdir}/nothing-shipped"
+mkdir -p "${nothing_shipped}"
+git -C "${nothing_shipped}" init -q
+notice "${nothing_shipped}"
+no_notice="$(repo no-notice)"
+rm "${no_notice}/NOTICE"
+
+expect_output pass "a NOTICE that lists everything the app ships" "check-notice: NOTICE lists" \
+  gate "${shipped}"
+expect_output 2 "no NOTICE" "no NOTICE at" gate "${no_notice}"
+expect_output fail "a pinned package the NOTICE doesn't list" \
+  "Packages/Kit/Package.resolved pins https://github.com/acme/widget 2.0.0, which no NOTICE component's Source names" \
+  gate "${unlisted_package}"
+expect_output fail "a pinned package listed at another version" \
+  "NOTICE lists Widget 1.9.0, but Packages/Kit/Package.resolved pins 2.0.0" gate "${other_version}"
+expect_output fail "a package with a remote dependency and nothing pinning it" \
+  "Packages/Other/Package.swift depends on a remote package, but no Package.resolved beside it pins one" \
+  gate "${unpinned}"
+expect_output fail "vendored code the NOTICE doesn't name" \
+  "Packages/Kit/ThirdParty/newcode is vendored code no NOTICE component names" gate "${new_vendored}"
+expect_exit pass "a folder git ignores in a ThirdParty/" gate "${ignored_vendored}"
+expect_output fail "a model at a revision the NOTICE doesn't name" \
+  "the app downloads https://huggingface.co/acme/big-model at ${other_revision}, which no NOTICE component's Source and revision name" \
+  gate "${new_revision}"
+expect_output fail "a model from a repository the NOTICE doesn't name" \
+  "the app downloads https://huggingface.co/acme/bigger-model at ${revision}" gate "${new_model}"
+expect_output fail "a license outside the allowed list" \
+  "Widget is under GPL-3.0-only, which isn't an allowed license" gate "${not_allowed}"
+expect_output fail "the LGPL for a component that isn't a library of its own" \
+  "Thing is under the LGPL but names no framework of its own (<name>.framework)" gate "${lgpl_inside}"
+expect_output fail "a component without its license" \
+  "Widget has no 'SPDX-License-Identifier:' line" gate "${no_license}"
+expect_output fail "a component without its supplier" "Fast Math has no 'Supplier:' line" \
+  gate "${no_supplier}"
+expect_output fail "a component without its source" "Big Model has no 'Source:' line" \
+  gate "${no_source}"
+expect_output fail "a NOTICE that lists no component" "the NOTICE lists no component" \
+  gate "${nothing_listed}"
+expect_output fail "a repository with nothing to hold the NOTICE to" \
+  "found no package, vendored code or model the app ships, so nothing was checked" \
+  gate "${nothing_shipped}"
+
+finish_tests

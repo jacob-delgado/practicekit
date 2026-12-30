@@ -1,0 +1,155 @@
+# shellcheck shell=bash
+#
+# Readers of what the app ships, for the gates and the release's SBOM: the
+# NOTICE's components, the packages Package.resolved pins, the folders of
+# vendored code and the models the app downloads. Sourced, never run:
+#
+#   # shellcheck source=lib/notice.sh
+#   source "${here}/lib/notice.sh"
+#
+# Each reader prints one line a thing, its fields separated by the ASCII
+# unit separator (US, \037, `$'\037'` in bash), which no field holds: a
+# tab, as whitespace, would let `read` run two fields together where one
+# is empty. The
+# repository readers take the repository's root and read the files git
+# would commit (tracked, or new and not ignored), as the gates do.
+
+# notice_separator is the separator between a reader's fields.
+readonly notice_separator=$'\037'
+
+# notice_components prints each component a NOTICE lists, with what its
+# lines say of it:
+#   name, version, note, license, supplier, source, text
+# A component starts at a bulleted line at the margin, "- <name>
+# <version> (<note>)", its version and note each optional, and runs on
+# over the indented lines below it. Three of those a machine reads:
+# "SPDX-License-Identifier: <expression>", "Supplier: <name>" and
+# "Source: <URL>". The text is the component's lines joined by spaces,
+# so a path wrapped at a space is still whole.
+#   notice_components <notice>
+notice_components() {
+  awk -v US="${notice_separator}" '
+    function flush() {
+      if (name != "") {
+        print name US version US note US license US supplier US source US text
+      }
+      name = version = note = license = supplier = source = text = ""
+    }
+    /^- [^ ]/ {
+      flush()
+      rest = substr($0, 3)
+      if (match(rest, / [0-9(]/)) {
+        name = substr(rest, 1, RSTART - 1)
+        rest = substr(rest, RSTART + 1)
+      } else {
+        name = rest
+        rest = ""
+      }
+      if (rest ~ /^[0-9]/) {
+        version = rest
+        sub(/ .*/, "", version)
+        rest = substr(rest, length(version) + 2)
+      }
+      note = rest
+      sub(/^[(]/, "", note)
+      sub(/[)]$/, "", note)
+      text = $0
+      gsub(/\t/, " ", text)
+      next
+    }
+    /^[[:space:]]+[^[:space:]]/ && name != "" {
+      line = $0
+      sub(/^[[:space:]]+/, "", line)
+      gsub(/\t/, " ", line)
+      if (line ~ /^SPDX-License-Identifier: /) license = substr(line, 26)
+      else if (line ~ /^Supplier: /) supplier = substr(line, 11)
+      else if (line ~ /^Source: /) source = substr(line, 9)
+      text = text " " line
+      next
+    }
+    /^[^[:space:]]/ { flush() }
+    END { flush() }
+  ' "$1"
+}
+
+# repository_files lists the files under a repository that git would
+# commit: tracked, or new and not ignored.
+#   repository_files <root> [pathspec...]
+repository_files() {
+  local base="$1"
+  shift
+  git -C "${base}" ls-files --cached --others --exclude-standard --deduplicate -- "$@"
+}
+
+# source_url prints a repository's address as NOTICE's Source line gives
+# it: without a trailing ".git" or slash.
+#   source_url <url>
+source_url() {
+  local url="${1%/}"
+  echo "${url%.git}"
+}
+
+# resolved_pins prints each package a Package.resolved of the app's
+# packages (Packages/*) pins:
+#   resolved file, address (as source_url gives it), version, revision
+#   resolved_pins <root>
+resolved_pins() {
+  local base="$1" resolved location version revision
+  while IFS= read -r resolved; do
+    while IFS="${notice_separator}" read -r location version revision; do
+      printf '%s\037%s\037%s\037%s\n' "${resolved}" "$(source_url "${location}")" "${version}" "${revision}"
+    done < <(jq -r '.pins[] | [.location, (.state.version // ""), (.state.revision // "")] | join("\u001f")' \
+      "${base}/${resolved}")
+  done < <(repository_files "${base}" 'Packages/*/Package.resolved')
+}
+
+# vendored_folders prints each folder of vendored code in the app's
+# packages: a folder in a ThirdParty/ of Packages/*, but licenses/, which
+# holds the license texts of package dependencies.
+#   vendored_folders <root>
+vendored_folders() {
+  repository_files "$1" 'Packages/*/ThirdParty/*/*' \
+    | awk -F/ 'NF > 4 && $4 != "licenses" { print $1 "/" $2 "/" $3 "/" $4 }' | sort -u
+}
+
+# model_sources prints the address of each model the app downloads: the
+# source of each ModelAsset the packages' sources declare, found by git
+# grep, whose status 1 says it found none
+# (`static let <name> = ModelAsset(` ... `source: "..." + "..."` ...
+# `files:`), its string literals joined.
+#   model_sources <root>
+model_sources() {
+  local base="$1" file
+  while IFS= read -r file; do
+    awk '
+      /= ModelAsset[(]/ { inside = 1; chunk = "" }
+      inside { chunk = chunk " " $0 }
+      inside && /files:/ {
+        rest = chunk
+        sub(/.*source:/, "", rest)
+        sub(/files:.*/, "", rest)
+        url = ""
+        while (match(rest, /"[^"]*"/)) {
+          url = url substr(rest, RSTART + 1, RLENGTH - 2)
+          rest = substr(rest, RSTART + RLENGTH)
+        }
+        print url
+        inside = 0
+      }
+    ' "${base}/${file}"
+  done < <(git -C "${base}" grep --untracked -l -E '= ModelAsset[(]' -- 'Packages/*/Sources/*.swift' || (($? == 1)))
+}
+
+# model_repository prints the repository a model's address is under, its
+# host and its first two path parts: https://<host>/<owner>/<name>.
+#   model_repository <url>
+model_repository() {
+  sed -E 's#^(https?://[^/]+/[^/]+/[^/]+).*#\1#' <<<"$1"
+}
+
+# model_revision prints the commit a model's address pins, its first
+# path part of 40 hexadecimal digits, or nothing.
+#   model_revision <url>
+model_revision() {
+  grep -o -E '/[0-9a-f]{40}(/|$)' <<<"$1" | head -n 1 | tr -d '/' || true
+}

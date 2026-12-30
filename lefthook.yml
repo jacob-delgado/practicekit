@@ -71,6 +71,10 @@ pre-commit:
       # Every tracked file as staged, not only those the commit changes: it
       # takes a third of a second.
       run: scripts/check-privacy.sh
+    - name: notice
+      # A package pinned, code vendored or a model added, against NOTICE,
+      # whatever the commit changes: it takes a fifth of a second.
+      run: scripts/check-notice.sh
 
 pre-push:
   jobs:
