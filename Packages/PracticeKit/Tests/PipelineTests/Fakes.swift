@@ -206,7 +206,7 @@ struct Workspace {
     /// Writes `seconds` of a 220 Hz tone with a click every half second
     /// (120 BPM) as a WAV file named `name`, in the workspace's `folder`.
     func writeSong(
-        named name: String, in folder: String = "Downloads", seconds: Int = 2
+        named name: String, in folder: String = "Downloads", seconds: Double = 2
     ) throws
         -> URL
     {
@@ -214,7 +214,7 @@ struct Workspace {
         try FileManager.default.createDirectory(
             at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
         let rate = 44_100.0
-        let frames = Int(rate) * seconds
+        let frames = Int(rate * seconds)
         let samples = (0..<frames).map { index -> Float in
             let tone = 0.2 * sin(Float(index) * 2 * .pi * 220 / Float(rate))
             return index % Int(rate / 2) < 200 ? 0.8 : tone

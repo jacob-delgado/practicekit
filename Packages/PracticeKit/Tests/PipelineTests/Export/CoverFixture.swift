@@ -53,11 +53,11 @@ enum CoverFixture {
     }
 
     /// The song imported into `workspace`'s library, its cover `cover`,
-    /// saved as the library saves one. A second long: a cover goes in
-    /// however long a mix plays, and every second more is rendered again
-    /// for each of the song's mixes.
+    /// saved as the library saves one. A quarter second long: a cover goes
+    /// in however long a mix plays, and every moment more is rendered
+    /// again for each of the song's mixes.
     static func song(withCover cover: Data, in workspace: Workspace) async throws -> Song {
-        let file = try workspace.writeSong(named: "Harbor Road.wav", seconds: 1)
+        let file = try workspace.writeSong(named: "Harbor Road.wav", seconds: 0.25)
         let folder = try await SongImporter(
             library: workspace.library, songs: workspace.songs, separator: FakeSeparator()
         ).importSong(from: file).folder
