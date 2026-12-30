@@ -264,9 +264,12 @@ struct FretboardView: View {
             : squared.contains(place)
                 ? Path(roundedRect: dot, cornerRadius: radius * 0.3) : Path(ellipseIn: dot)
         // A faded note, an open string's too, is a pale dot with a thin
-        // outline, 3:1 against the board where a pale fill alone measured
-        // under 2:1, and unlike a played open string's empty ring, which it
-        // read as.
+        // outline, where a pale fill alone measured under 2:1 against the
+        // board, and unlike a played open string's empty ring, which it
+        // read as. An accent dot's outline, the secondary label color,
+        // measured 3.7:1 light and 5.1:1 dark at its darkest pixel, 3.4:1
+        // and 4.4:1 where it meets the fill: little over the 3:1 a mark
+        // needs, so never thinner or fainter.
         if faded {
             context.fill(shape, with: .color(color.opacity(Self.fadedFill)))
             context.stroke(
