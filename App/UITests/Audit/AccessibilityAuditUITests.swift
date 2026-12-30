@@ -30,7 +30,8 @@ final class AccessibilityAuditUITests: UITestCase {
     /// sidebar, on its material, a line of its own, a row's words past
     /// its icon, a faint word before a readable count in one text, and
     /// the app's own line on the selected song's highlight, the last
-    /// seven of which the filter judges by the window's picture.
+    /// seven of which the filter judges by the window's picture. In
+    /// whatever look the run asks for (`UITestLook`), Light Mode too.
     @MainActor
     func testAFaintTextFailsTheAudit() throws {
         // Arrange

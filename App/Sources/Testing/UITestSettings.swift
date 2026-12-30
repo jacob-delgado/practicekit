@@ -22,13 +22,19 @@
     }
 
     /// A UI test's launch arguments for a preference (`-opensOnTuner NO`,
-    /// `-plansBreaks NO`), read over whatever each person kept, for
-    /// everyone, as a launch argument is read over the app's settings.
+    /// `-plansBreaks NO`, `-appearance light`), read over whatever each
+    /// person kept, for everyone, as a launch argument is read over the
+    /// app's settings.
     enum UITestPreferences {
         /// Sets each preference a launch argument names in `preferences`.
         @MainActor static func launchArguments(_ preferences: inout Person.Preferences) {
             take(\.opensOnTuner, named: "opensOnTuner", into: &preferences)
             take(\.plansBreaks, named: "plansBreaks", into: &preferences)
+            if let appearance = UserDefaults.uiTests.string(forKey: "appearance")
+                .flatMap(Person.Preferences.Appearance.init(rawValue:))
+            {
+                preferences.appearance = appearance
+            }
         }
 
         /// Sets `field` to the launch argument `name`'s YES or NO, where
