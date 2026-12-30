@@ -139,6 +139,42 @@ struct AcknowledgmentsTests {
         #expect(read.components.map(ComponentReading.init) == gates.components)
     }
 
+    @Test func readsTheLicensesFolderInABundlesResources() throws {
+        // Arrange
+        let licenses = try LicensesFolder(inABundle: true)
+        defer { licenses.remove() }
+        let bundle = try #require(Bundle(url: licenses.bundle))
+
+        // Act
+        let read = try Acknowledgments.read(in: bundle)
+
+        // Assert
+        #expect(read.components.map(\.name) == ["Widget", "Thing", "Big Model"])
+    }
+
+    @Test func refusesABundleWithoutALicensesFolder() throws {
+        // Arrange
+        let licenses = try LicensesFolder(inABundle: true)
+        defer { licenses.remove() }
+        try FileManager.default.removeItem(at: licenses.url)
+        let bundle = try #require(Bundle(url: licenses.bundle))
+
+        // Act
+        let error = #expect(throws: AcknowledgmentsError.self) {
+            try Acknowledgments.read(in: bundle)
+        }
+
+        // Assert: the folder named where the app should hold it
+        guard case .unreadable(let missing) = error else {
+            Issue.record("\(String(describing: error)) names no folder")
+            return
+        }
+        #expect(missing.lastPathComponent == "Licenses")
+        #expect(
+            missing.deletingLastPathComponent().resolvingSymlinksInPath().path()
+                == licenses.url.deletingLastPathComponent().resolvingSymlinksInPath().path())
+    }
+
     @Test func refusesAFolderWithoutANotice() throws {
         // Arrange
         let licenses = try LicensesFolder()
@@ -184,13 +220,25 @@ private struct LicensesFolder {
     let url: URL
     private let root: URL
 
-    init() throws {
+    /// The app around the folder, in a bundle's layout when asked for.
+    let bundle: URL
+
+    /// A folder as the app holds one, in an app's Contents/Resources when
+    /// `inABundle`.
+    init(inABundle: Bool = false) throws {
         root = Self.newRoot()
-        url = root.appending(path: "Licenses", directoryHint: .isDirectory)
+        bundle = root.appending(path: "Widget.app", directoryHint: .isDirectory)
+        url =
+            inABundle
+            ? bundle.appending(path: "Contents/Resources/Licenses", directoryHint: .isDirectory)
+            : root.appending(path: "Licenses", directoryHint: .isDirectory)
         try write(Self.notice, at: "NOTICE")
         try write("MIT License\n\nPermission is hereby granted.\n", at: "Widget/LICENSE")
         try write("GNU LIBRARY GENERAL PUBLIC LICENSE\n", at: "Thing/COPYING")
         try write("GNU LESSER GENERAL PUBLIC LICENSE\n", at: "Thing/LGPL-2.1.txt")
+        if inABundle {
+            try Data(Self.infoPlist.utf8).write(to: bundle.appending(path: "Contents/Info.plist"))
+        }
     }
 
     /// A folder holding `notice`, and a text at each of `paths`
@@ -198,6 +246,7 @@ private struct LicensesFolder {
     /// of the texts tells which were read.
     init(notice: String, eachHoldingItsPath paths: [String]) throws {
         root = Self.newRoot()
+        bundle = root
         url = root.appending(path: "Licenses", directoryHint: .isDirectory)
         try write(notice, at: "NOTICE")
         for path in paths { try write(path, at: String(path.dropFirst("Licenses/".count))) }
@@ -218,6 +267,16 @@ private struct LicensesFolder {
     func remove() {
         try? FileManager.default.removeItem(at: root)
     }
+
+    private static let infoPlist = """
+        <?xml version="1.0" encoding="UTF-8"?>
+        <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" \
+        "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+        <plist version="1.0"><dict>
+        <key>CFBundleIdentifier</key><string>org.example.widget</string>
+        <key>CFBundlePackageType</key><string>APPL</string>
+        </dict></plist>
+        """
 
     private static let notice = """
         PracticeKit

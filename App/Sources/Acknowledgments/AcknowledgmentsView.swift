@@ -3,8 +3,8 @@ import SwiftUI
 
 /// Help › Acknowledgments: each component PracticeKit ships or downloads,
 /// as its NOTICE lists it, with the full text of each of its licenses,
-/// read from the app's own Contents/Resources/Licenses, so the window and
-/// the texts the app ships can't disagree.
+/// read from the app's own Licenses folder, so the window and the texts
+/// the app ships can't disagree.
 struct AcknowledgmentsWindow: View {
     @State private var reading: Result<Acknowledgments, any Error>?
 
@@ -20,14 +20,7 @@ struct AcknowledgmentsWindow: View {
             }
         }
         .frame(minWidth: 880, minHeight: 420)
-        .task { reading = Result { try Acknowledgments.read(from: Self.licenses) } }
-    }
-
-    /// The app's Contents/Resources/Licenses, which its build copies NOTICE
-    /// and the license texts into.
-    private static var licenses: URL {
-        Bundle.main.bundleURL.appending(
-            path: "Contents/Resources/Licenses", directoryHint: .isDirectory)
+        .task { reading = Result { try Acknowledgments.read(in: .main) } }
     }
 }
 
