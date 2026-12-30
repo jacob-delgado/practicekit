@@ -16,7 +16,10 @@ applies; this names the state that lives here.
   is the whole state. A new sequence, or `stop()`, ends the one
   playing, so sounds never overlap. Each step is due when its place
   says, counted from the first, not from when the last one played, so
-  a sound that takes time to make (a pluck) holds no later one back;
-  its clock and its waits go through seams a test replaces. The Daily
+  a sound that takes time to make (a pluck) holds no later one back.
+  One found due already, after a stall, plays at once and the rest
+  count from it, never two in one turn, as the tone sounds only the
+  latest it is handed between blocks. Its clock and its waits go
+  through seams a test replaces. The Daily
   Quiz, the Theory page and the chord step each hold one. Tests:
   `SoundSequenceTests`.

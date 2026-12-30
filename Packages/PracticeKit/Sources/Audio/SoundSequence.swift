@@ -49,7 +49,11 @@ public final class SoundSequence {
     /// Plays `steps` in turn, ending any sequence playing. Each comes
     /// when it is due from the first, not `after` the last ended: a step
     /// that takes time to make its sound (a pluck, built as it plays)
-    /// would otherwise hold every later one back by as much.
+    /// would otherwise hold every later one back by as much. A step found
+    /// due already, the main actor having stalled past its turn, plays at
+    /// once, and those after it are due from it: played in one turn, the
+    /// tone, which takes only the latest sound handed it between blocks,
+    /// would sound only the last.
     public func play(_ steps: [Step]) {
         stop()
         playing = Task { [now, sleep] in
@@ -64,6 +68,7 @@ public final class SoundSequence {
                     return
                 }
                 guard !Task.isCancelled else { return }
+                if wait < .zero { due = now() }
                 step.play()
             }
         }
