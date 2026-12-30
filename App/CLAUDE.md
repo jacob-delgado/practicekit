@@ -763,10 +763,12 @@ The root's binding references apply; these are the decisions already made:
 
   **Contrast is checked on a Retina screen only**, so by the touched
   screens' suites run on a Mac before a push, and never on CI's 1x
-  runners. A run takes this Mac's appearance and accent unless it asks
-  for others (*Writing one*): a screen a change touches in color is run
-  in Light Mode too, and with the yellow and graphite accents where it
-  draws one. The filter reads the scale from the audited window's
+  runners: a 1x screen measures no contrast. So the gate is a run in
+  the Mac's own look, its appearance and accent, on a Retina screen; a
+  screen a change touches in color is run in Light Mode too, and with
+  the yellow and graphite accents where it draws an accent mark of its
+  own, which is what those runs are for (*Writing one*). The filter
+  reads the scale from the audited window's
   picture, its pixels against its points: the picture's image size,
   which macOS 27.3 gives in pixels too, read 1 on Retina, and until
   2026-12-24 no contrast issue was ever checked. Two guards keep that
@@ -848,7 +850,12 @@ The root's binding references apply; these are the decisions already made:
   The system's rows pass, white at 14.9:1 beside icons at 4.6:1 in Dark
   Mode; what the app adds there, a badge, a count, a caption or a faint
   start, is measured with them, and a cover, of more than three marks,
-  stays a failure where the audit fails its row. So are a row and its
+  stays a failure where the audit fails its row. A song with no artwork
+  shows the system's note as its icon, drawn as the system draws a
+  row's, tinted with the accent and white on the selection (`SongRow`):
+  on a gray tile it fell under a graphic's 3:1 on the light sidebar and
+  on every selection, where the system's white itself reads 1.7 to
+  3.4:1. So are a row and its
   cell, which AppKit calls disabled, and which hold the same. The
   sidebar's section headers, in AppKit's own gray at 2.2:1 in Dark
   Mode, are judged too: the audit hasn't failed one, and if it does,
@@ -1047,13 +1054,17 @@ the flow, and its doc comment lists what else it checks along the way.
   quoted as a property list's string, as a bare `-1` reads as another
   argument's name. Neither changes the Mac's own settings. Unset, a run
   takes the Mac's. A value the tests don't know fails each test, naming
-  the ones they do. In yellow, the audit fails sidebar rows of the
-  system's own that read well (Journal, Theory and Cards: white at
-  14.9:1, the icon at 10.2:1), which the picture can't measure, as each
-  thin stroke of a yellow icon draws a solid run of a mix, and so more
-  than three marks; and it raises nothing for the canary's faint text
-  on the selection. So a yellow run fails on those rows: read its kept
-  issues past them (2026-12-30).
+  the ones they do. A look fails where the system draws the person's
+  accent, which the app follows, as the HIG asks, and the filter keeps
+  those failures, never leaving them out. These are known (2026-12-30);
+  read a run's kept issues past them:
+  - **Yellow, either appearance**: the sidebar's Journal and Theory and
+    Cards rows, which read well (white at 14.9:1, the icon at 10.2:1 in
+    Dark Mode) but which the picture can't measure, as each thin stroke
+    of a yellow icon draws a solid run of a mix, more than three marks;
+    and the selected Today, white on the yellow highlight at 1.6:1.
+    The audit raises nothing for the canary's faint text on the
+    selection there.
 
 ### When a UI test fails
 
