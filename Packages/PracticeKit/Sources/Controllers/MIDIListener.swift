@@ -10,6 +10,9 @@ public final class MIDIListener {
     private var client = MIDIClientRef()
     private var port = MIDIPortRef()
     private let sources = Mutex<[String]>([])
+    /// The presses read so far, on CoreMIDI's thread, where a pedal's
+    /// messages arrive in order.
+    private let reading = Mutex(MIDIPresses())
     /// Called with each press.
     public var onPress: (MIDITrigger) -> Void = { _ in }
     /// When each source (by name) last sent a press; a source that has sent
@@ -36,8 +39,9 @@ public final class MIDIListener {
         let created = MIDIInputPortCreateWithProtocol(
             client, "PracticeKit input" as CFString, ._1_0, &port
         ) { [weak self] events, source in
-            let presses = Self.presses(in: events)
-            guard !presses.isEmpty else { return }
+            guard let presses = self?.reading.withLock({ Self.presses(in: events, reading: &$0) }),
+                !presses.isEmpty
+            else { return }
             // Each source was connected with its index (plus one) as its
             // reference, so a press says where it came from.
             let index = source.map { Int(bitPattern: $0) - 1 }
@@ -68,15 +72,17 @@ public final class MIDIListener {
         sources.withLock { $0 = names }
     }
 
-    /// The presses in a list of MIDI 1.0 universal packets.
-    nonisolated static func presses(in list: UnsafePointer<MIDIEventList>) -> [MIDITrigger] {
+    /// The presses in a list of MIDI 1.0 universal packets, read on from
+    /// `reading`.
+    nonisolated private static func presses(
+        in list: UnsafePointer<MIDIEventList>, reading: inout MIDIPresses
+    ) -> [MIDITrigger] {
         var presses: [MIDITrigger] = []
         for packet in list.unsafeSequence() {
             let words = withUnsafeBytes(of: packet.pointee.words) { raw in
                 Array(raw.bindMemory(to: UInt32.self).prefix(Int(packet.pointee.wordCount)))
             }
-            if let bytes = bytes(ofUniversalPacket: words), let press = MIDITrigger.press(in: bytes)
-            {
+            if let bytes = bytes(ofUniversalPacket: words), let press = reading.press(in: bytes) {
                 presses.append(press)
             }
         }

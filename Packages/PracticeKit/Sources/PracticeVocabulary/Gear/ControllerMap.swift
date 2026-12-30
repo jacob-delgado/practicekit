@@ -1,6 +1,6 @@
 /// A MIDI message a pedal or controller sends, reduced to what can trigger
-/// an action: which kind, on which channel, which number, and whether it
-/// is a press (a note or a control above its middle) or a release.
+/// an action: which kind, on which channel, which number. `MIDIPresses`,
+/// in Controllers, reads which messages are presses.
 public struct MIDITrigger: Hashable, Sendable {
     /// The kinds of message that can trigger an action.
     public enum Kind: String, CaseIterable, Sendable {
@@ -19,25 +19,6 @@ public struct MIDITrigger: Hashable, Sendable {
         self.kind = kind
         self.channel = channel
         self.number = number
-    }
-
-    /// The trigger in raw MIDI bytes, if they are a press: note on with a
-    /// velocity, a control change at 64 or above (a footswitch going down),
-    /// or a program change. Releases and other messages are nil.
-    public static func press(in bytes: [UInt8]) -> MIDITrigger? {
-        guard let status = bytes.first, status >= 0x80, bytes.count >= 2 else { return nil }
-        let channel = Int(status & 0x0F) + 1
-        let number = Int(bytes[1] & 0x7F)
-        switch status & 0xF0 {
-        case 0x90 where bytes.count >= 3 && bytes[2] > 0:
-            return MIDITrigger(kind: .note, channel: channel, number: number)
-        case 0xB0 where bytes.count >= 3 && bytes[2] >= 64:
-            return MIDITrigger(kind: .controlChange, channel: channel, number: number)
-        case 0xC0:
-            return MIDITrigger(kind: .programChange, channel: channel, number: number)
-        default:
-            return nil
-        }
     }
 
     /// How it reads in Settings: "CC 64, channel 1".

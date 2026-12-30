@@ -3,33 +3,6 @@ import PracticeVocabulary
 import Testing
 
 struct ControllerMapTests {
-    @Test func aFootswitchGoingDownIsAPressAndComingUpIsNot() {
-        // Act & Assert: CC 64 on channel 1, down (127) then up (0)
-        #expect(
-            MIDITrigger.press(in: [0xB0, 64, 127])
-                == MIDITrigger(kind: .controlChange, channel: 1, number: 64))
-        #expect(MIDITrigger.press(in: [0xB0, 64, 0]) == nil)
-    }
-
-    @Test func notesAndProgramChangesArePresses() {
-        // Act & Assert
-        #expect(
-            MIDITrigger.press(in: [0x92, 60, 100])
-                == MIDITrigger(kind: .note, channel: 3, number: 60))
-        #expect(
-            MIDITrigger.press(in: [0x92, 60, 0]) == nil, "a note on at velocity 0 is a release")
-        #expect(
-            MIDITrigger.press(in: [0xC0, 4])
-                == MIDITrigger(kind: .programChange, channel: 1, number: 4))
-    }
-
-    @Test func otherMessagesAreNotPresses() {
-        // Act & Assert: clock, pitch bend, a lone data byte
-        #expect(MIDITrigger.press(in: [0xF8]) == nil)
-        #expect(MIDITrigger.press(in: [0xE0, 0, 64]) == nil)
-        #expect(MIDITrigger.press(in: [64]) == nil)
-    }
-
     @Test func eachActionAnswersToOneTrigger() {
         // Arrange
         var map = ControllerMap()
