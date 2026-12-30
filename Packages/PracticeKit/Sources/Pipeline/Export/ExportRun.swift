@@ -281,14 +281,17 @@ public struct ExportRun: Equatable, Sendable {
     }
 
     /// Whether the export's end offers Export Again: songs failed, each
-    /// said with what puts it right, then "export again", or Stop left
-    /// songs unexported; the sheet open, and no copy of its mixes
-    /// running.
+    /// said with what puts it right, then "export again", Stop left
+    /// songs unexported, or mixes couldn't take their song's new artwork;
+    /// the sheet open, and no copy of its mixes running.
     public var offersExportAgain: Bool {
         switch mode {
         case .finished(_, .ofSongs(.copying)), .finished(_, .ofSongs(.stopping)):
             false
-        case .finished(let report, _): isOpen && (!report.problems.isEmpty || report.wasStopped)
+        case .finished(let report, _):
+            isOpen
+                && (!report.problems.isEmpty || report.wasStopped
+                    || report.filesNotGivenArtwork > 0)
         case .choosing, .exporting, .stopping: false
         }
     }

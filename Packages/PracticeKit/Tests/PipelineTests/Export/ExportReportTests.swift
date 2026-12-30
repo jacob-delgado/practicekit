@@ -124,21 +124,24 @@ struct ExportReportTests {
     }
 
     /// Mixes that couldn't take their song's new artwork are named, up to
-    /// three, with what to do: the next export tries them again, as they
-    /// are still older than it.
+    /// three, with what to do: Export Again tries them again, as they are
+    /// still older than it, and a mix it never can is likely locked,
+    /// which Finder undoes.
     @Test(
         arguments: [
             (
                 ["Harbor Road - guitar only.m4a"],
-                "Harbor Road's mix “Harbor Road - guitar only.m4a” still has its old artwork, as "
-                    + "it couldn't be changed. Choose Harbor Road in the sidebar and export it "
-                    + "again to try once more."
+                "Harbor Road's mix “Harbor Road - guitar only.m4a” doesn't have the new artwork, "
+                    + "as it couldn't be changed. Click Export Again to try once more. If it still "
+                    + "can't be, it may be locked: select it in Finder, choose File › Get Info, "
+                    + "and turn off Locked."
             ),
             (
                 ["A.m4a", "B.m4a", "C.m4a", "D.m4a"],
-                "Harbor Road's mixes “A.m4a”, “B.m4a”, “C.m4a”, and 1 more still have its old "
-                    + "artwork, as they couldn't be changed. Choose Harbor Road in the sidebar and "
-                    + "export it again to try once more."
+                "Harbor Road's mixes “A.m4a”, “B.m4a”, “C.m4a”, and 1 more don't have the new "
+                    + "artwork, as they couldn't be changed. Click Export Again to try once more. "
+                    + "If they still can't be, they may be locked: select them in Finder, choose "
+                    + "File › Get Info, and turn off Locked."
             ),
         ] as [([String], String)])
     func mixesThatCouldntTakeTheNewArtworkAreNamed(mixes: [String], note: String) {
@@ -150,6 +153,7 @@ struct ExportReportTests {
 
         // Assert
         #expect(report.notes == [note])
+        #expect(report.filesNotGivenArtwork == mixes.count)
     }
 
     /// Mixes renamed for a song's tempo now are said apart from those

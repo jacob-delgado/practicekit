@@ -10,6 +10,9 @@ public struct ExportReport: Equatable, Sendable {
     public private(set) var filesRenamed = 0
     /// The mixes made before their song's artwork changed, given it.
     public private(set) var filesGivenArtwork = 0
+    /// The mixes made before their song's artwork changed that couldn't
+    /// be given it.
+    public private(set) var filesNotGivenArtwork = 0
     /// A sentence for each song that couldn't be exported, saying what to do.
     public private(set) var problems: [String] = []
     /// A sentence for each song whose mixes were made without something it
@@ -75,19 +78,25 @@ public struct ExportReport: Equatable, Sendable {
     }
 
     /// Notes that `mixes` of `song`, each a file's name, couldn't be given
-    /// its new artwork, naming up to three, and what to do: export the
-    /// song again, which tries them again, as they are still older than
-    /// it. A note, as the song's mixes are all there.
+    /// its new artwork, naming up to three, and what to do: Export Again,
+    /// which tries them again, as they are still older than it, and, for
+    /// one it never can, what most likely stops it: Finder's Locked. A
+    /// note, as the song's mixes are all there; one Export Again answers
+    /// (``filesNotGivenArtwork``).
     public mutating func add(artworkNotPutOn mixes: [String], of song: String) {
         guard !mixes.isEmpty else { return }
+        filesNotGivenArtwork += mixes.count
         let named = ExportPlan.named(mixes.map { "“\($0)”" })
-        let still =
-            mixes.count == 1
-            ? "mix \(named) still has its old artwork, as it couldn't be changed."
-            : "mixes \(named) still have its old artwork, as they couldn't be changed."
+        let one = mixes.count == 1
+        let lacking =
+            one
+            ? "mix \(named) doesn't have the new artwork, as it couldn't be changed."
+            : "mixes \(named) don't have the new artwork, as they couldn't be changed."
+        let (they, are, them) = one ? ("it", "it", "it") : ("they", "they", "them")
         notes.append(
-            "\(song)'s \(still) Choose \(song) in the sidebar and export it again to try once "
-                + "more.")
+            "\(song)'s \(lacking) Click Export Again to try once more. If \(they) still can't "
+                + "be, \(are) may be locked: select \(them) in Finder, choose File › Get Info, "
+                + "and turn off Locked.")
     }
 
     /// Notes that the person stopped it.
