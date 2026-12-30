@@ -13,9 +13,12 @@ struct BestTimesChart: View {
     let slots: [ProgressModel.BestSlot]
 
     /// The weekdays by number (1 is Sunday), from the Mac's first day of
-    /// the week, a column each.
-    private static let weekdays = BestTimes.weekdays()
-    private static let days = weekdays.map { Calendar.current.shortWeekdaySymbols[$0 - 1] }
+    /// the week, a column each: read each time, as every week is, so a
+    /// first day changed while the app runs reorders them.
+    private static var weekdays: [Int] { BestTimes.weekdays() }
+    private static var days: [String] {
+        weekdays.map { Calendar.current.shortWeekdaySymbols[$0 - 1] }
+    }
     private static let parts = BestTimes.PartOfDay.allCases.map { name($0) }
     /// The lightest step is well clear of the no-practice gray.
     private static let ramp = Gradient(colors: [
