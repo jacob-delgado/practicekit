@@ -101,13 +101,14 @@ extension StemSettings {
 
 extension MixSettings {
     /// What ``hearingEvery(but:)`` changes that is heard, as the coach
-    /// says it: "vocals on, nothing soloed", "drums up"; nil when every
-    /// stem but `stem` is heard already.
+    /// says it: "vocals on, nothing soloed", "drums up to full", as a
+    /// fader under the floor goes; nil when every stem but `stem` is heard
+    /// already.
     public func changesHearingEvery(but stem: Stem) -> String? {
         var changes: [String] = Stem.allCases.compactMap { each in
             guard each != stem else { return nil }
             if self[each].isMuted { return "\(each.spoken) on" }
-            return self[each].isTurnedDownTooLow ? "\(each.spoken) up" : nil
+            return self[each].isTurnedDownTooLow ? "\(each.spoken) up to full" : nil
         }
         if Stem.allCases.contains(where: { self[$0].isSoloed }) {
             changes.append("nothing soloed")
