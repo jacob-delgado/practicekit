@@ -147,7 +147,10 @@ jobs:
       # A test process that crashes leaves only "exited with unexpected
       # signal" in this log (2026-12-28: the journal's tests, signal 6, no
       # message, not seen on a Mac). Its crash report names the thread and
-      # the call that stopped it; the runner is gone after the job.
+      # the call that stopped it; the runner is gone after the job. One
+      # the system ends, for its memory or by a signal, leaves no crash
+      # report: the system's own reports (a JetsamEvent) and its log say
+      # so (2026-12-30: a test process gone, nothing said).
       - name: Keep the tests' crash reports
         if: failure()
         run: |
@@ -156,6 +159,15 @@ jobs:
           if [ -d "${reports}" ]; then
             find "${reports}" -name '*.ips' -exec cp {} tmp/crash-reports/ \;
           fi
+          sudo -n find /Library/Logs/DiagnosticReports -name '*.ips' -mmin -60 \
+            -exec cp {} tmp/crash-reports/ \; \
+            || echo "::warning::The system's crash reports couldn't be read."
+          sudo -n chown -R "$(id -u)" tmp/crash-reports \
+            || echo "::warning::The system's crash reports couldn't be made readable."
+          /usr/bin/log show --last 60m --style compact \
+            --predicate 'eventMessage CONTAINS[c] "xctest"' \
+            >tmp/crash-reports/xctest-system-log.txt \
+            || echo "::warning::The system's log couldn't be read."
           ls -l tmp/crash-reports
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
