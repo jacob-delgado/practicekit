@@ -217,6 +217,44 @@ struct LoopSavedAsSectionTests {
         #expect(heldAfterEachWrite == [[90, 100], [80, 90, 100], [70, 80, 90, 100]])
     }
 
+    /// What each write marks, counted: its span's runs and no others,
+    /// however long the history, where the timings' wall clock moves with
+    /// whatever else the Mac does.
+    @Test func eachWriteMarksTheRunsOfItsSpanAlone() async throws {
+        // Arrange: five clean over the riff and one over the solo on each
+        // of four days, three days apart
+        let journal = try Journal.inMemory(knowing: songA, songB)
+        let sam = try journal.addPerson(named: "Sam", role: .student)
+        for days in [-9, -6, -3, 0] {
+            try Self.play(
+                Array(repeating: 90, count: 6),
+                over: Array(repeating: Self.riff, count: 5) + [Self.solo], daysOn: days, by: sam,
+                in: journal)
+        }
+        let riff = try journal.section(SongSection(name: "Riff", start: 62, end: 68), of: songA)
+        var markedAfterEachWrite: [Int] = []
+
+        // Act: four days a write
+        try await journal.markLoopRuns(
+            over: 62...68, ofSong: songA, for: sam, asSection: riff, daysASlice: 4,
+            between: { markedAfterEachWrite.append(try Self.runsMarked(by: sam, in: journal)) })
+
+        // Assert: today's and three days back's ten, then six's five, then
+        // nine's five; never the solo's
+        #expect(markedAfterEachWrite == [10, 15, 20])
+    }
+
+    /// How many of `person`'s runs in the last 30 days cover a section.
+    private static func runsMarked(by person: Person, in journal: Journal) throws -> Int {
+        try journal.sessions(
+            for: person, in: DateInterval(start: noon - 30 * day, end: noon + day)
+        )
+        .flatMap(\.orderedSteps).flatMap(\.orderedReps)
+        .count {
+            if case .section = $0.coverage { true } else { false }
+        }
+    }
+
     @Test func aMarkingStoppedPartWayLeavesTheDaysNotReachedTheLoops() async throws {
         // Arrange: five clean over the riff today and nine days back
         let journal = try Journal.inMemory(knowing: songA, songB)
