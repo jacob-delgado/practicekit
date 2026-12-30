@@ -5416,6 +5416,18 @@ one component to a line, `- <name> <version>`, `- <name> (<note>)` or both.
 or when `NOTICE` has a bulleted line of another shape, which might hide
 one (`scripts/check-release-app.sh`).
 
+**Help › Acknowledgments**, last in Help after a line and not in the
+Window menu, opens a window of its own: each component `NOTICE` lists,
+in a sidebar, and beside the one chosen its source, its license as an
+SPDX expression, what `NOTICE` says of it, and each of its licenses in
+full. They are read from the app's own `Licenses` folder, which
+`just build-release` checks, so the window shows the texts that ship.
+The texts are a read-only text view: Tab reaches it, Page Up and Page
+Down page through it, and Edit › Find… (⌘F) searches it. The credits
+point there instead of naming each license. A copy missing its texts
+says so, with Download PracticeKit and Read on GitHub, which opens that
+version's `NOTICE`.
+
 ## The method
 
 All numbers here are data the coach reads, so a teacher's reply or a future
