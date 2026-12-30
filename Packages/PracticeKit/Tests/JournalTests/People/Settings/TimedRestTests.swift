@@ -5,10 +5,11 @@ import Testing
 /// and never for a move a later one or a cancel called off. Every other
 /// test holds the rest (`HeldRest`), so only these wait for time to pass,
 /// a few milliseconds; the limit stands only for a rest that never ends,
-/// and allows for the whole target's run, which passed five minutes on a
-/// loaded Mac, each rest's end queued for the main actor behind it.
+/// and allows for the whole target's run, each rest's end queued for the
+/// main actor behind it: about twice the 310 seconds the run took on a
+/// loaded Mac, the longest measured.
 @MainActor
-@Suite(.timeLimit(.minutes(20)))
+@Suite(.timeLimit(.minutes(10)))
 struct TimedRestTests {
     /// What ran, in order, and a wait for the next to run.
     @MainActor
