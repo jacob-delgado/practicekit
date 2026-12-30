@@ -41,6 +41,26 @@ extension Journal {
         }
     }
 
+    /// Keeps `lyrics`, which a person looked up for `song` while it had
+    /// none (Look Up Lyrics), unless it has some now: lyrics kept since,
+    /// in another window, stand. Whether they were kept.
+    @discardableResult
+    public func keepLyricsLookedUp(_ lyrics: SongLyrics, of song: SongID) throws -> Bool {
+        guard try self.lyrics(of: song) == nil else { return false }
+        try keepLyrics(lyrics, of: song)
+        return true
+    }
+
+    /// Keeps `lyrics`, looked up unasked for `song` while it had none, as
+    /// ``keepLyricsLookedUp(_:of:)`` does, and only while a person hasn't
+    /// removed them: a removal since, in another window, stands too.
+    /// Whether they were kept.
+    @discardableResult
+    public func keepLyricsLookedUpUnasked(_ lyrics: SongLyrics, of song: SongID) throws -> Bool {
+        guard try !lyricsWereRemoved(of: song) else { return false }
+        return try keepLyricsLookedUp(lyrics, of: song)
+    }
+
     /// Removes `song`'s lyrics, as a person did at `date`, and marks them
     /// removed, so they aren't looked up again unasked. Throws
     /// ``Failure/songUnknown`` for a song not ready.

@@ -93,9 +93,9 @@ final class LyricsLane {
     /// lookups and the song has none: never over lyrics that couldn't be
     /// read, nor once the person removed them, before the lookup or
     /// since; nor over those kept since the song opened
-    /// (``keepLookedUp(_:)``); and quietly, as nobody asked: a song LRCLIB
-    /// lacks, or a lookup that fails, raises no problem (Look Up Lyrics
-    /// says why).
+    /// (`Journal.keepLyricsLookedUpUnasked`); and quietly, as nobody
+    /// asked: a song LRCLIB lacks, or a lookup that fails, raises no
+    /// problem (Look Up Lyrics says why).
     func lookUpMissing(_ asked: LyricsLookup.Song?, allowed: Bool) async {
         guard allowed, mayChange, lyrics == nil, problem == nil, !isLookingUp, let asked,
             !wereRemoved()
@@ -103,9 +103,8 @@ final class LyricsLane {
         isLookingUp = true
         defer { isLookingUp = false }
         do {
-            // Another window may have removed them during the lookup.
-            if let found = try await LyricsLookup.practiceKit.lyrics(for: asked), !wereRemoved() {
-                keepLookedUp(found)
+            if let found = try await LyricsLookup.practiceKit.lyrics(for: asked) {
+                keepLookedUp(found, by: journal.keepLyricsLookedUpUnasked)
             }
         } catch {
             return  // unasked, so unsaid; Look Up Lyrics says what went wrong
@@ -126,7 +125,7 @@ final class LyricsLane {
         problem = nil
         do {
             if let found = try await lookup.lyrics(for: asked) {
-                keepLookedUp(found)
+                keepLookedUp(found, by: journal.keepLyricsLookedUp)
             } else {
                 problem = "LRCLIB has no lyrics for “\(asked.title)” by \(asked.artist)."
             }
@@ -204,12 +203,28 @@ final class LyricsLane {
         return removed ?? true
     }
 
-    /// Keeps `found`, looked up while the song showed no lyrics, unless
-    /// the journal has some now, which stand and show instead: imported
-    /// meanwhile, or kept since it opened without them, in another window.
-    private func keepLookedUp(_ found: SongLyrics) {
-        guard lyrics == nil, read(), lyrics == nil else { return }
-        keep(found)
+    /// Keeps `found`, looked up while the song showed no lyrics, by
+    /// `keeping`, the journal's rule for when LRCLIB answers: lyrics it
+    /// has now, imported meanwhile or kept since the song opened without
+    /// them, in another window, stand and show instead, as does a removal
+    /// since where the rule keeps to it. A save that failed is said in
+    /// the window's notice, with Try Again.
+    private func keepLookedUp(
+        _ found: SongLyrics,
+        by keeping: @escaping @MainActor (SongLyrics, SongID) throws -> Bool
+    ) {
+        guard lyrics == nil else { return }
+        let (journal, song) = (journal, song)
+        problems.attempt(.notSaved("\(name)'s lyrics")) { [weak self] in
+            guard try keeping(found, song) else {
+                self?.kept = .read(try journal.lyrics(of: song))
+                return
+            }
+            self?.kept = .read(found)
+            self?.problem = nil
+            self?.offersUndoRemove = false
+            self?.undo.end()
+        }
     }
 
     /// Keeps `found` as the song's lyrics, for everyone; a save that
