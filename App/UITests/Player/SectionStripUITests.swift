@@ -141,6 +141,55 @@ final class SectionStripUITests: UITestCase {
         XCTAssertTrue(LoopUITests.clock(at: Self.secondsOf(suggestion), in: app).appears(within: 5))
         try app.auditAccessibility()
     }
+
+    /// A part saved across where two suggestions meet, as a way into a
+    /// chorus is, is said to lie across both: VoiceOver hears "Way in,
+    /// 0:14 to 0:18, across Verse (suggested) and Chorus (suggested)".
+    @MainActor
+    func testAPartSavedAcrossTwoSuggestionsIsSaidToLieAcrossThem() throws {
+        // Arrange: the suggestions in, and one that starts where another
+        // ends clicked
+        let app = launch()
+        app.outlines["Songs"].staticTexts["Song Long"].click()
+        let suggestions = Self.suggestions(besides: "Way in", in: app)
+        XCTAssertTrue(suggestions.firstMatch.appears(within: 30))
+        let bands = suggestions.allElementsBoundByIndex
+        let (before, after) = try XCTUnwrap(
+            bands.lazy.compactMap { band -> (XCUIElement, XCUIElement)? in
+                let end = LoopUITests.loopTimes(of: band).last
+                return bands.first { LoopUITests.loopTimes(of: $0).first == end }.map { (band, $0) }
+            }.first, "two suggestions that meet")
+        let meet = try XCTUnwrap(LoopUITests.loopTimes(of: after).first)
+        after.click()
+        XCTAssertTrue(LoopUITests.clock(at: Self.secondsOf(after), in: app).appears(within: 5))
+
+        // A loop from there, two seconds or more long, its start then
+        // moved eight beats earlier, into the suggestion before
+        app.typeKey("[", modifierFlags: [])
+        app.buttons["Play"].click()
+        XCTAssertTrue(LoopUITests.clock(at: Int(meet) + 2...63, in: app).appears(within: 15))
+        app.typeKey("]", modifierFlags: [])
+        app.typeKey(" ", modifierFlags: [])
+        for _ in 0..<8 { app.typeKey(.leftArrow, modifierFlags: .option) }
+        let loop = app.staticTexts.matching(
+            NSPredicate(format: "label BEGINSWITH 'Loop ' OR value BEGINSWITH 'Loop '")
+        ).firstMatch
+        XCTAssertTrue(
+            eventually(within: 5, for: "the loop starting before \(meet) s") {
+                (LoopUITests.loopTimes(of: loop).first ?? meet) < meet - 0.5
+            })
+
+        // Act
+        LoopUITests.saveLoop(as: "Way in", in: app)
+
+        // Assert: across both, each said to be suggested
+        let wayIn = LoopUITests.band(named: "Way in", in: app)
+        XCTAssertTrue(wayIn.appears(within: 5))
+        let across =
+            ", across \(Self.name(of: before)) (suggested) and \(Self.name(of: after)) (suggested)"
+        XCTAssertTrue(wayIn.label.hasSuffix(across), wayIn.label)
+        try app.auditAccessibility()
+    }
 }
 
 extension SectionStripUITests {
