@@ -3,9 +3,10 @@ import Foundation
 import PracticeVocabulary
 
 /// Where the strip draws a section's band and its name: on its row, at
-/// its place in the song, clipped where the next band on the row starts,
-/// with its name inside it, beside it where it is too short, or cut to a
-/// letter or two where there's no room beside either.
+/// its place in the song, the narrowest band's length at least where its
+/// neighbors can give it that, clipped where the next band on the row
+/// starts, with its name inside it, beside it where it is too short, or
+/// cut to a letter or two where there's no room beside either.
 public struct BandPlace: Equatable, Sendable {
     /// Where the name goes.
     public enum Name: Equatable, Sendable {
@@ -41,7 +42,8 @@ public struct BandPlace: Equatable, Sendable {
 
 /// How the strip lays its bands out (``BandPlace``).
 public enum SectionBands {
-    /// The narrowest a band is drawn where its row has room.
+    /// The narrowest a band is drawn where its row has room, or its
+    /// neighbors can give it that: past the 20 points a control needs.
     public static let narrowestBand: CGFloat = 24
     /// The room a name has each side, inside its band or its flag.
     public static let namePadding: CGFloat = 6
@@ -61,12 +63,12 @@ public enum SectionBands {
         let scale = width / max(duration, 1)
         var placed: [SectionID: BandPlace] = [:]
         for (index, row) in rows.enumerated() {
+            let starts = drawnStarts(of: row, scale: scale, width: width)
             var taken: CGFloat = 0
             for (position, section) in row.enumerated() {
-                let x = scale * section.start
-                let next = position + 1 < row.count ? scale * row[position + 1].start : width
-                let length = min(
-                    max(scale * (section.end - section.start), narrowestBand), next - x)
+                let x = starts[position]
+                let next = position + 1 < row.count ? starts[position + 1] : width
+                let length = min(max(scale * section.end - x, narrowestBand), next - x)
                 let name = naming(
                     section, titled: title(section), length: length,
                     room: (before: x - taken - gap, after: next - x - length - gap),
@@ -77,6 +79,29 @@ public enum SectionBands {
             }
         }
         return placed
+    }
+
+    /// Where each band of `row` starts on a strip `width` wide, `scale`
+    /// points a second: where its section does, but after a band shorter
+    /// than the narrowest, as late as that keeps it the narrowest's length,
+    /// and at the strip's end as early; a band moved gives up no more than
+    /// it has past the narrowest's length, and the band before one moved
+    /// earlier no more than that either.
+    private static func drawnStarts(
+        of row: [SongSection], scale: CGFloat, width: CGFloat
+    ) -> [CGFloat] {
+        var starts: [CGFloat] = []
+        for section in row {
+            let start = scale * section.start
+            let spare = max(scale * section.end - start - narrowestBand, 0)
+            let earliest = starts.last.map { $0 + narrowestBand } ?? start
+            starts.append(start + min(max(earliest - start, 0), spare))
+        }
+        guard let last = starts.indices.last else { return starts }
+        let lowest = last > 0 ? starts[last - 1] + narrowestBand : 0
+        let short = narrowestBand - (width - starts[last])
+        starts[last] -= min(max(short, 0), max(starts[last] - lowest, 0))
+        return starts
     }
 
     /// How long `place` is drawn, its name's flag too.
@@ -114,7 +139,7 @@ public enum SectionBands {
     /// suggestion's where it fits too, the dashes saying it otherwise: its
     /// first three letters or more ("Int"), else the initials of a name of
     /// words ("IC" for Into Chorus), else its first letter or two ("Be");
-    /// nothing where no letter fits.
+    /// its first letter, clipped, where none fits, so no band is blank.
     private static func letters(
         of section: SongSection, fitting room: CGFloat, measure: (String) -> CGFloat
     ) -> String {
@@ -128,6 +153,6 @@ public enum SectionBands {
             + starts.filter { $0.count < 3 }
         let marks = section.isConfirmed ? [""] : ["?", ""]
         return marks.flatMap { mark in shortened.map { $0 + mark } }
-            .first { measure($0) <= room } ?? ""
+            .first { measure($0) <= room } ?? String(section.name.prefix(1))
     }
 }
