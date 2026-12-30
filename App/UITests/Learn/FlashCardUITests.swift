@@ -289,13 +289,17 @@ final class FlashCardUITests: UITestCase {
     }
 
     /// A pedal set to Clean or Miss, with no session to take it, does
-    /// what Return and Delete do on the card in front.
+    /// what Return and Delete do on the card in front. The only check of
+    /// the pedal's glue to the card, `MainWindow.mark`, whose Return is
+    /// the Cards menu's (`LearnModel.pressReturn`). Not Yet and I Knew It
+    /// both deal the next card, so which answer Miss gives rests on that
+    /// one line, `answer(knewIt: false)`.
     @MainActor
     func testAPedalsCleanAndMissAnswerTheCardWhenNoSessionTakesThem() throws {
         // Arrange: the Fretboard deck asking
         let app = openLearn()
         app.chooseDeck("Fretboard")
-        XCTAssertTrue(app.buttons["Show Answer"].appears(within: 5))
+        XCTAssertTrue(app.buttons["Show Answer"].appears(within: 5), "the deck asking")
         let press = { (pedal: String) in
             app.menuBars.menuBarItems["File"].click()
             app.menuItems[pedal].click()
@@ -313,9 +317,13 @@ final class FlashCardUITests: UITestCase {
         // Assert: Not Yet, on to the next card
         XCTAssertTrue(app.buttons["Show Answer"].appears(within: 5), "Miss said Not Yet")
 
-        // Act: Clean, then Clean again
+        // Act: Clean on the next card
         press("Pedal: Clean")
-        XCTAssertTrue(app.buttons["I Knew It"].appears(within: 5), "Clean showed the answer")
+
+        // Assert: its answer
+        XCTAssertTrue(app.buttons["I Knew It"].appears(within: 5), "Clean showed its answer")
+
+        // Act: Clean again
         press("Pedal: Clean")
 
         // Assert: I Knew It, on to the next card
