@@ -1188,7 +1188,9 @@ leaves the rig of the section around it on, and coming back to the rig
 already on changes nothing, so a hard bar inside a chorus switches
 nothing mid-phrase. Saved or suggested, the innermost section with a
 rig plays it, a suggestion's inside a saved section too, and the Play
-window names the rig coming next, a part's end as well as its start.
+window names the rig coming next, a part's end as well as its start:
+"Chorus coming: B, Crunch" as the chorus starts, "Back to B, Crunch
+after Hard bar" as a part inside it ends, the chorus playing already.
 
 **Pedal:** connected devices (Dual Stomp Lite, page-turner pedal, MIDI
 footswitch) with status; what each footswitch does (previous/next rig, rig A–D,
@@ -2159,11 +2161,15 @@ leads. Under it, what to do with the rest of the step: reach past the
 pass, then leave the hands with a clean run at the tempo passed, "Try a
 few at 85 (misses are fine), loop the hardest bars, then end with one
 clean at 80." ("Loop the hardest bars, then end with one clean at full
-speed." at the top). A step without a tempo, or whose runs aren't
-charted, says "That wasn't luck." With the day's cold run due and a
-loop on, the coach warns "Today's cold run is the whole song: clear the
-loop first.", as a run over a loop isn't the song's cold run, with a
-*Clear Loop* button beside it that clears it.
+speed." at the top). A part inside others ends back out through them,
+"…then play all of Chorus once at 80.", with *Loop All of Chorus at 80
+BPM* beside it (*Loop From Verse Into Chorus at 80 BPM* for a part
+across them), which loops it from the bar before to the bar after, as
+the part's loop would otherwise stay on the part. A step without a
+tempo, or whose runs aren't charted, says "That wasn't luck." With the
+day's cold run due and a loop on, the coach warns "Today's cold run is
+the whole song: clear the loop first.", as a run over a loop isn't the
+song's cold run, with a *Clear Loop* button beside it that clears it.
 
 Clean and Miss are Return and Delete, or a pedal. In the coach, each of
 its two buttons (the cold run's too) shows its key beside it, on a key
@@ -3379,18 +3385,31 @@ suggestion the user takes is recorded.
   song's next opening suggests them again. A suggestion's edges fall on
   the bars the click counts in with: each moves to the nearest bar start
   within half a bar, a bar as long as it lasts where the edge lies, where
-  the band speeds up or slows down, else stays as found; *Move Accent*
-  moves them with where 1 falls, never a section the person saved. No section hides another: a part marked inside another, as a
-  chorus's hard bar is, or across where two meet, as "Into Chorus" is,
-  however short, sits whole on a row of its own beneath the one around
-  it, named and clickable, the strip taking a row more only while one
-  lies inside or across another (as many as the nesting needs), growing
-  downward so the form row never moves. Rows go by which lies inside
-  which, never by which is saved nor by how wide the strip is, so *Looks
-  Right* moves no band, and a song with nothing marked inside another
-  has one row at every width, a band too short for its row clipped
-  where the next starts. A band too short for its name has it beside it,
-  in a flag the band runs on into, or cut to its letters ("IC"), never
+  the band speeds up or slows down, else stays as found. They are kept
+  as first found and shown on the bars as they are now, so *Move
+  Accent*, Beats in a Bar or the song's tempo moves them with where 1
+  falls, and set back as it was shows each where it was; never a
+  section the person saved. A change the person makes keeps only what
+  it changed: a suggestion confirmed, renamed or met by a section saved
+  beside it keeps the edges shown, the others theirs as found. No
+  section hides another: a part marked inside another, as a chorus's
+  hard bar is, or across where two meet, as "Into Chorus" is, however
+  short, sits whole on a row of its own beneath the one around it, named
+  and clickable, the strip taking a row more only while one lies inside
+  or across another (as many as the nesting needs), growing downward so
+  the form row never moves. Rows go by which lies inside which, never by
+  which is saved nor by how wide the strip is, so *Looks Right* moves no
+  band, and a song with nothing marked inside another has one row at
+  every width. Two of the form overlapping by more than a quarter of the
+  shorter are across each other, the later on the row beneath; by less,
+  they share a row. A band is 24 points long at least where its
+  neighbors on its row can give it that, past the 20 a control needs:
+  the next starts later, by no more than it has past 24 points, and at
+  the strip's end the one before ends earlier the same way; else it is
+  clipped where the next starts. A band too short for its name has it
+  beside it, in a flag the band runs on into, a line in the outline's
+  color where the two meet, as that is where the part starts or ends, or
+  cut to its letters ("IC"), or its first letter clipped, never blank or
   "…" alone, the whole name in its help and VoiceOver. A section saved
   beside a suggestion, reaching less than a bar into it (a bar of the
   song where it lies, whatever the speed) and more than a bar beyond it,
@@ -3403,24 +3422,31 @@ suggestion the user takes is recorded.
   and edges saved, so the runs looped over it stay its. Removing a
   section removes only it: the suggestion around a part removed stays
   as it was. A click on a band plays it from its start and names it,
-  though a part starts with it, for as long as the song stays in it
-  (*Loop* and ⌘L loop the band named); Next and Previous Section step
-  band by band in song order across the rows, the longer first where
-  two start together, so every band is reached; and VoiceOver reads the
-  bands in that order, each with where it lies and which is suggested
-  ("Hard bar, 0:52 to 0:56, inside Chorus (suggested)"), the one
-  playing selected. Two questions name a section for everything else,
-  each answered in one place: the section of the song's form at a
-  moment is the outermost there (the Chords guide's sections); the part
-  practiced over a stretch, a loop or a run, is the innermost of the
-  person's sections holding all of it, else the innermost suggestion,
-  else the form's section at its middle. So a miss marked after a run
-  over the whole chorus counts to the chorus, not to the hard bar in it,
-  and one after a run over the hard bar's loop to the hard bar; two of
-  the person's sections overlapping by under a bar give the later one
-  there, whatever their lengths. A clean run counts for each part of the
-  person's it plays whole: five clean over the chorus count toward the
-  hard bar inside it, and toward its step's pass. Under the sections,
+  though a part starts with it, for as long as the song stays in it,
+  through a part inside it too: a chorus clicked is the section playing
+  over its hard bar (*Loop* and ⌘L loop the band named); Next and
+  Previous Section step band by band in song order across the rows, the
+  longer first where two start together, so every band is reached; and
+  VoiceOver reads the bands in that order, each with where it lies and
+  which is suggested ("Hard bar, 0:52 to 0:56, inside Chorus
+  (suggested)"), the one playing selected. Two questions name a section
+  for everything else, each answered in one place: the section of the
+  song's form at a moment is the outermost there, never a span saved
+  over several (two or more inside it, playing most of it, as "Verse
+  and chorus" or the whole song saved), which a part's way out passes
+  over too (the Chords guide's sections); the part practiced over a
+  stretch, a loop or a run, is the
+  innermost of the person's sections holding all of it, else the
+  innermost suggestion, else the form's section at its middle. So a miss
+  marked after a run over the whole chorus counts to the chorus, not to
+  the hard bar in it, and one after a run over the hard bar's loop to
+  the hard bar; two of the person's sections overlapping by under a bar
+  give the later one there, whatever their lengths. A clean run counts
+  for each part of the person's it plays whole: five clean over the
+  chorus count toward the hard bar inside it, and toward its step's
+  pass, the tempo for next time stepping from the chorus's line, where
+  Progress charts them; five on a plain loop playing it whole pass it
+  too, though no line charts them. Under the sections,
   the one playing (inside a part's loop, as a part step's from a bar
   before the part to a bar after, each bar as long as it lasts there,
   the part all through the loop, not a section its lead-in or landing
@@ -3430,47 +3456,48 @@ suggestion the user takes is recorded.
   the band clicked or stepped to while the song stays in it, else the
   innermost of the person's sections under the playhead, the shorter
   where two start together, else the innermost suggestion) with its
-  actions on the player, not
-  only in its Control-click menu: *Loop*, *Looks Right*, *Rename…* and its
-  rig (*Keep*, the rig that's on, or A to D; "Any" read as a rig chosen
-  at random; where the player is too narrow for the segments beside
-  their label, as beside a session's steps with the mixer open, the
-  label goes above them and they narrow to the player), or with none
-  playing, how to choose one; a
-  section's help gives its whole name, where it lies, its times and that
-  a click plays from its start; hover shows the time; drag across the waveform to select a passage, then *Play
-  selection*, *Loop*, *Save as section…*; with no loop, the line under the
-  waveform says so ("To loop a part, drag across it, or press [ and ] as
-  it plays."), and once [ marks a start, where it is and how to end it
-  ("Loop starts at 0:32.0. Press ] where it ends."), beside *Cancel*,
-  which clears the start, as the Playback menu's *Clear Loop* (\) does
-  (Escape isn't Cancel's: the tempo and count fields cancel typing with
-  it, and a window-wide Escape would take it from them), the waveform
-  shading nothing until ] makes the loop; ] at or before the start makes
-  none and says so in that line, or under the loop's while one is on
-  ("The end has to come after 0:32.0. Play past it, then press ].").
-  VoiceOver hears each of these as the key is pressed, and the loop's
-  times as ] sets it, since a key pressed while playing moves no focus,
-  with the times and the key in words, as it reads "0:32.0" and "]" out
-  mark by mark ("Loop starts at 32 seconds. Press the right bracket key
-  where it ends."; "The end has to come after 32 seconds. Play past it,
-  then press the right bracket key."; "Loop from 32 seconds to 40.5
-  seconds."). With a loop, the line gives the loop's times, the time through it
-  ("2nd time") and *Stop after* 3, 5 or 10 times, after which Play plays
-  the loop again from its first time, as Play at the song's end plays
-  the song again, and so does Record, whose take answers that first
-  time; a take ends, kept, as the loop moves on from the time it
-  answers, as the loop changes (set, cleared, an edge moved, [ or ]
-  inside it, a loop dragged, a part's Loop), and where the song is
-  moved elsewhere by anything but Play or Record (a click on the
-  waveform, a section), as the rest of it would play against the wrong
-  place, and where the person changes the speed or the pitch (Slower or
-  Faster, Key, Match Your Tuner, the tuner's A), as a take plays along
-  only at the speed and pitch it was recorded at (in the count-in, none
-  of the song heard yet, the song counts in again at the change), and
-  VoiceOver hears why: "Recording stopped as the loop
-  changed. Your take is kept." ([ and ] in one announcement with the
-  loop's own), "Recording stopped as the song moved. Your take is
+  actions on the player, not only in its Control-click menu: *Loop*,
+  *Looks Right*, *Rename…* and its rig (*Keep*, the rig that's on, or A
+  to D; "Any" read as a rig chosen at random; where the player is too
+  narrow for the segments beside their label, as beside a session's
+  steps with the mixer open, the label goes above them and they narrow
+  to the player), the section named's, though a part inside it with a
+  rig of its own plays that one there (*Saved rigs and songs*), or with
+  none playing, how to choose one; a section's help gives its whole
+  name, where it lies, its times and that a click plays from its start;
+  hover shows the time; drag across the waveform to select a passage,
+  then *Play selection*, *Loop*, *Save as section…*; with no loop, the
+  line under the waveform says so ("To loop a part, drag across it, or
+  press [ and ] as it plays."), and once [ marks a start, where it is
+  and how to end it ("Loop starts at 0:32.0. Press ] where it ends."),
+  beside *Cancel*, which clears the start, as the Playback menu's *Clear
+  Loop* (\) does (Escape isn't Cancel's: the tempo and count fields
+  cancel typing with it, and a window-wide Escape would take it from
+  them), the waveform shading nothing until ] makes the loop; ] at or
+  before the start makes none and says so in that line, or under the
+  loop's while one is on ("The end has to come after 0:32.0. Play past
+  it, then press ]."). VoiceOver hears each of these as the key is
+  pressed, and the loop's times as ] sets it, since a key pressed while
+  playing moves no focus, with the times and the key in words, as it
+  reads "0:32.0" and "]" out mark by mark ("Loop starts at 32 seconds.
+  Press the right bracket key where it ends."; "The end has to come
+  after 32 seconds. Play past it, then press the right bracket key.";
+  "Loop from 32 seconds to 40.5 seconds."). With a loop, the line gives
+  the loop's times, the time through it ("2nd time") and *Stop after* 3,
+  5 or 10 times, after which Play plays the loop again from its first
+  time, as Play at the song's end plays the song again, and so does
+  Record, whose take answers that first time; a take ends, kept, as the
+  loop moves on from the time it answers, as the loop changes (set,
+  cleared, an edge moved, [ or ] inside it, a loop dragged, a part's
+  Loop), and where the song is moved elsewhere by anything but Play or
+  Record (a click on the waveform, a section), as the rest of it would
+  play against the wrong place, and where the person changes the speed
+  or the pitch (Slower or Faster, Key, Match Your Tuner, the tuner's A),
+  as a take plays along only at the speed and pitch it was recorded at
+  (in the count-in, none of the song heard yet, the song counts in again
+  at the change), and VoiceOver hears why: "Recording stopped as the
+  loop changed. Your take is kept." ([ and ] in one announcement with
+  the loop's own), "Recording stopped as the song moved. Your take is
   kept.", "Recording stopped as the Key changed. Your take is kept."; fewer times chosen than the loop has played counts them again,
   the time playing its first; instruments on/off ("Off: you play
   this"), with *No guitar* first in the mixer (and Playback › No Guitar,
@@ -4347,11 +4374,12 @@ suggestion the user takes is recorded.
   section holds full speed on its latest day, it says so and the next
   step: "Next, play it in context: from the bar before it into the bar
   after, then all of Chorus, then the whole song." for a part inside
-  the chorus, "…into the bar after, then the whole song." for one in
-  no other. A loop is its section when it
-  holds the section whole and reaches no more than a bar past either
-  edge, as players loop from a beat early to catch a pickup or a bar
-  late to land. A plain loop makes no line, as
+  the chorus (of choruses that share the name, numbered as a session's
+  steps and the coach number them: "all of Chorus 2"), "…into the bar
+  after, then the whole song." for one in no other. A loop is its
+  section when it holds the section whole and reaches no more than a
+  bar past either edge, as players loop from a beat early to catch a
+  pickup or a bar late to land. A plain loop makes no line, as
   it works a passage out rather than measuring it. A run covers what was
   played since the last was marked, on every player of the step, not the
   loop on as Clean or Miss is pressed: the stretch of the last pass
