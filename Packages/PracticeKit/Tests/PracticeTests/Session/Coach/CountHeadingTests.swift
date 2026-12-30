@@ -49,6 +49,30 @@ struct CountHeadingTests {
         #expect(uncharted)
     }
 
+    @Test func aLoopHoldingTheStepsPartCountsForItsOwn() {
+        // Arrange: a bar before the chorus to two bars after
+        let around = PlayedStretch.loop(LoopedPassage(seconds: 28...49, leeway: 2))
+
+        // Act
+        let countsFor = around.countsFor(inStepOf: .song, on: Self.onTheChorus)
+        let uncharted = around.isUnchartedLoop(inStepOf: .song)
+
+        // Assert: its runs pass the step, though Progress charts none
+        #expect(countsFor == nil)
+        #expect(uncharted)
+    }
+
+    @Test func aLoopInsideTheStepsPartIsSaidToBeLeftOffProgress() {
+        // Arrange: the chorus's middle bars
+        let inside = PlayedStretch.loop(LoopedPassage(seconds: 34...40, leeway: 2))
+
+        // Act
+        let countsFor = inside.countsFor(inStepOf: .song, on: Self.onTheChorus)
+
+        // Assert
+        #expect(countsFor == "a loop, which Progress doesn't show")
+    }
+
     @Test func aLoopInAReviewIsJustALoopAsNoReviewIsCharted() {
         // Act
         let countsFor = Self.plainLoop.countsFor(inStepOf: .review, on: Self.wholeSong)

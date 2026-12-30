@@ -138,8 +138,8 @@ extension RepCoach {
 
 extension PlayedStretch {
     /// What clean runs in a row over it count for, in a step of `kind`
-    /// on `song`, while it isn't the step's own stretch, nor a section
-    /// playing all of the step's part: "Chorus alone",
+    /// on `song`, while it isn't the step's own stretch, nor a section or
+    /// a loop playing all of the step's part: "Chorus alone",
     /// "the whole song" in a step on one part, or a loop's, said to be
     /// left off Progress only in a step whose runs it charts. Nil for the
     /// step's own, and in a step that plays no song.
@@ -154,7 +154,10 @@ extension PlayedStretch {
                 return nil
             }
             return "\(name) alone"
-        case .loop:
+        case .loop(let passage):
+            if case .part(_, let part) = song, part.isPlayedWhole(by: passage.seconds) {
+                return nil
+            }
             return kind.chartsRuns ? "a loop, which Progress doesn't show" : "a loop"
         }
     }
