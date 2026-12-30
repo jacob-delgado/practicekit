@@ -15,5 +15,3 @@ spikes/*/Vendor/** linguist-vendored
 *.wav binary
 *.flac binary
 *.m4a binary
-
-.github/ export-ignore
