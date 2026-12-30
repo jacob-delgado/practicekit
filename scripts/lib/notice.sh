@@ -126,32 +126,49 @@ vendored_folders() {
     | awk -F/ 'NF > 4 && $4 != "licenses" { print $1 "/" $2 "/" $3 "/" $4 }' | sort -u
 }
 
-# model_sources prints the address of each model the app downloads: the
-# source of each ModelAsset the packages' sources declare, found by git
-# grep, whose status 1 says it found none
-# (`static let <name> = ModelAsset(` ... `source: "..." + "..."` ...
-# `files:`), its string literals joined.
+# model_sources prints each place the packages' sources make a
+# ModelAsset, a model the app downloads: the file, and the source's
+# address, its string literals joined, or nothing when the source isn't
+# string literals alone joined by + (an interpolation, a name), which no
+# reader could check. A place is `ModelAsset(`, `ModelAsset.init(` or
+# `: ModelAsset = .init(`, line breaks anywhere, and `Self(`, `Self.init(`
+# or `: Self = .init(` in a file that declares or extends ModelAsset; its
+# source is what follows `source:`, up to `files:`.
+#   file, address
 #   model_sources <root>
 model_sources() {
   local base="$1" files file status=0
-  files="$(git -C "${base}" grep --untracked -l -E '= ModelAsset[(]' -- 'Packages/*/Sources/*.swift')" || status=$?
+  files="$(git -C "${base}" grep --untracked -l -E 'ModelAsset' -- 'Packages/*/Sources/*.swift')" || status=$?
   ((status <= 1)) || return 1
   while IFS= read -r file; do
     [[ -n "${file}" ]] || continue
-    awk '
-      /= ModelAsset[(]/ { inside = 1; chunk = "" }
-      inside { chunk = chunk " " $0 }
-      inside && /files:/ {
-        rest = chunk
-        sub(/.*source:/, "", rest)
-        sub(/files:.*/, "", rest)
+    awk -v file="${file}" -v US="${notice_separator}" '
+      { text = text " " $0 }
+      END {
+        place = ":[[:space:]]*ModelAsset[[:space:]]*=[[:space:]]*[.]init[(]|ModelAsset[[:space:]]*([.]init)?[(]"
+        if (text ~ /(struct|extension)[[:space:]]+ModelAsset[^A-Za-z0-9_.]/) {
+          place = place "|:[[:space:]]*Self[[:space:]]*=[[:space:]]*[.]init[(]|Self([.]init)?[(]"
+        }
+        while (match(text, place)) {
+          text = substr(text, RSTART + RLENGTH)
+          arguments = text
+          if (match(arguments, place)) arguments = substr(arguments, 1, RSTART - 1)
+          print file US address(arguments)
+        }
+      }
+      function address(arguments,    from, to, rest, url) {
+        from = index(arguments, "source:")
+        to = index(arguments, "files:")
+        if (from == 0 || to < from) return ""
+        rest = substr(arguments, from + 7, to - from - 7)
         url = ""
         while (match(rest, /"[^"]*"/)) {
+          if (substr(rest, 1, RSTART - 1) !~ /^[[:space:]+]*$/) return ""
           url = url substr(rest, RSTART + 1, RLENGTH - 2)
           rest = substr(rest, RSTART + RLENGTH)
         }
-        print url
-        inside = 0
+        if (rest !~ /^[[:space:],]*$/ || url ~ /[\\]/) return ""
+        return url
       }
     ' "${base}/${file}" || return 1
   done <<<"${files}"
