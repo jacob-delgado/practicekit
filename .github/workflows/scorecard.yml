@@ -1,5 +1,34 @@
 name: Scorecard
 
+# OpenSSF Scorecard rates the repository's supply-chain practices weekly,
+# on each push to main and on a change to branch protection, and
+# publishes the result (api.securityscorecards.dev, and code scanning).
+# It reads the repository from GitHub's tarball, which leaves out a path
+# .gitattributes marks export-ignore: until 2026-12-29 that hid .github/,
+# so four checks found no workflows and Dependency-Update-Tool found no
+# Renovate.
+#
+# Scores accepted as they are (5.1 of 10 on 2026-12-28), each for its
+# reason:
+# - Code-Review 0 and Contributors 0: one maintainer, who can't approve
+#   their own pull requests. Every change still lands through a pull
+#   request and a green ci-gate.
+# - Maintained 0: the repository is under 90 days old. It scores once
+#   that passes, with no change here.
+# - Branch-Protection 3: main's ruleset forbids deleting it and force
+#   pushes, and requires a pull request and ci-gate. Scorecard's next
+#   tier asks for an approving review by someone other than the
+#   author, and its higher ones for rules no one may bypass: either
+#   would leave the one maintainer unable to merge.
+# - Fuzzing 0: Scorecard counts a fuzzer for Swift only through a
+#   fuzzing service (OSS-Fuzz, ClusterFuzzLite), a dependency of its
+#   own. The one input another person writes, a shared practice report
+#   or reply (PracticeReport.read(from:)), is read by Foundation's
+#   JSONDecoder into Codable types, in memory-safe Swift; its version
+#   and kind are checked before the rest.
+# - CII-Best-Practices 0: the OpenSSF Best Practices badge is a
+#   questionnaire the maintainer answers at bestpractices.dev; not yet.
+
 on:
   branch_protection_rule:
   push:
