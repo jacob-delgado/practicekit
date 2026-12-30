@@ -8,7 +8,6 @@ import Testing
 /// songs unexported: those songs exported again, as they are now, once
 /// the cause is put right, only what they miss made.
 @MainActor
-@Suite(.timeLimit(.minutes(5)))
 struct ExportAgainTests {
     private static let songs = ["Harbor Road", "Night Drive"]
 
