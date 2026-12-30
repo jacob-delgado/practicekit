@@ -194,10 +194,10 @@ struct BarDisplay: View {
         guard click.isRunning || metronome.stepTempoBPM != nil else { return Self.noTempo }
         if click.handOff.showsTheSongsClick, let song = click.player {
             guard let bpm = song.clickTempoBPM else { return Self.noTempo }
-            return ("\(bpm)", "Click at about \(bpm) BPM", nil)
+            return SaidFigure(value: "\(bpm)", spoken: "Click at about \(bpm) BPM")
         }
         let bpm = Int(metronome.settings.tempoBPM.rounded())
-        return ("\(bpm)", "Click at \(bpm) BPM", nil)
+        return SaidFigure(value: "\(bpm)", spoken: "Click at \(bpm) BPM")
     }
 
     /// The song's tempo as it plays: with "about" while it is estimated,
@@ -209,14 +209,18 @@ struct BarDisplay: View {
         let help =
             certainty == .estimated
             ? "The song's tempo, estimated: check it with Song Tempo (⌥⌘B)" : nil
-        return ("\(bpm)", certainty.said(bpm), help)
+        return SaidFigure(value: "\(bpm)", spoken: certainty.said(bpm), help: help)
     }
 
     /// A figure's value, what VoiceOver hears for it, and its help tag.
-    private typealias SaidFigure = (value: String, spoken: String?, help: String?)
+    private struct SaidFigure {
+        let value: String
+        let spoken: String?
+        var help: String?
+    }
 
     /// No tempo: a dash, said in words rather than as a dash and "BPM".
-    private static let noTempo: SaidFigure = (none, "No tempo", nil)
+    private static let noTempo = SaidFigure(value: none, spoken: "No tempo")
     /// What a figure shows with nothing to show.
     private static let none = "–"
 
