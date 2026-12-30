@@ -22,6 +22,29 @@ final class LibraryWindowUITests: UITestCase {
         XCTAssertTrue(song.buttons["Import Songs…"].isEnabled)
     }
 
+    /// A library slow to read, as on a sleeping drive, says it is being
+    /// read, where the window was blank until its songs came, and passes
+    /// the audit so; once read, its screen comes in its place.
+    @MainActor
+    func testALibrarySlowToReadSaysItIsBeingRead() throws {
+        // Act: launched with the library's read held, as a slow drive holds it
+        let app = FixtureLibrary(songs: ["Song A"], libraryReadHeld: true).launch()
+
+        // Assert: said, a second in, and nothing in the window fails the audit
+        let reading = app.staticTexts["Reading your library…"]
+        XCTAssertTrue(reading.appears(within: 10), "the read said in the window")
+        try app.auditAccessibility()
+
+        // Act: the drive answers
+        app.menuBars.menuBarItems["File"].click()
+        app.menuItems["Let the Library Be Read"].click()
+
+        // Assert: the songs listed and Today shown in its place
+        XCTAssertTrue(
+            app.outlines["Songs"].staticTexts["Song A"].appears(within: 10), "the song listed")
+        XCTAssertTrue(reading.disappears(within: 5), "the read no longer said")
+    }
+
     @MainActor
     func testASongThatCantBeOpenedIsNamedAndTheRestListed() throws {
         // Act: a library with a song, and a song whose folder is locked
@@ -169,8 +192,8 @@ final class LibraryWindowUITests: UITestCase {
             "Import Songs…", "", "Export Practice Mixes…", "Share Practice Report…",
             "Send Reply…", "", "Who's Practicing", "Review This Week's Report",
             "Review This Week's Report From a Copy", "Take In a Reply to This Week's Report",
-            "Let the Practice History Update", "Pedal: Clean", "Pedal: Miss", "Key Repeat: K",
-            "Key Repeat: Return",
+            "Let the Practice History Update", "Let the Library Be Read", "Pedal: Clean",
+            "Pedal: Miss", "Key Repeat: K", "Key Repeat: Return",
             "Move Song B to the Trash in Finder",
             "Choose a Picture as the Artwork", "Choose a Song File Without Artwork as the Artwork",
         ]

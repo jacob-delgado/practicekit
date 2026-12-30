@@ -30,6 +30,30 @@
         /// doesn't change.
         static let isActive = ProcessInfo.processInfo.environment[variable] != nil
 
+        /// Whether the test holds each read of the library until it lets
+        /// the read go on (`PRACTICEKIT_UI_TEST_LIBRARY_READ=held`), as a
+        /// slow or sleeping drive does.
+        private static let readsAreHeld =
+            ProcessInfo.processInfo.environment["PRACTICEKIT_UI_TEST_LIBRARY_READ"] == "held"
+        /// Whether the test let the library's reads go on, from the File
+        /// menu under UI test.
+        @MainActor static var readsGoOn = false
+
+        /// Waits, while the test holds the library's reads, until it lets
+        /// them go on, or the read is given up for a later one.
+        @MainActor
+        static func holdReadIfAsked() async {
+            guard readsAreHeld else { return }
+            while !readsGoOn {
+                do {
+                    try await Task.sleep(for: .milliseconds(100))
+                } catch {
+                    // Given up for a later read, which waits in its turn.
+                    return
+                }
+            }
+        }
+
         /// Whether the test refuses the app the microphone.
         static var microphoneRefused: Bool {
             ProcessInfo.processInfo.environment["PRACTICEKIT_UI_TEST_MICROPHONE"] == "refused"

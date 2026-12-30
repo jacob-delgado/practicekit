@@ -2844,7 +2844,11 @@ suggestion the user takes is recorded.
 - **The window reads the songs after it opens**, away from the main
   thread, and shows no screen until that first read ends: not read yet
   isn't no songs, so a screen never offers to import some, or plans the
-  day without them, before then. A read again keeps the songs listed
+  day without them, before then. A first read that takes over a second,
+  as a slow or sleeping drive's does, says so in the screen's place
+  ("Reading your library…", under a spinner), with how many songs added
+  meanwhile wait to import ("2 songs wait to import until it's read."),
+  where the window was blank. A read again keeps the songs listed
   meanwhile. A first read that fails lists none, and the banner says why
   with *Try Again*.
 - **No song chosen** says *Choose a Song*, with *Continue Harbor Road*,

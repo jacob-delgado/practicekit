@@ -177,6 +177,9 @@ struct LibraryCommands: Commands {
                 Button("Let the Practice History Update") {
                     UITestJournal.practiceHistoryUpdateGoesOn = true
                 }
+                // What only a slow drive would do: the library's read,
+                // held while the test reads the window, goes on.
+                Button("Let the Library Be Read") { UITestLibrary.readsGoOn = true }
                 // What a MIDI pedal sends, which no key press can.
                 Button("Pedal: Clean") {
                     NotificationCenter.default.post(

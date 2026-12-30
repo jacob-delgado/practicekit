@@ -21,6 +21,9 @@ struct FixtureLibrary {
     var imports: [String] = []
     /// What importing waits on until it is stopped, if anything.
     var importHolds: ImportHold?
+    /// Whether each read of the library waits until the test lets it go
+    /// on (File › Let the Library Be Read), as a slow drive's does.
+    var libraryReadHeld = false
     /// What of an export is held, if anything, as the app's UI-test hook
     /// reads it.
     var heldExport: HeldExport?
@@ -288,6 +291,7 @@ struct FixtureLibrary {
             "PRACTICEKIT_UI_TEST_NOTED_DAYS": notedDays.map(String.init),
             "PRACTICEKIT_UI_TEST_IMPORT": imports.isEmpty ? nil : imports.joined(separator: ";"),
             "PRACTICEKIT_UI_TEST_IMPORT_HOLDS": importHolds?.rawValue,
+            "PRACTICEKIT_UI_TEST_LIBRARY_READ": libraryReadHeld ? "held" : nil,
             "PRACTICEKIT_UI_TEST_EXPORT": heldExport?.rawValue,
             "PRACTICEKIT_UI_TEST_FAINT_TEXT": showsFaintText ? "YES" : nil,
             "PRACTICEKIT_UI_TEST_BODY_RUNS": countsBodyRuns ? "YES" : nil,

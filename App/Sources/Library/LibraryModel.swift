@@ -133,6 +133,9 @@ final class LibraryModel {
         // gives the retry up as it gives up any older read.
         let readAgain: @MainActor () -> Void = { [weak self] in self?.reload() }
         let listed = await problems.attempt(problem, beginAgain: readAgain) { [weak self] in
+            #if DEBUG
+                await UITestLibrary.holdReadIfAsked()
+            #endif
             let scanStartedAt = Date.now
             let scan: LibraryScanner.Scan
             do {
