@@ -132,6 +132,8 @@ expression star 'MIT AND *' >/dev/null
 nested="$(expression nested '((MIT OR Zlib) AND BSD-3-Clause)')"
 no_version="$(repo no-version)"
 edit "${no_version}/NOTICE" 's/^- Fast Math 1.0/- Fast Math (fast people)/'
+lgpl_other_framework="$(repo lgpl-other-framework)"
+edit "${lgpl_other_framework}/NOTICE" 's/built as Thing.framework/built into LAME.framework/'
 lgpl_inside="$(repo lgpl-inside)"
 edit "${lgpl_inside}/NOTICE" 's/, built as Thing.framework\././'
 no_license="$(repo no-license)"
@@ -285,7 +287,10 @@ expect_exit pass "a license expression in nested parentheses" gate "${nested}"
 expect_output fail "a component the app ships with no version" \
   "Fast Math gives no version ('- <name> <version>')" gate "${no_version}"
 expect_output fail "the LGPL for a component that isn't a library of its own" \
-  "Thing is under the LGPL but names no framework of its own (<name>.framework)" gate "${lgpl_inside}"
+  "Thing is under the LGPL but names no framework of its own (Thing.framework)" gate "${lgpl_inside}"
+expect_output fail "the LGPL for a component that names another's framework" \
+  "Thing is under the LGPL but names no framework of its own (Thing.framework)" \
+  gate "${lgpl_other_framework}"
 expect_output fail "a component without its license" \
   "Widget has no 'SPDX-License-Identifier:' line" gate "${no_license}"
 expect_output fail "a component without its supplier" "Fast Math has no 'Supplier:' line" \

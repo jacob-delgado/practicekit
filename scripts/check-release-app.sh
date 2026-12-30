@@ -28,7 +28,8 @@
 #   "- <name> (<note>)" or both, and the NOTICE has no bulleted line of another
 #   shape; and they give LAME's copyright notice;
 # - every framework in Contents/Frameworks is named in the NOTICE
-#   (<name>.framework), so none ships without its component;
+#   (<name>.framework), so none ships without its component; and every
+#   component under the LGPL ships as a framework named for it;
 # - the app holds no Markdown (*.md) file.
 # Given source-packages, the folder of the build's package checkouts
 # (DerivedData's SourcePackages), a license text copied from a package must
@@ -270,6 +271,19 @@ check_artifacts() {
   done < <(find "${packages}/artifacts" -mindepth 2 -maxdepth 2 -type d -not -path "${packages}/artifacts/extract/*" -print0)
 }
 
+# check_lgpl refuses a component under the LGPL whose framework, named
+# for it, the app doesn't ship: the LGPL is allowed only for a library of
+# its own, which a person can replace (check-notice.sh).
+check_lgpl() {
+  local component license
+  while IFS="${notice_separator}" read -r component _ _ license _; do
+    [[ "${license}" == *LGPL-* ]] || continue
+    if [[ ! -d "${app}/Contents/Frameworks/${component}.framework" ]]; then
+      refuse "${component} is under the LGPL, so it ships as ${component}.framework in Contents/Frameworks, which the app doesn't hold"
+    fi
+  done <<<"${components}"
+}
+
 # check_checkouts refuses a package the build checked out whose license
 # the NOTICE doesn't name, in a Licenses/ folder named as SwiftPM names
 # its checkout: its license would be compared with nothing, and missing
@@ -363,6 +377,7 @@ check_lame_ffts
 check_binaries
 check_markdown
 check_licenses
+check_lgpl
 check_checkouts
 check_artifacts
 check_frameworks

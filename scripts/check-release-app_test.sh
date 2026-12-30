@@ -118,6 +118,10 @@ cp "${parts}/LAME" "${second_lame}/Contents/Frameworks/Other.framework/Versions/
 unlisted_framework="$(app unlisted-framework linked LAME)"
 mkdir -p "${unlisted_framework}/Contents/Frameworks/Extra.framework/Versions/A"
 cp "${parts}/not-LAME" "${unlisted_framework}/Contents/Frameworks/Extra.framework/Versions/A/Extra"
+lgpl_unshipped="$(app lgpl-unshipped linked LAME)"
+printf '%s\n' "- Thing 1.0" "  Thing.framework." "  SPDX-License-Identifier: LGPL-2.1-only" \
+  >>"${lgpl_unshipped}/Contents/Resources/Licenses/NOTICE"
+echo "<p>${lame_notice}; Kit, Other Kit and Thing.</p>" >"${lgpl_unshipped}/Contents/Resources/Credits.html"
 nested="$(app nested linked LAME)"
 mkdir -p "${nested}/Contents/Resources/Helpers"
 cp "${parts}/covered" "${nested}/Contents/Resources/Helpers/tool"
@@ -236,6 +240,9 @@ expect_output fail "an app with no binary" "no binary found in ${text_only}" "${
 expect_output fail "a framework the NOTICE doesn't name" \
   "Contents/Frameworks/Extra.framework ships in the app, but the NOTICE names no Extra.framework" \
   "${script}" "${unlisted_framework}"
+expect_output fail "a component under the LGPL whose framework the app doesn't ship" \
+  "Thing is under the LGPL, so it ships as Thing.framework in Contents/Frameworks, which the app doesn't hold" \
+  "${script}" "${lgpl_unshipped}"
 expect_output fail "LAME's functions in a second framework" \
   "Contents/Frameworks/Other.framework/Versions/A/Other defines LAME's functions" \
   "${script}" "${second_lame}"
