@@ -117,3 +117,85 @@ struct SongLyricsKeptTests {
         #expect(try !journal.lyricsWereRemoved(of: morningLight))
     }
 }
+
+/// Lyrics looked up while the song had none, kept once LRCLIB answers:
+/// never over lyrics kept meanwhile, in another window, and, looked up
+/// unasked, never once a person removed them meanwhile.
+@MainActor
+struct LyricsLookedUpTests {
+    private static let found = SongLyrics(lines: [
+        .init(time: 5.25, text: "Down along the harbor road")
+    ])
+    private static let imported = SongLyrics(lines: [.init(time: nil, text: "The lanterns swing")])
+
+    @Test func lyricsLookedUpForASongWithNoneAreKept() throws {
+        // Arrange
+        let journal = try Journal.inMemory(knowing: harborRoad, morningLight)
+
+        // Act
+        let asked = try journal.keepLyricsLookedUp(Self.found, of: harborRoad)
+        let unasked = try journal.keepLyricsLookedUpUnasked(Self.found, of: morningLight)
+
+        // Assert
+        #expect(asked && unasked)
+        #expect(try journal.lyrics(of: harborRoad) == Self.found)
+        #expect(try journal.lyrics(of: morningLight) == Self.found)
+        #expect(try journal.invariantViolations() == [])
+    }
+
+    @Test func lyricsKeptWhileAPersonsLookupRanStand() throws {
+        // Arrange: lyrics imported in another window as LRCLIB was asked
+        let journal = try Journal.inMemory(knowing: harborRoad)
+        try journal.keepLyrics(Self.imported, of: harborRoad)
+
+        // Act
+        let kept = try journal.keepLyricsLookedUp(Self.found, of: harborRoad)
+
+        // Assert
+        #expect(!kept)
+        #expect(try journal.lyrics(of: harborRoad) == Self.imported)
+    }
+
+    @Test func lyricsKeptWhileALookupUnaskedRanStand() throws {
+        // Arrange: lyrics imported in another window as LRCLIB was asked
+        let journal = try Journal.inMemory(knowing: harborRoad)
+        try journal.keepLyrics(Self.imported, of: harborRoad)
+
+        // Act
+        let kept = try journal.keepLyricsLookedUpUnasked(Self.found, of: harborRoad)
+
+        // Assert
+        #expect(!kept)
+        #expect(try journal.lyrics(of: harborRoad) == Self.imported)
+    }
+
+    @Test func aRemovalWhileALookupUnaskedRanStands() throws {
+        // Arrange: lyrics removed in another window as LRCLIB was asked
+        let journal = try Journal.inMemory(knowing: harborRoad)
+        try journal.keepLyrics(Self.imported, of: harborRoad)
+        try journal.removeLyrics(of: harborRoad)
+
+        // Act
+        let kept = try journal.keepLyricsLookedUpUnasked(Self.found, of: harborRoad)
+
+        // Assert
+        #expect(!kept)
+        #expect(try journal.lyrics(of: harborRoad) == nil)
+        #expect(try journal.lyricsWereRemoved(of: harborRoad))
+    }
+
+    @Test func aLookupThePersonAskedForKeepsLyricsTheyHadRemoved() throws {
+        // Arrange
+        let journal = try Journal.inMemory(knowing: harborRoad)
+        try journal.keepLyrics(Self.imported, of: harborRoad)
+        try journal.removeLyrics(of: harborRoad)
+
+        // Act
+        let kept = try journal.keepLyricsLookedUp(Self.found, of: harborRoad)
+
+        // Assert
+        #expect(kept)
+        #expect(try journal.lyrics(of: harborRoad) == Self.found)
+        #expect(try !journal.lyricsWereRemoved(of: harborRoad))
+    }
+}
