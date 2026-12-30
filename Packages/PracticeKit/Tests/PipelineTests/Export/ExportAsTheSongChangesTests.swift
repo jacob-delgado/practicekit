@@ -2,11 +2,14 @@ import Audio
 import Foundation
 import Library
 import Pipeline
+import PracticeVocabulary
+import Synchronization
 import Testing
 
-/// A song's export as the song moves to the Trash or is separated again:
-/// it is said gone, or the mixes made from its earlier tracks are put
-/// aside, never kept as its own.
+/// A song's export as the song moves to the Trash, is separated again,
+/// or is given artwork: it is said gone, the mixes made from its earlier
+/// tracks are put aside, never kept as its own, or every mix takes the
+/// new artwork.
 @MainActor
 struct ExportAsTheSongChangesTests {
     /// A song moved to the Trash as it exports is said to be gone, never
@@ -135,5 +138,71 @@ struct ExportAsTheSongChangesTests {
             thrown.map { ExportFailure($0).explanation(for: song.name) }
                 == "Morning Tone was separated again as it exported, so it wasn't exported. "
                 + "Export it again to make its mixes from the new tracks.")
+    }
+
+    /// Artwork chosen for a song as its export makes its mixes reaches
+    /// every one, those made before it was chosen too: the export reads
+    /// the song's cover again once its mixes are made.
+    @Test func artworkChosenAsASongExportsReachesEveryMix() async throws {
+        // Arrange
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let song = try await SongExporterTests.importedSong(in: workspace)
+        let chosen = try CoverFixture.picture(as: .png, width: 64, height: 64)
+
+        // Act: chosen once the first mix is made
+        let made = try await SongExporter(
+            options: SongExporterTests.options(), trashItem: workspace.trash.trash
+        )
+        .export(
+            song,
+            progress: SongExporterTests.onFirstMix { try CoverArt.save(chosen, in: song.folder) })
+
+        // Assert
+        try #require(made.files.count > 1)
+        for mix in made.files {
+            let cover = try #require(await SongTags.read(from: mix).artwork)
+            #expect(CoverFixture.read(cover).width == 64, "\(mix.lastPathComponent)")
+        }
+        #expect(made.artworkNotPut.isEmpty)
+    }
+
+    /// Artwork chosen for a song while an export of many makes an
+    /// earlier song's mixes goes on the later song's: each song's cover
+    /// is read as the export reaches it, never as the library listed it
+    /// when the export began.
+    @Test func artworkChosenAsAnEarlierSongExportsGoesOnTheLaterSongsMixes() async throws {
+        // Arrange: Night Drive has no artwork as the export begins
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let morning = try await SongExporterTests.importedSong(in: workspace)
+        _ = try await SongImporter(
+            library: workspace.library, songs: workspace.songs, separator: FakeSeparator()
+        )
+        .importSong(from: try workspace.writeSong(named: "Night Drive.wav"))
+        let night = try #require(try workspace.listed().first { $0.name == "Night Drive" })
+        try #require(night.coverArt == nil)
+        let chosen = try CoverFixture.picture(as: .png, width: 64, height: 64)
+        let trash = workspace.trash.trash
+        let made = Mutex<[SongID: [URL]]>([:])
+        let runner = ExportRunner(library: workspace.library) { song, options, progress in
+            let mixes = try await SongExporter(options: options, trashItem: trash)
+                .export(song, progress: progress)
+            if song.id == morning.id { try CoverArt.save(chosen, in: night.folder) }
+            made.withLock { $0[song.id] = mixes.files }
+            return mixes
+        }
+        runner.open()
+
+        // Act
+        try await runner.start([morning, night], options: SongExporterTests.options()).value
+
+        // Assert
+        let nightMixes = made.withLock { $0[night.id] ?? [] }
+        try #require(!nightMixes.isEmpty)
+        for mix in nightMixes {
+            let cover = try #require(await SongTags.read(from: mix).artwork)
+            #expect(CoverFixture.read(cover).width == 64, "\(mix.lastPathComponent)")
+        }
     }
 }

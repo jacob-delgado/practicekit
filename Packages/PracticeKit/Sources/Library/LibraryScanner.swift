@@ -204,6 +204,14 @@ public enum CoverArt {
     /// The file names artwork is saved under, in the order they are looked for.
     public static let names = ["cover.jpg", "cover.png"]
 
+    /// The artwork in `songFolder`, as it is now: the first of ``names``
+    /// there, and when it was written; nil with none.
+    public static func file(in songFolder: URL) -> CoverArtFile? {
+        names.lazy.map { songFolder.appending(path: $0) }
+            .first { FileManager.default.fileExists(atPath: $0.path(percentEncoded: false)) }
+            .map { CoverArtFile(at: $0) }
+    }
+
     /// The file name for artwork `data`: PNG if it starts with PNG's
     /// signature, JPEG otherwise (the format nearly all embedded art uses).
     public static func fileName(for data: Data) -> String {
