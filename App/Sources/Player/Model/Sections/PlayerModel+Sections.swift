@@ -152,7 +152,9 @@ extension PlayerModel: StepPlayer {
 
     func partLoop(over part: SongFocus.Part) -> PartLoop {
         PartLoop(
-            over: part, barSeconds: barSeconds(over: part.seconds), songSeconds: durationSeconds)
+            over: part, barBefore: barLengths.seconds(before: part.seconds.lowerBound),
+            barAfter: barLengths.seconds(after: part.seconds.upperBound),
+            songSeconds: durationSeconds)
     }
 
     var songParts: [SongFocus.Part] {
