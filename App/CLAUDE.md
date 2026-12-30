@@ -748,16 +748,17 @@ The root's binding references apply; these are the decisions already made:
     or covered by a popover, a menu or a window in front, decided by
     the element's frame alone; a sheet is drawn over the bar, so its
     text there is checked), on the system's translucent materials
-    where it depends on the window behind (the sidebar; an alert's
-    sheet, whose message the audit failed at 7.8:1 as drawn; the bottom
-    bar's display, at 10.1:1, but not the rest of the bar, which
-    passed; and a window's title, which AppKit draws in its title bar,
-    the audit failing Settings' "General" and "Pedals" at 5.9:1 as
-    drawn and passing the other tabs' titles alike), what the window's
-    picture draws readably in a popover's own window and the inspector
-    column (below), a text off a whole point that the picture draws
-    readably (below), or anywhere on a 1x screen like CI's, where small
-    text antialiases to gray.
+    where it depends on the window behind (an alert's sheet, whose
+    message the audit failed at 7.8:1 as drawn; the bottom bar's
+    display, at 10.1:1, but not the rest of the bar, which passed; a
+    window's title, which AppKit draws in its title bar, the audit
+    failing Settings' "General" and "Pedals" at 5.9:1 as drawn and
+    passing the other tabs' titles alike; and the sidebar's selected
+    row, below), what the window's picture draws readably in the
+    sidebar, a popover's own window and the inspector column (below),
+    a text off a whole point that the picture draws readably (below),
+    or anywhere on a 1x screen like CI's, where small text antialiases
+    to gray.
 
   **Contrast is checked on a Retina screen only**, so by the touched
   screens' suites run on a Mac before a push, and never on CI's 1x
@@ -772,17 +773,17 @@ The root's binding references apply; these are the decisions already made:
   `AccessibilityAuditUITests.testAFaintTextFailsTheAudit` shows a text
   too faint to read (`PRACTICEKIT_UI_TEST_FAINT_TEXT`), under the
   columns, in the bottom bar outside its display, under the columns
-  again with its top off a whole point, and first in the mixer, on the
-  inspector's material, the last two judged by the window's picture,
-  and fails unless the audit reports all four, skipping itself on a 1x
-  screen. It shows texts alone: the audit of macOS 27.3 raised contrast
-  for texts only, none for a faint borderless button, symbol or symbol
-  button beside the mixer's (2026-12-30), so the rules below for a
-  control and a graphic on a material are held by
-  `ContrastInPictureUITests`' pictures. A text
-  the audit can't reach (hidden from VoiceOver, or not drawn whole) is
-  measured in a light-mode Retina render of its preview, the text's
-  color against what's behind it, 4.5:1 for body text.
+  again with its top off a whole point, first in the mixer, on the
+  inspector's material, and last in the sidebar, on its own, the last
+  three judged by the window's picture, and fails unless the audit
+  reports all five, skipping itself on a 1x screen. It shows texts
+  alone: the audit of macOS 27.3 raised contrast for texts only, none
+  for a faint borderless button, symbol or symbol button beside the
+  mixer's (2026-12-30), so the rules below for a control and a graphic
+  on a material are held by `ContrastInPictureUITests`' pictures. A
+  text the audit can't reach (hidden from VoiceOver, or not drawn
+  whole) is measured in a light-mode Retina render of its preview, the
+  text's color against what's behind it, 4.5:1 for body text.
 
   **The audit misjudges a text off a whole point.** It fails a text
   whose frame's top sits off a whole point down the screen and passes
@@ -807,10 +808,14 @@ The root's binding references apply; these are the decisions already made:
   leave it out only on the same evidence, its pixels alike where it
   passes and where it fails.
 
-  **The app's own text on a material is measured, not left out.** A
-  popover's own window and the inspector column hold what the app
-  draws, on the system's material, where the audit failed text that
-  reads well (a heading at 7.2:1, the mixer's footer at 12.5:1). What
+  **The app's own text on a material is measured, not left out.** The
+  sidebar, a popover's own window and the inspector column hold what
+  the app draws, on the system's material, where the audit failed text
+  that reads well (a heading at 7.2:1, the mixer's footer at 12.5:1).
+  The sidebar's rows draw in the system's vibrant label colors, and
+  what the app adds there, a badge, a count or a caption, is measured
+  with them; each row's text holds its icon in its frame, so where the
+  audit fails one the picture can't measure, it stays a failure. What
   the audit fails there is judged by the window's picture, as a text
   off a whole point is. A text is kept under 4.5:1, or inside the
   window where the picture can't tell it from what's beside it (an
@@ -826,11 +831,11 @@ The root's binding references apply; these are the decisions already made:
   alert's sheet. So does the bar's display, one element whose frame
   holds its words, its figures, its strip and its own ground, which
   the picture can't measure as one text: its previews' renders,
-  measured, are its check. And so does the sidebar, whose rows draw in
-  the system's vibrant label colors, which AppKit keeps readable over
-  whatever is behind the window; what the app adds there, a badge or a
-  count, is measured in its preview's renders until the picture judges
-  the sidebar too (#728).
+  measured, are its check. And so does the sidebar's selected row,
+  whose words AppKit draws in its selection style, white on the
+  accent: the audit failed Today's at 3.4:1 as drawn in Dark Mode, the
+  blue accent tinted by the sidebar's glass (2026-12-30), and the HIG
+  asks an app to use the system's selection, not to change it.
 
   Each exception says why in that file. Never widen the filter to make a
   test pass; fix the view. A pop-up menu fails the audit's action check, so
