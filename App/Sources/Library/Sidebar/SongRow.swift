@@ -28,6 +28,11 @@ struct SongRow: View {
         // selected-row style (dark text on blue fails contrast).
         Label {
             name
+            #if DEBUG
+                if UITestFaintText.isAsked {
+                    Text(UITestFaintText.wordsOnTheSelection).foregroundStyle(.quaternary)
+                }
+            #endif
         } icon: {
             // The crossed-out note at the sidebar's own symbol size, not
             // shrunk into a cover's square.

@@ -2,15 +2,16 @@
     import SwiftUI
 
     /// Lines of text too faint to read, under the columns, in the bottom
-    /// bar under its parts, first in the mixer and last in the sidebar,
+    /// bar under its parts, first in the mixer, last in the sidebar
+    /// (``UITestFaintSidebarRows``) and under a song's name in its row,
     /// when a UI test asks (`PRACTICEKIT_UI_TEST_FAINT_TEXT=YES`): the
     /// audit's canary. `AccessibilityAuditUITests` checks that the audit
     /// fails each, as contrast went unchecked everywhere for weeks while
     /// every audit passed (the scale of a Retina screen read as 1), as
     /// only the bar's display is left out of contrast, never the rest of
-    /// the bar, and as a text off a whole point, or on the inspector's
-    /// or the sidebar's material, judged by the window's picture instead,
-    /// is still kept when it is faint.
+    /// the bar, and as a text off a whole point, on the inspector's or
+    /// the sidebar's material, or on the sidebar's selection, judged by
+    /// the window's picture instead, is still kept when it is faint.
     struct UITestFaintText: View {
         static let variable = "PRACTICEKIT_UI_TEST_FAINT_TEXT"
         /// What the line under the columns says, which the test finds it by.
@@ -23,6 +24,17 @@
         static let wordsInTheInspector = "Text too faint to read, in the inspector"
         /// What the line in the sidebar, on its material, says.
         static let wordsInTheSidebar = "Text too faint to read, in the sidebar"
+        /// What the row in the sidebar whose words are faint past its
+        /// icon, as a row's are, says.
+        static let wordsPastAnIcon = "Text too faint to read, past an icon"
+        /// What the row in the sidebar that starts faint and ends in a
+        /// readable count, one text as a section's header with a count
+        /// is, is called.
+        static let wordsBeforeACount = "Text too faint to read, before a count"
+        /// What the line under a song's name says: on the selection's
+        /// highlight in the song chosen, where the app's own faint text
+        /// fails as anywhere else.
+        static let wordsOnTheSelection = "Text too faint to read, on the selection"
 
         /// Whether the test asks for the lines.
         static var isAsked: Bool { ProcessInfo.processInfo.environment[variable] == "YES" }
@@ -51,6 +63,30 @@
                 } action: {
                     top = $0
                 }
+        }
+    }
+
+    /// The canary's rows last in the sidebar: a line of its own; a row's
+    /// words faint past the icon the sidebar tints and spaces as its own
+    /// rows'; and a word in the quaternary gray with a count at the row's
+    /// end in the secondary gray, one text, as the Trash's header with
+    /// its count is (`TrashHeader`), whose name is in the system's
+    /// header gray, 2.2:1 in Dark Mode.
+    struct UITestFaintSidebarRows: View {
+        var body: some View {
+            UITestFaintText(words: UITestFaintText.wordsInTheSidebar)
+            Label {
+                Text(UITestFaintText.wordsPastAnIcon).foregroundStyle(.quaternary)
+            } icon: {
+                Image(systemName: "text.alignleft")
+            }
+            HStack {
+                Text(verbatim: "Faint").foregroundStyle(.quaternary)
+                Spacer()
+                Text(12, format: .number).foregroundStyle(.secondary).accessibilityHidden(true)
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel(UITestFaintText.wordsBeforeACount)
         }
     }
 

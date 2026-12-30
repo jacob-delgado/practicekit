@@ -8,35 +8,50 @@ import XCTest
 /// there is to read. And that the audit measures contrast at all, which
 /// takes one launch.
 final class AccessibilityAuditUITests: UITestCase {
+    /// The canary's lines (`UITestFaintText`), and where each is.
+    private static let faintLines = [
+        "Text too faint to read": "the faint text",
+        "Text too faint to read, in the bar": "the faint text in the bar, outside its display",
+        "Text too faint to read, off a whole point": "the faint text off a whole point",
+        "Text too faint to read, in the inspector": "the faint text on the inspector's material",
+        "Text too faint to read, in the sidebar": "the faint text on the sidebar's material",
+        "Text too faint to read, past an icon": "a sidebar row's faint words past its icon",
+        "Text too faint to read, before a count":
+            "a faint word before a readable count, one text, in the sidebar",
+        "Text too faint to read, on the selection": "the app's faint text on the selected row",
+    ]
+
     /// The audit fails a text too faint to read (`UITestFaintText`):
     /// contrast went unchecked on Retina screens while every audit passed,
     /// as the filter read their scale as 1 (found 2026-12-23). And it
     /// fails one in the bottom bar, outside the bar's display, the one
     /// part of the bar left out of contrast; one whose top is off a whole
-    /// point; one in the mixer, on the inspector's material; and one in
-    /// the sidebar, on its material, the last three of which the filter
-    /// judges by the window's picture.
+    /// point; one in the mixer, on the inspector's material; and in the
+    /// sidebar, on its material, a line of its own, a row's words past
+    /// its icon, a faint word before a readable count in one text, and
+    /// the app's own line on the selected song's highlight, the last
+    /// seven of which the filter judges by the window's picture.
     @MainActor
     func testAFaintTextFailsTheAudit() throws {
         // Arrange
         let app = FixtureLibrary(songs: ["Song A"], showsFaintText: true).launch()
-        let words = "Text too faint to read"
-        let inTheBar = "Text too faint to read, in the bar"
-        let offAWholePoint = "Text too faint to read, off a whole point"
-        let inTheInspector = "Text too faint to read, in the inspector"
-        let inTheSidebar = "Text too faint to read, in the sidebar"
         let sidebar = app.outlines["Songs"]
         sidebar.staticTexts["Song A"].click()
         XCTAssertTrue(app.buttons["Play"].appears(within: 10), "the song open")
         app.buttons["Show Mixer"].click()
         XCTAssertTrue(
-            app.staticTexts[inTheInspector].appears(within: 5),
+            app.staticTexts["Text too faint to read, in the inspector"].appears(within: 5),
             "the faint text in the mixer")
-        XCTAssertTrue(app.staticTexts[words].appears(within: 10), "the faint text shown")
-        scrollSidebar(of: app, toShow: sidebar.staticTexts[inTheSidebar])
         XCTAssertTrue(
-            app.groups["PlayerBar"].staticTexts[inTheBar].exists, "the faint text in the bar")
-        let offAPoint = app.staticTexts[offAWholePoint]
+            app.staticTexts["Text too faint to read"].appears(within: 10), "the faint text shown")
+        scrollSidebar(
+            of: app,
+            toShow: sidebar.descendants(matching: .any)[
+                "Text too faint to read, before a count"])
+        XCTAssertTrue(
+            app.groups["PlayerBar"].staticTexts["Text too faint to read, in the bar"].exists,
+            "the faint text in the bar")
+        let offAPoint = app.staticTexts["Text too faint to read, off a whole point"]
         XCTAssertTrue(offAPoint.exists, "the faint text off a whole point")
         XCTAssertTrue(
             XCUIApplication.AuditFilter.misjudges(offAPoint.frame),
@@ -58,32 +73,26 @@ final class AccessibilityAuditUITests: UITestCase {
             }
         }
         let issues = kept.map(\.compactDescription)
-        XCTAssertTrue(failed(words), "the audit fails the faint text; it kept \(issues)")
-        XCTAssertTrue(
-            failed(inTheBar),
-            "the audit fails the faint text in the bar, outside its display; it kept \(issues)")
-        XCTAssertTrue(
-            failed(offAWholePoint),
-            "the audit fails the faint text off a whole point; it kept \(issues)")
-        XCTAssertTrue(
-            failed(inTheInspector),
-            "the audit fails the faint text on the inspector's material; it kept \(issues)")
-        XCTAssertTrue(
-            failed(inTheSidebar),
-            "the audit fails the faint text on the sidebar's material; it kept \(issues)")
+        for (line, place) in Self.faintLines {
+            XCTAssertTrue(failed(line), "the audit fails \(place); it kept \(issues)")
+        }
     }
 
     /// Scrolls the sidebar to its end until `line`, last in it, is in
-    /// sight above Settings…: the song open stays in sight there too, so
-    /// the list has no reason to scroll back to it.
+    /// sight above Settings…, and checks the song open, whose row holds a
+    /// line of the canary's too, stays in sight below its top: so the
+    /// list has no reason to scroll back to it.
     @MainActor
     private func scrollSidebar(of app: XCUIApplication, toShow line: XCUIElement) {
-        let foot = app.buttons["Settings…"]
+        let (sidebar, foot) = (app.outlines["Songs"], app.buttons["Settings…"])
         let isInSight = { line.exists && line.frame.maxY <= foot.frame.minY }
         for _ in 0..<4 where !isInSight() {
-            app.outlines["Songs"].scroll(byDeltaX: 0, deltaY: -2_000)
+            sidebar.scroll(byDeltaX: 0, deltaY: -2_000)
         }
         XCTAssertTrue(isInSight(), "\(line) in sight, above \(foot)")
+        let song = sidebar.staticTexts["Text too faint to read, on the selection"]
+        XCTAssertTrue(
+            song.exists && sidebar.frame.contains(song.frame), "\(song) in sight, in \(sidebar)")
     }
 
     /// A Retina laptop, the main display, with a 1x monitor to its right
