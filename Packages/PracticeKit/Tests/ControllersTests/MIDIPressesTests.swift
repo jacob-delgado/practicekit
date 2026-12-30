@@ -1,4 +1,5 @@
 import Controllers
+import Foundation
 import PracticeVocabulary
 import Testing
 
@@ -7,10 +8,19 @@ import Testing
 struct MIDIPressesTests {
     private static let sustain = MIDITrigger(kind: .controlChange, channel: 1, number: 64)
 
-    /// Each message of `messages` read in turn, the presses it made.
+    /// Each message of `messages` read in turn, 10 ms apart, the presses
+    /// it made.
     private static func presses(in messages: [[UInt8]]) -> [MIDITrigger] {
+        presses(in: messages.enumerated().map { (seconds: Double($0) * 0.01, bytes: $1) })
+    }
+
+    /// Each message of `messages` read in turn at its time, the presses it
+    /// made.
+    private static func presses(
+        in messages: [(seconds: TimeInterval, bytes: [UInt8])]
+    ) -> [MIDITrigger] {
         var reading = MIDIPresses()
-        return messages.compactMap { reading.press(in: $0) }
+        return messages.compactMap { reading.press(in: $0.bytes, at: $0.seconds) }
     }
 
     @Test func aPedalSweptDownAndUpIsOnePress() {
@@ -76,6 +86,51 @@ struct MIDIPressesTests {
 
         // Assert
         #expect(presses.count == expected)
+    }
+
+    /// Some footswitches send only their "on" value, once a press, and
+    /// nothing as they come up.
+    @Test func aFootswitchSendingOnlyItsOnValueIsAPressEachTime() {
+        // Arrange: 127 once, then again a second later
+        let messages: [(seconds: TimeInterval, bytes: [UInt8])] = [
+            (0, [0xB0, 64, 127]), (1, [0xB0, 64, 127]),
+        ]
+
+        // Act
+        let presses = Self.presses(in: messages)
+
+        // Assert
+        #expect(presses == [Self.sustain, Self.sustain])
+    }
+
+    /// A pedal held down sends a value again only as it moves, so the
+    /// same value sent again is a press only after a quarter of a second
+    /// with nothing else from the controller.
+    @Test(arguments: [(TimeInterval(0.1), 1), (0.25, 2)])
+    func theSameValueAgainIsAPressOnlyAfterAPause(after gap: TimeInterval, presses expected: Int) {
+        // Arrange
+        let messages: [(seconds: TimeInterval, bytes: [UInt8])] = [
+            (0, [0xB0, 64, 127]), (gap, [0xB0, 64, 127]),
+        ]
+
+        // Act
+        let presses = Self.presses(in: messages)
+
+        // Assert
+        #expect(presses.count == expected)
+    }
+
+    @Test func aPedalHeldDownAndMovingIsOnePress() {
+        // Arrange: held at its bottom, moving a little, within 50 ms
+        let messages: [(seconds: TimeInterval, bytes: [UInt8])] = [
+            (0, [0xB0, 64, 127]), (0.02, [0xB0, 64, 126]), (0.04, [0xB0, 64, 127]),
+        ]
+
+        // Act
+        let presses = Self.presses(in: messages)
+
+        // Assert
+        #expect(presses == [Self.sustain])
     }
 
     @Test func eachControllerOnEachChannelGoesDownOnItsOwn() {

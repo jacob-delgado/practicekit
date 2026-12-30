@@ -82,11 +82,22 @@ public final class MIDIListener {
             let words = withUnsafeBytes(of: packet.pointee.words) { raw in
                 Array(raw.bindMemory(to: UInt32.self).prefix(Int(packet.pointee.wordCount)))
             }
-            if let bytes = bytes(ofUniversalPacket: words), let press = reading.press(in: bytes) {
+            if let bytes = bytes(ofUniversalPacket: words),
+                let press = reading.press(in: bytes, at: seconds(of: packet.pointee.timeStamp))
+            {
                 presses.append(press)
             }
         }
         return presses
+    }
+
+    /// When a packet was sent, in seconds of the host's clock: now for one
+    /// stamped 0, as a source sending as it plays leaves it.
+    nonisolated private static func seconds(of stamp: MIDITimeStamp) -> TimeInterval {
+        var timebase = mach_timebase_info_data_t()
+        mach_timebase_info(&timebase)
+        let ticks = stamp == 0 ? mach_absolute_time() : stamp
+        return Double(ticks) * Double(timebase.numer) / Double(timebase.denom) / 1e9
     }
 
     /// The MIDI 1.0 bytes of a universal packet's channel voice message

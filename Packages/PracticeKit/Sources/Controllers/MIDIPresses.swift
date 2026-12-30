@@ -1,3 +1,4 @@
+import Foundation
 import PracticeVocabulary
 
 /// The presses in what a pedal or controller sends, read a message at a
@@ -7,21 +8,35 @@ import PracticeVocabulary
 /// its middle wavers across 64, so a controller comes up again only once
 /// its value falls to 40 or below, far enough that wavering can't, and
 /// counts as pressed again only once it has come up, each controller on
-/// each channel on its own.
+/// each channel on its own. Some footswitches send only their "on" value,
+/// once a press, and nothing as they come up; a pedal held down sends a
+/// value only as it moves, never the same one again after a pause, so the
+/// same value of 64 or more sent again after a quarter of a second with
+/// nothing else from the controller is a press too.
 public struct MIDIPresses: Sendable {
-    /// The controllers down, as their last values left them.
-    private var down: Set<MIDITrigger> = []
+    /// Each controller heard, as its last message left it.
+    private var controllers: [MIDITrigger: Controller] = [:]
 
     /// The value a controller is pressed at, from up.
     private static let pressedAt: UInt8 = 64
     /// The value a controller comes up at, from down.
     private static let releasedAt: UInt8 = 40
+    /// How long after the last message a down controller's value sent
+    /// again is a press.
+    private static let repeatedAfter: TimeInterval = 0.25
+
+    /// A controller as its last message left it.
+    private struct Controller {
+        var isDown: Bool
+        var value: UInt8
+        var seconds: TimeInterval
+    }
 
     /// Nothing read yet: every controller up.
     public init() {}
 
-    /// The press `bytes` make, if any.
-    public mutating func press(in bytes: [UInt8]) -> MIDITrigger? {
+    /// The press `bytes`, sent at `seconds`, make, if any.
+    public mutating func press(in bytes: [UInt8], at seconds: TimeInterval) -> MIDITrigger? {
         guard let status = bytes.first, status >= 0x80, bytes.count >= 2 else { return nil }
         let channel = Int(status & 0x0F) + 1
         let number = Int(bytes[1] & 0x7F)
@@ -30,14 +45,25 @@ public struct MIDIPresses: Sendable {
             return MIDITrigger(kind: .note, channel: channel, number: number)
         case 0xB0 where bytes.count >= 3:
             let controller = MIDITrigger(kind: .controlChange, channel: channel, number: number)
-            let value = bytes[2]
-            if value <= Self.releasedAt { down.remove(controller) }
-            guard value >= Self.pressedAt else { return nil }
-            return down.insert(controller).inserted ? controller : nil
+            return press(of: controller, at: bytes[2], sentAt: seconds)
         case 0xC0:
             return MIDITrigger(kind: .programChange, channel: channel, number: number)
         default:
             return nil
         }
+    }
+
+    /// `controller`'s press, if its `value` sent at `seconds` is one.
+    private mutating func press(
+        of controller: MIDITrigger, at value: UInt8, sentAt seconds: TimeInterval
+    ) -> MIDITrigger? {
+        let last = controllers[controller]
+        let wasDown = last?.isDown ?? false
+        let isDown = value >= Self.pressedAt || (wasDown && value > Self.releasedAt)
+        controllers[controller] = Controller(isDown: isDown, value: value, seconds: seconds)
+        guard value >= Self.pressedAt else { return nil }
+        guard let last, wasDown else { return controller }
+        let isSentAgain = last.value == value && seconds - last.seconds >= Self.repeatedAfter
+        return isSentAgain ? controller : nil
     }
 }
