@@ -12,6 +12,8 @@
 #   and every package their manifests depend on by URL, pinned by the
 #   Package.resolved beside the manifest; none from a registry or a git
 #   repository on this Mac, which have no address for a Source to name;
+#   and no package the app's Xcode project adds itself but one of those
+#   (a remote one would be pinned where no gate reads);
 # - every binary target those manifests declare: one downloaded, from
 #   under a component's Source, by an address that can't climb out of
 #   it; one in the repository, named by its path;
@@ -180,6 +182,35 @@ check_manifests() {
     check_dependencies "${folder}" "${dump}"
     check_binary_targets "${folder}" "${dump}"
   done <<<"${manifests}"
+}
+
+# check_projects refuses a package the app's Xcode project adds itself
+# (the packages list of a project.xcproj at the repository's root) but a
+# local one in Packages/<name>: a remote one is pinned in the
+# workspace's Package.resolved, and a local one elsewhere has a
+# manifest, neither of which the gate reads. plutil reads the project as
+# Xcode writes it, JSON with trailing commas.
+check_projects() {
+  local projects project entries entry kind
+  projects="$(repository_files "${root}" '*.xcodeproj/project.xcproj' | awk -F/ 'NF == 2')"
+  while IFS= read -r project; do
+    [[ -n "${project}" ]] || continue
+    if ! entries="$(plutil -convert json -o - "${root}/${project}" | jq -c '.packages // [] | .[]')"; then
+      refuse "plutil can't read ${project}, so the packages it adds to the app weren't checked"
+      continue
+    fi
+    while IFS= read -r entry; do
+      [[ -n "${entry}" ]] || continue
+      kind="$(jq -r '.kind // ""' <<<"${entry}")"
+      if [[ "${kind}" == remote ]]; then
+        refuse "${project} adds the remote package $(jq -r '.repository // ""' <<<"${entry}") to the app, pinned in the workspace's Package.resolved, which no gate reads: depend on it from a package in Packages/, whose Package.resolved this gate holds to the NOTICE"
+      elif [[ "${kind}" != local ]]; then
+        refuse "${project} adds a package of the kind '${kind}', which this gate doesn't know how to check"
+      elif ! jq -e '.path | type == "string" and test("^Packages/[A-Za-z0-9_-][A-Za-z0-9._-]*$")' <<<"${entry}" >/dev/null; then
+        refuse "${project} adds the local package $(jq -r '.path // ""' <<<"${entry}"), outside Packages/, whose manifest this gate doesn't read: move it into Packages/"
+      fi
+    done <<<"${entries}"
+  done <<<"${projects}"
 }
 
 # check_dependencies refuses a package a manifest depends on from a
@@ -356,6 +387,7 @@ check_components
 shipped_before="${checked}"
 check_pins
 check_manifests
+check_projects
 check_vendored
 check_models
 check_versions
