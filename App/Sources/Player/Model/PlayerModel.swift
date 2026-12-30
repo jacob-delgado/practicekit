@@ -484,9 +484,14 @@ extension PlayerModel {
             durationSeconds = decoded.durationSeconds
             phase = .ready(player)
             applyPitch()
-            await sectionLane.suggest(from: decoded.stems, leeway: barSeconds)
             loadTakes()
             await analyze(decoded.stems, into: player)
+            // After the beats, so a suggested section starts on a bar.
+            let (beats, strengths, beatsPerBar) = (beatTimes, beatStrengths, bar.beats)
+            await sectionLane.suggest(from: decoded.stems, leeway: barSeconds) {
+                SectionFinder.snapped(
+                    $0, toBarsOf: beats, strengths: strengths, beatsPerBar: beatsPerBar)
+            }
         } catch PracticeRenderer.Failure.stemsDoNotMatch {
             // Each track read, but they differ in length or rate.
             phase = .failed(.tracksUnreadable)

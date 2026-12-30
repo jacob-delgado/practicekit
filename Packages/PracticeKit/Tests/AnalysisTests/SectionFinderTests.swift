@@ -94,4 +94,65 @@ struct SectionFinderTests {
         // Assert
         #expect(names == ["Intro", "Chorus", "Part 1", "Chorus", "Part 2", "Outro"])
     }
+
+    /// A 64-second song's sections as found, on whole seconds.
+    private static let foundOnSeconds = [
+        SectionSuggestion(name: "Verse", start: 0, end: 15),
+        SectionSuggestion(name: "Chorus", start: 15, end: 31),
+        SectionSuggestion(name: "Verse", start: 31, end: 47),
+        SectionSuggestion(name: "Chorus", start: 47, end: 64),
+    ]
+
+    /// Beats every half second (120 BPM) from `first` to the song's end,
+    /// the second of them and every fourth after struck hardest: from
+    /// 0.3, bars start at 0.8, 2.8, 4.8 and on.
+    private static func beats(from first: Double) -> (seconds: [Double], strengths: [Double]) {
+        let count = Int((64 - first) / 0.5)
+        return (
+            (0..<count).map { first + Double($0) * 0.5 },
+            (0..<count).map { $0 % 4 == 1 ? 1 : 0.3 }
+        )
+    }
+
+    /// Whether `times` are `expected`, to a millionth of a second.
+    private static func near(_ times: [Double], _ expected: [Double]) -> Bool {
+        times.count == expected.count && zip(times, expected).allSatisfy { abs($0 - $1) < 1e-6 }
+    }
+
+    @Test func edgesFoundOnTheSecondMoveToTheNearestDownbeat() {
+        // Arrange
+        let beats = Self.beats(from: 0.3)
+
+        // Act
+        let snapped = SectionFinder.snapped(
+            Self.foundOnSeconds, toBarsOf: beats.seconds, strengths: beats.strengths,
+            beatsPerBar: 4)
+
+        // Assert: on the bars struck hardest, the song's ends where they were
+        #expect(Self.near(snapped.map(\.start), [0, 14.8, 30.8, 46.8]))
+        #expect(Self.near(snapped.map(\.end), [14.8, 30.8, 46.8, 64]))
+        #expect(snapped.map(\.name) == Self.foundOnSeconds.map(\.name))
+    }
+
+    @Test func anEdgeBeforeTheBeatsStartStaysOnItsSecond() {
+        // Arrange: no drums until 20 seconds in
+        let beats = Self.beats(from: 20.3)
+
+        // Act
+        let snapped = SectionFinder.snapped(
+            Self.foundOnSeconds, toBarsOf: beats.seconds, strengths: beats.strengths,
+            beatsPerBar: 4)
+
+        // Assert
+        #expect(Self.near(snapped.map(\.start), [0, 15, 30.8, 46.8]))
+    }
+
+    @Test func withNoBeatsFoundTheEdgesStayOnTheirSeconds() {
+        // Act
+        let snapped = SectionFinder.snapped(
+            Self.foundOnSeconds, toBarsOf: [], strengths: [], beatsPerBar: 4)
+
+        // Assert
+        #expect(snapped == Self.foundOnSeconds)
+    }
 }
