@@ -26,8 +26,8 @@ final class LibraryWindowUITests: UITestCase {
     /// read, where the window was blank until its songs came, and passes
     /// the audit so; Import, where a song added is, shows as it is read;
     /// after ten seconds, the window offers another library, opening the
-    /// folder chooser Settings' Choose… opens; once read, its screen comes
-    /// in its place.
+    /// folder chooser Settings' Choose… opens, its button named for what
+    /// it does; once read, its screen comes in its place.
     @MainActor
     func testALibrarySlowToReadSaysItIsBeingRead() throws {
         // Act: launched with the library's read held, as a slow drive holds it
@@ -54,6 +54,7 @@ final class LibraryWindowUITests: UITestCase {
         // Assert: the folder chooser opens, and Cancel leaves the read as it was
         let cancel = app.sheets.buttons["Cancel"]
         XCTAssertTrue(cancel.appears(within: 5), "the folder chooser shown")
+        XCTAssertTrue(app.sheets.buttons["Choose Library"].exists, "its button says what it does")
         cancel.click()
         XCTAssertTrue(app.sheets.firstMatch.disappears(within: 5), "the chooser closed")
         XCTAssertTrue(reading.exists, "the read still said")

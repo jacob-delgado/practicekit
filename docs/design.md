@@ -2866,14 +2866,17 @@ suggestion the user takes is recorded.
   window was blank. Import isn't behind it: the import queue doesn't
   wait for the read, so the Import screen shows when chosen, as a song
   added at launch chooses it, its Stop in reach. After ten seconds it
-  says where the library is, a drive by name, and offers *Choose Another
-  Library…*, which opens the folder chooser Settings › Storage's
-  *Choose…* opens ("Your library is on “Backup Drive”. If that drive is
-  asleep or disconnected, connect it, or choose another library."; on
-  the Mac's own disk, "This is taking a while. You can keep waiting, or
-  choose another library."), as a drive that never answers would leave
-  the person waiting with nothing to do; the drive is named from the
-  library's path, never asked, as it may be what won't answer.
+  says where the library is, a drive by name ("Your library is on
+  “Backup Drive”. If that drive is asleep or disconnected, connect it,
+  or choose another library."; on the Mac's own disk, "This is taking a
+  while. You can keep waiting, or choose another library."), and offers
+  *Choose Another Library…*, as a drive that never answers would leave
+  the person waiting with nothing to do. It opens the folder chooser
+  Settings › Storage's *Choose…* opens ("Choose the folder that holds
+  your PracticeKit library.", its button *Choose Library*), and a
+  chooser that fails to give a folder says so in the banner. The drive
+  is named from the library's path, never asked, as it may be what
+  won't answer.
   VoiceOver hears each as it shows. A read again keeps the songs listed
   meanwhile. A first read that fails lists none, and the banner says why
   with *Try Again*.
