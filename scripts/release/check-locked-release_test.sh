@@ -48,6 +48,9 @@ expect_output fail "a release that isn't locked" "v1.2.3 is published, but its a
   check "$(release unlocked '.immutable = false')" "${sums}"
 expect_output fail "a release that isn't locked says how to lock it" "gh release delete v1.2.3 --yes" \
   check "$(release unlocked-steps '.immutable = false')" "${sums}"
+expect_output fail "a release that isn't locked says to read its lock again before deleting it" \
+  "re-run this run's check-locked job; only once gh api repos/{owner}/{repo}/releases/tags/v1.2.3 --jq .immutable prints false" \
+  check "$(release unlocked-reread '.immutable = false')" "${sums}"
 expect_output fail "a release that says nothing of its lock" "can still change" \
   check "$(release no-lock 'del(.immutable)')" "${sums}"
 # Made apart from their cases: macOS's bash 3.2 misreads quotes escaped

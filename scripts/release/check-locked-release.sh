@@ -45,7 +45,8 @@ readonly tag
 # recovery prints what to do about a release this refuses. One published
 # unlocked is published again, locked: deleting the release keeps its tag,
 # and re-running publish re-runs every job after it, from the files the
-# run verified. A locked one can't change, nor can its tag, so assets
+# run verified. The lock is read again before that, since deleting a
+# release that is locked after all leaves its tag unusable. A locked one can't change, nor can its tag, so assets
 # other than the run's mean someone changed it between its upload and
 # this check, and the fix is a release of its own.
 #   recovery <immutable>
@@ -54,7 +55,7 @@ recovery() {
   if [[ "$1" == true ]]; then
     echo "${tag} is locked with assets this run didn't build, and its tag can't move: ship the fix as the next version. Delete the release (gh release delete ${tag} --yes), so its page offers none of them, and find out how they changed before anything else is released. ${offered}"
   else
-    echo "To recover: turn on Settings → General → Releases → \"Enable release immutability\"; delete the release, which keeps its tag (gh release delete ${tag} --yes); then re-run this run's publish job, which publishes it again from the files the run verified, and re-runs the jobs after it. ${offered}"
+    echo "To recover, read the lock again before deleting anything: deleting a release that is in fact locked leaves a tag no release can use again, and spends the version. So re-run this run's check-locked job; only once gh api repos/{owner}/{repo}/releases/tags/${tag} --jq .immutable prints false, turn on Settings → General → Releases → \"Enable release immutability\", delete the release, which keeps its tag (gh release delete ${tag} --yes), and re-run this run's publish job, which publishes it again from the files the run verified, and re-runs the jobs after it. ${offered}"
   fi
 }
 
