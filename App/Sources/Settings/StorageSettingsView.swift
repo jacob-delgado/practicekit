@@ -86,7 +86,7 @@ struct StorageSettingsView: View {
             Task { await model.load() }
         }
         .fileImporter(isPresented: $isChoosingFolder, allowedContentTypes: [.folder]) { result in
-            if case .success(let folder) = result { Task { await model.choose(folder) } }
+            if case .success(let folder) = result { Task { await StorageModel.choose(folder) } }
         }
         .confirmationDialog(
             model.pending.map(Self.question) ?? "", isPresented: isConfirming,

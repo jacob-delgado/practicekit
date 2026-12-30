@@ -197,7 +197,7 @@ final class StorageModel {
     /// one may go without a word (``QuitSaves/mayLeave(_:library:)``).
     /// Every window opens the other library once nothing is left to ask,
     /// or the person chooses it anyway.
-    func choose(_ folder: URL) async {
+    static func choose(_ folder: URL) async {
         let library = OpenLibrary.current()
         guard await QuitSaves.shared.mayLeave(.choosingAnotherLibrary, library: library) else {
             return
