@@ -325,9 +325,10 @@ public struct SongSections: Equatable, Sendable {
 
     /// The band Next Section goes to from `current`, the band named, with
     /// the song at `seconds`: band by band, in song order, so every band
-    /// is reached, two starting together included, the longer first. One
-    /// starting with `current` is next only while the song is within a
-    /// second of their start; else the first to start ahead.
+    /// is reached, two starting together, within a hundredth of a second,
+    /// included, the longer first. One starting with `current` is next
+    /// only while the song is within a second of their start; else the
+    /// first to start ahead.
     public func section(after current: SongSection?, at seconds: Double) -> SongSection? {
         let isAhead = { (section: SongSection) in section.start > seconds + Self.tolerance }
         guard let current, let index = all.firstIndex(where: { $0.id == current.id }) else {
@@ -335,7 +336,7 @@ public struct SongSections: Equatable, Sendable {
         }
         let nearItsStart = seconds < current.start + Self.restartSeconds
         return all[(index + 1)...].first {
-            isAhead($0) || (nearItsStart && $0.start == current.start)
+            isAhead($0) || (nearItsStart && abs($0.start - current.start) <= Self.tolerance)
         }
     }
 

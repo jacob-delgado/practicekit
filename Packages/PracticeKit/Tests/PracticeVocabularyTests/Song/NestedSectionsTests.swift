@@ -253,6 +253,20 @@ struct NestedSectionsTests {
         #expect(back?.name == "Chorus")
     }
 
+    @Test func nextReachesABandStartingAHairAfterTheOneNamed() throws {
+        // Arrange: the chorus's first bars, saved a few milliseconds after
+        // it starts, as a start read back from a file can be
+        var sections = Self.found
+        sections.save(SongSection(name: "Way in", start: 45.004, end: 49), leeway: Self.bar)
+        let chorus = try #require(sections.all.first { $0.id == Self.chorus.id })
+
+        // Act
+        let next = sections.section(after: chorus, at: 45)
+
+        // Assert: as two starting together, not skipped
+        #expect(next?.name == "Way in")
+    }
+
     @Test func previousGoesBackToTheBandPlayingThenToTheOneBefore() throws {
         // Arrange: the chorus's first bars, and a hard bar in it
         var sections = Self.found
