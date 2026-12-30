@@ -167,6 +167,83 @@ struct ExportAsTheSongChangesTests {
         #expect(made.artworkNotPut.isEmpty)
     }
 
+    /// A mix this export made that couldn't be given artwork chosen as it
+    /// ran is dated as the artwork, so the next export gives it, as it
+    /// gives every mix made before the artwork: made after it, the mix
+    /// would be passed over, its old artwork kept for good.
+    @Test func aMixMadeThatCantTakeArtworkChosenMeanwhileTakesItNextTime() async throws {
+        // Arrange: artwork chosen once the first mix is made; the first
+        // two locked once the second, made after the artwork, is; both
+        // opened again after the export
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let song = try await SongExporterTests.importedSong(in: workspace)
+        let chosen = try CoverFixture.picture(as: .png, width: 64, height: 64)
+        let mixes = SongFolder.mixes(in: song.folder)
+        let options = SongExporterTests.options()
+        let choose = SongExporterTests.once(made: 1) { try CoverArt.save(chosen, in: song.folder) }
+        let lock = SongExporterTests.once(made: 2) {
+            try Self.setPermissions(0, ofEveryFileIn: mixes)
+        }
+        let first = try await SongExporter(options: options, trashItem: workspace.trash.trash)
+            .export(song) { done, total in
+                choose(done, total)
+                lock(done, total)
+            }
+        try Self.setPermissions(0o644, ofEveryFileIn: mixes)
+        let locked = first.artworkNotPut
+        try #require(locked.count == 2)
+
+        // Act
+        let again = try await SongExporter(options: options, trashItem: workspace.trash.trash)
+            .export(song)
+
+        // Assert: both given it, the one made after the artwork too
+        #expect(Set(again.givenArtwork) == Set(locked))
+        for mix in locked {
+            let cover = try #require(await SongTags.read(from: mix).artwork)
+            #expect(CoverFixture.read(cover).width == 64, "\(mix.lastPathComponent)")
+        }
+    }
+
+    /// Artwork that isn't a picture, saved as a song exports, is said at
+    /// the end, as one found as the export began is: its mixes keep the
+    /// artwork they were made with, never the new one.
+    @Test func artworkThatIsntAPictureSavedAsASongExportsIsSaid() async throws {
+        // Arrange
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let song = try await SongExporterTests.importedSong(in: workspace)
+        let notAPicture = Data("not a picture".utf8)
+
+        // Act: saved over its cover once the first mix is made
+        let made = try await SongExporter(
+            options: SongExporterTests.options(), trashItem: workspace.trash.trash
+        )
+        .export(
+            song,
+            progress: SongExporterTests.onFirstMix {
+                try notAPicture.write(
+                    to: song.folder.appending(path: CoverArt.fileName(for: notAPicture)))
+            })
+
+        // Assert
+        #expect(made.coverLeftOut == .notAPicture)
+        #expect(made.artworkNotPut.isEmpty)
+    }
+
+    /// Sets the POSIX permissions of every file in `folder` to `mode`.
+    nonisolated private static func setPermissions(
+        _ mode: Int, ofEveryFileIn folder: URL
+    ) throws {
+        let manager = FileManager.default
+        for name in try manager.contentsOfDirectory(atPath: folder.path(percentEncoded: false)) {
+            try manager.setAttributes(
+                [.posixPermissions: mode],
+                ofItemAtPath: folder.appending(path: name).path(percentEncoded: false))
+        }
+    }
+
     /// Artwork chosen for a song while an export of many makes an
     /// earlier song's mixes goes on the later song's: each song's cover
     /// is read as the export reaches it, never as the library listed it
