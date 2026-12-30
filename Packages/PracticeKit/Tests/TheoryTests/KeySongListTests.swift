@@ -6,9 +6,13 @@ import Theory
 struct KeySongListTests {
     /// Every song in a key's notes, its relative minor's and its modes'
     /// too, takes the minor pentatonic on the relative minor's home: the
-    /// box 1 the Keys lessons lean on, where it sits for this key.
+    /// box 1 the Keys lessons lean on, where it sits for this key, and for
+    /// E minor open too, where most beginners first learn it.
     @Test(arguments: [
-        (7, "Over any of these, your minor pentatonic box 1 fits at fret 12: E minor pentatonic."),
+        (
+            7,
+            "Over any of these, your minor pentatonic box 1 fits at fret 12 (or open, from fret 0): E minor pentatonic."
+        ),
         (0, "Over any of these, your minor pentatonic box 1 fits at fret 5: A minor pentatonic."),
         (5, "Over any of these, your minor pentatonic box 1 fits at fret 10: D minor pentatonic."),
     ])
