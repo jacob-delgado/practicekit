@@ -16,6 +16,13 @@ extension CoverArt {
     /// reading it whole to make its cover would take gigabytes.
     static let mostPixels = 120_000_000
 
+    /// The longest a picture chosen is read at, eight covers side by
+    /// side: a panorama read at a cover's height, 60,000 by 2,000 pixels
+    /// read 42,000 long, would take hundreds of megabytes for the middle
+    /// square kept, so one longer makes a cover smaller than
+    /// ``largestSide``.
+    static let longestRead = 8 * largestSide
+
     /// `picture`, a picture a person chose, as a song's cover
     /// (``cover(of:)``). Throws ``Unreadable`` when it isn't a picture
     /// ImageIO reads whole.
@@ -55,16 +62,16 @@ extension CoverArt {
     }
 
     /// The middle square of the picture `source` reads, stored `width`
-    /// by `height`: turned upright, no larger than ``largestSide``, as
-    /// ``encoded(_:partlyClear:)`` keeps it. Square, as the app shows a
-    /// cover, so a player that fits a cover rather than fill its square
-    /// shows the same.
+    /// by `height`, read no longer than ``longestRead``: turned upright,
+    /// no larger than ``largestSide``, as ``encoded(_:partlyClear:)``
+    /// keeps it. Square, as the app shows a cover, so a player that fits
+    /// a cover rather than fill its square shows the same.
     private static func square(
         _ source: CGImageSource, width: Int, height: Int
     ) throws(Unreadable) -> Data {
         let longer = max(width, height)
         let shorter = min(width, height)
-        let longest = min(longer, (largestSide * longer + shorter - 1) / shorter)
+        let longest = min(longer, (largestSide * longer + shorter - 1) / shorter, longestRead)
         let upright: [CFString: Any] = [
             kCGImageSourceCreateThumbnailFromImageAlways: true,
             kCGImageSourceCreateThumbnailWithTransform: true,

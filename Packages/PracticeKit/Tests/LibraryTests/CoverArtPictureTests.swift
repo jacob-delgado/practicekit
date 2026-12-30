@@ -191,6 +191,22 @@ struct CoverArtPictureTests {
         #expect(cover.height == 400)
     }
 
+    @Test func aPanoramaIsReadNoLongerThanEightCoversSideBySide() throws {
+        // Arrange: 12 times as long as it is tall, as a panorama is: read
+        // at a cover's height, it would be read 16,800 pixels long
+        let chosen = try Self.picture(as: .png, width: 12_000, height: 1_000)
+
+        // Act
+        let cover = try Self.read(CoverArt.cover(from: chosen))
+
+        // Assert: its middle square, from the picture read no longer
+        // than eight covers, so smaller than its own height
+        let readHeight = 1_000 * 8 * CoverArt.largestSide / 12_000
+        #expect(cover.width == cover.height)
+        #expect(cover.width <= readHeight)
+        #expect(cover.width >= readHeight - 1)
+    }
+
     @Test func aPhotoKeepsNothingOfWhereWhenOrWithWhatItWasTaken() throws {
         // Arrange: small and upright, as a phone's photo cropped
         let chosen = try Self.picture(
