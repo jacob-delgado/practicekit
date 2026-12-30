@@ -67,7 +67,9 @@ extension Journal {
         for run in reviews.compactMap(\.runThrough?.run) {
             guard let part = run.slippedIn else { continue }
             runs.append(
-                PartRun(at: run.playedAt, over: .part(part.id), isClean: false, stretch: -1))
+                PartRun(
+                    at: run.playedAt, over: .part(part.id, seconds: nil), isClean: false,
+                    stretch: -1))
         }
         return song.missesSinceEachPassed(runs.sorted { $0.at < $1.at })
     }
@@ -77,10 +79,13 @@ extension Journal {
 private struct PartRun {
     /// What of the song a run is over.
     enum Over: Equatable {
-        /// The whole of the part with this identity.
-        case part(SectionID)
-        /// A loop inside the part with this identity.
-        case inside(SectionID)
+        /// The whole of the part with this identity, played over
+        /// `seconds` when they are known, a bar before and after it
+        /// perhaps.
+        case part(SectionID, seconds: ClosedRange<Double>?)
+        /// A loop over `seconds`, in the part with identity `part`, the
+        /// part practiced there (``SongSections/section(practicedOver:)``).
+        case loop(seconds: ClosedRange<Double>, inPart: SectionID?)
         /// The whole song.
         case wholeSong
     }
@@ -95,18 +100,29 @@ private struct PartRun {
 }
 
 extension PartsOfSong {
+    /// Its sections, as the song's (``SongSections``), to ask which a run
+    /// is over.
+    private var songSections: SongSections {
+        SongSections(
+            sections.map {
+                SongSection(
+                    id: $0.id, name: "", start: $0.seconds.lowerBound, end: $0.seconds.upperBound)
+            })
+    }
+
     /// What of the song `stretch`'s runs were over, as they bear on its
-    /// parts; nil for what bears on none. A loop is inside the part its
-    /// middle is in: the innermost, where a part marked in another holds
-    /// it too (``innermost(holding:)``).
+    /// parts; nil for what bears on none. A loop is in the part practiced
+    /// over all of it: the innermost holding it whole, so a loop over
+    /// most of the chorus is in the chorus, not in a hard bar its middle
+    /// falls in.
     fileprivate func over(_ stretch: CoveredReps) -> PartRun.Over? {
         switch stretch.coverage {
         case .section(let id, _):
-            return .part(id)
+            return .part(id, seconds: stretch.loop?.seconds)
         case .loop:
             guard let seconds = stretch.loop?.seconds else { return nil }
-            return innermost(holding: (seconds.lowerBound + seconds.upperBound) / 2)
-                .map { .inside($0.id) }
+            return .loop(
+                seconds: seconds, inPart: songSections.section(practicedOver: seconds)?.id)
         case .wholeSong:
             return .wholeSong
         case .clickAlone, nil:
@@ -114,39 +130,32 @@ extension PartsOfSong {
         }
     }
 
-    /// The part `seconds` into the song is in: of those holding it, one
-    /// marked in another, as a hard bar is in a chorus or a way in across
-    /// where a verse meets it, rather than the other; the later where two
-    /// only overlap, as a section saved with a bar before it overlaps the
-    /// one before. A part is in another when it is the shorter and half
-    /// of it or more lies in the other.
-    private func innermost(holding seconds: Double) -> Section? {
-        let holding = sections.filter { $0.seconds.contains(seconds) }
-        return holding.last { outer in !holding.contains { $0.isMarked(in: outer) } }
+    /// The parts a clean run over `over` plays all of: the part it is
+    /// over, and each part lying wholly in what it played, as a hard bar
+    /// lies in a chorus played whole.
+    private func playedWhole(by over: PartRun.Over) -> Set<SectionID> {
+        let played: ClosedRange<Double>?
+        var parts = Set<SectionID>()
+        switch over {
+        case .part(let id, let seconds):
+            parts.insert(id)
+            played = seconds ?? sections.first { $0.id == id }?.seconds
+        case .loop(let seconds, _):
+            played = seconds
+        case .wholeSong:
+            played = nil
+            parts.formUnion(sections.map(\.id))
+        }
+        guard let played else { return parts }
+        return parts.union(songSections.all.filter { $0.isPlayedWhole(by: played) }.map(\.id))
     }
-}
-
-extension PartsOfSong.Section {
-    /// Whether it is a part marked in `other`: the shorter, with half of
-    /// it or more in `other`.
-    fileprivate func isMarked(in other: Self) -> Bool {
-        let length = seconds.upperBound - seconds.lowerBound
-        let shared =
-            min(seconds.upperBound, other.seconds.upperBound)
-            - max(seconds.lowerBound, other.seconds.lowerBound)
-        return id != other.id
-            && length < other.seconds.upperBound - other.seconds.lowerBound
-            && shared >= length / 2
-    }
-}
-
-extension PartsOfSong {
 
     /// Each part's misses in `runs`, in the order played, since it last
-    /// passed: clean in a row enough times over it, or over the whole
-    /// song, in one stretch. A miss in a whole run says no part; a clean
-    /// run of a loop inside a part isn't the whole part, so it passes
-    /// nothing.
+    /// passed: clean in a row enough times over all of it, over it alone,
+    /// over a stretch holding it, or over the whole song, in one stretch.
+    /// A miss in a whole run says no part, and a miss on a loop is in the
+    /// part it lies in; a clean run of a loop inside a part isn't the
+    /// whole part, so it passes nothing.
     fileprivate func missesSinceEachPassed(_ runs: [PartRun]) -> [SectionID: Int] {
         var misses: [SectionID: Int] = [:]
         var cleanInARow = 0
@@ -157,20 +166,17 @@ extension PartsOfSong {
             guard run.isClean else {
                 cleanInARow = 0
                 switch run.over {
-                case .part(let id), .inside(let id): misses[id, default: 0] += 1
-                case .wholeSong: break
+                case .part(let id, _), .loop(_, inPart: .some(let id)): misses[id, default: 0] += 1
+                case .loop(_, inPart: nil), .wholeSong: break
                 }
                 continue
             }
-            switch run.over {
-            case .part(let id):
-                cleanInARow += 1
-                if cleanInARow >= cleanToPass { misses[id] = nil }
-            case .wholeSong:
-                cleanInARow += 1
-                if cleanInARow >= cleanToPass { misses.removeAll() }
-            case .inside:
-                break
+            cleanInARow += 1
+            guard cleanInARow >= cleanToPass else { continue }
+            if run.over == .wholeSong {
+                misses.removeAll()
+            } else {
+                for part in playedWhole(by: run.over) { misses[part] = nil }
             }
         }
         return misses

@@ -18,12 +18,16 @@ enum OwnStretch: Equatable, Sendable {
         self = song.part.map(Self.part) ?? .wholeSong
     }
 
-    /// Whether a run over `played` is over it.
+    /// Whether a run over `played` is over it: for a part, over the part,
+    /// or over a stretch playing all of it, as a run over a chorus plays a
+    /// hard bar inside it.
     func includes(_ played: PlayedStretch) -> Bool {
         switch (self, played) {
         case (.anything, _), (.wholeSong, .wholeSong), (.part, .wholeSong): true
-        case (.part(let part), .section(let id, _, _)): id == part.id
-        case (.wholeSong, _), (.part, .loop): false
+        case (.part(let part), .section(let id, _, let loop)):
+            id == part.id || part.isPlayedWhole(by: loop)
+        case (.part(let part), .loop(let passage)): part.isPlayedWhole(by: passage.seconds)
+        case (.wholeSong, _): false
         }
     }
 
@@ -43,6 +47,15 @@ enum OwnStretch: Equatable, Sendable {
         case .wholeSong: "the whole song"
         case .part(let part): part.name
         }
+    }
+}
+
+extension SongFocus.Part {
+    /// Whether a run over `stretch` plays all of it
+    /// (``SongSection/isPlayedWhole(by:)``).
+    fileprivate func isPlayedWhole(by stretch: ClosedRange<Double>) -> Bool {
+        SongSection(id: id, name: name, start: seconds.lowerBound, end: seconds.upperBound)
+            .isPlayedWhole(by: stretch)
     }
 }
 
@@ -100,7 +113,8 @@ extension RepCoach {
 
 extension PlayedStretch {
     /// What clean runs in a row over it count for, in a step of `kind`
-    /// on `song`, while it isn't the step's own stretch: "Chorus alone",
+    /// on `song`, while it isn't the step's own stretch, nor a section
+    /// playing all of the step's part: "Chorus alone",
     /// "the whole song" in a step on one part, or a loop's, said to be
     /// left off Progress only in a step whose runs it charts. Nil for the
     /// step's own, and in a step that plays no song.
@@ -110,8 +124,10 @@ extension PlayedStretch {
         case .wholeSong:
             if case .part = song { return "the whole song" }
             return nil
-        case .section(let id, let name, _):
-            if case .part(_, let part) = song, part.id == id { return nil }
+        case .section(let id, let name, let loop):
+            if case .part(_, let part) = song, part.id == id || part.isPlayedWhole(by: loop) {
+                return nil
+            }
             return "\(name) alone"
         case .loop:
             return kind.chartsRuns ? "a loop, which Progress doesn't show" : "a loop"
