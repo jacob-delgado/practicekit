@@ -286,18 +286,17 @@ struct LoopMarkerTests {
 
     @Test(arguments: LoopChange.allCases)
     func aPartsLoopIsThePartsUntilThePersonChangesIt(change: LoopChange) throws {
-        // Arrange: the chorus's loop, its bars measured before its beats
-        // were found, a moment off the loop measured after
-        let partsLoop = LoopMarker.loopingPart(38...62, part: Self.chorus.id)
-        var changed = partsLoop
+        // Arrange: the chorus's loop, which a loop over the same stretch
+        // set otherwise isn't
+        var changed = LoopMarker.loopingPart(38...62, part: Self.chorus.id)
+        try #require(changed.loops(part: Self.chorus.id))
+        try #require(!LoopMarker.looping(38...62).loops(part: Self.chorus.id))
 
         // Act
         try change.apply(to: &changed)
 
         // Assert
-        #expect(partsLoop.loops(part: Self.chorus.id))
         #expect(!changed.loops(part: Self.chorus.id))
-        #expect(!LoopMarker.looping(38...62).loops(part: Self.chorus.id))
     }
 
     /// The loop changes a person makes: [, ], a nudge of either edge, a
