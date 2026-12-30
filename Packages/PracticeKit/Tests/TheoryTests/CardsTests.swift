@@ -109,16 +109,16 @@ struct CardsTests {
         #expect(card.explanation == explanation)
     }
 
-    /// The note a string is tuned to, the next string's open note, says
+    /// The note a string is tuned to, the next thinner string's open note, says
     /// so: fret 5, or fret 4 on the G string, under the B.
     @Test(arguments: [
         (
             "fret 5 on the low E string",
-            "From fret 3, G: G♯ (fret 4), A (fret 5). It’s the next string’s open note, as you tune."
+            "From fret 3, G: G♯ (fret 4), A (fret 5). It’s the next thinner string’s open note, as you tune."
         ),
         (
             "fret 4 on the G string",
-            "From the open string, G: G♯ (fret 1), A (fret 2), A♯ (fret 3), B (fret 4). It’s the next string’s open note, as you tune."
+            "From the open string, G: G♯ (fret 1), A (fret 2), A♯ (fret 3), B (fret 4). It’s the next thinner string’s open note, as you tune."
         ),
         (
             "fret 5 on the high E string",
