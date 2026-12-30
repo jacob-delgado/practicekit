@@ -216,10 +216,17 @@ One-time setup, in the repository's settings:
      tag. `verify-release-ref.sh` refuses to release one that isn't
      release-please's release commit on `main`, unless its commit edits
      release.yml, and the `release` environment still waits for your
-     approval before anything is signed for Sparkle. A tag pushed on the
-     next version can't be removed: `push-release-tag.sh` finds it and
-     releases nothing, and that version is skipped, the next release
-     named past it with a `Release-As:` footer.
+     approval before anything is signed for Sparkle.
+   - **A tag on the next version that release-please didn't make**: it
+     can't be removed, so that version is taken. The tag job fails,
+     saying so. Ship the next version instead: a `Release-As:` footer on
+     a commit to `main` names it, and its body says why the version was
+     skipped.
+   - **A tag job that failed after pushing the tag**, before release.yml
+     ran: re-run the tag job. It finds the tag at the release commit
+     with no release, and dispatches release.yml as a fresh run would.
+     With the release published, or release.yml running for the tag, it
+     does nothing.
    - **If creations must close too**: a deploy key, or a GitHub App of
      the repository's own, held in the `release` environment, as the
      ruleset's bypass in place of GitHub Actions, with
