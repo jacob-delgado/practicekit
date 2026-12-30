@@ -20,7 +20,7 @@ The playback state at the grain views show it lives here too, beside
 (the clock's whole seconds, the section playing, its rig and the lyric
 line), `MixerStrips` (each stem's strip, told apart), and in
 `Sections/` `ShownSections` (the suggested sections on the click's bars
-as they are now, worked out from their edges as kept, so a bar changed
+as they are now, worked out from their edges as found, so a bar changed
 and changed back shows each where it was) and `SectionBands` (where the
 strip draws each section's band and name).
 These rules are the ones the code follows; breaking one is a glitch or a

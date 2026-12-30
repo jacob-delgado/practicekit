@@ -27,7 +27,7 @@ final class SectionLane {
         }
     }
     /// The sections as shown: the suggestions on the click's bars as they
-    /// are now, worked out from their edges as kept.
+    /// are now, worked out from their edges as found.
     private var shown = ShownSections()
     /// Which rig each section plays for the person, and how their rig
     /// changes, once read.
@@ -122,7 +122,8 @@ final class SectionLane {
     /// back shows each where it was.
     func show(onBars barStarts: [Double], songSeconds: Double) {
         var moved = shown
-        moved.show(onBars: barStarts, songSeconds: songSeconds)
+        moved.show(
+            onBars: barStarts, songSeconds: songSeconds, edgesLateBy: SectionFinder.edgeLateSeconds)
         guard moved != shown else { return }
         shown = moved
         place.follow(sections, rigs: rigs)
@@ -194,22 +195,16 @@ final class SectionLane {
         }
     }
 
-    /// Keeps `found` as the song's suggested sections, `songSeconds` long,
-    /// each edge, found on a whole second, moved onto the nearest of
-    /// `barStarts`, the bars the click counts
-    /// (``SongSections/snapSuggestions(to:songSeconds:edgesLateBy:)``):
-    /// kept so, and shown on the click's bars as they change.
-    /// One the person has, or had and removed, keeps its identity and
-    /// their name, within a bar either way, as long as `bars` says a bar
-    /// lasts there (``Journal/keepFoundSections(_:of:barSeconds:at:)``).
-    func keep(
-        found: [SongSection], onBars barStarts: [Double], songSeconds: Double, bars: BarLengths
-    ) {
-        var snapped = SongSections(found)
-        snapped.snapSuggestions(
-            to: barStarts, songSeconds: songSeconds, edgesLateBy: SectionFinder.edgeLateSeconds)
+    /// Keeps `found` as the song's suggested sections, each edge as found,
+    /// on a whole second: shown on the click's bars as they are now
+    /// (``ShownSections``), never kept moved onto them, as bars moved since
+    /// would move them again. One the person has, or had and removed,
+    /// keeps its identity and their name, within a bar either way, as long
+    /// as `bars` says a bar lasts there
+    /// (``Journal/keepFoundSections(_:of:barSeconds:at:)``).
+    func keep(found: [SongSection], bars: BarLengths) {
         keep { journal, song in
-            try journal.keepFoundSections(snapped.all, of: song, barSeconds: bars.seconds(over:))
+            try journal.keepFoundSections(found, of: song, barSeconds: bars.seconds(over:))
         }
     }
 

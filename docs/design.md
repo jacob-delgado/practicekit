@@ -3386,7 +3386,7 @@ suggestion the user takes is recorded.
   the bars the click counts in with: each moves to the nearest bar start
   within half a bar, a bar as long as it lasts where the edge lies, where
   the band speeds up or slows down, else stays as found. They are kept
-  as first found and shown on the bars as they are now, so *Move
+  as found and shown on the bars as they are now, so *Move
   Accent*, Beats in a Bar or the song's tempo moves them with where 1
   falls, and set back as it was shows each where it was; never a
   section the person saved. A change the person makes keeps only what
