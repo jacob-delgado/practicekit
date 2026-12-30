@@ -36,8 +36,10 @@ struct ExportCoverTests {
     /// kept before this version, goes in each mix made again from its
     /// picture: nothing else of it reaches whoever the mix is shared
     /// with.
-    @Test(arguments: SecretInPicture.allCases)
-    func aMixCarriesNothingOfItsCoverBesideThePicture(hidden: SecretInPicture) async throws {
+    @Test(arguments: SecretInPicture.allCases, [AudioFileFormat.aac, .mp3])
+    func aMixCarriesNothingOfItsCoverBesideThePicture(
+        hidden: SecretInPicture, format: AudioFileFormat
+    ) async throws {
         // Arrange
         let workspace = try Workspace()
         defer { workspace.remove() }
@@ -45,13 +47,47 @@ struct ExportCoverTests {
 
         // Act
         let made = try await SongExporter(
-            options: Fixture.options(.aac), trashItem: workspace.trash.trash
+            options: Fixture.options(format), trashItem: workspace.trash.trash
         ).export(song)
 
         // Assert
         let cover = try #require(try await Fixture.cover(in: made.files))
         #expect(!SecretInPicture.isKept(in: cover))
         #expect(made.coverLeftOut == nil)
+    }
+
+    /// New artwork given to the mixes made before it goes in made again
+    /// from its picture too, as a mix made does: a cover the library kept
+    /// as it came reaches no one through a retag.
+    @Test(arguments: SecretInPicture.allCases)
+    func aMixGivenNewArtworkCarriesNothingOfItBesideThePicture(
+        hidden: SecretInPicture
+    ) async throws {
+        // Arrange: every mix made an hour before a cover kept as it came
+        let workspace = try Workspace()
+        defer { workspace.remove() }
+        let first = try await Fixture.song(withCover: try Fixture.picture(as: .jpeg), in: workspace)
+        let exporter = SongExporter(
+            options: Fixture.options(.aac), trashItem: workspace.trash.trash)
+        let mixes = try await exporter.export(first).files
+        for mix in mixes {
+            try FileManager.default.setAttributes(
+                [.modificationDate: Date.now - 3_600], ofItemAtPath: mix.path(percentEncoded: false)
+            )
+        }
+        let cover = try #require(first.coverArt?.url)
+        try FileManager.default.removeItem(at: cover)
+        let picture = try hidden.picture()
+        try picture.write(to: first.folder.appending(path: CoverArt.fileName(for: picture)))
+        let song = try #require(try workspace.listed().first)
+
+        // Act
+        let made = try await exporter.export(song)
+
+        // Assert
+        try #require(!made.givenArtwork.isEmpty)
+        let given = try #require(try await Fixture.cover(in: made.givenArtwork))
+        #expect(!SecretInPicture.isKept(in: given))
     }
 
     /// JPEG can't keep transparency, so a cover with it goes in as PNG.
