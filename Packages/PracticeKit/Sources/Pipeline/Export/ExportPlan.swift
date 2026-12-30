@@ -71,12 +71,14 @@ public struct ExportPlan: Equatable, Sendable {
     /// nothing on disk.
     public init(
         songs: Songs, slowerSpeeds: [Double], toMake: Int, kept: Int = 0, renamed: Int = 0,
-        retuned: [Retuning] = [], offPitch: [OffPitch] = [], uncounted: Int = 0
+        givenArtwork: Int = 0, retuned: [Retuning] = [], offPitch: [OffPitch] = [],
+        uncounted: Int = 0
     ) {
         self.init(songs: songs, slowerSpeeds: slowerSpeeds)
         filesToMake = toMake
         filesKept = kept
         filesRenamed = renamed
+        filesGivenArtwork = givenArtwork
         retunings = retuned
         self.offPitch = offPitch
         songsUncounted = uncounted

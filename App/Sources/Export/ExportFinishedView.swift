@@ -93,6 +93,16 @@ struct ExportFinishedView: View {
     .padding()
 }
 
+#Preview("One song's mixes given its new artwork") {
+    var report = ExportReport()
+    report.add(filesGivenArtwork: 12)
+    return ExportFinishedView(
+        report: report, mixes: .inFolder(URL(filePath: "/Users/someone/Music/PracticeKit"))
+    )
+    .frame(width: 400, height: 300)
+    .padding()
+}
+
 #Preview("Copying many songs' mixes") {
     ExportFinishedView(
         report: .made(112),

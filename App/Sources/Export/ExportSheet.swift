@@ -395,6 +395,26 @@ struct ExportSheet: View {
         listing: .listed(PreviewLibrary.songs))
 }
 
+#Preview("A song chosen, its mixes made before its new artwork") {
+    ExportSheet(
+        model: .preview(artworkChangedOn: 12), selected: PreviewLibrary.typicalSong,
+        listing: .listed(PreviewLibrary.songs))
+}
+
+#Preview("Finished, a mix the new artwork couldn't reach") {
+    var report = ExportReport()
+    report.add(filesGivenArtwork: 11)
+    report.add(
+        artworkNotPutOn: ["\(PreviewLibrary.typicalSong.name) (No Guitar).m4a"],
+        of: PreviewLibrary.typicalSong.name)
+    return ExportSheet(
+        model: .preview(
+            .finished(
+                report,
+                mixes: .inFolder(PreviewLibrary.typicalSong.folder.appending(path: "mixes")))),
+        selected: PreviewLibrary.typicalSong, listing: .listed(PreviewLibrary.songs))
+}
+
 #Preview("Exporting, before the mixes are counted") {
     ExportSheet(
         model: .preview(.exporting(.init(song: PreviewLibrary.typicalSong.name))),
