@@ -57,6 +57,26 @@ struct PartInContextTests {
         )
     }
 
+    @Test func aSpanSavedOverSeveralSectionsIsNoWayOut() {
+        // Arrange: a riff in the chorus, the way into it, and the verse and
+        // chorus saved as one
+        let sections = SongSections([
+            SongSection(id: .verse, name: "Verse", start: 15, end: 45, isConfirmed: false),
+            SongSection(id: .chorus, name: "Chorus", start: 45, end: 75, isConfirmed: false),
+            SongSection(id: .bridge, name: "Verse and chorus", start: 15, end: 75),
+            SongSection(id: .intro, name: "Into Chorus", start: 43, end: 47),
+            SongSection(id: .riff, name: "Riff", start: 52, end: 56),
+        ])
+
+        // Act
+        let fromTheRiff = sections.wayOut(from: .riff)
+        let fromTheWayIn = sections.wayOut(from: .intro)
+
+        // Assert: back out through the form, never "all of Verse and chorus"
+        #expect(fromTheRiff == "all of Chorus")
+        #expect(fromTheWayIn == "from Verse into Chorus")
+    }
+
     @Test func fiveCleanOverTheSectionAroundAPartPassItsStep() {
         // Arrange: the bend's step
         let bendPart = SongFocus.part(

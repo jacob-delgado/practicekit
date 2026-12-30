@@ -327,4 +327,19 @@ struct NestedSectionsTests {
         // Assert
         #expect(form?.name == "Chorus")
     }
+
+    @Test func theFormsSectionIsNeverASpanSavedOverSeveral() {
+        // Arrange: the verse and chorus saved as one, and two spots in the
+        // chorus
+        var sections = Self.found
+        sections.save(SongSection(name: "Verse and chorus", start: 15, end: 75), leeway: Self.bar)
+        sections.save(SongSection(name: "Way in", start: 45, end: 49), leeway: Self.bar)
+        sections.save(SongSection(name: "Hard bar", start: 52, end: 56), leeway: Self.bar)
+
+        // Act
+        let form = [30.0, 54].map { sections.formSection(at: $0)?.name }
+
+        // Assert: the verse and the chorus, the chorus's spots no span
+        #expect(form == ["Verse", "Chorus"])
+    }
 }
