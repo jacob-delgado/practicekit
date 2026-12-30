@@ -206,7 +206,7 @@ struct ShareReportSheet: View {
     }
 
     /// The days chosen, said in dates under the choices ("Dec 21 to
-    /// today, 7 days"), as the last 7 days start on another weekday each
+    /// today (7 days)"), as the last 7 days start on another weekday each
     /// day; for Since the Last Lesson, once its lesson is read.
     private var span: String? {
         guard range == .sinceLesson else { return reportDays(lastLesson: nil).span(at: .now) }

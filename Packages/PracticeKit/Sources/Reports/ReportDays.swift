@@ -35,9 +35,11 @@ public enum ReportDays: Equatable, Sendable {
     }
 
     /// The days as of `now`, said as the line under the choices says
-    /// them, in `calendar`'s dates written for `locale`: "Dec 5 to today,
-    /// 7 days"; "Dec 8, your last lesson, to today, 4 days"; "Dec 7, 1
-    /// day"; a date in another year than now's with its year.
+    /// them, in `calendar`'s dates written for `locale`, the count in
+    /// parentheses, apart from a year's comma: "Dec 5 to today (7
+    /// days)"; "Dec 8, your last lesson, to today (4 days)"; "Dec 7 (1
+    /// day)"; a date in another year than now's with its year. With no
+    /// lesson marked, how to mark one.
     public func span(
         at now: Date, calendar: Calendar = .current, locale: Locale = .current
     ) -> String {
@@ -52,11 +54,12 @@ public enum ReportDays: Equatable, Sendable {
             first == last
             ? name(first) + lesson
             : name(first) + (lesson.isEmpty ? "" : lesson + ",") + " to \(name(last))"
-        let said = "\(dates), \(count == 1 ? "1 day" : "\(count) days")"
+        let said = "\(dates) (\(count == 1 ? "1 day" : "\(count) days"))"
         guard case .sinceLesson(nil) = self else {
             return said.prefix(1).uppercased() + said.dropFirst()
         }
-        return "No lesson marked yet, so \(said)"
+        return "No lesson marked yet, so \(said). To mark one, choose its day in the Journal, "
+            + "then Mark as Lesson Day."
     }
 
     /// `day` as the span says it: "today", or "Dec 5", with its year
