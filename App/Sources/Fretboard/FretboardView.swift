@@ -212,49 +212,6 @@ struct FretboardView: View {
         }
     }
 
-    /// A cross where a muted string's open ring would be, as a chord chart
-    /// marks a string not played.
-    private func drawMuted(
-        _ string: Int, in context: inout GraphicsContext, _ layout: FretboardLayout
-    ) {
-        let center = layout.mutedMark(on: string)
-        let arm = layout.radius(of: .shown) * 0.6
-        var cross = Path()
-        cross.move(to: CGPoint(x: center.x - arm, y: center.y - arm))
-        cross.addLine(to: CGPoint(x: center.x + arm, y: center.y + arm))
-        cross.move(to: CGPoint(x: center.x - arm, y: center.y + arm))
-        cross.addLine(to: CGPoint(x: center.x + arm, y: center.y - arm))
-        context.stroke(
-            cross, with: .color(.primary), style: StrokeStyle(lineWidth: 2, lineCap: .round))
-    }
-
-    /// One bar across the strings a finger lays flat on, its finger at the
-    /// low string's end, as a chord box draws a barre.
-    private func drawBarre(
-        _ barre: Voicing.Barre, in context: inout GraphicsContext, _ layout: FretboardLayout
-    ) {
-        let radius = layout.radius(of: .shown)
-        let low = layout.center(
-            of: FretNote(string: 6 - barre.strings.lowerBound, fret: barre.fret, finger: nil),
-            as: .shown)
-        let high = layout.center(
-            of: FretNote(string: 6 - barre.strings.upperBound, fret: barre.fret, finger: nil),
-            as: .shown)
-        let bar = CGRect(
-            x: low.x - radius, y: high.y - radius, width: radius * 2,
-            height: low.y - high.y + radius * 2)
-        context.fill(Path(roundedRect: bar, cornerRadius: radius), with: .color(.accentColor))
-        context.draw(
-            Text("\(barre.finger)")
-                .font(
-                    .system(
-                        size: FretboardLayout.labelSize(characters: 1, radius: radius),
-                        weight: .semibold)
-                )
-                .foregroundStyle(Self.ink(on: .accentColor, in: context.environment)),
-            at: low)
-    }
-
     private static func diamond(around center: CGPoint, radius: CGFloat) -> Path {
         Path { path in
             path.move(to: CGPoint(x: center.x, y: center.y - radius))
@@ -337,6 +294,53 @@ struct FretboardView: View {
                     note.fret == 0 ? .primary : Self.ink(on: color, in: context.environment)),
                 at: center)
         }
+    }
+}
+
+/// What a chord's shape adds to the board: its muted strings and its
+/// barres.
+extension FretboardView {
+    /// A cross where a muted string's open ring would be, as a chord chart
+    /// marks a string not played.
+    private func drawMuted(
+        _ string: Int, in context: inout GraphicsContext, _ layout: FretboardLayout
+    ) {
+        let center = layout.mutedMark(on: string)
+        let arm = layout.radius(of: .shown) * 0.6
+        var cross = Path()
+        cross.move(to: CGPoint(x: center.x - arm, y: center.y - arm))
+        cross.addLine(to: CGPoint(x: center.x + arm, y: center.y + arm))
+        cross.move(to: CGPoint(x: center.x - arm, y: center.y + arm))
+        cross.addLine(to: CGPoint(x: center.x + arm, y: center.y - arm))
+        context.stroke(
+            cross, with: .color(.primary), style: StrokeStyle(lineWidth: 2, lineCap: .round))
+    }
+
+    /// One bar across the strings a finger lays flat on, its finger at the
+    /// low string's end, as a chord box draws a barre.
+    private func drawBarre(
+        _ barre: Voicing.Barre, in context: inout GraphicsContext, _ layout: FretboardLayout
+    ) {
+        let radius = layout.radius(of: .shown)
+        let low = layout.center(
+            of: FretNote(string: 6 - barre.strings.lowerBound, fret: barre.fret, finger: nil),
+            as: .shown)
+        let high = layout.center(
+            of: FretNote(string: 6 - barre.strings.upperBound, fret: barre.fret, finger: nil),
+            as: .shown)
+        let bar = CGRect(
+            x: low.x - radius, y: high.y - radius, width: radius * 2,
+            height: low.y - high.y + radius * 2)
+        context.fill(Path(roundedRect: bar, cornerRadius: radius), with: .color(.accentColor))
+        context.draw(
+            Text("\(barre.finger)")
+                .font(
+                    .system(
+                        size: FretboardLayout.labelSize(characters: 1, radius: radius),
+                        weight: .semibold)
+                )
+                .foregroundStyle(Self.ink(on: .accentColor, in: context.environment)),
+            at: low)
     }
 }
 
