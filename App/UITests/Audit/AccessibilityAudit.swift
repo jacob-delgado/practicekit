@@ -439,11 +439,13 @@ extension XCUIApplication {
             case .image:
                 return Self.isGraphicLeftOutInSidebar(framed: element.frame, in: picture)
             case .staticText, .outlineRow, .cell, .group:
-                return Self.isLeftOutInSidebar(framed: element.frame, in: picture)
+                return Self.isLeftOutInSidebar(
+                    framed: element.frame, labeled: LabelWidths(of: element.label), in: picture)
             case _ where !element.isEnabled:
                 return true
             default:
-                return Self.isLeftOutInSidebar(framed: element.frame, in: picture)
+                return Self.isLeftOutInSidebar(
+                    framed: element.frame, labeled: LabelWidths(of: element.label), in: picture)
             }
         }
 
